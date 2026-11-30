@@ -1923,8 +1923,8 @@ body.is-pulling { overscroll-behavior-y: none; }
 .fan-row { padding: 14px 16px; }
 .fan-row__head { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 12px; }
 .fan-row--readout { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding-top: 16px; padding-bottom: 16px; }
-/* 1.154.0: a long name (German, Polish, Russian) wraps to two lines instead of being cut to «Wentylato…» */
-.fan-name { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; min-width: 0; overflow: hidden; overflow-wrap: anywhere; font-size: 15px; font-weight: 600; }
+/* 1.154.0: a long name (German, Polish, Russian) wraps on as many lines as it needs instead of being cut to «Wentylato…» (two lines were not enough in a wide font) */
+.fan-name { min-width: 0; overflow-wrap: anywhere; font-size: 15px; font-weight: 600; }
 .fan-level { width: 84px; height: 8px; }
 .fan-pct { min-width: 46px; justify-content: center; font-variant-numeric: tabular-nums; }
 
