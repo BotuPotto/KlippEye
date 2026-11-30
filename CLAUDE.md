@@ -428,6 +428,7 @@ keeps it readable).
   boxes in CI (1.134.0).
 - CI's headless Chromium has no hyphenation dictionaries: text that fits only by hyphenating (`hyphens: auto`) passes
   locally and fails there. Check narrow tables with DejaVu Sans and `hyphens: none` (the shaper table, 1.133.1).
+- CI draws text in DejaVu Sans, wider than most local fonts: a `-webkit-line-clamp: 2` name still needed 3 lines (fan names, 1.154.0) and a 6-figure grid at 1280 px was 5 px short (1.155.0). To reproduce, add an init script to `tests/ui/lib.py`'s `Page` that injects `*{font-family:"DejaVu Sans" !important;hyphens:none !important}` (it also breaks the Outfit brand-name check, ignore that one), and never clamp a name that must stay whole.
 - Proposed, not done (waits for the owner): AI state and score strip under the camera on Home, the print card's two
   big figures (ends at, remaining), temperatures folded during a print, uppercase labels, the remaining hand-written colours (293 outside the tokens).
 
