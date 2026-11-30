@@ -199,10 +199,6 @@ def find_peaks(freq, psd, window=5, vicinity=3):
     return found[:12]
 
 
-def shaper_pulses(name, freq, damping=0.1):
-    return shaper_fit.init_shaper(name, freq, damping)
-
-
 def klipper_vibrations(freq, psd, pulses):
     """Without numpy: the part of the vibrations the shaper leaves (0..1) as SHAPER_CALIBRATE counts it."""
     if not psd or max(psd) <= 0:

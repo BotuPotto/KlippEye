@@ -169,5 +169,26 @@ rec.note_purge(marks)
 kept = cv2.imread(os.path.join(rec.root, rec.session["id"], "purge.png"), cv2.IMREAD_GRAYSCALE)
 check("1.148.0: the recorder keeps the purge mask once per recording", kept is not None and (kept == marks).all())
 
+# --- 1.157.1: the live monitor, the replay and ml/evaluate.py apply one rule, written once in monitor_core ---------------------
+import inspect  # noqa: E402
+import monitor_core  # noqa: E402
+
+old_way = cv2.bitwise_or(marks, cv2.resize(marks[:180, :270], (540, 360), interpolation=cv2.INTER_NEAREST))
+check("1.157.1: prepare_check joins the machine mask and the purge as the live loop did, and passes one alone through",
+      (monitor_core.prepare_check(marks, marks[:180, :270]) == old_way).all() and monitor_core.prepare_check(None, marks) is marks
+      and monitor_core.prepare_check(marks, None) is marks and monitor_core.prepare_check(None, None) is None)
+check("1.157.1: ask_rule: three sure in the first minutes, two sure or three in doubt later",
+      [monitor_core.ask_rule(*a) for a in ((2, 0, True), (3, 0, True), (2, 0, False), (0, 3, False), (0, 3, True), (1, 2, False))]
+      == [None, "local_sure", "local_sure", "local_doubt", None, None])
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", "ml"))
+import evaluate  # noqa: E402
+
+series = [(15.0 * k, 0.85) for k in range(8)]   # sure all along: asks at the 3rd look while early, then every 2 looks after each rest
+check("1.157.1: ml/evaluate.py asks where the shared rule says (3 sure while early, then 2 sure after each rest)",
+      evaluate.monitor_asks(series, 35, 80, 15.0, 60.0, 15.0) == [30.0, 60.0, 90.0], evaluate.monitor_asks(series, 35, 80, 15.0, 60.0, 15.0))
+check("1.157.1: the live loop, the replay and evaluate.py call the shared functions, none keeps its own copy",
+      "monitor_core.prepare_check" in inspect.getsource(kb.LightDetector.loop) and "monitor_core.ask_rule" in inspect.getsource(kb.LightDetector._local_look)
+      and "monitor_core.prepare_check" in inspect.getsource(replay.replay_session) and "monitor_core.ask_rule" in inspect.getsource(evaluate.monitor_asks))
+
 print("\n%d check(s) failed" % len(FAILS) if FAILS else "\nall checks passed")
 sys.exit(1 if FAILS else 0)

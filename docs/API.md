@@ -48,7 +48,6 @@ below).
 | GET | `/api/status`, `/api/printer` | a summary of the printer's state (temperatures, print, position) |
 | POST | `/api/gcode` | `{script: "G28"}` → Moonraker's `/printer/gcode/script` |
 | GET | `/api/macros/list` | the macros with their parameters and defaults |
-| POST | `/api/macros/run` | `{macro, params: {NAME: value}}` runs a macro |
 | GET | `/api/printer-macros` | the macros KlippEye made (park, wipe, load, unload, lights) |
 | GET | `/api/printer-macros/template?function=` | the macro proposed for a function |
 | POST | `/api/printer-macros/macro` | `{name, text}` creates, replaces (`text: null` removes) one |

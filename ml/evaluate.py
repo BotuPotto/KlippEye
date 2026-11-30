@@ -28,6 +28,7 @@ import sys
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, os.path.join(HERE, "..", "backend"))
 import labelled_prints  # noqa: E402
+import monitor_core  # noqa: E402  (1.157.1: the rule of when the model asks is written once, there)
 from labelled_prints import same_print_once  # noqa: E402  (1.150.0: moved there, datasets.py counts a print the same way)
 import local_model  # noqa: E402
 
@@ -60,7 +61,7 @@ def monitor_asks(scored, doubt, sure, every=15.0, warmup=300.0, cooldown=120.0):
         if quiet_until is not None and t < quiet_until:
             continue
         early = t - start < warmup
-        if sure_run >= (3 if early else 2) or (doubt_run >= 3 and not early):
+        if monitor_core.ask_rule(sure_run, doubt_run, early):
             out.append(t)
             quiet_until, sure_run, doubt_run = t + cooldown, 0, 0
     return out

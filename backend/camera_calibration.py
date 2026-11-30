@@ -455,14 +455,6 @@ class CameraCalibration:
     def has_template(self):
         return os.path.isfile(self.template_path)
 
-    def template_png(self):
-        """1.128: the small picture tapped first (to show the person what to tap again), PNG bytes or None."""
-        try:
-            with open(self.template_path, "rb") as handle:
-                return handle.read()
-        except OSError:
-            return None
-
     def can_find(self):
         """Whether the points can be looked for by themselves: the nozzle tapped by hand once."""
         return self.has_template()

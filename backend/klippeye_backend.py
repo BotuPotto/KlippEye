@@ -982,6 +982,7 @@ def _git_info():
 AI_IMAGE_WIDTH = 1080
 AI_IMAGE_HEIGHT = 720
 AI_IMAGE_QUALITY = 85
+import monitor_core  # noqa: E402  (1.157.1: prepare_check and ask_rule, shared with scripts/replay.py and ml/evaluate.py)
 from monitor_core import OPENCV_WIDTH, OPENCV_HEIGHT, FrameJudge  # noqa: E402  (the judging part of the monitor)
 
 FRONTEND_PATH = os.path.join(REPO_DIR, "frontend", "klippeye_frontend.html")
@@ -1404,23 +1405,6 @@ def api_macros_list():
     return jsonify({"ok": True, "count": len(macros), "macros": macros})
 
 
-@app.route("/api/macros/run", methods=["POST"])
-def api_macros_run():
-    """{macro, params: {NAME: value}}: runs the macro with the parameters that have a value."""
-    body = request.get_json(force=True, silent=True)
-    body = body if isinstance(body, dict) else {}
-    macro, params = str(body.get("macro") or "").strip(), body.get("params")
-    if not macro:
-        return jsonify({"ok": False, "error": "macro name required"}), 400
-    given = ["%s=%s" % (str(name).upper(), value) for name, value in (params.items() if isinstance(params, dict) else []) if str(value).strip()]
-    gcode = " ".join([macro] + given)
-    try:
-        answer = requests.post(MOONRAKER_URL + "/printer/gcode/script", json={"script": gcode}, timeout=5)
-    except requests.RequestException as error:
-        return jsonify({"ok": False, "error": str(error)}), 502
-    return jsonify({"ok": True, "sent": gcode, "moonraker_status": answer.status_code})
-
-
 # === THE OLD "CALIBRATIONS" CHOICE (before 1.33) =====================================================================
 # The dashboard reads it once, turns it into a group of macros and empties it (57-calibration.js: useMacroMigration).
 CALIBRATION_SELECTED_FILE = os.path.join(DATA_DIR, "calibration_selected.json")
@@ -1610,16 +1594,6 @@ def _read_ai_file():
 
 
 _ai_file_lock = threading.Lock()   # 1.149.0: read, change and write of ai.json is one step (two devices saving keys at once)
-
-
-def load_ai_config():
-    """The AI settings (ai_services, version 2: keys per service, a service and model for the logs and for the monitor),
-    with the fields of before 1.27 for the logs' service ("provider", "api_key", "model"). None when no key was entered."""
-    cfg = ai_services.normalize(_read_ai_file())
-    if not cfg["keys"] and not cfg["custom_base"]:
-        return None
-    logs = cfg["logs"]
-    return dict(cfg, provider=logs["provider"], api_key=cfg["keys"].get(logs["provider"], ""), model=logs["model"])
 
 
 AI_SETUP_HINT = btn("No AI service set up: enter a key in Settings → AI monitor → The AI service (or the gear of System logs).")
@@ -2544,8 +2518,7 @@ class LightDetector(FrameJudge):
                 zone = self._zone_masks()
                 self._purge_find(frame, zone)
                 marks = (self.purge or {}).get("marks")
-                if marks is not None:   # 1.125: the purge is no change for the motion detection either
-                    ignore = marks if ignore is None else cv2.bitwise_or(ignore, cv2.resize(marks, (ignore.shape[1], ignore.shape[0]), interpolation=cv2.INTER_NEAREST))
+                ignore = monitor_core.prepare_check(ignore, marks)   # 1.125: the purge is no change for the motion detection either
                 # 1.124: while the local model has a doubt, the motion detection raises an alarm sooner
                 self.boost = bool(self.local_enabled and now < self.local_state.get("doubt_until", 0))
                 self.stats["boost"] = self.boost
@@ -2765,10 +2738,8 @@ class LightDetector(FrameJudge):
             else:
                 state["filtered"] = state.get("filtered", 0) + 1
                 print("[LOCAL] alarm of the motion detection, the local model gives %.0f%%: the online AI is not asked" % score)
-        elif state["sure_run"] >= (3 if early else 2):
-            why = "local_sure"
-        elif state["doubt_run"] >= 3 and not early:
-            why = "local_doubt"
+        else:
+            why = monitor_core.ask_rule(state["sure_run"], state["doubt_run"], early)
         if why and why != "motion+local" and now < self.cooldown_until:
             why = None   # resting after an alarm: the local model waits too
         if why == "local_sure" and not self._online_ai_usable():
@@ -4597,17 +4568,6 @@ def api_camera_calibration():
 def api_camera_options():
     body = _camera_body()
     return _camera_call(lambda: {"draft": camera_cal.set_options(body.get("z_moves"), body.get("toolhead"), body.get("method"))})
-
-
-@app.route("/api/camera/calibration/template/<kind>", methods=["GET"])
-def api_camera_template(kind):
-    """1.128: the small picture of the nozzle tip as tapped first (to tap the same again)."""
-    data = camera_cal.template_png() if kind == "nozzle" else None
-    if not data:
-        return jsonify({"ok": False}), 404
-    response = Response(data, mimetype="image/png")
-    response.headers["Cache-Control"] = "no-store"
-    return response
 
 
 @app.route("/api/camera/calibration/home", methods=["POST"])

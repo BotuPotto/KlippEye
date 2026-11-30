@@ -1,5 +1,29 @@
 # Changelog (Cosa cambia in ogni release)
 
+## 1.157.1
+
+Nothing changes for you. This is a tidy-up of the AI monitor's code.
+
+- The rule for «when does the local model ask the online AI by itself» and the step that joins the toolhead mask with
+  the purge marks used to be written in three places: the live monitor, the replay (`scripts/replay.py`) and
+  `ml/evaluate.py`. Now each is written once, in `backend/monitor_core.py` (`ask_rule`, `prepare_check`), so a measurement
+  uses the rule that runs on the printer. On a synthetic recording and on 200 random score series the replay and the
+  evaluation give the same alarms and asks as before.
+- Removed code nobody called: `load_ai_config`, `shaper_pulses`, the unused `/api/macros/run` route (the dashboard sends
+  macros through Moonraker) and the unused `/api/camera/calibration/template/<kind>` route.
+
+## 1.157.0
+
+Your phone now tells you when the AI monitor cannot see the print.
+
+- Since 1.148.0 the dashboard says «no picture from the camera» or «Moonraker does not answer», but only if you are
+  looking at it. During a long print you could think the monitor was watching when it was blind.
+- Now the notifier reads that status while a print runs. If the monitor stays blind for 3 minutes, you get one
+  notification. When it sees again, you get one more. A camera that drops a picture and comes back is not told.
+- Nothing is sent when no print runs, and the notifier never pauses or cancels because of it. It only tells you.
+- The two texts are in all 10 notification languages. They have no switch in the dashboard: to turn them off, set
+  `"monitor_blind": false` and `"monitor_back": false` under `events` in `notifier.json`.
+
 ## 1.156.1
 
 The phone's back button and the Escape key now close every dialog and sheet of the dashboard.
