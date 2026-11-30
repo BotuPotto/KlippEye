@@ -346,6 +346,7 @@ function FilesCard({ list, onPrint, onMenu, selectedPath, onSelect }) {
    Print confirmation
    ------------------------------------------------------------------------- */
 function PrintConfirmDialog({ job, onConfirm, onCancel }) {
+  useBackHandler(() => (onCancel(), true), Boolean(job));
   if (!job) return null;
   return h(
     "div",

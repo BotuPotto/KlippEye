@@ -8,6 +8,7 @@ function ImageViewer({ path, onClose }) {
   const [info, setInfo] = useState(null);
   const url = path ? configFileUrl(path) : "";
   useBodyScrollLock(!!path);
+  useBackHandler(() => (onClose(), true), !!path);
 
   useEffect(() => {
     setInfo(path ? path + tx(" • loading...") : null);

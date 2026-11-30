@@ -332,6 +332,7 @@ function ConfigNewMenuButton({ manager }) {
    ------------------------------------------------------------------------- */
 function ConfigActionSheet({ manager }) {
   useBodyScrollLock(true);
+  useBackHandler(() => (manager.closeMenu(), true), true);
   const ignoreEarlyClick = useEarlyClickGuard();
   const item = manager.menuItem;
   const isFolder = item.type === "folder";
@@ -386,6 +387,7 @@ function ConfigNameDialog({ manager }) {
   const inputRef = useRef(null);
   const isOpen = Boolean(dialog);
   useBodyScrollLock(isOpen);
+  useBackHandler(() => (manager.closeName(), true), isOpen);
 
   useEffect(() => {
     if (!isOpen) return;
@@ -458,6 +460,7 @@ function PickRow({ icon, glyph, name, meta, onClick }) {
 
 function ConfigMoveSheet({ manager }) {
   useBodyScrollLock(true);
+  useBackHandler(() => (manager.closeMove(), true), true);
   const item = manager.moveItem;
   const [browse, setBrowse] = useState(parentPath(item.path)); // the folder being looked into: the item goes there
   const [listing, setListing] = useState({ entries: null, error: "" });

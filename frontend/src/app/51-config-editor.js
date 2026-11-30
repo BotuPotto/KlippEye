@@ -616,6 +616,7 @@ function EditorScreen({ session, onClose, inline, onDirtyChange }) {
 
   /* --- closing / saving --- */
   const requestClose = () => (dirty || (viewRef.current && viewRef.current.state.doc.toString() !== saved) ? setConfirmingDiscard(true) : onClose()); // the text of a long G-code may still wait for its pause
+  useBackHandler(() => (requestClose(), true), !inline); // 1.156.1: the phone's back; an inline editor is a page, not a layer
 
   /**
    * Uploads the file; "Save and restart" also restarts what the file belongs to (1.63, restartTargetOf).

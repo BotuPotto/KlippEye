@@ -146,6 +146,7 @@ function ServiceRow({ service, menu }) {
 
 function PowerSheet({ menu, klipper }) {
   useBodyScrollLock(true);
+  useBackHandler(() => (menu.close(), true), true);
   const { services } = menu;
   const view = klipper.view;
   const noKlipper = Boolean(view) && !view.restart && view.phase === "disconnected";

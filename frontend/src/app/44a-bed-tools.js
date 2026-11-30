@@ -355,6 +355,7 @@ function ScrewRow({ id, result, layout }) {
 
 function ScrewsSheet({ controller }) {
   useBodyScrollLock(true);
+  useBackHandler(() => (controller.closeScrews(), true), true);
   const { screws, screwLayout } = controller;
   const ids = Object.keys(screws.results).sort((a, b) => screwNumber(a) - screwNumber(b));
   return h(

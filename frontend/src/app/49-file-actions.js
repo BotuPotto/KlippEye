@@ -200,6 +200,7 @@ function useEarlyClickGuard() {
 
 function FileActionSheet({ item, controller }) {
   useBodyScrollLock(true);
+  useBackHandler(() => (controller.closeMenu(), true), true);
   const ignoreEarlyClick = useEarlyClickGuard();
   const { file, fileName, thumbnail } = item;
   const queue = useJobQueue();
