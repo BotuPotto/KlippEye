@@ -171,6 +171,16 @@ check("1.136.0: the replay ignores a calibration made with the removed detail me
 _json.dump(_good, open(os.path.join(data, "camera.json"), "w"))
 check("camera_watch: small and agree", cw.small({"state": "moved", "matrix": [[1, 0, 0], [0, 1, 0]], "shift_px": 10, "rotation_deg": 1}) and not cw.small({"state": "moved", "matrix": [[1, 0, 0], [0, 1, 0]], "shift_px": 90, "rotation_deg": 1}))
 
+# 1.156.0: a look where fewer than half of the matches share the movement is not a camera that moved
+_rng2 = np.random.default_rng(9)
+_other = np.full((H, W, 3), 60, np.uint8)
+for _ in range(260):
+    _x, _y = int(_rng2.integers(0, W - 40)), int(_rng2.integers(0, H - 40))
+    cv2.rectangle(_other, (_x, _y), (_x + int(_rng2.integers(8, 40)), _y + int(_rng2.integers(8, 40))), tuple(int(c) for c in _rng2.integers(0, 255, 3)), -1)
+_partial = cv2.warpAffine(scene, np.float32([[1, 0, 20], [0, 1, -10]]), (W, H), borderMode=cv2.BORDER_REFLECT)
+_other[:, :int(W * 0.3)] = _partial[:, :int(W * 0.3)]
+check("1.156.0: a movement that fewer than half of the matches share is «unknown», not «moved»", cw.compare(cv2, np, scene, _other)["state"] == "unknown")
+
 # ---- 1.136.0: the corners of the watched bed dragged on the picture
 FROT, FT = look_at(np.array([175.0, -70.0, 110.0]), [175.0, 210.0, -60.0])   # the fisheye of test_calibration_auto.py
 FISH = {"model": "fisheye", "width": W, "height": H, "params": [W / 3.0, W / 2 + 12, H / 2 - 8, 0.02, -0.01] + list(cm.rotation_to_vector(FROT)) + list(FT),

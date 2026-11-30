@@ -307,5 +307,27 @@ check("1.139.0: a CoreXZ moves Z with the toolhead", cc.guess_z_moves({"printer"
 _js = open(os.path.join(ROOT, "frontend", "src", "app", "13-capabilities.js"), encoding="utf-8").read()
 check("... the dashboard's copy agrees (rules written twice)", '"corexz"' not in _js.split("function guessZMoves")[1].split("\n}")[0])
 
+print("== 1.156.0: the lens prior, the fold guard, a delta without a gantry")
+_frame = [[x, y, 0.0] for x, y in camera_markers.marker_positions(MIN, MAX)] + [[x, y, 10.0 - 60.0] for x, y in camera_markers.marker_positions(MIN, MAX)]
+_truth = cm.project(CAM, _frame)[0] * [W, H]
+_grid = np.array([[x, y, 0.0] for x in np.linspace(0, 350, 15) for y in np.linspace(0, 350, 15)])
+_want = cm.project(CAM, _grid)[0]
+_seen = np.all((_want >= 0) & (_want <= 1), axis=1)
+_worst = []
+for _seed in (0, 1):
+    _fit = cm.fit(_frame, _truth + np.random.default_rng(_seed).normal(0, 1.0, _truth.shape), W, H)
+    _worst.append(float(np.max(np.linalg.norm((cm.project(_fit, _grid)[0] - _want) * [W, H], axis=1)[_seen])))
+check("1.156.0: with 1 px of tap noise the fit is right over the whole bed, not only at the taps (worst before: 400 to 4000 px)", max(_worst) < 30, _worst)
+check("1.156.0: a lens curve that turns back before the picture's corner is caught, an ordinary one is not",
+      cm.lens_folds([400.0, W / 2, H / 2, -0.5, 0.0], "fisheye", W, H) and not cm.lens_folds(CAM["params"], "fisheye", W, H))
+
+
+def _settings_of(kinematics):
+    return lambda objects: {"configfile": {"settings": {"printer": {"kinematics": kinematics}}}} if objects.startswith("configfile") else query(objects)
+
+
+check("1.156.0: a delta has no gantry bar in its default shape", cc.CameraCalibration(tempfile.mkdtemp(), _settings_of("delta"), gcode, render, cv2, np).get_shape()["gantry"]["on"] is False)
+check("... a CoreXY keeps it", cc.CameraCalibration(tempfile.mkdtemp(), _settings_of("corexy"), gcode, render, cv2, np).get_shape()["gantry"]["on"] is True)
+
 print("\n%d FAIL" % len(FAILS) if FAILS else "\nall passed")
 sys.exit(1 if FAILS else 0)

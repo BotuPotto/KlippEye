@@ -1996,6 +1996,13 @@ check("1.136.0: POST bed_corner: an unknown corner is 400", r.status_code == 400
 corner = ov["bed_corners"]["x1y1"]
 r = ck.post("/api/camera/bed_corner", json={"corner": "x1y1", "u": corner[0], "v": corner[1]})
 check("... the corner where it is: ok, the bed area set by the person", r.status_code == 200 and r.get_json()["ok"] and mk.camera_cal.bed_area()[1] == "person", r.get_json())
+_views, _real_view = [], mk._view_changed
+mk._view_changed = lambda: _views.append(1)
+ck.post("/api/camera/bed_corner", json={"corner": "x1y1", "u": corner[0], "v": corner[1]})
+ck.post("/api/camera/calibration/correction", json={"undo": True})
+ck.post("/api/camera/check")
+mk._view_changed = _real_view
+check("1.156.0: a dragged corner, an undone correction and a check of the camera describe the false alarms on the new view again", len(_views) == 3, _views)
 r = ck.post("/api/camera/bed_corner", json={"corner": "x1y1", "u": None, "v": "a"})
 check("... u or v missing or not a number: 400, not 500", r.status_code == 400 and "fractions" in r.get_json()["error"], (r.status_code, r.get_json()))
 mk.camera_cal.set_shape({"bed": None})

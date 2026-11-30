@@ -6,7 +6,8 @@ it: the corners and edges that are found in both (OpenCV ORB features) are match
 (RANSAC, so the toolhead, the part and the reflections that changed do not count) tells whether the camera moved:
   * "ok"       most features are where they were (shift below MOVED_PX);
   * "moved"    they all moved together: the calibration no longer fits the picture;
-  * "unknown"  too few features in common to say (dark picture, light off, lens covered): nothing is concluded.
+  * "unknown"  too few features in common to say (dark picture, light off, lens covered), or a «movement» that less than half
+               of the matches share: nothing is concluded.
 Pixels are those of a 960 px wide copy of the picture, whatever the camera's resolution.
 """
 import math
@@ -17,6 +18,7 @@ MOVED_DEGREES = 0.6
 MIN_INLIERS = 25
 CORRECT_MAX_PX = 48.0       # 1.127: a move up to this (at 960 px wide: 5% of the picture)...
 CORRECT_MAX_DEGREES = 3.0   # ...and this much turned is corrected by itself; more: calibrate again
+MIN_AGREE_SHARE = 0.5       # 1.156.0: a camera that moved takes most of the matched details with it; fewer is a wrong match
 AGREE_PX = 3.0              # two looks agree when the centre goes to places this close...
 AGREE_DEGREES = 0.4         # ...and they are turned about the same
 
@@ -87,5 +89,7 @@ def compare(cv2, np, reference, current):
         return dict(result, state="ok")
     if count < MIN_INLIERS:
         return dict(result, state="unknown", why="too few details agree")
+    if count < MIN_AGREE_SHARE * len(good):
+        return dict(result, state="unknown", why="no believable common movement")
     moved = shift > MOVED_PX or abs(rotation) > MOVED_DEGREES
     return dict(result, state="moved" if moved else "ok")

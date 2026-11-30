@@ -1,5 +1,22 @@
 # Changelog (Cosa cambia in ogni release)
 
+## 1.156.0
+
+The camera calibration is no longer wrong at the edges of the bed while it says «good».
+
+- The fit now has a weak pull of the two lens terms towards zero, so twelve taps can no longer bend the lens into a
+  curve that fits them and nothing else. On simulated cameras with 1 px of tap noise the worst error over the whole bed
+  was 400 to 4,000 px (median) and every fit was still rated «good». It is now 4 to 11 px (median), and 2 fits of 20 in
+  the worst lens are off by about 160 px. The error at the taps rises by 0.15 px.
+- A fit whose lens curve turns back before the far corner of the picture is thrown away.
+- The camera watch no longer says «moved» when fewer than half of the matched details move together. A look at the new
+  camera had decided the camera had turned by 135 degrees from 25 of 63 matches, which switched the masks and the
+  watched bed off.
+- Dragging a bed corner, undoing a correction, checking the camera and a correction made by the camera watch now
+  describe the kept false alarms on the new view. Before, the first drag made every false alarm stop matching.
+- A delta printer starts without the gantry bar in its mask, so the monitor watches the bed near the nozzle's row. A
+  printer that already has a saved shape keeps it.
+
 ## 1.155.1
 
 Pause, Resume and Cancel no longer show a raw error when Klipper is slow.

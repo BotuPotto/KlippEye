@@ -924,14 +924,16 @@ class CameraCalibration:
 
     def maybe_check(self):
         """Called often by the monitor: looks again every WATCH_EVERY_S seconds (1.127: every WATCH_SOON_S while a small move
-        waits to be confirmed)."""
+        waits to be confirmed). 1.156.0: -> True when it looked (the correction may have changed the view)."""
         every = WATCH_SOON_S if self.moves else WATCH_EVERY_S
         if self.saved and time.time() - self.last_watch > every:
             self.last_watch = time.time()
             try:
                 self.check_moved()
+                return True
             except Exception as error:
                 print("[CAMERA] check not done: %s" % error)
+        return False
 
     def usable(self):
         """True when the saved calibration can be trusted: masks and zones use it only then (never half masks)."""
@@ -981,7 +983,13 @@ class CameraCalibration:
             except ValueError:
                 self.shape = None
             if self.shape is None:
-                self.shape = machine_masks.from_toolhead_box((self.saved or {}).get("toolhead") or self.draft.get("toolhead"))
+                shape = machine_masks.from_toolhead_box((self.saved or {}).get("toolhead") or self.draft.get("toolhead"))
+                settings = self.settings()
+                if str((settings.get("printer") or {}).get("kinematics", "")).lower() == "delta":   # 1.156.0: a delta has no gantry bar
+                    shape["gantry"]["on"] = False
+                if not settings:   # Klipper did not answer: the kind of printer is not known yet, look again next time
+                    return shape
+                self.shape = shape
         return self.shape
 
     def set_shape(self, data):
