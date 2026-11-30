@@ -449,6 +449,16 @@ keeps it readable).
 - **The new camera is the independent test**, as if it were another user's camera: its recordings are **never trained
   on**, only used to measure the base model and the monitor (`ml/evaluate.py`, `scripts/replay.py`). The old
   measurements (bed box `0,0.368,1,0.632`, thresholds, kept-out prints) are valid for the old camera only.
+- **30 Nov: first measurement of the new camera** (5 judged prints of 24 Nov, 1.6 h, 2 failed; the data is the owner's, never
+  committed). The motion layer gives **20 to 100 false alarms/h** (by cooldown). With this wide front fisheye the watched volume
+  (bed up to the nozzle + `WATCH_ABOVE_MM` 40) projects over the rear rail, the light strip and the frame, where 1 to 2 px of
+  jitter and exposure changes move high-contrast edges: 96 to 100% of the persistent changed pixels are above the bed plane, 70 to
+  97% within 3 px of a background edge. Without that noise it sees 0 of 2 failures (they fall inside the expected zone). Local
+  model 20261118-2036 on the bed view: 0 to 0.7 asks/h, 0 of 2 failures at its threshold (fine prints score 0.58 to 0.95, failed
+  0.74 to 0.82). The calibration overlay is correct; the stored «moved» watch state was written 30 Nov, after these prints.
+  Proposals simulated by replay, **not done** (waiting for about 10 more judged prints with the new camera): `WATCH_ABOVE_MM` ~10
+  with a lower score threshold (~7 false/h, 1 of 2), ignore pixels near strong background edges (~9/h, 1 of 2), or sensitivity
+  45 to 60 (7 to 15/h, 1 to 2 of 2, slower).
 
 ### Full audit (24 Nov)
 - Report: `docs/audits/2026-11-24-full-audit.md`, commit audited f0552fb, proofs in `docs/audits/2026-11-24-proofs/`
@@ -459,7 +469,7 @@ keeps it readable).
 - Two questions for the owner in the report: whether the automatic pause should wait for the online second look (answered
   24 Nov: only the local model's own verdict is limited, see section 2) and whether the old app's key `android/chiave/vzbot.p12`
   can go (answered 24 Nov: yes; the file and its references are removed in PR 15, the old GitHub secret is deleted on GitHub).
-- Fixes: plan `docs/superpowers/plans/2026-11-24-audit-fixes.md`, one PR per task. PR 1 (dashboard actions, 1.138.0, test
+- Fixes: plan `docs/superpowers/plans/2026-11-24-audit-fixes.md`, one PR per task. **All of them (#189 to #211) are merged (30 Nov).** PR 1 (dashboard actions, 1.138.0, test
   `tests/ui/dashboard_actions_test.py`) open as #189, branch `fix-dashboard-actions`.
   PR 2 (calibration: no moves during a print, right Z guess, 1.139.0, test in `tests/backend/test_calibration_auto.py`) open as #190,
   branch `fix-calibration-print-moves`, built on #189 (merge it first).
@@ -561,4 +571,4 @@ keeps it readable).
    writing rules.
 
 ### Open PRs
-#189 to #196 (PRs 1 to 8 of the audit fixes, 1.138.0 to 1.145.0) and #188 (the audit report) merged 24 Nov. #197 (PR 9, 1.146.0, branch `fix-config-editor`: the config editor never overwrites newer text), open 24 Nov. #198 (PR 10, 1.147.0, branch `fix-access-network`), built on #197, open 24 Nov. #199 (PR 11, 1.148.0, branch `fix-monitor-loop`), built on #198, open 24 Nov. #200 (PR 12, 1.149.0, branch `fix-online-ai`), built on #199, open 24 Nov. #201 (PR 13, 1.150.0, branch `fix-training-chain`), built on #200, open 24 Nov. #202 (PR 15, 1.151.0, branch `fix-android`), built on #201, open 24 Nov. #203 (PR 16, 1.152.0, branch `fix-mqtt-settings`), built on #202, open 24 Nov. #204 (PR 17, 1.153.0, branch `fix-dashboard-small`), built on #203, open 24 Nov. #205 (PR 18, 1.154.0, branch `fix-look-small`), built on #204, open 24 Nov. #206 (PR 19, 1.155.0, branch `fix-tests-ci`), built on #205, open 24 Nov. #207 (PR 20, 1.155.1, branch `fix-print-actions-slow`), built on #206, open. #208 (PR 14, 1.156.0, branch `fix-calibration-prior`), built on #207, open 30 Nov. #209 (PR 21, 1.156.1, branch `fix-dialogs-back`), built on #208, open 30 Nov. #210 (1.157.0, branch `monitor-blind-notice`: push notice when the AI monitor is blind for 3 minutes and when it sees again), built on #209, open 30 Nov. #211 (1.157.1, branch `monitor-structure`: one `prepare_check` and `ask_rule`, dead code out), built on #210, open 30 Nov. Update this line when a PR opens or merges.
+None open (30 Nov): #189–#211 merged.
