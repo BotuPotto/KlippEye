@@ -9294,7 +9294,8 @@ function startPolling(poll, ms) {
      · the guide ("?") closes;
      · the guided set-up goes to the previous step (the first step: it closes);
      · the settings menu goes to the page it came from (the menu's history), then closes;
-     · any other dialog, sheet or full-screen layer gets an Escape, which they all already handle.
+     · any other dialog, sheet or full-screen layer registers its own handler with useBackHandler (1.156.1: Escape runs the
+       same handlers); a layer with none still gets an Escape event as a last resort.
    Nothing open: false, and the app does its own back (the WebView's history, then leaves).
    ========================================================================== */
 
@@ -9317,11 +9318,16 @@ function useBackHandler(fn, active = true) {
 
 const OTHER_LAYERS = ".modal, .confirm-overlay, .sheet-overlay, .screen, .editor-overlay";
 
-/** Does "back" once. True when something was closed or went back. */
-function goBack() {
+function runBackHandlers() {
   for (let index = backHandlers.length - 1; index >= 0; index -= 1) {
     if (backHandlers[index].fn() !== false) return true;
   }
+  return false;
+}
+
+/** Does "back" once. True when something was closed or went back. */
+function goBack() {
+  if (runBackHandlers()) return true;
   if (document.querySelector(OTHER_LAYERS)) {
     const event = new KeyboardEvent("keydown", { key: "Escape", bubbles: true, cancelable: true });
     (document.activeElement || document.body).dispatchEvent(event);
@@ -9329,6 +9335,22 @@ function goBack() {
   }
   return false;
 }
+
+/* 1.156.1: Escape is the same "back" for every layer that registered one (dialogs, sheets, full-screen views). It goes first
+   (capture) and stops the event when a layer answered, so a layer's own Escape listener does not close it twice. Left alone:
+   an open dropdown menu (it closes first), the console's suggestions and the code editor (Escape means something there). */
+window.addEventListener(
+  "keydown",
+  (event) => {
+    if (event.key !== "Escape" || event.defaultPrevented || event.isComposing) return;
+    if (document.querySelector(".oui-menu, .console-suggest") || (event.target.closest && event.target.closest(".cm-editor"))) return;
+    if (runBackHandlers()) {
+      event.preventDefault();
+      event.stopPropagation();
+    }
+  },
+  true,
+);
 
 window.klippeyeBack = goBack; // called by the KlippEye app when the phone's back button is pressed
 
@@ -10415,7 +10437,7 @@ function usePrinterFunctions() {
    ========================================================================== */
 
 /** Written by build.py from the VERSION file of the release; stays as it is when the page is built by hand. */
-const DASHBOARD_RELEASE = "1.156.0";
+const DASHBOARD_RELEASE = "1.156.1";
 const dashboardRelease = () => (DASHBOARD_RELEASE.startsWith("__") ? "sviluppo" : DASHBOARD_RELEASE);
 
 /** The interface level this page needs from the backend (the backend says its own in /api/version). */
@@ -11479,14 +11501,8 @@ function useBodyScrollLock(active) {
  */
 function ConfirmDialog({ open, tone = "neutral", icon, title, subtitle, message, confirmLabel, cancelLabel = tx("Cancel"), onConfirm, onCancel, zIndex }) {
   useBodyScrollLock(open);
-  // 1.153.0: the phone's back button and Escape cancel it, like the tap outside
+  // 1.153.0: the phone's back button and Escape (15a-back.js) cancel it, like the tap outside
   useBackHandler(() => (onCancel(), true), open);
-  useEffect(() => {
-    if (!open) return undefined;
-    const onKey = (event) => event.key === "Escape" && (event.stopPropagation(), goBack());
-    document.addEventListener("keydown", onKey, true);
-    return () => document.removeEventListener("keydown", onKey, true);
-  }, [open]);
   return h(
     Presence,
     null,
@@ -12485,6 +12501,7 @@ function ServiceRow({ service, menu }) {
 
 function PowerSheet({ menu, klipper }) {
   useBodyScrollLock(true);
+  useBackHandler(() => (menu.close(), true), true);
   const { services } = menu;
   const view = klipper.view;
   const noKlipper = Boolean(view) && !view.restart && view.phase === "disconnected";
@@ -14980,6 +14997,7 @@ function TemperatureDialog({ dialog, onChange, onClose, onConfirm, onMaterial, o
   const materials = settings.materials || [];
   const spool = useActiveSpoolTemps(); // 1.113: the spool in use (Spoolman), when its filament has temperatures
   const inputRef = useRef(null);
+  useBackHandler(() => (onClose(), true), dialog.open);
   useEffect(() => {
     if (!dialog.open) return;
     const timer = setTimeout(() => inputRef.current && inputRef.current.focus(), 100);
@@ -15957,6 +15975,7 @@ function MovementCard({ position, homedAxes, motion, bedTools, lockReason }) {
    ------------------------------------------------------------------------- */
 function PositionDialog({ dialog, onChange, onClose, onConfirm }) {
   const inputRef = useRef(null);
+  useBackHandler(() => (onClose(), true), dialog.open);
   useEffect(() => {
     if (!dialog.open) return;
     const timer = setTimeout(() => inputRef.current && inputRef.current.focus(), 100);
@@ -16350,6 +16369,7 @@ function ScrewRow({ id, result, layout }) {
 
 function ScrewsSheet({ controller }) {
   useBodyScrollLock(true);
+  useBackHandler(() => (controller.closeScrews(), true), true);
   const { screws, screwLayout } = controller;
   const ids = Object.keys(screws.results).sort((a, b) => screwNumber(a) - screwNumber(b));
   return h(
@@ -18856,6 +18876,7 @@ function FilesCard({ list, onPrint, onMenu, selectedPath, onSelect }) {
    Print confirmation
    ------------------------------------------------------------------------- */
 function PrintConfirmDialog({ job, onConfirm, onCancel }) {
+  useBackHandler(() => (onCancel(), true), Boolean(job));
   if (!job) return null;
   return h(
     "div",
@@ -22032,6 +22053,7 @@ function useEarlyClickGuard() {
 
 function FileActionSheet({ item, controller }) {
   useBodyScrollLock(true);
+  useBackHandler(() => (controller.closeMenu(), true), true);
   const ignoreEarlyClick = useEarlyClickGuard();
   const { file, fileName, thumbnail } = item;
   const queue = useJobQueue();
@@ -23338,6 +23360,7 @@ function ConfigNewMenuButton({ manager }) {
    ------------------------------------------------------------------------- */
 function ConfigActionSheet({ manager }) {
   useBodyScrollLock(true);
+  useBackHandler(() => (manager.closeMenu(), true), true);
   const ignoreEarlyClick = useEarlyClickGuard();
   const item = manager.menuItem;
   const isFolder = item.type === "folder";
@@ -23392,6 +23415,7 @@ function ConfigNameDialog({ manager }) {
   const inputRef = useRef(null);
   const isOpen = Boolean(dialog);
   useBodyScrollLock(isOpen);
+  useBackHandler(() => (manager.closeName(), true), isOpen);
 
   useEffect(() => {
     if (!isOpen) return;
@@ -23464,6 +23488,7 @@ function PickRow({ icon, glyph, name, meta, onClick }) {
 
 function ConfigMoveSheet({ manager }) {
   useBodyScrollLock(true);
+  useBackHandler(() => (manager.closeMove(), true), true);
   const item = manager.moveItem;
   const [browse, setBrowse] = useState(parentPath(item.path)); // the folder being looked into: the item goes there
   const [listing, setListing] = useState({ entries: null, error: "" });
@@ -24314,6 +24339,7 @@ function EditorScreen({ session, onClose, inline, onDirtyChange }) {
 
   /* --- closing / saving --- */
   const requestClose = () => (dirty || (viewRef.current && viewRef.current.state.doc.toString() !== saved) ? setConfirmingDiscard(true) : onClose()); // the text of a long G-code may still wait for its pause
+  useBackHandler(() => (requestClose(), true), !inline); // 1.156.1: the phone's back; an inline editor is a page, not a layer
 
   /**
    * Uploads the file; "Save and restart" also restarts what the file belongs to (1.63, restartTargetOf).
@@ -24693,6 +24719,7 @@ function ImageViewer({ path, onClose }) {
   const [info, setInfo] = useState(null);
   const url = path ? configFileUrl(path) : "";
   useBodyScrollLock(!!path);
+  useBackHandler(() => (onClose(), true), !!path);
 
   useEffect(() => {
     setInfo(path ? path + tx(" • loading...") : null);
@@ -26843,6 +26870,7 @@ function useUpdateDialog() {
 function UpdateDialog({ controller }) {
   const { dialog } = controller;
   const logRef = useRef(null);
+  useBackHandler(() => (controller.dismissOnBackdrop(), true), dialog.open); // a running update stays: back does nothing
   useEffect(() => {
     if (logRef.current) logRef.current.scrollTop = logRef.current.scrollHeight;
   }, [dialog.log]);
@@ -27432,6 +27460,7 @@ function ParamDialog({ macro, onRun, onClose }) {
   const [values, setValues] = useState(() => Object.fromEntries(params.map((param) => [param.name, param.default || ""])));
   const firstInput = useRef(null);
   useBodyScrollLock(true);
+  useBackHandler(() => (onClose(), true), true);
 
   useEffect(() => {
     const closeOnEscape = (event) => event.key === "Escape" && onClose();
@@ -27534,6 +27563,7 @@ function MacroPicker({ state, onClose, title }) {
   // The counter line is worded differently after the list is drawn, after a tick and after "clear all".
   const [lastChange, setLastChange] = useState(null); // null | "toggled" | "cleared"
   useBodyScrollLock(true);
+  useBackHandler(() => (onClose(), true), true);
   const needle = query.toLowerCase();
   const visible = macros.filter((macro) => pickerSearchText(macro).includes(needle));
   const found = tx("Found ") + macros.length;

@@ -107,6 +107,7 @@ function TemperatureDialog({ dialog, onChange, onClose, onConfirm, onMaterial, o
   const materials = settings.materials || [];
   const spool = useActiveSpoolTemps(); // 1.113: the spool in use (Spoolman), when its filament has temperatures
   const inputRef = useRef(null);
+  useBackHandler(() => (onClose(), true), dialog.open);
   useEffect(() => {
     if (!dialog.open) return;
     const timer = setTimeout(() => inputRef.current && inputRef.current.focus(), 100);

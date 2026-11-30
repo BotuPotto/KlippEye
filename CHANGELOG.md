@@ -1,5 +1,17 @@
 # Changelog (Cosa cambia in ogni release)
 
+## 1.156.1
+
+The phone's back button and the Escape key now close every dialog and sheet of the dashboard.
+
+- Before, only the confirmations (1.153.0) answered. The power sheet, the temperature and position dialogs, the file's
+  action sheet, the print confirmation, the folder and name sheets of the configuration files, the macro picker and its
+  parameter sheet, the bed screws sheet, the update dialog, the photo viewer and the file editor stayed open when you
+  pressed back: the app said it had handled it and nothing happened.
+- Escape did nothing in most layers that already closed with back (file details, history, queue, spools, printers). It
+  closes them now. It still leaves alone an open menu, the console's suggestions and the code editor, where it has its own
+  meaning. An editor with unsaved changes asks before it closes.
+
 ## 1.156.0
 
 The camera calibration is no longer wrong at the edges of the bed while it says «good».

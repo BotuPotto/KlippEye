@@ -168,6 +168,7 @@ function ParamDialog({ macro, onRun, onClose }) {
   const [values, setValues] = useState(() => Object.fromEntries(params.map((param) => [param.name, param.default || ""])));
   const firstInput = useRef(null);
   useBodyScrollLock(true);
+  useBackHandler(() => (onClose(), true), true);
 
   useEffect(() => {
     const closeOnEscape = (event) => event.key === "Escape" && onClose();
@@ -270,6 +271,7 @@ function MacroPicker({ state, onClose, title }) {
   // The counter line is worded differently after the list is drawn, after a tick and after "clear all".
   const [lastChange, setLastChange] = useState(null); // null | "toggled" | "cleared"
   useBodyScrollLock(true);
+  useBackHandler(() => (onClose(), true), true);
   const needle = query.toLowerCase();
   const visible = macros.filter((macro) => pickerSearchText(macro).includes(needle));
   const found = tx("Found ") + macros.length;

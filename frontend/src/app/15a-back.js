@@ -5,7 +5,8 @@
      · the guide ("?") closes;
      · the guided set-up goes to the previous step (the first step: it closes);
      · the settings menu goes to the page it came from (the menu's history), then closes;
-     · any other dialog, sheet or full-screen layer gets an Escape, which they all already handle.
+     · any other dialog, sheet or full-screen layer registers its own handler with useBackHandler (1.156.1: Escape runs the
+       same handlers); a layer with none still gets an Escape event as a last resort.
    Nothing open: false, and the app does its own back (the WebView's history, then leaves).
    ========================================================================== */
 
@@ -28,11 +29,16 @@ function useBackHandler(fn, active = true) {
 
 const OTHER_LAYERS = ".modal, .confirm-overlay, .sheet-overlay, .screen, .editor-overlay";
 
-/** Does "back" once. True when something was closed or went back. */
-function goBack() {
+function runBackHandlers() {
   for (let index = backHandlers.length - 1; index >= 0; index -= 1) {
     if (backHandlers[index].fn() !== false) return true;
   }
+  return false;
+}
+
+/** Does "back" once. True when something was closed or went back. */
+function goBack() {
+  if (runBackHandlers()) return true;
   if (document.querySelector(OTHER_LAYERS)) {
     const event = new KeyboardEvent("keydown", { key: "Escape", bubbles: true, cancelable: true });
     (document.activeElement || document.body).dispatchEvent(event);
@@ -40,6 +46,22 @@ function goBack() {
   }
   return false;
 }
+
+/* 1.156.1: Escape is the same "back" for every layer that registered one (dialogs, sheets, full-screen views). It goes first
+   (capture) and stops the event when a layer answered, so a layer's own Escape listener does not close it twice. Left alone:
+   an open dropdown menu (it closes first), the console's suggestions and the code editor (Escape means something there). */
+window.addEventListener(
+  "keydown",
+  (event) => {
+    if (event.key !== "Escape" || event.defaultPrevented || event.isComposing) return;
+    if (document.querySelector(".oui-menu, .console-suggest") || (event.target.closest && event.target.closest(".cm-editor"))) return;
+    if (runBackHandlers()) {
+      event.preventDefault();
+      event.stopPropagation();
+    }
+  },
+  true,
+);
 
 window.klippeyeBack = goBack; // called by the KlippEye app when the phone's back button is pressed
 

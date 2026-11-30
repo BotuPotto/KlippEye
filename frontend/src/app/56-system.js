@@ -609,6 +609,7 @@ function useUpdateDialog() {
 function UpdateDialog({ controller }) {
   const { dialog } = controller;
   const logRef = useRef(null);
+  useBackHandler(() => (controller.dismissOnBackdrop(), true), dialog.open); // a running update stays: back does nothing
   useEffect(() => {
     if (logRef.current) logRef.current.scrollTop = logRef.current.scrollHeight;
   }, [dialog.log]);
