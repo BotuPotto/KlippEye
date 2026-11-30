@@ -11,7 +11,7 @@ Small fixes to the look of the dashboard.
   they were 28 to 40 px, easy to miss with a thumb.
 - The name «KlippEye» in the top bar is no longer cut to «KlippE…» on phones 360 to 389 px wide. The bar uses 6 px gaps,
   and phones under 390 px get the smaller logo.
-- A fan's name wraps to two lines instead of being cut. In German, Polish and Russian two fans both read «Wentylato…».
+- A fan's name wraps onto more lines instead of being cut. In German, Polish and Russian two fans both read «Wentylato…».
 - When the Raspberry or Moonraker does not answer, the strip «The printer does not answer: trying again…» shows after two
   reads, about 3 seconds, and the heater tiles keep the last temperatures. Before, they turned to «0.0°» with no sign, and the
   strip came after 15 seconds or never.
