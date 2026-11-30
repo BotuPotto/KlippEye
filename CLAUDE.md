@@ -156,7 +156,8 @@ warm-up seconds, minimum progress, hotend at temperature), one check every `chec
   `graphify_file_neighbors` (a file's dependencies and the dashboard pages calling a route), `query_graph`
   (`skeleton=true` to locate cheaply). Each answer carries `commitSha`: equal to `git rev-parse HEAD` → trust it;
   otherwise read the files changed since. Use plain text search for literal strings, config values and translations.
-  `recall` / `remember` keep durable notes for the workspace when memory is enabled (empty on 17 Nov 2026); the Free
+  `recall` / `remember` keep durable notes for the workspace (30 Nov: one status note saved; notes need the owner's «Accept
+  candidate» in Graphify's Memory page before `recall` returns them); the Free
   plan indexes only README.md among the documents, so this file is not in the graph.
 - **Universality**: KlippEye is for every Klipper printer. The base model in `models/base/` is trained on **public,
   varied data**, under licences that let the model be shared (`ml/download.py` drops ShareAlike / NonCommercial /
@@ -464,8 +465,10 @@ keeps it readable).
 - Report: `docs/audits/2026-11-24-full-audit.md`, commit audited f0552fb, proofs in `docs/audits/2026-11-24-proofs/`
   (each command becomes the failing test of its fix). 22 Must, 65 Should, 80 Nice (the Nice ones not verified one by one).
   Every Must and Should was reproduced or confirmed by a verifier who did not write it; none dropped.
-- Section 8 of the report: 19 fix PRs in order (dashboard actions that move or restart the printer first). Waiting for
-  the owner to choose which groups and in what order. Mark each PR here when it merges.
+- Section 8 of the report: 19 fix PRs in order (dashboard actions that move or restart the printer first). The owner let
+  Claude choose the order (24 Nov). **Done:** every Must and Should fixed in #189 to #211 plus #212 (a test race), released
+  as v1.157.1 (30 Nov). Left from the audit: the 80 «Nice» findings not gone through one by one, the hostile frame inside
+  the app's page (PR 15), the replay's motion rest and the loop's state as a pure function (PR 11 notes).
 - Two questions for the owner in the report: whether the automatic pause should wait for the online second look (answered
   24 Nov: only the local model's own verdict is limited, see section 2) and whether the old app's key `android/chiave/vzbot.p12`
   can go (answered 24 Nov: yes; the file and its references are removed in PR 15, the old GitHub secret is deleted on GitHub).
@@ -566,9 +569,31 @@ keeps it readable).
 4. Later: how the learning on the Pi can give per-printer gains like the owner's prints gave the base model; other
    libraries than OpenCV (32-bit Pi, no onnxruntime).
    After 3: the full audit, plan in `docs/superpowers/plans/2026-11-23-full-audit.md` (the owner's request of 23 Nov:
-   every line, the look of every page, structure and logic), then 4 and 5.
+   every line, the look of every page, structure and logic), then 4 and 5. Status 30 Nov: the audit and its fixes are
+   done (v1.157.1); 4 and 5 are next, after the new camera's measurement.
 5. Last: read and rewrite all the documentation for a generic user, in English and Italian, with pictures, in current
    writing rules.
 
+### Waiting for the owner (30 Nov)
+- About 10 more judged prints with the new camera (zipped from the Pi as in «Online AI calls», `klippeye-nuova.zip` in his
+  Downloads; the PC has no shell for Claude, he runs `ssh`/`scp` himself) before choosing the motion-layer fix of «Camera change».
+- After updating to 1.157.1: run the camera check from the calibration page (the stored «moved» watch state switches masks and
+  zones off until a good look) and, on port 80, `klippeye web main` once.
+- GitHub: delete the secret `VZBOT_CHIAVE_PASSWORD` once `KLIPPEYE_CHIAVE_PASSWORD` is confirmed; where to keep the app's
+  signing key (`android/README.md`, «Signing»). Claude cannot touch secrets (the proxy blocks the API).
+- Whether the automatic pause may act on the local model alone when the online services are used up but «Pause by itself»
+  (`local_alone`) is off: today that setting still gates the «unavailable» case.
+- Dashboard look proposals («Dashboard look», «Home by moment»): his choice before any work.
+- The Logitech C920 case (claude.ai chat, Fusion 360 script `C920_M12_progetto.py`): the lens holder holes and the sensor's
+  position still to measure on the real board.
+
+### Branches left on GitHub (checked 30 Nov)
+- `secure-name` (12 Nov, never a PR, not in main): a secure address, a DuckDNS name with a Let's Encrypt certificate (DNS
+  check) for the HTTPS relay, chosen by SNI (`backend/public_name.py` +408, `https_relay.py` +32, `tests/backend/test_public_name.py`).
+  Asked the owner on 30 Nov whether to take it up or drop it; no answer yet.
+- `calibrate-without-printing`, `shaper-v2`, `visual-pass`: one commit each after their PR merged; their content is in main
+  by another way (CHANGELOG has it). `model-trial`, `claude/nifty-ritchie-8f6i6g`: CLAUDE.md only, stale. `phase-2b-notifications`,
+  `phase-6c-gcode-files`: old, superseded. All safe to delete when the owner wants.
+
 ### Open PRs
-None open (30 Nov): #189–#211 merged.
+None open (30 Nov): #189–#212 merged, released as v1.157.1.
