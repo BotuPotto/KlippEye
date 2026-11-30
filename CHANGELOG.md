@@ -1,5 +1,17 @@
 # Changelog (Cosa cambia in ogni release)
 
+## 1.157.1
+
+Nothing changes for you. This is a tidy-up of the AI monitor's code.
+
+- The rule for «when does the local model ask the online AI by itself» and the step that joins the toolhead mask with
+  the purge marks used to be written in three places: the live monitor, the replay (`scripts/replay.py`) and
+  `ml/evaluate.py`. Now each is written once, in `backend/monitor_core.py` (`ask_rule`, `prepare_check`), so a measurement
+  uses the rule that runs on the printer. On a synthetic recording and on 200 random score series the replay and the
+  evaluation give the same alarms and asks as before.
+- Removed code nobody called: `load_ai_config`, `shaper_pulses`, the unused `/api/macros/run` route (the dashboard sends
+  macros through Moonraker) and the unused `/api/camera/calibration/template/<kind>` route.
+
 ## 1.157.0
 
 Your phone now tells you when the AI monitor cannot see the print.

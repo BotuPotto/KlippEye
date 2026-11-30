@@ -87,10 +87,11 @@ warm-up seconds, minimum progress, hotend at temperature), one check every `chec
    the expected zone of the part, and the part already printed (half weight) (`_zone_score`, `print_zone.py`);
    otherwise the outer band of the watched rectangle. `trigger_count` suspicious checks in a row → trigger, then rest
    `cooldown` s. While the local model has a doubt the thresholds are lower (`boost`).
-2. **Masks**: the toolhead and the gantry along their path between the two positions read around the snapshot
+2. **Masks** (joined by `monitor_core.prepare_check`, also used by `scripts/replay.py`, 1.157.1): the toolhead and the gantry along their path between the two positions read around the snapshot
    (`machine_masks.py`, needs the calibration); the **purge marks** found by comparing the bed before the print with the
    first real check (`purge_marks.py`; at most 12% of the bed, else not trusted).
-3. **Local model** (`_local_look`, `local_judge`, `local_model.py`): views = the **bed** (with a calibrated camera,
+3. **Local model** (`_local_look`, `local_judge`, `local_model.py`; the «asks by itself» rule below is `monitor_core.ask_rule`,
+   shared with `ml/evaluate.py`, 1.157.1): views = the **bed** (with a calibrated camera,
    `bed_rect` of `_bed_box`, instead of the whole picture), the **part** (closer look), the last **change** (5 min);
    the highest view's score counts. Purge covered by the empty bed. Looks every `local_every` s by itself and at once on
    a new change. Rules: a motion trigger goes online only if the model is at least «in doubt» (`local_filter`); by
@@ -481,8 +482,15 @@ keeps it readable).
   PR 11 (monitor loop: no crash without a model, photos read with a size and time limit, the status says «no picture from the
   camera» / «Moonraker does not answer», the global-change streak follows the background, the replay leaves the purge out,
   1.148.0, tests in `tests/backend/test_monitor_loop.py`) open as #199, branch `fix-monitor-loop`, built on #198 (merge #196 to #198
-  first, in order). Done in 1.157.0 (#210): a push message when the monitor is blind. Not done: structure
-  proposals 1 (shared `prepare_check` and `ask_rule`) and 6 (dead code).
+  first, in order). Done in 1.157.0 (#210): a push message when the monitor is blind. Done in 1.157.1 (#211, branch `monitor-structure`, built on #210): structure
+  proposal 1 in the small form that keeps behaviour exactly (`monitor_core.prepare_check` joins the toolhead mask and the
+  purge marks for the loop and the replay; `monitor_core.ask_rule` is the «asks by itself» rule for `_local_look` and
+  `ml/evaluate.py`; replay and evaluate outputs identical before and after on a synthetic recording and 200 random series)
+  and proposal 6 (dead code: `load_ai_config`, `shaper_pulses`, `/api/macros/run`, `/api/camera/calibration/template/<kind>`).
+  Not done from them: the replay still has no `ml/evaluate.py` motion rest and the loop's state (cooldown, false-alarm
+  memory) is not a pure function, because changing them changes the numbers of section 6; the `method` parameter of the
+  calibration options (a test pins its 400 for «detail»); the notifier's own `__version__` «1.7» (a test pins it, it is
+  the notifier's protocol number); unnamed «unused parameters» and payload keys.
   PR 12 (online AI chain: any failure of one question is a service that did not answer, an unreadable answer tries the backup,
   the action is read from the first word, one analysis at a time, AI keys saved under one lock, 1.149.0, tests «1.149.0: …» in
   `tests/backend/test_backend.py`) open as #200, branch `fix-online-ai`, built on #199 (merge #197 to #199 first, in order).
@@ -552,4 +560,4 @@ keeps it readable).
    writing rules.
 
 ### Open PRs
-#189 to #196 (PRs 1 to 8 of the audit fixes, 1.138.0 to 1.145.0) and #188 (the audit report) merged 24 Nov. #197 (PR 9, 1.146.0, branch `fix-config-editor`: the config editor never overwrites newer text), open 24 Nov. #198 (PR 10, 1.147.0, branch `fix-access-network`), built on #197, open 24 Nov. #199 (PR 11, 1.148.0, branch `fix-monitor-loop`), built on #198, open 24 Nov. #200 (PR 12, 1.149.0, branch `fix-online-ai`), built on #199, open 24 Nov. #201 (PR 13, 1.150.0, branch `fix-training-chain`), built on #200, open 24 Nov. #202 (PR 15, 1.151.0, branch `fix-android`), built on #201, open 24 Nov. #203 (PR 16, 1.152.0, branch `fix-mqtt-settings`), built on #202, open 24 Nov. #204 (PR 17, 1.153.0, branch `fix-dashboard-small`), built on #203, open 24 Nov. #205 (PR 18, 1.154.0, branch `fix-look-small`), built on #204, open 24 Nov. #206 (PR 19, 1.155.0, branch `fix-tests-ci`), built on #205, open 24 Nov. #207 (PR 20, 1.155.1, branch `fix-print-actions-slow`), built on #206, open. #208 (PR 14, 1.156.0, branch `fix-calibration-prior`), built on #207, open 30 Nov. #209 (PR 21, 1.156.1, branch `fix-dialogs-back`), built on #208, open 30 Nov. #210 (1.157.0, branch `monitor-blind-notice`: push notice when the AI monitor is blind for 3 minutes and when it sees again), built on #209, open 30 Nov. Update this line when a PR opens or merges.
+#189 to #196 (PRs 1 to 8 of the audit fixes, 1.138.0 to 1.145.0) and #188 (the audit report) merged 24 Nov. #197 (PR 9, 1.146.0, branch `fix-config-editor`: the config editor never overwrites newer text), open 24 Nov. #198 (PR 10, 1.147.0, branch `fix-access-network`), built on #197, open 24 Nov. #199 (PR 11, 1.148.0, branch `fix-monitor-loop`), built on #198, open 24 Nov. #200 (PR 12, 1.149.0, branch `fix-online-ai`), built on #199, open 24 Nov. #201 (PR 13, 1.150.0, branch `fix-training-chain`), built on #200, open 24 Nov. #202 (PR 15, 1.151.0, branch `fix-android`), built on #201, open 24 Nov. #203 (PR 16, 1.152.0, branch `fix-mqtt-settings`), built on #202, open 24 Nov. #204 (PR 17, 1.153.0, branch `fix-dashboard-small`), built on #203, open 24 Nov. #205 (PR 18, 1.154.0, branch `fix-look-small`), built on #204, open 24 Nov. #206 (PR 19, 1.155.0, branch `fix-tests-ci`), built on #205, open 24 Nov. #207 (PR 20, 1.155.1, branch `fix-print-actions-slow`), built on #206, open. #208 (PR 14, 1.156.0, branch `fix-calibration-prior`), built on #207, open 30 Nov. #209 (PR 21, 1.156.1, branch `fix-dialogs-back`), built on #208, open 30 Nov. #210 (1.157.0, branch `monitor-blind-notice`: push notice when the AI monitor is blind for 3 minutes and when it sees again), built on #209, open 30 Nov. #211 (1.157.1, branch `monitor-structure`: one `prepare_check` and `ask_rule`, dead code out), built on #210, open 30 Nov. Update this line when a PR opens or merges.

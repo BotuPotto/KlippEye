@@ -55,6 +55,27 @@ INSIDE_MIN_PX = 150  # a part this small in the picture (half resolution) is not
 BOOST_SCORE = 0.6  # 1.124: with the local model in doubt, a suspicious check needs only 60% of the usual change
 
 
+def prepare_check(ignore, marks):
+    """1.157.1: what a check leaves out: the toolhead and gantry mask and the purge's marks joined into one mask (either
+    may be None). The live monitor and scripts/replay.py both call this, so a measured check is the check that runs."""
+    if marks is None:
+        return ignore
+    if ignore is None:
+        return marks
+    return cv2.bitwise_or(ignore, cv2.resize(marks, (ignore.shape[1], ignore.shape[0]), interpolation=cv2.INTER_NEAREST))
+
+
+def ask_rule(sure_run, doubt_run, early):
+    """1.157.1: when the local model asks the online AI by itself (the monitor's `_local_look` and ml/evaluate.py share
+    it): three «sure» looks in a row in the first minutes of a print (`early`), later two «sure» or three «in doubt».
+    -> "local_sure", "local_doubt" or None."""
+    if sure_run >= (3 if early else 2):
+        return "local_sure"
+    if doubt_run >= 3 and not early:
+        return "local_doubt"
+    return None
+
+
 class FrameJudge:
     """The thresholds and the memory of the monitor (background, recent changes, counters) and the decision for one picture."""
 

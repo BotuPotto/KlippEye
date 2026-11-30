@@ -282,7 +282,12 @@ mode = stat.S_IMODE(os.stat(os.path.join(dk, "ai.json")).st_mode)
 check("salvare la chiave dell'IA: va in ai.json con permessi 600", r.status_code == 200 and j["saved_to"] == [os.path.join(dk, "ai.json")] and mode == 0o600, (j, oct(mode)))
 g = ck.get("/api/ai/config").get_json()
 check("... e la chiave non esce intera", g["configured"] and "k" * 30 not in json.dumps(g) and g["provider"] == "groq", g)
-check("... load_ai_config la legge", bk.load_ai_config()["api_key"] == "k" * 30)
+def ai_key(brain):   # 1.157.1: what load_ai_config gave, now read the way the code reads it
+    cfg = brain.ai_services.normalize(brain._read_ai_file())
+    return cfg["keys"].get(cfg["logs"]["provider"], "")
+
+
+check("... the saved key is read back from ai.json", ai_key(bk) == "k" * 30)
 # files of before release 1.0 in the home folder: copied once into the data folder
 old_home = tmp()
 os.makedirs(os.path.join(old_home, "printer_data", "config"))
@@ -292,11 +297,11 @@ saved_home = os.environ["HOME"]
 os.environ["HOME"] = old_home
 dk2 = tmp()
 bk2 = load_brain(NEW_BRAIN, dk2, brain_json={"values": {"enabled": False}})
-check("old files: the AI key of before 1.0 is copied into the data folder (mode 600) and read", bk2.load_ai_config()["api_key"] == "L" * 30 and stat.S_IMODE(os.stat(os.path.join(dk2, "ai.json")).st_mode) == 0o600)
+check("old files: the AI key of before 1.0 is copied into the data folder (mode 600) and read", ai_key(bk2) == "L" * 30 and stat.S_IMODE(os.stat(os.path.join(dk2, "ai.json")).st_mode) == 0o600)
 check("... and the chosen calibrations too", bk2.load_calibration_selected() == ["a", "b"])
 bk2.app.test_client().post("/api/ai/config", json={"api_key": "N" * 30})
 bk3 = load_brain(NEW_BRAIN, dk2, brain_json={"values": {"enabled": False}})
-check("... only once: a new key is not overwritten by the old file at the next start", bk3.load_ai_config()["api_key"] == "N" * 30)
+check("... only once: a new key is not overwritten by the old file at the next start", ai_key(bk3) == "N" * 30)
 check("... the old file is not touched", json.load(open(os.path.join(old_home, "vzbot_ai_config.json")))["api_key"] == "L" * 30)
 os.environ["HOME"] = saved_home
 
@@ -1753,7 +1758,6 @@ check("1.136.0: method detail is refused (400)", cc.post("/api/camera/calibratio
 check("1.136.0: an unknown method is refused (400)", cc.post("/api/camera/calibration/options", json={"method": "paint"}).status_code == 400)
 r = cc.post("/api/camera/calibration/options", json={"z_moves": "toolhead", "method": "paint"})
 check("1.136.0: a refused method changes nothing (z_moves stays bed)", r.status_code == 400 and cc.get("/api/camera/calibration").get_json()["draft"]["z_moves"] == "bed")
-check("1.136.0: the detail picture is gone (404)", cc.get("/api/camera/calibration/template/detail").status_code == 404)
 r = cc.post("/api/camera/calibration/options", json={"method": "markers"})
 j = cc.get("/api/camera/calibration").get_json()
 check("Z moves the bed, with markers: no points before the markers are on the bed", r.status_code == 200 and j["method"] == "markers" and j["targets"] == [], j["targets"])
