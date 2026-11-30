@@ -607,5 +607,42 @@ _ob = vn.Outbox(_send, give_up_seconds=60.0); _ob.retry_first = 0.6; _ob.start()
 _ob.put(vn.Notice("ai_pause", "first")); _time.sleep(0.2); _ob.put(vn.Notice("error", "second")); _time.sleep(0.4); _ob.stop.set()
 ok("1.141.0: a notice that is being retried does not hold the next one back", _got[:2] == ["ai_pause", "error"], _got)
 
+# ---- 1.157.0: the monitor is blind (no camera picture / Moonraker silent): one notice after a while, one when it sees again
+def blind_step(s, blind, dt=5.0, state="printing"):
+    s.t += dt
+    out = s.w.step(vn.Snapshot(klippy="ready", print_state=state, monitor_blind=blind, settings=s.settings, info={"file": "a.gcode"}), s.t)
+    s.log += [(s.t, n.kind, n.text) for n in out]
+    return [n.kind for n in out]
+def blind_for(s, seconds, blind=True, **kw):
+    got = []
+    for _ in range(int(seconds / 5)): got += blind_step(s, blind, **kw)
+    return got
+s = Sim2(); blind_step(s, False, state="standby"); blind_step(s, False)
+ok("1.157.0: blind for less than the wait: no notice", blind_for(s, vn.BLIND_AFTER_S - 10) == [], s.log)
+ok("... a short blindness that ends is not told, and its timer starts again", blind_for(s, 5, blind=False) == [] and blind_for(s, vn.BLIND_AFTER_S - 10) == [])
+ok("... blind for the whole wait: one notice, in English", blind_for(s, 20) == ["monitor_blind"] and s.log[-1][2] == vn.MESSAGES["en"]["monitor_blind"], s.log)
+ok("... no repeat while it stays blind", blind_for(s, 600) == [])
+ok("... and one 'sees again' notice when it recovers, once", blind_step(s, False) == ["monitor_back"] and blind_for(s, 60, blind=False) == [])
+s = Sim2(); blind_step(s, False, state="standby"); blind_step(s, False); blind_for(s, vn.BLIND_AFTER_S + 10)
+ok("... a print that ends while blind: no 'sees again' later", blind_step(s, True, state="complete") == ["complete"] and blind_step(s, False, state="standby") == [])
+s = Sim2(); blind_step(s, False, state="standby")
+ok("... no notice when no print runs", blind_for(s, 400, state="standby") == [])
+s = Sim2(); blind_step(s, False, state="standby"); blind_step(s, False); blind_for(s, vn.BLIND_AFTER_S - 10)
+ok("... a backend that cannot be read (None) neither tells nor resets", blind_step(s, None) == [] and blind_for(s, 20) == ["monitor_blind"])
+ok("... it never asks the printer to do anything", s.w.take_actions() == [])
+s = Sim2(events={"monitor_blind": False}); blind_step(s, False, state="standby"); blind_step(s, False)
+ok("... it can be switched off in notifier.json (events)", blind_for(s, vn.BLIND_AFTER_S + 20) == [], s.log)
+ok("... both texts exist in every language, with no placeholder", all(vn.MESSAGES[l].get(k) and "{" not in vn.MESSAGES[l][k] for l in vn.MESSAGES for k in ("monitor_blind", "monitor_back")))
+_real = vn.http_json
+try:
+    for _text, _want in (("no picture from the camera", True), ("Moonraker does not answer", True), ("scanning", False)):
+        vn.http_json = lambda *a, _t=_text, **k: (200, {"ok": True, "stats": {"status": _t}})
+        ok("1.157.0: the notifier reads the backend's status '%s'" % _text, vn.PrinterReader(vn.DEFAULT_CONFIG)._read_blind() is _want)
+    def _down(*a, **k): raise OSError("down")
+    vn.http_json = _down
+    ok("... None when the backend does not answer", vn.PrinterReader(vn.DEFAULT_CONFIG)._read_blind() is None)
+finally:
+    vn.http_json = _real
+
 print("\nFAILED: %d %s" % (len(FAILS), FAILS) if FAILS else "\nALL PASS")
 sys.exit(1 if FAILS else 0)

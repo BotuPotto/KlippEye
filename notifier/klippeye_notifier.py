@@ -96,6 +96,8 @@ MESSAGES = {
         "ai_pause_auto": "Print defects found: print paused automatically.",
         "ai_cancel_auto": "Serious print defects found: print cancelled automatically.",
         "test": "Test notification: everything works!",
+        "monitor_blind": "The AI monitor cannot see the print (no picture from the camera). Check the camera.",
+        "monitor_back": "The AI monitor sees the print again.",
         # 1.7: the error with Klipper's own message; the defaults of the notifications of your own
         "error_detail": "Printer error: {message}",
         "rule_started": "Print started: {file}",
@@ -116,6 +118,8 @@ MESSAGES = {
         "ai_pause_auto": "Difetti di stampa rilevati: stampa messa in pausa automaticamente.",
         "ai_cancel_auto": "Difetti gravi di stampa rilevati: stampa annullata automaticamente.",
         "test": "Notifica di prova: tutto funziona!",
+        "monitor_blind": "Il monitor AI non vede la stampa (nessuna immagine dalla camera). Controlla la camera.",
+        "monitor_back": "Il monitor AI vede di nuovo la stampa.",
         "error_detail": "Stampante in errore: {message}",
         "rule_started": "Stampa avviata: {file}",
         "rule_progress": "{file}: {progress}% completato",
@@ -135,6 +139,8 @@ MESSAGES = {
         "ai_pause_auto": "Defectos de impresión encontrados: impresión pausada automáticamente.",
         "ai_cancel_auto": "Defectos graves de impresión encontrados: impresión cancelada automáticamente.",
         "test": "Notificación de prueba: ¡todo funciona!",
+        "monitor_blind": "El monitor de IA no ve la impresión (sin imagen de la cámara). Revisa la cámara.",
+        "monitor_back": "El monitor de IA vuelve a ver la impresión.",
         "error_detail": "Impresora en error: {message}",
         "rule_started": "Impresión iniciada: {file}",
         "rule_progress": "{file}: {progress}% hecho",
@@ -154,6 +160,8 @@ MESSAGES = {
         "ai_pause_auto": "Druckfehler gefunden: Druck automatisch pausiert.",
         "ai_cancel_auto": "Schwere Druckfehler gefunden: Druck automatisch abgebrochen.",
         "test": "Testbenachrichtigung: alles funktioniert!",
+        "monitor_blind": "Der KI-Monitor sieht den Druck nicht (kein Bild von der Kamera). Prüfe die Kamera.",
+        "monitor_back": "Der KI-Monitor sieht den Druck wieder.",
         "error_detail": "Druckerfehler: {message}",
         "rule_started": "Druck gestartet: {file}",
         "rule_progress": "{file}: {progress}% fertig",
@@ -173,6 +181,8 @@ MESSAGES = {
         "ai_pause_auto": "Défauts d'impression détectés : impression mise en pause automatiquement.",
         "ai_cancel_auto": "Défauts d'impression graves détectés : impression annulée automatiquement.",
         "test": "Notification de test : tout fonctionne !",
+        "monitor_blind": "Le moniteur IA ne voit plus l'impression (pas d'image de la caméra). Vérifie la caméra.",
+        "monitor_back": "Le moniteur IA voit de nouveau l'impression.",
         "error_detail": "Imprimante en erreur : {message}",
         "rule_started": "Impression lancée : {file}",
         "rule_progress": "{file} : {progress}% fait",
@@ -192,6 +202,8 @@ MESSAGES = {
         "ai_pause_auto": "Defeitos de impressão encontrados: impressão pausada automaticamente.",
         "ai_cancel_auto": "Defeitos graves de impressão encontrados: impressão cancelada automaticamente.",
         "test": "Notificação de teste: tudo funciona!",
+        "monitor_blind": "O monitor de IA não vê a impressão (sem imagem da câmera). Verifique a câmera.",
+        "monitor_back": "O monitor de IA voltou a ver a impressão.",
         "error_detail": "Erro da impressora: {message}",
         "rule_started": "Impressão iniciada: {file}",
         "rule_progress": "{file}: {progress}% concluído",
@@ -211,6 +223,8 @@ MESSAGES = {
         "ai_pause_auto": "Wykryto wady wydruku: wydruk wstrzymany automatycznie.",
         "ai_cancel_auto": "Wykryto poważne wady wydruku: wydruk anulowany automatycznie.",
         "test": "Powiadomienie testowe: wszystko działa!",
+        "monitor_blind": "Monitor AI nie widzi wydruku (brak obrazu z kamery). Sprawdź kamerę.",
+        "monitor_back": "Monitor AI znów widzi wydruk.",
         "error_detail": "Błąd drukarki: {message}",
         "rule_started": "Wydruk rozpoczęty: {file}",
         "rule_progress": "{file}: ukończono {progress}%",
@@ -230,6 +244,8 @@ MESSAGES = {
         "ai_pause_auto": "发现打印缺陷：打印已自动暂停。",
         "ai_cancel_auto": "发现严重的打印缺陷：打印已自动取消。",
         "test": "测试通知：一切正常！",
+        "monitor_blind": "AI 监控看不到打印（摄像头没有画面）。请检查摄像头。",
+        "monitor_back": "AI 监控又能看到打印了。",
         "error_detail": "打印机错误：{message}",
         "rule_started": "打印已开始：{file}",
         "rule_progress": "{file}：已完成 {progress}%",
@@ -249,6 +265,8 @@ MESSAGES = {
         "ai_pause_auto": "Найдены дефекты печати: печать автоматически поставлена на паузу.",
         "ai_cancel_auto": "Найдены серьёзные дефекты печати: печать автоматически отменена.",
         "test": "Тестовое уведомление: всё работает!",
+        "monitor_blind": "ИИ-монитор не видит печать (нет изображения с камеры). Проверьте камеру.",
+        "monitor_back": "ИИ-монитор снова видит печать.",
         "error_detail": "Ошибка принтера: {message}",
         "rule_started": "Печать начата: {file}",
         "rule_progress": "{file}: выполнено {progress}%",
@@ -268,6 +286,8 @@ MESSAGES = {
         "ai_pause_auto": "Знайдено дефекти друку: друк автоматично поставлено на паузу.",
         "ai_cancel_auto": "Знайдено серйозні дефекти друку: друк автоматично скасовано.",
         "test": "Тестове сповіщення: усе працює!",
+        "monitor_blind": "ШІ-монітор не бачить друк (немає зображення з камери). Перевірте камеру.",
+        "monitor_back": "ШІ-монітор знову бачить друк.",
         "error_detail": "Помилка принтера: {message}",
         "rule_started": "Друк розпочато: {file}",
         "rule_progress": "{file}: виконано {progress}%",
@@ -369,6 +389,8 @@ KIND_CHANNEL = {
     "cancelled": "avvisi",
     "complete": "stampa",
     "test": "stampa",
+    "monitor_blind": "avvisi",  # 1.157.0
+    "monitor_back": "stampa",
 }
 
 
@@ -384,6 +406,8 @@ KIND_NTFY = {
     "cancelled": (4, "stop_sign"),
     "complete": (3, "white_check_mark"),
     "test": (3, "bell"),
+    "monitor_blind": (4, "see_no_evil"),  # 1.157.0
+    "monitor_back": (3, "eyes"),
 }
 NTFY_TOPIC = re.compile(r"^[-_A-Za-z0-9]{1,64}$")
 
@@ -462,6 +486,7 @@ class Snapshot:
     klippy: Optional[str] = None  # "ready" "startup" "shutdown" "error" "disconnected" ... (None: Moonraker not reachable)
     print_state: Optional[str] = None  # "standby" "printing" "paused" "complete" "cancelled" "error" (None: unknown)
     lines: List[Tuple[float, str]] = field(default_factory=list)  # recent console lines: (time, text)
+    monitor_blind: Optional[bool] = None  # 1.157.0: the AI monitor cannot see the print (no camera picture / Moonraker silent); None: not known
     ai: Optional[AiVerdict] = None  # None: backend not reachable or nothing to say
     settings: Optional[Dict[str, Any]] = None  # the dashboard's settings document; {} = nothing stored yet; None = not known (keep the last)
     sensors: Optional[Dict[str, bool]] = None  # filament sensors: {name: filament detected} (enabled ones only); None = not read
@@ -472,6 +497,10 @@ class Snapshot:
 
 KLIPPY_ERRORS = ("shutdown", "error")
 LOCAL_MAY_ACT = ("off", "unavailable")  # why the backend had no online AI for a verdict of the local model alone (1.141.0)
+BLIND_STATUSES = ("no picture from the camera", "Moonraker does not answer")  # the backend's status of 1.148.0 (always English)
+# 1.157.0: how long the monitor must stay blind before the person is told. A camera that drops a picture or two, or a
+# Moonraker that restarts, mends itself in under a minute; a few minutes is a real fault worth a notice.
+BLIND_AFTER_S = 180.0
 RUNOUT_LINE = re.compile(r"paused due to filament runout", re.IGNORECASE)
 FILAMENT_TAG = "KlippEye: filament change"  # written by the wrappers of backend/printer_macros.py
 
@@ -593,6 +622,8 @@ class Watcher:
         self.fired: set = set()  # the rules that went out during this print (once each)
         self.heat_seen: Dict[str, Tuple[float, bool]] = {}  # heater -> (target, reached) of the temperature rules
         self.last_error_line = ""
+        self.blind_since: Optional[float] = None  # 1.157.0: since when the monitor has been blind in this print
+        self.blind_told = False
         self._actions: List[Action] = []
         self._results: List[Tuple[str, bool]] = []
         self._lock = threading.Lock()
@@ -679,6 +710,7 @@ class Watcher:
         self._print(snap, now, out)
         self._pause(snap, now, out)
         self._ai(snap, now, out)
+        self._blind(snap, now, out)
         self._rules(snap, now, out)
         return out
 
@@ -860,6 +892,23 @@ class Watcher:
                     self._rule_notice(rule, now, out, {"heater": names.get(name, name), "temp": int(round(temp)), "target": int(round(target))})
 
     # -- the AI monitor
+    def _blind(self, snap: Snapshot, now: float, out: List[Notice]) -> None:
+        """1.157.0: one notice when the monitor has been blind for BLIND_AFTER_S during a print, one when it sees again. Never touches the printer."""
+        if self.print_state not in ("printing", "paused"):
+            self.blind_since, self.blind_told = None, False  # no print: nothing to watch, and no 'sees again' for a print that ended
+            return
+        if snap.monitor_blind is None:
+            return  # not known right now: what was last read stays
+        if snap.monitor_blind:
+            self.blind_since = now if self.blind_since is None else self.blind_since
+            if not self.blind_told and now - self.blind_since >= BLIND_AFTER_S:
+                self.blind_told = self._emit("monitor_blind", now, out)
+        else:
+            self.blind_since = None
+            if self.blind_told:
+                self.blind_told = False
+                self._emit("monitor_back", now, out)
+
     def _level(self, verdict: AiVerdict) -> int:
         """0 nothing, 1 pause, 2 cancel: what the verdict recommends once the dashboard's filters have been applied."""
         action = verdict.action.upper()
@@ -1048,6 +1097,7 @@ class PrinterReader:
         self._last_settings_at = float("-inf")
         self._ai: Optional[AiVerdict] = None
         self._settings: Optional[Dict[str, Any]] = None
+        self._monitor_blind: Optional[bool] = None
         self._reachable: Dict[str, bool] = {}
         self._sensors_known: Optional[List[str]] = None
 
@@ -1114,7 +1164,9 @@ class PrinterReader:
         if now - self._last_ai_at >= self.ai_every:
             self._last_ai_at = now
             self._ai = self._read_ai()
+            self._monitor_blind = self._read_blind()
         snap.ai = self._ai
+        snap.monitor_blind = self._monitor_blind
         if now - self._last_settings_at >= self.settings_every:
             self._last_settings_at = now
             fresh = self._read_settings()
@@ -1157,6 +1209,16 @@ class PrinterReader:
         except OSError:
             return False
         return status == 200
+
+    def _read_blind(self) -> Optional[bool]:
+        """1.157.0: does the backend's status say the monitor cannot see (None: the backend did not answer)."""
+        try:
+            status, response = http_json(self.backend_url + "/api/print/detector/status", headers=backend_headers(self.config))
+        except OSError:
+            return None
+        if status != 200 or not isinstance(response, dict):
+            return None
+        return (response.get("stats") or {}).get("status") in BLIND_STATUSES
 
     def _read_ai(self) -> Optional[AiVerdict]:
         try:
