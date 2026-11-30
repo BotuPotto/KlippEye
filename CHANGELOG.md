@@ -1,5 +1,31 @@
 # Changelog (Cosa cambia in ogni release)
 
+## 1.155.1
+
+Pause, Resume and Cancel no longer show a raw error when Klipper is slow.
+
+- Pressing Cancel could show «Non riuscito: HTTPConnectionPool(host='127.0.0.1', port=7125): Read timed out». KlippEye
+  waited only 10 seconds for Klipper to finish the cancel macro (parking moves, heaters off), and a slower printer ran out
+  the wait while the macro was still running. Pause, Resume and Cancel now get up to 5 minutes, whether they come from the
+  dashboard buttons, the notifier or a program using `/printer/print/*`. Other commands keep the 10 seconds.
+- If the wait still runs out, the dashboard says «The printer is still working on it. Look at the print card.» and not
+  «Failed». The action is not lost: Klipper carries on with it.
+- When Moonraker does not answer in time or cannot be reached, the service sends a short text («Moonraker did not answer in
+  time», «Moonraker is not reachable»). The library's error text no longer reaches the screen.
+
+## 1.155.0
+
+The tests and the release check more.
+
+- A release is tagged only when the install and update test passed too. That test ran as a separate workflow that the
+  release step never looked at; it is now a job of «Tests».
+- The browser tests now run every `*_test.py` of `tests/ui/`. A hand-written list had left out five of them: print review,
+  temperature presets, light and dark theme, tidy-up and the visual check. They add about 4 minutes.
+- Seven checks that could not fail now check something (the retry of the screws tilt, the closing of the menu, the old
+  app's badge and others), and three that proved nothing are gone.
+- On GitHub, a check that is skipped counts as a failure: no nginx or sudo, no Playwright or Kotlin for the install test,
+  no `cryptography` for the notifier. Before, they printed «skipped» and passed.
+
 ## 1.154.0
 
 Small fixes to the look of the dashboard.
