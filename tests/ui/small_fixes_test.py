@@ -82,22 +82,19 @@ with sync_playwright() as p:
     ok("1.153.0: the save-config confirmation opens", wait_until(lambda: pg.locator(".confirm-card").count() == 1))
     back = pg.evaluate("() => window.klippeyeBack()")
     ok("1.153.0: the phone's back button closes it", back is True and wait_until(lambda: pg.locator(".confirm-card").count() == 0), back)
-    if pg.locator(".confirm-card").count():
-        pg.locator(".confirm-card .oui-btn").first.click()
-        wait_until(lambda: pg.locator(".confirm-card").count() == 0)
     pg.click('button[aria-label="Salva configurazione"]')
     wait_until(lambda: pg.locator(".confirm-card").count() == 1)
     pg.keyboard.press("Escape")
     ok("1.153.0: Escape closes it", wait_until(lambda: pg.locator(".confirm-card").count() == 0))
-    if pg.locator(".confirm-card").count():
-        pg.locator(".confirm-card .oui-btn").first.click()
     ok("1.153.0: ... and nothing was sent to the printer", "SAVE_CONFIG" not in state()["gcode_log"], state()["gcode_log"])
     P.close()
 
     # ---- 55: the components are asked again when Klipper is back
     P = fresh(b, tab="files", timelapse_on=False)
     pg = P.pg
-    pg.locator('[data-files-section="timelapse"]').click()
+    pg.wait_for_selector('[data-files-section="timelapse"]')
+    P.settle(300)
+    pg.locator('[data-files-section="timelapse"]').click(timeout=10000)
     ok("1.153.0: without the add-on the Timelapse section says how to install it", wait_until(lambda: pg.locator(".timelapse-missing").count() == 1))
     mock.set(webhooks="shutdown")
     wait_until(lambda: pg.locator(".klipper-state").count() == 1, 10)
