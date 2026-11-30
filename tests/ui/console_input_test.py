@@ -91,6 +91,10 @@ with sync_playwright() as p:
     field.scroll_into_view_if_needed()
     field.press("ArrowUp")
     ok("the history stays on this device after a reload", field.input_value() == "QUERY_PROBE")
+    # the page puts the caret at the end in a timer after ↑ (caretToEnd); under load it can fire between
+    # fill()'s select-all and its insert and turn the replace into an append, so wait for it first
+    ok("... the caret is at the end", wait_until(lambda: field.evaluate("e => e.selectionStart === e.value.length && e.selectionEnd === e.value.length")))
+    P.settle(100)
     field.fill("cle")
     field.press("Tab")
     ok("Tab with one match: the name written out (capitals, a space after it)", wait_until(lambda: field.input_value() == "CLEAN_NOZZLE "), field.input_value())
@@ -121,6 +125,7 @@ with sync_playwright() as p:
     ctx = b.new_context(viewport={"width": 390, "height": 844}, has_touch=True, is_mobile=True, locale="it-IT")
     ctx.add_init_script("try { localStorage.setItem('ke_setup_offered', '1'); localStorage.setItem('klippeye.updates.auto', '0'); } catch (e) {}")
     tp = ctx.new_page()
+    CUR[0] = type("T", (), {"pg": tp})  # wait_until waits on this page
     tp.route_web_socket("**/websocket", lambda ws: None)
     tp.goto(mock.base + "/", wait_until="domcontentloaded")
     tp.evaluate("() => { localStorage.setItem('ke_current_tab', 'controllo'); }")
@@ -128,8 +133,7 @@ with sync_playwright() as p:
     tf = tp.locator(".oui-card .console-input").first
     tf.scroll_into_view_if_needed()
     tf.type("CLE", delay=60)
-    tp.wait_for_timeout(600)
-    ok("touch screen: typing «CLE» lists CLEAN_NOZZLE, no Tab needed", tp.locator('.console-suggest [data-suggest="CLEAN_NOZZLE"]').count() == 1, tp.locator(".console-suggest").inner_text() if tp.locator(".console-suggest").count() else "none")
+    ok("touch screen: typing «CLE» lists CLEAN_NOZZLE, no Tab needed", wait_until(lambda: tp.locator('.console-suggest [data-suggest="CLEAN_NOZZLE"]').count() == 1), tp.locator(".console-suggest").inner_text() if tp.locator(".console-suggest").count() else "none")
     tp.locator('.console-suggest [data-suggest="CLEAN_NOZZLE"]').tap()
     ok("touch screen: a tap writes it", tf.input_value() == "CLEAN_NOZZLE ")
     tf.type("X", delay=40)
