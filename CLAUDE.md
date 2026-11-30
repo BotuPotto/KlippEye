@@ -285,6 +285,14 @@ keeps it readable).
   change the desktop one and vice versa.
 - **Texts in the page**: short, plain, the user's words (`/humanizer`); explanations go in a setting's note or the help
   button, not on buttons. Every text in `tx()` with its 9 translations.
+- **Owner's rules of 1 Dec** (from five videos he sent; full text and the task list in
+  `docs/superpowers/plans/2026-12-01-look-and-notes.md`; they win over older lines of this section where they differ):
+  concentric radii (inner = outer − border − gap, with a floor; a large gap keeps the inner element's own radius);
+  dropdowns that look clickable, flip upward at the edge, work with the keyboard, search past 10 items, open in about
+  150 ms; uploads that answer the drag, show honest progress (percent, time left, speed), retry in place, one row and bar
+  per file; small motions that morph, float, fill, fly out and spring back instead of swapping; laws: let the next card
+  peek, dim the background, warnings inline where they apply (not banners), fill in what is known, a line joins steps,
+  few options up front.
 
 ## 6. The owner's setup (for measuring and testing; part of the base model's training since 1.135.0)
 
@@ -430,8 +438,9 @@ keeps it readable).
 - CI's headless Chromium has no hyphenation dictionaries: text that fits only by hyphenating (`hyphens: auto`) passes
   locally and fails there. Check narrow tables with DejaVu Sans and `hyphens: none` (the shaper table, 1.133.1).
 - CI draws text in DejaVu Sans, wider than most local fonts: a `-webkit-line-clamp: 2` name still needed 3 lines (fan names, 1.154.0) and a 6-figure grid at 1280 px was 5 px short (1.155.0). To reproduce, add an init script to `tests/ui/lib.py`'s `Page` that injects `*{font-family:"DejaVu Sans" !important;hyphens:none !important}` (it also breaks the Outfit brand-name check, ignore that one), and never clamp a name that must stay whole.
-- Proposed, not done (waits for the owner): AI state and score strip under the camera on Home, the print card's two
-  big figures (ends at, remaining), temperatures folded during a print, uppercase labels, the remaining hand-written colours (293 outside the tokens).
+- Proposed and approved 1 Dec (to do, plan `docs/superpowers/plans/2026-12-01-look-and-notes.md`): AI state and score strip
+  under the camera on Home, the print card's two big figures (ends at, remaining), temperatures folded during a print,
+  uppercase labels, the remaining hand-written colours (293 outside the tokens).
 
 ### Home by moment and motion (17 Nov, 1.134.0)
 - The owner keeps the current look; wanted Home to change with the moment (shown only when useful) and macOS-like
@@ -566,6 +575,7 @@ keeps it readable).
    Status: done in 1.137.0 (#187): `--web` / `--no-web` or a question, a re-run keeps the choice; `klippeye uninstall`
    (`--yes`, `--keep-data`), backups moved to `printer_data/klippeye-backup-<date>`, links and data inside the program
    folder kept, the macros include removed without restarting Klipper (kept while another file includes it).
+   Owner, 1 Dec: items 2, 4 and 5 are to be done now (tasks 8 to 10 of `docs/superpowers/plans/2026-12-01-look-and-notes.md`).
 4. Later: how the learning on the Pi can give per-printer gains like the owner's prints gave the base model; other
    libraries than OpenCV (32-bit Pi, no onnxruntime).
    After 3: the full audit, plan in `docs/superpowers/plans/2026-11-23-full-audit.md` (the owner's request of 23 Nov:
@@ -583,14 +593,12 @@ keeps it readable).
   signing key (`android/README.md`, «Signing»). Claude cannot touch secrets (the proxy blocks the API).
 - Whether the automatic pause may act on the local model alone when the online services are used up but «Pause by itself»
   (`local_alone`) is off: today that setting still gates the «unavailable» case.
-- Dashboard look proposals («Dashboard look», «Home by moment»): his choice before any work.
 - The Logitech C920 case (claude.ai chat, Fusion 360 script `C920_M12_progetto.py`): the lens holder holes and the sensor's
   position still to measure on the real board.
 
 ### Branches left on GitHub (checked 30 Nov)
-- `secure-name` (12 Nov, never a PR, not in main): a secure address, a DuckDNS name with a Let's Encrypt certificate (DNS
-  check) for the HTTPS relay, chosen by SNI (`backend/public_name.py` +408, `https_relay.py` +32, `tests/backend/test_public_name.py`).
-  Asked the owner on 30 Nov whether to take it up or drop it; no answer yet.
+- `secure-name` (12 Nov, never a PR, not in main: a DuckDNS name with a Let's Encrypt certificate for the HTTPS relay):
+  dropped by the owner on 1 Dec. He deletes the branch himself (the proxy refuses Claude's `git push --delete` and the API).
 - `calibrate-without-printing`, `shaper-v2`, `visual-pass`: one commit each after their PR merged; their content is in main
   by another way (CHANGELOG has it). `model-trial`, `claude/nifty-ritchie-8f6i6g`: CLAUDE.md only, stale. `phase-2b-notifications`,
   `phase-6c-gcode-files`: old, superseded. All safe to delete when the owner wants.
