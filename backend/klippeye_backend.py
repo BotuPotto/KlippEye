@@ -2465,7 +2465,8 @@ class LightDetector(FrameJudge):
                     self._follow_print(state)
                     recorder.observe(state, ps.get("filename", ""), time.time(), backend_config.snapshot())
                     reviews.observe(state, ps.get("filename", ""), time.time())  # 1.103: «how did it go?» at the end
-                    camera_cal.maybe_check()  # has the camera moved since its calibration? (every 10 minutes)
+                    if camera_cal.maybe_check():  # has the camera moved since its calibration? (every 10 minutes)
+                        _view_changed()   # 1.156.0: a correction changes where the bed is in the picture
 
                     if state != "printing":
                         self._reset_reference()  # a new print starts with a new background
@@ -4859,13 +4860,21 @@ def api_camera_bed_corner():
     """1.136.0: {"corner": "x0y0" | "x1y0" | "x1y1" | "x0y1", "u", "v"}: a corner of the watched bed dragged on the live
     picture (fractions of the camera's own picture); the other two edges stay."""
     body = _camera_body()
-    return _camera_call(lambda: {"bed": camera_cal.set_bed_corner(body.get("corner"), body.get("u"), body.get("v"))})
+    def drag():
+        area = camera_cal.set_bed_corner(body.get("corner"), body.get("u"), body.get("v"))
+        _view_changed()   # 1.156.0: the watched bed changed: the false alarms are described on the new view
+        return {"bed": area}
+    return _camera_call(drag)
 
 
 @app.route("/api/camera/calibration/correction", methods=["POST"])
 def api_camera_correction_undo():
     """1.127: {"undo": true}: the correction of a small move of the camera is not trusted: it goes (calibrate again)."""
-    return _camera_call(lambda: {"watch": camera_cal.undo_correction(), "usable": camera_cal.usable()})
+    def undo():
+        watch = camera_cal.undo_correction()
+        _view_changed()
+        return {"watch": watch, "usable": camera_cal.usable()}
+    return _camera_call(undo)
 
 
 @app.route("/api/camera/overlay", methods=["GET"])
@@ -4895,7 +4904,11 @@ def api_camera_check():
     """Has the camera moved since the calibration? Compares a new picture with the one taken then."""
     if not HAS_CV2:
         return jsonify({"ok": False, "error": bt("OpenCV is missing on the Raspberry", _lang())}), 500
-    return _camera_call(lambda: {"watch": camera_cal.check_moved()})
+    def check():
+        watch = camera_cal.check_moved()
+        _view_changed()
+        return {"watch": watch}
+    return _camera_call(check)
 # === end CAMERA CALIBRATION ===========================================================================================
 
 

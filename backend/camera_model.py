@@ -27,6 +27,7 @@ MODELS = ("fisheye", "pinhole")
 MIN_POINTS = 8
 GOOD_RMS = 0.006   # fraction of the picture diagonal: about 13 px on a 1920x1080 picture
 FAIR_RMS = 0.012
+PRIOR_PX = 350.0   # 1.156.0: a weak pull of the two lens terms to 0 (extra residuals PRIOR_PX * k1, PRIOR_PX * k2), see fit()
 
 
 def rodrigues(rvec):
@@ -155,6 +156,17 @@ def _levenberg_marquardt(params, points, pixels, model, iterations=200, residual
     return params, cost
 
 
+def lens_folds(params, model, width, height):
+    """1.156.0: whether the lens curve turns back (r(x) not increasing) before it reaches the far corner of the picture. The taps
+    cannot show it: 12 points fit any curve, and the bed's edges, away from them, are then drawn hundreds of pixels wrong."""
+    f, cx, cy, k1, k2 = params[:5]
+    far = math.hypot(max(cx, width - cx), max(cy, height - cy))
+    xs = np.linspace(0, math.pi / 2 if model == "fisheye" else math.tan(1.55), 2000)
+    reach = np.nonzero(xs * (1 + k1 * xs ** 2 + k2 * xs ** 4) * f >= far)[0]
+    xs = xs[:reach[0]] if len(reach) else xs
+    return bool(np.any(1 + 3 * k1 * xs ** 2 + 5 * k2 * xs ** 4 <= 0))
+
+
 def fit(points, pixels, width, height):
     """Finds the camera from pairs: points (N, 3) in mm, pixels (N, 2) in the picture (W x H).
     -> dict with the model, its parameters and how good it is (rms in pixels and as a fraction of the diagonal,
@@ -180,9 +192,11 @@ def fit(points, pixels, width, height):
                 except (ValueError, np.linalg.LinAlgError):
                     continue
                 p0 = np.r_[f0, start_center, k0, 0.0, rotation_to_vector(rot), t]
-                params, _ = _levenberg_marquardt(p0, points, pixels, model)
+                # 1.156.0: the prior keeps the lens terms small unless the taps need them: 12 taps do not decide them
+                params, _ = _levenberg_marquardt(p0, points, pixels, model, residuals=lambda q, model=model: np.r_[
+                    _residuals(q, points, pixels, model), PRIOR_PX * q[3], PRIOR_PX * q[4]])
                 projected, z = project_params(params, points, model)
-                if np.any(z <= 0) or params[0] <= 0:
+                if np.any(z <= 0) or params[0] <= 0 or lens_folds(params, model, width, height):
                     continue
                 err = np.linalg.norm(projected - pixels, axis=1)
                 rms = float(np.sqrt(np.mean(err ** 2)))
