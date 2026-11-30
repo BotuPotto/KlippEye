@@ -89,8 +89,8 @@ with sync_playwright() as p:
         c = centred(P, ".print-preview", ".print-preview .fi--placeholder")
         ok(f"[{label}] confirm dialog: placeholder centred", c and c["dx"] < 1.5 and c["dy"] < 1.5 and 40 <= c["w"] <= 130, c)
         P.pg.screenshot(path=f"{out}/confirm_{label}.png", animations="disabled")
-        P.pg.keyboard.press("Escape")
-        P.pg.locator(".confirm-card button", has_text=re.compile("Annulla|No", re.I)).first.click() if P.pg.locator(".confirm-card").count() else None
+        P.pg.keyboard.press("Escape")  # 1.156.1: Escape closes the dialog, as the Cancel button does
+        P.pg.wait_for_selector(".confirm-card", state="detached")
         P.pg.wait_for_timeout(300)
         # the file menu (long press)
         box = P.pg.locator(".file-card", has_text="Vase_mode").first.bounding_box()

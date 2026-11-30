@@ -77,7 +77,7 @@ with sync_playwright() as p:
     box = row(P, "notes.txt").bounding_box()
     P.pg.mouse.move(box["x"] + 60, box["y"] + box["height"] / 2); P.pg.mouse.down(); P.pg.wait_for_timeout(900); P.pg.mouse.up(); P.pg.wait_for_timeout(600)
     ok("long press menu also has 'Scarica'", any("Scarica" in t for t in sheet_titles(P)) if P.pg.locator(".sheet-overlay--actions").count() else False)
-    P.pg.keyboard.press("Escape"); P.pg.locator(".sheet-overlay--actions .sheet-footer button").click() if P.pg.locator(".sheet-overlay--actions").count() else None
+    P.pg.keyboard.press("Escape"); P.pg.wait_for_selector(".sheet-overlay--actions", state="detached")  # 1.156.1: Escape closes the sheet
     P.pg.wait_for_timeout(300)
     # logs
     n_before = len(P.downloads)
