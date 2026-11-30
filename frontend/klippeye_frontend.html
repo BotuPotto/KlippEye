@@ -5401,7 +5401,7 @@ input[type="range"] { touch-action: pan-y; }
 .desk-print__stats .print-stat { min-width: 0; padding: 7px 12px; background: var(--oui-surface-2); border-radius: 12px; }
 .desk-print__stats .print-stat > * { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 @media (max-width: 1379px) {
-  .desk-print__stats .print-stat { padding: 6px 8px; }
+  .desk-print__stats .print-stat { padding: 6px 4px; } /* 1.155.0: 8 px did not hold «6,3 mm³/s» in a wide font */
   .desk-print__stats .print-stat__value { font-size: 15px; letter-spacing: -0.01em; }
 }
 @media (max-width: 1239px) {
