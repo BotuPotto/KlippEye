@@ -10607,7 +10607,7 @@ function usePrinterFunctions() {
    ========================================================================== */
 
 /** Written by build.py from the VERSION file of the release; stays as it is when the page is built by hand. */
-const DASHBOARD_RELEASE = "1.164.1";
+const DASHBOARD_RELEASE = "1.164.2";
 const dashboardRelease = () => (DASHBOARD_RELEASE.startsWith("__") ? "sviluppo" : DASHBOARD_RELEASE);
 
 /** The interface level this page needs from the backend (the backend says its own in /api/version). */
@@ -16347,10 +16347,10 @@ const PAD_QUADRANTS = [
   { axis: "X", sign: -1, a0: 135, a1: 225 },
 ];
 /** The step of each ring written on the diagonal gaps: +step up-right, −step down-left. */
-function padStepLabels(rings) {
+function padStepLabels(rings, scale = 1) {
   // 1.133: in units of the 280-unit pad, drawn at about 0.85 on a 390 px phone: 12 px or more from there up
-  // shortcut: on a 320 px phone the pad shrinks and the labels are about 11 px; scale them with the pad if that matters
-  const size = rings.length > 3 ? 14.5 : rings.length > 2 ? 15 : 15.5;
+  // 1.164.2: `scale` is how much the pad is drawn at (0.72 on a 320 px phone): grow the label so it stays 12 px or more
+  const size = Math.max(rings.length > 3 ? 14.5 : rings.length > 2 ? 15 : 15.5, 12.5 / scale);
   return rings.flatMap((ring) => {
     const middle = (ring.from + ring.to) / 2;
     const up = polar(middle, -45);
@@ -16397,6 +16397,18 @@ function ringSegmentPath(innerRadius, outerRadius, startDeg, endDeg, cut = 0) {
 
 function JogPad({ onJog, onHomeAll, onPark, steps = MOTION_BASE_STEPS }) {
   const rings = padRings(steps);
+  const padRef = useRef(null);
+  const [scale, setScale] = useState(1);
+  useLayoutEffect(() => {
+    // the pad is scaled by CSS (a transform: no resize event for it), so measure on mount and on a window resize
+    const measure = () => {
+      const width = padRef.current ? padRef.current.getBoundingClientRect().width : 0;
+      if (width > 0) setScale(width / 280);
+    };
+    measure();
+    window.addEventListener("resize", measure);
+    return () => window.removeEventListener("resize", measure);
+  }, []);
   const pressTimer = useRef(null);
   const wasLongPress = useRef(false);
   const stopTimer = () => {
@@ -16452,12 +16464,12 @@ function JogPad({ onJog, onHomeAll, onPark, steps = MOTION_BASE_STEPS }) {
 
   return h(
     "div",
-    { className: "jog-pad relative w-[280px] h-[280px] shrink-0" },
+    { ref: padRef, className: "jog-pad relative w-[280px] h-[280px] shrink-0" },
     h(
       "svg",
       { width: "280", height: "280", viewBox: "0 0 280 280", className: "absolute inset-0 w-full h-full select-none" },
       rings.map(ringSegments),
-      padStepLabels(rings).map((label) =>
+      padStepLabels(rings, scale).map((label) =>
         h(
           "text",
           {
