@@ -42,6 +42,8 @@ with sync_playwright() as p:
         pg = P.pg
         P.goto("home", 2200)
         switch = pg.locator(".app-header__switch")
+        ring = pg.evaluate("() => getComputedStyle(document.querySelector('.app-header__switch')).boxShadow")
+        ok(tag + ": 1.163.3: the printer name and logo in the top bar have no outline (the owner's choice)", ring == "none", ring)
         # --- opens below at the top, with a search (13 choices), focus in the search, about 150 ms
         switch.click()
         pg.wait_for_selector(".oui-menu")

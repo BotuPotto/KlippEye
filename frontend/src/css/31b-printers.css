@@ -2,7 +2,7 @@
    More printers (app/31b-printers.js): the switcher in the top bar, the overview
    ========================================================================== */
 
-.app-header__switch { display: flex; align-items: center; gap: inherit; min-width: 0; min-height: 44px; box-sizing: border-box; margin: -4px -6px; padding: 4px 6px; border: 0; box-shadow: inset 0 0 0 1px var(--oui-stroke); border-radius: var(--oui-r-pill); background: transparent; color: inherit; font: inherit; text-align: left; cursor: pointer; transition: background var(--oui-dur-fast) var(--oui-ease); }
+.app-header__switch { display: flex; align-items: center; gap: inherit; min-width: 0; min-height: 44px; box-sizing: border-box; margin: -4px -6px; padding: 4px 6px; border: 0; border-radius: var(--oui-r-pill); background: transparent; color: inherit; font: inherit; text-align: left; cursor: pointer; transition: background var(--oui-dur-fast) var(--oui-ease); }
 .app-header__switch:hover, .app-header__switch.is-open { background: var(--oui-surface-2); }
 .app-header__switch-mark { display: flex; flex: none; margin-left: -4px; color: var(--oui-text-3); transition: transform var(--oui-dur-fast) var(--oui-ease); }
 .app-header__switch.is-open .app-header__switch-mark { transform: rotate(180deg); }
