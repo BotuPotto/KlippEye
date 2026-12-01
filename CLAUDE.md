@@ -247,7 +247,7 @@ keeps it readable).
   logs, code and technical values; numbers `tabular-nums`; no ALL-CAPS labels; text never under 12 px
   (`a11y_test.py` checks every page and menu page). Sizes (1.133): 12, 13, 14, 15, 17, 20, 24, 28, 34, 48 px only;
   form fields stay 16 px (iOS zooms on a smaller one). No `text-transform: uppercase` anywhere (1.158.0).
-- **Dropdowns (1.159.0, rule R2)**: one component, `useDropdown` + `DropdownMenu` + `MenuItem` in `app/21-dropdown.js`, and
+- **Dropdowns (1.159.0, rule R2)**: the top bar's printer switch (`.app-header__switch`) has no outline, the owner's choice (1.163.3), checked by `dropdown_test.py`. One component, `useDropdown` + `DropdownMenu` + `MenuItem` in `app/21-dropdown.js`, and
   `DropdownSelect` (a choice field that opens it: `options` [{id, label}], `value`, `onChange`) for a pick from a list. It flips upward
   when there is no room, arrows / Home / End / Enter work, Escape and Tab give the focus back to the trigger, more than 10 items
   adds a search field (`MENU_SEARCH_FROM`), 150 ms (`--oui-dur-fast`). A new menu uses it; never a second one. Native `<select>`
@@ -483,7 +483,7 @@ keeps it readable).
   labels gone, about 100 hand-written colours of the CSS moved onto tokens (new `--oui-white`, `--oui-black`, `*-rgb`, `--oui-blue`, …).
   Left: about 95 one-off colours in the CSS (odd rgba tints, gradients; the editor's syntax colours and `90-looks.css` previews stay on
   purpose) and the hand-written colours in the JS (`frontend/src/app`), not touched.
-- 1.163.0 (task 7, branch `look-home`, waits for the owner's look at the screenshots): `AiStrip` under the camera (`app/55-ai-monitor.js`,
+- 1.163.0 (task 7, approved by the owner on 1 Dec): `AiStrip` under the camera (`app/55-ai-monitor.js`,
   card id `ai`; states off / blind / paused / waiting / watching from `/api/print/detector/status`, levels from `/api/local_model`; a tap
   opens the AI panel, there is no AI card on the System page), `PrintBigFigures` (Ends at, Time left; the speed / flow row lost «Ends at»,
   the Remaining figure is gone, the computer's card has four small figures), heaters folded while printing (`Card` `foldState`, `CardHeader`
@@ -671,4 +671,4 @@ keeps it readable).
   `phase-6c-gcode-files`: old, superseded. All safe to delete when the owner wants.
 
 ### Open PRs
-#213 (CLAUDE.md status and the owner's rules of 1 Dec), on top of it the 1.158.0 look PR #214 (branch `look-radii-tokens`: merge #213 first), on top of that the 1.159.0 dropdowns PR #215 (branch `look-dropdowns`), on top of that the 1.160.0 uploads PR #216 (branch `look-uploads`), on top of that the 1.161.0 small motions PR #217 (branch `look-motions`), on top of that the 1.162.0 laws PR #218 (branch `look-laws`), and on top of that the 1.163.0 Home PR (branch `look-home`, task 7: merge #213 to #218, then it; waits for the owner's look at the screenshots). #189–#212 are merged (v1.157.1).
+None besides this one. #213 to #224 were merged on 1 Dec (1.158.0 to 1.163.3: the look of the owner's videos, the new Home, the two measurements of tasks 8 and 9, the documentation, and the top bar without the switch's outline). #189–#212 are merged (v1.157.1).
