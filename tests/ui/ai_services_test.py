@@ -187,6 +187,7 @@ with sync_playwright() as p:
     P = fresh(b, w=360, h=740)
     open_ai_page(P)
     P.pg.locator("[data-ai-keys] > summary").click()
+    P.pg.locator("[data-ai-keys-more]").click()  # 1.162.0
     P.pg.locator('[data-ai-key-edit="custom"]').click()
     P.settle(300)
     ok("360 px: no horizontal scrolling, also with the address of another service open", overflow(P) <= 0, overflow(P))
