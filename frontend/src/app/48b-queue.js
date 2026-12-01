@@ -172,12 +172,12 @@ function useQueuedMeta(paths) {
   return meta;
 }
 
-function QueueRow({ job, index, total, meta, onMove, onFront, onRemove }) {
+function QueueRow({ job, index, total, meta, leaving, onMove, onFront, onRemove }) {
   const name = String(job.filename || "").split("/").pop();
   const thumbnail = meta ? largestThumbnailUrl(meta) : null;
   return h(
     "div",
-    { className: "queue-row", "data-queue-job": job.job_id },
+    { className: cx("queue-row", leaving && "is-leaving"), "data-queue-job": job.job_id, ref: leaving ? rowExitRef : undefined },
     h("span", { className: "queue-row__pos" }, index + 1),
     h("span", { className: "queue-row__thumb oui-well" }, thumbnail ? h("img", { src: thumbnail, className: "file-thumb", alt: "", draggable: false }) : h(Icons.Doc, { size: 18 })),
     h(
@@ -202,6 +202,7 @@ function QueueCard() {
   const queue = useJobQueue();
   const [confirmingClear, setConfirmingClear] = useState(false);
   const meta = useQueuedMeta(queue.jobs.map((job) => job.filename));
+  const queueRows = useRowExit(queue.jobs, (job) => job.job_id, "queue:");
   if (!queue.available || queue.jobs.length === 0) return null;
   const paused = queue.state === "paused";
   const total = queue.jobs.reduce((sum, job) => sum + ((meta[job.filename] || {}).estimated_time || 0), 0);
@@ -228,16 +229,17 @@ function QueueCard() {
       h(
         "div",
         { className: "queue-list" },
-        queue.jobs.map((job, index) =>
+        queueRows.map((row, index) =>
           h(QueueRow, {
-            key: job.job_id,
-            job,
+            key: row.key,
+            job: row.item,
             index,
-            total: queue.jobs.length,
-            meta: meta[job.filename],
+            total: queueRows.length,
+            meta: meta[row.item.filename],
+            leaving: row.leaving,
             onMove: move,
             onFront: (one) => queueAction(() => jobQueueApi.jump(one.job_id)),
-            onRemove: (one) => queueAction(() => jobQueueApi.remove([one.job_id]), tx("Removed from the queue")),
+            onRemove: (one) => (markRowExit("queue:" + one.job_id), queueAction(() => jobQueueApi.remove([one.job_id]), tx("Removed from the queue"))),
           }),
         ),
       ),

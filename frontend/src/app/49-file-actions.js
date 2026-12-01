@@ -116,6 +116,7 @@ function useFileActions(list, openEditor) {
     deleting.current = true;
     const { file, fileName } = pendingDelete;
     try {
+      markRowExit("file:" + file.path);
       await gcodeFilesApi.remove(file.path);
       list.forget(file.path);
       toast.notice(tx("Deleted: ") + fileName);

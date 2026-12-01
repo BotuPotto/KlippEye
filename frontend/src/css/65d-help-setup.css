@@ -96,10 +96,14 @@
 .setup__heading { flex: 1; min-width: 0; }
 .setup__count { font-size: 12px; color: var(--oui-text-3); }
 .setup__title { font-size: 24px; font-weight: 700; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.setup__dots { display: flex; gap: 6px; padding: 2px 18px 8px; }
-.setup__dot { flex: 1; height: 4px; border-radius: 3px; background: var(--oui-surface-3); }
-.setup__dot.is-past { background: var(--oui-accent); opacity: 0.5; }
-.setup__dot.is-current { background: var(--oui-accent); }
+/* 1.161.0: the steps are dots joined by a line; going on fills the line, then the next dot wakes up */
+.setup__dots { display: flex; align-items: center; padding: 6px 22px 10px; }
+.setup__dot { flex: none; width: 10px; height: 10px; border-radius: 50%; background: var(--oui-surface-3); transition: background-color var(--oui-dur-base) var(--oui-ease), transform var(--oui-dur-spring) var(--oui-spring); }
+.setup__dot.is-past { background: var(--oui-accent); opacity: 0.6; }
+.setup__dot.is-current { background: var(--oui-accent); transform: scale(1.5); transition-delay: var(--oui-dur-bar); }
+.setup__line { position: relative; flex: 1 1 0; min-width: 2px; height: 2px; margin: 0 3px; overflow: hidden; border-radius: 3px; background: var(--oui-surface-3); }
+.setup__line-fill { position: absolute; inset: 0; border-radius: inherit; background: var(--oui-accent); transform: scaleX(0); transform-origin: left center; transition: transform var(--oui-dur-bar) var(--oui-ease); }
+.setup__line.is-filled .setup__line-fill { transform: scaleX(1); }
 .setup__foot { display: flex; justify-content: space-between; gap: 10px; padding: 10px 16px calc(12px + env(safe-area-inset-bottom, 0)); border-top: 1px solid var(--oui-stroke); }
 .setup__foot .oui-btn { min-width: 0; }
 .setup-intro { margin: 0 6px; font-size: 15px; line-height: 1.5; color: var(--oui-text-2); }

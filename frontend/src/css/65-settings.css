@@ -144,6 +144,14 @@
 /* text fields */
 .set-field { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
 .set-field__label { margin-left: 6px; font-size: 13px; font-weight: 600; color: var(--oui-text-2); }
+/* 1.161.0: the label sits inside the empty field and floats up, smaller, when the field has focus or a value (TextSetting).
+   It stays a real <label> around the input; the placeholder waits until the label has moved. */
+.set-field--float { position: relative; }
+.set-field--float .set-field__label { position: absolute; z-index: 1; top: 14px; left: 17px; max-width: calc(100% - 34px); margin: 0; overflow: hidden; font-size: 15px; font-weight: 500; line-height: 20px; text-overflow: ellipsis; white-space: nowrap; color: var(--oui-text-3); pointer-events: none; transform-origin: left top; transition: transform var(--oui-dur-spring) var(--oui-spring), color var(--oui-dur-fast) var(--oui-ease), max-width var(--oui-dur-spring) var(--oui-spring); }
+.set-field--float.is-floated .set-field__label { max-width: calc((100% - 34px) / 0.8); transform: translateY(-9px) scale(0.8); }
+.set-field--float:focus-within .set-field__label { color: var(--oui-accent-text); }
+.set-field--float .set-field__input { padding-top: 18px; }
+.set-field--float:not(.is-floated) .set-field__input::placeholder { color: transparent; }
 .set-field__input.is-invalid { border-color: var(--oui-danger); box-shadow: 0 0 0 3px var(--oui-danger-soft); }
 .set-field__hint,
 .set-field__error { margin: 0 6px; font-size: 12px; line-height: 1.4; }

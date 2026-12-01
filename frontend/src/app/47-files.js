@@ -243,12 +243,12 @@ function GcodeSortButton({ view }) {
  * `onMenu({ file, fileName, meta, thumbnail })` runs on a long press (or right click) anywhere on the tile, and on its ⋯ button (1.56).
  * On a wide screen a tap also selects the tile (`onSelect`) and the detail panel shows it.
  */
-function FileCard({ file, meta, thumbnail, onPrint, onMenu, selected, onSelect }) {
+function FileCard({ file, meta, thumbnail, onPrint, onMenu, selected, onSelect, leaving }) {
   const fileName = file.path.split("/").pop();
   const press = useLongPress(() => onMenu({ file, fileName, meta, thumbnail }));
   return h(
     "div",
-    { className: cx("file-card", selected && "is-selected"), title: fileName, onClick: onSelect, ...press },
+    { className: cx("file-card", selected && "is-selected", leaving && "is-leaving"), ref: leaving ? rowExitRef : undefined, title: fileName, onClick: onSelect, ...press },
     h("div", { className: "file-card__preview" }, thumbnail ? h("img", { src: thumbnail, className: "file-thumb", alt: "", draggable: false }) : h(PrintPlaceholder)),
     h(
       "button",
@@ -294,6 +294,7 @@ function FilesCard({ list, onPrint, onMenu, selectedPath, onSelect }) {
     if (list.needAllMeta) list.needAllMeta(needsMeta);
   }, [needsMeta]);
   const files = orderedFiles(list, view);
+  const fileRows = useRowExit(files, (file) => file.path, "file:");
   // 1.160.0: files from this device or dragged from the computer go to the print files, one row and one bar each
   const uploads = useUploads({
     send: (file, onProgress) => configFilesApi.uploadTracked(file, "", onProgress, GCODES_ROOT),
@@ -309,16 +310,17 @@ function FilesCard({ list, onPrint, onMenu, selectedPath, onSelect }) {
   else if (list.files.length === 0) body = notice("files-notice", tx("No files"));
   else if (files.length === 0) body = notice("files-notice", tx("No file matches «{text}»", { text: view.query.trim() }));
   else
-    body = files.map((file) =>
+    body = fileRows.map((row) =>
       h(FileCard, {
-        key: file.path,
-        file,
-        meta: list.meta[file.path] || {},
-        thumbnail: list.thumbs[file.path] || null,
+        key: row.key,
+        file: row.item,
+        leaving: row.leaving,
+        meta: list.meta[row.key] || {},
+        thumbnail: list.thumbs[row.key] || null,
         onPrint,
         onMenu,
-        selected: selectedPath === file.path,
-        onSelect: onSelect ? () => onSelect(file.path) : undefined,
+        selected: selectedPath === row.key,
+        onSelect: onSelect ? () => onSelect(row.key) : undefined,
       }),
     );
 

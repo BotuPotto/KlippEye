@@ -74,11 +74,7 @@ function QrCode({ text, size = 200 }) {
 
 function CopyButton({ text, label }) {
   const [done, setDone] = useState(false);
-  return h(
-    "button",
-    { type: "button", className: "oui-btn oui-btn--sm", onClick: async () => setDone(await copyText(text)) },
-    done ? tx("Copied") : label || tx("Copy"),
-  );
+  return h(MorphButton, { done, className: "oui-btn oui-btn--sm", icon: h(Icons.Doc, { size: 14 }), doneIcon: h(Icons.Check, { size: 14 }), label: label || tx("Copy"), doneLabel: tx("Copied"), onClick: async () => setDone(await copyText(text)) });
 }
 
 const CHANNEL_LABEL = { ntfy: "ntfy", firebase: "Firebase" };

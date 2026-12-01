@@ -115,6 +115,38 @@ function PhotoViewer({ photo }) {
     return true;
   }, true);
   useScreenTakeover(box, closePhoto);
+  // 1.161.0: the picture follows a finger (or the mouse) one to one and springs back when it is let go. The page
+  // shows the picture upright, so a turned stage (a wide picture on an upright phone) gets the move turned back.
+  const drag = useRef(null);
+  const dragged = useRef(false);
+  const place = (dx, dy, turned) => (turned ? "translate(" + dy + "px," + -dx + "px)" : "translate(" + dx + "px," + dy + "px)");
+  const dragDown = (event) => {
+    if (real || (event.pointerType === "mouse" && event.button !== 0) || drag.current) return;
+    drag.current = { id: event.pointerId, x: event.clientX, y: event.clientY, dx: 0, dy: 0 };
+    dragged.current = false;
+    event.currentTarget.setPointerCapture && event.currentTarget.setPointerCapture(event.pointerId);
+  };
+  const dragMove = (event) => {
+    const d = drag.current;
+    if (!d || d.id !== event.pointerId || !picture.current) return;
+    d.dx = event.clientX - d.x;
+    d.dy = event.clientY - d.y;
+    if (Math.abs(d.dx) + Math.abs(d.dy) > 6) dragged.current = true;
+    picture.current.style.transform = place(d.dx, d.dy, rotated);
+  };
+  const dragUp = (event) => {
+    const d = drag.current;
+    if (!d || d.id !== event.pointerId) return;
+    drag.current = null;
+    const img = picture.current;
+    if (!img) return;
+    if (img.animate && dragged.current) {
+      const timing = springTiming();
+      img.animate([{ transform: place(d.dx, d.dy, rotated) }, { transform: "translate(0px,0px)" }], timing);
+    }
+    img.style.transform = "";
+    setTimeout(() => (dragged.current = false), 0); // the click that ends a drag is not a tap
+  };
   const showControls = () => {
     setControls(true);
     clearTimeout(hideTimer.current);
@@ -142,13 +174,13 @@ function PhotoViewer({ photo }) {
       "aria-label": photo.title || tx("Picture"),
       "data-photo-open": "1",
       "data-rotated": rotated ? "true" : "false",
-      onClick: () => (controls ? setControls(false) : showControls()),
+      onClick: () => !dragged.current && (controls ? setControls(false) : showControls()),
       onPointerMove: (event) => event.pointerType === "mouse" && showControls(),
     },
     h(
       "div",
-      { className: cx("photo-viewer__stage", real && "is-real", rotated && "is-rotated"), style: stage },
-      h("img", { ref: picture, src: photo.src, alt: photo.title, onLoad: measure }),
+      { className: cx("photo-viewer__stage", real && "is-real", rotated && "is-rotated"), style: stage, onPointerDown: dragDown, onPointerMove: dragMove, onPointerUp: dragUp, onPointerCancel: dragUp },
+      h("img", { ref: picture, src: photo.src, alt: photo.title, draggable: false, onLoad: measure }),
     ),
     h(
       "div",

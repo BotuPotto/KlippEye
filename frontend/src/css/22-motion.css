@@ -157,3 +157,17 @@
 }
 .camera-mini > * { width: 100%; height: 100%; object-fit: cover; pointer-events: none; }
 @media (prefers-reduced-motion: reduce) { .ai-header-badge--alarm { animation: none; } }
+
+/* ---- 1.161.0: small motions ---- */
+/* a button that changes state: the width runs in code (MorphButton), the icon pops and the label rises once it has changed */
+.oui-morph { display: inline-flex; align-items: center; justify-content: center; overflow: hidden; white-space: nowrap; }
+.oui-morph__swap { display: inline-flex; align-items: center; gap: 6px; }
+.oui-morph__icon { display: inline-flex; }
+.oui-morph__icon:empty { display: none; }
+.oui-morph[data-morphed] .oui-morph__swap { animation: oui-fade var(--oui-dur-base) linear, oui-swap-in var(--oui-dur-spring) var(--oui-spring); }
+.oui-morph[data-morphed] .oui-morph__icon { animation: oui-icon-pop var(--oui-dur-spring) var(--oui-spring); }
+@keyframes oui-swap-in { from { transform: translateY(6px); } }
+@keyframes oui-icon-pop { from { transform: scale(0.3); } }
+
+/* a row that was removed flies out (the motion itself is in code: rowExitRef in app/22-motion.js) */
+.is-leaving { pointer-events: none; }

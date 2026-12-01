@@ -1,5 +1,23 @@
 # Changelog (Cosa cambia in ogni release)
 
+## 1.161.0
+
+Small things move the way you expect.
+
+- A button that changes after you press it (Copy, then Copied) changes its width and its icon smoothly. The check mark
+  pops in. Before, the text just switched.
+- In the settings, a text field starts with its name inside it. When you tap the field or it has a value, the name
+  moves up and gets smaller. It is still the field's real label, and the text you type stays at 16 px. The hint inside
+  the field shows once the name has moved.
+- In the guided set-up the steps are dots joined by a line. When you go on, the line fills in less than half a second and
+  then the next dot grows and takes the accent colour. Going back empties the line.
+- A job you remove from the print queue, a print you remove from the history, a file you delete and an upload row that
+  goes away slide out and fade. The rows below move up as the gap closes. A file tile only shrinks and fades, because
+  its place in the grid cannot close.
+- In the photo viewer the picture follows your finger while you drag it and springs back when you let go. A drag does
+  not hide the buttons the way a tap does.
+- With reduced motion on, all of these happen at once. Nothing moves while the page is at rest.
+
 ## 1.160.0
 
 Uploading files shows what is happening.

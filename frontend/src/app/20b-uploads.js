@@ -136,12 +136,14 @@ function useUploads({ send, onSettled }) {
 
 /** One row per file: what it is, its own bar, and below it the figures, the reason or what arrived. */
 function UploadRows({ uploads }) {
-  if (!uploads.rows.length) return null;
+  const rows = useRowExit(uploads.rows, (row) => row.id, "", true);
+  if (!rows.length) return null;
   const now = Date.now();
   return h(
     "div",
     { className: "upl-list", "aria-live": "polite" },
-    uploads.rows.map((row) => {
+    rows.map((entry) => {
+      const row = entry.item;
       const percent = row.total > 0 ? Math.min(100, Math.floor((row.loaded / row.total) * 100)) : 0;
       const seconds = (now - row.startedAt) / 1000;
       const speed = row.state === "sending" && seconds > 0.3 && row.loaded > 0 ? row.loaded / seconds : 0;
@@ -153,7 +155,7 @@ function UploadRows({ uploads }) {
       else detail = row.error;
       return h(
         "div",
-        { key: row.id, className: cx("upl-row", "is-" + row.state), "data-upload": row.name, "data-state": row.state },
+        { key: row.id, className: cx("upl-row", "is-" + row.state, entry.leaving && "is-leaving"), ref: entry.leaving ? rowExitRef : undefined, "data-upload": row.name, "data-state": row.state },
         row.thumb && row.state === "done" ? h("img", { className: "upl-row__thumb", src: row.thumb, alt: "" }) : h(FileGlyph, { kind: fileKind(row.name) }),
         h(
           "div",

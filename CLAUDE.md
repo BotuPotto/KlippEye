@@ -265,6 +265,18 @@ keeps it readable).
   a browser gives the name and size only after the drop, so a real drag shows the count), `sendFormWithProgress` (XMLHttpRequest:
   fetch has no upload progress). Used by the print files card (`FilesCard`, root `gcodes`) and the config card. Every new upload goes
   through them; `configFilesApi.uploadTracked` is the call.
+  **Small motions** (1.161.0, R4, `app/22-motion.js`, end of `css/22-motion.css`, test `tests/ui/micro_motion_test.py`): `MorphButton`
+  (`done`, `icon`/`doneIcon`, `label`/`doneLabel`) for a button that changes state (the Copy buttons): its width is animated with the
+  spring by the web animations API (the one width animation, like `Collapse` animates a height), the icon pops in; use it for any
+  Copy → Copied or Save → Saved button. `TextSetting` has a floating label (`set-field--float`, `is-floated` when focused or filled;
+  still a real `<label>`, the input stays 16 px, the placeholder shows once the label has moved); other `set-field` labels stay above
+  their field. The guided set-up's steps are dots joined by `setup__line` (fill 450 ms, then the next dot grows: `transition-delay`
+  = `--oui-dur-bar`). A removed row: `useRowExit(items, keyOf, prefix, always)` keeps a row that left the list for one exit and
+  `rowExitRef` plays it (slide, fade, height and gap close; a tile of a multi-column grid only shrinks and fades), but only for a
+  removal the person asked for: call `markRowExit(prefix + key)` before the API call (queue, history, files); upload rows always
+  exit. A reload or a filter just changes the list. The photo viewer's picture follows a drag (pointer events, turned back when the
+  stage is turned 90 degrees) and springs home; it does not close on a drag. Not done: the alert history has no delete to animate,
+  and the calibration page has no stepper (its steps are stacked sections), so only the set-up has the step line.
 - **Inline styles** only for values that come from data (a bar's width, a level's colour); everything else is a class.
   The compiled Tailwind in `vendor/` keeps only classes in use: a new class with no rule does nothing — write it in
   `src/css/` (the browser tests fail on a class with no rule).
@@ -626,4 +638,4 @@ keeps it readable).
   `phase-6c-gcode-files`: old, superseded. All safe to delete when the owner wants.
 
 ### Open PRs
-#213 (CLAUDE.md status and the owner's rules of 1 Dec), on top of it the 1.158.0 look PR #214 (branch `look-radii-tokens`: merge #213 first), on top of that the 1.159.0 dropdowns PR #215 (branch `look-dropdowns`), and on top of that the 1.160.0 uploads PR (branch `look-uploads`, task 4: merge #213, #214, #215, then it). #189–#212 are merged (v1.157.1).
+#213 (CLAUDE.md status and the owner's rules of 1 Dec), on top of it the 1.158.0 look PR #214 (branch `look-radii-tokens`: merge #213 first), on top of that the 1.159.0 dropdowns PR #215 (branch `look-dropdowns`), on top of that the 1.160.0 uploads PR #216 (branch `look-uploads`), and on top of that the 1.161.0 small motions PR (branch `look-motions`, task 5: merge #213, #214, #215, #216, then it). #189–#212 are merged (v1.157.1).

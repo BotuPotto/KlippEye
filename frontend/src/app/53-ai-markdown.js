@@ -272,7 +272,7 @@ function CodeBlock({ code, lang }) {
   return h(
     "div",
     { className: "ai-codeblock" },
-    h("div", { className: "ai-codeblock__bar" }, h("span", { className: "ai-codeblock__lang" }, CODE_LANGUAGE_LABELS[lang] || lang || tx("Code")), h("button", { className: "ai-codeblock__copy", onClick: copy }, copied ? tx("Copied ✓") : tx("Copy"))),
+    h("div", { className: "ai-codeblock__bar" }, h("span", { className: "ai-codeblock__lang" }, CODE_LANGUAGE_LABELS[lang] || lang || tx("Code")), h(MorphButton, { done: copied, className: "ai-codeblock__copy", icon: h(Icons.Doc, { size: 14 }), doneIcon: h(Icons.Check, { size: 14 }), label: tx("Copy"), doneLabel: tx("Copied"), onClick: copy })),
     h("pre", { className: "ai-codeblock__code" }, code),
   );
 }

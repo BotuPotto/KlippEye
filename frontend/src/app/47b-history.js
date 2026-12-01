@@ -388,12 +388,12 @@ function HistoryStatsCard({ history, onReset }) {
 /* ---------------------------------------------------------------------------
    The list
    ------------------------------------------------------------------------- */
-function HistoryRow({ job, note, onOpen, selected }) {
+function HistoryRow({ job, note, onOpen, selected, leaving }) {
   const status = historyStatus(job.status);
   const thumbnail = jobThumbnail(job);
   return h(
     "button",
-    { type: "button", className: cx("history-row", selected && "is-selected"), "data-job": job.job_id, onClick: () => onOpen(job) },
+    { type: "button", className: cx("history-row", selected && "is-selected", leaving && "is-leaving"), "data-job": job.job_id, ref: leaving ? rowExitRef : undefined, onClick: () => onOpen(job) },
     h("span", { className: "history-row__thumb oui-well" }, thumbnail ? h("img", { src: thumbnail, className: "file-thumb", draggable: false, loading: "lazy", alt: "" }) : h(Icons.Doc, { size: 20 })),
     h(
       "span",
@@ -421,6 +421,7 @@ function HistoryListCard({ history, onOpen, selectedId }) {
   const needle = query.trim().toLowerCase();
   const jobs = history.jobs.filter((job) => (!tone || historyStatus(job.status).tone === tone) && (!needle || String(job.filename || "").toLowerCase().includes(needle) || (history.notes[job.job_id] || "").toLowerCase().includes(needle)));
   useEffect(() => setShown(HISTORY_SHOWN_STEP), [query, filter]);
+  const historyRows = useRowExit(jobs.slice(0, shown), (job) => job.job_id, "history:");
   let body;
   if (history.loading) body = h("div", { className: "oui-caption files-notice" }, tx("Loading..."));
   else if (history.error) body = null;
@@ -433,7 +434,7 @@ function HistoryListCard({ history, onOpen, selectedId }) {
       h(
         "div",
         { className: "history-list" },
-        jobs.slice(0, shown).map((job) => h(HistoryRow, { key: job.job_id, job, note: history.notes[job.job_id], onOpen, selected: selectedId === job.job_id })),
+        historyRows.map((row) => h(HistoryRow, { key: row.key, job: row.item, note: history.notes[row.key], onOpen, selected: selectedId === row.key, leaving: row.leaving })),
       ),
       jobs.length > shown && h("button", { type: "button", className: "oui-btn oui-btn--block history-more", onClick: () => setShown(shown + HISTORY_SHOWN_STEP) }, tx("Show more ({count} left)", { count: jobs.length - shown })),
     );
@@ -513,6 +514,7 @@ function HistoryJobSheet({ job, history, onClose, onPrint }) {
   const remove = async () => {
     setConfirming(false);
     try {
+      markRowExit("history:" + job.job_id);
       await historyApi.remove(job.job_id);
       history.forget(job.job_id);
       onClose();
