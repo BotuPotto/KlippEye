@@ -1205,6 +1205,7 @@ def sysinfo():
                                            "service_state": {k: {"active_state": v[0], "sub_state": v[1]} for k, v in S["services"].items()}}})
 @app.route("/server/announcements/list")
 def announcements_list():
+    if S.get("announcements_status"): return jsonify(error="mock"), S["announcements_status"]
     if S["announcements"] is None: return jsonify(error={"code": 404, "message": "Not Found"}), 404
     return jsonify(result={"entries": [e for e in S["announcements"] if not e.get("dismissed")], "feeds": []})
 @app.route("/server/announcements/dismiss", methods=["POST"])

@@ -12,6 +12,7 @@ const announcementListeners = new Set();
 async function loadAnnouncements() {
   try {
     const response = await fetchFresh("/server/announcements/list", { timeout: 4000 });
+    if (!response.ok && response.status !== 404) return; // a restart (5xx) or a login (401): the last list stays
     const entries = response.ok ? ((await response.json()).result || {}).entries : [];
     announcementList = Array.isArray(entries) ? entries.filter((entry) => entry && entry.entry_id && entry.title && !entry.dismissed) : [];
     announcementListeners.forEach((listener) => listener());

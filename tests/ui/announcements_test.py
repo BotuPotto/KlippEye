@@ -36,6 +36,12 @@ with sync_playwright() as p:
         ok("1.166.0: " + tag + "with the high entry gone the dot is gone", P.pg.locator("[data-announcement-dot]").count() == 0)
         P.close()
 
+    mock.reset(); mock.set(announcements=ENTRIES)   # a 502 after the list is shown (Moonraker restarting) keeps the rows
+    P = Page(b, mock, 390, 844); P.goto("sistema", 1800)
+    mock.set(announcements_status=502); P.pg.locator("[data-announcement-dismiss]").first.click(); P.pg.wait_for_timeout(1500)   # the re-read after a dismiss gets the 502
+    ok("1.166.0: a 502 after the list is shown keeps the rows", P.pg.locator("[data-announcement]").count() == 2)
+    P.close()
+
     mock.reset(); mock.set(announcements=ENTRIES, role="guest")
     P = Page(b, mock, 390, 844); P.goto("sistema", 1800)
     ok("1.166.0: a guest sees the rows and no Dismiss", P.pg.locator("[data-announcement]").count() == 2 and P.pg.locator("[data-announcement-dismiss]").count() == 0)

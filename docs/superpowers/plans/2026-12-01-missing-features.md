@@ -153,7 +153,7 @@ Optional, for later (the owner set them aside on 1 Dec; do not start them unless
 - Test: `tests/ui/announcements_test.py`
 
 **Interfaces:**
-- Produces: `Announcements()` card on the System page; `POST /server/announcements/dismiss?entry_id=<id>&wake_time=<s>` through the existing proxy.
+- Produces: `Announcements()` card on the System page; `POST /server/announcements/dismiss?entry_id=<id>` through the existing proxy (no `wake_time`: dismissed for good).
 
 - [ ] **Step 1: Failing test.** Mock returns two entries (one `priority: "high"`), and 404 when flag `no_announcements` is set.
   Checks: the System page shows two rows with title, date, a «Read» link (opens `url` in a new tab) and «Dismiss»;
