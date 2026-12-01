@@ -11,7 +11,7 @@
 .cal-cross line { stroke-width: 2px; }
 .cal-cross--tap line { stroke: var(--oui-yellow); }
 .cal-cross--saved line { stroke: var(--oui-ok); }
-.cal-cross--nozzle line { stroke: #ff5d5d; stroke-width: 2.5px; }
+.cal-cross--nozzle line { stroke: var(--oui-danger); stroke-width: 2.5px; }
 .cal-toolhead { fill: rgba(var(--oui-accent-rgb), 0.22); stroke: var(--oui-accent); stroke-width: 2px; }
 .cal-bed { fill: none; stroke: rgba(var(--oui-white-rgb), 0.8); stroke-width: 1.5px; stroke-dasharray: 6 5; }
 
@@ -30,7 +30,7 @@
 .cal-jog .oui-btn { min-width: 0; padding-left: 4px; padding-right: 4px; }
 .cal-watch { display: flex; align-items: center; justify-content: space-between; gap: 10px; color: var(--oui-text-3); font-size: 12px; line-height: 1.4; }
 .cal-marks { display: flex; flex-direction: column; gap: 8px; }
-.cal-gantry { fill: rgba(255, 166, 77, 0.18); stroke: #ffa64d; stroke-width: 1.5px; }
+.cal-gantry { fill: rgba(var(--oui-orange-rgb), 0.18); stroke: var(--oui-orange); stroke-width: 1.5px; }
 .cal-shape { display: flex; flex-direction: column; gap: 8px; margin-top: 6px; }
 .cal-shape__title { margin: 8px 0 0; font-size: 13px; font-weight: 700; color: var(--oui-text); }
 .cal-size { display: grid; grid-template-columns: 1fr 40px 72px 40px; gap: 8px; align-items: center; }
@@ -39,20 +39,20 @@
 .cal-size .oui-btn { min-width: 0; padding-left: 0; padding-right: 0; }
 .cal-instruction-row { display: grid; grid-template-columns: 96px 1fr; gap: 12px; align-items: center; }
 .cal-hint { width: 96px; height: auto; background: var(--oui-surface-2); border-radius: 12px; }
-.cal-hint__block { fill: #6c6f7a; }
-.cal-hint__nozzle { fill: #c9a24a; }
+.cal-hint__block { fill: color-mix(in srgb, var(--oui-text-3) 72%, var(--oui-black)); }
+.cal-hint__nozzle { fill: var(--oui-amber); }
 .cal-hint__bed { stroke: var(--oui-text-3); stroke-width: 2; }
-.cal-hint__marker { fill: #3fbf6f; }
+.cal-hint__marker { fill: var(--oui-green); }
 .cal-hint__marker--faint { opacity: 0.35; }
 .cal-hint__cross circle { fill: none; stroke: var(--oui-yellow); stroke-width: 2; }
 .cal-hint__cross line { stroke: var(--oui-yellow); stroke-width: 2; }
-.cal-zone { fill: rgba(var(--oui-ok-rgb), 0.16); stroke: #3ddc8a; stroke-width: 1.5px; stroke-dasharray: 4 3; }
+.cal-zone { fill: rgba(var(--oui-ok-rgb), 0.16); stroke: var(--oui-ok); stroke-width: 1.5px; stroke-dasharray: 4 3; }
 
 /* 1.29: the dots that change the sizes on the live picture, the points found by themselves */
 .cal-handles { position: absolute; inset: 0; pointer-events: none; }
 .cal-handle { position: absolute; width: 18px; height: 18px; margin: -9px 0 0 -9px; padding: 0; border-radius: 50%; border: 2px solid var(--oui-white); background: var(--oui-accent); box-shadow: 0 1px 4px rgba(var(--oui-black-rgb), 0.6); pointer-events: auto; touch-action: none; cursor: grab; }
 .cal-handle::after { content: ""; position: absolute; inset: -8px; border-radius: 50%; }   /* a bigger target for the finger */
-.cal-handle--gantry { background: #ff9f43; }
+.cal-handle--gantry { background: var(--oui-orange); }
 .cal-handle--bed { background: var(--oui-photo-bg); }   /* 1.136.0: the corners of the dashed bed outline */
 .cal-handle.is-held { transform: scale(1.25); cursor: grabbing; }
 .cal-handle-line { margin-top: 6px; color: var(--oui-text-3); font-size: 13px; font-variant-numeric: tabular-nums; }

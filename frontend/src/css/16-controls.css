@@ -173,9 +173,9 @@ select.oui-field option { background: var(--oui-glass-solid); color: var(--oui-t
   background: linear-gradient(90deg, var(--oui-accent-strong), var(--oui-accent-text));
   transition: width var(--oui-dur-bar) var(--oui-ease);
 }
-.oui-progress__bar--ok { background: linear-gradient(90deg, #1fb871, var(--oui-ok)); }
-.oui-progress__bar--warn { background: linear-gradient(90deg, #f29a1d, var(--oui-warn)); }
-.oui-progress__bar--danger { background: linear-gradient(90deg, #e5383b, var(--oui-danger)); }
+.oui-progress__bar--ok { background: linear-gradient(90deg, color-mix(in srgb, var(--oui-ok) 84%, var(--oui-black)), var(--oui-ok)); }
+.oui-progress__bar--warn { background: linear-gradient(90deg, color-mix(in srgb, var(--oui-warn) 84%, var(--oui-black)), var(--oui-warn)); }
+.oui-progress__bar--danger { background: linear-gradient(90deg, var(--oui-danger-strong), var(--oui-danger)); }
 
 /* ---- checkbox: round, violet when ticked ---- */
 .oui-check {
@@ -213,7 +213,7 @@ select.oui-field option { background: var(--oui-glass-solid); color: var(--oui-t
   width: 24px;
   height: 24px;
   border-radius: 50%;
-  background: #c9ced8;
+  background: color-mix(in srgb, var(--oui-white) 80%, var(--oui-black));
   transition: transform var(--oui-dur-base) var(--oui-ease), background var(--oui-dur-base) var(--oui-ease);
 }
 .is-unlocked > .oui-switch,

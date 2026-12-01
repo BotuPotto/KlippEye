@@ -79,20 +79,22 @@ function profileRange(profile) {
 
 /** The colours (blue low → yellow → red high), the scale running over the mesh's own range (1.36.1). */
 /** 1.108: the colour of the lines and figures drawn over the page (white on the dark page, black on the light one). */
-const inkColor = (alpha) => "rgba(" + (getComputedStyle(document.documentElement).getPropertyValue("--oui-ink-rgb").trim() || "255, 255, 255") + "," + alpha + ")";
-const MESH_COLORS = ["#313695", "#4575b4", "#74add1", "#abd9e9", "#e0f3f8", "#ffffbf", "#fee090", "#fdae61", "#f46d43", "#d73027", "#a50026"];
-const MESH_RGB = MESH_COLORS.map((hex) => [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16)));
+const inkColor = (alpha) => "rgba(" + tokenColor("--oui-ink-rgb") + "," + alpha + ")";
+/** The scale's colours as r, g, b (css/00-tokens.css, --oui-mesh-0 to 10: a canvas cannot use var()). */
+let meshRgbRead = null; // the same on both pages: read once
+const meshRgb = () => (meshRgbRead = meshRgbRead || Array.from({ length: 11 }, (_, i) => { const hex = tokenColor("--oui-mesh-" + i); return [1, 3, 5].map((at) => parseInt(hex.slice(at, at + 2), 16)); }));
 /** White writing on the dark ends of the scale, black in the light middle. */
 const meshTextColor = (value, { min, range }) => {
   const t = (value - min) / (range || 0.001);
-  return t < 0.22 || t > 0.8 ? "rgba(255,255,255,0.92)" : "rgba(0,0,0,0.72)";
+  return t < 0.22 || t > 0.8 ? "rgba(" + tokenColor("--oui-white-rgb") + ",0.92)" : "rgba(" + tokenColor("--oui-black-rgb") + ",0.72)";
 };
 
 function heightColor(value, { min, range }) {
-  const t = clamp((value - min) / (range || 0.001), 0, 1) * (MESH_RGB.length - 1);
-  const i = Math.min(MESH_RGB.length - 2, Math.floor(t));
+  const ramp = meshRgb();
+  const t = clamp((value - min) / (range || 0.001), 0, 1) * (ramp.length - 1);
+  const i = Math.min(ramp.length - 2, Math.floor(t));
   const f = t - i;
-  const [a, b] = [MESH_RGB[i], MESH_RGB[i + 1]];
+  const [a, b] = [ramp[i], ramp[i + 1]];
   return "rgb(" + Math.round(a[0] + (b[0] - a[0]) * f) + "," + Math.round(a[1] + (b[1] - a[1]) * f) + "," + Math.round(a[2] + (b[2] - a[2]) * f) + ")";
 }
 
@@ -192,9 +194,9 @@ function drawBuildVolume(ctx, { place, boxHeight, heightScale, mid }, stats) {
   const xLabel = place(0, nearY * 1.32, low);
   const yLabel = place(nearX * 1.32, 0, low);
   ctx.font = "700 11px system-ui, sans-serif";
-  ctx.fillStyle = "#ff8a8a";
+  ctx.fillStyle = tokenColor("--oui-danger");
   ctx.fillText("X", xLabel.x, xLabel.y + 4);
-  ctx.fillStyle = "#7ee2a0";
+  ctx.fillStyle = tokenColor("--oui-ok");
   ctx.fillText("Y", yLabel.x, yLabel.y + 4);
   ctx.textAlign = "start";
 }
@@ -244,7 +246,7 @@ function drawSurface(ctx, { project }, stats, heightAt) {
     ctx.stroke();
   }
   // the mesh lines, faint, along the rows and columns Klipper measured
-  ctx.strokeStyle = "rgba(0,0,0,0.22)";
+  ctx.strokeStyle = "rgba(" + tokenColor("--oui-black-rgb") + ",0.22)";
   ctx.lineWidth = 0.7;
   for (let row = 0; row < stats.rows; row++) {
     drawPath(ctx, Array.from({ length: stats.cols }, (_, column) => project(column, row, heightAt(row, column))));
@@ -260,8 +262,8 @@ function drawSurface(ctx, { project }, stats, heightAt) {
 function drawOrigin(ctx, { project }, stats, heightAt) {
   const origin = project(0, 0, heightAt(0, 0));
   [
-    ["#ffffff", 4.5],
-    ["#000000", 1.8],
+    [tokenColor("--oui-white"), 4.5],
+    [tokenColor("--oui-black"), 1.8],
   ].forEach(([color, radius]) => {
     ctx.fillStyle = color;
     ctx.beginPath();

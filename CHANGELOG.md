@@ -1,5 +1,17 @@
 # Changelog (Cosa cambia in ogni release)
 
+## 1.164.3
+
+The last colours written by hand in the dashboard now come from the colour tokens, so the dark and the light page and the
+accent colour change them together. Nothing should look different at a glance. A few small things moved with it: the
+line numbers of the config editor, the X and Y letters of the bed mesh and the lines of the shaper chart use the page's
+own colours, and so they are clearer on the light page. The temperature and shaper charts, the G-code
+viewer and the bed mesh scale have their colours named once in the tokens.
+
+A test (`tests/test_colours.py`) now fails when a hex or `rgb()` colour is written by hand. The few places that keep one
+are listed in it with the reason: the editor's syntax colours, the previews of the looks, the accent choices and the
+colours sent to the printer's light.
+
 ## 1.164.1
 
 The light switch no longer goes back on its own over a slow connection. From outside the home network (through a VPN,

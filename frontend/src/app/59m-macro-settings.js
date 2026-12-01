@@ -56,7 +56,7 @@ function hexToHsv(hex) {
 /** The wheel: drag (or tap) to pick hue and strength; the bar under it sets the brightness. */
 /** `brightness` false: no bar (the lights panel has its own brightness). */
 function ColorWheel({ value, onChange, brightness = true }) {
-  const [hsv, setHsv] = useState(() => hexToHsv(MACRO_HEX_COLOR.test(value) ? value : "#7c5cff"));
+  const [hsv, setHsv] = useState(() => hexToHsv(MACRO_HEX_COLOR.test(value) ? value : CUSTOM_ACCENT_START));
   const [text, setText] = useState(null); // the hex code while it is typed
   const wheel = useRef(null);
   const timer = useRef(null);
@@ -154,7 +154,7 @@ function MacroColorChoice({ value, onChange }) {
         selected: custom,
         onClick: () => {
           setWheelOpen(true);
-          if (!custom) onChange("#7c5cff");
+          if (!custom) onChange(CUSTOM_ACCENT_START);
         },
       }),
     ),

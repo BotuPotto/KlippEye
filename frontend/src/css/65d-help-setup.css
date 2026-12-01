@@ -47,7 +47,7 @@
   width: min(560px, 100%);
   max-height: min(86vh, 760px);
   box-sizing: border-box;
-  background: var(--oui-glass-solid, #14161c);
+  background: var(--oui-glass-solid);
   border: 1px solid var(--oui-stroke-strong);
   border-bottom: 0;
   border-radius: 28px 28px 0 0;
@@ -58,7 +58,7 @@
   .help-sheet { border-bottom: 1px solid var(--oui-stroke-strong); border-radius: 28px; }
 }
 .help-sheet__head { display: flex; align-items: center; gap: 12px; padding: 16px 16px 8px; }
-.help-sheet__mark { display: grid; place-items: center; width: 32px; height: 32px; border-radius: 50%; background: var(--oui-accent); color: var(--oui-on-accent, #0b0b10); font-weight: 800; }
+.help-sheet__mark { display: grid; place-items: center; width: 32px; height: 32px; border-radius: 50%; background: var(--oui-accent); color: var(--oui-on-accent); font-weight: 800; }
 .help-sheet__title { flex: 1; min-width: 0; font-size: 20px; font-weight: 700; }
 .help-sheet__body { overflow-y: auto; overscroll-behavior: contain; padding: 4px 18px calc(22px + env(safe-area-inset-bottom, 0)); }
 .help-section { padding: 10px 12px; margin: 0 -12px; border-radius: 12px; }
@@ -90,7 +90,7 @@
   width: min(640px, 100%);
   height: 100%;
   box-sizing: border-box;
-  background: var(--oui-bg, #040507);
+  background: var(--oui-bg);
   border-left: 1px solid var(--oui-stroke);
   border-right: 1px solid var(--oui-stroke);
 }

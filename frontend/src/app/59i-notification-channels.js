@@ -67,8 +67,8 @@ function QrCode({ text, size = 200 }) {
   return h(
     "svg",
     { className: "nt-qr", width: size, height: size, viewBox: "0 0 " + path.count + " " + path.count, role: "img", "aria-label": tx("QR code to scan with the phone"), "data-qr": text, shapeRendering: "crispEdges" },
-    h("rect", { width: path.count, height: path.count, fill: "#fff" }),
-    h("path", { d: path.d, fill: "#000" }),
+    h("rect", { width: path.count, height: path.count, style: { fill: "var(--oui-white)" } }),
+    h("path", { d: path.d, style: { fill: "var(--oui-black)" } }),
   );
 }
 

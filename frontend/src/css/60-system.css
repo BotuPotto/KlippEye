@@ -85,7 +85,7 @@
   font-weight: 700;
   line-height: 1;
   font-variant-numeric: tabular-nums;
-  box-shadow: 0 0 0 2px var(--oui-bg, #0b0b10);
+  box-shadow: 0 0 0 2px var(--oui-bg);
 }
 .bottom-nav__badge { position: absolute; top: 6px; left: calc(50% + 6px); }
 .header-tabs__badge { margin-left: 6px; vertical-align: 1px; }

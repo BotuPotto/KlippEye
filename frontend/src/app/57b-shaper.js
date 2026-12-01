@@ -19,9 +19,9 @@
 const SHAPER_CHART_HEIGHT = 260;
 const SHAPER_PAD = { left: 40, right: 14, top: 14, bottom: 24 };
 const SHAPER_POLL_MS = 15000;
-const SHAPER_COLORS = { zv: "#3987e5", mzv: "#c98500", zvd: "#9085e9", ei: "#d55181", "2hump_ei": "#199e70", "3hump_ei": "#d95926" };
-const SHAPER_PSD_COLORS = { sum: "#8a5cd1", x: "#e5484d", y: "#2f9e44", z: "#3b82f6" };
-const SHAPER_AFTER_COLORS = ["#06b6d4", "#22c55e", "#f59e0b"]; // low vibrations, performance, the one chosen
+const SHAPER_COLORS = { zv: "var(--oui-chart-2)", mzv: "var(--oui-chart-4)", zvd: "var(--oui-chart-6)", ei: "var(--oui-chart-5)", "2hump_ei": "var(--oui-chart-3)", "3hump_ei": "var(--oui-chart-7)" };
+const SHAPER_PSD_COLORS = { sum: "var(--oui-violet)", x: "var(--oui-danger)", y: "var(--oui-ok)", z: "var(--oui-blue)" };
+const SHAPER_AFTER_COLORS = ["var(--oui-cool)", "var(--oui-ok)", "var(--oui-warn)"]; // low vibrations, performance, the one chosen
 const SHAPER_NAMES = { zv: "ZV", mzv: "MZV", zvd: "ZVD", ei: "EI", "2hump_ei": "2HUMP_EI", "3hump_ei": "3HUMP_EI" };
 const SHAPER_PARAMS_KEY = "ke_shaper_params";
 const SHAPER_MODE_KEY = "ke_shaper_mode"; // 1.90: Klipper's result or the shapers fitted with the measured damping
@@ -29,7 +29,7 @@ const SHAPER_CONFIG_FILE = "printer.cfg";
 const SHAPER_AUTOSAVE_MARK = /^#\*#\s*<-+\s*SAVE_CONFIG\s*-+>/;
 
 const shaperName = (name) => SHAPER_NAMES[name] || String(name || "").toUpperCase();
-const shaperColor = (name) => SHAPER_COLORS[name] || "#7c8594";
+const shaperColor = (name) => SHAPER_COLORS[name] || "var(--oui-text-3)";
 const formatHz = (value) => (Math.round(value * 10) / 10).toLocaleString(LOCALE, { minimumFractionDigits: 1, maximumFractionDigits: 1 }) + " Hz";
 const shaperNumber = (value, digits) => Number(value).toLocaleString(LOCALE, { minimumFractionDigits: digits, maximumFractionDigits: digits });
 const SUPERSCRIPT = { "-": "⁻", 0: "⁰", 1: "¹", 2: "²", 3: "³", 4: "⁴", 5: "⁵", 6: "⁶", 7: "⁷", 8: "⁸", 9: "⁹" };

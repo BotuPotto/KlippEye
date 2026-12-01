@@ -25,8 +25,8 @@
 .nt-pair { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; }
 .nt-qr { display: block; max-width: 100%; height: auto; border-radius: 8px; }
 .nt-results { margin: 0; padding-left: 18px; font-size: 14px; }
-.nt-ok { color: var(--oui-ok, #2ecc71); }
-.nt-bad { color: var(--oui-danger, #e74c3c); }
+.nt-ok { color: var(--oui-ok); }
+.nt-bad { color: var(--oui-danger); }
 .nt-own { margin-top: 10px; display: flex; flex-direction: column; gap: 8px; }
 .nt-own[open] > * + * { margin-top: 8px; }
 .nt-own summary { cursor: pointer; color: var(--oui-text-2); font-size: 14px; }
@@ -68,7 +68,7 @@ body:has(.modal, .confirm-overlay, .sheet-overlay, .screen, .drawer) .nt-invite 
 .fn-fold__head { display: flex; align-items: center; gap: 14px; width: 100%; min-height: 64px; padding: 10px 14px 10px 12px; border: 0; background: transparent; color: inherit; font: inherit; text-align: left; cursor: pointer; transition: background var(--oui-dur-fast) var(--oui-ease); }
 .fn-fold__head:hover, .fn-fold__head:active { background: var(--oui-surface-3); }
 .fn-fold__icon { display: grid; flex: none; place-items: center; width: 36px; height: 36px; border-radius: 50%; background: var(--oui-accent-soft); color: var(--oui-accent-text); }
-.fn-fold__icon--light { background: rgba(var(--oui-gold-rgb), 0.18); color: #ffd27a; }
+.fn-fold__icon--light { background: rgba(var(--oui-gold-rgb), 0.18); color: rgb(var(--oui-gold-rgb)); }
 .fn-fold__text { display: flex; flex: 1; flex-direction: column; gap: 2px; min-width: 0; }
 .fn-fold__title { font-size: 15px; font-weight: 600; }
 .fn-fold__summary { overflow: hidden; color: var(--oui-text-3); font-size: 13px; text-overflow: ellipsis; white-space: nowrap; }
