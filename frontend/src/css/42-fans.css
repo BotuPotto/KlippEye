@@ -31,7 +31,7 @@
   left: max(10px, calc(var(--p, 0) * 100% - 14px));
   width: 4px;
   height: 18px;
-  background: #fff;
+  background: var(--oui-white);
   box-shadow: 0 0 0 1.5px rgba(26, 18, 64, 0.55);
   border-radius: 3px;
   pointer-events: none;

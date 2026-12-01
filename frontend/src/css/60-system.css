@@ -29,7 +29,7 @@
 
 /* ---- software components ---- */
 .update-row { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px 12px; padding: 14px 16px; }
-.update-row.has-update { background: rgba(255, 183, 64, 0.11); }
+.update-row.has-update { background: rgba(var(--oui-warn-rgb), 0.11); }
 .update-row-main { flex: 1 1 200px; min-width: 0; }
 .update-row-title { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
 .update-row-name { font-size: 15px; font-weight: 600; overflow-wrap: anywhere; }

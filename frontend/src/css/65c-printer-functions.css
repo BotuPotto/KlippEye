@@ -6,17 +6,17 @@
 .fn-phrases { min-height: 64px; resize: vertical; font-family: var(--oui-font-mono, ui-monospace, monospace); font-size: 13px; }
 .fn-now { color: var(--oui-text-2); }
 .fn-review .oui-btn, .fn-restart .oui-btn { display: flex; width: fit-content; margin: 10px 0 0; } /* 1.119: under the text, not inside its last line */
-.set-field__hint--warn { color: var(--oui-warn, #f5b041); }
+.set-field__hint--warn { color: var(--oui-warn, var(--oui-amber)); }
 .set-entry__badge--inline { display: inline-block; margin-top: 2px; }
 /* Settings → AI monitor (app/59h-ai-monitor-settings.js) */
 .fn-key { display: flex; flex-direction: column; gap: 8px; }
-.fn-warn { color: var(--oui-warn, #f5b041); }
+.fn-warn { color: var(--oui-warn, var(--oui-amber)); }
 .fn-confidence { display: flex; flex-direction: column; gap: 6px; }
 .fn-confidence .set-chips { display: grid; grid-template-columns: repeat(auto-fit, minmax(48px, 1fr)); } /* 1.119: the six values on one row on a phone, not five and one */
 .fn-confidence .oui-chip { min-width: 0; padding: 0 6px; }
 .fn-fallback { display: flex; flex-direction: column; gap: 10px; }
 .fn-fallback.is-unused { opacity: 0.55; }
-.rec-alert__under { color: var(--oui-warn, #f5b041); font-size: 12px; font-weight: 600; }
+.rec-alert__under { color: var(--oui-warn, var(--oui-amber)); font-size: 12px; font-weight: 600; }
 
 /* Settings → Notifications → where they arrive (59i, 1.20) */
 .nt-steps { margin: 8px 0 0; padding-left: 22px; display: flex; flex-direction: column; gap: 14px; }
@@ -38,7 +38,7 @@
 .nt-phone-step { display: flex; gap: 12px; align-items: flex-start; opacity: 0.6; }
 .nt-phone-step.is-current, .nt-phone-step.is-done { opacity: 1; }
 .nt-phone-step__mark { flex: none; width: 26px; height: 26px; border-radius: 50%; display: grid; place-items: center; font-size: 13px; font-weight: 700; border: 1.5px solid var(--oui-stroke-strong); }
-.nt-phone-step.is-current .nt-phone-step__mark { border-color: var(--oui-accent, #9b87f5); color: var(--oui-accent, #9b87f5); }
+.nt-phone-step.is-current .nt-phone-step__mark { border-color: var(--oui-accent, var(--oui-violet)); color: var(--oui-accent, var(--oui-violet)); }
 .nt-phone-step.is-done .nt-phone-step__mark { background: var(--oui-ok-soft); border-color: var(--oui-ok); color: var(--oui-ok); }
 .nt-phone-step__body { display: flex; flex-direction: column; gap: 6px; min-width: 0; padding-top: 3px; }
 .nt-phone-step__body .oui-btn { align-self: flex-start; }
@@ -49,13 +49,13 @@
   width: min(calc(100% - 2 * var(--oui-gutter)), 520px); box-sizing: border-box; display: flex; flex-wrap: wrap; align-items: center; gap: 10px;
   padding: 12px 14px; border-radius: 16px; background: var(--oui-glass); -webkit-backdrop-filter: blur(var(--oui-blur)); backdrop-filter: blur(var(--oui-blur));
   border: 1px solid var(--oui-stroke-strong); box-shadow: var(--oui-shadow-float); }
-.nt-invite__icon { color: var(--oui-accent, #9b87f5); display: grid; }
+.nt-invite__icon { color: var(--oui-accent, var(--oui-violet)); display: grid; }
 .nt-invite__text { flex: 1 1 180px; font-size: 14px; font-weight: 600; }
 .nt-invite__buttons { display: flex; gap: 8px; margin-left: auto; }
 body:has(.modal, .confirm-overlay, .sheet-overlay, .screen, .drawer) .nt-invite { display: none; }
 
 /* ---- 1.37: the page in three parts; the lights list ---- */
-.fn-section { display: flex; align-items: center; gap: 10px; margin: 18px 4px 2px; font-size: 13px; font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase; color: var(--oui-accent-text); }
+.fn-section { display: flex; align-items: center; gap: 10px; margin: 18px 4px 2px; font-size: 13px; font-weight: 700; letter-spacing: 0.06em; color: var(--oui-accent-text); }
 .fn-light-add { display: flex; flex-direction: column; gap: 8px; }
 .fn-light-add .oui-btn--quiet { justify-content: flex-start; text-align: left; } /* 1.119: a long label that wraps reads from the left, by its icon */
 
@@ -65,7 +65,7 @@ body:has(.modal, .confirm-overlay, .sheet-overlay, .screen, .drawer) .nt-invite 
 .fn-fold__head { display: flex; align-items: center; gap: 14px; width: 100%; min-height: 64px; padding: 10px 14px 10px 12px; border: 0; background: transparent; color: inherit; font: inherit; text-align: left; cursor: pointer; transition: background var(--oui-dur-fast) var(--oui-ease); }
 .fn-fold__head:hover, .fn-fold__head:active { background: var(--oui-surface-3); }
 .fn-fold__icon { display: grid; flex: none; place-items: center; width: 36px; height: 36px; border-radius: 50%; background: var(--oui-accent-soft); color: var(--oui-accent-text); }
-.fn-fold__icon--light { background: rgba(255, 200, 80, 0.18); color: #ffd27a; }
+.fn-fold__icon--light { background: rgba(var(--oui-gold-rgb), 0.18); color: #ffd27a; }
 .fn-fold__text { display: flex; flex: 1; flex-direction: column; gap: 2px; min-width: 0; }
 .fn-fold__title { font-size: 15px; font-weight: 600; }
 .fn-fold__summary { overflow: hidden; color: var(--oui-text-3); font-size: 13px; text-overflow: ellipsis; white-space: nowrap; }

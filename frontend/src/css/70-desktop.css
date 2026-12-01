@@ -97,11 +97,11 @@
   flex: none;
   height: max(240px, min(calc(100cqw / var(--desk-cam-ratio, 1.7778)), var(--desk-cam-room, calc(100vh - 390px))));
   overflow: hidden;
-  background: #000;
+  background: var(--oui-black);
   border: 1px solid var(--oui-stroke);
   border-radius: var(--oui-r-card);
 }
-.desk-camera__video { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; background: #000; }
+.desk-camera__video { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; background: var(--oui-black); }
 .desk-camera__tag {
   position: absolute;
   top: 16px;
@@ -121,7 +121,7 @@
 .desk-camera__live { color: var(--oui-danger); }
 .desk-camera__light { position: absolute; top: 12px; right: 12px; }
 .desk-camera__light .light-btn { background: var(--oui-glass); border: 1px solid var(--oui-stroke-strong); }
-.desk-camera__light .light-btn.is-on { border-color: rgba(255, 200, 80, 0.45); background: rgba(80, 60, 20, 0.8); }
+.desk-camera__light .light-btn.is-on { border-color: rgba(var(--oui-gold-rgb), 0.45); background: rgba(80, 60, 20, 0.8); }
 
 /* ---- print progress (row) and the card shown when nothing prints ---- */
 .desk-print { display: flex; flex: none; align-items: stretch; gap: 18px; padding: 14px 16px; }

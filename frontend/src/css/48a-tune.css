@@ -85,7 +85,7 @@
 
 /* ---- BED_SCREWS_ADJUST sheet ---- */
 .bed-screws__screw { display: flex; flex-direction: column; gap: 2px; padding: 14px 16px; border-radius: var(--oui-r-tile); background: var(--oui-surface-2); }
-.bed-screws__step { font-size: 13px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.04em; color: var(--oui-text-3); }
+.bed-screws__step { font-size: 13px; font-weight: 600; letter-spacing: 0.04em; color: var(--oui-text-3); }
 .bed-screws__name { font-size: 20px; font-weight: 700; color: var(--oui-text); }
 .bed-screws__how { margin: 14px 0 10px; padding-left: 20px; font-size: 14px; line-height: 1.5; color: var(--oui-text-2); list-style: decimal; }
 .bed-screws__done { display: flex; align-items: center; gap: 10px; color: var(--oui-ok); font-weight: 600; }

@@ -55,11 +55,11 @@ button.ai-header-badge { cursor: pointer; font: inherit; color: inherit; }
 .ai-question__done { margin: 0; font-size: 13px; color: var(--oui-text-2); }
 
 /* a picture that opens in the photo viewer */
-.zoom-photo { position: relative; display: block; padding: 0; border: 0; border-radius: 12px; overflow: hidden; background: #000; cursor: zoom-in; }
+.zoom-photo { position: relative; display: block; padding: 0; border: 0; border-radius: 12px; overflow: hidden; background: var(--oui-black); cursor: zoom-in; }
 .zoom-photo img { display: block; width: 100%; height: 100%; object-fit: cover; }
-.zoom-photo__hint { position: absolute; right: 4px; bottom: 4px; display: grid; place-items: center; width: 22px; height: 22px; border-radius: 50%; background: rgba(0, 0, 0, 0.55); color: #fff; }
+.zoom-photo__hint { position: absolute; right: 4px; bottom: 4px; display: grid; place-items: center; width: 22px; height: 22px; border-radius: 50%; background: rgba(var(--oui-black-rgb), 0.55); color: var(--oui-white); }
 /* 1.67: the picture over the whole screen, like the camera's full screen */
-.photo-viewer { position: fixed; inset: 0; z-index: 10001; overflow: hidden; background: #000; }
+.photo-viewer { position: fixed; inset: 0; z-index: 10001; overflow: hidden; background: var(--oui-black); }
 .photo-viewer__stage { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; }
 .photo-viewer__stage img { display: block; width: 100%; height: 100%; object-fit: contain; touch-action: pinch-zoom; }
 .photo-viewer__stage.is-rotated { inset: auto; top: 50%; left: 50%; transform: translate(-50%, -50%) rotate(90deg); }
@@ -75,15 +75,15 @@ button.ai-header-badge { cursor: pointer; font: inherit; color: inherit; }
   align-items: center;
   gap: 10px;
   padding: calc(env(safe-area-inset-top, 0px) + 12px) calc(env(safe-area-inset-right, 0px) + 14px) 24px calc(env(safe-area-inset-left, 0px) + 14px);
-  background: linear-gradient(rgba(0, 0, 0, 0.6), transparent);
-  color: #fff;
+  background: linear-gradient(rgba(var(--oui-black-rgb), 0.6), transparent);
+  color: var(--oui-white);
   opacity: 0;
   pointer-events: none;
   transition: opacity var(--oui-dur-base) var(--oui-ease);
 }
 .photo-viewer.is-controls .photo-viewer__bar { opacity: 1; pointer-events: auto; }
 .photo-viewer__title { flex: 1; min-width: 0; overflow: hidden; font-size: 14px; font-weight: 600; text-overflow: ellipsis; white-space: nowrap; }
-.photo-viewer__size { flex-shrink: 0; background: rgba(20, 20, 24, 0.6); border: 1px solid rgba(255, 255, 255, 0.18); color: #fff; }
+.photo-viewer__size { flex-shrink: 0; background: rgba(20, 20, 24, 0.6); border: 1px solid rgba(var(--oui-white-rgb), 0.18); color: var(--oui-white); }
 
 /* the AI monitoring panel (the badge) */
 .ai-panel { max-height: min(90vh, 820px); }
