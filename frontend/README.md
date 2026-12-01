@@ -38,4 +38,4 @@ language, otherwise English. `LOCALE` (in `src/app/02-i18n.js`) is the matching 
 
 Always commit the rebuilt `klippeye_frontend.html` together with the sources: the Raspberry serves the built file, and
 `tests/run_all.sh` checks that rebuilding the sources gives exactly the committed file. Browser tests: `tests/ui/`.
-The older, detailed design notes (in Italian, to be translated) are in `NOTES-it.md`.
+`NOTES-it.md` holds the early design notes (in Italian). They are history: this page and the code are current.

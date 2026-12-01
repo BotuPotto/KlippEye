@@ -1,4 +1,4 @@
-> **Note:** historical design notes of the dashboard, in Italian. They will be translated; the short English guide is `README.md`.
+> **Note:** these are the early design notes of the dashboard, in Italian, kept as history. Some details are out of date. The current description is in `README.md`, and the code is the final word.
 
 # KlippEye Dashboard: sorgenti (versione One UI 9)
 

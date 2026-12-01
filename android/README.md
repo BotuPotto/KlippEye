@@ -88,9 +88,9 @@ to the steps that use it (the one that checks the key and the one that builds), 
 
 **The limit of this setup.** Anyone can download the encrypted file, from the repository or from its history, and try passwords on it at
 home. A random password of 24 characters or more makes that hopeless; a sentence a person can remember does not. A password found
-would let its owner sign an update that phones accept, though the APK still has to reach the phone through the Raspberry.
+would let whoever found it sign an update that phones accept, though the APK still has to reach the phone through the Raspberry.
 
-**Moving the key into a GitHub secret** is the owner's decision. It is not done in the code, and it needs secrets only he has. Two ways:
+**Moving the key into a GitHub secret** is the maintainer's decision. It is not done in the code, and it needs repository secrets only the maintainer can set. Two ways:
 
 1. *Keep the key, change its password.* On a trusted computer, copy `android/chiave/klippeye.p12` and run
    `keytool -importkeystore -srckeystore klippeye.p12 -destkeystore new.p12 -srcstoretype PKCS12 -deststoretype PKCS12 -srcalias klippeye -destalias klippeye`

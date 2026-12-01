@@ -162,7 +162,7 @@ const HELP = {
   motion: {
     title: tx("Motion"),
     sections: [
-      { id: "z", title: tx("What Z moves"), text: [tx("On printers whose bed moves in Z (most CoreXY: VzBot, Voron Trident, RatRig) ↑ brings the bed up towards the nozzle, which is Z−. Where the toolhead moves (Voron 2.4, Prusa, Ender) ↑ lifts the toolhead, Z+. «Automatic» reads it from Klipper's configuration; choose by hand if the arrows go the wrong way.")] },
+      { id: "z", title: tx("What Z moves"), text: [tx("On printers whose bed moves in Z (most CoreXY, such as the Voron Trident or RatRig) ↑ brings the bed up towards the nozzle, which is Z−. Where the toolhead moves (Voron 2.4, Prusa, Ender) ↑ lifts the toolhead, Z+. «Automatic» reads it from Klipper's configuration; choose by hand if the arrows go the wrong way.")] },
       { id: "steps", title: tx("The steps"), text: [tx("The pad has a ring for each step and the Z column a button for each: 1 and 10 mm are always there, 50 and 100 mm can be added (big moves: watch the printer).")] },
     ],
   },
@@ -232,7 +232,7 @@ const HELP = {
   ai: {
     title: tx("AI monitor"),
     sections: [
-      { id: "what", title: tx("What it does"), figure: "watched", text: [tx("During a print KlippEye compares the pictures of the camera with each other. When something changes where it should not (spaghetti, a part that came off), it asks an AI service to look at the picture and tells you; if you want, it pauses the print by itself.")] },
+      { id: "what", title: tx("What it does"), figure: "watched", text: [tx("During a print KlippEye looks at the camera every few seconds. OpenCV notices what changes on the bed and a small local model rates how likely the picture shows a failed print. When one of them has a doubt, an online AI service (if you set one up) looks at the picture. KlippEye tells you and, if you want, pauses the print by itself.")] },
       {
         id: "start",
         title: tx("To start"),
@@ -316,7 +316,7 @@ const HELP = {
         title: tx("Precision of the AI"),
         steps: [
           tx("It counts only the alarms you judged: how often the AI's response (continue, pause, cancel) matched the real state of the print."),
-          tx("«False stops»: the AI asked to pause but the print was fine. «Problems missed»: it said continue while something was going wrong — the worse of the two."),
+          tx("«False stops»: the AI asked to pause but the print was fine. «Problems missed»: it said continue while something was going wrong, which is the worse of the two."),
           tx("The table shows what each minimum AI confidence would have given on the same alarms: if another value misses fewer problems, or gives fewer false stops with none missed, the page says so and offers to use it."),
           tx("With fewer than 10 judged alarms the numbers are only a first idea."),
         ],
@@ -357,7 +357,7 @@ const HELP = {
       { id: "name", title: tx("Name"), text: [tx("A name of your own (example: Voron.287): shown in the top bar and in the browser tab, useful with more than one printer. Empty: the name of the brand.")] },
       { id: "theme", title: tx("Theme"), text: [tx("«As the device» follows the dark or light mode of the phone or computer, also when it changes by itself in the evening.")] },
       { id: "colour", title: tx("Colour"), text: [tx("The colour of buttons, switches and highlights on this device. A colour that is too dark or too pale is made lighter or deeper, so that it reads on the page.")] },
-      { id: "look", title: tx("Look"), text: [tx("The same page and colours, dressed after another popular app. On this device.")] },
+      { id: "look", title: tx("Look"), text: [tx("Another style for the same pages and colours, like a different phone system. On this device.")] },
       { id: "cards", title: tx("Cards"), text: [tx("Drag a card by its handle (or use the arrows) to move it, also into the other column; the switch shows or hides it. Each kind of device keeps its own layout.")] },
     ],
   },

@@ -82,8 +82,9 @@ più recente. Sul telefono e sul computer non si installa niente: basta il brows
 
 3. Se il Raspberry ha nginx (il server web della maggior parte delle immagini per Klipper), l'installatore fa una domanda:
    «Make KlippEye the Raspberry's main page (http://IP, without :8085)?» (KlippEye diventa la pagina principale del
-   Raspberry?). Scrivi `y` o `n`. Invio sceglie la risposta in maiuscolo: sì alla prima installazione, poi la scelta
-   dell'ultima volta. Senza nginx la domanda non c'è e KlippEye è sulla porta 8085.
+   Raspberry?). Scrivi `y` o `n`. Se non sei sicuro, rispondi `n`: KlippEye
+   ha un indirizzo suo (porta 8085) e niente di quello che usi oggi si sposta. Invio sceglie la risposta in maiuscolo: sì
+   alla prima installazione, poi la scelta dell'ultima volta. Senza nginx la domanda non c'è e KlippEye è sulla porta 8085.
 
 4. Aspetta la fine. La prima volta ci vuole qualche minuto, per via di OpenCV. Ogni passo scrive `OK`. Se qualcosa non
    va compare `WARNING` o `ERROR`, con la spiegazione di cosa fare. Alla fine leggi l'indirizzo della dashboard e
@@ -91,22 +92,19 @@ più recente. Sul telefono e sul computer non si installa niente: basta il brows
 
 5. Apri la dashboard: scrivi nel browser `http://<indirizzo del Raspberry>`, per esempio `http://192.168.1.20`.
 
-   Come pagina principale, KlippEye prende l'indirizzo principale del Raspberry (la porta 80) e la pagina web che c'era si
-   sposta sulla porta **81** (o sulla prima libera dopo; l'installatore ti dice quale): la raggiungi ancora da
-   `http://192.168.1.20:81`. Come seconda pagina, KlippEye è sulla porta **8085** (`http://192.168.1.20:8085`), che
-   funziona sempre in ogni caso. Per cambiare idea dopo, rilancia l'installatore con `--web` o `--no-web`.
+   Come pagina principale, KlippEye prende l'indirizzo principale del Raspberry (porta 80) e la pagina che c'era si sposta
+   sulla porta **81** (o sulla prima libera dopo; l'installatore ti dice quale), per esempio `http://192.168.1.20:81`. Come
+   seconda pagina, KlippEye è sulla porta **8085** (`http://192.168.1.20:8085`), che funziona sempre. Per cambiare idea
+   dopo, scrivi `klippeye web main` (pagina principale) o `klippeye web restore` (seconda pagina), oppure rilancia
+   l'installatore con `--web` o `--no-web`.
 
-In breve, l'installatore controlla cosa manca e lo installa; crea la cartella dei tuoi dati (`~/printer_data/klippeye`), che
-gli aggiornamenti non toccano mai; crea due servizi, `klippeye` (la dashboard) e `klippeye-notifier` (le notifiche), che
-partono insieme al Raspberry; aggiunge il comando `klippeye` al terminale; collega KlippEye al gestore degli aggiornamenti di
-Moonraker (una sezione `[update_manager klippeye]` in `moonraker.conf`, con una copia di sicurezza del file) e riavvia
-Moonraker, a meno che non ci sia una stampa in corso.
+L'installatore installa quello che manca e crea la cartella dei tuoi dati (`~/printer_data/klippeye`), che gli
+aggiornamenti non toccano mai. Prepara due servizi che partono insieme al Raspberry, `klippeye` (la dashboard) e
+`klippeye-notifier` (le notifiche), e aggiunge il comando `klippeye` al terminale. Aggiunge anche una sezione
+`[update_manager klippeye]` a `moonraker.conf` (dopo averne fatto una copia) e riavvia Moonraker, a meno che non ci sia una
+stampa in corso.
 
 Puoi rilanciare l'installatore quando vuoi: ripara quello che è rotto e lascia stare il resto.
-
-Quale porta? Se non sei sicuro, rispondi `n`: KlippEye ha un indirizzo suo (porta 8085) e niente di quello che usi oggi si
-sposta. Rispondi `y` se vuoi che KlippEye sia la pagina che si apre per prima. Puoi cambiare idea dopo con `klippeye web
-main` (pagina principale) o `klippeye web restore` (seconda pagina).
 
 Gli aggiornamenti seguono il canale **stabile**: solo le versioni che hanno passato tutti i test automatici.
 `--channel=dev` prende ogni modifica appena pubblicata (vedi [9](#9-aggiornamenti)).
@@ -216,6 +214,10 @@ dalla stampante*. Se apri KlippEye da fuori casa, vedi il capitolo [8](#8-usarla
 
 ## 5. Il monitor IA
 
+Il monitor funziona appena KlippEye è installato: il modello locale non vuole né chiavi né internet. Una chiave gratuita
+per un'IA online è facoltativa e rende più precisi i giudizi. La pausa e l'annullamento automatici restano spenti finché non
+li accendi tu.
+
 ### Come funziona
 
 Durante una stampa KlippEye guarda la telecamera ogni pochi secondi, sul Raspberry stesso. Ogni foto la guardano in due:
@@ -235,7 +237,9 @@ diventa parte del suo sfondo. È normale, ed è per questo che il modello locale
 il modello locale** valuta la foto della telecamera in quel momento: metti qualcosa davanti alla telecamera e guarda se lo
 riconosce.
 
-**Impara dai falsi allarmi.** Segna un allarme come *Falso allarme* (sulla scheda della stampa o nell'elenco degli
+#### Impara dai falsi allarmi
+
+Segna un allarme come *Falso allarme* (sulla scheda della stampa o nell'elenco degli
 allarmi) e il modello locale si ricorda quella scena: una foto simile, con un voto non molto più alto, non conta più come
 dubbio o come certezza, quindi niente allarme, niente pausa e niente domanda all'IA online. Quando l'IA online non trova
 niente dove il modello locale aveva un dubbio, la scena viene ricordata per qualche ora. Quello che ha imparato è salvato a
@@ -243,12 +247,16 @@ parte dalle registrazioni (cancellarle non fa dimenticare niente) e resta anche 
 reale* sullo stesso allarme dimentica la scena; **Impostazioni → Monitor IA → Modello locale → Dimentica i falsi allarmi
 imparati** li dimentica tutti.
 
-**Lo spurgo viene nascosto.** Con la telecamera calibrata, KlippEye confronta il piatto quando parte la stampa con il
+#### Lo spurgo viene nascosto
+
+Con la telecamera calibrata, KlippEye confronta il piatto quando parte la stampa con il
 piatto quando comincia la stampa vera. Quello che è comparso fuori dai pezzi (una linea di spurgo, anche quella adattiva
 accanto all'area di stampa, un blob) viene coperto con il piatto vuoto prima che il modello locale guardi, e OpenCV lo
 ignora.
 
-**Aspetta la stampa vera.** Il monitor comincia a controllare solo quando l'ugello è alla sua temperatura, la stampa è
+#### Aspetta la stampa vera
+
+Il monitor comincia a controllare solo quando l'ugello è alla sua temperatura, la stampa è
 avanzata almeno del 2% e sono passati 90 secondi dall'inizio. Il riscaldamento, la mesh e una linea di spurgo nello start
 gcode vengono prima, quindi non vengono giudicati. Se il tuo start gcode è lungo, alza **Attesa dopo l'inizio della
 stampa** e **Avanzamento minimo** (**Regolazioni fini → Quando comincia a controllare**).
@@ -296,24 +304,31 @@ In **Quando vede un problema** (stessa pagina) scegli:
   annullata non si riprende, quindi comincia con le sole notifiche e accendi la pausa quando ti fidi. Agiscono sul giudizio
   dell'IA online.
 
-Prima di mettere in pausa o annullare, l'IA guarda due volte: 40 secondi dopo le si chiede di nuovo su una foto nuova, e la
-stampa si ferma solo se vede di nuovo il problema. Un riflesso o la testina che passa nel frattempo sono spariti, un guasto
-vero è ancora lì.
-Con un servizio di riserva, la seconda occhiata va all'altro servizio, come secondo parere; se la sua risposta non si
-legge, si chiede al successivo. Se il secondo parere non vede niente ma il modello locale è sicuro del guasto su quella
-stessa foto nuova, lo stop resta. Se la stampa finisce durante l'attesa, non si ferma niente. Il
-giudizio «piatto vuoto» (il pezzo si è staccato) è il più facile da sbagliare, quindi conta solo se l'IA ha visto il pezzo
-nella foto di prima e lo vede sparito in quella nuova, ne è sicura almeno all'85%, la stampa è già alta 2 mm e il pezzo misura
-almeno 2 cm. All'IA viene anche detto quanto è grande il pezzo e, con la telecamera calibrata, dove dovrebbe trovarsi
-nell'immagine; e mentre la testina sta davanti al pezzo l'IA non viene interpellata: si aspetta che si sposti.
+Prima di mettere in pausa o annullare, l'IA guarda due volte. 40 secondi dopo le si chiede di nuovo su una foto nuova, e
+la stampa si ferma solo se vede di nuovo il problema. Un riflesso o la testina che passa sono spariti nel frattempo; un
+guasto vero è ancora lì.
 
-**Il modello locale da solo.** Finché l'IA online risponde, il giudizio del solo modello locale non mette mai in pausa né
+- Con un servizio di riserva, la seconda occhiata va all'altro servizio, come secondo parere. Se la sua risposta non si
+  legge, si chiede al successivo.
+- Se il secondo parere non vede niente ma il modello locale è sicuro del guasto su quella stessa foto nuova, lo stop resta.
+- Se la stampa finisce durante l'attesa, non si ferma niente.
+- Il giudizio «piatto vuoto» (il pezzo si è staccato) è il più facile da sbagliare. Conta solo se l'IA ha visto il pezzo
+  nella foto di prima e lo vede sparito in quella nuova, ne è sicura almeno all'85%, la stampa è già alta 2 mm e il pezzo
+  misura almeno 2 cm.
+- All'IA viene detto quanto è grande il pezzo e, con la telecamera calibrata, dove dovrebbe trovarsi nell'immagine. Finché
+  la testina sta davanti al pezzo l'IA non viene interpellata: si aspetta che si sposti.
+
+#### Il modello locale da solo
+
+Finché l'IA online risponde, il giudizio del solo modello locale non mette mai in pausa né
 annulla: ricevi la notifica e la stampa continua. Il modello locale può mettere in pausa da solo in due casi: l'IA online è
 spenta (*Solo il modello locale*, tre sguardi «sicuro» di fila), oppure nessun servizio della tua catena può rispondere
 (niente chiave, limite del giorno finito) e hai acceso **Ferma col solo modello locale se l'IA online non può
 rispondere** (Impostazioni → Monitor IA → Modello locale). Quell'interruttore all'inizio è spento.
 
-**Quando il monitor non vede.** Se la telecamera o Moonraker restano mute per 3 minuti durante una stampa, la striscia
+#### Quando il monitor non vede
+
+Se la telecamera o Moonraker restano mute per 3 minuti durante una stampa, la striscia
 dell'IA lo dice e il telefono riceve una notifica. Ne riceve un'altra quando il monitor torna a vedere. Per questo non si
 mette in pausa niente.
 

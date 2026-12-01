@@ -643,8 +643,13 @@ keeps it readable).
    Status 1 Dec: done in 1.163.1 (branch `docs-rewrite`): README, `GUIDE`/`GUIDA`, `FEATURES`/`FUNZIONI` updated for the 1.158 to
    1.163 look and Home changes, a «what leaves the Raspberry» part (chapter 10), pictures retaken in both languages with three
    new ones (`home-idle`, `ai-strip`, `files`, in `tests/ui/docs_screenshots.py`), `tests/test_docs.py` checks links, pictures,
-   anchors and the English/Italian headings. Not done: `API.md`, `android/README.md`, `ml/README.md`, `CONTRIBUTING.md` were
-   not rewritten; a read of the docs by someone who never saw KlippEye is still the real test.
+   anchors and the English/Italian headings.
+   Part 2 (1.163.2, branch `docs-rewrite-2`): the install chapter, the AI monitor chapter (second look as a list, bold labels
+   turned into headings) and the reference's AI monitor part rewritten in both languages; `API.md`, `CONTRIBUTING.md`,
+   `android/README.md`, `ml/README.md`, `tests/README.md`, `frontend/README.md` read and cleaned (no owner-specific wording, no
+   dashes); `frontend/NOTES-it.md` marked as history; five help texts changed in all 9 languages. No new picture was needed.
+   Still to check: a native Italian reader should read `GUIDA.md`, `FUNZIONI.md` and `ml/LEGGIMI.md` for tone, and someone who
+   never saw KlippEye should follow the install chapter on a real Raspberry.
 
 ### Waiting for the owner (30 Nov)
 - About 10 more judged prints with the new camera (zipped from the Pi as in «Online AI calls», `klippeye-nuova.zip` in his
