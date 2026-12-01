@@ -65,10 +65,17 @@ function guestRefusal(input, init) {
   if (typeof window.fetch !== "function") return;
   const original = window.fetch.bind(window);
   let leaving = false;
+  // 1.163.0: a request sent before the password was set can reach the backend after it, with no cookie yet: its 401 is old news
+  let passwordSetAt = 0;
   window.fetch = (...args) => {
     const refused = guestRefusal(args[0], args[1]);
-    return (refused ? Promise.resolve(refused) : original(...args)).then((response) => {
-      if (!leaving && response && response.status === 401 && response.headers && response.headers.get("X-KlippEye-Login") === "1") {
+    const sentAt = Date.now();
+    const settingPassword = /\/api\/auth\/password(\?|$)/.test(String((args[0] && args[0].url) || args[0] || ""));
+    if (settingPassword) passwordSetAt = Infinity; // until it answers, every 401 belongs to an older request
+    return (refused ? Promise.resolve(refused) : original(...args)).finally(() => {
+      if (settingPassword) passwordSetAt = Date.now();
+    }).then((response) => {
+      if (!leaving && sentAt >= passwordSetAt && response && response.status === 401 && response.headers && response.headers.get("X-KlippEye-Login") === "1") {
         leaving = true;
         window.location.replace("/login");
       }
