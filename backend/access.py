@@ -257,7 +257,7 @@ GUEST_GET_EXACT = {
     "/server/info", "/server/files/list", "/server/files/metadata", "/server/files/directory", "/server/files/content",
     "/server/history/list", "/server/history/totals", "/server/history/job", "/server/job_queue/status",
     "/server/temperature_store", "/server/gcode_store", "/server/webcams/list", "/server/spoolman/status",
-    "/server/spoolman/spool_id",
+    "/server/spoolman/spool_id", "/server/announcements/list",   # 1.166.0: a guest reads the announcements, never dismisses (POST)
     "/machine/system_info", "/machine/proc_stats", "/machine/update/status", "/machine/device_power/devices",
     "/machine/timelapse/lastframeinfo",
 }

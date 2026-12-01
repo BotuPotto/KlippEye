@@ -123,6 +123,8 @@ def default_state():
         "z_offset": 0.0,
         "console_extra": [],
         "config_warnings": None,    # 1.165.0: configfile.warnings (None: Moonraker's answer has none, as an older Klipper's)
+        "announcements": [],        # 1.166.0: Moonraker's announcement entries (None: 404, as an older Moonraker's)
+        "role": "",                 # 1.166.0: "guest" makes /api/auth/status answer as a guest
         "caps_down": False,         # configfile / gcode help unavailable (klipper not ready)
         "endstops": {"x": "open", "y": "open", "z": "open"}, "probe_triggered": False, "endstops_error": "", "has_probe": True,
         # --- config files tree (file manager)
@@ -1201,6 +1203,15 @@ def sysinfo():
     return jsonify(result={"system_info": {"cpu_info": {"model": "Raspberry Pi 4 Model B"}, "distribution": {"name": "Debian GNU/Linux 12"},
                                            "available_services": list(S["services"].keys()),
                                            "service_state": {k: {"active_state": v[0], "sub_state": v[1]} for k, v in S["services"].items()}}})
+@app.route("/server/announcements/list")
+def announcements_list():
+    if S["announcements"] is None: return jsonify(error={"code": 404, "message": "Not Found"}), 404
+    return jsonify(result={"entries": [e for e in S["announcements"] if not e.get("dismissed")], "feeds": []})
+@app.route("/server/announcements/dismiss", methods=["POST"])
+def announcements_dismiss():
+    for e in S["announcements"] or []:
+        if e["entry_id"] == request.args.get("entry_id"): e["dismissed"] = True
+    return jsonify(result={"entry_id": request.args.get("entry_id")})
 @app.route("/machine/proc_stats")
 def procstats():
     return jsonify(result={"system_cpu_usage": {"cpu": 23.5}, "cpu_temp": 48.2, "system_memory": {"total": 3900000, "used": 1650000}})
@@ -1333,7 +1344,7 @@ def mock_web():
 @app.route("/api/auth/status")
 def mock_auth_status():
     """Release 1.2.0: password facoltativa (qui sempre spenta: la password vera si prova con access_test.py e il backend vero)."""
-    return jsonify({"ok": True, "enabled": False, "logged_in": True, "network_checks": True, "allowed_hosts": [], "min_length": 6})
+    return jsonify({"ok": True, "enabled": False, "logged_in": True, **({"role": S["role"]} if S.get("role") else {}), "network_checks": True, "allowed_hosts": [], "min_length": 6})
 
 
 @app.route("/api/app/version")

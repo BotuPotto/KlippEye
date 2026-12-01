@@ -351,6 +351,10 @@ sezioni, chiavi, pin, valori, commenti, G-code e il Jinja2 delle macro.
 
 *Telefono e computer: Sistema.*
 
+- **Annunci**: quello che Moonraker pubblica (un cambiamento di Klipper che richiede un'azione da parte tua, un avviso di
+  sicurezza), ciascuno con **Leggi** (la sua pagina, in una nuova scheda) e **Ignora**. Uno importante mette un puntino
+  sulla scheda Sistema. Gli ospiti possono leggerli, non ignorarli. Senza annunci, o con un Moonraker che non li ha, la
+  card non c'è.
 - **Il Raspberry**: carico del processore e memoria.
 - **Firmware**: le versioni delle schede (MCU).
 - **Aggiornamenti dei programmi della stampante**: Klipper, Moonraker e gli altri gestiti da Moonraker, con conferma,

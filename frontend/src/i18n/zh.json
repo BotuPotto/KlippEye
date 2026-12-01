@@ -3012,5 +3012,10 @@
  "…and {count} more: type more letters": "…还有 {count} 个：请输入更多字母",
  "◀ Alarm": "◀ 警报",
  "Klipper's configuration warnings": "Klipper 配置警告",
- "Configuration warnings: {count}": "配置警告：{count}"
+ "Configuration warnings: {count}": "配置警告：{count}",
+ "Moonraker announcements": "Moonraker 公告",
+ "Dismiss": "忽略",
+ "Read": "阅读",
+ "Important announcement": "重要公告",
+ "Could not dismiss: ": "无法忽略："
 }

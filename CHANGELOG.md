@@ -1,5 +1,12 @@
 # Changelog (Cosa cambia in ogni release)
 
+## 1.166.0
+
+The System page now shows Moonraker's announcements: a Klipper change that needs a step from you, a security note.
+Each one has a Read link to its page and a Dismiss button. An important one also puts a dot on the System tab. Guests
+see them but cannot dismiss. The list is read when the dashboard opens and when Moonraker says it changed. An older
+Moonraker with no announcements shows nothing.
+
 ## 1.165.0
 
 The Config page now shows Klipper's configuration warnings. After a Klipper update, options that are deprecated or

@@ -392,6 +392,7 @@ function DesktopSystemPage({ controller, aiMonitor, onEditFile }) {
         ? h(
             React.Fragment,
             null,
+            h(Announcements),
             h(HostCard, { data, onRefresh: reload }),
             h(McuCard, { data }),
             h(PeripheralsCard),
