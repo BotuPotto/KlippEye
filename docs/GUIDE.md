@@ -80,9 +80,9 @@ Nothing is installed on your phone or computer: a browser is enough.
    into the `klippeye` folder of your user. The third installs it.
 
 3. If the Raspberry runs nginx (the web server of most Klipper images), the installer asks one question: «Make
-   KlippEye the Raspberry's main page (http://IP, without :8085)?». Type `y` or `n`. Enter takes the choice in capitals:
-   yes on the first install, then what you chose last time. Without nginx there is no question and KlippEye is at
-   port 8085.
+   KlippEye the Raspberry's main page (http://IP, without :8085)?». Type `y` or `n`. If you are not sure, answer `n`:
+   KlippEye gets its own address (port 8085) and nothing you use today moves. Enter takes the choice in capitals: yes on
+   the first install, then what you chose last time. Without nginx there is no question and KlippEye is at port 8085.
 
 4. Wait for the end. The first time it takes a few minutes, because of OpenCV. Each step prints `OK`. If something is
    wrong you see `WARNING` or `ERROR` with an explanation of what to do. At the end you read the address of the dashboard and
@@ -90,22 +90,17 @@ Nothing is installed on your phone or computer: a browser is enough.
 
 5. Open the dashboard: type `http://<address of the Raspberry>` in your browser, for example `http://192.168.1.20`.
 
-   As the main page, KlippEye takes the Raspberry's main address (port 80), and the web page that was there moves to port
-   **81** (or the next free one; the installer tells you which): you can still reach it at `http://192.168.1.20:81`. As a
-   second page, KlippEye is at port **8085** (`http://192.168.1.20:8085`), which always works anyway. To change your mind
-   later, run the installer again with `--web` or `--no-web`.
+   As the main page, KlippEye takes the Raspberry's main address (port 80) and the page that was there moves to port **81**
+   (or the next free one; the installer tells you which), for example `http://192.168.1.20:81`. As a second page, KlippEye
+   is at port **8085** (`http://192.168.1.20:8085`), which always works. To change your mind later, run `klippeye web main`
+   (main page) or `klippeye web restore` (second page), or run the installer again with `--web` or `--no-web`.
 
-What the installer does, in short: it checks what is missing and installs it; it creates the folder of your data
-(`~/printer_data/klippeye`), which updates never touch; it creates two services, `klippeye` (the dashboard) and
-`klippeye-notifier` (the notifications), that start with the Raspberry; it adds the `klippeye` command to the terminal;
-it adds KlippEye to Moonraker's update manager (an `[update_manager klippeye]` section in `moonraker.conf`, with a backup of
-the file) and restarts Moonraker, unless a print is running.
+The installer installs what is missing and creates the folder of your data (`~/printer_data/klippeye`), which updates never
+touch. It sets up two services that start with the Raspberry, `klippeye` (the dashboard) and `klippeye-notifier` (the
+notifications), and adds the `klippeye` command to the terminal. It also adds an `[update_manager klippeye]` section to
+`moonraker.conf` (after backing the file up) and restarts Moonraker, unless a print is running.
 
 You can run the installer again whenever you want: it repairs what is broken and leaves the rest alone.
-
-Which port? If you are not sure, answer `n`: KlippEye gets its own address (port 8085) and nothing you use today moves.
-Answer `y` when you want KlippEye to be the page people open first. You can change your mind later with `klippeye web
-main` (main page) or `klippeye web restore` (second page).
 
 Updates follow the **stable** channel by default: only releases that passed all the automatic tests. `--channel=dev`
 takes every change as soon as it is published (see [9](#9-updates)).
@@ -211,6 +206,9 @@ printer* again. If you open KlippEye from outside your home, see [8](#8-using-it
 
 ## 5. The AI monitor
 
+The monitor works as soon as KlippEye is installed: the local model needs no key and no internet. A free key for an online
+AI is optional and makes its verdicts more precise. The automatic pause and cancel are off until you switch them on.
+
 ### How it works
 
 While a print runs, KlippEye looks at the camera every few seconds, on the Raspberry itself. Two things look at each
@@ -230,18 +228,24 @@ print. OpenCV's score goes back to 0% once a change stops changing: a part that 
 of its background. That is normal, and it is why the local model keeps an eye on it. **Try the local model now** rates
 the camera's picture there and then: put something in front of the camera and see whether it recognises it.
 
-**It learns from its false alarms.** Mark an alarm as *False alarm* (on the print card or in the alarm list) and the local
+#### It learns from its false alarms
+
+Mark an alarm as *False alarm* (on the print card or in the alarm list) and the local
 model remembers that scene: a picture like it, rated not much higher, no longer counts as a doubt or as sure, so no alarm,
 no pause and no online question. When the online AI finds nothing where the local model had a doubt, the scene is
 remembered for a few hours. What it learned is kept apart from the recordings (deleting them forgets nothing) and
 survives a new local model. *Real problem* on the same alarm forgets the scene; **Settings → AI monitor → Local model →
 Forget the false alarms it learned** forgets them all.
 
-**The purge is hidden.** With a calibrated camera, KlippEye compares the bed when the print starts with the bed when the
+#### The purge is hidden
+
+With a calibrated camera, KlippEye compares the bed when the print starts with the bed when the
 real print starts. What appeared outside the parts (a purge line, also an adaptive one next to the print area, a blob)
 is covered with the empty bed before the local model looks, and OpenCV ignores it.
 
-**It waits for the real print.** The monitor starts checking only when the nozzle is at its temperature, the print has
+#### It waits for the real print
+
+The monitor starts checking only when the nozzle is at its temperature, the print has
 progressed at least 2% and 90 seconds have passed since it began. The heating, the mesh and a purge line in your start
 G-code come before that, so they are not judged. If your start G-code is long, raise **Wait after the print starts** and
 **Minimum progress** (**Fine adjustments → When it starts checking**).
@@ -289,23 +293,30 @@ Under **When it sees a problem** (same page) you choose:
   resumed, so start with notifications only and switch on the pause once you trust it. They act on the verdict of the
   online AI.
 
-Before pausing or cancelling, the AI looks twice: 40 seconds later it is asked again on a new picture, and the print is
-stopped only if it sees the problem again. A reflection or the toolhead passing by is gone by then, while a real failure is still there.
-With a backup service, the second look goes to the other service, as a second opinion; if its answer can't be read, the
-next one is asked. If the second opinion sees nothing but the local model is sure of the failure on that same new picture,
-the stop holds. If the print ends during the wait, nothing is stopped. An
-"empty bed" verdict (the part came off) is the easiest one to get wrong, so it counts only when the AI saw the part on the
-earlier picture and sees it gone on the new one, is at least 85% sure, the print is already 2 mm high and the part is at least
-2 cm across. The AI is also told how big the part is and, with a calibrated camera, where it should be in the picture; and while the
-print head is in front of the part, the AI is not asked at all until the head moves away.
+Before it pauses or cancels, the AI looks twice. It is asked again 40 seconds later on a new picture, and the print stops
+only if it sees the problem again. A reflection or the toolhead passing by is gone by then; a real failure is still there.
 
-**The local model alone.** While the online AI answers, a verdict of the local model alone never pauses or cancels: you
+- With a backup service, the second look goes to the other service, as a second opinion. If its answer can't be read, the
+  next service is asked.
+- If the second opinion sees nothing but the local model is sure of the failure on that same new picture, the stop holds.
+- If the print ends during the wait, nothing is stopped.
+- An «empty bed» verdict (the part came off) is the easiest to get wrong. It counts only when the AI saw the part on the
+  earlier picture and sees it gone on the new one, is at least 85% sure, the print is already 2 mm high and the part is at
+  least 2 cm across.
+- The AI is told how big the part is and, with a calibrated camera, where it should be in the picture. While the toolhead
+  is in front of the part, the AI is not asked until the head moves away.
+
+#### The local model alone
+
+While the online AI answers, a verdict of the local model alone never pauses or cancels: you
 get the notification and the print goes on. The local model can pause by itself only in two cases: the online AI is
 switched off (*Local model only*, three «sure» looks in a row), or no service in your chain can answer (no key, daily limit
 used up) and you switched on **Stop on the local model alone when the online AI cannot answer** (Settings → AI monitor →
 Local model). That switch is off at first.
 
-**When the monitor cannot see.** If the camera or Moonraker stays silent for 3 minutes during a print, the AI strip says so
+#### When the monitor cannot see
+
+If the camera or Moonraker stays silent for 3 minutes during a print, the AI strip says so
 and your phone gets one notification. It gets one more when the monitor sees again. Nothing is paused because of it.
 
 When the AI raises an alarm, the print card asks you: **Real problem**, **False alarm** or **Ignore**. Your answer clears

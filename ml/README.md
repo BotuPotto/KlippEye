@@ -48,8 +48,8 @@ prepared (zipped and shared from Google Drive); it runs in the background, so a 
 2. The list of pictures: `pip install -r ml/requirements.txt` then
    `python ml/datasets.py --yolo ./spaghetti --klippeye ./klippeye-data --out ml/work`
    (`--fail-classes a,b` to name the failure classes of a dataset; `--empty-is-ok` when its pictures without boxes are fine prints).
-   For a model that works on every printer add `--hard-cases 0.3` (look-alikes of a failure that are not failures — a
-   purge line, a purge blob, a single loose strand, a brim outline — drawn on 30% of the fine pictures, and on a few failed
+   For a model that works on every printer add `--hard-cases 0.3` (look-alikes of a failure that are not failures: a
+   purge line, a purge blob, a single loose strand, a brim outline; drawn on 30% of the fine pictures, and on a few failed
    ones too, so that a drawing says nothing by itself) and `--mine models/base` (the fine pictures the current model takes
    for failures weigh 3 times as much in training: its mistakes). `--paste 0.2` pastes the spaghetti cut out of the public
    photos on 20% of the fine pictures (failed) and as many pieces of clean bed the same way (fine): failures in new places.

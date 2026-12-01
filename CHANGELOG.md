@@ -1,5 +1,18 @@
 # Changelog (Cosa cambia in ogni release)
 
+## 1.163.2
+
+A second pass over the documentation and the help texts in the dashboard. The program does not change.
+
+- The install chapter folds the advice on which port to pick into the question itself, and the two long paragraphs on the
+  AI monitor's second look and the local model are now lists and short headings. Chapter 5 starts by saying that the
+  monitor works with no key.
+- The AI monitor part of the reference is a list of its groups instead of one long sentence.
+- The guides for the API, the tests, the dashboard sources, the app and the model training are cleaned of owner-specific
+  wording and of dashes, and the early Italian design notes are marked as history.
+- The «?» texts in the dashboard match the guide: the AI help describes OpenCV, the local model and the online AI, the
+  motion help no longer names one printer, and the app message points to `android/README.md`. All nine languages are updated.
+
 ## 1.163.1
 
 The guides and the README are rewritten for someone who installs KlippEye for the first time, in English and Italian.

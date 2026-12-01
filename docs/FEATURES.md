@@ -421,14 +421,17 @@ as the Raspberry gets it. Each camera of the printer has its own page, with its 
 
 ### AI monitor
 
-Everything about the AI monitor, from top to bottom: on or off; how it looks at the print (with the links to *Camera
-calibration*, *Monitor thresholds* and *Recordings*); when it sees a problem (minimum confidence, defects, checks in a
-row, automatic pause and cancel); the AI service (who judges the pictures: online AI and local model, or the local model
-only; the service, the model, the keys, the backup services); the local model (its switches, including whether it may pause
-by itself when no online service can answer, and learning from your prints, the false alarms it learned and how to forget
-them, and *Try the local model now* on the camera's picture). The keys show Groq, Gemini, OpenAI and Anthropic first, with
-the services you already use; **More services** has the rest. The [guide](GUIDE.md#5-the-ai-monitor) explains how to
-set it up.
+The page runs from top to bottom through these groups:
+
+- **On or off**, and how it looks at the print, with links to *Camera calibration*, *Monitor thresholds* and *Recordings*.
+- **When it sees a problem**: minimum confidence, which defects count, checks in a row, automatic pause and cancel.
+- **The AI service**: who judges the pictures (online AI and local model, or the local model only), the service, the model,
+  the keys and the backup services. The keys show Groq, Gemini, OpenAI and Anthropic first, with the services you already
+  use; **More services** has the rest.
+- **The local model**: its switches, including whether it may pause by itself when no online service can answer, learning
+  from your prints, the false alarms it learned and how to forget them, and *Try the local model now* on the camera's picture.
+
+The [guide](GUIDE.md#5-the-ai-monitor) explains how to set it up.
 
 **Monitor thresholds** starts with *How watchful it is* (Few false alarms, Balanced, Notices more), which moves OpenCV and
 the local model together. Under *Fine adjustments* are the single numbers, grouped by what they do: what counts as a

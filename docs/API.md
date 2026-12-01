@@ -11,7 +11,7 @@ below).
 * **With a password** (Settings → Access): log in once with `POST /api/auth/login {"password": "..."}`; the answer sets
   the `klippeye_session` cookie (6 months), to send with every request. Without it: `401` with the header
   `X-KlippEye-Login: 1`.
-* **Guests** (1.82): a token from the guest password only reads (printer, camera, G-code files, history); other
+* **Guests** (since 1.82): a token from the guest password only reads (printer, camera, G-code files, history); other
   requests answer `403 {"error": "guest"}`.
 * **Network checks** (on by default): the service answers only when called by an IP address, the Raspberry's name or a
   home-network name (`.local`, `.lan`…), and refuses commands (POST, DELETE…) coming from pages of other sites
@@ -54,7 +54,7 @@ below).
 | POST | `/api/printer-macros/wraps` | `{names}` macros that announce a filament change |
 | GET | `/api/printers/self` | this printer as another KlippEye shows it: name, logo, state, progress, temperatures |
 | GET | `/api/printers/peek?host=` | another printer of the home network, through this service |
-| GET | `/api/shaper/files` | the input shaper measurements in `/tmp` (1.80) |
+| GET | `/api/shaper/files` | the input shaper measurements in `/tmp` (since 1.80) |
 | GET | `/api/shaper/data?name=` | one measurement: frequencies, vibrations, each shaper's response and vibrations left |
 | GET/POST | `/api/calibration/selected` | the calibrations chosen in the dashboard |
 

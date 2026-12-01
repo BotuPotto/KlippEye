@@ -3,7 +3,7 @@
    The notifications reach the phone through a "channel" of the notification service (notifier/klippeye_notifier.py):
      · ntfy      the free ntfy app (Android, iPhone) listening to a private random topic made by the backend. Turned on
                  here with one button; the phone is paired by scanning a QR code (ntfy://server/topic), or by hand;
-     · Firebase  only for a KlippEye app built for your own Firebase project (guide, appendix A): shown, not set here.
+     · Firebase  only for a KlippEye app built for your own Firebase project (android/README.md): shown, not set here.
    The settings live in notifier.json on the Raspberry (backend/notify_channels.py); the service reads the change by itself.
    1.21 (phase 5d): in the KlippEye app (1.3.0, KlippEyeApp/6) the app receives the notifications by itself: it listens to the
    same ntfy topic (no ntfy app), or, only where Firebase is set up (the maintainer's own installation), it subscribes to the
