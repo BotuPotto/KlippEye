@@ -1,5 +1,19 @@
 # Changelog (Cosa cambia in ogni release)
 
+## 1.160.0
+
+Uploading files shows what is happening.
+
+- While you drag files over the print files or the configuration files, the card answers before you let go: an accent
+  border, a soft glow and «Release to upload», with the folder they will go into.
+- Each file has its own row and its own bar with the percent, the time left and the speed. Two files go up at a time;
+  the others wait in their rows. A file that fails never stops the rest.
+- A file that failed stays in its row with the reason (for example, no space left) and a «Retry» button that sends only
+  that file again. Nothing is chosen a second time.
+- When a file has arrived the row shows its type and size, and a small preview for pictures. A few seconds after
+  everything arrived the rows go away.
+- The Files page now has an «Upload» button and takes files dragged from the computer, for print files.
+
 ## 1.159.0
 
 Menus and choice lists work like one dropdown now.

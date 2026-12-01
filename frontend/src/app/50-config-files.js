@@ -134,6 +134,15 @@ const configFilesApi = {
     await ensureOk(await fetch("/server/files/upload", { method: "POST", body: form }));
   },
 
+  /** Like upload(), with the bytes sent reported to `onProgress(sent, total)`; `root` is "config" or "gcodes". */
+  uploadTracked(file, folder, onProgress, root = CONFIG_ROOT) {
+    const form = new FormData();
+    form.append("file", file, file.name);
+    form.append("root", root);
+    if (folder) form.append("path", folder);
+    return sendFormWithProgress("/server/files/upload", form, onProgress);
+  },
+
   /** An empty file: Moonraker has no "create": nothing is uploaded under the new name. */
   createFile: (folder, name) => configFilesApi.upload(new Blob([""], { type: "text/plain" }), folder, name),
 

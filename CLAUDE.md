@@ -260,6 +260,11 @@ keeps it readable).
   `oui-btn(--primary/--danger/--danger-soft/--accent-soft/--quiet/--sm/--block/--icon)`, `oui-btn-row`,
   `oui-chip(.is-selected)`, `oui-segmented`, `oui-field(--num)`, `oui-badge(--ok/--warn/--danger/--info)`, `oui-dot`,
   `oui-progress(__bar)`, `oui-check`, `oui-switch`. Settings pages use `SettingsGroup` (title, note, help).
+  **Uploads** (1.160.0, `app/20b-uploads.js`, `css/49b-uploads.css`): `useUploads({ send, onSettled })` (one row per file, two at a time,
+  the File kept for «Retry», rows clear 4 s after all succeed), `UploadRows`, `useFileDrop` + `UploadAnswer` (the answer before the drop;
+  a browser gives the name and size only after the drop, so a real drag shows the count), `sendFormWithProgress` (XMLHttpRequest:
+  fetch has no upload progress). Used by the print files card (`FilesCard`, root `gcodes`) and the config card. Every new upload goes
+  through them; `configFilesApi.uploadTracked` is the call.
 - **Inline styles** only for values that come from data (a bar's width, a level's colour); everything else is a class.
   The compiled Tailwind in `vendor/` keeps only classes in use: a new class with no rule does nothing — write it in
   `src/css/` (the browser tests fail on a class with no rule).
@@ -621,4 +626,4 @@ keeps it readable).
   `phase-6c-gcode-files`: old, superseded. All safe to delete when the owner wants.
 
 ### Open PRs
-#213 (CLAUDE.md status and the owner's rules of 1 Dec), on top of it the 1.158.0 look PR #214 (branch `look-radii-tokens`: merge #213 first), and on top of that the 1.159.0 dropdowns PR (branch `look-dropdowns`, task 3 of the plan: merge #213, #214, then it). #189–#212 are merged (v1.157.1).
+#213 (CLAUDE.md status and the owner's rules of 1 Dec), on top of it the 1.158.0 look PR #214 (branch `look-radii-tokens`: merge #213 first), on top of that the 1.159.0 dropdowns PR #215 (branch `look-dropdowns`), and on top of that the 1.160.0 uploads PR (branch `look-uploads`, task 4: merge #213, #214, #215, then it). #189–#212 are merged (v1.157.1).

@@ -1161,6 +1161,24 @@ def cfg_move():
 
 @app.route("/server/files/upload", methods=["POST"])
 def upload():
+    # 1.160.0: S["upload_delay"] = seconds the server waits per 128 KB it takes in (a slow link: the browser's progress follows it);
+    # S["upload_fail"] = {file name: how many times it answers 507 before it accepts it}
+    delay = S.get("upload_delay") or 0
+    if delay:
+        body = io.BytesIO()
+        source = request.environ["wsgi.input"]
+        left = int(request.content_length or 0)
+        while left > 0:
+            chunk = source.read(min(131072, left))
+            if not chunk: break
+            body.write(chunk); left -= len(chunk); time.sleep(delay)
+        body.seek(0); request.environ["wsgi.input"] = body
+    failing = S.get("upload_fail") or {}
+    upload_name = request.files["file"].filename if "file" in request.files else ""
+    if failing.get(upload_name, 0) > 0:
+        failing[upload_name] -= 1
+        S["gcode_log"].append("UPLOAD_FAILED:" + upload_name)
+        return cfg_error(507, "Not enough free space on the disk")
     root = request.form.get("root", "config")
     tag = "UPLOAD:" if root != "gcodes" else "UPLOAD_GCODES:"
     folder = str(request.form.get("path", ""))

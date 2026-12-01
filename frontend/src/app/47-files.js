@@ -294,6 +294,14 @@ function FilesCard({ list, onPrint, onMenu, selectedPath, onSelect }) {
     if (list.needAllMeta) list.needAllMeta(needsMeta);
   }, [needsMeta]);
   const files = orderedFiles(list, view);
+  // 1.160.0: files from this device or dragged from the computer go to the print files, one row and one bar each
+  const uploads = useUploads({
+    send: (file, onProgress) => configFilesApi.uploadTracked(file, "", onProgress, GCODES_ROOT),
+    onSettled: () => list.reload(),
+  });
+  useUploadClock(uploads);
+  const drop = useFileDrop((dropped) => uploads.add(dropped.filter((file) => file.name)));
+  const picker = useRef(null);
   const notice = (className, text) => h("div", { className: cx("oui-caption", className) }, text);
   let body;
   if (list.loading) body = notice("files-notice", tx("Loading..."));
@@ -316,8 +324,29 @@ function FilesCard({ list, onPrint, onMenu, selectedPath, onSelect }) {
 
   return h(
     Card,
-    null,
-    h(CardHeader, { title: tx("Print files") }),
+    { className: "upl-host", ...drop.props },
+    h(
+      CardHeader,
+      { title: tx("Print files") },
+      h(
+        "button",
+        { type: "button", className: "oui-btn oui-btn--sm oui-btn--accent-soft", "data-files-upload": "", disabled: !APP_CAN_PICK_FILES, title: APP_CAN_PICK_FILES ? undefined : tx("Not available in this version of the app: update it or use the browser"), onClick: () => picker.current && picker.current.click() },
+        h(Icons.Upload, { size: 16 }),
+        tx("Upload"),
+      ),
+      h("input", {
+        ref: picker,
+        type: "file",
+        multiple: true,
+        hidden: true,
+        onChange: (event) => {
+          const chosen = Array.from(event.target.files || []);
+          event.target.value = ""; // choosing the same file again must trigger a change
+          uploads.add(chosen);
+        },
+      }),
+    ),
+    h(UploadRows, { uploads }),
     h(
       "div",
       { className: "files-search" },
@@ -339,6 +368,7 @@ function FilesCard({ list, onPrint, onMenu, selectedPath, onSelect }) {
     ),
     !list.loading && !list.error && list.files.length > 0 && h("div", { className: "oui-caption files-hint ui-hint" }, tx("Tap ⋯ or long-press a file for its details, the layers, the editor or to delete it")),
     h("div", { className: "grid grid-cols-2 files-grid" }, body),
+    h(UploadAnswer, { over: drop.over, where: tx("Into {folder}", { folder: "/gcodes" }) }),
   );
 }
 
