@@ -5,7 +5,11 @@ owner's setup and where each topic stands. A new chat starts from it with no oth
 The longer documents it points to are the source of detail: `docs/FEATURES.md` (every page and setting),
 `docs/GUIDE.md` (how a user installs and uses it), `docs/API.md`, `CONTRIBUTING.md`, `frontend/README.md`,
 `frontend/NOTES-it.md` (older design notes, Italian), `ml/README.md`, `tests/README.md`, `android/README.md`,
-`CHANGELOG.md` (every release, newest first: the history of all the work).
+`CHANGELOG.md` (every release, newest first: the history of all the work), `ml/TRAINING-NOTES.md` (training runbook).
+
+**At the start of a session**: read this file whole; check the open PRs and their CI (section 8, «Open PRs»); if the
+owner asks to go on with a plan, see section 7; check whether Graphify is available (section 3). Talk to the owner in
+Italian.
 
 ## 1. What KlippEye is
 
@@ -97,13 +101,13 @@ warm-up seconds, minimum progress, hotend at temperature), one check every `chec
    a new change. Rules: a motion trigger goes online only if the model is at least «in doubt» (`local_filter`); by
    itself two «sure» in a row, or three «in doubt», ask the online AI; **first 5 minutes of a print** (`LOCAL_WARMUP_S`):
    three «sure», «in doubt» alone does not ask. Online AI off: three «sure» propose a pause (`_local_verdict`).
-   **Owner's rule (24 Nov, 1.141.0)**: the automatic pause / cancel acts on the local model's verdict alone only when the
-   online AI is switched off or no service in the chain can answer (quota used, no key). `_local_verdict` writes
-   `local_only` and `local_reason` («off» / «unavailable») in `last_analysis`; the notifier (`AiVerdict.local`,
-   `LOCAL_MAY_ACT`) acts on those two reasons only; otherwise it sends the notice and leaves the print alone. A
-   local-only verdict never counts towards the confirmations of an online one.
-   **Owner's rule (1 Dec, 1.164.0)**: «unavailable» works like «off»: three «sure» looks always make a verdict (the switch
-   `local_alone` is gone) and the automatic pause / cancel follow their own switches, as for the online AI.
+   **Owner's rules (24 Nov and 1 Dec, 1.141.0 and 1.164.0)**: while an online service can answer, a verdict of the local
+   model alone never pauses or cancels (notice only). When the online AI is switched off («off») or no service in the
+   chain can answer, no key or quota used up («unavailable»), three «sure» looks make a verdict (`_local_verdict`
+   writes `local_only` and `local_reason` in `last_analysis`) and the notifier (`AiVerdict.local`, `LOCAL_MAY_ACT`)
+   treats it as an online verdict: the automatic pause / cancel act only if the person switched them on. There is no
+   other switch (`local_alone` was removed in 1.164.0). A local-only verdict never counts towards the confirmations of
+   an online one.
    Levels: `local_doubt` / `local_sure` follow the model's own levels (`model.json` "levels") while the settings are
    at the defaults 35/80 (`effective_config`).
 4. **Personal layer** (`personal_layer.py`, optional `personal_learning`): logistic layer on the embeddings, trained on
@@ -151,6 +155,9 @@ warm-up seconds, minimum progress, hotend at temperature), one check every `chec
     dashes as connectors, no filler, no bold labels everywhere.
   - **`/ponytail-review`**, **`/ponytail-audit`** when the owner asks for a review or audit: numbered findings in plain
     English, each with a concrete failing case; «Must fix / Should fix / Nice to have».
+  - **superpowers**: `writing-plans` for a new plan (saved in `docs/superpowers/plans/`), `subagent-driven-development`
+    to run one (section 7), `systematic-debugging` for a failing test or CI job, `verification-before-completion`
+    before saying something works.
 - **Graphify (code graph)**: at the start of a session check whether the Graphify tools are available
   (`list_repositories`). When `BotuPotto/KlippEye` is indexed and queryable, use them for the code's structure before
   grep or reading whole files: `graphify_find` (where a symbol is), `graphify_callers`, `graphify_impact`
@@ -158,9 +165,8 @@ warm-up seconds, minimum progress, hotend at temperature), one check every `chec
   `graphify_file_neighbors` (a file's dependencies and the dashboard pages calling a route), `query_graph`
   (`skeleton=true` to locate cheaply). Each answer carries `commitSha`: equal to `git rev-parse HEAD` → trust it;
   otherwise read the files changed since. Use plain text search for literal strings, config values and translations.
-  `recall` / `remember` keep durable notes for the workspace (30 Nov: one status note saved; notes need the owner's «Accept
-  candidate» in Graphify's Memory page before `recall` returns them); the Free
-  plan indexes only README.md among the documents, so this file is not in the graph.
+  `recall` / `remember` keep workspace notes (a note needs the owner's «Accept candidate» in Graphify's Memory page before
+  `recall` returns it); the Free plan indexes only README.md among the documents, so this file is not in the graph.
 - **Universality**: KlippEye is for every Klipper printer. The base model in `models/base/` is trained on **public,
   varied data**, under licences that let the model be shared (`ml/download.py` drops ShareAlike / NonCommercial /
   NoDerivatives / private ones; `models/base/CREDITS.md` lists the sources). Since 1.135.0 (the owner's choice, 23 Nov:
@@ -175,8 +181,8 @@ warm-up seconds, minimum progress, hotend at temperature), one check every `chec
 - **Git**: Claude branches, commits, pushes and opens PRs. The owner allowed Claude to **merge PRs once CI is fully
   green**, in the right order (a stacked PR after the one it is built on); otherwise say the merge order. No
   force-push (merge instead). Commit before ending a turn, with
-  `git -c user.name="Claude" -c user.email="noreply@anthropic.com" commit`, the message ending with the session's
-  attribution lines. Open a PR with `gh api repos/BotuPotto/KlippEye/pulls --input pr.json` (title, head, base `main`,
+  `git -c user.name="Claude" -c user.email="noreply@anthropic.com" commit`, the message ending with the attribution lines
+  the session's system reminder gives (they change with the session; copy them from there). Open a PR with `gh api repos/BotuPotto/KlippEye/pulls --input pr.json` (title, head, base `main`,
   body ending once with the attribution lines); merge with
   `gh api -X PUT repos/BotuPotto/KlippEye/pulls/<n>/merge -f merge_method=merge`.
 - **CI**: watch it after every push and fix failures yourself. «Tests» takes ~1 h («Dashboard in the browser» is the
@@ -262,7 +268,7 @@ keeps it readable).
   `oui-btn(--primary/--danger/--danger-soft/--accent-soft/--quiet/--sm/--block/--icon)`, `oui-btn-row`,
   `oui-chip(.is-selected)`, `oui-segmented`, `oui-field(--num)`, `oui-badge(--ok/--warn/--danger/--info)`, `oui-dot`,
   `oui-progress(__bar)`, `oui-check`, `oui-switch`. Settings pages use `SettingsGroup` (title, note, help).
-  **Uploads** (1.160.0, `app/20b-uploads.js`, `css/49b-uploads.css`): `useUploads({ send, onSettled })` (one row per file, two at a time,
+  **Uploads** (1.160.0, R3, `app/20b-uploads.js`, `css/49b-uploads.css`): `useUploads({ send, onSettled })` (one row per file, two at a time,
   the File kept for «Retry», rows clear 4 s after all succeed), `UploadRows`, `useFileDrop` + `UploadAnswer` (the answer before the drop;
   a browser gives the name and size only after the drop, so a real drag shows the count), `sendFormWithProgress` (XMLHttpRequest:
   fetch has no upload progress). Used by the print files card (`FilesCard`, root `gcodes`) and the config card. Every new upload goes
@@ -310,9 +316,13 @@ keeps it readable).
   Only opacity and transforms are animated, plus `Collapse` heights and a card's fold.
   `prefers-reduced-motion` makes every duration 1 ms. Nothing animates at rest (`tests/ui/motion_test.py`).
   Rejected by the owner: a view of all pages at once, full redesigns (three demos, 17 Nov), Dock magnification.
-- **Home follows the moment** (1.134, phone only): `homeMoment` (alarm / pause / heat / print / idle) and
+- **Home follows the moment** (1.134; the computer too since 1.163.0): `homeMoment` (alarm / pause / heat / print / idle) and
   `HOME_MOMENTS` in `app/99-main.js` filter the cards; the order and hidden cards stay the person's (Settings →
-  Appearance → Cards); an alarm puts the camera first and dims the rest except the print card. The camera can go into
+  Appearance → Cards); an alarm puts the camera first and dims the rest except the print card. 1.163.0: cards that exist
+  for one moment only (`HOME_ONLY`, `app/45b-home-cards.js`): `next` (idle), `filament` (pause), `speed` (print); the AI
+  strip under the camera (`AiStrip`, card `ai`); heaters folded while printing. On the computer `DesktopDevicePage`
+  follows the moment and puts the cards set aside at the end of the side column. The «finished» moment is task 5 of the
+  missing-features plan. The camera can go into
   a small window above the tab bar (`CameraMini`, `cameraMiniStore` in `app/41-camera.js`); on a phone full screen and
   the small window are in the «⋮» menu next to the light (`CameraMoreMenu`, 1.134.1).
 - **A WebRTC camera is a clean picture** (1.134.1): a `/webcam…` WebRTC page is loaded from the dashboard's own origin
@@ -326,14 +336,8 @@ keeps it readable).
   change the desktop one and vice versa.
 - **Texts in the page**: short, plain, the user's words (`/humanizer`); explanations go in a setting's note or the help
   button, not on buttons. Every text in `tx()` with its 9 translations.
-- **Owner's rules of 1 Dec** (from five videos he sent; full text and the task list in
-  `docs/superpowers/plans/2026-12-01-look-and-notes.md`; they win over older lines of this section where they differ):
-  concentric radii (inner = outer − border − gap, with a floor; a large gap keeps the inner element's own radius);
-  dropdowns that look clickable, flip upward at the edge, work with the keyboard, search past 10 items, open in about
-  150 ms; uploads that answer the drag, show honest progress (percent, time left, speed), retry in place, one row and bar
-  per file; small motions that morph, float, fill, fly out and spring back instead of swapping; laws: let the next card
-  peek, dim the background, warnings inline where they apply (not banners), fill in what is known, a line joins steps,
-  few options up front.
+- **Where these rules come from**: R1 to R5 above are the owner's rules of 1 Dec, from five videos he sent
+  (`docs/superpowers/plans/2026-12-01-look-and-notes.md` has the full text); the rest is from 1.133 and 1.134.
 
 ## 6. The owner's setup (for measuring and testing; part of the base model's training since 1.135.0)
 
@@ -345,330 +349,131 @@ keeps it readable).
   approval). `klippeye-data.zip` there holds the owner's judged recordings (16 Nov 2026: 14 prints, 9 fine, 5 failed);
   newer ones can be zipped from the dashboard's recordings API (`/api/recordings`, `/api/recordings/<id>`,
   `/api/recordings/<id>/frames/<n>.jpg`) with a small script run in the page.
+- **The camera changed on 23 Nov** (section 8): the numbers below are for the old camera.
 - Measuring a model on the owner's prints: `python3 ml/evaluate.py --model <folder> --data <unzipped>/klippeye
   --box <x,y,w,h> --json out.json`; read the **«monitor»** row (the monitor's real rule). The bed box is `bed_view` in
   `GET /api/local_model` (about `0.15,0.36,0.70,0.61` on 16 Nov). Current base model **20261118-2036** (1.135.0, threshold 0.90,
-  temperature 2.965, levels 80/90; the previous one, 20261116-1408, is in git history). Box `0,0.368,1,0.632`, 9 kept-out
+  temperature 2.965, levels 80/90; the previous one, 20261116-1408, is in git history). It is still the model in use;
+  the measurements that follow are on the old camera. Box `0,0.368,1,0.632`, 9 kept-out
   prints (4 failed, 2.5 h): «monitor» 0 false/h, 1 of 4 (before 10.5/h, 3 of 4); «+ motion» 0/h, 2 of 4 (before
   4.8/h, 2 of 4). Kept-out recording prefixes, never to train on: the list is the file `models/base/kept-out.txt` (1.150.0; `ml/datasets.py
   --klippeye` skips them): 20261113-164121, 20261115-011215, 20261116-160817, 20261116-175000, 20261113-144408,
   20261114-001218, 20261114-151534, 20261114-232613, 20261118-160816.
 
-## 7. Colab (training the base model)
+## 7. Running a plan with subagents
 
-- Free GPU (T4) limited per day: when used up the runtime is cut or no GPU is given → wait for the next day.
-- In the built-in browser open `https://colab.research.google.com/github/BotuPotto/KlippEye/blob/<branch>/ml/KlippEye_local_model.ipynb`,
-  confirm «Esegui comunque». Add **one-line** code cells (Colab auto-indents typed lines): Escape, `b`, type,
-  Shift+Enter; cells queue, so all steps can be typed at once. Outputs cut by `tail` show only at the end.
-  1. `!git clone -q https://github.com/BotuPotto/KlippEye -b <branch> && pip install -q -r KlippEye/ml/requirements.txt roboflow huggingface_hub && nvidia-smi -L`
-  2. `%cd KlippEye`
-  3. `import os; from google.colab import userdata; os.environ["ROBOFLOW_API_KEY"]=userdata.get("ROBOFLOW_API_KEY")`
-  4. `!mkdir -p ml/data/bambu-timelapses && cp models/base/bambu-failed.txt ml/data/bambu-timelapses/failed.txt && python ml/download.py --bambu --model '' 2>&1 | tail -20`
-  5. `!python ml/datasets.py --auto ml/data --hard-cases 0.3 --paste 0.2 --mine models/base --out ml/work 2>&1 | tail -25`
-  6. `!python ml/train.py --manifest ml/work/manifest.csv --out ml/out/model2 --epochs 15 --workers 2 2>&1 | grep -v Warning | tail -40`
-  7. zip `ml/out/model2` with `ml/data/CREDITS.md` and a contact sheet of 40 pasted pictures (`ml/contact_sheet.py`),
-     then `files.download` → it lands in the Downloads folder (maybe first under a `.tmp` name).
-- `--model ''`: Bambu timelapses are filtered by hand (`failed.txt`, from `models/base/bambu-failed.txt`).
-- The data chain: `download.py` (Roboflow datasets of `ml/sources.json` + Bambu timelapses on Hugging Face, licence
-  filter) → `datasets.py` (manifest with weights; `--hard-cases` draws purge lines/blobs/strands/brims on fine pictures;
-  `--paste` pastes public spaghetti and clean bed pieces; `--mine` weighs the current model's mistakes) → `train.py`
-  (MobileNetV3-Small, temperature scaling baked into the head, threshold for ≤3% false alarms, levels, ONNX tidied for
-  OpenCV 4.6) → `evaluate.py`.
+The owner wants plans run with subagents (1 Dec). A plan lives in `docs/superpowers/plans/`, its status table at the top
+is the record that survives between chats.
 
-## 8. Topics (status; update at the end of each piece of work)
+1. Read the plan and its spec. Take the first `todo` task (the owner may name another).
+2. Use `superpowers:subagent-driven-development`: the controller (this chat) never writes the task's code itself. Per task:
+   one implementer subagent with the task brief (`scripts/task-brief` of that skill), the plan's Global Constraints and
+   the line «read CLAUDE.md sections 3 to 5 first: /ponytail for code, /humanizer for texts, 9 languages, the design
+   system, section 4's steps»; then one reviewer subagent on the diff (`scripts/review-package`), fix rounds until clean. Give models explicitly
+   (sonnet for implementers and reviewers, opus for the final review of a large task); never two implementers at once
+   (one working tree). The skill's ledger is under `.superpowers/sdd/` (git-ignored, gone with the container).
+3. Each task is one branch from `origin/main`, one release, one PR, following section 4. In the task's own commit set
+   its row to `done (<version>, branch <name>)` (no PR number needed) and update section 8 if a topic's status changed.
+4. Watch CI, merge when green (section 3, Git), then the next task. Between tasks schedule a check-in with `send_later`
+   when CI runs long, so the work goes on if the chat is idle; the owner's standing order is to continue by himself after
+   usage limits reset.
+5. Stop and ask the owner only for what the plan marks (a merge that waits for his yes) or for an action on the real
+   printer outside the tests. Optional tasks (`O1`, `O2`, …) start only when the owner asks for that task by name.
 
-### Local model (base model training)
-- `--paste` (public spaghetti on fine pictures + clean bed pieces as counterweight) comes with #182 (branch
-  `paste-failures`) but the shipped model was trained without it (the patches looked fake). `--paste 0.2` gives ~660 + 660 pictures (20% of ~3,300 whole fine pictures).
-- **The data is ready** (17 Nov, CPU run): `MyDrive/klippeye-training/prepared.zip` in the owner's Google Drive (7.3 GB,
-  `ml/data` + `ml/work`, manifest paths relative; 47,972 pictures: 28,234 failed / 19,738 fine, 658 pasted failures +
-  658 clean pieces, 4,403 look-alikes). Do **not** redo steps 4–5 of section 7. On 17 Nov Colab gave a GPU only in the evening, on 18 Nov none.
-- Resume with a T4: Escape, ctrl+shift+p, «tipo di runtime», T4, «Salva», run a cell. Allocation can take minutes. If
-  «Nessun backend con GPU disponibile» / «Impossibile connettere al backend GPU» appears, press «Annulla» / «Chiudi»,
-  never «Connetti» / «Connetti senza GPU» (that is a CPU runtime). Retry every ~3 h (`send_later`). With a GPU, one-line
-  cells, never ctrl+F10 (the notebook's own cells follow):
-  1. `from google.colab import drive; drive.mount('/content/drive')`: the owner must click «Connetti a Google Drive».
-  2. `!git clone -q https://github.com/BotuPotto/KlippEye -b paste-failures && pip install -q -r KlippEye/ml/requirements.txt && nvidia-smi -L`
-  3. `%cd /content/KlippEye`
-  4. `!unzip -q /content/drive/MyDrive/klippeye-training/prepared.zip && wc -l ml/work/manifest.csv` (47,973 lines)
-  5. step 6 of section 7 **without** `| tail -40` (each epoch shows) and with
-     `--checkpoint /content/drive/MyDrive/klippeye-training/ckpt.pt` (on `paste-failures`: saved after every epoch,
-     resumed when it exists). 17 Nov: the free runtime was cut after 1 h 30 min of training with no one touching the
-     page, and the run was lost. During training click inside the notebook every ~20 min (`send_later`); if it is cut
-     anyway, reconnect and run the same cells again. Then step 7; copy `model2.zip` to the Drive folder too.
-  Close the Colab tab whenever nothing runs (the owner's request: an idle page wastes the free quota).
-  Measure with `C:\Users\coroz\Downloads\klippeye-data.zip` (section 6). Afterwards tell the owner he can delete
-  `klippeye-training` from Drive.
-- **18 Nov: trained on Kaggle, not shipped.** Colab gave no GPU (daily limit) so `ml/KlippEye_kaggle.ipynb` (branch
-  `paste-failures`; «Save & Run All» runs in the background up to 12 h, 30 GPU h a week, T4 x2, 55 min for 15 epochs)
-  trained from `prepared.zip` (Drive id in the notebook's first cell, typed in Kaggle, never committed). Model
-  20261118-1834 on the owner's 14 prints, bed box: «monitor» row 0 false asks in 3.7 h but **2 of 5** failures caught
-  (base 20261116-1408: 0.27/h, 3 of 5); at its own threshold 2 of 5 (base 4 of 5). Worse, so `models/base` stays.
-  On the larger set `klippeye-misura.zip` (owner's Downloads, split zip, join with `zip -s 0`; 38 labelled prints,
-  16 failed, 11.9 h of fine prints) with the calibration's bed box `0,0.368,1,0.632` (the monitor's real view; the
-  0.15,… box above is older): the two curves are about the same. Base: 0.95 → 0.42/h, 6 of 16; 0.90 → 3.8/h, 8;
-  0.86 → 9.0/h, 9; «monitor» 6.1/h, 7 of 16. New: 0.95 → 0.6/h, 5; 0.80 → 4.7/h, 8; 0.70 → 8.7/h, 11; «monitor»
-  1.0/h, 5 of 16. No clear gain, and the pasted pieces are wrong, so not shipped.
-  Why: the contact sheet shows the pasted pieces are **round patches** cut around the boxes, often not spaghetti at
-  all (black or white discs, pieces of another scene): the model learns «a foreign round patch», which never happens
-  on a real printer. Next try: paste only the spaghetti's own pixels (a mask from the colour/edges inside the box, or
-  skip boxes whose patch does not look like strands), check the sheet **before** training, then train on Kaggle again.
-  Colab's own rule: no second account to get round its limits (FAQ), Kaggle is a separate service and is fine.
-- **23 Nov: 20261118-2036 shipped in 1.135.0 as a trial** (Kaggle, no `--paste`, `--klippeye` with 10 of the owner's
-  prints, failed Bambu last pictures). Ask the owner after some prints how the monitor behaves; if worse (missed
-  failures), restore 20261116-1408 from git (`git show <commit>:models/base/model.onnx`) in a patch release.
-- **Next**: train (section 7) → measure against `models/base` on the owner's recordings → look at the contact sheet
-  (pasted pieces must not look fake) → ship only if better (new `models/base/*`, `CREDITS.md`, measurements in
-  `models/base/README.md`, CHANGELOG). Few pasted pictures → raise `--paste`. Distillation only if not enough.
+## 8. Where things stand (update at the end of each piece of work)
 
-- Known limit (audit 17 Nov): `ml/train.py` picks the epoch, the temperature and the threshold on the same pictures
-  kept aside, and writes its «measured» from them too: optimistic. Only `ml/evaluate.py` on the owner's prints decides.
+Status only. The history of every change is in `CHANGELOG.md` and in the plans; do not copy it here.
 
-### Online AI calls and the owner's false alarms (18 Nov)
-- The owner's close fisheye: the base model scores fine prints 80–90 on the «bed» view (empty bed at the start already
-  66–92; the front of the bed alone 7–29): the view's edges (frame rails, gantry, the calibrated outline wider than the
-  plate) fool it. Rejected after measuring on 19 judged recordings: covering the toolhead/gantry (inpaint, grey, black,
-  bed colour, history background: false asks 6.1 → 12.2/h), a view cut to the objects' area + 20/40 mm (worse: the
-  toolhead fills the crop), a per-print relative threshold (no gain), a heavier model on the phone (same unfamiliar scene).
-- **Done in 1.134.3** (the retrained model of 18 Nov was worse and not shipped, so the simulation on `models/base` stood):
-  `docs/superpowers/specs/2026-11-18-online-calls-design.md` and `docs/superpowers/plans/2026-11-18-online-calls.md`:
-  `BLEND_MAX` 0.6 → 0.25 (personal layer; at 0.4+ the monitor went blind), online «fine» kept 10 min instead of 6 h.
-  Simulated: 2.3–3.3 false online calls/h, failures asked about in ~100 s (before 4.7/h, 312 s). Re-run the simulation
-  with any new base model (it needs the owner's data, below).
-- The simulation needs the owner's data again (the session's scratchpad is gone): on the Pi
-  `cd ~/printer_data/klippeye && zip -r -s 25m ~/klippeye-misura.zip camera.json machine_shape.json recordings reviews`,
-  uploaded in parts (30 MB limit). Bed box from the calibration then: `0,0.368,1,0.632`. `recordings/*/session.json`
-  keeps the objects (`zone`), `frames.jsonl` the toolhead positions (`live`, `live2`) and motion triggers (`trig`).
-- Free quotas (Nov 2026, from published pages): Groq qwen3.8-27b 1,000/day but 200k tokens/day (~60–100 calls with
-  pictures); Gemini 3.8 Flash 20/day; Flash-Lite 500/day; Gemma 4 31B (same Gemini key) 14,400/day. Advised chain:
-  Gemma 4 → Gemini 3.8 Flash → Groq → Claude Haiku 5.5 (paid, Console credit; Pro does not include API calls).
+### Plans
+- **Missing features** (`docs/superpowers/plans/2026-12-01-missing-features.md`, the owner's list of 1 Dec): 13 tasks
+  (pad labels at 320 px, last hand colours, Klipper config warnings, Moonraker announcements, «finished» moment on Home,
+  web manifest, PID button, all cameras at once, more notification services, other Moonraker address / several
+  printers, installs without apt, more languages, 3D G-code) and three optional ones for later (tap count, power off
+  after a print, bed slingers). Next: the first `todo` in its table, run as in section 7.
+- **Look and notes of 1 Dec** (`2026-12-01-look-and-notes.md`): done in 1.158.0 to 1.163.3, plus 1.164.0 (the local
+  model judges alone when the online AI is out of quota).
+- **Full audit of 24 Nov** (`docs/audits/2026-11-24-full-audit.md`, fixes `2026-11-24-audit-fixes.md`): every Must and
+  Should fixed (v1.157.1). Left: the 80 «Nice» findings not gone through one by one; a hostile frame inside the app's
+  page (needs `addWebMessageListener`); the replay has no motion rest and the loop's state is not a pure function
+  (changing them changes the numbers of section 6); the calibration options' `method` parameter (a test pins its 400
+  for «detail»); the notifier's `__version__` «1.7» is its protocol number (a test pins it).
 
-### Camera calibration: bed slingers (remind the owner now and then)
-- 1.132.3 refuses bed slingers with the camera on the frame (`bed_moves_in_y`); a camera on the bed works.
-- **Plan**: (1) option «the bed moves in Y»; (2) second set of points = a fixed detail **on the bed** (clip, corner,
-  screw) tapped with the bed at several Y: `camera_model.fit_offset` (removed in 1.136.0 with the «detail» method; it is in git history, the commit before 7070fda: bring it back if this plan starts) with base `(0, -y, 0)` (the unknown offset is where
-  the detail is on the bed), nozzle points at `(x, 0, z)`; (3) after calibration shift everything on the bed by the
-  current Y (`frame_point`, `print_zone` outlines, bed box, part, the local model's bed view); toolhead masks at Y = 0;
-  (4) a calibration page step + 9 translations; (5) tests with simulated cameras like `test_calibration_auto.py`
-  (before: 3 of 8 wrong calibrations rated «good»; target: all right). Cannot be tried on the owner's printer.
-  A reminder is due on 19 Nov 18:00 (Rome): a new chat schedules it itself (`send_later`), it does not carry over.
+### Local model
+- Base model **20261118-2036** shipped in 1.135.0 as a trial. Ask the owner after some prints how the monitor behaves;
+  if it misses failures, restore 20261116-1408 from git in a patch release.
+- Retraining: the data is ready on the owner's Drive; the pasted spaghetti of `--paste` looked fake, so the next try
+  pastes only the strands' own pixels and checks the contact sheet before training. Runbook, Colab and Kaggle steps and
+  the runs tried so far: `ml/TRAINING-NOTES.md`.
+- `ml/train.py` picks the epoch, temperature and threshold on the same pictures it reports: optimistic. Only
+  `ml/evaluate.py` on the owner's prints decides.
 
-### Code audit (17 Nov, 1.133.1)
-- Fixed: port-80 auth for Moonraker's WebSocket and uploads, streamed uploads (with a length, never chunked too), one
-  safe write (`atomic.py`) everywhere settings or labels are written, the hidden-part threshold, `repair.sh` speed,
-  dead code. Read and found sound: access, proxy, monitor loop, second look, notifier auto actions, ai_services,
-  camera maths and moves, install.sh, the Android WebView bridge.
-- Lesson: a JS name used only through a spread (`...NAME`) looks unused to a naive search; build and load the page
-  (or run the browser tests) before calling dashboard code dead.
+### The new camera (since 23 Nov)
+- The old camera broke; the new one (wide front fisheye, calibrated with the 6 blobs) is the **independent test**: its
+  recordings are never trained on, only measured. Everything measured before 23 Nov (bed box `0,0.368,1,0.632`,
+  thresholds, the numbers of section 6) is for the old camera.
+- 30 Nov, 5 judged prints (1.6 h, 2 failed): the motion layer gives 20 to 100 false alarms/h, because the watched volume
+  (bed up to the nozzle + `WATCH_ABOVE_MM` 40) covers the rear rail, the light strip and the frame; the local model
+  gives 0 to 0.7 asks/h and catches 0 of 2. Fixes simulated, **not done**: `WATCH_ABOVE_MM` ~10 with a lower score
+  threshold (~7/h, 1 of 2), ignore pixels near strong background edges (~9/h, 1 of 2), sensitivity 45 to 60 (7 to 15/h).
+  Choose after about 10 more judged prints.
+- 1 Dec studies on the same 5 prints, no code change: the whole rectangle without calibration is no better than the
+  outer band (`docs/superpowers/specs/2026-12-01-no-calibration-rectangle.md`); per-printer learning (personal layer,
+  head fine-tune, Platt) gives no gain and only OpenCV DNN is in apt (`2026-12-01-per-printer-learning.md`). Both are to
+  be re-run on the old camera's 38 prints when the owner's PC is on (the specs say how).
 
-### AI monitor
-- Audited 16–17 Nov (releases 1.132.1–1.132.5): personal view at height 0, logs path test, false alarms follow the
-  calibration, embedding cache trimmed, bed slingers refused, unconfirmed stops not learned, put-off questions not
-  lost, prompt for every camera, exposure shift keeps blacks.
-- Known trade-off: marks outside the parts in the first minutes count as purge and are hidden for the whole print.
-- Not checked yet: the purge comparison when the bed moves in Z between heating and the start (the 12% cap should
-  switch it off; not simulated).
+### Getting the owner's data
+- On the Pi: `cd ~/printer_data/klippeye && zip -r -s 25m ~/klippeye-misura.zip camera.json machine_shape.json
+  recordings reviews`; he copies it with `scp pi@raspberrypi.local:~/klippeye-misura.zip C:\Users\coroz\Downloads\`
+  run on Windows (the PC has no shell for Claude). Upload limit 30 MB per part. On the PC: `klippeye-misura.z01..zip`
+  (38 old-camera prints), `klippeye-data.zip`, `klippeye-nuova.zip` (new camera).
+- `recordings/*/session.json` keeps the objects (`zone`), `frames.jsonl` the toolhead positions (`live`, `live2`) and
+  the motion triggers (`trig`). The data is the owner's: never commit it.
 
-### Dashboard look
-- 17 Nov: analysis and demos (phone and computer) of an optimised look in claude.ai artifacts; the owner likes the
-  current style and wants it refined, not replaced. 1.133.0/1.133.1 (#171) did: type scale, radii, «Nozzle» / «Bed» on
-  the heater tiles, «See the layers» and «More details» as light buttons under Pause / Cancel (one `MoreDetailsButton`).
-- Tests that measure a layer or a panel must wait for its animation to end (`getAnimations()`, finite ones only: the
-  progress sweep and the AI badge loop forever): the 550 ms spring made `lights_test` and `editor_test` read half-grown
-  boxes in CI (1.134.0).
-- CI's headless Chromium has no hyphenation dictionaries: text that fits only by hyphenating (`hyphens: auto`) passes
-  locally and fails there. Check narrow tables with DejaVu Sans and `hyphens: none` (the shaper table, 1.133.1).
-- CI draws text in DejaVu Sans, wider than most local fonts: a `-webkit-line-clamp: 2` name still needed 3 lines (fan names, 1.154.0) and a 6-figure grid at 1280 px was 5 px short (1.155.0). To reproduce, add an init script to `tests/ui/lib.py`'s `Page` that injects `*{font-family:"DejaVu Sans" !important;hyphens:none !important}` (it also breaks the Outfit brand-name check, ignore that one), and never clamp a name that must stay whole.
-- 1 Dec, 1.159.0 (task 3): dropdowns (R2) in one component, see «Dropdowns» in section 5. Left: the native selects (AI services/models,
-  camera files), the 44 px touch area only for the menu triggers.
-- 1 Dec, 1.158.0 (task 2 of the plan `docs/superpowers/plans/2026-12-01-look-and-notes.md`): concentric radii and their test, uppercase
-  labels gone, about 100 hand-written colours of the CSS moved onto tokens (new `--oui-white`, `--oui-black`, `*-rgb`, `--oui-blue`, …).
-  Left: about 95 one-off colours in the CSS (odd rgba tints, gradients; the editor's syntax colours and `90-looks.css` previews stay on
-  purpose) and the hand-written colours in the JS (`frontend/src/app`), not touched.
-- 1.163.0 (task 7, approved by the owner on 1 Dec): `AiStrip` under the camera (`app/55-ai-monitor.js`,
-  card id `ai`; states off / blind / paused / waiting / watching from `/api/print/detector/status`, levels from `/api/local_model`; a tap
-  opens the AI panel, there is no AI card on the System page), `PrintBigFigures` (Ends at, Time left; the speed / flow row lost «Ends at»,
-  the Remaining figure is gone, the computer's card has four small figures), heaters folded while printing (`Card` `foldState`, `CardHeader`
-  `summary`; the saved fold is untouched). Test `tests/ui/home_task7_test.py`.
+### Online AI services
+- Free quotas (Nov 2026, published pages): Groq qwen3.8-27b 1,000/day but 200k tokens/day (~60 to 100 calls with
+  pictures); Gemini 3.8 Flash 20/day; Flash-Lite 500/day; Gemma 4 31B (same key) 14,400/day. Advised chain: Gemma 4 →
+  Gemini 3.8 Flash → Groq → Claude Haiku 5.5 (paid).
+- Tried and rejected on the old camera (18 Nov): covering the toolhead or gantry for the local model, a view cut to the
+  objects, a per-print threshold, a heavier model.
 
-### Home by moment and motion (17 Nov, 1.134.0)
-- The owner keeps the current look; wanted Home to change with the moment (shown only when useful) and macOS-like
-  motion. Approved moment table (demo): idle = next in queue, heat for a material, movement, recent files; heating =
-  big temperatures, time left, cancel; printing = camera, print card, Z-offset, speed/flow, light; paused = resume,
-  filament change, park, temperatures; finished = «how did it go», reprint / next, cool down; alarm = the monitor's
-  picture, pause / it's fine.
-- 1.134.0 did it with the cards Home already has. 1.163.0 added the cards of the moment (`app/45b-home-cards.js`, `HOME_ONLY` in
-  `app/99-main.js`): `next` (queue + 3 newest files, idle), `filament` (load / unload / park behind a confirmation, pause, only with the
-  printer's functions), `speed` (speed and flow, printing); on the computer `DesktopDevicePage` follows the moment and puts the cards it sets
-  aside at the end of the side column (`desk-aside`). Not done yet: the «finished» moment (Klipper keeps `complete` for hours, so hiding cards
-  there would hide them until the next print).
+### Monitor: known limits
+- Marks outside the parts in the first minutes count as purge and stay hidden for the whole print.
+- Not simulated: the purge comparison when the bed moves in Z between heating and the start (the 12% cap should switch it off).
 
-### Camera change (23 Nov)
-- The owner's old camera stopped working: he is mounting a new one (other quality, maybe other position) and will
-  calibrate it with the 6 blobs. The old camera's recordings stay as the training and measuring data (sections 3 and 6).
-- **The new camera is the independent test**, as if it were another user's camera: its recordings are **never trained
-  on**, only used to measure the base model and the monitor (`ml/evaluate.py`, `scripts/replay.py`). The old
-  measurements (bed box `0,0.368,1,0.632`, thresholds, kept-out prints) are valid for the old camera only.
-- **30 Nov: first measurement of the new camera** (5 judged prints of 24 Nov, 1.6 h, 2 failed; the data is the owner's, never
-  committed). The motion layer gives **20 to 100 false alarms/h** (by cooldown). With this wide front fisheye the watched volume
-  (bed up to the nozzle + `WATCH_ABOVE_MM` 40) projects over the rear rail, the light strip and the frame, where 1 to 2 px of
-  jitter and exposure changes move high-contrast edges: 96 to 100% of the persistent changed pixels are above the bed plane, 70 to
-  97% within 3 px of a background edge. Without that noise it sees 0 of 2 failures (they fall inside the expected zone). Local
-  model 20261118-2036 on the bed view: 0 to 0.7 asks/h, 0 of 2 failures at its threshold (fine prints score 0.58 to 0.95, failed
-  0.74 to 0.82). The calibration overlay is correct; the stored «moved» watch state was written 30 Nov, after these prints.
-  Proposals simulated by replay, **not done** (waiting for about 10 more judged prints with the new camera): `WATCH_ABOVE_MM` ~10
-  with a lower score threshold (~7 false/h, 1 of 2), ignore pixels near strong background edges (~9/h, 1 of 2), or sensitivity
-  45 to 60 (7 to 15/h, 1 to 2 of 2, slower).
+### Bed slingers with the camera on the frame (optional task O3)
+- Refused since 1.132.3 (`bed_moves_in_y`); a camera on the bed works. The way to do it: (1) option «the bed moves in Y»;
+  (2) a second set of points, a fixed detail **on the bed** tapped at several Y, fitted with `camera_model.fit_offset`
+  (removed in 1.136.0, in git history before 7070fda) with base `(0, -y, 0)`, nozzle points at `(x, 0, z)`; (3) after
+  calibration everything on the bed shifts by the current Y (`frame_point`, `print_zone` outlines, bed box, part, the
+  local model's bed view), toolhead masks at Y = 0; (4) a calibration step + 9 translations; (5) simulated-camera tests
+  like `test_calibration_auto.py`. Cannot be tried on the owner's printer.
 
-### Full audit (24 Nov)
-- Report: `docs/audits/2026-11-24-full-audit.md`, commit audited f0552fb, proofs in `docs/audits/2026-11-24-proofs/`
-  (each command becomes the failing test of its fix). 22 Must, 65 Should, 80 Nice (the Nice ones not verified one by one).
-  Every Must and Should was reproduced or confirmed by a verifier who did not write it; none dropped.
-- Section 8 of the report: 19 fix PRs in order (dashboard actions that move or restart the printer first). The owner let
-  Claude choose the order (24 Nov). **Done:** every Must and Should fixed in #189 to #211 plus #212 (a test race), released
-  as v1.157.1 (30 Nov). Left from the audit: the 80 «Nice» findings not gone through one by one, the hostile frame inside
-  the app's page (PR 15), the replay's motion rest and the loop's state as a pure function (PR 11 notes).
-- Two questions for the owner in the report: whether the automatic pause should wait for the online second look (answered
-  24 Nov: only the local model's own verdict is limited, see section 2) and whether the old app's key `android/chiave/vzbot.p12`
-  can go (answered 24 Nov: yes; the file and its references are removed in PR 15, the old GitHub secret is deleted on GitHub).
-- Fixes: plan `docs/superpowers/plans/2026-11-24-audit-fixes.md`, one PR per task. **All of them (#189 to #211) are merged (30 Nov).** PR 1 (dashboard actions, 1.138.0, test
-  `tests/ui/dashboard_actions_test.py`) open as #189, branch `fix-dashboard-actions`.
-  PR 2 (calibration: no moves during a print, right Z guess, 1.139.0, test in `tests/backend/test_calibration_auto.py`) open as #190,
-  branch `fix-calibration-print-moves`, built on #189 (merge it first).
-  PR 3 (scheduled prints: a late print is missed, 1.140.0, test in `tests/backend/test_print_schedule.py`) open as #191,
-  branch `fix-scheduled-late`, built on #190 (merge #189, #190, then it).
-  PR 4 (notifier: queue prints, announced automatic pauses, local-only pauses by the owner's rule, 1.141.0, tests in
-  `tests/notifier/test_watcher.py`) open as #192, branch `fix-notifier-queue`, built on #191 (merge #189, #190, #191, then it).
-  PR 5 (install and repair scripts, 1.142.0) open as #193, branch `fix-install-scripts`, built on #192.
-  PR 6 (printer macros file: a macro of the person's own is never wrapped, a linked printer.cfg stays a link, 1.143.0, tests
-  in `tests/backend/test_backend.py`) open as #194, branch `fix-macros-file`, built on #193 (merge #189 to #193 first, in order).
-  PR 7 (false-alarm memory and personal layer files: damaged npz never stops the backend, one atomic file, refresh outside the
-  lock, recordings of a split print labelled, 1.144.0, tests in `tests/backend/test_personal_layer.py` and `test_backend.py`) open as
-  #195, branch `fix-personal-files`, built on #194 (merge #189 to #194 first, in order).
-  PR 8 (dashboard settings sync: a save puts only its own changes on top of the Raspberry's copy, 1.145.0, test
-  `tests/ui/settings_sync_test.py`) open as #196, branch `fix-settings-sync`, built on #195 (merge #189 to #195 first, in order).
-  PR 9 (config editor never overwrites newer text, 1.146.0) open as #197, branch `fix-config-editor`, built on #196.
-  PR 10 (access and network: password survives a failed read, port 80 checks the real request and the camera, no webcam self-loop,
-  quoted file names, throttle, HTTPS relay one request per connection, slicer test, logout race, 1.147.0, tests in
-  `tests/backend/test_access_network.py`) open as #198, branch `fix-access-network`, built on #197 (merge #189 to #197 first, in order).
-  After it merges, people on port 80 run `klippeye web main` to get the new nginx file (findings 9 and 43 need it).
-  PR 11 (monitor loop: no crash without a model, photos read with a size and time limit, the status says «no picture from the
-  camera» / «Moonraker does not answer», the global-change streak follows the background, the replay leaves the purge out,
-  1.148.0, tests in `tests/backend/test_monitor_loop.py`) open as #199, branch `fix-monitor-loop`, built on #198 (merge #196 to #198
-  first, in order). Done in 1.157.0 (#210): a push message when the monitor is blind. Done in 1.157.1 (#211, branch `monitor-structure`, built on #210): structure
-  proposal 1 in the small form that keeps behaviour exactly (`monitor_core.prepare_check` joins the toolhead mask and the
-  purge marks for the loop and the replay; `monitor_core.ask_rule` is the «asks by itself» rule for `_local_look` and
-  `ml/evaluate.py`; replay and evaluate outputs identical before and after on a synthetic recording and 200 random series)
-  and proposal 6 (dead code: `load_ai_config`, `shaper_pulses`, `/api/macros/run`, `/api/camera/calibration/template/<kind>`).
-  Not done from them: the replay still has no `ml/evaluate.py` motion rest and the loop's state (cooldown, false-alarm
-  memory) is not a pure function, because changing them changes the numbers of section 6; the `method` parameter of the
-  calibration options (a test pins its 400 for «detail»); the notifier's own `__version__` «1.7» (a test pins it, it is
-  the notifier's protocol number); unnamed «unused parameters» and payload keys.
-  PR 12 (online AI chain: any failure of one question is a service that did not answer, an unreadable answer tries the backup,
-  the action is read from the first word, one analysis at a time, AI keys saved under one lock, 1.149.0, tests «1.149.0: …» in
-  `tests/backend/test_backend.py`) open as #200, branch `fix-online-ai`, built on #199 (merge #197 to #199 first, in order).
-  PR 13 (training chain: kept-out prints skipped by `ml/datasets.py` from `models/base/kept-out.txt`, a print recorded and answered
-  counts once, licence allow-list, a cut download fetched again, `evaluate.py --trained`, 1.150.0, tests «1.150.0: …» in
-  `ml/tests/test_tools.py`) open as #201, branch `fix-training-chain`, built on #200 (merge #198 to #200 first, in order).
-  PR 15 (Android app 1.9.0: the bridge answers only the dashboard's origin, a pinned certificate means https only, the signing
-  password only on its workflow steps, actions pinned, `vzbot.p12` removed, 1.151.0, tests «1.151.0: …» in `tests/app/app_ci_test.py`
-  and `AddressesTest`) open as #202, branch `fix-android`, built on #201 (merge #198 to #201 first, in order). Not done: a hostile
-  frame inside the dashboard's page (needs `addWebMessageListener`); the signing key is still public, encrypted, and moving it into
-  a secret waits for the owner (`android/README.md`, «Signing»).
-  PR 16 (MQTT says offline when Klipper is down, one MQTT client id per machine, a wrong sure / doubt pair in `monitor.json`
-  put right, 1.152.0, tests in `tests/backend/test_backend.py`) open as #203, branch `fix-mqtt-settings`, built on #202 (merge #198 to #202 first, in order).
-  PR 17 (dashboard small fixes: back and Escape close a ConfirmDialog, components list read again when Klipper is back, whole-word
-  light names and pca outputs, «Clear console» off the phone's clock, print metadata read again at a new print, camera photo
-  watchdog, a late update answer not shown as failed, G-code viewer memo, «no app published» by a flag, 1.153.0, test
-  `tests/ui/small_fixes_test.py`) open as #204, branch `fix-dashboard-small`, built on #203 (merge #199 to #203 first, in order).
-  Not done from its list: the hand-made dialogs without a back handler (finding 54, second half).
-  PR 18 (look: the tab bar and page titles translated, a 44 px touch area for the fold arrow, fan − / +, header buttons, AI badge, «?»
-  buttons and file menu, the brand name whole at 360 to 389 px, fan names on two lines, the strip and the last temperatures when the
-  Raspberry or Moonraker does not answer, 1.154.0, test `tests/ui/look_small_test.py`) open as #205, branch `fix-look-small`, built on #204
-  (merge #199 to #204 first, in order). Not checked: the real Pi's timing (finding 78 was PARTLY confirmed; the fix reacts to the backend's
-  error answer and to a failed read, tested on the mock only), the header's «Ready» pill on the computer while the Pi is down, and the
-  pictures on the owner's phone (the audit's list of 10). The hit areas are tested with elementFromPoint, not with a thumb.
-  PR 19 (tests and CI: the End-to-end workflow is a job of Tests so a release waits for it and `e2e.yml` is gone, `tests/ui/run_all.sh`
-  runs every `*_test.py` (five were left out, about 4 more minutes), seven checks that could not fail made real and three removed, a
-  skipped check is a failure when `GITHUB_ACTIONS` is set, 1.155.0, test in `tests/app/release_test.py`) open as #206, branch `fix-tests-ci`,
-  built on #205 (merge #199 to #205 first, in order). Not checked: the workflow change and the new skip guards on GitHub itself (read
-  against the last green runs: nginx, sudo, kotlinc and cryptography are there on `ubuntu-24.04`; the `e2e` job is the old file's steps
-  unchanged). The «Nice» test findings not looked at one by one: only the ones the audit named, plus the constant `True` checks found by grep.
-  PR 20 (Pause, Resume and Cancel wait up to 5 minutes, no raw error, 1.155.1) open as #207, branch `fix-print-actions-slow`, built on #206.
-  PR 14 (calibration fit: a weak prior `PRIOR_PX` 350 on the lens terms, a guard against a lens curve that folds before the picture's far
-  corner, a delta starts with no gantry bar, a bed corner / correction / camera check describes the false alarms again, the camera watch
-  says «unknown» when fewer than half of the matches share the movement, 1.156.0, tests «1.156.0: …» in `tests/backend/test_calibration_auto.py`,
-  `test_bed_and_shift.py`, `test_backend.py`) open as #208, branch `fix-calibration-prior`, built on #207 (merge #201 to #207 first, in order).
-  Measured 30 Nov: simulated fisheyes, 1 px of tap noise, worst bed error (median) 400 to 4,000 px before, 4 to 11 px after; tap RMS +0.15 px.
-  The new camera's 12 taps (rms 2.77 px, fisheye 1920x1080): with the prior 2.82 px, still «good», the bed corners move 0 to 42 px (the ones at the
-  picture's edge; centre ones 0 to 1 px). Not checked: the overlay on the owner's printer. The fold guard adds nothing once the prior is in (0 fits
-  refused in the synthetic runs; without the prior it refuses about half and the rest stay wrong). The stored «moved» look of the new camera
-  (shift 240 px, 135 degrees, 25 of 63 matches, none still) was never applied as a correction (`small()` needs 48 px and 3 degrees) but switched
-  `usable()` off; with the new rule it would be «unknown». Whether the camera really moved cannot be told without its reference picture.
-  PR 21 (finding 54, second half: the phone's back button and Escape close every hand-made dialog and sheet; `useBackHandler` added to the
-  power, file action, config action / name / move, temperature, position, bed screws, macro picker, macro parameter, update, print
-  confirmation, photo viewer and editor layers, and one capture-phase Escape listener in `app/15a-back.js` runs the same handlers
-  (it leaves alone an open `.oui-menu`, `.console-suggest` and the code editor), 1.156.1, test `tests/ui/dialogs_back_test.py`) open
-  as #209, branch `fix-dialogs-back`, built on #208 (merge #201 to #208 first, in order). Not checked: a real phone's back button
-  (`window.klippeyeBack` called from the page), and layers opened only from rare states (the update dialog, the config name sheet).
+### Lessons (things that went wrong once)
+- A test that measures a layer or panel waits for its animation (`getAnimations()`, finite ones only: the progress sweep
+  and the AI badge loop forever).
+- CI's Chromium has no hyphenation dictionaries and draws text in DejaVu Sans, wider than local fonts. To reproduce,
+  add an init script to `tests/ui/lib.py`'s `Page` with `*{font-family:"DejaVu Sans" !important;hyphens:none !important}`
+  (it breaks the Outfit brand check; ignore that one). Never clamp a name that must stay whole.
+- A JS name used only through a spread (`...NAME`) looks unused to a search: build and load the page before calling
+  dashboard code dead.
+- `tests/ui/traffic_test.py` sits near its 5.0 req/s idle limit: a new card must not poll; read once or on a WebSocket event.
+- Left on purpose in the look: native `<select>` for AI services and models and camera files; the 44 px touch area only
+  on menu triggers; colours in `90-looks.css` and the editor's syntax.
 
-### Owner's notes of 23 Nov (to do, in this order)
-1. Release 1.135.1 (#184): plainer texts, guide, no benchmark of other models. Done when merged.
-2. Calibration: take out the automatic «detail» method (the owner uses the 6 blobs); bed corners as dots to drag by
-   hand; check how an adaptive mesh sizes the watched area; whether the monitor should watch the whole rectangle
-   when there is no calibration (measure before changing).
-   Status: detail removed and bed corners draggable in 1.136.0. Adaptive per-print view: the motion monitor already
-   follows the objects, and the model crop was measured worse on 18 Nov; re-measure with the new camera. The
-   no-calibration rectangle: measured 1 Dec on the new camera only (5 prints, 2 failed, 1.6 h): the whole rectangle and the
-   outer band differ by a few percent (34.0 against 35.3 false/h as recorded; the masks matter far more, 4.7/h with them),
-   no clear gain, `border` stays 25, no code change (`docs/superpowers/specs/2026-12-01-no-calibration-rectangle.md`). To re-run
-   on the old camera's 38 prints when the owner's PC is on (`klippeye-misura.z01..zip`, `klippeye-data.zip`).
-3. Install and uninstall: ask at install whether KlippEye is the main interface (port 80) or the secondary one (8085);
-   a real `uninstall` command (instead of «undo install») that removes everything without manual steps.
-   Status: done in 1.137.0 (#187): `--web` / `--no-web` or a question, a re-run keeps the choice; `klippeye uninstall`
-   (`--yes`, `--keep-data`), backups moved to `printer_data/klippeye-backup-<date>`, links and data inside the program
-   folder kept, the macros include removed without restarting Klipper (kept while another file includes it).
-   Owner, 1 Dec: items 2, 4 and 5 are to be done now (tasks 8 to 10 of `docs/superpowers/plans/2026-12-01-look-and-notes.md`).
-4. Later: how the learning on the Pi can give per-printer gains like the owner's prints gave the base model; other
-   libraries than OpenCV (32-bit Pi, no onnxruntime).
-   Status 1 Dec: studied, no code change (`docs/superpowers/specs/2026-12-01-per-printer-learning.md`). New camera, 5 prints (2 failed),
-   leave one print out: personal layer, head fine-tune, Platt and a fine-only threshold give no gain (false asks already 0.7/h; the
-   weak side is recall, and one failed print does not carry over to another); the head fine-tune is worse. Keep `BLEND` 0.25. Runtimes:
-   only OpenCV DNN is in apt; onnxruntime has no armv7 wheel anywhere; tflite-runtime 2.14.0 (PyPI) and ncnn (piwheels) install but are
-   not apt; no speed problem shown (benchmark a Pi 3 first). Next supported step: per-printer motion masks from «false» marks, after the
-   about 10 new prints. To re-run on the old camera's 38 prints when the owner's PC is on (the spec says how).
-   After 3: the full audit, plan in `docs/superpowers/plans/2026-11-23-full-audit.md` (the owner's request of 23 Nov:
-   every line, the look of every page, structure and logic), then 4 and 5. Status 30 Nov: the audit and its fixes are
-   done (v1.157.1); 4 and 5 are next, after the new camera's measurement.
-5. Last: read and rewrite all the documentation for a generic user, in English and Italian, with pictures, in current
-   writing rules.
-   Status 1 Dec: done in 1.163.1 (branch `docs-rewrite`): README, `GUIDE`/`GUIDA`, `FEATURES`/`FUNZIONI` updated for the 1.158 to
-   1.163 look and Home changes, a «what leaves the Raspberry» part (chapter 10), pictures retaken in both languages with three
-   new ones (`home-idle`, `ai-strip`, `files`, in `tests/ui/docs_screenshots.py`), `tests/test_docs.py` checks links, pictures,
-   anchors and the English/Italian headings.
-   Part 2 (1.163.2, branch `docs-rewrite-2`): the install chapter, the AI monitor chapter (second look as a list, bold labels
-   turned into headings) and the reference's AI monitor part rewritten in both languages; `API.md`, `CONTRIBUTING.md`,
-   `android/README.md`, `ml/README.md`, `tests/README.md`, `frontend/README.md` read and cleaned (no owner-specific wording, no
-   dashes); `frontend/NOTES-it.md` marked as history; five help texts changed in all 9 languages. No new picture was needed.
-   The owner read the Italian guide's tone and approved it (1 Dec). Still to check: someone who
-   never saw KlippEye should follow the install chapter on a real Raspberry.
-
-### Waiting for the owner (30 Nov)
-- About 10 more judged prints with the new camera (zipped from the Pi as in «Online AI calls», `klippeye-nuova.zip` in his
-  Downloads; the PC has no shell for Claude, he runs `ssh`/`scp` himself) before choosing the motion-layer fix of «Camera change».
-- After updating to 1.157.1: run the camera check from the calibration page (the stored «moved» watch state switches masks and
-  zones off until a good look) and, on port 80, `klippeye web main` once.
-- GitHub: delete the secret `VZBOT_CHIAVE_PASSWORD` once `KLIPPEYE_CHIAVE_PASSWORD` is confirmed; where to keep the app's
-  signing key (`android/README.md`, «Signing»). Claude cannot touch secrets (the proxy blocks the API).
-- The Logitech C920 case (claude.ai chat, Fusion 360 script `C920_M12_progetto.py`): the lens holder holes and the sensor's
-  position still to measure on the real board.
-
-### Branches left on GitHub (checked 30 Nov)
-- `secure-name` (12 Nov, never a PR, not in main: a DuckDNS name with a Let's Encrypt certificate for the HTTPS relay):
-  dropped by the owner on 1 Dec. He deletes the branch himself (the proxy refuses Claude's `git push --delete` and the API).
-- `calibrate-without-printing`, `shaper-v2`, `visual-pass`: one commit each after their PR merged; their content is in main
-  by another way (CHANGELOG has it). `model-trial`, `claude/nifty-ritchie-8f6i6g`: CLAUDE.md only, stale. `phase-2b-notifications`,
-  `phase-6c-gcode-files`: old, superseded. All safe to delete when the owner wants.
+### Waiting for the owner
+- About 10 more judged prints with the new camera (then the motion-layer fix above) and his PC on for the old-camera re-runs.
+- After updating: run the camera check from the calibration page once (an old «moved» state switches masks and zones off
+  until a good look); on port 80, run `klippeye web main` once.
+- On GitHub (Claude can push, open and merge PRs, but cannot delete branches or read or set secrets: the proxy blocks it): delete the secret `VZBOT_CHIAVE_PASSWORD`, decide where the app's
+  signing key lives (`android/README.md`, «Signing»), delete the branch `secure-name` and, if he wants, the stale ones
+  (`calibrate-without-printing`, `shaper-v2`, `visual-pass`, `model-trial`, `claude/nifty-ritchie-8f6i6g`,
+  `phase-2b-notifications`, `phase-6c-gcode-files`).
+- Someone who never saw KlippEye should follow the install chapter on a real Raspberry. (The owner approved the Italian
+  guide's tone on 1 Dec.)
+- Not KlippEye: the Logitech C920 case (claude.ai chat, Fusion 360 script `C920_M12_progetto.py`) needs the lens holder
+  holes and the sensor's position measured on the real board.
 
 ### Open PRs
-None besides this one. #213 to #224 were merged on 1 Dec (1.158.0 to 1.163.3: the look of the owner's videos, the new Home, the two measurements of tasks 8 and 9, the documentation, and the top bar without the switch's outline). #189–#212 are merged (v1.157.1).
+Check with `gh api "repos/BotuPotto/KlippEye/pulls?state=open" --jq '.[]|"\(.number) \(.head.ref) \(.title)"'`; a
+stacked PR says «Built on #N» on its first line. Update this line in any PR that opens or closes others. At the time of writing: #226 (1.164.0), then #227 (this file and the
+missing-features plan, built on #226).
