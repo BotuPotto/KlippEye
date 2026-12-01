@@ -243,7 +243,7 @@ function SetupGuide({ menu, printing }) {
         h(HelpButton, { page: step.page, className: "drawer__help" }),
         h("button", { type: "button", className: "header-btn drawer__btn", "aria-label": tx("Exit the guided set-up"), title: tx("Exit the guided set-up"), "data-setup-exit": "1", onClick: leave }, h(Icons.Close)),
       ),
-      h("div", { className: "setup__dots", "aria-hidden": "true" }, steps.map((one, position) => h("span", { key: one.id, className: cx("setup__dot", position === index && "is-current", position < index && "is-past") }))),
+      h("div", { className: "setup__dots", "aria-hidden": "true" }, steps.map((one, position) => h(React.Fragment, { key: one.id }, position > 0 && h("span", { className: cx("setup__line", position <= index && "is-filled") }, h("span", { className: "setup__line-fill" })), h("span", { className: cx("setup__dot", position === index && "is-current", position < index && "is-past") })))),
       h(
         "div",
         { className: "setup__body drawer__body", ref: bodyRef, key: step.id },

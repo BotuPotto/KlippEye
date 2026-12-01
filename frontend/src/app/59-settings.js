@@ -182,7 +182,7 @@ function TextSetting({ label, value, validate, onCommit, hint, error, placeholde
   const invalid = validate(draft) === null;
   return h(
     "label",
-    { className: "set-field" },
+    { className: cx("set-field", "set-field--float", (focused || draft !== "") && "is-floated") },
     h("span", { className: "set-field__label" }, label),
     h("input", {
       id,

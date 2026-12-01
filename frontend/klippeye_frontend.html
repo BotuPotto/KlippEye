@@ -1436,6 +1436,20 @@ body:has(.modal, .confirm-overlay, .sheet-overlay, .screen) .bottom-nav { opacit
 .camera-mini > * { width: 100%; height: 100%; object-fit: cover; pointer-events: none; }
 @media (prefers-reduced-motion: reduce) { .ai-header-badge--alarm { animation: none; } }
 
+/* ---- 1.161.0: small motions ---- */
+/* a button that changes state: the width runs in code (MorphButton), the icon pops and the label rises once it has changed */
+.oui-morph { display: inline-flex; align-items: center; justify-content: center; overflow: hidden; white-space: nowrap; }
+.oui-morph__swap { display: inline-flex; align-items: center; gap: 6px; }
+.oui-morph__icon { display: inline-flex; }
+.oui-morph__icon:empty { display: none; }
+.oui-morph[data-morphed] .oui-morph__swap { animation: oui-fade var(--oui-dur-base) linear, oui-swap-in var(--oui-dur-spring) var(--oui-spring); }
+.oui-morph[data-morphed] .oui-morph__icon { animation: oui-icon-pop var(--oui-dur-spring) var(--oui-spring); }
+@keyframes oui-swap-in { from { transform: translateY(6px); } }
+@keyframes oui-icon-pop { from { transform: scale(0.3); } }
+
+/* a row that was removed flies out (the motion itself is in code: rowExitRef in app/22-motion.js) */
+.is-leaving { pointer-events: none; }
+
 /* ============================================================================
    Pull-to-refresh bar (see PullToRefresh in app/34-page-behaviors.js)
    A glass strip that slides in from the top while the page is dragged down.
@@ -4652,6 +4666,14 @@ button.ai-header-badge { cursor: pointer; font: inherit; color: inherit; }
 /* text fields */
 .set-field { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
 .set-field__label { margin-left: 6px; font-size: 13px; font-weight: 600; color: var(--oui-text-2); }
+/* 1.161.0: the label sits inside the empty field and floats up, smaller, when the field has focus or a value (TextSetting).
+   It stays a real <label> around the input; the placeholder waits until the label has moved. */
+.set-field--float { position: relative; }
+.set-field--float .set-field__label { position: absolute; z-index: 1; top: 14px; left: 17px; max-width: calc(100% - 34px); margin: 0; overflow: hidden; font-size: 15px; font-weight: 500; line-height: 20px; text-overflow: ellipsis; white-space: nowrap; color: var(--oui-text-3); pointer-events: none; transform-origin: left top; transition: transform var(--oui-dur-spring) var(--oui-spring), color var(--oui-dur-fast) var(--oui-ease), max-width var(--oui-dur-spring) var(--oui-spring); }
+.set-field--float.is-floated .set-field__label { max-width: calc((100% - 34px) / 0.8); transform: translateY(-9px) scale(0.8); }
+.set-field--float:focus-within .set-field__label { color: var(--oui-accent-text); }
+.set-field--float .set-field__input { padding-top: 18px; }
+.set-field--float:not(.is-floated) .set-field__input::placeholder { color: transparent; }
 .set-field__input.is-invalid { border-color: var(--oui-danger); box-shadow: 0 0 0 3px var(--oui-danger-soft); }
 .set-field__hint,
 .set-field__error { margin: 0 6px; font-size: 12px; line-height: 1.4; }
@@ -5281,10 +5303,14 @@ body:has(.modal, .confirm-overlay, .sheet-overlay, .screen, .drawer) .nt-invite 
 .setup__heading { flex: 1; min-width: 0; }
 .setup__count { font-size: 12px; color: var(--oui-text-3); }
 .setup__title { font-size: 24px; font-weight: 700; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.setup__dots { display: flex; gap: 6px; padding: 2px 18px 8px; }
-.setup__dot { flex: 1; height: 4px; border-radius: 3px; background: var(--oui-surface-3); }
-.setup__dot.is-past { background: var(--oui-accent); opacity: 0.5; }
-.setup__dot.is-current { background: var(--oui-accent); }
+/* 1.161.0: the steps are dots joined by a line; going on fills the line, then the next dot wakes up */
+.setup__dots { display: flex; align-items: center; padding: 6px 22px 10px; }
+.setup__dot { flex: none; width: 10px; height: 10px; border-radius: 50%; background: var(--oui-surface-3); transition: background-color var(--oui-dur-base) var(--oui-ease), transform var(--oui-dur-spring) var(--oui-spring); }
+.setup__dot.is-past { background: var(--oui-accent); opacity: 0.6; }
+.setup__dot.is-current { background: var(--oui-accent); transform: scale(1.5); transition-delay: var(--oui-dur-bar); }
+.setup__line { position: relative; flex: 1 1 0; min-width: 2px; height: 2px; margin: 0 3px; overflow: hidden; border-radius: 3px; background: var(--oui-surface-3); }
+.setup__line-fill { position: absolute; inset: 0; border-radius: inherit; background: var(--oui-accent); transform: scaleX(0); transform-origin: left center; transition: transform var(--oui-dur-bar) var(--oui-ease); }
+.setup__line.is-filled .setup__line-fill { transform: scaleX(1); }
 .setup__foot { display: flex; justify-content: space-between; gap: 10px; padding: 10px 16px calc(12px + env(safe-area-inset-bottom, 0)); border-top: 1px solid var(--oui-stroke); }
 .setup__foot .oui-btn { min-width: 0; }
 .setup-intro { margin: 0 6px; font-size: 15px; line-height: 1.5; color: var(--oui-text-2); }
@@ -10514,7 +10540,7 @@ function usePrinterFunctions() {
    ========================================================================== */
 
 /** Written by build.py from the VERSION file of the release; stays as it is when the page is built by hand. */
-const DASHBOARD_RELEASE = "1.160.0";
+const DASHBOARD_RELEASE = "1.161.0";
 const dashboardRelease = () => (DASHBOARD_RELEASE.startsWith("__") ? "sviluppo" : DASHBOARD_RELEASE);
 
 /** The interface level this page needs from the backend (the backend says its own in /api/version). */
@@ -11814,12 +11840,14 @@ function useUploads({ send, onSettled }) {
 
 /** One row per file: what it is, its own bar, and below it the figures, the reason or what arrived. */
 function UploadRows({ uploads }) {
-  if (!uploads.rows.length) return null;
+  const rows = useRowExit(uploads.rows, (row) => row.id, "", true);
+  if (!rows.length) return null;
   const now = Date.now();
   return h(
     "div",
     { className: "upl-list", "aria-live": "polite" },
-    uploads.rows.map((row) => {
+    rows.map((entry) => {
+      const row = entry.item;
       const percent = row.total > 0 ? Math.min(100, Math.floor((row.loaded / row.total) * 100)) : 0;
       const seconds = (now - row.startedAt) / 1000;
       const speed = row.state === "sending" && seconds > 0.3 && row.loaded > 0 ? row.loaded / seconds : 0;
@@ -11831,7 +11859,7 @@ function UploadRows({ uploads }) {
       else detail = row.error;
       return h(
         "div",
-        { key: row.id, className: cx("upl-row", "is-" + row.state), "data-upload": row.name, "data-state": row.state },
+        { key: row.id, className: cx("upl-row", "is-" + row.state, entry.leaving && "is-leaving"), ref: entry.leaving ? rowExitRef : undefined, "data-upload": row.name, "data-state": row.state },
         row.thumb && row.state === "done" ? h("img", { className: "upl-row__thumb", src: row.thumb, alt: "" }) : h(FileGlyph, { kind: fileKind(row.name) }),
         h(
           "div",
@@ -12178,6 +12206,93 @@ function Collapse({ open, children }) {
 function springTiming() {
   const css = getComputedStyle(document.documentElement);
   return { easing: css.getPropertyValue("--oui-spring").trim() || "ease-out", duration: parseFloat(css.getPropertyValue("--oui-dur-spring")) || 550 };
+}
+
+/** A duration or curve of css/00-tokens.css by name, for the motions made here in code (reduced motion makes it 1 ms). */
+function motionToken(name, fallback) {
+  return getComputedStyle(document.documentElement).getPropertyValue(name).trim() || fallback;
+}
+
+/* ---------------------------------------------------------------------------
+   1.161.0: small motions. A button that changes state morphs, a row that goes flies out, the gap closes.
+   ------------------------------------------------------------------------- */
+
+/**
+ * A button that changes state (Copy → Copied): its width runs from the old size to the new one with the spring and
+ * the icon pops in, instead of the label being swapped. Only the width of this one button is animated (as Collapse
+ * animates a height); the label keeps one line while it does.
+ * Use:  h(MorphButton, { done, icon, doneIcon, label, doneLabel, className, onClick })
+ */
+function MorphButton({ done, icon, doneIcon, label, doneLabel, className, ...props }) {
+  const ref = useRef(null);
+  const was = useRef(null);
+  useLayoutEffect(() => {
+    const el = ref.current;
+    const width = el.getBoundingClientRect().width;
+    const before = was.current;
+    was.current = width;
+    if (before === null) return; // the first look is not a change
+    el.setAttribute("data-morphed", "1"); // from now on the icon and label come in with a small motion (css/22-motion.css)
+    if (Math.abs(width - before) > 1 && el.animate) {
+      const timing = springTiming();
+      el.animate([{ width: before + "px" }, { width: width + "px" }], timing);
+    }
+  }, [done]);
+  return h("button", { type: "button", ref, className: cx("oui-morph", className), ...props }, h("span", { key: done ? "done" : "idle", className: "oui-morph__swap" }, h("span", { className: "oui-morph__icon" }, done ? doneIcon : icon), done ? doneLabel : label));
+}
+
+/** How long a removed row needs to fly out and for the gap to close (--oui-dur-bar, 450 ms; 1 ms with reduced motion). */
+function rowExitMs() {
+  return parseFloat(motionToken("--oui-dur-bar", "450")) || 450;
+}
+/** Keys of the rows whose removal was asked for by the person: only those fly out (a filter or a reload just changes the list). */
+const rowExitMarks = new Set();
+function markRowExit(key) {
+  rowExitMarks.add(key);
+  setTimeout(() => rowExitMarks.delete(key), 30000);
+}
+
+/**
+ * The rows of a list, with the ones that just went kept for one exit. A row goes through the exit only when
+ * markRowExit(prefix + key) was called before it left the list (or `always`). Each row of the result is
+ * { key, item, leaving }; a leaving row gets `ref: rowExitRef` and `is-leaving`, and rowExitRef plays the flight.
+ */
+function useRowExit(items, keyOf, prefix = "", always = false) {
+  const before = useRef([]);
+  const going = useRef(new Map());
+  const [, redraw] = useState(0);
+  const now = items.map((item) => ({ key: keyOf(item), item, leaving: false }));
+  const keys = new Set(now.map((row) => row.key));
+  before.current.forEach((row, at) => {
+    if (keys.has(row.key) || going.current.has(row.key)) return;
+    if (!always && !rowExitMarks.delete(prefix + row.key)) return;
+    going.current.set(row.key, { item: row.item, at });
+    setTimeout(() => {
+      going.current.delete(row.key);
+      redraw((n) => n + 1);
+    }, rowExitMs() + 30);
+  });
+  keys.forEach((key) => going.current.delete(key)); // it came back
+  before.current = now;
+  const rows = now.slice();
+  [...going.current.entries()].sort((a, b) => a[1].at - b[1].at).forEach(([key, row]) => rows.splice(Math.min(row.at, rows.length), 0, { key, item: row.item, leaving: true }));
+  return rows;
+}
+
+/** The ref of a row that is leaving: it slides out and fades, and its height, padding and the gap above close. */
+function rowExitRef(el) {
+  if (!el || !el.animate) return;
+  const style = getComputedStyle(el);
+  const parent = getComputedStyle(el.parentElement);
+  const tile = parent.display === "grid" && parent.gridTemplateColumns.trim().includes(" "); // a tile of a grid (the files) only shrinks and fades: its cell cannot close
+  const gap = parseFloat(parent.rowGap) || 0;
+  const box = el.getBoundingClientRect();
+  if (tile) return void el.animate([{ opacity: 1, transform: "none" }, { opacity: 0, transform: "scale(0.6)" }], { duration: rowExitMs(), easing: motionToken("--oui-ease-in", "ease-in"), fill: "forwards" });
+  el.style.boxSizing = "border-box";
+  el.style.overflow = "hidden";
+  const shut = { height: "0px", minHeight: "0px", opacity: 0, transform: "translateX(48px)", paddingTop: "0px", paddingBottom: "0px", marginTop: "0px", marginBottom: -gap + "px", borderTopWidth: "0px", borderBottomWidth: "0px" };
+  const open = { height: box.height + "px", minHeight: box.height + "px", opacity: 1, transform: "none", paddingTop: style.paddingTop, paddingBottom: style.paddingBottom, marginTop: style.marginTop, marginBottom: style.marginBottom, borderTopWidth: style.borderTopWidth, borderBottomWidth: style.borderBottomWidth };
+  el.animate([open, shut], { duration: rowExitMs(), easing: motionToken("--oui-ease-in", "ease-in"), fill: "forwards" });
 }
 
 /* A dialog grows out of the point that was tapped: its transform-origin goes there as it is added (css/22-motion.css,
@@ -19177,12 +19292,12 @@ function GcodeSortButton({ view }) {
  * `onMenu({ file, fileName, meta, thumbnail })` runs on a long press (or right click) anywhere on the tile, and on its ⋯ button (1.56).
  * On a wide screen a tap also selects the tile (`onSelect`) and the detail panel shows it.
  */
-function FileCard({ file, meta, thumbnail, onPrint, onMenu, selected, onSelect }) {
+function FileCard({ file, meta, thumbnail, onPrint, onMenu, selected, onSelect, leaving }) {
   const fileName = file.path.split("/").pop();
   const press = useLongPress(() => onMenu({ file, fileName, meta, thumbnail }));
   return h(
     "div",
-    { className: cx("file-card", selected && "is-selected"), title: fileName, onClick: onSelect, ...press },
+    { className: cx("file-card", selected && "is-selected", leaving && "is-leaving"), ref: leaving ? rowExitRef : undefined, title: fileName, onClick: onSelect, ...press },
     h("div", { className: "file-card__preview" }, thumbnail ? h("img", { src: thumbnail, className: "file-thumb", alt: "", draggable: false }) : h(PrintPlaceholder)),
     h(
       "button",
@@ -19228,6 +19343,7 @@ function FilesCard({ list, onPrint, onMenu, selectedPath, onSelect }) {
     if (list.needAllMeta) list.needAllMeta(needsMeta);
   }, [needsMeta]);
   const files = orderedFiles(list, view);
+  const fileRows = useRowExit(files, (file) => file.path, "file:");
   // 1.160.0: files from this device or dragged from the computer go to the print files, one row and one bar each
   const uploads = useUploads({
     send: (file, onProgress) => configFilesApi.uploadTracked(file, "", onProgress, GCODES_ROOT),
@@ -19243,16 +19359,17 @@ function FilesCard({ list, onPrint, onMenu, selectedPath, onSelect }) {
   else if (list.files.length === 0) body = notice("files-notice", tx("No files"));
   else if (files.length === 0) body = notice("files-notice", tx("No file matches «{text}»", { text: view.query.trim() }));
   else
-    body = files.map((file) =>
+    body = fileRows.map((row) =>
       h(FileCard, {
-        key: file.path,
-        file,
-        meta: list.meta[file.path] || {},
-        thumbnail: list.thumbs[file.path] || null,
+        key: row.key,
+        file: row.item,
+        leaving: row.leaving,
+        meta: list.meta[row.key] || {},
+        thumbnail: list.thumbs[row.key] || null,
         onPrint,
         onMenu,
-        selected: selectedPath === file.path,
-        onSelect: onSelect ? () => onSelect(file.path) : undefined,
+        selected: selectedPath === row.key,
+        onSelect: onSelect ? () => onSelect(row.key) : undefined,
       }),
     );
 
@@ -19733,12 +19850,12 @@ function HistoryStatsCard({ history, onReset }) {
 /* ---------------------------------------------------------------------------
    The list
    ------------------------------------------------------------------------- */
-function HistoryRow({ job, note, onOpen, selected }) {
+function HistoryRow({ job, note, onOpen, selected, leaving }) {
   const status = historyStatus(job.status);
   const thumbnail = jobThumbnail(job);
   return h(
     "button",
-    { type: "button", className: cx("history-row", selected && "is-selected"), "data-job": job.job_id, onClick: () => onOpen(job) },
+    { type: "button", className: cx("history-row", selected && "is-selected", leaving && "is-leaving"), "data-job": job.job_id, ref: leaving ? rowExitRef : undefined, onClick: () => onOpen(job) },
     h("span", { className: "history-row__thumb oui-well" }, thumbnail ? h("img", { src: thumbnail, className: "file-thumb", draggable: false, loading: "lazy", alt: "" }) : h(Icons.Doc, { size: 20 })),
     h(
       "span",
@@ -19766,6 +19883,7 @@ function HistoryListCard({ history, onOpen, selectedId }) {
   const needle = query.trim().toLowerCase();
   const jobs = history.jobs.filter((job) => (!tone || historyStatus(job.status).tone === tone) && (!needle || String(job.filename || "").toLowerCase().includes(needle) || (history.notes[job.job_id] || "").toLowerCase().includes(needle)));
   useEffect(() => setShown(HISTORY_SHOWN_STEP), [query, filter]);
+  const historyRows = useRowExit(jobs.slice(0, shown), (job) => job.job_id, "history:");
   let body;
   if (history.loading) body = h("div", { className: "oui-caption files-notice" }, tx("Loading..."));
   else if (history.error) body = null;
@@ -19778,7 +19896,7 @@ function HistoryListCard({ history, onOpen, selectedId }) {
       h(
         "div",
         { className: "history-list" },
-        jobs.slice(0, shown).map((job) => h(HistoryRow, { key: job.job_id, job, note: history.notes[job.job_id], onOpen, selected: selectedId === job.job_id })),
+        historyRows.map((row) => h(HistoryRow, { key: row.key, job: row.item, note: history.notes[row.key], onOpen, selected: selectedId === row.key, leaving: row.leaving })),
       ),
       jobs.length > shown && h("button", { type: "button", className: "oui-btn oui-btn--block history-more", onClick: () => setShown(shown + HISTORY_SHOWN_STEP) }, tx("Show more ({count} left)", { count: jobs.length - shown })),
     );
@@ -19858,6 +19976,7 @@ function HistoryJobSheet({ job, history, onClose, onPrint }) {
   const remove = async () => {
     setConfirming(false);
     try {
+      markRowExit("history:" + job.job_id);
       await historyApi.remove(job.job_id);
       history.forget(job.job_id);
       onClose();
@@ -21435,12 +21554,12 @@ function useQueuedMeta(paths) {
   return meta;
 }
 
-function QueueRow({ job, index, total, meta, onMove, onFront, onRemove }) {
+function QueueRow({ job, index, total, meta, leaving, onMove, onFront, onRemove }) {
   const name = String(job.filename || "").split("/").pop();
   const thumbnail = meta ? largestThumbnailUrl(meta) : null;
   return h(
     "div",
-    { className: "queue-row", "data-queue-job": job.job_id },
+    { className: cx("queue-row", leaving && "is-leaving"), "data-queue-job": job.job_id, ref: leaving ? rowExitRef : undefined },
     h("span", { className: "queue-row__pos" }, index + 1),
     h("span", { className: "queue-row__thumb oui-well" }, thumbnail ? h("img", { src: thumbnail, className: "file-thumb", alt: "", draggable: false }) : h(Icons.Doc, { size: 18 })),
     h(
@@ -21465,6 +21584,7 @@ function QueueCard() {
   const queue = useJobQueue();
   const [confirmingClear, setConfirmingClear] = useState(false);
   const meta = useQueuedMeta(queue.jobs.map((job) => job.filename));
+  const queueRows = useRowExit(queue.jobs, (job) => job.job_id, "queue:");
   if (!queue.available || queue.jobs.length === 0) return null;
   const paused = queue.state === "paused";
   const total = queue.jobs.reduce((sum, job) => sum + ((meta[job.filename] || {}).estimated_time || 0), 0);
@@ -21491,16 +21611,17 @@ function QueueCard() {
       h(
         "div",
         { className: "queue-list" },
-        queue.jobs.map((job, index) =>
+        queueRows.map((row, index) =>
           h(QueueRow, {
-            key: job.job_id,
-            job,
+            key: row.key,
+            job: row.item,
             index,
-            total: queue.jobs.length,
-            meta: meta[job.filename],
+            total: queueRows.length,
+            meta: meta[row.item.filename],
+            leaving: row.leaving,
             onMove: move,
             onFront: (one) => queueAction(() => jobQueueApi.jump(one.job_id)),
-            onRemove: (one) => queueAction(() => jobQueueApi.remove([one.job_id]), tx("Removed from the queue")),
+            onRemove: (one) => (markRowExit("queue:" + one.job_id), queueAction(() => jobQueueApi.remove([one.job_id]), tx("Removed from the queue"))),
           }),
         ),
       ),
@@ -22403,6 +22524,7 @@ function useFileActions(list, openEditor) {
     deleting.current = true;
     const { file, fileName } = pendingDelete;
     try {
+      markRowExit("file:" + file.path);
       await gcodeFilesApi.remove(file.path);
       list.forget(file.path);
       toast.notice(tx("Deleted: ") + fileName);
@@ -25243,6 +25365,38 @@ function PhotoViewer({ photo }) {
     return true;
   }, true);
   useScreenTakeover(box, closePhoto);
+  // 1.161.0: the picture follows a finger (or the mouse) one to one and springs back when it is let go. The page
+  // shows the picture upright, so a turned stage (a wide picture on an upright phone) gets the move turned back.
+  const drag = useRef(null);
+  const dragged = useRef(false);
+  const place = (dx, dy, turned) => (turned ? "translate(" + dy + "px," + -dx + "px)" : "translate(" + dx + "px," + dy + "px)");
+  const dragDown = (event) => {
+    if (real || (event.pointerType === "mouse" && event.button !== 0) || drag.current) return;
+    drag.current = { id: event.pointerId, x: event.clientX, y: event.clientY, dx: 0, dy: 0 };
+    dragged.current = false;
+    event.currentTarget.setPointerCapture && event.currentTarget.setPointerCapture(event.pointerId);
+  };
+  const dragMove = (event) => {
+    const d = drag.current;
+    if (!d || d.id !== event.pointerId || !picture.current) return;
+    d.dx = event.clientX - d.x;
+    d.dy = event.clientY - d.y;
+    if (Math.abs(d.dx) + Math.abs(d.dy) > 6) dragged.current = true;
+    picture.current.style.transform = place(d.dx, d.dy, rotated);
+  };
+  const dragUp = (event) => {
+    const d = drag.current;
+    if (!d || d.id !== event.pointerId) return;
+    drag.current = null;
+    const img = picture.current;
+    if (!img) return;
+    if (img.animate && dragged.current) {
+      const timing = springTiming();
+      img.animate([{ transform: place(d.dx, d.dy, rotated) }, { transform: "translate(0px,0px)" }], timing);
+    }
+    img.style.transform = "";
+    setTimeout(() => (dragged.current = false), 0); // the click that ends a drag is not a tap
+  };
   const showControls = () => {
     setControls(true);
     clearTimeout(hideTimer.current);
@@ -25270,13 +25424,13 @@ function PhotoViewer({ photo }) {
       "aria-label": photo.title || tx("Picture"),
       "data-photo-open": "1",
       "data-rotated": rotated ? "true" : "false",
-      onClick: () => (controls ? setControls(false) : showControls()),
+      onClick: () => !dragged.current && (controls ? setControls(false) : showControls()),
       onPointerMove: (event) => event.pointerType === "mouse" && showControls(),
     },
     h(
       "div",
-      { className: cx("photo-viewer__stage", real && "is-real", rotated && "is-rotated"), style: stage },
-      h("img", { ref: picture, src: photo.src, alt: photo.title, onLoad: measure }),
+      { className: cx("photo-viewer__stage", real && "is-real", rotated && "is-rotated"), style: stage, onPointerDown: dragDown, onPointerMove: dragMove, onPointerUp: dragUp, onPointerCancel: dragUp },
+      h("img", { ref: picture, src: photo.src, alt: photo.title, draggable: false, onLoad: measure }),
     ),
     h(
       "div",
@@ -25562,7 +25716,7 @@ function CodeBlock({ code, lang }) {
   return h(
     "div",
     { className: "ai-codeblock" },
-    h("div", { className: "ai-codeblock__bar" }, h("span", { className: "ai-codeblock__lang" }, CODE_LANGUAGE_LABELS[lang] || lang || tx("Code")), h("button", { className: "ai-codeblock__copy", onClick: copy }, copied ? tx("Copied ✓") : tx("Copy"))),
+    h("div", { className: "ai-codeblock__bar" }, h("span", { className: "ai-codeblock__lang" }, CODE_LANGUAGE_LABELS[lang] || lang || tx("Code")), h(MorphButton, { done: copied, className: "ai-codeblock__copy", icon: h(Icons.Doc, { size: 14 }), doneIcon: h(Icons.Check, { size: 14 }), label: tx("Copy"), doneLabel: tx("Copied"), onClick: copy })),
     h("pre", { className: "ai-codeblock__code" }, code),
   );
 }
@@ -29764,7 +29918,7 @@ function TextSetting({ label, value, validate, onCommit, hint, error, placeholde
   const invalid = validate(draft) === null;
   return h(
     "label",
-    { className: "set-field" },
+    { className: cx("set-field", "set-field--float", (focused || draft !== "") && "is-floated") },
     h("span", { className: "set-field__label" }, label),
     h("input", {
       id,
@@ -35132,11 +35286,7 @@ function QrCode({ text, size = 200 }) {
 
 function CopyButton({ text, label }) {
   const [done, setDone] = useState(false);
-  return h(
-    "button",
-    { type: "button", className: "oui-btn oui-btn--sm", onClick: async () => setDone(await copyText(text)) },
-    done ? tx("Copied") : label || tx("Copy"),
-  );
+  return h(MorphButton, { done, className: "oui-btn oui-btn--sm", icon: h(Icons.Doc, { size: 14 }), doneIcon: h(Icons.Check, { size: 14 }), label: label || tx("Copy"), doneLabel: tx("Copied"), onClick: async () => setDone(await copyText(text)) });
 }
 
 const CHANNEL_LABEL = { ntfy: "ntfy", firebase: "Firebase" };
@@ -36209,7 +36359,7 @@ function SetupGuide({ menu, printing }) {
         h(HelpButton, { page: step.page, className: "drawer__help" }),
         h("button", { type: "button", className: "header-btn drawer__btn", "aria-label": tx("Exit the guided set-up"), title: tx("Exit the guided set-up"), "data-setup-exit": "1", onClick: leave }, h(Icons.Close)),
       ),
-      h("div", { className: "setup__dots", "aria-hidden": "true" }, steps.map((one, position) => h("span", { key: one.id, className: cx("setup__dot", position === index && "is-current", position < index && "is-past") }))),
+      h("div", { className: "setup__dots", "aria-hidden": "true" }, steps.map((one, position) => h(React.Fragment, { key: one.id }, position > 0 && h("span", { className: cx("setup__line", position <= index && "is-filled") }, h("span", { className: "setup__line-fill" })), h("span", { className: cx("setup__dot", position === index && "is-current", position < index && "is-past") })))),
       h(
         "div",
         { className: "setup__body drawer__body", ref: bodyRef, key: step.id },

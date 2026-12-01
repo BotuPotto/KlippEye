@@ -72,6 +72,93 @@ function springTiming() {
   return { easing: css.getPropertyValue("--oui-spring").trim() || "ease-out", duration: parseFloat(css.getPropertyValue("--oui-dur-spring")) || 550 };
 }
 
+/** A duration or curve of css/00-tokens.css by name, for the motions made here in code (reduced motion makes it 1 ms). */
+function motionToken(name, fallback) {
+  return getComputedStyle(document.documentElement).getPropertyValue(name).trim() || fallback;
+}
+
+/* ---------------------------------------------------------------------------
+   1.161.0: small motions. A button that changes state morphs, a row that goes flies out, the gap closes.
+   ------------------------------------------------------------------------- */
+
+/**
+ * A button that changes state (Copy → Copied): its width runs from the old size to the new one with the spring and
+ * the icon pops in, instead of the label being swapped. Only the width of this one button is animated (as Collapse
+ * animates a height); the label keeps one line while it does.
+ * Use:  h(MorphButton, { done, icon, doneIcon, label, doneLabel, className, onClick })
+ */
+function MorphButton({ done, icon, doneIcon, label, doneLabel, className, ...props }) {
+  const ref = useRef(null);
+  const was = useRef(null);
+  useLayoutEffect(() => {
+    const el = ref.current;
+    const width = el.getBoundingClientRect().width;
+    const before = was.current;
+    was.current = width;
+    if (before === null) return; // the first look is not a change
+    el.setAttribute("data-morphed", "1"); // from now on the icon and label come in with a small motion (css/22-motion.css)
+    if (Math.abs(width - before) > 1 && el.animate) {
+      const timing = springTiming();
+      el.animate([{ width: before + "px" }, { width: width + "px" }], timing);
+    }
+  }, [done]);
+  return h("button", { type: "button", ref, className: cx("oui-morph", className), ...props }, h("span", { key: done ? "done" : "idle", className: "oui-morph__swap" }, h("span", { className: "oui-morph__icon" }, done ? doneIcon : icon), done ? doneLabel : label));
+}
+
+/** How long a removed row needs to fly out and for the gap to close (--oui-dur-bar, 450 ms; 1 ms with reduced motion). */
+function rowExitMs() {
+  return parseFloat(motionToken("--oui-dur-bar", "450")) || 450;
+}
+/** Keys of the rows whose removal was asked for by the person: only those fly out (a filter or a reload just changes the list). */
+const rowExitMarks = new Set();
+function markRowExit(key) {
+  rowExitMarks.add(key);
+  setTimeout(() => rowExitMarks.delete(key), 30000);
+}
+
+/**
+ * The rows of a list, with the ones that just went kept for one exit. A row goes through the exit only when
+ * markRowExit(prefix + key) was called before it left the list (or `always`). Each row of the result is
+ * { key, item, leaving }; a leaving row gets `ref: rowExitRef` and `is-leaving`, and rowExitRef plays the flight.
+ */
+function useRowExit(items, keyOf, prefix = "", always = false) {
+  const before = useRef([]);
+  const going = useRef(new Map());
+  const [, redraw] = useState(0);
+  const now = items.map((item) => ({ key: keyOf(item), item, leaving: false }));
+  const keys = new Set(now.map((row) => row.key));
+  before.current.forEach((row, at) => {
+    if (keys.has(row.key) || going.current.has(row.key)) return;
+    if (!always && !rowExitMarks.delete(prefix + row.key)) return;
+    going.current.set(row.key, { item: row.item, at });
+    setTimeout(() => {
+      going.current.delete(row.key);
+      redraw((n) => n + 1);
+    }, rowExitMs() + 30);
+  });
+  keys.forEach((key) => going.current.delete(key)); // it came back
+  before.current = now;
+  const rows = now.slice();
+  [...going.current.entries()].sort((a, b) => a[1].at - b[1].at).forEach(([key, row]) => rows.splice(Math.min(row.at, rows.length), 0, { key, item: row.item, leaving: true }));
+  return rows;
+}
+
+/** The ref of a row that is leaving: it slides out and fades, and its height, padding and the gap above close. */
+function rowExitRef(el) {
+  if (!el || !el.animate) return;
+  const style = getComputedStyle(el);
+  const parent = getComputedStyle(el.parentElement);
+  const tile = parent.display === "grid" && parent.gridTemplateColumns.trim().includes(" "); // a tile of a grid (the files) only shrinks and fades: its cell cannot close
+  const gap = parseFloat(parent.rowGap) || 0;
+  const box = el.getBoundingClientRect();
+  if (tile) return void el.animate([{ opacity: 1, transform: "none" }, { opacity: 0, transform: "scale(0.6)" }], { duration: rowExitMs(), easing: motionToken("--oui-ease-in", "ease-in"), fill: "forwards" });
+  el.style.boxSizing = "border-box";
+  el.style.overflow = "hidden";
+  const shut = { height: "0px", minHeight: "0px", opacity: 0, transform: "translateX(48px)", paddingTop: "0px", paddingBottom: "0px", marginTop: "0px", marginBottom: -gap + "px", borderTopWidth: "0px", borderBottomWidth: "0px" };
+  const open = { height: box.height + "px", minHeight: box.height + "px", opacity: 1, transform: "none", paddingTop: style.paddingTop, paddingBottom: style.paddingBottom, marginTop: style.marginTop, marginBottom: style.marginBottom, borderTopWidth: style.borderTopWidth, borderBottomWidth: style.borderBottomWidth };
+  el.animate([open, shut], { duration: rowExitMs(), easing: motionToken("--oui-ease-in", "ease-in"), fill: "forwards" });
+}
+
 /* A dialog grows out of the point that was tapped: its transform-origin goes there as it is added (css/22-motion.css,
    oui-pop). The box is read with the animation switched off for a moment, or the half-grown size would be read. */
 let lastTap = null;
