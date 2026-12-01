@@ -72,3 +72,6 @@
   .cfg-toolbar__search { flex: 1 1 100%; }
   .cfg-toolbar .oui-chip { flex: 1 1 0; }
 }
+
+/* 1.165.0: Klipper's configuration warnings above the files (app/53b-config-warnings.js) */
+.cfg-warn__icon { background: var(--oui-warn-soft); color: var(--oui-warn); }

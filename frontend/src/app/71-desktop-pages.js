@@ -360,7 +360,7 @@ function DesktopConfigPage({ onEditFile, onViewImage, editor, editing }) {
   return h(
     "div",
     { className: "desk-split desk-split--config" },
-    h("div", { className: "desk-col" }, h(ConfigFilesCard, { onEditFile, onViewImage })),
+    h("div", { className: "desk-col" }, h(ConfigWarnings, { onEditFile }), h(ConfigFilesCard, { onEditFile, onViewImage })),
     h(
       "div",
       { className: "desk-editor" },

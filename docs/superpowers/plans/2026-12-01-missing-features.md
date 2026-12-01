@@ -35,7 +35,7 @@ Run it with `superpowers:subagent-driven-development`, from any chat, the way `C
 |---|---|---|---|
 | 1 | Pad step labels at least 12 px on a 320 px phone | look 2 | done (1.164.2, branch pad-labels-320) |
 | 2 | The last hand-written colours onto tokens | look 1 | todo |
-| 3 | Klipper's configuration warnings | features 1 | todo |
+| 3 | Klipper's configuration warnings | features 1 | done (1.165.0, branch config-warnings) |
 | 4 | Moonraker announcements | features 6 | todo |
 | 5 | «Finished» moment on Home | Home 13 | todo |
 | 6 | Web manifest (install the dashboard as an app) | features 2 | todo |

@@ -55,6 +55,7 @@ function BottomNav({ active, onSelect }) {
         h("svg", { viewBox: "0 0 24 24", fill: "none", stroke: "currentColor", strokeLinecap: "round", strokeLinejoin: "round" }, NAV_ICONS[tab.id]),
         h("span", { className: "bottom-nav__label" }, tab.label),
         tab.id === "sistema" && h(UpdateTabBadge, { className: "bottom-nav__badge" }),
+        tab.id === "config" && h(ConfigTabBadge, { className: "bottom-nav__badge" }),
       ),
     ),
   );

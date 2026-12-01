@@ -3010,5 +3010,7 @@
  "— choose —": "— scegli —",
  "…and in printer.cfg:": "…e in printer.cfg:",
  "…and {count} more: type more letters": "…e altri {count}: scrivi qualche lettera in più",
- "◀ Alarm": "◀ Allarme"
+ "◀ Alarm": "◀ Allarme",
+ "Klipper's configuration warnings": "Avvisi di configurazione di Klipper",
+ "Configuration warnings: {count}": "Avvisi di configurazione: {count}"
 }

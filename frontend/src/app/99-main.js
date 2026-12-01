@@ -88,7 +88,7 @@ function ControlPage({ entries, status, capabilities, lockReason, printState, on
 /** 1.25: the AI monitoring card left this page: the badge in the top bar opens it as a panel. 1.113: the logs went to
  *  the System page (as on a computer). */
 function ConfigPage({ onEditFile, onViewImage }) {
-  return h("div", { className: "grid grid-cols-1" }, h(ConfigFilesCard, { onEditFile, onViewImage }));
+  return h("div", { className: "grid grid-cols-1" }, h(ConfigWarnings, { onEditFile }), h(ConfigFilesCard, { onEditFile, onViewImage }));
 }
 
 const TAB_TITLES = { home: "Home", controllo: tx("Control"), files: tx("Files"), config: tx("Config"), sistema: tx("System") };
@@ -109,6 +109,7 @@ function App() {
   const capabilities = usePrinterCapabilities();
   const printStatus = usePrintStatus(capabilities);
   const printControls = usePrintControls(printStatus.state);
+  useConfigWarningsWatch(!klipper.view);
   const saveConfig = useSaveConfig(klipper.expectRestart);
   const power = usePowerMenu({ klipper, printing: printStatus.printing });
   const settingsMenu = useSettingsMenu();

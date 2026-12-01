@@ -122,6 +122,7 @@ def default_state():
         "pending": {},              # configfile.save_config_pending_items
         "z_offset": 0.0,
         "console_extra": [],
+        "config_warnings": None,    # 1.165.0: configfile.warnings (None: Moonraker's answer has none, as an older Klipper's)
         "caps_down": False,         # configfile / gcode help unavailable (klipper not ready)
         "endstops": {"x": "open", "y": "open", "z": "open"}, "probe_triggered": False, "endstops_error": "", "has_probe": True,
         # --- config files tree (file manager)
@@ -387,7 +388,8 @@ def status_for(keys, fields=None):
             if S["caps_down"]:
                 continue
             full = {"config": CONFIG, "settings": settings_now(), "save_config_pending": bool(S["pending"]), "save_config_pending_items": S["pending"]}
-            st[k] = {f: full[f] for f in fields["configfile"]} if fields and fields.get("configfile") else full
+            if S["config_warnings"] is not None: full["warnings"] = S["config_warnings"]
+            st[k] = {f: full[f] for f in fields["configfile"] if f in full} if fields and fields.get("configfile") else full
         elif k == "probe":
             if S["has_probe"]:
                 st[k] = {"name": "cartographer", "last_query": 1 if S["probe_triggered"] else 0, "last_z_result": 0.0}
