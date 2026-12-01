@@ -437,8 +437,7 @@ La pagina scorre dall'alto in basso questi gruppi:
 - **Il servizio IA**: chi giudica le foto (IA online e modello locale, oppure solo il modello locale), il servizio, il
   modello, le chiavi e i servizi di riserva. Le chiavi mostrano per prime Groq, Gemini, OpenAI e Anthropic, con i servizi che
   usi già; **Altri servizi** ha il resto.
-- **Il modello locale**: i suoi interruttori, compreso se può mettere in pausa da solo quando nessun servizio online può
-  rispondere, l'apprendimento dalle tue stampe, i falsi allarmi imparati e come dimenticarli, e *Prova adesso il modello
+- **Il modello locale**: i suoi interruttori, l'apprendimento dalle tue stampe, i falsi allarmi imparati e come dimenticarli, e *Prova adesso il modello
   locale* sulla foto della telecamera.
 
 La [guida](GUIDA.md#5-il-monitor-ia) spiega come configurarlo.
