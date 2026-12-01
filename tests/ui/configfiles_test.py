@@ -202,7 +202,7 @@ with sync_playwright() as p:
     ok("cancel uploads nothing", len(log("UPLOAD")) == before)
     P.pg.set_input_files("input[type=file]", [os.path.join(d, "notes.txt"), os.path.join(d, "nuovo.cfg")]); P.pg.wait_for_selector(".confirm-overlay")
     P.pg.locator(".confirm-card button:has-text('Sostituisci')").click(); P.pg.wait_for_timeout(1200)
-    ok("both replaced", log("UPLOAD")[before:] == ["UPLOAD:/notes.txt", "UPLOAD:/nuovo.cfg"], log())
+    ok("both replaced", sorted(log("UPLOAD")[before:]) == ["UPLOAD:/notes.txt", "UPLOAD:/nuovo.cfg"], log())  # 1.160.0: two at a time, so the order is not fixed
     txt = __import__("urllib.request").request.urlopen(mock.base + "/server/files/config/notes.txt").read().decode()
     ok("server has the new content", txt == "overwritten!", txt)
     before = len(log("UPLOAD"))

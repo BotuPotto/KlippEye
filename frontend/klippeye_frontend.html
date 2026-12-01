@@ -36779,8 +36779,8 @@ function AiKeyRow({ service, ai, customBase }) {
   );
 }
 
-/** 1.162.0: the services most people use stay up front; the others open with «More services» (a service with a key or in use is always up front). */
-const AI_COMMON_SERVICES = ["groq", "gemini", "openai", "anthropic"];
+/** 1.162.0: the services most people use (the four with a free plan, then the two paid ones) stay up front; the others open with «More services» (a service with a key or in use is always up front). */
+const AI_COMMON_SERVICES = ["groq", "gemini", "openrouter", "mistral", "openai", "anthropic"];
 
 /** The keys of every service, folded (open when there is none yet). */
 function AiKeysList({ ai }) {
