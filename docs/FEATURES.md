@@ -48,8 +48,8 @@ button, with Klipper's own message when there was an error.
 
 *Phone: Home. Computer: Device, under the camera.*
 
-The file name with its thumbnail, the progress, the time printed, what is left, the layer, the clock time when it ends,
-the speed and the volumetric flow right now. **More details** shows the estimates one by one (from the file, the
+The file name with its thumbnail and the progress. Two large figures give the clock time when the print ends and the time
+left. Below them: the time printed, the layer, the speed and the volumetric flow right now. **More details** shows the estimates one by one (from the file, the
 filament and the slicer), the total time with the pauses, the filament used, the height, and the speed and flow factors.
 
 **Pause**, **Resume** and **Cancel print** are here. Cancel always asks first.
@@ -106,13 +106,24 @@ closes when the macro is done with it.
 
 The camera settings are in [Settings → Camera](#camera-1).
 
+### The AI strip
+
+*Phone: Home, under the camera. Computer: Device, under the camera panel.*
+
+A strip that says what the AI monitor is doing: watching, paused, cannot see the print, off, or waiting for a print. While
+it watches, a small bar shows the local model's last score with its «in doubt» and «sure» marks, and the last verdict of the
+online AI appears next to it. A tap opens the AI monitoring panel. There is no separate AI card on the System page.
+
+<p align="center"><img src="images/ai-strip-en.jpg" alt="The camera and the AI strip during a print" width="300"></p>
+
 ## Temperatures, fans and devices
 
 ### Heaters and temperatures
 
 *Phone: Home. Computer: Device.*
 
-The heaters card shows the nozzle and the bed: tap one to set its temperature. The **Temperatures** card lists every
+The heaters card shows the nozzle and the bed: tap one to set its temperature. While a print runs the card is folded to one
+line with the temperatures; a tap opens it, and it folds again at the next print. The **Temperatures** card lists every
 heater and sensor Klipper has (also `heater_generic`, `temperature_fan`, `temperature_sensor`; names starting with `_`
 stay hidden) with temperature, target and power, and a chart of the last 5, 10 or 20 minutes. The target is dashed in
 the same colour. A finger or the pointer on the chart reads the values at that moment. Tap a name to hide or show its
@@ -248,7 +259,17 @@ size, last printed). A long press on a file opens its menu:
 - **See the layers** (the [G-code viewer](#the-g-code-viewer)), **Add to the queue**, **Schedule the print**, **Open in
   the editor**, **Delete**.
 
-On a computer the panel next to the list has the same buttons. Files reach the printer from your slicer, as usual.
+On a computer the panel next to the list has the same buttons. Files reach the printer from your slicer, as usual, or from
+here: the **Upload** button, or files dragged from your computer onto the page.
+
+#### Uploading
+
+While you drag, the card shows where the files will go (the folder). Each file has its own row with a bar, the percent,
+the time left and the speed; two go up at a time and the rest wait in their rows. A file that fails stays with the reason
+and a **Retry** button that sends only that file. When it has arrived the row shows its type and size, with a small preview
+for pictures, and the rows go away a few seconds after the last one. The configuration files use the same rows.
+
+<p align="center"><img src="images/files-en.jpg" alt="The Files page on a computer" width="640"></p>
 
 ### Print queue
 
@@ -403,8 +424,10 @@ as the Raspberry gets it. Each camera of the printer has its own page, with its 
 Everything about the AI monitor, from top to bottom: on or off; how it looks at the print (with the links to *Camera
 calibration*, *Monitor thresholds* and *Recordings*); when it sees a problem (minimum confidence, defects, checks in a
 row, automatic pause and cancel); the AI service (who judges the pictures: online AI and local model, or the local model
-only; the service, the model, the keys, the backup services); the local model (its switches and learning from your
-prints, the false alarms it learned and how to forget them, and *Try the local model now* on the camera's picture). The [guide](GUIDE.md#5-the-ai-monitor) explains how to
+only; the service, the model, the keys, the backup services); the local model (its switches, including whether it may pause
+by itself when no online service can answer, and learning from your prints, the false alarms it learned and how to forget
+them, and *Try the local model now* on the camera's picture). The keys show Groq, Gemini, OpenAI and Anthropic first, with
+the services you already use; **More services** has the rest. The [guide](GUIDE.md#5-the-ai-monitor) explains how to
 set it up.
 
 **Monitor thresholds** starts with *How watchful it is* (Few false alarms, Balanced, Notices more), which moves OpenCV and
@@ -415,7 +438,8 @@ calibration. A number that does nothing with your setup is not shown.
 ### Notifications
 
 Where they arrive (this phone with the app, other phones with ntfy), which ones, in which language, their texts and your own
-extra notifications. See the [guide, chapter 6](GUIDE.md#6-notifications-on-your-phone).
+extra notifications. One more notification has no switch here: when the AI monitor cannot see the print for 3 minutes you
+get one message, and one when it sees again. See the [guide, chapter 6](GUIDE.md#6-notifications-on-your-phone).
 
 ### Appearance
 
@@ -424,8 +448,8 @@ extra notifications. See the [guide, chapter 6](GUIDE.md#6-notifications-on-your
   evening. The code editor and the camera stay dark.
 - **Colour** of buttons, switches and highlights: the logo's violet, blue, teal, green, amber, pink, or any colour from
   the wheel (one too dark or too pale is adjusted so that it reads well).
-- **Look**: the same page dressed after another popular app: One UI (the usual), Liquid Glass, Material 3 Expressive,
-  HyperOS 4, Studio, Soft, Fluent or Aurora.
+- **Look**: other styles for the same pages: One UI (the usual), Liquid Glass, Material 3 Expressive, HyperOS 4, Studio,
+  Soft, Fluent or Aurora.
 - **Show the hints**: hides the small texts that explain how to use a page (*Tap to change* and the like).
 
 Colour, look, theme and hints belong to the device you are on.
@@ -437,11 +461,26 @@ The main cards have a chevron at the top right that folds them to their title (i
 into the other column, and show or hide it with its switch. Phone, tablet and computer each keep their own layout. The print
 card stays in its place. *Usual order, everything shown* goes back to the start.
 
-On a phone, Home also follows the print and shows only what helps at that moment. While the printer heats for a print,
-the movement and the spool cards step aside. While it prints, the spool steps aside (and the movement card becomes the
-Z-offset, as before). When the AI monitor suggests a pause or a cancel, the camera goes to the top and the other cards
-dim, except the print card. A card you hide here stays hidden in every moment, and the order is always yours. The cards
-slide to their new places instead of jumping.
+On a phone, Home also follows the printer and shows only what helps at that moment.
+
+- Nothing printing: the **Next prints** card (the next job of the queue and the three newest files, each with **Print**,
+  which asks first).
+- Heating for a print: the movement and the spool cards step aside.
+- Printing: the spool steps aside, the movement card becomes the Z-offset, and a **Speed and flow** card appears.
+- Paused: a **Filament** card with **Load**, **Unload** and **Park**, only if your printer has those functions (see
+  [Printer functions](#printer-functions)). Each one asks first.
+- The AI monitor suggests a pause or a cancel: the camera goes to the top and the other cards dim, except the print card.
+
+A card you hide here stays hidden in every moment, and the order is always yours. The cards slide to their new places
+instead of jumping. On a computer the cards that a print sets aside go to the end of the side column, under **Set aside for
+now**.
+
+<p align="center"><img src="images/home-idle-en.jpg" alt="Home with nothing printing" width="260"></p>
+
+### Menus and lists
+
+Every menu and choice list works the same way: it opens upward when there is no room below, the arrow keys, Home, End and
+Enter work, Escape closes it and gives the focus back to the button. A list with more than 10 choices has a search field.
 
 ### Language
 
@@ -455,7 +494,7 @@ Only for using KlippEye away from home with a VPN: the Raspberry's address on yo
 
 ### Access
 
-The optional password and the guest password. See the [guide, chapter 10](GUIDE.md#10-password-and-security).
+The optional password and the guest password. See the [guide, chapter 10](GUIDE.md#10-password-security-and-privacy).
 
 ### Home Assistant / MQTT
 
