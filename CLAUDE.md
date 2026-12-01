@@ -629,6 +629,12 @@ keeps it readable).
    Owner, 1 Dec: items 2, 4 and 5 are to be done now (tasks 8 to 10 of `docs/superpowers/plans/2026-12-01-look-and-notes.md`).
 4. Later: how the learning on the Pi can give per-printer gains like the owner's prints gave the base model; other
    libraries than OpenCV (32-bit Pi, no onnxruntime).
+   Status 1 Dec: studied, no code change (`docs/superpowers/specs/2026-12-01-per-printer-learning.md`). New camera, 5 prints (2 failed),
+   leave one print out: personal layer, head fine-tune, Platt and a fine-only threshold give no gain (false asks already 0.7/h; the
+   weak side is recall, and one failed print does not carry over to another); the head fine-tune is worse. Keep `BLEND` 0.25. Runtimes:
+   only OpenCV DNN is in apt; onnxruntime has no armv7 wheel anywhere; tflite-runtime 2.14.0 (PyPI) and ncnn (piwheels) install but are
+   not apt; no speed problem shown (benchmark a Pi 3 first). Next supported step: per-printer motion masks from «false» marks, after the
+   about 10 new prints. To re-run on the old camera's 38 prints when the owner's PC is on (the spec says how).
    After 3: the full audit, plan in `docs/superpowers/plans/2026-11-23-full-audit.md` (the owner's request of 23 Nov:
    every line, the look of every page, structure and logic), then 4 and 5. Status 30 Nov: the audit and its fixes are
    done (v1.157.1); 4 and 5 are next, after the new camera's measurement.
