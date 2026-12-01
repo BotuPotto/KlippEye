@@ -22,9 +22,9 @@ const LAYOUT_KEY = "ke_layout";
  */
 const LAYOUT_DEVICES = ["phone", "tablet", "computer"];
 const LAYOUT_DEFAULTS = {
-  phone: { home: { main: ["camera", "ai", "next", "filament", "speed", "heaters", "temps", "spool", "movement", "mmu"] }, control: { main: ["console", "extruder", "devices", "macros", "tune", "endstops", "bedmesh", "shaper"] } },
+  phone: { home: { main: ["done", "camera", "ai", "next", "filament", "speed", "heaters", "temps", "spool", "movement", "mmu"] }, control: { main: ["console", "extruder", "devices", "macros", "tune", "endstops", "bedmesh", "shaper"] } },
   computer: {
-    home: { main: ["camera", "ai", "print", "temps"], side: ["heaters", "motion", "fans", "spool", "mmu", "devices", "extruder", "tune", "next", "filament", "speed"] },
+    home: { main: ["done", "camera", "ai", "print", "temps"], side: ["heaters", "motion", "fans", "spool", "mmu", "devices", "extruder", "tune", "next", "filament", "speed"] },
     control: { left: ["bedmesh", "shaper"], right: ["macros", "endstops"] },
   },
 };
@@ -42,6 +42,7 @@ const layoutCardTitle = (id, device) =>
   ({
     camera: tx("Camera"),
     ai: tx("AI monitor strip"),
+    done: tx("Finished print"),
     next: tx("Next prints"),
     filament: tx("Filament and park"),
     speed: tx("Speed and flow"),

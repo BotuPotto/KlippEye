@@ -43,7 +43,7 @@ def wait_until(fn, timeout=6.0, step=0.15):
 
 def fresh(b, tab="home", w=390, h=844, **st):
     mock.reset()
-    mock.set(**st)
+    mock.set(history_mode="missing", **st)   # 1.167.0: no «finished» moment, the movement card stays on Home
     P = Page(b, mock, w, h)
     CUR[0] = P
     P.goto(tab, 2400)

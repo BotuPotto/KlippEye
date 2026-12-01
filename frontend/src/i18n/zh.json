@@ -3017,5 +3017,11 @@
  "Dismiss": "忽略",
  "Read": "阅读",
  "Important announcement": "重要公告",
- "Could not dismiss: ": "无法忽略："
+ "Could not dismiss: ": "无法忽略：",
+ "Finished print": "打印完成",
+ "How did it go?": "结果如何？",
+ "Cool down": "降温",
+ "Nothing to answer for this print": "这次打印没有需要回答的问题",
+ "Printed in": "用时",
+ "The hotend and the bed are set to 0 °C now.": "热端和热床现在设为 0 °C。"
 }

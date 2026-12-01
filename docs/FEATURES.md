@@ -477,6 +477,9 @@ On a phone, Home also follows the printer and shows only what helps at that mome
   which asks first).
 - Heating for a print: the movement and the spool cards step aside.
 - Printing: the spool steps aside, the movement card becomes the Z-offset, and a **Speed and flow** card appears.
+- A print has just ended (finished, cancelled or stopped by an error): for 30 minutes a **Finished** card shows the file and
+  the print time, with **How did it go?**, **Print again** and **Cool down** (each asks first) and **Done**. A new print or
+  a raised heater target ends it too. Cancelled and failed prints have **Print again** and **Done** only.
 - Paused: a **Filament** card with **Load**, **Unload** and **Park**, only if your printer has those functions (see
   [Printer functions](#printer-functions)). Each one asks first.
 - The AI monitor suggests a pause or a cancel: the camera goes to the top and the other cards dim, except the print card.

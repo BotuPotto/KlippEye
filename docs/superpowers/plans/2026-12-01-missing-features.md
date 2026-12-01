@@ -37,7 +37,7 @@ Run it with `superpowers:subagent-driven-development`, from any chat, the way `C
 | 2 | The last hand-written colours onto tokens | look 1 | done (1.164.3, branch colour-tokens) |
 | 3 | Klipper's configuration warnings | features 1 | done (1.165.0, branch config-warnings) |
 | 4 | Moonraker announcements | features 6 | done (1.166.0, branch announcements) |
-| 5 | «Finished» moment on Home | Home 13 | todo |
+| 5 | «Finished» moment on Home | Home 13 | done (1.167.0, branch home-done) |
 | 6 | Web manifest (install the dashboard as an app) | features 2 | todo |
 | 7 | PID calibration button | features 4 | todo |
 | 8 | All cameras at once | features 7 | todo |

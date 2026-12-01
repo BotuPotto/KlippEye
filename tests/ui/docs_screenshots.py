@@ -171,6 +171,14 @@ def run(browser, lang):
     save(P.pg.screenshot(), "home-idle", lang)
     P.close()
 
+    # 11b. Home after a print: the finished card (the history says the print ended five minutes ago)
+    done_job = {"job_id": "0000AB", "user": "_TRUSTED_USER_", "filename": "Benchy_0.2mm_PLA.gcode", "exists": True, "status": "completed", "start_time": 0,
+                "end_time": time.time() - 300, "print_duration": 5400, "total_duration": 5500, "filament_used": 4200.0, "metadata": {}, "auxiliary_data": []}
+    P = page(browser, lang, detector_status="idle (state=standby)", done_print=True, history=[done_job], history_made=time.time())
+    P.settle(1500)
+    save(P.pg.screenshot(), "home-done", lang)
+    P.close()
+
     # 12. The Files page on a computer: upload button and print files
     P = page(browser, lang, w=1440, h=900, tab="files")
     P.settle(1200)

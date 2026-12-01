@@ -11,10 +11,10 @@ function startPrint(job) {
  * 1.134: the moment of the print, which picks the cards of Home (HOME_MOMENTS): an alarm of the AI monitor, a pause,
  * the heating before the first layer, printing, or anything else.
  */
-function homeMoment(printStatus, status, badge) {
+function homeMoment(printStatus, status, badge, lastJob, now) {
   if (printStatus.printing && (badge === AI_BADGES.pause || badge === AI_BADGES.critical)) return "alarm";
   if (printStatus.state === "paused") return "pause";
-  if (printStatus.state !== "printing") return "idle";
+  if (printStatus.state !== "printing") return doneMoment(lastJob, status, now) ? "done" : "idle";
   const cold = (heater) => heater.target > 0 && heater.cur < heater.target - 3;
   return printStatus.pct < 1 && (cold(status.hotend) || cold(status.bed)) ? "heat" : "print";
 }
@@ -25,21 +25,25 @@ const HOME_MOMENTS = {
   heat: ["print", "camera", "ai", "heaters", "temps", "mmu"],
   print: ["print", "camera", "ai", "heaters", "temps", "movement", "mmu", "speed"],
   alarm: ["print", "camera", "ai", "heaters", "temps", "movement", "mmu"],
+  done: ["done", "camera", "heaters", "temps", "next"], // 1.167.0
 };
 /** 1.163.0: cards that exist for one moment only: the next prints when idle, filament and park in a pause, speed and flow while printing. */
-const HOME_ONLY = { next: ["idle"], filament: ["pause"], speed: ["print"] };
+const HOME_ONLY = { next: ["idle", "done"], filament: ["pause"], speed: ["print"], done: ["done"] };
 /** Before Klipper has answered the moment is unknown: a moment-only card waits, so it does not read files for a print that is already running. */
 const homeCardFits = (id, moment, loaded = true) => !HOME_ONLY[id] || (loaded && HOME_ONLY[id].includes(moment));
+/** The cards to keep in a moment; after a print the movement card stays while a Z-offset is left to save (it carries that card). */
+const homeKeep = (moment, placement) => (moment === "done" && placement ? HOME_MOMENTS.done.concat("movement") : HOME_MOMENTS[moment]);
 /** The same ids on the computer's page, where «motion» is the movement card and «fans» belong to the heaters. */
 const HOME_KEEP_ALIAS = { motion: "movement", fans: "heaters" };
 const HOME_HALF = ["spool", "mmu"]; // half the width on a tablet
 
 /** The Z-offset card takes the Movement card's place while a job prints, and sits above it once the job is over while an offset is left to save. */
 function HomePage({ printStatus, printControls, status, capabilities, motion, bedTools, zOffset, lockReason, onEditTemperature, onGcode, onPrint, aiMonitor }) {
+  const done = useLastJob(printStatus, status);
   const placement = zOffsetPlacement(printStatus, status.zOffset);
   const zOffsetCard = placement && h("div", { className: "md:col-span-2" }, h(ZOffsetCard, { zOffset, printing: placement === "instead" }));
   useLayout(); // 1.50: the order and the hidden cards of Settings → Appearance
-  const moment = homeMoment(printStatus, status, aiMonitor.badge);
+  const moment = homeMoment(printStatus, status, aiMonitor.badge, done.lastJob, done.now);
   const cameraMini = useSyncExternalStore(cameraMiniStore.subscribe, cameraMiniStore.snapshot);
   const listRef = useRef(null);
   useCardMorph(listRef, moment + cameraMini);
@@ -48,6 +52,7 @@ function HomePage({ printStatus, printControls, status, capabilities, motion, be
     camera: !cameraMini && h(CameraCard),
     ai: h(AiStrip, { monitor: aiMonitor }),
     heaters: h(HeatersFansCard, { hotend: status.hotend, bed: status.bed, onEditTemperature, printing: printStatus.printing }),
+    done: moment === "done" && h(DoneCard, { job: done.lastJob, state: printStatus.state, thumbnail: printStatus.thumbnail, onPrint, onGcode, onDismiss: done.dismiss }),
     next: h(NextPrintsCard, { onPrint }),
     filament: h(FilamentPauseCard, { onGcode }),
     speed: h(SpeedFlowCard, { capabilities, onGcode }),
@@ -56,7 +61,7 @@ function HomePage({ printStatus, printControls, status, capabilities, motion, be
     mmu: h(MmuCard),
     movement: h(React.Fragment, null, zOffsetCard, placement !== "instead" && h(MovementCard, { position: status.position, homedAxes: status.homedAxes, motion, bedTools, lockReason })),
   };
-  const keep = HOME_MOMENTS[moment];
+  const keep = homeKeep(moment, placement);
   const ids = ["print"].concat(layoutStore.shown("home")).filter((id) => cards[id] && homeCardFits(id, moment, printStatus.loaded) && (!keep || keep.includes(id)));
   if (moment === "alarm") ids.sort((a, b) => (b === "camera") - (a === "camera")); // the camera on top, to see what the monitor saw
   return h(

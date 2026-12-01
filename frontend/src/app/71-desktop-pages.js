@@ -204,8 +204,10 @@ function useCameraRoom(columnRef) {
 function DesktopDevicePage({ printStatus, printControls, status, capabilities, motion, bedTools, zOffset, lockReason, aiMonitor, onEditTemperature, onGcode, onNavigate, onPrint }) {
   const placement = zOffsetPlacement(printStatus, status.zOffset);
   useLayout(); // 1.66: the computer's own layout (Settings → Appearance → Cards)
-  const moment = homeMoment(printStatus, status, aiMonitor.badge);
+  const done = useLastJob(printStatus, status);
+  const moment = homeMoment(printStatus, status, aiMonitor.badge, done.lastJob, done.now);
   const main = {
+    done: moment === "done" && h(DoneCard, { job: done.lastJob, state: printStatus.state, thumbnail: printStatus.thumbnail, onPrint, onGcode, onDismiss: done.dismiss }),
     camera: h(CameraPanel),
     ai: h(AiStrip, { monitor: aiMonitor }), // 1.163.0: under the camera again, as a strip of its own
     print: printStatus.printing
@@ -235,7 +237,7 @@ function DesktopDevicePage({ printStatus, printControls, status, capabilities, m
   const mainRef = useRef(null);
   useCameraRoom(mainRef);
   // 1.163.0: the moment sets some cards aside (the phone drops them): here they go to the end of the side column
-  const keep = HOME_MOMENTS[moment];
+  const keep = homeKeep(moment, placement);
   const fits = (id) => homeCardFits(id, moment, printStatus.loaded);
   const kept = (id) => !keep || keep.includes(HOME_KEEP_ALIAS[id] || id) || id === "print";
   const mainIds = layoutStore.shown("home", "main").filter(fits);

@@ -163,6 +163,9 @@ On a phone, Home shows what helps at that moment. You can hide and reorder the c
   **Print** button. It asks before it starts.
 - **Printing**: the print card comes first. It shows when the print ends and how much time is left in large figures. The
   heaters fold into one line with their temperatures (tap it to open). A card with the speed and flow factors appears.
+- **A print just ended**: for 30 minutes a card shows the file and the print time. **How did it go?** opens the question
+  about the print, **Print again** and **Cool down** ask first, and **Done** closes the card. It also goes away when a new
+  print starts or when you raise a heater's target. A cancelled or failed print has **Print again** and **Done** only.
 - **Paused**: a card with **Load**, **Unload** and **Park**, only if your printer has those functions. Each one asks first.
 - **The AI monitor suggests a pause or a cancel**: the camera moves to the top and the other cards dim, except the print card.
 
@@ -172,6 +175,8 @@ last verdict of the online AI next to it. A tap opens the AI monitor.
 
 <p align="center">
   <img src="images/home-idle-en.jpg" alt="Home with nothing printing: the camera, the AI strip and the next prints" width="260">
+  &nbsp;
+  <img src="images/home-done-en.jpg" alt="Home after a print: the finished card with How did it go, Print again, Cool down and Done" width="260">
   &nbsp;
   <img src="images/ai-strip-en.jpg" alt="The camera with the AI strip under it during a print" width="260">
 </p>

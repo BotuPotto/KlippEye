@@ -8,7 +8,7 @@ FONT = "document.addEventListener('DOMContentLoaded',()=>{const s=document.creat
 OVER = "() => ({sw: document.documentElement.scrollWidth, cw: document.documentElement.clientWidth})"
 def fresh(w=390, h=844, wait=2600, **state):
     mock.reset()
-    if state: mock.set(**state)
+    mock.set(history_mode="missing", **state)   # 1.167.0: no history, so no «finished» moment: these tests are about the Z-offset card
     P = Page(b, mock, w, h)
     P.ctx.add_init_script(FONT)
     P.goto("home", wait)
