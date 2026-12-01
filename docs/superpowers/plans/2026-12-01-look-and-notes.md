@@ -16,7 +16,7 @@ border − gap. It never goes below a floor (half the outer radius or the inner 
 is large (inner radius would reach 0), the inner element keeps its own radius. Applies to every nested surface: a tile
 in a card, a button in a tile, a field in a card, a well in a card, a chip in a field.
 
-**R2. Dropdowns.** The trigger looks clickable (a real height, a visible outline, a hover state, a chevron); the menu flips
+**R2. Dropdowns.** The trigger looks clickable (a real height, a visible outline (not on the top bar's printer name: the owner's choice, 1.163.3), a hover state, a chevron); the menu flips
 upward when there is no room below; full keyboard (arrows move, Enter picks, Escape closes, focus returns to the trigger);
 more than 10 items gets a search field at the top (type to filter); opening takes about 150 ms (not instant, not slow).
 

@@ -1,5 +1,9 @@
 # Changelog (Cosa cambia in ogni release)
 
+## 1.163.3
+
+The printer's logo and name in the top bar no longer have a thin outline around them. It still opens the list of your printers, with the small arrow and a light background when you touch it.
+
 ## 1.163.2
 
 A second pass over the documentation and the help texts in the dashboard. The program does not change.
