@@ -146,6 +146,18 @@ with sync_playwright() as p:
             check_here(P, "print confirmation")
         ok("%d: no page errors" % w, not errs(P), errs(P)[:2])
         P.close()
+    # 1.164.2: the pad shrinks on a 320 px phone; its step labels were about 11 px there
+    P = Page(b, mock, 320, 640)
+    CUR[0] = P
+    P.goto("home", 2600)
+    P.pg.wait_for_selector(".jog-pad svg text", state="attached", timeout=15000)
+    sizes = P.pg.evaluate(
+        """() => [...document.querySelectorAll(".jog-pad svg text")].map((t) => ({
+          text: t.textContent, px: parseFloat(getComputedStyle(t).fontSize) * t.ownerSVGElement.getBoundingClientRect().width / 280 }))"""
+    )
+    small = [s for s in sizes if s["px"] < 12]
+    ok("1.164.2: pad step labels at 320 px are 12 px or more", sizes and not small, small[:4] or "no labels")
+    P.close()
     b.close()
 
 print("\n%d failure(s)" % len(FAILS) + (": " + ", ".join(FAILS) if FAILS else ""))

@@ -39,7 +39,7 @@
 .cal-size .oui-btn { min-width: 0; padding-left: 0; padding-right: 0; }
 .cal-instruction-row { display: grid; grid-template-columns: 96px 1fr; gap: 12px; align-items: center; }
 .cal-hint { width: 96px; height: auto; background: var(--oui-surface-2); border-radius: 12px; }
-.cal-hint__block { fill: color-mix(in srgb, var(--oui-text-3) 72%, var(--oui-black)); }
+.cal-hint__block { fill: var(--oui-text-3); fill-opacity: 0.7; }
 .cal-hint__nozzle { fill: var(--oui-amber); }
 .cal-hint__bed { stroke: var(--oui-text-3); stroke-width: 2; }
 .cal-hint__marker { fill: var(--oui-green); }

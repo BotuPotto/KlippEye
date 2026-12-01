@@ -11,7 +11,8 @@ import sys
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 SRC = os.path.join(ROOT, "frontend", "src")
-COLOUR = re.compile(r"#[0-9a-fA-F]{3,8}\b|\brgba?\(\s*[\d.]|\bhsla?\(\s*[\d.]")
+COLOUR = re.compile(r"#[0-9a-fA-F]{3,8}\b|\brgba?\(\s*[\d.]|\bhsla?\(\s*[\d.]"
+                    r"|(?:stroke|fill|color|background)[A-Za-z]*\s*[:=]\s*[\"'](?:white|black)[\"']")
 # the files that define colours, and the one that shows the other looks (each preview is drawn in its own colours)
 SKIP = {"css/00-tokens.css", "css/05-light.css", "css/90-looks.css"}
 # (file, text on the line) -> why it stays. A line is allowed when it holds the text.
@@ -19,15 +20,23 @@ ALLOWED = [
     ("css/65-settings.css", ".look-choice__preview", "the previews of the looks in Appearance: each shows its own look"),
     ("css/65-settings.css", ".accent-swatch__dot--wheel", "the accent wheel draws the colours of ACCENTS (app/19-layout.js)"),
     ("css/63-macros.css", "conic-gradient(from 90deg, #f00", "the hues of the colour wheel are the colours themselves"),
-    ("app/19-layout.js", 'hex: "#', "the accent choices: the accent maths needs the numbers"),
+    ("app/19-layout.js", '{ id: "violet", hex: "#b79cff" }', "the accent choices: the accent maths needs the numbers"),
+    ("app/19-layout.js", '{ id: "blue", hex: "#8ab4ff" }', "the accent choices: the accent maths needs the numbers"),
+    ("app/19-layout.js", '{ id: "teal", hex: "#5fd4c4" }', "the accent choices: the accent maths needs the numbers"),
+    ("app/19-layout.js", '{ id: "green", hex: "#8fdc7a" }', "the accent choices: the accent maths needs the numbers"),
+    ("app/19-layout.js", '{ id: "amber", hex: "#ffc06b" }', "the accent choices: the accent maths needs the numbers"),
+    ("app/19-layout.js", '{ id: "pink", hex: "#ff9ccf" }', "the accent choices: the accent maths needs the numbers"),
     ("app/19-layout.js", 'onAccent: "#ffffff"', "the text on a filled control, worked out with the accent"),
     ("app/19-layout.js", 'light ? "#eef0f5" : "#040507"', "the browser's bar: a meta tag takes a value, not a variable"),
     ("app/19-layout.js", "CUSTOM_ACCENT_START", "where the colour wheel starts: the maths needs the numbers"),
-    ("app/16a-printer-functions.js", '"#ffffff"', "the light's own colour, sent to the printer (not a look)"),
-    ("app/41-camera.js", '"#ffffff"', "the light's own colour, sent to the printer (not a look)"),
+    ("app/16a-printer-functions.js", 'LIGHT_HEX.test(color || "") ? color : "#ffffff"', "the light's own colour, sent to the printer (not a look)"),
+    ("app/16a-printer-functions.js", 'b < 0.001 ? "#ffffff"', "the light's own colour, sent to the printer (not a look)"),
+    ("app/41-camera.js", 'detail.color) || "#ffffff"', "the light's own colour, sent to the printer (not a look)"),
+    ("app/41-camera.js", 'want.color || "#ffffff"', "the light's own colour, sent to the printer (not a look)"),
     ("app/41-camera.js", "html,body{margin:0;background:#000", "a style put into the camera's own page, which has no tokens"),
     ("app/18-printer-brand.js", '"#080b11"', "the logo tile drawn into a picture that is kept: it must not follow the page"),
-    ("app/18-printer-brand.js", 'addColorStop', "the logo tile drawn into a picture that is kept: it must not follow the page"),
+    ("app/18-printer-brand.js", 'addColorStop(0, "rgba(122,92,255,0.42)")', "the logo tile drawn into a picture that is kept: it must not follow the page"),
+    ("app/18-printer-brand.js", 'addColorStop(1, "rgba(122,92,255,0)")', "the logo tile drawn into a picture that is kept: it must not follow the page"),
     ("app/48e-mmu.js", 'color ("#ff0000")', "a comment: an example of what Happy Hare sends"),
     ("app/48e-mmu.js", '"#ff8800"', "a comment: an example of what Happy Hare sends"),
     ("app/51-config-editor.js", "tag: CM.tags.", "the syntax colours of the editor (a code theme, the same on both pages)"),

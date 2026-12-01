@@ -299,7 +299,7 @@ img, video { max-width: 100%; height: auto; }
   --oui-chart-6: #9085e9;
   --oui-chart-7: #d95926;
   --oui-chart-8: #008300;
-  /* the height scale of the bed mesh, low to high (blue, yellow, red) */
+  /* the height scale of the bed mesh, low to high (blue, yellow, red). Keep them 6-digit hex: meshRgb() in app/58-bed-mesh.js slices them */
   --oui-mesh-0: #313695;
   --oui-mesh-1: #4575b4;
   --oui-mesh-2: #74add1;
@@ -5161,7 +5161,7 @@ html[data-mode="light"] .drawer .oui-list { box-shadow: inset 0 0 0 1px var(--ou
 .cal-size .oui-btn { min-width: 0; padding-left: 0; padding-right: 0; }
 .cal-instruction-row { display: grid; grid-template-columns: 96px 1fr; gap: 12px; align-items: center; }
 .cal-hint { width: 96px; height: auto; background: var(--oui-surface-2); border-radius: 12px; }
-.cal-hint__block { fill: color-mix(in srgb, var(--oui-text-3) 72%, var(--oui-black)); }
+.cal-hint__block { fill: var(--oui-text-3); fill-opacity: 0.7; }
 .cal-hint__nozzle { fill: var(--oui-amber); }
 .cal-hint__bed { stroke: var(--oui-text-3); stroke-width: 2; }
 .cal-hint__marker { fill: var(--oui-green); }
@@ -5562,7 +5562,7 @@ input[type="range"] { touch-action: pan-y; }
 .desk-camera__live { color: var(--oui-danger); }
 .desk-camera__light { position: absolute; top: 12px; right: 12px; }
 .desk-camera__light .light-btn { background: var(--oui-glass); border: 1px solid var(--oui-stroke-strong); }
-.desk-camera__light .light-btn.is-on { border-color: rgba(var(--oui-gold-rgb), 0.45); background: color-mix(in srgb, color-mix(in srgb, rgb(var(--oui-gold-rgb)) 31%, var(--oui-black)) 80%, transparent); }
+.desk-camera__light .light-btn.is-on { border-color: rgba(var(--oui-gold-rgb), 0.45); background: rgba(var(--oui-gold-rgb), 0.3); }
 
 /* ---- print progress (row) and the card shown when nothing prints ---- */
 .desk-print { display: flex; flex: none; align-items: stretch; gap: 18px; padding: 14px 16px; }
@@ -11590,7 +11590,7 @@ const Icons = {
   Emergency: () =>
     h(
       Svg,
-      { size: "22", strokeWidth: "2", stroke: "white" },
+      { size: "22", strokeWidth: "2", stroke: "var(--oui-white)" },
       h("path", { d: "M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20Z", strokeOpacity: "0.2" }),
       h("path", { d: "M12 8v4" }),
       h("path", { d: "M9 13a3 3 0 0 0 6 0" }),
@@ -16377,10 +16377,10 @@ const PAD_QUADRANTS = [
   { axis: "X", sign: -1, a0: 135, a1: 225 },
 ];
 /** The step of each ring written on the diagonal gaps: +step up-right, −step down-left. */
-function padStepLabels(rings) {
+function padStepLabels(rings, scale = 1) {
   // 1.133: in units of the 280-unit pad, drawn at about 0.85 on a 390 px phone: 12 px or more from there up
-  // shortcut: on a 320 px phone the pad shrinks and the labels are about 11 px; scale them with the pad if that matters
-  const size = rings.length > 3 ? 14.5 : rings.length > 2 ? 15 : 15.5;
+  // 1.164.2: `scale` is how much the pad is drawn at (0.72 on a 320 px phone): grow the label so it stays 12 px or more
+  const size = Math.max(rings.length > 3 ? 14.5 : rings.length > 2 ? 15 : 15.5, 12.5 / scale);
   return rings.flatMap((ring) => {
     const middle = (ring.from + ring.to) / 2;
     const up = polar(middle, -45);
@@ -16427,6 +16427,18 @@ function ringSegmentPath(innerRadius, outerRadius, startDeg, endDeg, cut = 0) {
 
 function JogPad({ onJog, onHomeAll, onPark, steps = MOTION_BASE_STEPS }) {
   const rings = padRings(steps);
+  const padRef = useRef(null);
+  const [scale, setScale] = useState(1);
+  useLayoutEffect(() => {
+    // the pad is scaled by CSS (a transform: no resize event for it), so measure on mount and on a window resize
+    const measure = () => {
+      const width = padRef.current ? padRef.current.getBoundingClientRect().width : 0;
+      if (width > 0) setScale(width / 280);
+    };
+    measure();
+    window.addEventListener("resize", measure);
+    return () => window.removeEventListener("resize", measure);
+  }, []);
   const pressTimer = useRef(null);
   const wasLongPress = useRef(false);
   const stopTimer = () => {
@@ -16482,12 +16494,12 @@ function JogPad({ onJog, onHomeAll, onPark, steps = MOTION_BASE_STEPS }) {
 
   return h(
     "div",
-    { className: "jog-pad relative w-[280px] h-[280px] shrink-0" },
+    { ref: padRef, className: "jog-pad relative w-[280px] h-[280px] shrink-0" },
     h(
       "svg",
       { width: "280", height: "280", viewBox: "0 0 280 280", className: "absolute inset-0 w-full h-full select-none" },
       rings.map(ringSegments),
-      padStepLabels(rings).map((label) =>
+      padStepLabels(rings, scale).map((label) =>
         h(
           "text",
           {
@@ -23312,7 +23324,8 @@ function drawGcodeLayer(canvas, model, view) {
   const py = (y) => height / 2 - (y - cy) * scale + view.panY;
 
   // the canvas cannot use var(): its colours are read from the tokens the stage has (dark on both pages)
-  const paint = (value) => tokenColor(value.slice(4, -1), canvas);
+  const read = {};
+  const paint = (value) => read[value] || (read[value] = tokenColor(value.slice(4, -1), canvas));
   // a 10 mm grid, recessive
   context.strokeStyle = "rgba(" + tokenColor("--oui-ink-rgb", canvas) + ",0.05)";
   context.lineWidth = 1;
@@ -29509,9 +29522,11 @@ const inkColor = (alpha) => "rgba(" + tokenColor("--oui-ink-rgb") + "," + alpha 
 let meshRgbRead = null; // the same on both pages: read once
 const meshRgb = () => (meshRgbRead = meshRgbRead || Array.from({ length: 11 }, (_, i) => { const hex = tokenColor("--oui-mesh-" + i); return [1, 3, 5].map((at) => parseInt(hex.slice(at, at + 2), 16)); }));
 /** White writing on the dark ends of the scale, black in the light middle. */
+let meshInk = null; // the two writing colours, read once like the scale
 const meshTextColor = (value, { min, range }) => {
+  meshInk = meshInk || ["rgba(" + tokenColor("--oui-white-rgb") + ",0.92)", "rgba(" + tokenColor("--oui-black-rgb") + ",0.72)"];
   const t = (value - min) / (range || 0.001);
-  return t < 0.22 || t > 0.8 ? "rgba(" + tokenColor("--oui-white-rgb") + ",0.92)" : "rgba(" + tokenColor("--oui-black-rgb") + ",0.72)";
+  return t < 0.22 || t > 0.8 ? meshInk[0] : meshInk[1];
 };
 
 function heightColor(value, { min, range }) {

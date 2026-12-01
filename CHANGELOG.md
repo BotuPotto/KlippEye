@@ -2,8 +2,8 @@
 
 ## 1.164.3
 
-The last colours written by hand in the dashboard now come from the colour tokens, so the dark and the light page and the
-accent colour change them together. Nothing should look different at a glance. A few small things moved with it: the
+The last colours written by hand in the dashboard now come from the colour tokens, so the dark and the light page
+change them together. Nothing should look different at a glance. A few small things moved with it: the
 line numbers of the config editor, the X and Y letters of the bed mesh and the lines of the shaper chart use the page's
 own colours, and so they are clearer on the light page. The temperature and shaper charts, the G-code
 viewer and the bed mesh scale have their colours named once in the tokens.
@@ -11,6 +11,11 @@ viewer and the bed mesh scale have their colours named once in the tokens.
 A test (`tests/test_colours.py`) now fails when a hex or `rgb()` colour is written by hand. The few places that keep one
 are listed in it with the reason: the editor's syntax colours, the previews of the looks, the accent choices and the
 colours sent to the printer's light.
+
+## 1.164.2
+
+The step numbers on the movement pad are now at least 12 px on a 320 px phone. The pad is drawn smaller there and the
+numbers came out at about 11 px; they now grow with it. Larger phones look the same.
 
 ## 1.164.1
 

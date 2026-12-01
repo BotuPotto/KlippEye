@@ -282,7 +282,8 @@ function drawGcodeLayer(canvas, model, view) {
   const py = (y) => height / 2 - (y - cy) * scale + view.panY;
 
   // the canvas cannot use var(): its colours are read from the tokens the stage has (dark on both pages)
-  const paint = (value) => tokenColor(value.slice(4, -1), canvas);
+  const read = {};
+  const paint = (value) => read[value] || (read[value] = tokenColor(value.slice(4, -1), canvas));
   // a 10 mm grid, recessive
   context.strokeStyle = "rgba(" + tokenColor("--oui-ink-rgb", canvas) + ",0.05)";
   context.lineWidth = 1;

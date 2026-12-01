@@ -84,9 +84,11 @@ const inkColor = (alpha) => "rgba(" + tokenColor("--oui-ink-rgb") + "," + alpha 
 let meshRgbRead = null; // the same on both pages: read once
 const meshRgb = () => (meshRgbRead = meshRgbRead || Array.from({ length: 11 }, (_, i) => { const hex = tokenColor("--oui-mesh-" + i); return [1, 3, 5].map((at) => parseInt(hex.slice(at, at + 2), 16)); }));
 /** White writing on the dark ends of the scale, black in the light middle. */
+let meshInk = null; // the two writing colours, read once like the scale
 const meshTextColor = (value, { min, range }) => {
+  meshInk = meshInk || ["rgba(" + tokenColor("--oui-white-rgb") + ",0.92)", "rgba(" + tokenColor("--oui-black-rgb") + ",0.72)"];
   const t = (value - min) / (range || 0.001);
-  return t < 0.22 || t > 0.8 ? "rgba(" + tokenColor("--oui-white-rgb") + ",0.92)" : "rgba(" + tokenColor("--oui-black-rgb") + ",0.72)";
+  return t < 0.22 || t > 0.8 ? meshInk[0] : meshInk[1];
 };
 
 function heightColor(value, { min, range }) {

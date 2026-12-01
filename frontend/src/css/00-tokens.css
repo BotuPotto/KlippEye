@@ -82,7 +82,7 @@
   --oui-chart-6: #9085e9;
   --oui-chart-7: #d95926;
   --oui-chart-8: #008300;
-  /* the height scale of the bed mesh, low to high (blue, yellow, red) */
+  /* the height scale of the bed mesh, low to high (blue, yellow, red). Keep them 6-digit hex: meshRgb() in app/58-bed-mesh.js slices them */
   --oui-mesh-0: #313695;
   --oui-mesh-1: #4575b4;
   --oui-mesh-2: #74add1;
