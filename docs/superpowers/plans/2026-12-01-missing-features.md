@@ -2,8 +2,8 @@
 
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
-**Goal:** Close the 16 items the owner collected on 1 Dec 2026 from earlier chats: two leftovers of the look, eight
-missing features, four universality gaps, two Home and usage items.
+**Goal:** Close 13 of the 16 items the owner collected on 1 Dec 2026 from earlier chats: two leftovers of the look, eight
+missing features, four universality gaps, two Home and usage items. Three more (tap count, power off after a print, bed slingers) are optional and wait at the end.
 
 **Architecture:** Each task is one branch from `origin/main`, one release (`VERSION` + `CHANGELOG.md`), one PR. Task
 order runs from small and safe to large. Tasks do not depend on each other's code unless an Interfaces block says so,
@@ -13,17 +13,23 @@ so a new chat can pick up the first unchecked task in the status table.
 without JSX (`h()`), ES2020, Playwright UI tests against `tests/ui/mock_server.py`, plain `check(name, cond, details)` tests.
 
 **Spec:** the owner's list of 1 Dec (two screenshots in the chat of that day, summarised item by item in each task's
-«Why»), `CLAUDE.md` (rules, design system) and, for task 15, the bed slinger plan in `CLAUDE.md` section 8
-«Camera calibration: bed slingers».
+«Why»), `CLAUDE.md` (rules, design system) and, for task O3, the bed slinger plan in `CLAUDE.md` section 8
+«Bed slingers with the camera on the frame».
 
-## How to continue in another chat
+## How to run it (the owner's choice: subagents)
 
-1. Read `CLAUDE.md`, then this file.
-2. Take the first task whose status below is `todo`; set it to `in progress (branch …, chat date)` in the same PR.
-3. Follow its steps and `CLAUDE.md` section 4 (branch, `/ponytail`, failing test first, `VERSION`, `CHANGELOG.md`
-   with `/humanizer`, `python3 frontend/build.py`, local tests, PR, CI green, merge).
-4. Check names start with the task's own release (`<release>` below means the new `VERSION`, as `CLAUDE.md` section 4 asks).
-5. In the PR, set the task to `done (#PR, version)` and add one line to `CLAUDE.md` section 8.
+Run it with `superpowers:subagent-driven-development`, from any chat, the way `CLAUDE.md` section «Running a plan» says:
+
+1. Read `CLAUDE.md`, then this file. The ledger of the run is `.superpowers/sdd/<plan>/progress.md` (git-ignored, lost
+   with the container); the status table below is the record that survives, so keep it true.
+2. Take the first task whose status is `todo`. One task = one branch from `origin/main` = one PR = one release.
+3. Dispatch one implementer subagent per task with the task's brief (`scripts/task-brief` of the skill), then one
+   reviewer subagent on its diff; fix rounds until the review is clean; then the PR, CI green, merge, next task.
+   One implementer at a time: they share the working tree.
+4. Every task follows `CLAUDE.md` section 4 (failing test first, `VERSION`, `CHANGELOG.md` with `/humanizer`,
+   `python3 frontend/build.py`, local tests). Check names start with the task's release (`<release>` below means the
+   new `VERSION`).
+5. In the task's own commit set its row to `done (<version>, branch <name>)`. Task 10 waits for the owner's yes before merging.
 
 | # | Task | Owner's item | Status |
 |---|---|---|---|
@@ -32,17 +38,22 @@ without JSX (`h()`), ES2020, Playwright UI tests against `tests/ui/mock_server.p
 | 3 | Klipper's configuration warnings | features 1 | todo |
 | 4 | Moonraker announcements | features 6 | todo |
 | 5 | «Finished» moment on Home | Home 13 | todo |
-| 6 | Tap count of the 10 common actions | Home 14 | todo |
-| 7 | Web manifest (install the dashboard as an app) | features 2 | todo |
-| 8 | PID calibration button | features 4 | todo |
-| 9 | All cameras at once | features 7 | todo |
-| 10 | Power off after a print | features 5 | todo |
-| 11 | More notification services | features 3 | todo |
-| 12 | Moonraker on another address, several printers on one Raspberry | universality 10 | todo |
-| 13 | Install on systems without apt | universality 11 | todo |
-| 14 | More dashboard languages | universality 12 | todo |
-| 15 | Bed slingers with the camera on the frame | universality 9 | todo |
-| 16 | 3D G-code viewer | features 8 (low priority) | todo |
+| 6 | Web manifest (install the dashboard as an app) | features 2 | todo |
+| 7 | PID calibration button | features 4 | todo |
+| 8 | All cameras at once | features 7 | todo |
+| 9 | More notification services | features 3 | todo |
+| 10 | Moonraker on another address, several printers on one Raspberry | universality 10 | todo |
+| 11 | Install on systems without apt | universality 11 | todo |
+| 12 | More dashboard languages | universality 12 | todo |
+| 13 | 3D G-code viewer | features 8 (low priority) | todo |
+
+Optional, for later (the owner set them aside on 1 Dec; do not start them unless he asks):
+
+| # | Task | Owner's item |
+|---|---|---|
+| O1 | Tap count of the 10 common actions | Home 14 |
+| O2 | Power off after a print | features 5 |
+| O3 | Bed slingers with the camera on the frame | universality 9 |
 
 ## Global Constraints
 
@@ -62,11 +73,11 @@ without JSX (`h()`), ES2020, Playwright UI tests against `tests/ui/mock_server.p
 ## Review Focus
 
 1. Moonraker without the component a task reads (no `[power]`, announcements off, an old Moonraker): the card or option
-   is hidden, never an error. Tasks 3, 4, 8, 10 each test a 404 / missing key from the mock.
-2. A print starts while a delayed action waits (power off, PID dialog open): the action is cancelled. Tasks 8 and 10 test it.
-3. A secret typed in the dashboard (bot token, SMTP password) never comes back in a GET and never reaches a guest. Task 11 tests it.
-4. A phone with no network but the Raspberry: the manifest, icons and new cards load from the Raspberry only. Task 7 tests that every URL in the manifest is relative.
-5. Two KlippEye instances on one Raspberry: they must not share a data folder, a port or a notifier outbox. Task 12 tests it.
+   is hidden, never an error. Tasks 3, 4, 7 and O2 each test a 404 / missing key from the mock.
+2. A print starts while a delayed action waits (power off, PID dialog open): the action is cancelled. Task 7 and O2 test it.
+3. A secret typed in the dashboard (bot token, SMTP password) never comes back in a GET and never reaches a guest. Task 9 tests it.
+4. A phone with no network but the Raspberry: the manifest, icons and new cards load from the Raspberry only. Task 6 tests that every URL in the manifest is relative.
+5. Two KlippEye instances on one Raspberry: they must not share a data folder, a port or a notifier outbox. Task 10 tests it.
 
 ---
 
@@ -179,25 +190,7 @@ After that Home is `idle`.
 - [ ] **Step 4:** test passes; `home_task7_test.py`, `traffic_test.py` pass (the history read is once per job end, not polled).
 - [ ] **Step 5:** translations, GUIDE/GUIDA Home section + picture `home-done` in `docs_screenshots.py`, release minor, PR.
 
-### Task 6: Tap count of the 10 common actions
-
-**Why:** a number for how many taps the common actions take, so later changes cannot make them longer unnoticed.
-
-**Files:**
-- Create: `tests/ui/taps_test.py`, `docs/superpowers/specs/2026-12-taps.md` (the table, written by the test's first run)
-
-- [ ] **Step 1:** write `taps_test.py` on a 390×844 phone against the mock; each action starts from Home after a reload
-  and counts `click`/`fill` calls through a wrapper `tap(locator)`. The ten actions: start the newest file; pause;
-  resume; set the hotend to 210 °C; preheat for the first material; home all axes; move Z +1 mm; Z-offset −0.05;
-  switch the light on; open the camera full screen. Each ends by checking the effect in the mock's request log.
-- [ ] **Step 2:** run once, write the counts into `BUDGET = {…}` in the test and into the spec table; the check is
-  `taps <= BUDGET[action]` named `"<release>: <action> in at most N taps"`.
-- [ ] **Step 3:** where an action takes more than 3 taps, list it in the spec with the reason and one proposal; no app
-  change in this task (proposals go to the owner).
-- [ ] **Step 4:** add the test to `run_all.sh` if it is not picked up by the glob; run it twice (deterministic).
-- [ ] **Step 5:** release patch (tests only change `VERSION` because the page is rebuilt), PR with the table.
-
-### Task 7: Web manifest (install the dashboard as an app)
+### Task 6: Web manifest (install the dashboard as an app)
 
 **Why:** on iPhone and on Android without the APK the dashboard cannot be added as an app with its icon and full screen.
 
@@ -220,7 +213,7 @@ After that Home is `idle`.
 - [ ] **Step 4:** tests pass; `web_address_test.py` passes on port 80 paths.
 - [ ] **Step 5:** GUIDE/GUIDA «Add to the home screen» for iPhone and Android, release minor, PR.
 
-### Task 8: PID calibration button
+### Task 7: PID calibration button
 
 **Why:** PID tuning needs typing `PID_CALIBRATE` in the console.
 
@@ -240,7 +233,7 @@ After that Home is `idle`.
 - [ ] **Step 4:** test passes; `dialogs_back_test.py` (back closes it without stopping the calibration) passes.
 - [ ] **Step 5:** translations, FEATURES/FUNZIONI, release minor, PR.
 
-### Task 9: All cameras at once
+### Task 8: All cameras at once
 
 **Why:** with several cameras only one is visible at a time.
 
@@ -258,29 +251,7 @@ phone, 2 on the desktop; each tile is a snapshot stream at the camera's own fps 
 - [ ] **Step 4:** test passes; `camera_full_test.py`, `traffic_test.py` pass.
 - [ ] **Step 5:** translations, GUIDE/GUIDA camera section, release minor, PR.
 
-### Task 10: Power off after a print
-
-**Why:** the printer's power device cannot switch off by itself at the end of a print.
-
-**Files:**
-- Modify: `notifier/klippeye_notifier.py` (the watcher already follows print states), `frontend/src/app/42a-devices.js` (setting per device), the notifier settings in Moonraker's database (`klippeye` namespace)
-- Test: `tests/notifier/test_watcher.py`, `tests/ui/devices_test.py`
-
-**Interfaces:**
-- Produces: setting `power_off_after_print = {"device": "<name>", "below_c": 50, "wait_min": 5}` (null = off) in the dashboard settings the notifier already reads.
-
-- [ ] **Step 1: Failing tests.** Notifier with a fake Moonraker: print `complete` → waits `wait_min`, then until the
-  extruder is below `below_c`, then `POST /machine/device_power/device?device=<name>&action=off` once; a new print
-  started during the wait cancels it; `cancelled`/`error` prints do not switch off; a device with
-  `locked_while_printing` is still never switched off while printing; a notice «The printer will switch off…» is sent
-  when the wait starts and «Switched off» after. UI: the devices card shows «Switch off after a print» per device
-  (only for devices of type that Moonraker can switch), with the two numbers.
-- [ ] **Step 2:** run, expect FAIL.
-- [ ] **Step 3:** implement in the notifier (it runs without the dashboard open); log every decision.
-- [ ] **Step 4:** tests pass; `tests/notifier/*` all pass.
-- [ ] **Step 5:** translations, GUIDE/GUIDA, release minor, PR.
-
-### Task 11: More notification services
+### Task 9: More notification services
 
 **Why:** only ntfy and the app's Firebase exist; Telegram, Discord, e-mail, Pushover and Gotify are asked for.
 
@@ -301,7 +272,7 @@ phone, 2 on the desktop; each tile is a snapshot stream at the camera's own fps 
 - [ ] **Step 4:** tests pass.
 - [ ] **Step 5:** translations, GUIDE/GUIDA notifications chapter (one short part per service: where to get the token), release minor, PR.
 
-### Task 12: Moonraker on another address, several printers on one Raspberry
+### Task 10: Moonraker on another address, several printers on one Raspberry
 
 **Why:** the backend and notifier use `http://127.0.0.1:7125` fixed (`MOONRAKER_URL`), so a Moonraker on another machine
 or a second printer on the same Raspberry cannot be watched.
@@ -326,7 +297,7 @@ listing that instance's two services.
 - [ ] **Step 4:** tests pass; whole `tests/e2e/` passes.
 - [ ] **Step 5:** GUIDE/GUIDA install chapter, release minor, PR. Ask the owner before merging (it touches installs).
 
-### Task 13: Install on systems without apt
+### Task 11: Install on systems without apt
 
 **Why:** `install.sh` needs apt and systemd; Klipper also runs on Arch and Fedora based systems.
 
@@ -344,7 +315,7 @@ manager the script stops at once with the list of packages to install by hand an
 - [ ] **Step 4:** whole `tests/e2e/` passes (Debian path unchanged).
 - [ ] **Step 5:** GUIDE/GUIDA «Other systems», release minor, PR.
 
-### Task 14: More dashboard languages
+### Task 12: More dashboard languages
 
 **Why:** 10 languages today (English + 9).
 
@@ -361,21 +332,7 @@ the task starts. Docs stay English and Italian.
 - [ ] **Step 3:** checker passes; UI tests pass in `ja` for `look_small_test.py` and `narrow_test.py`.
 - [ ] **Step 4:** release minor, PR. Note in the PR that native readers should check the tone.
 
-### Task 15: Bed slingers with the camera on the frame
-
-**Why:** refused since 1.132.3 (`bed_moves_in_y`). The 5-step plan is in `CLAUDE.md` section 8 «Camera calibration:
-bed slingers»; follow it exactly (option, points on the bed at several Y with `camera_model.fit_offset` brought back
-from git history, shifting everything on the bed by the current Y, calibration page step, simulated-camera tests).
-
-**Files:** `backend/camera_model.py`, `backend/camera_calibration.py`, `backend/print_zone.py`, `backend/machine_masks.py`, `frontend/src/app/59f-camera-calibration.js`, `tests/backend/test_calibration_auto.py`
-
-- [ ] **Step 1: Failing test:** 8 simulated bed-slinger cameras with 1 px tap noise; every calibration rated «good» has a worst bed error under 15 px at Y = 0, Y = mid and Y = max.
-- [ ] **Step 2:** run, expect FAIL (refused today).
-- [ ] **Step 3:** implement the five steps; the monitor's bed view and zones follow `toolhead.position[1]` read with the snapshot.
-- [ ] **Step 4:** tests pass; all calibration tests pass; the CoreXY path is unchanged (same numbers on the existing synthetic cameras).
-- [ ] **Step 5:** translations, GUIDE/GUIDA calibration chapter, release minor, PR. Note that it was never tried on a real bed slinger.
-
-### Task 16: 3D G-code viewer
+### Task 13: 3D G-code viewer
 
 **Why:** the G-code viewer shows the layers from above only. Low priority.
 
@@ -393,3 +350,60 @@ wheel zooms, layers above the chosen one hidden, the current layer in the accent
 - [ ] **Step 3:** implement.
 - [ ] **Step 4:** test passes; `gcodeview_test.py` passes.
 - [ ] **Step 5:** translations, FEATURES/FUNZIONI, release minor, PR.
+
+## Optional tasks (later, only when the owner asks)
+
+### Task O1: Tap count of the 10 common actions
+
+**Why:** a number for how many taps the common actions take, so later changes cannot make them longer unnoticed.
+
+**Files:**
+- Create: `tests/ui/taps_test.py`, `docs/superpowers/specs/2026-12-taps.md` (the table, written by the test's first run)
+
+- [ ] **Step 1:** write `taps_test.py` on a 390×844 phone against the mock; each action starts from Home after a reload
+  and counts `click`/`fill` calls through a wrapper `tap(locator)`. The ten actions: start the newest file; pause;
+  resume; set the hotend to 210 °C; preheat for the first material; home all axes; move Z +1 mm; Z-offset −0.05;
+  switch the light on; open the camera full screen. Each ends by checking the effect in the mock's request log.
+- [ ] **Step 2:** run once, write the counts into `BUDGET = {…}` in the test and into the spec table; the check is
+  `taps <= BUDGET[action]` named `"<release>: <action> in at most N taps"`.
+- [ ] **Step 3:** where an action takes more than 3 taps, list it in the spec with the reason and one proposal; no app
+  change in this task (proposals go to the owner).
+- [ ] **Step 4:** add the test to `run_all.sh` if it is not picked up by the glob; run it twice (deterministic).
+- [ ] **Step 5:** release patch (tests only change `VERSION` because the page is rebuilt), PR with the table.
+
+### Task O2: Power off after a print
+
+**Why:** the printer's power device cannot switch off by itself at the end of a print.
+
+**Files:**
+- Modify: `notifier/klippeye_notifier.py` (the watcher already follows print states), `frontend/src/app/42a-devices.js` (setting per device), the notifier settings in Moonraker's database (`klippeye` namespace)
+- Test: `tests/notifier/test_watcher.py`, `tests/ui/devices_test.py`
+
+**Interfaces:**
+- Produces: setting `power_off_after_print = {"device": "<name>", "below_c": 50, "wait_min": 5}` (null = off) in the dashboard settings the notifier already reads.
+
+- [ ] **Step 1: Failing tests.** Notifier with a fake Moonraker: print `complete` → waits `wait_min`, then until the
+  extruder is below `below_c`, then `POST /machine/device_power/device?device=<name>&action=off` once; a new print
+  started during the wait cancels it; `cancelled`/`error` prints do not switch off; a device with
+  `locked_while_printing` is still never switched off while printing; a notice «The printer will switch off…» is sent
+  when the wait starts and «Switched off» after. UI: the devices card shows «Switch off after a print» per device
+  (only for devices of type that Moonraker can switch), with the two numbers.
+- [ ] **Step 2:** run, expect FAIL.
+- [ ] **Step 3:** implement in the notifier (it runs without the dashboard open); log every decision.
+- [ ] **Step 4:** tests pass; `tests/notifier/*` all pass.
+- [ ] **Step 5:** translations, GUIDE/GUIDA, release minor, PR.
+
+### Task O3: Bed slingers with the camera on the frame
+
+**Why:** refused since 1.132.3 (`bed_moves_in_y`). The 5-step plan is in `CLAUDE.md` section 8 «Bed slingers
+with the camera on the frame»; follow it exactly (option, points on the bed at several Y with `camera_model.fit_offset` brought back
+from git history, shifting everything on the bed by the current Y, calibration page step, simulated-camera tests).
+
+**Files:** `backend/camera_model.py`, `backend/camera_calibration.py`, `backend/print_zone.py`, `backend/machine_masks.py`, `frontend/src/app/59f-camera-calibration.js`, `tests/backend/test_calibration_auto.py`
+
+- [ ] **Step 1: Failing test:** 8 simulated bed-slinger cameras with 1 px tap noise; every calibration rated «good» has a worst bed error under 15 px at Y = 0, Y = mid and Y = max.
+- [ ] **Step 2:** run, expect FAIL (refused today).
+- [ ] **Step 3:** implement the five steps; the monitor's bed view and zones follow `toolhead.position[1]` read with the snapshot.
+- [ ] **Step 4:** tests pass; all calibration tests pass; the CoreXY path is unchanged (same numbers on the existing synthetic cameras).
+- [ ] **Step 5:** translations, GUIDE/GUIDA calibration chapter, release minor, PR. Note that it was never tried on a real bed slinger.
+
