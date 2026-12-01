@@ -14,7 +14,7 @@
   z-index: 9999;
   display: flex;
   justify-content: center;
-  background: rgba(0, 0, 0, 0.5);
+  background: rgba(var(--oui-black-rgb), 0.5);
   -webkit-backdrop-filter: blur(14px);
   backdrop-filter: blur(14px);
 }
@@ -45,7 +45,7 @@
 }
 .modal-card { max-width: 360px; max-height: 90dvh; overflow: auto; }
 .confirm-card { max-width: 380px; }
-.confirm-card--danger { border-color: rgba(255, 93, 93, 0.35); }
+.confirm-card--danger { border-color: rgba(var(--oui-danger-rgb), 0.35); }
 
 /* dialog parts */
 .dialog-head { display: flex; align-items: center; gap: 14px; margin-bottom: 16px; }

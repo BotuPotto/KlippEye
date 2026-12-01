@@ -24,10 +24,10 @@
 
 /* ---- tones ---- */
 .fi--accent { --fi-bg: var(--oui-accent-soft); --fi-fg: var(--oui-accent-text); }
-.fi--cool { --fi-bg: rgba(92, 200, 255, 0.16); --fi-fg: var(--oui-cool); }
+.fi--cool { --fi-bg: rgba(var(--oui-cool-rgb), 0.16); --fi-fg: var(--oui-cool); }
 .fi--ok { --fi-bg: var(--oui-ok-soft); --fi-fg: var(--oui-ok); }
 .fi--warn { --fi-bg: var(--oui-warn-soft); --fi-fg: var(--oui-warn); }
-.fi--heat { --fi-bg: rgba(255, 123, 74, 0.16); --fi-fg: var(--oui-heat); }
+.fi--heat { --fi-bg: rgba(var(--oui-heat-rgb), 0.16); --fi-fg: var(--oui-heat); }
 .fi--neutral { --fi-bg: var(--oui-surface-3); --fi-fg: var(--oui-text-2); }
 
 /* ---- the placeholder of a print without preview: it sits in the middle of the frame the picture would fill ---- */

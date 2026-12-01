@@ -52,6 +52,24 @@
   --oui-danger-soft: rgba(255, 93, 93, 0.16);
   --oui-heat: #ff7b4a;
   --oui-cool: #5cc8ff;
+  /* the same colours as r, g, b for rgba(), and the few fixed colours the pages use (the same on the light page) */
+  --oui-danger-rgb: 255, 93, 93;
+  --oui-ok-rgb: 61, 220, 138;
+  --oui-warn-rgb: 255, 183, 64;
+  --oui-heat-rgb: 255, 123, 74;
+  --oui-cool-rgb: 92, 200, 255;
+  --oui-blue: #4da3ff;
+  --oui-blue-rgb: 77, 163, 255;
+  --oui-gold-rgb: 255, 200, 80;
+  --oui-yellow: #ffd84a;
+  --oui-amber: #f5b041;
+  --oui-violet: #9b87f5;
+  --oui-green: #34c759;
+  --oui-red: #ff6b6b;
+  --oui-white: #fff;                              /* over a camera picture or a filled control: white and black do not follow the page */
+  --oui-black: #000;
+  --oui-white-rgb: 255, 255, 255;
+  --oui-black-rgb: 0, 0, 0;
 
   /* ---- shapes ---- */
   --oui-r-card: 28px;
@@ -59,6 +77,11 @@
   --oui-r-field: 16px;
   --oui-r-row: 8px;
   --oui-r-pill: 999px;
+  /* Concentric corners (1.158.0): a rounded box inside a rounded box shares the corner's centre, so the inner radius is the outer radius
+     minus the outer border minus the gap between them. A surface with a small gap writes it once as --oui-r-in (from --oui-bw, its own
+     padding and its radius); the rounded boxes right inside it use var(--oui-r-in, <their own radius>). With a wide gap the sum would fall
+     under half of the outer radius: the surface then writes nothing and the inner box keeps its own radius. tests/ui/radii_test.py measures it. */
+  --oui-bw: 1px;                                  /* the thin outline of cards, menus and layers */
 
   /* ---- type ---- */
   --oui-font: system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;

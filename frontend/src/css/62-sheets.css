@@ -21,7 +21,7 @@
   align-items: center;
   justify-content: center;
   padding: var(--sheet-gutter);
-  background: rgba(0, 0, 0, 0.5);
+  background: rgba(var(--oui-black-rgb), 0.5);
   -webkit-backdrop-filter: blur(14px);
   backdrop-filter: blur(14px);
 }

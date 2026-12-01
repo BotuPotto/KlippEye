@@ -15,7 +15,7 @@
 .maintenance-row__meta { font-size: 12px; color: var(--oui-text-3); font-variant-numeric: tabular-nums; }
 .maintenance-row__note { font-size: 12px; color: var(--oui-text-2); overflow-wrap: anywhere; }
 .maintenance-row__done { flex: none; }
-.maintenance-row.is-due .maintenance-row__done { background: var(--oui-accent); color: var(--oui-on-accent, #fff); }
+.maintenance-row.is-due .maintenance-row__done { background: var(--oui-accent); color: var(--oui-on-accent, var(--oui-white)); }
 
 .maintenance-dialog { display: flex; flex-direction: column; gap: 12px; }
 .maintenance-dialog .dialog-head { margin-bottom: 4px; }

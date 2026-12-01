@@ -13,7 +13,9 @@
   position: fixed;
   z-index: 199991;
   box-sizing: border-box;
-  padding: 8px;
+  --oui-pad: 8px;
+  --oui-r-in: calc(var(--oui-r-tile) - var(--oui-bw) - var(--oui-pad));
+  padding: var(--oui-pad);
   overflow-y: auto;
   overscroll-behavior: contain;
   background: var(--oui-glass);
@@ -29,7 +31,7 @@
   font-size: 12px;
   font-weight: 600;
   letter-spacing: 0.04em;
-  text-transform: uppercase;
+
   color: var(--oui-text-3);
 }
 
@@ -40,7 +42,7 @@
   width: 100%;
   padding: 10px 12px;
   border: 0;
-  border-radius: var(--oui-r-field);
+  border-radius: var(--oui-r-in, var(--oui-r-field));
   background: transparent;
   color: var(--oui-text);
   font: inherit;

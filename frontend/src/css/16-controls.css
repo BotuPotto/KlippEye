@@ -32,15 +32,15 @@
 .oui-btn--primary { background: var(--oui-accent-strong); color: var(--oui-on-accent); }
 .oui-btn--primary:hover { background: var(--oui-accent-strong); filter: brightness(1.12); }
 .oui-btn--primary:active { background: var(--oui-accent-strong); filter: brightness(0.92); }
-.oui-btn--danger { background: var(--oui-danger-strong); color: #fff; }
+.oui-btn--danger { background: var(--oui-danger-strong); color: var(--oui-white); }
 .oui-btn--danger:hover { background: var(--oui-danger-strong); filter: brightness(1.12); }
 .oui-btn--danger:active { background: var(--oui-danger-strong); filter: brightness(0.92); }
 .oui-btn--accent-soft { background: var(--oui-accent-soft); color: var(--oui-accent-text); }
 .oui-btn--accent-soft:hover { background: rgba(var(--oui-accent-rgb), 0.28); }
 .oui-btn--accent-soft:active { background: rgba(var(--oui-accent-rgb), 0.34); }
 .oui-btn--danger-soft { background: var(--oui-danger-soft); color: var(--oui-danger); }
-.oui-btn--danger-soft:hover { background: rgba(255, 93, 93, 0.26); }
-.oui-btn--danger-soft:active { background: rgba(255, 93, 93, 0.32); }
+.oui-btn--danger-soft:hover { background: rgba(var(--oui-danger-rgb), 0.26); }
+.oui-btn--danger-soft:active { background: rgba(var(--oui-danger-rgb), 0.32); }
 .oui-btn--quiet { background: transparent; color: var(--oui-accent-text); }
 .oui-btn--quiet:hover { background: var(--oui-accent-soft); }
 

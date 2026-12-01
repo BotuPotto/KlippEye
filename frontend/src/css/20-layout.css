@@ -56,7 +56,7 @@
 .header-btn--danger {
   border-color: transparent;
   background: var(--oui-danger-strong);
-  color: #fff;
+  color: var(--oui-white);
   box-shadow: 0 6px 18px rgba(229, 56, 59, 0.38);
 }
 .header-btn--danger:hover { background: var(--oui-danger-strong); filter: brightness(1.12); }

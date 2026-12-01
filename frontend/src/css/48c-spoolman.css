@@ -4,8 +4,8 @@
 
 .spool-change { white-space: nowrap; }
 /* a spool drawn in its colour: a ring with the hub */
-.spool-swatch { position: relative; display: grid; flex-shrink: 0; place-items: center; border-radius: 50%; background: var(--spool-color); box-shadow: inset 0 0 0 2px rgba(255, 255, 255, 0.18); }
-.spool-swatch__hole { width: 34%; height: 34%; border-radius: 50%; background: var(--oui-surface); box-shadow: 0 0 0 2px rgba(0, 0, 0, 0.25); }
+.spool-swatch { position: relative; display: grid; flex-shrink: 0; place-items: center; border-radius: 50%; background: var(--spool-color); box-shadow: inset 0 0 0 2px rgba(var(--oui-white-rgb), 0.18); }
+.spool-swatch__hole { width: 34%; height: 34%; border-radius: 50%; background: var(--oui-surface); box-shadow: 0 0 0 2px rgba(var(--oui-black-rgb), 0.25); }
 .spool-active,
 .spool-none { display: flex; align-items: center; gap: 14px; }
 .spool-none .spool-swatch { --spool-color: transparent; box-shadow: inset 0 0 0 2px var(--oui-stroke-strong); }

@@ -232,6 +232,12 @@ keeps it readable).
 - **Surfaces**: translucent «glass» (white at low alpha) over a dark backdrop with pools of the logo's dark violet;
   thin outlines (`--oui-stroke`); radii (1.133): cards 28 px, tiles 22 px, fields 16 px, small boxes 12 px, rows 8 px,
   bars and chart marks 3 px, buttons are pills; no other value (the previews of the other looks in Appearance excepted).
+  **Concentric corners (1.158.0, rule R1)**: a rounded box inside a rounded box has radius = outer radius − border − gap.
+  A surface with a small gap writes `--oui-r-in` once (`calc(var(--oui-r-tile) - var(--oui-bw) - var(--oui-pad))`, see the
+  comment in `00-tokens.css`) and the rounded boxes right inside it use `var(--oui-r-in, <own radius>)`; when the gap is wide
+  (the result would be under half the outer radius) the surface writes nothing and the child keeps its own radius. Done for
+  `.oui-menu` / `.oui-menu__item` and `.file-card` / its preview; `tests/ui/radii_test.py` measures every nested corner on
+  the pages, layers and settings pages (phone 390, desktop 1280) and fails for a new one that is off by more than 1 px.
   Floating bars (top bar, the floating tab bar) carry the only soft shadow; layers (dialogs, sheets, menus) use blur +
   dim and **no** shadow. Wells (`oui-well`: console, camera, code, previews) are inset and dark on both themes.
 - **Colours**: accent `#b79cff` (light violet of the logo), backdrop violet `#7a5cff`. **Never write a colour by hand**:
@@ -240,7 +246,7 @@ keeps it readable).
 - **Type**: system font; the wordmark only in Outfit («Klipp» text colour, «Eye» accent); monospace only for console,
   logs, code and technical values; numbers `tabular-nums`; no ALL-CAPS labels; text never under 12 px
   (`a11y_test.py` checks every page and menu page). Sizes (1.133): 12, 13, 14, 15, 17, 20, 24, 28, 34, 48 px only;
-  form fields stay 16 px (iOS zooms on a smaller one). Still to do: 9 `text-transform: uppercase` labels in the CSS.
+  form fields stay 16 px (iOS zooms on a smaller one). No `text-transform: uppercase` anywhere (1.158.0).
 - **Components** (use them, do not invent classes): `Card` (with `cardId` it can fold to its header), `CardHeader`,
   `SectionTitle`, `PageTitle`, `ConfirmDialog`, `Presence`, `Collapse`, `HelpButton`, `Icons.*` (stroke SVG icons)
   in `src/app/20-ui-primitives.js` / `22-motion.js`; CSS components in `15-surfaces.css`, `16-controls.css`:
@@ -438,9 +444,12 @@ keeps it readable).
 - CI's headless Chromium has no hyphenation dictionaries: text that fits only by hyphenating (`hyphens: auto`) passes
   locally and fails there. Check narrow tables with DejaVu Sans and `hyphens: none` (the shaper table, 1.133.1).
 - CI draws text in DejaVu Sans, wider than most local fonts: a `-webkit-line-clamp: 2` name still needed 3 lines (fan names, 1.154.0) and a 6-figure grid at 1280 px was 5 px short (1.155.0). To reproduce, add an init script to `tests/ui/lib.py`'s `Page` that injects `*{font-family:"DejaVu Sans" !important;hyphens:none !important}` (it also breaks the Outfit brand-name check, ignore that one), and never clamp a name that must stay whole.
-- Proposed and approved 1 Dec (to do, plan `docs/superpowers/plans/2026-12-01-look-and-notes.md`): AI state and score strip
-  under the camera on Home, the print card's two big figures (ends at, remaining), temperatures folded during a print,
-  uppercase labels, the remaining hand-written colours (293 outside the tokens).
+- 1 Dec, 1.158.0 (task 2 of the plan `docs/superpowers/plans/2026-12-01-look-and-notes.md`): concentric radii and their test, uppercase
+  labels gone, about 100 hand-written colours of the CSS moved onto tokens (new `--oui-white`, `--oui-black`, `*-rgb`, `--oui-blue`, …).
+  Left: about 95 one-off colours in the CSS (odd rgba tints, gradients; the editor's syntax colours and `90-looks.css` previews stay on
+  purpose) and the hand-written colours in the JS (`frontend/src/app`), not touched.
+- Approved 1 Dec, still to do (tasks 3 to 7 of the plan): AI state and score strip under the camera on Home, the print card's two big
+  figures (ends at, remaining), temperatures folded during a print.
 
 ### Home by moment and motion (17 Nov, 1.134.0)
 - The owner keeps the current look; wanted Home to change with the moment (shown only when useful) and macOS-like
@@ -604,4 +613,4 @@ keeps it readable).
   `phase-6c-gcode-files`: old, superseded. All safe to delete when the owner wants.
 
 ### Open PRs
-None open (30 Nov): #189–#212 merged, released as v1.157.1.
+#213 (CLAUDE.md status and the owner's rules of 1 Dec), and on top of it the 1.158.0 look PR (branch `look-radii-tokens`: merge #213 first). #189–#212 are merged (v1.157.1).

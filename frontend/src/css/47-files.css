@@ -24,7 +24,9 @@
   flex-direction: column;
   gap: 12px;
   min-width: 0;
-  padding: 8px 8px 10px;
+  --oui-pad: 8px;
+  --oui-r-in: calc(var(--oui-r-tile) - var(--oui-pad));
+  padding: var(--oui-pad) var(--oui-pad) 10px;
   background: var(--oui-surface-2);
   border-radius: var(--oui-r-tile);
   /* a long press opens the menu: no text selection, no native image menu */
@@ -43,7 +45,7 @@
   aspect-ratio: 1;
   overflow: hidden;
   background: var(--oui-inset);
-  border-radius: var(--oui-r-field);
+  border-radius: var(--oui-r-in, var(--oui-r-field));
 }
 .file-card__body { flex: 1; padding: 0 2px; }
 .file-card__name { font-size: 13px; font-weight: 600; line-height: 1.3; overflow-wrap: anywhere; }
@@ -63,7 +65,7 @@
   border: 0;
   border-radius: 50%;
   background: rgba(10, 10, 14, 0.62);
-  color: #fff;
+  color: var(--oui-white);
   -webkit-backdrop-filter: blur(8px);
   backdrop-filter: blur(8px);
   cursor: pointer;
@@ -73,8 +75,7 @@
 /* phones: three tiles per row, so the tile is a compact one (two on the narrowest, 1.101) */
 @media (max-width: 600px) {
   .files-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
-  .file-card { gap: 8px; padding: 6px 6px 8px; border-radius: 16px; }
-  .file-card__preview { border-radius: 12px; }
+  .file-card { --oui-pad: 6px; --oui-r-in: calc(var(--oui-r-field) - var(--oui-pad)); gap: 8px; padding: var(--oui-pad) var(--oui-pad) 8px; border-radius: var(--oui-r-field); }
   .file-card .file-thumb { padding: 6px; }
   .file-card__body { padding: 0 1px; }
   .file-card__name { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; overflow: hidden; font-size: 12px; line-height: 1.25; }

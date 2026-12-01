@@ -15,7 +15,7 @@
 .log-row .oui-btn--sm { padding-left: 14px; padding-right: 14px; }
 .log-row .oui-btn--icon { width: 40px; min-height: 40px; padding: 0; }
 .log-row__ai { min-width: 48px; background: var(--oui-ok-soft); color: var(--oui-ok); }
-.log-row__ai:hover { background: rgba(61, 220, 138, 0.26); }
+.log-row__ai:hover { background: rgba(var(--oui-ok-rgb), 0.26); }
 .logs-notice { padding: 14px 4px 4px; font-size: 14px; color: var(--oui-text-2); overflow-wrap: anywhere; }
 
 /* ---- analysis area ---- */

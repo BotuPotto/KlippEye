@@ -8,7 +8,7 @@
 .power-sheet__head { display: flex; align-items: center; gap: 14px; flex-shrink: 0; padding: 20px 20px 8px; }
 .power-sheet__head .dialog-head__icon { margin: 0; }
 .power-sheet__body { flex: 1; min-height: 0; padding: 0 16px 6px; overflow-y: auto; overscroll-behavior: contain; -webkit-overflow-scrolling: touch; }
-.power-sheet__label { margin: 14px 6px 8px; font-size: 12px; font-weight: 600; letter-spacing: 0.04em; text-transform: uppercase; color: var(--oui-text-3); }
+.power-sheet__label { margin: 14px 6px 8px; font-size: 12px; font-weight: 600; letter-spacing: 0.04em; color: var(--oui-text-3); }
 
 /* ---- a service: state dot, name and state, then restart / start and stop ---- */
 .svc-row { display: flex; align-items: center; gap: 12px; padding: 8px 8px 8px 16px; }

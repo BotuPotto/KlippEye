@@ -9,7 +9,7 @@
   overflow: hidden;
   width: 100%;
   aspect-ratio: 16 / 9;
-  background: #000;
+  background: var(--oui-black);
   border-radius: var(--oui-r-tile);
 }
 .camera-frame__video {
@@ -18,13 +18,13 @@
   height: 100%;
   aspect-ratio: 16 / 9;
   border: none;
-  background: #000;
+  background: var(--oui-black);
 }
 
 /* ---- the other ways to show the camera (settings menu, app/41-camera.js) ---- */
 .camera-img { object-fit: contain; }
 .camera-frame .camera-snaps { position: relative; overflow: hidden; }
-.camera-snaps__img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; background: #000; opacity: 0; }
+.camera-snaps__img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; background: var(--oui-black); opacity: 0; }
 .camera-snaps__img.is-front { z-index: 1; opacity: 1; }
 .camera-note {
   position: absolute;
@@ -57,9 +57,9 @@
 .light-btn:hover { background: var(--oui-surface-3); }
 .light-btn:active { transform: scale(0.92); }
 .light-btn.is-on {
-  background: rgba(255, 200, 80, 0.2);
+  background: rgba(var(--oui-gold-rgb), 0.2);
   color: #ffd25e;
-  box-shadow: 0 0 0 1px rgba(255, 200, 80, 0.45), 0 0 18px rgba(255, 200, 80, 0.35);
+  box-shadow: 0 0 0 1px rgba(var(--oui-gold-rgb), 0.45), 0 0 18px rgba(var(--oui-gold-rgb), 0.35);
 }
 .light-btn.is-on svg { fill: rgba(255, 210, 94, 0.28); }
 
@@ -71,10 +71,10 @@
 
 /* ---- 1.35: full screen (app/41-camera.js CameraFullscreen) ---- */
 .camera-head-actions { display: flex; align-items: center; gap: 8px; }
-.camera-full { position: fixed; inset: 0; z-index: 9995; overflow: hidden; background: #000; }
+.camera-full { position: fixed; inset: 0; z-index: 9995; overflow: hidden; background: var(--oui-black); }
 .camera-full__stage { position: absolute; inset: 0; }
 .camera-full__stage.is-rotated { inset: auto; top: 50%; left: 50%; transform: translate(-50%, -50%) rotate(90deg); }
-.camera-full__video { display: block; width: 100%; height: 100%; border: 0; background: #000; object-fit: contain; }
+.camera-full__video { display: block; width: 100%; height: 100%; border: 0; background: var(--oui-black); object-fit: contain; }
 .camera-full .camera-snaps { position: relative; overflow: hidden; }
 .camera-full__controls {
   position: absolute;
@@ -96,10 +96,10 @@
   width: 44px;
   height: 44px;
   padding: 0;
-  border: 1px solid rgba(255, 255, 255, 0.18);
+  border: 1px solid rgba(var(--oui-white-rgb), 0.18);
   border-radius: 50%;
   background: rgba(20, 20, 24, 0.6);
-  color: #fff;
+  color: var(--oui-white);
   backdrop-filter: blur(8px);
 }
 .camera-full__btn.is-on { background: var(--oui-accent-soft); color: var(--oui-accent-text); }
@@ -134,7 +134,7 @@
 .light-group.is-split .light-more { position: relative; width: 28px; border: 0; border-radius: 0 22px 22px 0; background: transparent; }
 .light-group.is-split .light-more::before { content: ""; position: absolute; top: 10px; bottom: 10px; left: 0; width: 1px; background: var(--oui-stroke-strong); }
 .light-group.is-split .light-more:hover { background: var(--oui-surface-3); }
-.light-group.is-split.is-on { box-shadow: 0 0 0 1px rgba(255, 200, 80, 0.45), 0 0 18px rgba(255, 200, 80, 0.3); }
+.light-group.is-split.is-on { box-shadow: 0 0 0 1px rgba(var(--oui-gold-rgb), 0.45), 0 0 18px rgba(var(--oui-gold-rgb), 0.3); }
 .desk-camera__light .light-group.is-split,
 .camera-full__light .light-group.is-split { border: 1px solid var(--oui-stroke-strong); background: var(--oui-glass); -webkit-backdrop-filter: blur(8px); backdrop-filter: blur(8px); }
 .desk-camera__light .light-group.is-split .light-btn,
@@ -144,12 +144,12 @@
 /* 1.67: when on, the whole button is amber (the arrow too), not only the bulb's part */
 .light-group.is-split.is-on,
 .desk-camera__light .light-group.is-split.is-on,
-.camera-full__light .light-group.is-split.is-on { background: rgba(255, 200, 80, 0.2); }
+.camera-full__light .light-group.is-split.is-on { background: rgba(var(--oui-gold-rgb), 0.2); }
 .light-group.is-split.is-on .light-btn.is-on { background: transparent; }
 .light-group.is-split.is-on .light-more { color: #ffc850; }
-.light-group.is-split.is-on .light-more::before { background: rgba(255, 200, 80, 0.45); }
+.light-group.is-split.is-on .light-more::before { background: rgba(var(--oui-gold-rgb), 0.45); }
 .light-group.is-split.is-on .light-btn:hover,
-.light-group.is-split.is-on .light-more:hover { background: rgba(255, 200, 80, 0.12); }
+.light-group.is-split.is-on .light-more:hover { background: rgba(var(--oui-gold-rgb), 0.12); }
 .sheet-overlay--lights { --sheet-width: 460px; --sheet-max-height: 88vh; }
 .lights-panel__body { flex: 1; min-height: 0; padding: 0 22px 8px; overflow-y: auto; overscroll-behavior: contain; }
 .lights-scenes { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-bottom: 14px; }

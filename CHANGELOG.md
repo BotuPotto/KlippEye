@@ -1,5 +1,18 @@
 # Changelog (Cosa cambia in ogni release)
 
+## 1.158.0
+
+Small refinements to the look of the dashboard.
+
+- Rounded corners that sit inside other rounded corners now share the same centre. The menus (printer switch, camera
+  menu) and the file tiles had inner corners a little too round for the gap around them; they are now the outer radius
+  minus the outline and the gap. Where the gap is wide the inner box keeps its own radius. A new browser test measures
+  nested corners on the phone and the computer layouts.
+- No more capital-letter labels: the small group titles in Settings, Devices, the power sheet, the temperature table and
+  the time-lapse list are written as normal text.
+- About 100 colours written by hand in the style sheets now come from the shared colour variables (white, black, the
+  status colours, a few blues and yellows). The dark page looks the same. About 95 one-off colours are left.
+
 ## 1.157.1
 
 Nothing changes for you. This is a tidy-up of the AI monitor's code.
