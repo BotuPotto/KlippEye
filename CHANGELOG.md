@@ -1,5 +1,10 @@
 # Changelog (Cosa cambia in ogni release)
 
+## 1.164.2
+
+The step numbers on the movement pad are now at least 12 px on a 320 px phone. The pad is drawn smaller there and the
+numbers came out at about 11 px; they now grow with it. Larger phones look the same.
+
 ## 1.164.1
 
 The light switch no longer goes back on its own over a slow connection. From outside the home network (through a VPN,
