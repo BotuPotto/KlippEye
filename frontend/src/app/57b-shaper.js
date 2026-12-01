@@ -548,11 +548,7 @@ function ShaperCard({ capabilities, lockReason, homedAxes, onGcode }) {
           axes.map((name) => h("button", { key: name, type: "button", className: cx(shownAxis === name && "is-selected"), "aria-pressed": shownAxis === name, "data-shaper-axis": name, onClick: () => setAxis(name) }, name.toUpperCase())),
         ),
         axisFiles.length > 1
-          ? h(
-              "select",
-              { className: "oui-field shaper-file", "aria-label": tx("Measurement"), value: file ? file.name : "", onChange: (event) => setFileName(event.target.value) },
-              axisFiles.map((one) => h("option", { key: one.name, value: one.name }, shaperFileDate(one))),
-            )
+          ? h(DropdownSelect, { className: "shaper-file", label: tx("Measurement"), value: file ? file.name : "", options: axisFiles.map((one) => ({ id: one.name, label: shaperFileDate(one) })), onChange: setFileName })
           : file && h("span", { className: "oui-caption shaper-date" }, shaperFileDate(file)),
       ),
     files === null && h("div", { className: "oui-well shaper-empty" }, tx("Loading...")),

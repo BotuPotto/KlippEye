@@ -26,6 +26,21 @@
   box-shadow: var(--oui-shadow-float);
 }
 
+.oui-menu [hidden] { display: none; }
+.oui-menu:focus { outline: none; }
+.oui-menu__item:focus-visible { outline: none; background: var(--oui-surface-3); box-shadow: inset 0 0 0 2px var(--oui-accent); }
+.oui-menu__search { position: sticky; top: 0; z-index: 1; min-height: 44px; margin-bottom: 6px; border-radius: var(--oui-r-in, var(--oui-r-field)); background: var(--oui-glass-solid); }
+.oui-menu__empty { padding: 14px 12px; font-size: 14px; color: var(--oui-text-3); text-align: center; }
+
+/* a field that opens a menu (DropdownSelect): a real height, an outline, a hover state, a chevron */
+.oui-select { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 48px; cursor: pointer; text-align: left; }
+.oui-select:hover { border-color: var(--oui-stroke-strong); background: var(--oui-surface-3); }
+.oui-select:focus-visible, .oui-select.is-open { border-color: var(--oui-accent); box-shadow: 0 0 0 3px rgba(var(--oui-accent-rgb), 0.25); }
+.oui-select__value { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.oui-menu__item--option { padding: 10px 12px; }
+.oui-menu__check { display: inline-flex; flex-shrink: 0; align-items: center; justify-content: center; width: 20px; color: var(--oui-accent-text); }
+.oui-menu__item--option[aria-checked="true"] .oui-menu__title { color: var(--oui-accent-text); }
+
 .oui-menu__label {
   padding: 10px 12px 6px;
   font-size: 12px;
@@ -66,3 +81,7 @@
 .oui-menu__text { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
 .oui-menu__title { font-size: 15px; font-weight: 600; }
 .oui-menu__sub { font-size: 12px; line-height: 1.35; color: var(--oui-text-3); }
+
+/* 1.159.0: a button that opens a menu has a 44 px touch area even when it is drawn smaller (nothing moves) */
+.icon-btn[aria-haspopup="menu"], .camera-picker { position: relative; }
+.icon-btn[aria-haspopup="menu"]::after, .camera-picker::after { content: ""; position: absolute; inset: -2px; }

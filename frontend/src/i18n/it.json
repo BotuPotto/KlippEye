@@ -2989,5 +2989,6 @@
  "The macro can move the toolhead or change the print. Send it anyway?": "La macro può muovere la testina o cambiare la stampa. Inviarla lo stesso?",
  "A macro of yours cannot be announced from here: Klipper would not start. Add a line such as RESPOND MSG=\"Filament change\" to your macro and write the same words in the console line below.": "Una macro tua non si può annunciare da qui: Klipper non partirebbe. Aggiungi alla macro una riga come RESPOND MSG=\"Cambio filamento\" e scrivi le stesse parole nella riga della console qui sotto.",
  "The phone is told «Filament run out» by a filament sensor or by a line of the console. To use a macro of yours (M600, your runout macro), add a line such as RESPOND MSG=\"Filament change\" to it and write the same words as the console line.": "Il telefono riceve «Filamento finito» da un sensore del filamento o da una riga della console. Per usare una macro tua (M600, la tua macro di fine filamento), aggiungile una riga come RESPOND MSG=\"Cambio filamento\" e scrivi le stesse parole come riga della console.",
- "{name} is a macro of yours: Klipper would not start with it. Add a RESPOND line to it and use «A line in the console»": "{name} è una macro tua: Klipper non partirebbe. Aggiungile una riga RESPOND e usa «Una riga nella console»"
+ "{name} is a macro of yours: Klipper would not start with it. Add a RESPOND line to it and use «A line in the console»": "{name} è una macro tua: Klipper non partirebbe. Aggiungile una riga RESPOND e usa «Una riga nella console»",
+ "Nothing found": "Nessun risultato"
 }

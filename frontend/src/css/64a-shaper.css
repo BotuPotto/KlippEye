@@ -1,6 +1,6 @@
 /* 1.80 · the input shaper graphs (57b-shaper.js) */
 .shaper-toolbar { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; margin-bottom: 10px; }
-.shaper-file { width: auto; min-width: 0; max-width: 100%; padding-top: 6px; padding-bottom: 6px; }
+.shaper-file { width: auto; min-width: 0; max-width: 100%; }
 .shaper-current { white-space: normal; }
 .shaper-empty { padding: 18px 14px; color: var(--oui-text-2); text-align: center; }
 .shaper-chart { position: relative; width: 100%; }

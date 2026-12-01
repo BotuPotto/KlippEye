@@ -182,7 +182,7 @@ with sync_playwright() as p:
     unfold(P, "light-m-luci-on")
     ok("1.37: the light found by itself is in the list (LUCI_ON / LUCI_OFF, read on neopixel LUCI)", item.count() == 1 and "LUCI_ON / LUCI_OFF" in item.inner_text() and "neopixel LUCI" in item.inner_text(), item.inner_text() if item.count() else "")
     group(P, "light-m-luci-on").locator(".oui-chip", has_text="Uscita").click(); P.settle(300)
-    item.locator('[data-light-select="object"]').select_option("neopixel LUCI"); P.settle(600)
+    item.locator('[data-light-select="object"]').click(); P.settle(300); P.pg.locator('.oui-menu [data-value="neopixel LUCI"]').click(); P.settle(600)
     ok("light -> Output: neopixel LUCI, switched with Klipper's commands", "comandata direttamente su neopixel LUCI" in P.pg.locator('[data-now="light-m-luci-on"]').inner_text(), P.pg.locator('[data-now="light-m-luci-on"]').inner_text())
     ok("... the list is now the person's (kept in the shared settings)", wait_until(lambda: stored().get("functions", {}).get("lights", {}).get("configured") is True and stored()["functions"]["lights"]["items"][0]["mode"] == "object"), stored().get("functions", {}).get("lights"))
     P.pg.click('.drawer button[aria-label="Chiudi"]'); P.settle(600)

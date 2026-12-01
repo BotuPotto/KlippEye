@@ -2989,5 +2989,6 @@
  "The macro can move the toolhead or change the print. Send it anyway?": "Макрос может сдвинуть голову или изменить печать. Всё равно отправить?",
  "A macro of yours cannot be announced from here: Klipper would not start. Add a line such as RESPOND MSG=\"Filament change\" to your macro and write the same words in the console line below.": "Ваш собственный макрос отсюда объявить нельзя: Klipper не запустится. Добавьте в макрос строку вида RESPOND MSG=\"Смена филамента\" и впишите те же слова в строку консоли ниже.",
  "The phone is told «Filament run out» by a filament sensor or by a line of the console. To use a macro of yours (M600, your runout macro), add a line such as RESPOND MSG=\"Filament change\" to it and write the same words as the console line.": "Телефон получает «Филамент закончился» от датчика филамента или по строке консоли. Чтобы использовать свой макрос (M600, ваш макрос окончания филамента), добавьте в него строку вида RESPOND MSG=\"Смена филамента\" и впишите те же слова как строку консоли.",
- "{name} is a macro of yours: Klipper would not start with it. Add a RESPOND line to it and use «A line in the console»": "{name} это ваш макрос: Klipper бы не запустился. Добавьте в него строку RESPOND и используйте «Строка в консоли»"
+ "{name} is a macro of yours: Klipper would not start with it. Add a RESPOND line to it and use «A line in the console»": "{name} это ваш макрос: Klipper бы не запустился. Добавьте в него строку RESPOND и используйте «Строка в консоли»",
+ "Nothing found": "Ничего не найдено"
 }

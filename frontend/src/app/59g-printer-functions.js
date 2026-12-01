@@ -199,14 +199,14 @@ function LightItemEditor({ item, index, count, light, capabilities, change, move
       "label",
       { className: "set-field" },
       h("span", { className: "set-field__label" }, label),
-      h(
-        "select",
-        { className: "oui-field set-field__input", value, "data-light-select": withNone ? "state" : "object", onChange: (event) => onChange(event.target.value) },
-        withNone && h("option", { value: "auto" }, tx("Found by KlippEye")),
-        withNone && h("option", { value: "" }, tx("None: show what was asked last")),
-        !withNone && h("option", { value: "" }, tx("Choose…")),
-        outputs.map((output) => h("option", { key: output.object, value: output.object }, output.object + (output.effects.length ? " (" + tx("{count} effects", { count: output.effects.length }) + ")" : ""))),
-      ),
+      h(DropdownSelect, {
+        className: "set-field__input",
+        label,
+        value,
+        "data-light-select": withNone ? "state" : "object",
+        onChange,
+        options: (withNone ? [{ id: "auto", label: tx("Found by KlippEye") }, { id: "", label: tx("None: show what was asked last") }] : [{ id: "", label: tx("Choose…") }]).concat(outputs.map((output) => ({ id: output.object, label: output.object + (output.effects.length ? " (" + tx("{count} effects", { count: output.effects.length }) + ")" : "") }))),
+      }),
     );
   return h(
     FnFold,

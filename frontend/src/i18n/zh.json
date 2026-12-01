@@ -2989,5 +2989,6 @@
  "The macro can move the toolhead or change the print. Send it anyway?": "该宏可能移动打印头或改变打印。仍要发送吗？",
  "A macro of yours cannot be announced from here: Klipper would not start. Add a line such as RESPOND MSG=\"Filament change\" to your macro and write the same words in the console line below.": "这里无法为你自己的宏发出通知：Klipper 将无法启动。请在宏里加一行，例如 RESPOND MSG=\"更换耗材\"，并在下面的控制台行里写上同样的文字。",
  "The phone is told «Filament run out» by a filament sensor or by a line of the console. To use a macro of yours (M600, your runout macro), add a line such as RESPOND MSG=\"Filament change\" to it and write the same words as the console line.": "手机会通过耗材传感器或控制台的一行收到「耗材用完」。要使用你自己的宏（M600，你的断料宏），请在宏里加一行，例如 RESPOND MSG=\"更换耗材\"，并把同样的文字写成控制台行。",
- "{name} is a macro of yours: Klipper would not start with it. Add a RESPOND line to it and use «A line in the console»": "{name} 是你自己的宏：Klipper 将无法启动。请在宏里加一行 RESPOND，并使用「控制台中的一行」"
+ "{name} is a macro of yours: Klipper would not start with it. Add a RESPOND line to it and use «A line in the console»": "{name} 是你自己的宏：Klipper 将无法启动。请在宏里加一行 RESPOND，并使用「控制台中的一行」",
+ "Nothing found": "没有找到"
 }
