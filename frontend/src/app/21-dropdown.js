@@ -13,6 +13,8 @@ const MENU_EDGE_PX = 12; // minimum distance from the left and right screen edge
 const MENU_TOP_CLEARANCE_PX = 76; // the fixed top bar
 const MENU_BOTTOM_CLEARANCE_PX = 100; // the floating tab bar and its margin
 const MENU_MIN_WIDTH_PX = 280;
+const MENU_SEARCH_FROM = 11; // more choices than 10: a search field at the top
+const MENU_ITEMS = ".oui-menu__item:not(:disabled):not([hidden])";
 const MENU_SCROLL_GUARD_MS = 250; // a browser that scrolls the trigger into view reports it just after the tap opened the menu
 
 function useDropdown() {
@@ -32,11 +34,12 @@ function placeMenu(anchor, menu) {
   const roomAbove = trigger.top - MENU_GAP_PX - MENU_TOP_CLEARANCE_PX;
   const below = menu.scrollHeight <= roomBelow || roomBelow >= roomAbove;
   const room = Math.max(120, below ? roomBelow : roomAbove);
-  const height = Math.min(menu.scrollHeight, room);
   return {
     left,
     width,
-    top: below ? trigger.bottom + MENU_GAP_PX : trigger.top - MENU_GAP_PX - height,
+    // above: anchored by its bottom edge, so a search that shortens the list does not leave it hanging off the trigger
+    top: below ? trigger.bottom + MENU_GAP_PX : "auto",
+    bottom: below ? "auto" : window.innerHeight - trigger.top + MENU_GAP_PX,
     maxHeight: room,
     transformOrigin: (alignRight ? "right " : "left ") + (below ? "top" : "bottom"),
   };
@@ -45,7 +48,16 @@ function placeMenu(anchor, menu) {
 function DropdownMenu({ menu, children }) {
   const { open, anchorRef, close } = menu;
   const menuRef = useRef(null);
+  const searchRef = useRef(null);
   const [position, setPosition] = useState(null);
+  const [searching, setSearching] = useState(false);
+  const [query, setQuery] = useState("");
+  const [empty, setEmpty] = useState(false);
+
+  useLayoutEffect(() => {
+    if (!open || !menuRef.current) return;
+    setSearching(menuRef.current.querySelectorAll(".oui-menu__item").length >= MENU_SEARCH_FROM);
+  }, [open]);
 
   useLayoutEffect(() => {
     if (!open || !anchorRef.current || !menuRef.current) {
@@ -53,12 +65,33 @@ function DropdownMenu({ menu, children }) {
       return;
     }
     setPosition(placeMenu(anchorRef.current, menuRef.current));
-  }, [open]);
+  }, [open, searching]);
+
+  // the search hides the choices that do not match (a hidden item is skipped by the arrows)
+  useEffect(() => {
+    if (!open || !menuRef.current) return;
+    const wanted = query.trim().toLowerCase();
+    let shown = 0;
+    menuRef.current.querySelectorAll(".oui-menu__item").forEach((item) => {
+      const match = !wanted || item.textContent.toLowerCase().includes(wanted);
+      item.hidden = !match;
+      if (match) shown += 1;
+    });
+    menuRef.current.querySelectorAll(".oui-menu__label").forEach((label) => (label.hidden = !!wanted));
+    setEmpty(shown === 0);
+  }, [open, query, searching]);
 
   useEffect(() => {
-    if (!open) return;
+    if (!open) {
+      setQuery("");
+      return;
+    }
     const openedAt = Date.now();
-    const closeOnEscape = (event) => event.key === "Escape" && close();
+    const closeOnEscape = (event) => {
+      if (event.key !== "Escape") return;
+      close();
+      if (anchorRef.current) anchorRef.current.focus({ preventScroll: true });
+    };
     const closeOnPageScroll = (event) => Date.now() - openedAt > MENU_SCROLL_GUARD_MS && !(menuRef.current && menuRef.current.contains(event.target)) && close();
     document.addEventListener("keydown", closeOnEscape);
     window.addEventListener("scroll", closeOnPageScroll, true);
@@ -69,6 +102,36 @@ function DropdownMenu({ menu, children }) {
       window.removeEventListener("resize", close);
     };
   }, [open]);
+
+  // the keys work from the first one: focus goes to the search field, or to the menu itself
+  const placed = !!position;
+  useEffect(() => {
+    if (!open || !placed) return;
+    const target = searchRef.current || menuRef.current;
+    if (target) target.focus({ preventScroll: true });
+  }, [open, placed]);
+
+  const onKeyDown = (event) => {
+    const items = Array.from(menuRef.current.querySelectorAll(MENU_ITEMS));
+    const at = items.indexOf(document.activeElement);
+    const inSearch = event.target === searchRef.current;
+    const go = (index) => {
+      event.preventDefault();
+      if (index < 0 && searchRef.current) searchRef.current.focus();
+      else if (items.length) items[(index + items.length) % items.length].focus();
+    };
+    if (event.key === "ArrowDown") go(at + 1);
+    else if (event.key === "ArrowUp") go(at < 0 ? items.length - 1 : at - 1);
+    else if (event.key === "Home" && !inSearch) go(0);
+    else if (event.key === "End" && !inSearch) go(items.length - 1);
+    else if (event.key === "Enter" && inSearch && items[0]) {
+      event.preventDefault();
+      items[0].click();
+    } else if (event.key === "Tab") {
+      close();
+      if (anchorRef.current) anchorRef.current.focus({ preventScroll: true });
+    }
+  };
 
   // 1.63: on the page's body: inside the top bar (backdrop-filter) the scrim covered only the bar, so a tap outside did
   // not close the menu, and the menu's own blur saw nothing behind it (it looked almost transparent)
@@ -81,10 +144,44 @@ function DropdownMenu({ menu, children }) {
           React.Fragment,
           null,
           h("div", { className: "oui-menu-scrim", onClick: close, onContextMenu: (event) => event.preventDefault() }),
-          h("div", { ref: menuRef, className: "oui-menu", role: "menu", style: position || { visibility: "hidden" } }, children),
+          h(
+            "div",
+            { ref: menuRef, className: "oui-menu", role: "menu", tabIndex: -1, onKeyDown, "data-flip": position && position.top === "auto" ? "up" : "down", style: position || { visibility: "hidden" } },
+            searching && h("input", { ref: searchRef, type: "search", className: "oui-field oui-menu__search", placeholder: tx("Search"), "aria-label": tx("Search"), autoComplete: "off", value: query, onChange: (event) => setQuery(event.target.value) }),
+            children,
+            searching && empty && h("div", { className: "oui-menu__empty", role: "status" }, tx("Nothing found")),
+          ),
         ),
     ),
     document.body,
+  );
+}
+
+/** A choice field that opens the menu: shows the chosen option, flips, searches past 10 options. options: [{ id, label }]. */
+function DropdownSelect({ value, options, onChange, label, className, ...rest }) {
+  const menu = useDropdown();
+  const chosen = options.find((option) => option.id === value);
+  return h(
+    React.Fragment,
+    null,
+    h(
+      "button",
+      { type: "button", ref: menu.anchorRef, className: cx("oui-field oui-select", menu.open && "is-open", className), "aria-haspopup": "menu", "aria-expanded": menu.open, "aria-label": label, onClick: menu.toggle, ...rest },
+      h("span", { className: "oui-select__value" }, chosen ? chosen.label : ""),
+      h("span", { className: cx("menu-chevron", menu.open && "is-open"), "aria-hidden": "true" }, h(Icons.Chevron, { size: 18 })),
+    ),
+    h(
+      DropdownMenu,
+      { menu },
+      options.map((option) =>
+        h(
+          "button",
+          { key: option.id, type: "button", className: "oui-menu__item oui-menu__item--option", role: "menuitemradio", "aria-checked": option.id === value, "data-value": option.id, onClick: () => (menu.close(), option.id !== value && onChange(option.id)) },
+          h("span", { className: "oui-menu__check" }, option.id === value && h(Icons.Check, { size: 16 })),
+          h("span", { className: "oui-menu__title" }, option.label),
+        ),
+      ),
+    ),
   );
 }
 

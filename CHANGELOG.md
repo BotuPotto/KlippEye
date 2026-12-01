@@ -1,5 +1,19 @@
 # Changelog (Cosa cambia in ogni release)
 
+## 1.159.0
+
+Menus and choice lists work like one dropdown now.
+
+- A menu opens upward when there is no room below, and stays inside the screen sideways.
+- The keyboard works in every menu: the arrow keys move, Home and End jump to the first and last choice, Enter picks.
+  Escape closes the menu and the focus goes back to the button that opened it.
+- A menu with more than 10 choices (the printer switch with many printers, for example) has a search field at the top.
+  The focus starts in it, typing hides the choices that do not match, and an empty result says «Nothing found».
+- A menu opens in about 150 ms instead of the slower spring.
+- The printer switch in the top bar has an outline and a 44 px touch area. The buttons that open a menu are as easy to hit.
+- The measurement picker of the input shaper and the light pickers in Settings are menus of this kind, with the chosen
+  value and an arrow, instead of the browser's own list.
+
 ## 1.158.0
 
 Small refinements to the look of the dashboard.

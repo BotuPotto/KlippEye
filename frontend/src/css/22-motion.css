@@ -42,7 +42,7 @@
 .nt-invite { animation: oui-toast-in var(--oui-dur-spring) var(--oui-spring); }
 .live-banner { animation: oui-banner-in var(--oui-dur-spring) var(--oui-spring); }
 @keyframes oui-banner-in { from { opacity: 0; transform: translateX(-50%) translateY(-8px); } }
-.oui-menu { animation: oui-fade var(--oui-dur-fast) linear, oui-menu-in var(--oui-dur-spring) var(--oui-spring); } /* grows out of its button (transform-origin is set in app/21-dropdown.js) */
+.oui-menu { animation: oui-fade var(--oui-dur-fast) linear, oui-menu-in var(--oui-dur-fast) var(--oui-ease); } /* grows out of its button (transform-origin is set in app/21-dropdown.js) */
 .screen:not(.screen--inline) { animation: oui-fade var(--oui-dur-base) linear, oui-layer-in var(--oui-dur-spring) var(--oui-spring); }
 .screen--inline { animation: oui-fade var(--oui-dur-fast) linear; }
 .desk-drawer { animation: oui-fade var(--oui-dur-fast) linear, oui-rise var(--oui-dur-spring) var(--oui-spring); }

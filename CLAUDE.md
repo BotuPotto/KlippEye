@@ -247,6 +247,12 @@ keeps it readable).
   logs, code and technical values; numbers `tabular-nums`; no ALL-CAPS labels; text never under 12 px
   (`a11y_test.py` checks every page and menu page). Sizes (1.133): 12, 13, 14, 15, 17, 20, 24, 28, 34, 48 px only;
   form fields stay 16 px (iOS zooms on a smaller one). No `text-transform: uppercase` anywhere (1.158.0).
+- **Dropdowns (1.159.0, rule R2)**: one component, `useDropdown` + `DropdownMenu` + `MenuItem` in `app/21-dropdown.js`, and
+  `DropdownSelect` (a choice field that opens it: `options` [{id, label}], `value`, `onChange`) for a pick from a list. It flips upward
+  when there is no room, arrows / Home / End / Enter work, Escape and Tab give the focus back to the trigger, more than 10 items
+  adds a search field (`MENU_SEARCH_FROM`), 150 ms (`--oui-dur-fast`). A new menu uses it; never a second one. Native `<select>`
+  stay only where tests and many call sites rely on them (AI services and models, other settings): moving them is not done.
+  Test `tests/ui/dropdown_test.py`.
 - **Components** (use them, do not invent classes): `Card` (with `cardId` it can fold to its header), `CardHeader`,
   `SectionTitle`, `PageTitle`, `ConfirmDialog`, `Presence`, `Collapse`, `HelpButton`, `Icons.*` (stroke SVG icons)
   in `src/app/20-ui-primitives.js` / `22-motion.js`; CSS components in `15-surfaces.css`, `16-controls.css`:
@@ -444,6 +450,8 @@ keeps it readable).
 - CI's headless Chromium has no hyphenation dictionaries: text that fits only by hyphenating (`hyphens: auto`) passes
   locally and fails there. Check narrow tables with DejaVu Sans and `hyphens: none` (the shaper table, 1.133.1).
 - CI draws text in DejaVu Sans, wider than most local fonts: a `-webkit-line-clamp: 2` name still needed 3 lines (fan names, 1.154.0) and a 6-figure grid at 1280 px was 5 px short (1.155.0). To reproduce, add an init script to `tests/ui/lib.py`'s `Page` that injects `*{font-family:"DejaVu Sans" !important;hyphens:none !important}` (it also breaks the Outfit brand-name check, ignore that one), and never clamp a name that must stay whole.
+- 1 Dec, 1.159.0 (task 3): dropdowns (R2) in one component, see «Dropdowns» in section 5. Left: the native selects (AI services/models,
+  camera files), the 44 px touch area only for the menu triggers.
 - 1 Dec, 1.158.0 (task 2 of the plan `docs/superpowers/plans/2026-12-01-look-and-notes.md`): concentric radii and their test, uppercase
   labels gone, about 100 hand-written colours of the CSS moved onto tokens (new `--oui-white`, `--oui-black`, `*-rgb`, `--oui-blue`, …).
   Left: about 95 one-off colours in the CSS (odd rgba tints, gradients; the editor's syntax colours and `90-looks.css` previews stay on
@@ -613,4 +621,4 @@ keeps it readable).
   `phase-6c-gcode-files`: old, superseded. All safe to delete when the owner wants.
 
 ### Open PRs
-#213 (CLAUDE.md status and the owner's rules of 1 Dec), and on top of it the 1.158.0 look PR (branch `look-radii-tokens`: merge #213 first). #189–#212 are merged (v1.157.1).
+#213 (CLAUDE.md status and the owner's rules of 1 Dec), on top of it the 1.158.0 look PR #214 (branch `look-radii-tokens`: merge #213 first), and on top of that the 1.159.0 dropdowns PR (branch `look-dropdowns`, task 3 of the plan: merge #213, #214, then it). #189–#212 are merged (v1.157.1).
