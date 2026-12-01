@@ -111,6 +111,7 @@ with sync_playwright() as p:
         P.pg.locator(".ai-keys > summary").click()
         P.settle(200)
         P.pg.locator('[data-ai-guide="groq"] summary').click()
+        P.pg.locator(".ai-backup").nth(1).wait_for()  # the backups come with the settings: wait for both, do not count at once
         P.settle(300)
         wide = P.pg.evaluate("() => { const d = document.querySelector('.drawer__body'); return d.scrollWidth - d.clientWidth; }")
         out_of = P.pg.evaluate("() => [...document.querySelectorAll('.ai-backup, .ai-backup *, .ai-guide *')].filter(e => { const r = e.getBoundingClientRect(); return r.width && r.right > window.innerWidth + 1; }).map(e => e.className).slice(0, 4)")
