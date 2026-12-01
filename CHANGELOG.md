@@ -3,9 +3,9 @@
 ## 1.164.3
 
 The last colours written by hand in the dashboard now come from the colour tokens, so the dark and the light page
-change them together. Nothing should look different at a glance. A few small things moved with it: the
-line numbers of the config editor, the X and Y letters of the bed mesh and the lines of the shaper chart use the page's
-own colours, and so they are clearer on the light page. The temperature and shaper charts, the G-code
+each use their own. The dark page looks the same. On the light page a few things are a little darker and easier to
+read: the AI badge's dot, the cool-down snowflake, the start of the progress bar, the config editor's line numbers,
+the X and Y letters of the bed mesh and the lines of the shaper chart. The temperature and shaper charts, the G-code
 viewer and the bed mesh scale have their colours named once in the tokens.
 
 A test (`tests/test_colours.py`) now fails when a hex or `rgb()` colour is written by hand. The few places that keep one
