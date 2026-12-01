@@ -1,0 +1,53 @@
+/* ============================================================================
+   49b · UPLOADS (1.160.0): the answer to a drag, and one row with its own bar per file (app/20b-uploads.js)
+   ========================================================================== */
+
+.upl-host { position: relative; }
+
+/* before the drop: accent border, soft glow inside it, the words. Same box as the card's inside, so its corner is the card's minus the outline. */
+.upl-answer {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  padding: 24px;
+  box-sizing: border-box;
+  border: 2px solid var(--oui-accent);
+  border-radius: calc(var(--oui-r-card) - var(--oui-bw));
+  background: var(--oui-accent-soft);
+  -webkit-backdrop-filter: blur(var(--oui-blur));
+  backdrop-filter: blur(var(--oui-blur));
+  box-shadow: inset 0 0 36px var(--oui-accent-soft);
+  color: var(--oui-accent-text);
+  text-align: center;
+  pointer-events: none;
+  animation: oui-fade var(--oui-dur-base) linear;
+}
+.upl-answer__title { font-size: 17px; font-weight: 600; }
+.upl-answer__what { font-size: 14px; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
+.upl-answer__where { font-size: 13px; color: var(--oui-text-2); overflow-wrap: anywhere; }
+
+.upl-list { display: flex; flex-direction: column; gap: 8px; margin: 12px 0; }
+.upl-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  box-sizing: border-box;
+  padding: 12px;
+  background: var(--oui-surface-2);
+  border-radius: var(--oui-r-tile);
+}
+.upl-row.is-failed { background: var(--oui-danger-soft); }
+.upl-row.is-done { background: var(--oui-ok-soft); }
+.upl-row__thumb { flex: none; width: 40px; height: 40px; object-fit: cover; border-radius: 12px; background: var(--oui-inset); }
+.upl-row__text { display: flex; flex: 1 1 auto; flex-direction: column; gap: 6px; min-width: 0; }
+.upl-row__name { font-size: 14px; font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.upl-row__bar { height: 6px; }
+.upl-row__detail { font-size: 13px; color: var(--oui-text-2); font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
+.upl-row.is-failed .upl-row__detail { color: var(--oui-danger); }
+.upl-row .oui-btn { flex: none; }
+

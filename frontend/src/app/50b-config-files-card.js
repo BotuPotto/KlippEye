@@ -83,6 +83,7 @@ function ConfigFilesCard({ onEditFile, onViewImage }) {
   };
   const manager = useConfigFileManager(folder, open);
   const { dnd } = manager;
+  useUploadClock(manager.uploads);
 
   let body;
   if (folder.error)
@@ -93,7 +94,7 @@ function ConfigFilesCard({ onEditFile, onViewImage }) {
 
   return h(
     Card,
-    { className: cx("cfg-card", dnd.filesOver && "is-drop-files", dnd.dragging && "is-row-drag"), ...dnd.dropZone },
+    { className: cx("cfg-card upl-host", dnd.dragging && "is-row-drag"), ...dnd.dropZone },
     h(
       CardHeader,
       { title: tx("Configuration files") },
@@ -113,6 +114,7 @@ function ConfigFilesCard({ onEditFile, onViewImage }) {
       h("button", { onClick: folder.goUp, title: tx("Parent folder"), className: cx("oui-chip", dnd.isOver("chip:up") && "is-drop-target"), ...dnd.dropTarget(parentPath(folder.currentPath), "chip:up") }, ".."),
     ),
     folder.currentPath && h("div", { className: "cfg-path oui-mono" }, "/" + folder.currentPath),
+    h(UploadRows, { uploads: manager.uploads }),
     body,
     !folder.loading &&
       (folder.left.backups > 0 || folder.left.hidden > 0) &&
@@ -121,7 +123,7 @@ function ConfigFilesCard({ onEditFile, onViewImage }) {
         { type: "button", className: "cfg-left", "data-left": "1", onClick: () => configViewStore.set({ backups: folder.view.backups || folder.left.backups > 0, hidden: folder.view.hidden || folder.left.hidden > 0 }) },
         [folder.left.backups && tx("{count} backup files", { count: folder.left.backups }), folder.left.hidden && tx("{count} hidden", { count: folder.left.hidden })].filter(Boolean).join(" · ") + " — " + tx("show"),
       ),
-    dnd.filesOver && h("div", { className: "cfg-dropzone" }, h(Icons.Upload, { size: 28 }), h("span", null, tx("Drop to upload into ") + showPath(folder.currentPath))),
+    h(UploadAnswer, { over: dnd.filesOver, where: tx("Into {folder}", { folder: showPath(folder.currentPath) }) }),
     h("input", manager.fileInput),
     h(ConfigManagerDialogs, { manager }),
   );

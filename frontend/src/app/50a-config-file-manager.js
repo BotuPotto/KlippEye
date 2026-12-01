@@ -47,8 +47,6 @@ function canMoveInto(item, target) {
   return !(item.type === "folder" && (target === item.path || target.startsWith(item.path + "/")));
 }
 
-const dragCarriesFiles = (event) => Array.from(event.dataTransfer.types || []).includes("Files");
-
 /* ---------------------------------------------------------------------------
    Drag and drop (computer only)
    ------------------------------------------------------------------------- */
@@ -60,8 +58,8 @@ const dragCarriesFiles = (event) => Array.from(event.dataTransfer.types || []).i
  *   dropZone             props of the card: files dragged in from outside are uploaded
  */
 function useConfigDragDrop({ moveTo, receiveFiles }) {
+  const fileDrop = useFileDrop(receiveFiles);
   const [drag, setDrag] = useState({ item: null, over: null });
-  const [filesOver, setFilesOver] = useState(false);
   const idle = { item: null, over: null };
 
   const rowDrag = (item) =>
@@ -99,24 +97,7 @@ function useConfigDragDrop({ moveTo, receiveFiles }) {
     };
   };
 
-  const dropZone = {
-    onDragOver: (event) => {
-      if (!dragCarriesFiles(event)) return;
-      event.preventDefault();
-      setFilesOver(true);
-    },
-    onDragLeave: (event) => {
-      if (!event.currentTarget.contains(event.relatedTarget)) setFilesOver(false);
-    },
-    onDrop: (event) => {
-      if (!dragCarriesFiles(event)) return;
-      event.preventDefault();
-      setFilesOver(false);
-      receiveFiles(Array.from(event.dataTransfer.files));
-    },
-  };
-
-  return { rowDrag, dropTarget, dropZone, filesOver, dragging: drag.item, isOver: (key) => drag.over === key };
+  return { rowDrag, dropTarget, dropZone: fileDrop.props, filesOver: fileDrop.over, dragging: drag.item, isOver: (key) => drag.over === key };
 }
 
 /* ---------------------------------------------------------------------------
@@ -212,22 +193,12 @@ function useConfigFileManager(folder, openItem) {
 
   /* ---- upload ---- */
   const chooseFiles = () => fileInput.current && fileInput.current.click();
-  const uploadFiles = (files) =>
-    perform(
-      async () => {
-        const failed = [];
-        for (const file of files) {
-          try {
-            await configFilesApi.upload(file, folder.currentPath);
-          } catch (error) {
-            failed.push(file.name + " (" + (error.message || tx("error")) + ")");
-          }
-        }
-        if (failed.length) throw new Error(failed.join(", "));
-      },
-      files.length === 1 ? tx("Uploaded: {name}", { name: files[0].name }) : tx("Uploaded {count} files", { count: files.length }),
-      tx("Upload failed"),
-    );
+  // 1.160.0: one row and one bar per file (20b-uploads.js); the folder is read again after each file
+  const uploads = useUploads({
+    send: (file, onProgress, target) => configFilesApi.uploadTracked(file, target, onProgress),
+    onSettled: () => folder.refresh(),
+  });
+  const uploadFiles = (files) => uploads.add(files, folder.currentPath);
   /** Sorts what was chosen or dropped: usable names go up (after a yes if they replace a file), the others are reported. */
   const receiveFiles = (files) => {
     const folders = new Set(folder.entries ? folder.entries.folders.map((item) => item.name) : []);
@@ -258,6 +229,7 @@ function useConfigFileManager(folder, openItem) {
 
   return {
     busy,
+    uploads,
     dnd,
     openItem,
     // new / upload

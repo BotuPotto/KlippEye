@@ -54,7 +54,6 @@ html[data-mode="light"] .bottom-nav { box-shadow: 0 10px 30px rgba(20, 22, 40, 0
 /* the chrome: the top bar, the side menu, the drop zone of the files */
 html[data-mode="light"] .app-header { background: rgba(246, 247, 250, 0.72); }
 html[data-mode="light"] .drawer { background: rgba(248, 249, 251, 0.96); }
-html[data-mode="light"] .cfg-dropzone { background: rgba(246, 247, 250, 0.85); }
 html[data-mode="light"] .modal,
 html[data-mode="light"] .confirm-overlay,
 html[data-mode="light"] .sheet-overlay,

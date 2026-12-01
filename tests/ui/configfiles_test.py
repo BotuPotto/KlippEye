@@ -310,11 +310,11 @@ with sync_playwright() as p:
     P.pg.evaluate("""() => { const c = document.querySelector('.cfg-card'); const dt = new DataTransfer(); dt.items.add(new File(['a: 1\\n'], 'dropped.cfg', {type:'text/plain'}));
         window.__dt = dt; c.dispatchEvent(new DragEvent('dragover', {bubbles: true, cancelable: true, dataTransfer: dt})); }""")
     P.pg.wait_for_timeout(250)
-    ok("drop zone shown for outside files", card(P).locator(".cfg-dropzone").count() == 1 and "Rilascia per caricare" in card(P).locator(".cfg-dropzone").inner_text())
+    ok("drop zone shown for outside files", card(P).locator("[data-upload-answer]").count() == 1 and "Rilascia per caricare" in card(P).locator("[data-upload-answer]").inner_text())
     card(P).screenshot(path=f"{out}/drop_zone.png", animations="disabled")
     P.pg.evaluate("() => { const c = document.querySelector('.cfg-card'); c.dispatchEvent(new DragEvent('drop', {bubbles: true, cancelable: true, dataTransfer: window.__dt})); }")
     P.pg.wait_for_timeout(1000)
-    ok("dropped file uploaded", log("UPLOAD")[-1] == "UPLOAD:/dropped.cfg" and "dropped.cfg" in names(P) and card(P).locator(".cfg-dropzone").count() == 0, (log(), names(P)))
+    ok("dropped file uploaded", log("UPLOAD")[-1] == "UPLOAD:/dropped.cfg" and "dropped.cfg" in names(P) and card(P).locator("[data-upload-answer]").count() == 0, (log(), names(P)))
     ok("no page errors", not [e for e in P.errors if "pageerror" in e], P.errors[:3])
     card(P).screenshot(path=f"{out}/desktop_card.png", animations="disabled")
     P.close()
