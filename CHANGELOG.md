@@ -1,5 +1,12 @@
 # Changelog (Cosa cambia in ogni release)
 
+## 1.164.1
+
+The light switch no longer goes back on its own over a slow connection. From outside the home network (through a VPN,
+say, with the camera using the upload) the light switched off, but the page's checks of its state did not come back in
+time: after 12 seconds the switch turned itself back on and said «The light did not respond». Now it goes back only when
+a check comes back and the light is still in the old state; while no check comes back, it keeps waiting.
+
 ## 1.164.0
 
 When the online AI services run out of quota (or have no key), the local model now judges alone, the same way it does when

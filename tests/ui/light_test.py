@@ -103,6 +103,17 @@ with sync_playwright() as p:
     P.pg.wait_for_timeout(800)   # let that last command end before the next scenario resets the mock
     ok("[no response] no page errors", not errs(P), errs(P)[:2]); P.close()
 
+    # ---------------------------------------------------------------- 1.164.1: a link so slow that no reading comes back (a VPN
+    # with the camera using the upload): the light did switch, so the toggle keeps the wish and waits; it never says «did not respond»
+    P = fresh(light_exec_delay=0.2, light_block=True)
+    mock.set(light_read_delay=7.0)   # every reading is cut by the page's 6 s limit
+    btn(P).click(); P.pg.wait_for_timeout(15000)
+    ok("1.164.1: no reading comes back for 15 s: the toggle keeps showing on and waits", flag(P, "is-on") and flag(P, "is-waiting") and states(P) == [False, True], seq(P))
+    ok("... and says nothing about the light not responding", "non ha risposto" not in " ".join(P.pg.locator(".toast").all_inner_texts()).lower(), P.pg.locator(".toast").all_inner_texts())
+    mock.set(light_read_delay=0.0); P.pg.wait_for_timeout(8000)
+    ok("... the link is back: the first reading settles it, still on", flag(P, "is-on") and not flag(P, "is-waiting") and states(P) == [False, True] and real_light() == 1, seq(P))
+    ok("... no page errors", not errs(P), errs(P)[:2]); P.close()
+
     # ---------------------------------------------------------------- changes made elsewhere are followed
     P = fresh()
     ok("[elsewhere] starts off", states(P) == [False], seq(P))
