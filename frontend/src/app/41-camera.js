@@ -28,7 +28,8 @@ const CAMERA_RELOAD_AFTER_AWAY_MS = 8000;
 const LIGHT_CONFIRM_POLL_MS = 250;
 /** How long after Klipper has answered the command it may still take to show the new state, before we ask once more and give up. */
 const LIGHT_CONFIRM_MS = 3500;
-/** Absolute limit, from the command's answer: the switch goes back even if no reading comes through. */
+/** From the command's answer: with readings coming back but none agreeing, the switch goes back. 1.164.1: with no
+ * reading back at all (a slow VPN, the camera using the upload) it keeps waiting: silence is not a «no». */
 const LIGHT_GIVE_UP_MS = 12000;
 const LIGHT_SEND_TIMEOUT_MS = 10000;
 
@@ -66,6 +67,7 @@ function createLightEngine(publish, getLight) {
   let loop = 0; // identifies the current reading loop, so that a cancelled one does not reschedule
   let confirmFrom = 0; // time after which a disagreeing reading means "Klipper did not follow"
   let failures = 0;
+  let answeredAt = 0; // 1.164.1: when the last reading came back
   let timer = 0;
   let giveUpTimer = 0;
   let reading = null; // AbortController of the reading in flight
@@ -106,6 +108,7 @@ function createLightEngine(publish, getLight) {
       const state = await fetchLightState(controller.signal, getLight());
       if (!alive || myGeneration !== generation || state === null) return; // out of date: a tap came after it left
       real = state;
+      answeredAt = Date.now();
       if (wish === null) return emit();
       if (state === wish && !sending) return settle(); // Klipper has followed
       if (!sending && confirmFrom && startedAt >= confirmFrom) giveUp(tx("The light did not respond")); // asked again after the grace time: still no
@@ -149,9 +152,13 @@ function createLightEngine(publish, getLight) {
     }
     if (!alive || wish === null) return;
     if (real === wish) return settle(); // a reading had already seen it
-    confirmFrom = Date.now() + LIGHT_CONFIRM_MS;
+    const answered = Date.now();
+    confirmFrom = answered + LIGHT_CONFIRM_MS;
+    const waitForAReading = () => {
+      giveUpTimer = setTimeout(() => (answeredAt > answered ? giveUp(tx("The light did not respond")) : waitForAReading()), LIGHT_GIVE_UP_MS);
+    };
     clearTimeout(giveUpTimer);
-    giveUpTimer = setTimeout(() => giveUp(tx("The light did not respond")), LIGHT_GIVE_UP_MS);
+    waitForAReading();
   };
 
   return {
