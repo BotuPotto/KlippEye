@@ -69,8 +69,8 @@ with sync_playwright() as p:
     page = P.pg.locator(".drawer__body").inner_text()
     ok("KlippEye's model in use: its version and last look", box.get_attribute("data-local-model") == "base" and "il modello di KlippEye" in box.inner_text()
        and "20261120-1015" in box.inner_text() and "87%" in box.inner_text(), box.inner_text())
-    ok("... what it did, its three switches, the way to its thresholds", "allarmi tenuti lontano dall'IA online: 9" in page and "Usa il modello locale" in page
-       and "Ferma col solo modello locale" in page and P.pg.locator('[data-go="detector"]').count() >= 1, page[-900:])
+    ok("... what it did, its two switches (1.164.0: no «stop on the local model alone»), the way to its thresholds", "allarmi tenuti lontano dall'IA online: 9" in page and "Usa il modello locale" in page
+       and "Ferma col solo modello locale" not in page and P.pg.locator('[data-go="detector"]').count() >= 1, page[-900:])
     P.shot(os.path.join(out, "local_model_ai.png"))
     ok("1.125: «False alarms it learned»: none yet, what teaches it", P.pg.locator('[data-false-alarms="0"]').count() == 1
        and "Falso allarme" in P.pg.locator(".set-learned").inner_text() and P.pg.locator(".set-learned button").count() == 0, P.pg.locator(".set-learned").inner_text())
