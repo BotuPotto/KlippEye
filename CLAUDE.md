@@ -617,7 +617,10 @@ keeps it readable).
    when there is no calibration (measure before changing).
    Status: detail removed and bed corners draggable in 1.136.0. Adaptive per-print view: the motion monitor already
    follows the objects, and the model crop was measured worse on 18 Nov; re-measure with the new camera. The
-   no-calibration rectangle is still to measure.
+   no-calibration rectangle: measured 1 Dec on the new camera only (5 prints, 2 failed, 1.6 h): the whole rectangle and the
+   outer band differ by a few percent (34.0 against 35.3 false/h as recorded; the masks matter far more, 4.7/h with them),
+   no clear gain, `border` stays 25, no code change (`docs/superpowers/specs/2026-12-01-no-calibration-rectangle.md`). To re-run
+   on the old camera's 38 prints when the owner's PC is on (`klippeye-misura.z01..zip`, `klippeye-data.zip`).
 3. Install and uninstall: ask at install whether KlippEye is the main interface (port 80) or the secondary one (8085);
    a real `uninstall` command (instead of «undo install») that removes everything without manual steps.
    Status: done in 1.137.0 (#187): `--web` / `--no-web` or a question, a re-run keeps the choice; `klippeye uninstall`
