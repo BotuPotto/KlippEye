@@ -651,6 +651,12 @@ keeps it readable).
    Still to check: a native Italian reader should read `GUIDA.md`, `FUNZIONI.md` and `ml/LEGGIMI.md` for tone, and someone who
    never saw KlippEye should follow the install chapter on a real Raspberry.
 
+### Missing features (owner's list of 1 Dec)
+- Plan `docs/superpowers/plans/2026-12-01-missing-features.md`: 16 tasks (pad labels at 320 px, last hand colours, Klipper config
+  warnings, Moonraker announcements, «finished» moment, tap count, web manifest, PID button, all cameras at once, power off after a
+  print, more notification services, other Moonraker address / several printers, installs without apt, more languages, bed slingers,
+  3D G-code). Its status table says which is next; a new chat takes the first `todo`.
+
 ### Waiting for the owner (30 Nov)
 - About 10 more judged prints with the new camera (zipped from the Pi as in «Online AI calls», `klippeye-nuova.zip` in his
   Downloads; the PC has no shell for Claude, he runs `ssh`/`scp` himself) before choosing the motion-layer fix of «Camera change».
