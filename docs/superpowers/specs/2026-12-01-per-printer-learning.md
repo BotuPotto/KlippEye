@@ -25,7 +25,7 @@ No code change follows from this study.
 
 ### The data
 
-The new camera's 5 judged recordings of 24 Nov (`/home/claude/owner-data/nuova`, the owner's, never committed, never
+The new camera's 5 judged recordings of 24 Nov (in a scratch folder outside the repository, the owner's, never committed, never
 trained on): three fine `calicat` prints, one failed OrcaCube, one failed Cilindro. 948 pictures, bed box
 `0.031,0,0.969,0.675`, base model 20261118-2036. Labels as the personal layer reads them (`labelled_prints.label_at`):
 fine before the moment the person chose, failed from 60 s after it, the minute between is unknown. That gives about 870
