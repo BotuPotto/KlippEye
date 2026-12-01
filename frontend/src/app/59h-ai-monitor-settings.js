@@ -197,7 +197,7 @@ function LocalModelGroup({ info, reload, control, config, menu, online }) {
     { title: tx("Local model") },
     h("div", { className: cx("set-status", info.available ? "set-status--ok" : "set-status--warn"), "data-local-model": info.available ? info.source : "none" }, h("span", { className: "set-status__dot" }), status),
     counts && h("p", { className: "oui-caption" }, counts),
-    info.available && config.phase === "ok" && h("div", { className: "oui-list" }, control("local_enabled"), online && control("local_filter"), online && control("local_alone")),
+    info.available && config.phase === "ok" && h("div", { className: "oui-list" }, control("local_enabled"), online && control("local_filter")),
     info.available && config.values && config.values.local_enabled !== false && h(LocalTry),
     info.available && h("button", { type: "button", className: "oui-btn oui-btn--quiet oui-btn--sm set-inline-btn", "data-go": "detector", onClick: () => menu.goTo("detector") }, h(Icons.Sliders, { size: 16 }), tx("Its thresholds: Monitor thresholds → Fine adjustments")),
     info.available && h(FalseAlarmsPart, { learned: info.false_alarms, reload }),

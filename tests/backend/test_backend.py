@@ -3059,7 +3059,7 @@ def _with_scores(scores):
     _det.cooldown_until = 0
 
 
-_det.local_every, _det.local_doubt, _det.local_sure, _det.local_filter, _det.local_alone = 15, 35, 80, True, False
+_det.local_every, _det.local_doubt, _det.local_sure, _det.local_filter = 15, 35, 80, True
 _with_scores([0.10])
 check("1.106: an alarm of the motion detection, the local model at 10% (below «in doubt»): the online AI is not asked",
       _det._local_look(_frame, 2000.0, True) is False and _det.local_state.get("filtered") == 1 and _det.local_state["score"] == 10.0)
@@ -3096,18 +3096,12 @@ _r = [_det._local_look(_frame, 5500.0 + _lb.LOCAL_WARMUP_S + 15 * k, False) for 
 check("... after the first minutes: two sure looks again", _r == [False, True] and _det.local_state["early"] is False, _r)
 _det.print_real_at = None
 _lb.AI_CONFIG_PATH = os.path.join(tmp(), "ai.json")   # no key at all: no online AI can answer
-_det.local_alone = True
 _with_scores([0.95, 0.95, 0.95])
 _r = [_det._local_look(_frame, 6000.0 + 15 * k, False) for k in range(3)]
 _la = _det.last_analysis or {}
-check("1.106: no online AI and «stop on the local model alone»: three sure looks propose a pause by themselves (an alarm written)",
+check("1.164.0: no online AI can answer (no key): three sure looks propose a pause by themselves, with no switch (an alarm written)",
       _r == [False, False, False] and (_la.get("analysis") or {}).get("action") == "PAUSE" and (_la.get("analysis") or {}).get("local_only") is True
       and (_lb.read_alert_history() or [{}])[0].get("outcome") == "local model", (_r, _la))
-_det.local_alone = False
-_det.last_analysis = None
-_with_scores([0.95, 0.95, 0.95])
-[_det._local_look(_frame, 7000.0 + 15 * k, False) for k in range(3)]
-check("... switched off: without the online AI nothing is proposed", _det.last_analysis is None)
 check("1.141.0: the proposal says why no online AI judged: «unavailable» (a service that cannot answer)", (_la.get("analysis") or {}).get("local_reason") == "unavailable", _la)
 _det.ai_online = False
 _with_scores([0.95, 0.95, 0.95])
@@ -3160,7 +3154,7 @@ _g = _lc.post("/api/local_model", json={"reload": True}).get_json()
 check("... POST reload: the folders read again (none there: none in use)", _g["available"] is False, _g)
 _names = [s["key"] for s in _lc.get("/api/backend/config").get_json()["spec"] if s.get("group") == "local"]
 check("1.106: the local model's settings, in their own group (1.107: and learning from this printer)",
-      _names == ["local_enabled", "local_filter", "local_alone", "local_every", "local_doubt", "local_sure", "personal_learning"], _names)
+      _names == ["local_enabled", "local_filter", "local_every", "local_doubt", "local_sure", "personal_learning"], _names)
 
 print("== 1.107: the local model's personal layer")
 _g = _lc.get("/api/local_model").get_json()
@@ -3354,7 +3348,7 @@ _lb.false_memory.add(_scene, 70, "person", "20261114-001000", "test-1")
 _lb.personal.layer = None
 _lb.local_ai.model = _VecModel([(0.74, _scene + _rng.normal(scale=0.15, size=1024))] * 3)
 _det.local_state, _det.cooldown_until = {}, 0
-_det.local_enabled, _det.ai_online, _det.local_doubt, _det.local_sure, _det.local_alone = True, True, 35, 80, False
+_det.local_enabled, _det.ai_online, _det.local_doubt, _det.local_sure = True, True, 35, 80
 _det.change_box, _det.change_at = None, None
 for _t in (5000.0, 5015.0, 5030.0):
     _asked = _det._local_look(_frame, _t, False)

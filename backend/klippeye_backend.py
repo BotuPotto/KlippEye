@@ -769,8 +769,6 @@ CONFIG_SPEC = [
      "help": "Off: the monitor works as without it (the motion detection alone decides when to ask the online AI)."},
     {"key": "local_filter", "type": "bool", "default": True, "group": "local", "label": "Ask the online AI only if the local model has a doubt",
      "help": "An alarm of the motion detection goes to the online AI only when the local model rates the picture at least «In doubt from»: fewer calls and fewer false alarms. Off: every alarm goes to the online AI, with the local model's opinion."},
-    {"key": "local_alone", "type": "bool", "default": False, "group": "local", "label": "Stop on the local model alone when the online AI cannot answer",
-     "help": "When no online AI can answer (no key, the limits used up) and the local model is sure for three looks in a row, the monitor proposes a pause by itself (the automatic pause, if on, does it). Off: without the online AI the local model only warns."},
     {"key": "local_every", "type": "int", "default": 15, "min": 5, "max": 120, "step": 5, "unit": "s", "group": "local",
      "label": "How often the local model looks by itself",
      "help": "Besides every change OpenCV sees, which it looks at at once. Each look takes a fraction of a second of the Raspberry."},
@@ -2743,8 +2741,9 @@ class LightDetector(FrameJudge):
         if why and why != "motion+local" and now < self.cooldown_until:
             why = None   # resting after an alarm: the local model waits too
         if why == "local_sure" and not self._online_ai_usable():
-            # no online AI can answer: with local_alone, three sure looks in a row propose a pause by themselves
-            if self.local_alone and state["sure_run"] >= 3:
+            # 1.164.0 (owner, 1 Dec): no online AI can answer (no key, quota used up): the local model judges alone, as
+            # when the online AI is off; three sure looks propose a pause and the automatic pause setting decides
+            if state["sure_run"] >= 3:
                 state["sure_run"] = state["doubt_run"] = 0
                 self.cooldown_until = max(self.cooldown_until, now + self.cooldown_sec)
                 self._local_verdict(score, frame)
@@ -2769,7 +2768,7 @@ class LightDetector(FrameJudge):
             return False
 
     def _local_verdict(self, score, frame):
-        """The local model is sure and no online AI can answer (local_alone on) or the online AI is switched off: a pause
+        """The local model is sure and no online AI can answer or the online AI is switched off: a pause
         proposed by the local model alone, as the AI's verdicts are (the notifier and the automatic pause act on it)."""
         language = shared_language()
         if self.ai_online:
