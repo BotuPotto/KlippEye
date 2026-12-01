@@ -102,6 +102,8 @@ warm-up seconds, minimum progress, hotend at temperature), one check every `chec
    `local_only` and `local_reason` («off» / «unavailable») in `last_analysis`; the notifier (`AiVerdict.local`,
    `LOCAL_MAY_ACT`) acts on those two reasons only; otherwise it sends the notice and leaves the print alone. A
    local-only verdict never counts towards the confirmations of an online one.
+   **Owner's rule (1 Dec, 1.164.0)**: «unavailable» works like «off»: three «sure» looks always make a verdict (the switch
+   `local_alone` is gone) and the automatic pause / cancel follow their own switches, as for the online AI.
    Levels: `local_doubt` / `local_sure` follow the model's own levels (`model.json` "levels") while the settings are
    at the defaults 35/80 (`effective_config`).
 4. **Personal layer** (`personal_layer.py`, optional `personal_learning`): logistic layer on the embeddings, trained on
@@ -648,7 +650,7 @@ keeps it readable).
    turned into headings) and the reference's AI monitor part rewritten in both languages; `API.md`, `CONTRIBUTING.md`,
    `android/README.md`, `ml/README.md`, `tests/README.md`, `frontend/README.md` read and cleaned (no owner-specific wording, no
    dashes); `frontend/NOTES-it.md` marked as history; five help texts changed in all 9 languages. No new picture was needed.
-   Still to check: a native Italian reader should read `GUIDA.md`, `FUNZIONI.md` and `ml/LEGGIMI.md` for tone, and someone who
+   The owner read the Italian guide's tone and approved it (1 Dec). Still to check: someone who
    never saw KlippEye should follow the install chapter on a real Raspberry.
 
 ### Missing features (owner's list of 1 Dec)
@@ -664,8 +666,6 @@ keeps it readable).
   zones off until a good look) and, on port 80, `klippeye web main` once.
 - GitHub: delete the secret `VZBOT_CHIAVE_PASSWORD` once `KLIPPEYE_CHIAVE_PASSWORD` is confirmed; where to keep the app's
   signing key (`android/README.md`, «Signing»). Claude cannot touch secrets (the proxy blocks the API).
-- Whether the automatic pause may act on the local model alone when the online services are used up but «Pause by itself»
-  (`local_alone`) is off: today that setting still gates the «unavailable» case.
 - The Logitech C920 case (claude.ai chat, Fusion 360 script `C920_M12_progetto.py`): the lens holder holes and the sensor's
   position still to measure on the real board.
 

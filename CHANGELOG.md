@@ -1,5 +1,14 @@
 # Changelog (Cosa cambia in ogni release)
 
+## 1.164.0
+
+When the online AI services run out of quota (or have no key), the local model now judges alone, the same way it does when
+the online AI is switched off. Three «sure» looks in a row count as a verdict, and the automatic pause and cancel follow
+their own switches as they do for the online AI: on, they act; off, you only get the notification.
+
+The switch «Stop on the local model alone when the online AI cannot answer» is gone. Before, with it off (the default), a
+monitor whose services had used up their quota only warned you, even with the automatic pause on.
+
 ## 1.163.3
 
 The printer's logo and name in the top bar no longer have a thin outline around them. It still opens the list of your printers, with the small arrow and a light background when you touch it.

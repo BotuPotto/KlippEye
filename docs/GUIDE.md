@@ -309,10 +309,10 @@ only if it sees the problem again. A reflection or the toolhead passing by is go
 #### The local model alone
 
 While the online AI answers, a verdict of the local model alone never pauses or cancels: you
-get the notification and the print goes on. The local model can pause by itself only in two cases: the online AI is
-switched off (*Local model only*, three «sure» looks in a row), or no service in your chain can answer (no key, daily limit
-used up) and you switched on **Stop on the local model alone when the online AI cannot answer** (Settings → AI monitor →
-Local model). That switch is off at first.
+get the notification and the print goes on. The local model judges alone in two cases: the online AI is switched
+off (*Local model only*), or no service in your chain can answer (no key, daily limit used up). Then three «sure» looks in
+a row count as a verdict, and the automatic pause and cancel treat it as they treat the online AI's: they act if you
+switched them on, and only notify you if not.
 
 #### When the monitor cannot see
 

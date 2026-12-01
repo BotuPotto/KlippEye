@@ -321,10 +321,10 @@ guasto vero è ancora lì.
 #### Il modello locale da solo
 
 Finché l'IA online risponde, il giudizio del solo modello locale non mette mai in pausa né
-annulla: ricevi la notifica e la stampa continua. Il modello locale può mettere in pausa da solo in due casi: l'IA online è
-spenta (*Solo il modello locale*, tre sguardi «sicuro» di fila), oppure nessun servizio della tua catena può rispondere
-(niente chiave, limite del giorno finito) e hai acceso **Ferma col solo modello locale se l'IA online non può
-rispondere** (Impostazioni → Monitor IA → Modello locale). Quell'interruttore all'inizio è spento.
+annulla: ricevi la notifica e la stampa continua. Il modello locale giudica da solo in due casi: l'IA online è spenta (*Solo
+il modello locale*), oppure nessun servizio della tua catena può rispondere (niente chiave, limite del giorno finito). Allora
+tre sguardi «sicuro» di fila valgono come un giudizio, e la pausa e l'annullamento automatici lo trattano come quello
+dell'IA online: agiscono se li hai accesi, altrimenti ti avvisano e basta.
 
 #### Quando il monitor non vede
 

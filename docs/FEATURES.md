@@ -428,7 +428,7 @@ The page runs from top to bottom through these groups:
 - **The AI service**: who judges the pictures (online AI and local model, or the local model only), the service, the model,
   the keys and the backup services. The keys show Groq, Gemini, OpenAI and Anthropic first, with the services you already
   use; **More services** has the rest.
-- **The local model**: its switches, including whether it may pause by itself when no online service can answer, learning
+- **The local model**: its switches, learning
   from your prints, the false alarms it learned and how to forget them, and *Try the local model now* on the camera's picture.
 
 The [guide](GUIDE.md#5-the-ai-monitor) explains how to set it up.
