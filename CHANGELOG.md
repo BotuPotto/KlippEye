@@ -1,5 +1,22 @@
 # Changelog (Cosa cambia in ogni release)
 
+## 1.162.0
+
+The page follows a few rules of how people read screens.
+
+- A row of buttons wider than the screen (the theme choice in Russian on a 320 px phone) now scrolls inside its box. The
+  last button shows only in part at the edge, so it is clear that you can swipe.
+- The guide opened with a «?» button now blurs the page under it, like every other dialog and sheet.
+- On the AI monitor page, the warning that the notification service is missing now sits above the Pause and Cancel
+  switches it is about, not at the top of the page.
+- The temperature window of a heater that is off opens with the last temperature you set, or the first material's if
+  there is none, instead of 0. A macro's form opens with the values you typed the last time. The camera calibration's
+  marker temperatures start from the first material too.
+- The steps of the timelapse install guide, of the phone notification set-up and of the camera calibration are joined
+  by a line.
+- The keys of the AI services show Groq, Gemini, OpenAI and Anthropic, and the ones you already use. The others are behind
+  «More services».
+
 ## 1.161.0
 
 Small things move the way you expect.

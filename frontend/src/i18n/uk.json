@@ -1190,6 +1190,7 @@
  "More frames per second = smoother, but more traffic. On a slow network 2–5 are enough.": "Більше кадрів на секунду = плавніше, але більше трафіку. У повільній мережі вистачить 2–5.",
  "More lights": "Ще світильники",
  "More sensitive": "Чутливіше",
+ "More services ({count})": "Ще сервіси ({count})",
  "Most filament first": "Спершу з найбільшою витратою філаменту",
  "Most in a day:": "Найбільше за день:",
  "Motion": "Рух",

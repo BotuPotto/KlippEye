@@ -461,7 +461,10 @@ function MarkersStep({ state, run, busy }) {
   const [way, setWay] = useState(() => (markers && markers.source === "blobs" ? "blobs" : "file"));
   const [files, setFiles] = useState(null);
   const [file, setFile] = useState("");
-  const [temps, setTemps] = useState({ nozzle: "210", bed: "60" });
+  // 1.162.0: the temperatures of the first material (Settings → Materials), the printer's own start
+  const { settings } = useSettings();
+  const first = (settings.materials || [])[0] || { hotend: 210, bed: 60 };
+  const [temps, setTemps] = useState({ nozzle: String(first.hotend), bed: String(first.bed) });
   const [problem, setProblem] = useState("");
   const ask = async (path, body) => {
     setProblem("");
@@ -909,7 +912,7 @@ function CameraCalibrationPage({ active }) {
     state.printer === null && h("div", { className: "set-status set-status--warn" }, h("span", { className: "set-status__dot" }), tx("Klipper does not answer: the printer cannot be moved now.")),
     problem && h("div", { className: "set-status set-status--warn", role: "alert" }, h("span", { className: "set-status__dot" }), problem),
     drafting
-      ? h(React.Fragment, null, h(KindStep, { state, busy, onChange: (body) => run("calibration/options", body) }),
+      ? h("div", { className: "cal-flow", "data-cal-flow": "1" }, h(KindStep, { state, busy, onChange: (body) => run("calibration/options", body) }),
           state.draft && state.draft.z_moves && h(PointsStep, { state, camera, run, busy }),
         )
       : h(

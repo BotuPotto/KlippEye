@@ -35,7 +35,10 @@
 
 /* This phone: the guided procedure in the KlippEye app (59i, 1.21) */
 .nt-phone { list-style: none; margin: 8px 0 0; padding: 0; display: flex; flex-direction: column; gap: 12px; }
-.nt-phone-step { display: flex; gap: 12px; align-items: flex-start; opacity: 0.6; }
+.nt-phone-step { position: relative; display: flex; gap: 12px; align-items: flex-start; opacity: 0.6; }
+/* 1.162.0: a line joins each step to the next; it fills green once the step is done */
+.nt-phone-step:not(:last-child)::before { content: ""; position: absolute; left: 12px; top: 30px; bottom: -8px; width: 2px; border-radius: 3px; background: var(--oui-surface-3); transition: background var(--oui-dur-bar) var(--oui-ease); }
+.nt-phone-step.is-done:not(:last-child)::before { background: var(--oui-ok); }
 .nt-phone-step.is-current, .nt-phone-step.is-done { opacity: 1; }
 .nt-phone-step__mark { flex: none; width: 26px; height: 26px; border-radius: 50%; display: grid; place-items: center; font-size: 13px; font-weight: 700; border: 1.5px solid var(--oui-stroke-strong); }
 .nt-phone-step.is-current .nt-phone-step__mark { border-color: var(--oui-accent, var(--oui-violet)); color: var(--oui-accent, var(--oui-violet)); }

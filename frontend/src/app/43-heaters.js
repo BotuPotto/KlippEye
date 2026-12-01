@@ -75,22 +75,34 @@ function HeatersFansCard({ hotend, bed, onEditTemperature }) {
 /* ---------------------------------------------------------------------------
    Temperature dialog (shared by the Home card and the Controllo extruder card)
    ------------------------------------------------------------------------- */
+/** 1.162.0: the last temperature set for a heater here, kept on this device. */
+const lastTempKey = (kind) => "ke_last_temp_" + kind;
+const rememberTemp = (kind, value) => {
+  if (Number(value) > 0) storage.set(lastTempKey(kind), String(Math.round(Number(value))));
+};
+
 function useTemperatureDialog() {
   const [dialog, setDialog] = useState({ open: false, kind: "hotend", value: "" });
+  const { settings } = useSettings();
 
-  /** Opens the dialog for "hotend" or "bed", pre-filled with the current target. */
+  /** Opens the dialog for "hotend" or "bed", pre-filled with the current target; when the heater is off, with the last value set here, else the first material's. */
   const edit = (kind, currentTarget) => {
-    const prefill = Number.isInteger(currentTarget) && currentTarget >= 0 ? String(currentTarget) : "";
+    const first = (settings.materials || [])[0];
+    const known = Number(storage.get(lastTempKey(kind))) || (first && first[kind]) || 0;
+    const prefill = Number.isInteger(currentTarget) && currentTarget > 0 ? String(currentTarget) : known > 0 ? String(known) : "";
     setDialog({ open: true, kind, value: prefill });
   };
   const close = () => setDialog((d) => ({ ...d, open: false }));
   const setValue = (value) => setDialog((d) => ({ ...d, value }));
   const confirm = () => {
+    rememberTemp(dialog.kind, dialog.value);
     sendBackendGcode(HEATERS[dialog.kind].gcode + (parseInt(dialog.value) || 0)).catch(noop);
     close();
   };
   /** 1.112: a material: the nozzle and the bed at once. */
   const material = (preset) => {
+    rememberTemp("hotend", preset.hotend);
+    rememberTemp("bed", preset.bed);
     sendBackendGcode(HEATERS.hotend.gcode + preset.hotend + "\n" + HEATERS.bed.gcode + preset.bed).catch(noop);
     close();
   };

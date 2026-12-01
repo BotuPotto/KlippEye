@@ -38,6 +38,8 @@
   align-items: flex-end;
   justify-content: center;
   background: rgba(var(--oui-black-rgb), 0.45);
+  -webkit-backdrop-filter: blur(14px); /* 1.162.0: like every layer, what is behind is dimmed and blurred */
+  backdrop-filter: blur(14px);
 }
 .help-sheet {
   display: flex;
@@ -141,6 +143,7 @@ input[type="range"] { touch-action: pan-y; }
 .ai-key__status { color: var(--oui-text-3); font-size: 12px; overflow-wrap: anywhere; }
 .ai-key.is-set .ai-key__status { color: var(--oui-ok); }
 .ai-key__actions { flex-wrap: wrap; }
+.ai-keys__more { width: calc(100% - 28px); margin: 8px 14px 10px; }
 /* how to get a free key (1.104) */
 .ai-guide > summary { display: inline-flex; align-items: center; min-height: 32px; color: var(--oui-accent); font-size: 13px; font-weight: 600; cursor: pointer; }
 .ai-guide__steps { list-style: decimal; margin: 4px 0 6px; padding-left: 20px; font-size: 13px; line-height: 1.45; color: var(--oui-text-2); }

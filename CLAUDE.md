@@ -277,6 +277,16 @@ keeps it readable).
   exit. A reload or a filter just changes the list. The photo viewer's picture follows a drag (pointer events, turned back when the
   stage is turned 90 degrees) and springs home; it does not close on a drag. Not done: the alert history has no delete to animate,
   and the calibration page has no stepper (its steps are stacked sections), so only the set-up has the step line.
+- **Laws (1.162.0, R5, test `tests/ui/laws_test.py`)**: a row wider than its box scrolls and lets the next button peek (`.oui-segmented`
+  scrolls by itself; no other list of the dashboard scrolls sideways: chips wrap); every layer dims and blurs what is behind (the guide,
+  `.help-overlay`, was the one that did not; full-screen views are opaque); a warning about one thing sits next to that thing (the
+  notification service line is above the automatic-action switches; page-wide states stay on top: connection, Klipper state, service not
+  answering); forms open with what is known (heater window: current target, else the last one set on this device `ke_last_temp_*`, else the
+  first material; macro form: last values `ke_macro_last_*`, else the macro's defaults; calibration marker temperatures: first material);
+  steps in a sequence are joined by a line (timelapse install, phone notifications, `.cal-flow` of the calibration); long lists show the
+  common few and the rest behind «More» (AI keys: `AI_COMMON_SERVICES` + services with a key or in use). Left alone, and why: the
+  schedule dialog (already starts in an hour with quick choices), materials (new one starts at 200/60), the macro picker (has search),
+  fine adjustments of the monitor (already folded), page-wide status lines in settings.
 - **Inline styles** only for values that come from data (a bar's width, a level's colour); everything else is a class.
   The compiled Tailwind in `vendor/` keeps only classes in use: a new class with no rule does nothing — write it in
   `src/css/` (the browser tests fail on a class with no rule).
@@ -638,4 +648,4 @@ keeps it readable).
   `phase-6c-gcode-files`: old, superseded. All safe to delete when the owner wants.
 
 ### Open PRs
-#213 (CLAUDE.md status and the owner's rules of 1 Dec), on top of it the 1.158.0 look PR #214 (branch `look-radii-tokens`: merge #213 first), on top of that the 1.159.0 dropdowns PR #215 (branch `look-dropdowns`), on top of that the 1.160.0 uploads PR #216 (branch `look-uploads`), and on top of that the 1.161.0 small motions PR (branch `look-motions`, task 5: merge #213, #214, #215, #216, then it). #189–#212 are merged (v1.157.1).
+#213 (CLAUDE.md status and the owner's rules of 1 Dec), on top of it the 1.158.0 look PR #214 (branch `look-radii-tokens`: merge #213 first), on top of that the 1.159.0 dropdowns PR #215 (branch `look-dropdowns`), on top of that the 1.160.0 uploads PR #216 (branch `look-uploads`), on top of that the 1.161.0 small motions PR #217 (branch `look-motions`), and on top of that the 1.162.0 laws PR (branch `look-laws`, task 6: merge #213 to #217, then it). #189–#212 are merged (v1.157.1).

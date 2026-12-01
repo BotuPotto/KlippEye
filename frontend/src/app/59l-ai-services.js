@@ -343,16 +343,28 @@ function AiKeyRow({ service, ai, customBase }) {
   );
 }
 
+/** 1.162.0: the services most people use (the four with a free plan, then the two paid ones) stay up front; the others open with «More services» (a service with a key or in use is always up front). */
+const AI_COMMON_SERVICES = ["groq", "gemini", "openrouter", "mistral", "openai", "anthropic"];
+
 /** The keys of every service, folded (open when there is none yet). */
 function AiKeysList({ ai }) {
   const services = ai.data.services || [];
   const saved = services.filter((s) => s.key_set).length;
+  const [more, setMore] = useState(false);
+  const inUse = new Set([ai.data.monitor && ai.data.monitor.provider, ai.data.logs && ai.data.logs.provider, ...(ai.data.monitor_backups || []).map((b) => b.provider)]);
+  const upFront = (s) => AI_COMMON_SERVICES.includes(s.id) || s.key_set || inUse.has(s.id);
+  const rest = services.filter((s) => !upFront(s));
+  const row = (service) => h(AiKeyRow, { key: service.id, service, ai, customBase: ai.data.custom_base });
   return h(
     "details",
     { className: "ai-keys", open: saved === 0 || undefined, "data-ai-keys": saved },
     h("summary", null, saved === 1 ? tx("Keys of the AI services (1 saved)") : tx("Keys of the AI services ({count} saved)", { count: saved })),
     h("p", { className: "set-group__note" }, tx("A key is like a password of your account at that service: it stays on the Raspberry. Groq, Google Gemini, OpenRouter and Mistral have a free plan; with a free plan there are limits per minute and per day: add a second service as a backup.")),
-    services.map((service) => h(AiKeyRow, { key: service.id, service, ai, customBase: ai.data.custom_base })),
+    services.filter(upFront).map(row),
+    rest.length > 0 &&
+      (more
+        ? rest.map(row)
+        : h("button", { type: "button", className: "oui-btn oui-btn--quiet oui-btn--block ai-keys__more", "data-ai-keys-more": rest.length, onClick: () => setMore(true) }, tx("More services ({count})", { count: rest.length }))),
   );
 }
 

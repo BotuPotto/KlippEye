@@ -165,7 +165,12 @@ const quoteParam = (value) => (/[\s"']/.test(value) ? '"' + value.replace(/(["\\
 /** Form for the parameters of one macro; "ESEGUI" sends `NAME KEY=value ...` for the filled-in fields. */
 function ParamDialog({ macro, onRun, onClose }) {
   const params = macro.params || [];
-  const [values, setValues] = useState(() => Object.fromEntries(params.map((param) => [param.name, param.default || ""])));
+  // 1.162.0: what was typed the last time this macro ran, else the macro's own default
+  const lastKey = "ke_macro_last_" + macro.name;
+  const [values, setValues] = useState(() => {
+    const last = storage.getJson(lastKey) || {};
+    return Object.fromEntries(params.map((param) => [param.name, typeof last[param.name] === "string" ? last[param.name] : param.default || ""]));
+  });
   const firstInput = useRef(null);
   useBodyScrollLock(true);
   useBackHandler(() => (onClose(), true), true);
@@ -187,6 +192,7 @@ function ParamDialog({ macro, onRun, onClose }) {
 
   const run = () => {
     const filled = params.filter((param) => values[param.name].trim());
+    storage.set(lastKey, JSON.stringify(Object.fromEntries(filled.map((param) => [param.name, values[param.name].trim()]))));
     onRun([macro.name, ...filled.map((param) => param.name + "=" + quoteParam(values[param.name].trim()))].join(" "));
     onClose();
   };
