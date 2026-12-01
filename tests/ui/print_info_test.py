@@ -65,9 +65,9 @@ with sync_playwright() as p:
     P = fresh(b, print_objects=OBJECTS)
     pg = P.pg
     live = pg.locator("[data-print-live]")
-    ok("the print card has a second row: ends at, speed, flow", wait_until(lambda: live.count() == 1 and "Fine alle" in live.inner_text() and "87 mm/s" in live.inner_text()), live.inner_text() if live.count() else "")
+    ok("the print card has a second row: speed, flow (1.163.0: «Fine alle» is one of the two big figures)", wait_until(lambda: live.count() == 1 and "87 mm/s" in live.inner_text() and "Fine alle" not in live.inner_text()), live.inner_text() if live.count() else "")
     ok("... the volumetric flow from the extruder's speed and the filament (2.6 mm/s of 1.75 mm: 6.3 mm³/s)", "6,3 mm³/s" in live.inner_text(), live.inner_text())
-    eta = live.locator(".print-stat__value").first.inner_text()
+    eta = pg.locator("[data-big=eta] .print-big__value").first.inner_text()
     ok("... 'ends at' is a clock time", len(eta) >= 5 and eta[-3] == ":", eta)
     details = pg.locator("[data-print-details]")
     ok("'Più dettagli' is folded", details.count() == 0)

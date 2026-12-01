@@ -22,9 +22,9 @@ const LAYOUT_KEY = "ke_layout";
  */
 const LAYOUT_DEVICES = ["phone", "tablet", "computer"];
 const LAYOUT_DEFAULTS = {
-  phone: { home: { main: ["camera", "heaters", "temps", "spool", "movement", "mmu"] }, control: { main: ["console", "extruder", "devices", "macros", "tune", "endstops", "bedmesh", "shaper"] } },
+  phone: { home: { main: ["camera", "ai", "next", "filament", "speed", "heaters", "temps", "spool", "movement", "mmu"] }, control: { main: ["console", "extruder", "devices", "macros", "tune", "endstops", "bedmesh", "shaper"] } },
   computer: {
-    home: { main: ["camera", "print", "temps"], side: ["heaters", "motion", "fans", "spool", "mmu", "devices", "extruder", "tune"] },
+    home: { main: ["camera", "ai", "print", "temps"], side: ["heaters", "motion", "fans", "spool", "mmu", "devices", "extruder", "tune", "next", "filament", "speed"] },
     control: { left: ["bedmesh", "shaper"], right: ["macros", "endstops"] },
   },
 };
@@ -41,6 +41,10 @@ function layoutDeviceNow() {
 const layoutCardTitle = (id, device) =>
   ({
     camera: tx("Camera"),
+    ai: tx("AI monitor strip"),
+    next: tx("Next prints"),
+    filament: tx("Filament and park"),
+    speed: tx("Speed and flow"),
     heaters: device === "computer" ? tx("Heaters") : tx("Heaters and fans"),
     temps: tx("Temperatures"),
     spool: tx("Spool"),

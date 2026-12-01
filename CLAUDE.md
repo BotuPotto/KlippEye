@@ -483,8 +483,11 @@ keeps it readable).
   labels gone, about 100 hand-written colours of the CSS moved onto tokens (new `--oui-white`, `--oui-black`, `*-rgb`, `--oui-blue`, …).
   Left: about 95 one-off colours in the CSS (odd rgba tints, gradients; the editor's syntax colours and `90-looks.css` previews stay on
   purpose) and the hand-written colours in the JS (`frontend/src/app`), not touched.
-- Approved 1 Dec, still to do (tasks 3 to 7 of the plan): AI state and score strip under the camera on Home, the print card's two big
-  figures (ends at, remaining), temperatures folded during a print.
+- 1.163.0 (task 7, branch `look-home`, waits for the owner's look at the screenshots): `AiStrip` under the camera (`app/55-ai-monitor.js`,
+  card id `ai`; states off / blind / paused / waiting / watching from `/api/print/detector/status`, levels from `/api/local_model`; a tap
+  opens the AI panel, there is no AI card on the System page), `PrintBigFigures` (Ends at, Time left; the speed / flow row lost «Ends at»,
+  the Remaining figure is gone, the computer's card has four small figures), heaters folded while printing (`Card` `foldState`, `CardHeader`
+  `summary`; the saved fold is untouched). Test `tests/ui/home_task7_test.py`.
 
 ### Home by moment and motion (17 Nov, 1.134.0)
 - The owner keeps the current look; wanted Home to change with the moment (shown only when useful) and macOS-like
@@ -492,9 +495,10 @@ keeps it readable).
   big temperatures, time left, cancel; printing = camera, print card, Z-offset, speed/flow, light; paused = resume,
   filament change, park, temperatures; finished = «how did it go», reprint / next, cool down; alarm = the monitor's
   picture, pause / it's fine.
-- 1.134.0 did it with the cards Home already has. Not done yet: new Home cards (next in queue, recent files, filament
-  load/unload and park in a pause, speed/flow on Home), the computer's layout (the plan: cards set aside go to the
-  side column instead of disappearing), the «finished» moment (Klipper keeps `complete` for hours, so hiding cards
+- 1.134.0 did it with the cards Home already has. 1.163.0 added the cards of the moment (`app/45b-home-cards.js`, `HOME_ONLY` in
+  `app/99-main.js`): `next` (queue + 3 newest files, idle), `filament` (load / unload / park behind a confirmation, pause, only with the
+  printer's functions), `speed` (speed and flow, printing); on the computer `DesktopDevicePage` follows the moment and puts the cards it sets
+  aside at the end of the side column (`desk-aside`). Not done yet: the «finished» moment (Klipper keeps `complete` for hours, so hiding cards
   there would hide them until the next print).
 
 ### Camera change (23 Nov)
@@ -648,4 +652,4 @@ keeps it readable).
   `phase-6c-gcode-files`: old, superseded. All safe to delete when the owner wants.
 
 ### Open PRs
-#213 (CLAUDE.md status and the owner's rules of 1 Dec), on top of it the 1.158.0 look PR #214 (branch `look-radii-tokens`: merge #213 first), on top of that the 1.159.0 dropdowns PR #215 (branch `look-dropdowns`), on top of that the 1.160.0 uploads PR #216 (branch `look-uploads`), on top of that the 1.161.0 small motions PR #217 (branch `look-motions`), and on top of that the 1.162.0 laws PR (branch `look-laws`, task 6: merge #213 to #217, then it). #189–#212 are merged (v1.157.1).
+#213 (CLAUDE.md status and the owner's rules of 1 Dec), on top of it the 1.158.0 look PR #214 (branch `look-radii-tokens`: merge #213 first), on top of that the 1.159.0 dropdowns PR #215 (branch `look-dropdowns`), on top of that the 1.160.0 uploads PR #216 (branch `look-uploads`), on top of that the 1.161.0 small motions PR #217 (branch `look-motions`), on top of that the 1.162.0 laws PR #218 (branch `look-laws`), and on top of that the 1.163.0 Home PR (branch `look-home`, task 7: merge #213 to #218, then it; waits for the owner's look at the screenshots). #189–#212 are merged (v1.157.1).

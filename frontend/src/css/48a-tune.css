@@ -107,3 +107,11 @@
 .tune-group.is-folded .tune-group__toggle svg { transform: rotate(-90deg); }
 .tune-group.is-folded .tune-group__title { margin-bottom: 0; }
 .tune-group__changed { width: 7px; height: 7px; border-radius: 50%; background: var(--oui-accent); }
+
+/* 1.163.0: the cards Home shows for one moment (next prints, filament in a pause) */
+.home-next { display: flex; flex-direction: column; gap: 6px; }
+.home-next + .home-next { margin-top: 14px; }
+.home-next__row, .home-recent__row { display: flex; align-items: center; gap: 12px; min-width: 0; }
+.home-next__name { flex: 1; min-width: 0; overflow: hidden; font-size: 15px; font-weight: 600; text-overflow: ellipsis; white-space: nowrap; }
+.home-recent { display: flex; flex-direction: column; gap: 8px; }
+.home-recent__thumb { flex: none; width: 48px; height: 48px; border-radius: 12px; }

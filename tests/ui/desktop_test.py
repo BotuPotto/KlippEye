@@ -74,7 +74,7 @@ with sync_playwright() as p:
     P.pg.locator(".desk-print button:has-text('Annulla stampa')").click(); P.pg.wait_for_timeout(500)
     ok("Annulla stampa asks first", P.pg.locator(".confirm-overlay").count() == 1)
     P.pg.locator(".confirm-card .oui-btn").first.click(); P.pg.wait_for_timeout(300)
-    ok("printing: tap on a temperature opens the editor sheet", (P.pg.locator(".desk-slot--heaters .heater-tile").first.click(), P.pg.wait_for_timeout(500), P.pg.locator(".sheet-overlay, .modal-card, .confirm-overlay").count())[2] >= 1)
+    ok("printing: tap on a temperature opens the editor sheet (1.163.0: after opening the folded heaters)", (P.pg.locator(".desk-slot--heaters .oui-card__fold").click(), P.pg.wait_for_timeout(900), P.pg.locator(".desk-slot--heaters .heater-tile").first.click(), P.pg.wait_for_timeout(500), P.pg.locator(".sheet-overlay, .modal-card, .confirm-overlay").count())[4] >= 1)
     ok("no errors on the device page", not errs(P), errs(P)[:3]); P.close()
 
     # ------------------------------------------------------------------ 1.67: the camera fills its box; compact print card
@@ -84,7 +84,7 @@ with sync_playwright() as p:
         ok("1.67 %dx%d printing: the camera is 16:9 at the column's width, or takes all the room the print card leaves (no wide grey bands)" % (w, hh), (abs(r["w"] / r["h"] - 16 / 9) < 0.02 or (r["h"] >= 240 and r["dock"] - r["printBottom"] < 40)) and r["cancel"] <= r["dock"], r)
         ok("1.67 %dx%d: no AI strip under the camera (the AI badge at the top does the same)" % (w, hh), P.pg.locator(".desk-ai").count() == 0)
         if w == 1440:
-            ok("1.67: the six figures on one line, the buttons on one line", P.pg.locator(".desk-print__stats .print-stat").count() == 6 and len(set(round(b["y"]) for b in [P.pg.locator(".desk-print__stats .print-stat").nth(i).bounding_box() for i in range(6)])) == 1)
+            ok("1.67: the figures on one line (1.163.0: four, the two big ones above them), the buttons on one line", P.pg.locator(".desk-print__stats .print-stat").count() == 4 and len(set(round(b["y"]) for b in [P.pg.locator(".desk-print__stats .print-stat").nth(i).bounding_box() for i in range(4)])) == 1)
             P.pg.locator("[data-print-more]").click(); P.pg.wait_for_timeout(300)
             ok("1.67: «Più dettagli» opens the details under the buttons", P.pg.locator(".desk-print .print-details").count() == 1 and P.pg.locator("[data-print-more]").get_attribute("aria-expanded") == "true")
             P.shot_vp(out + "/device_printing_1440.png", hh)

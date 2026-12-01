@@ -19,9 +19,10 @@ const PILL_BUTTON_CLASS = "oui-btn";
  * 1.50: with a `cardId` the card can be folded down to its header (the chevron the CardHeader then shows), kept on this device.
  */
 const CardFoldContext = React.createContext(null);
-function Card({ className, flush, cardId, children, ...rest }) {
+function Card({ className, flush, cardId, foldState, children, ...rest }) {
   const layout = useLayout();
-  const collapsed = Boolean(cardId && layout.collapsed[cardId]);
+  // 1.163.0: foldState { collapsed, toggle } overrides the saved fold (the heaters fold on their own while a job prints)
+  const collapsed = Boolean(cardId && (foldState ? foldState.collapsed : layout.collapsed[cardId]));
   const ref = useRef(null);
   useLayoutEffect(() => {
     // 1.134.1: the card's height moves from what it was at the chevron's tap (foldFrom) to its new one, and the cards
@@ -44,7 +45,7 @@ function Card({ className, flush, cardId, children, ...rest }) {
     motion.oncancel = done;
   }, [collapsed]);
   const card = h("div", { ref, className: cx("oui-card", flush && "oui-card--flush", cardId && "oui-card--foldable", collapsed && "is-collapsed", className), "data-card": cardId || undefined, ...rest }, children);
-  return cardId ? h(CardFoldContext.Provider, { value: { id: cardId, collapsed } }, card) : card;
+  return cardId ? h(CardFoldContext.Provider, { value: { id: cardId, collapsed, toggle: foldState && foldState.toggle } }, card) : card;
 }
 
 /** Large page title under the top bar (One UI "viewing area"); it scrolls away with the page. */
@@ -58,14 +59,15 @@ function SectionTitle({ children, className }) {
 }
 
 /** The chevron's tap: the card's height now, for the motion (Card), then fold or open it. */
-function foldCard(button, id) {
+function foldCard(button, id, toggle) {
   const card = button.closest(".oui-card");
   if (card) card.foldFrom = card.offsetHeight;
-  layoutStore.toggleCollapsed(id);
+  if (toggle) toggle();
+  else layoutStore.toggleCollapsed(id);
 }
 
-/** Card header: title on the left, optional actions on the right (and the fold chevron of a foldable card). */
-function CardHeader({ title, children }) {
+/** Card header: title on the left, optional actions on the right (and the fold chevron of a foldable card). `summary`: a line shown only while the card is folded (1.163.0). */
+function CardHeader({ title, children, summary }) {
   const fold = useContext(CardFoldContext);
   if (!fold) return h("div", { className: "oui-card__head" }, h(SectionTitle, null, title), children);
   // 1.56: the chevron sits outside the part that wraps, so it is in the same place on every card (top right, centred on
@@ -73,8 +75,8 @@ function CardHeader({ title, children }) {
   return h(
     "div",
     { className: "oui-card__head has-fold" },
-    h("div", { className: "oui-card__main" }, h(SectionTitle, null, title), !fold.collapsed && children && h("div", { className: "oui-card__tools" }, children)),
-    h("button", { type: "button", className: "oui-card__fold", "aria-expanded": !fold.collapsed, "aria-label": fold.collapsed ? tx("Open «{name}»", { name: title }) : tx("Fold «{name}»", { name: title }), title: fold.collapsed ? txc("card", "Open") : txc("card", "Fold"), onClick: (event) => foldCard(event.currentTarget, fold.id) }, h(Icons.Chevron, { size: 18 })),
+    h("div", { className: "oui-card__main" }, h(SectionTitle, null, title), fold.collapsed && summary && h("span", { className: "oui-card__summary", "data-card-summary": "" }, summary), !fold.collapsed && children && h("div", { className: "oui-card__tools" }, children)),
+    h("button", { type: "button", className: "oui-card__fold", "aria-expanded": !fold.collapsed, "aria-label": fold.collapsed ? tx("Open «{name}»", { name: title }) : tx("Fold «{name}»", { name: title }), title: fold.collapsed ? txc("card", "Open") : txc("card", "Fold"), onClick: (event) => foldCard(event.currentTarget, fold.id, fold.toggle) }, h(Icons.Chevron, { size: 18 })),
   );
 }
 

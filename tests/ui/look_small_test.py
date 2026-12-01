@@ -99,6 +99,7 @@ with sync_playwright() as p:
 
     # ---- 75: touch areas
     P = fresh(b, printing=True)
+    P.pg.locator("[data-slot=heaters] .oui-card__fold").click(); P.settle(900)   # 1.163.0: the heaters are folded while printing
     P.pg.locator(".fan-lock").first.click()   # the fans are locked at first: a locked button answers no tap
     for sel, minimum in ((".header-btn", 4), (".ai-header-badge", 1), (".oui-card__fold", 3), (".fan-step", 4)):
         res = hits(P, sel)
