@@ -115,7 +115,7 @@ warm-up seconds, minimum progress, hotend at temperature), one check every `chec
 6. **Online AI** (`call_ai_analysis`): the chain of services (`ai_services.py`: Groq, Gemini, OpenAI, Anthropic, Mistral,
    OpenRouter, Meta, Together, Fireworks, any OpenAI-compatible «custom»; backups, per-service quotas/429), prompt `build_ai_prompt` (neutral, says what is and is not a problem, «when in
    doubt CONTINUE», never an empty bed from one picture, JSON only), with the picture of a minute before when allowed.
-   A PAUSE/CANCEL is looked at **again** 15 s later on a new picture, by another service when there is one
+   A PAUSE/CANCEL is looked at **again** 40 s later on a new picture, by another service when there is one
    (`confirm_stop`; the local model sure on the new picture can hold it). An unreadable answer is never a stop, and
    it does not end the chain (1.149.0): any failure of one question (`_ask_ai` catches everything) or a reply with no
    verdict (`parsed` None) moves on to the next service; «answer not readable» is written only when none gave one. The
@@ -640,6 +640,11 @@ keeps it readable).
    done (v1.157.1); 4 and 5 are next, after the new camera's measurement.
 5. Last: read and rewrite all the documentation for a generic user, in English and Italian, with pictures, in current
    writing rules.
+   Status 1 Dec: done in 1.163.1 (branch `docs-rewrite`): README, `GUIDE`/`GUIDA`, `FEATURES`/`FUNZIONI` updated for the 1.158 to
+   1.163 look and Home changes, a «what leaves the Raspberry» part (chapter 10), pictures retaken in both languages with three
+   new ones (`home-idle`, `ai-strip`, `files`, in `tests/ui/docs_screenshots.py`), `tests/test_docs.py` checks links, pictures,
+   anchors and the English/Italian headings. Not done: `API.md`, `android/README.md`, `ml/README.md`, `CONTRIBUTING.md` were
+   not rewritten; a read of the docs by someone who never saw KlippEye is still the real test.
 
 ### Waiting for the owner (30 Nov)
 - About 10 more judged prints with the new camera (zipped from the Pi as in «Online AI calls», `klippeye-nuova.zip` in his

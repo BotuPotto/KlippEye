@@ -18,25 +18,26 @@ when it sees spaghetti, a part torn off the bed or a layer shift.
 
 ## What it does
 
-- **The whole printer at hand**: temperatures, fans, moves and Z-offset, files and print queue, console and macros,
-  configuration editor, bed mesh, calibrations, history, timelapse, Spoolman. It works on a phone as well as on a big screen.
-- **AI print monitor**: a small model runs on the Raspberry itself and works without internet. If you want, an online AI
-  (Google Gemini, Groq and others have a free plan) double-checks the doubtful pictures. You decide whether it only warns
-  you or also pauses the print.
-- **Notifications on your phone**: print finished, error, pause, filament run out, AI alarms. They arrive through the
-  KlippEye Android app or the free ntfy app (Android and iPhone), and you don't need to create an account or a key.
-- **Android app**: the dashboard full screen, with notifications and updates that install themselves from the dashboard.
-- **Home Assistant**: the printer shows up in Home Assistant by itself through MQTT.
-- **Updates in one tap**, with a way back if an update goes wrong. After a power cut it repairs its own files.
-- **In your language**: English, Italian, Spanish, German, French, Portuguese (Brazil), Polish, Russian, Ukrainian and
-  Simplified Chinese.
+- The whole printer at hand: temperatures, fans, moves and Z-offset, files and print queue, console and macros,
+  configuration editor, bed mesh, calibrations, history, timelapse and Spoolman. It works on a phone and on a big screen.
+- A print monitor with AI. A small model runs on the Raspberry and needs no internet. If you want, an online AI (Google
+  Gemini and Groq have free plans) checks the doubtful pictures. You decide whether it only warns you or also pauses the
+  print. Only the pictures of an alarm are sent, and with the local model alone nothing leaves the Raspberry.
+- Notifications on your phone: print finished, error, pause, filament run out, AI alarms, and a warning when the monitor
+  cannot see the print. They arrive through the KlippEye Android app or the free ntfy app (Android and iPhone), with no
+  account and no key.
+- An Android app: the dashboard full screen, with notifications, and updates you install from the dashboard.
+- Home Assistant: the printer shows up there by itself through MQTT.
+- Updates in one tap, with a way back if one goes wrong. After a power cut KlippEye repairs its own files.
+- Ten languages: English, Italian, Spanish, German, French, Portuguese (Brazil), Polish, Russian, Ukrainian and Simplified
+  Chinese.
 
 ## What you need
 
-- A printer with **Klipper and Moonraker** on a Raspberry Pi (or another Linux computer next to the printer). If you
-  already use another web interface for Klipper, keep it: KlippEye works alongside it.
-- **SSH access** to the Raspberry, just once, to install.
-- Optional: a **camera** (for the camera view and the AI monitor) and a **phone** (for notifications).
+- A printer with Klipper and Moonraker on a Raspberry Pi (or another Linux computer next to the printer). If you already
+  use a web interface for Klipper, keep it: KlippEye works alongside it.
+- SSH access to the Raspberry, once, to install.
+- Optional: a camera (for the camera view and the AI monitor) and a phone (for notifications).
 
 ## Install
 
@@ -48,8 +49,10 @@ git clone https://github.com/BotuPotto/KlippEye.git ~/klippeye
 bash ~/klippeye/scripts/install.sh
 ```
 
-The installer adds whatever is missing, sets up the services and connects KlippEye to Moonraker's update manager. Then
-open `http://<address of your Raspberry>` in a browser: a guided set-up takes you through the rest in a few minutes.
+The installer adds whatever is missing, sets up the services and connects KlippEye to Moonraker's update manager. If the
+Raspberry runs nginx it asks one question: whether KlippEye should be the main page (port 80) or a second page (port 8085).
+Then open `http://<address of your Raspberry>` in a browser. A guided set-up takes you through the rest in a few minutes.
+To remove KlippEye, run `klippeye uninstall`.
 
 The [guide](docs/GUIDE.md) explains every step, with what to do if something does not go as expected.
 
@@ -57,8 +60,8 @@ The [guide](docs/GUIDE.md) explains every step, with what to do if something doe
 
 | | |
 |---|---|
-| **[User guide](docs/GUIDE.md)** | install, first start, AI monitor, notifications, updates, problems and answers |
-| **[The dashboard, page by page](docs/FEATURES.md)** | every card and every setting explained |
+| **[User guide](docs/GUIDE.md)** | install, first start, camera, AI monitor, notifications, updates, privacy, problems and answers |
+| **[The dashboard, page by page](docs/FEATURES.md)** | every card and every setting |
 | **[Guida in italiano](docs/GUIDA.md)** · [Il pannello, pagina per pagina](docs/FUNZIONI.md) | the same, in Italian |
 | [API for scripts and home automation](docs/API.md) | for those who want to talk to KlippEye from their own programs |
 | [Android app](android/README.md) · [Local AI model](ml/README.md) | how they are built |
@@ -70,7 +73,7 @@ Each page of the dashboard also has a **?** button with a short explanation of t
 
 **Settings → Updates → Update KlippEye.** Your settings stay as they are, and if a new version does not work as you hoped,
 **Go back to the previous release** is on the same page. By default you get only the releases that passed all the
-automatic tests; the [list of releases](https://github.com/BotuPotto/KlippEye/releases) says what each one changed.
+automatic tests (the *stable* channel); the [list of releases](https://github.com/BotuPotto/KlippEye/releases) says what each one changed.
 
 ## Getting help
 

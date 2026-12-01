@@ -1,5 +1,25 @@
 # Changelog (Cosa cambia in ogni release)
 
+## 1.163.1
+
+The guides and the README are rewritten for someone who installs KlippEye for the first time, in English and Italian.
+Nothing changes in the program.
+
+- The user guide now says which port to pick at install (and how to change it later), what the stable and dev channels
+  are, how Home follows the printer, how the strip under the camera reads, how uploads look, and when the local model may
+  pause a print on its own. The last point is only when the online AI is switched off, or when no service can answer and
+  you switched on «Stop on the local model alone when the online AI cannot answer».
+- A new part of chapter 10 lists what leaves the Raspberry: the picture of an alarm to the online AI you chose, the end of
+  a log when you ask for an analysis, the text of a notification to ntfy, and the request for new versions to GitHub.
+- The page-by-page reference covers the AI strip, the new Home cards, uploads, menus and the AI keys that show first.
+  The guide also says that the phone gets a message when the monitor cannot see the print for 3 minutes.
+- Pictures are retaken in both languages, with three new ones: Home with nothing printing, the camera with the AI strip,
+  and the Files page.
+- The Italian pages follow the English ones heading by heading. A new test (`tests/test_docs.py`) fails when a link, a
+  picture or a `#anchor` points to nothing, or when the two languages drift apart.
+- Chapter 10 has a new title, so its link is now `#10-password-security-and-privacy` (`#10-password-sicurezza-e-privacy`
+  in Italian).
+
 ## 1.163.0
 
 Home shows what matters in each moment.

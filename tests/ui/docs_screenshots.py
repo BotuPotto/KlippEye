@@ -148,6 +148,35 @@ def run(browser, lang):
     save(P.pg.screenshot(), "functions", lang)
     P.close()
 
+    # 10. Home during a print: the strip under the camera says what the AI monitor does (the score bar and the last verdict)
+    mock.reset()
+    mock.set(printing=True, detector_status="scanning", has_analysis=True, analysis_action="CONTINUA", local_model=MODEL,
+             detector_extra={"local": {"score": 38.0}})
+    P = Page(browser, mock, 390, 844, locale=LOCALES[lang])
+    P.pg.route("**/webcam/webrtc*", lambda route: route.fulfill(content_type="text/html", body=CAM))
+    P.goto("home", 2600)
+    P.pg.wait_for_selector("[data-ai-strip]", timeout=10000)
+    P.pg.add_style_tag(content=".bottom-nav { display: none }")
+    strip = P.pg.locator("[data-ai-strip]").first
+    strip.scroll_into_view_if_needed()
+    P.settle(600)
+    box = strip.bounding_box()   # the camera above the strip and the strip: a clip from the camera's top to the strip's bottom
+    top = max(0, box["y"] - 330)
+    save(P.pg.screenshot(clip={"x": 0, "y": top, "width": 390, "height": box["y"] + box["height"] + 14 - top}), "ai-strip", lang)
+    P.close()
+
+    # 11. Home when nothing prints: the next job and the newest files
+    P = page(browser, lang, detector_status="idle (state=standby)")
+    P.settle(1200)
+    save(P.pg.screenshot(), "home-idle", lang)
+    P.close()
+
+    # 12. The Files page on a computer: upload button and print files
+    P = page(browser, lang, w=1440, h=900, tab="files")
+    P.settle(1200)
+    save(P.pg.screenshot(), "files", lang)
+    P.close()
+
 
 with sync_playwright() as pw:
     browser = pw.chromium.launch()

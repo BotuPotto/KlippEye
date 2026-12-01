@@ -1,10 +1,10 @@
 # Guida di KlippEye
 
-Questa guida ti porta da una stampante con Klipper a una stampante che puoi guardare e comandare dal telefono, con un'IA
-che tiene d'occhio le stampe. Non serve conoscere Linux: quando c'è da scrivere un comando, lo trovi già pronto da copiare.
+Questa guida ti porta da una stampante con Klipper a una che puoi guardare e comandare dal telefono, con un'IA che
+controlla le stampe. Non serve conoscere Linux. Ogni comando è già scritto, pronto da copiare.
 
-Non serve leggerla tutta: i capitoli da 1 a 3 bastano per partire, il resto è qui per quando ti serve. Per sapere cosa fa
-ogni card e ogni impostazione della dashboard c'è [Il pannello, pagina per pagina](FUNZIONI.md).
+I capitoli da 1 a 3 bastano per partire. Il resto serve quando ti capita il caso. Cosa fa ogni card e ogni impostazione è
+in [Il pannello, pagina per pagina](FUNZIONI.md).
 
 Le immagini mostrano la dashboard con dati di prova. *This guide is also available in English: [GUIDE.md](GUIDE.md).*
 
@@ -19,7 +19,7 @@ Le immagini mostrano la dashboard con dati di prova. *This guide is also availab
 7. [L'app Android](#7-lapp-android)
 8. [Usarla fuori casa](#8-usarla-fuori-casa)
 9. [Aggiornamenti](#9-aggiornamenti)
-10. [Password e sicurezza](#10-password-e-sicurezza)
+10. [Password, sicurezza e privacy](#10-password-sicurezza-e-privacy)
 11. [Home Assistant e MQTT](#11-home-assistant-e-mqtt)
 12. [Più di una stampante](#12-più-di-una-stampante)
 13. [Quando qualcosa non va](#13-quando-qualcosa-non-va)
@@ -104,6 +104,13 @@ Moonraker, a meno che non ci sia una stampa in corso.
 
 Puoi rilanciare l'installatore quando vuoi: ripara quello che è rotto e lascia stare il resto.
 
+Quale porta? Se non sei sicuro, rispondi `n`: KlippEye ha un indirizzo suo (porta 8085) e niente di quello che usi oggi si
+sposta. Rispondi `y` se vuoi che KlippEye sia la pagina che si apre per prima. Puoi cambiare idea dopo con `klippeye web
+main` (pagina principale) o `klippeye web restore` (seconda pagina).
+
+Gli aggiornamenti seguono il canale **stabile**: solo le versioni che hanno passato tutti i test automatici.
+`--channel=dev` prende ogni modifica appena pubblicata (vedi [9](#9-aggiornamenti)).
+
 Le opzioni si scrivono dopo `install.sh`:
 
 | Opzione | Cosa fa |
@@ -147,12 +154,49 @@ Ogni passo si può saltare. La rifai quando vuoi da **Impostazioni → Configura
 
 - Sul telefono le pagine sono in basso: **Home** (telecamera, stampa, temperature), **Controllo** (movimenti, ventole, macro,
   console), **File**, **Config** (i file di configurazione) e **Sistema** (log, servizi, aggiornamenti).
-- Sul computer le stesse cose stanno su pagine più larghe, con le schede in alto.
+- Sul computer le stesse cose stanno su pagine più larghe, con le schede in alto (**Dispositivo**, **Calibrazione**,
+  **File**, **Config**, **Sistema**).
 - **☰** in alto a sinistra apre le impostazioni. La ricerca in cima trova qualsiasi impostazione: prova a scrivere
   «password» o «scuro».
 - **?** nel titolo di ogni pagina spiega quella pagina.
 - Le impostazioni si salvano sul Raspberry, quindi sono uguali su ogni telefono e computer. Le poche che riguardano un solo
   dispositivo (lingua, colore, disposizione delle card) lo dicono: *su questo dispositivo*.
+
+### La Home segue la stampante
+
+Sul telefono la Home mostra quello che serve in quel momento. Le card si nascondono e si riordinano in **Impostazioni →
+Aspetto → Card**.
+
+- **Niente in stampa**: la telecamera, poi una card con il prossimo lavoro della coda e i tre file più recenti, ognuno con
+  un pulsante **Stampa**. Chiede conferma prima di partire.
+- **In stampa**: per prima la card della stampa, con l'ora di fine e il tempo che resta in cifre grandi. Le temperature dei
+  riscaldatori si piegano in una riga (toccala per aprirli). Compare una card con i fattori di velocità e flusso.
+- **In pausa**: una card con **Carica**, **Scarica** e **Parcheggia**, solo se la tua stampante ha quelle funzioni. Ognuna
+  chiede conferma.
+- **Il monitor IA propone una pausa o un annullamento**: la telecamera va in cima e le altre card si attenuano, tranne quella
+  della stampa.
+
+Sotto la telecamera una striscia dice cosa fa il monitor IA: guarda, in pausa, non vede la stampa, spento, in attesa di una
+stampa. Mentre guarda, una piccola barra mostra l'ultimo punteggio del modello locale tra i suoi segni «dubbio» e «sicuro»,
+con accanto l'ultimo giudizio dell'IA online. Un tocco apre il monitor IA.
+
+<p align="center">
+  <img src="images/home-idle-it.jpg" alt="La Home senza stampa: la telecamera, la striscia dell'IA e le prossime stampe" width="260">
+  &nbsp;
+  <img src="images/ai-strip-it.jpg" alt="La telecamera con la striscia dell'IA sotto, durante una stampa" width="260">
+</p>
+
+Sul computer le card che una stampa mette da parte vanno in fondo alla colonna laterale, sotto **Messe da parte per ora**. Si
+possono usare lo stesso.
+
+### Caricare i file
+
+**File** ha un pulsante **Carica**, e puoi anche trascinare i file di stampa dal computer sulla pagina. Mentre trascini, la
+card dice dove andranno i file. Ogni file ha la sua riga con una barra, la percentuale, il tempo che resta e la velocità. Si
+caricano due file alla volta. Un file che fallisce resta nella sua riga con il motivo (per esempio, spazio esaurito) e un
+pulsante **Riprova** che rimanda solo quel file. Lo stesso vale per i file di configurazione in **Config**.
+
+<p align="center"><img src="images/files-it.jpg" alt="La pagina File sul computer, con il pulsante Carica" width="640"></p>
 
 ## 4. La telecamera
 
@@ -224,10 +268,13 @@ con un allarme. Toccalo per vedere l'ultima foto e il giudizio dell'IA.
 
 ### Una chiave gratuita per l'IA online
 
-Serve solo con *IA online e modello locale*. Google Gemini, Groq e Mistral hanno un piano gratuito.
+Serve solo con *IA online e modello locale*. Google Gemini e Groq hanno un piano gratuito; guarda la pagina di ogni servizio
+per i limiti di adesso, perché cambiano.
 
 1. Apri **Impostazioni → Monitor IA → Il servizio IA**.
 2. In *Chiavi dei servizi IA* tocca **Ottieni una chiave** accanto al servizio (Google Gemini va bene per cominciare).
+   Per prime compaiono Groq, Gemini, OpenAI e Anthropic, con i servizi che usi già. **Altri servizi** elenca Mistral,
+   OpenRouter, Meta, Together, Fireworks e uno *personalizzato* per qualsiasi servizio che parla il formato OpenAI.
 3. Accedi al sito del servizio, crea una chiave e copiala.
 4. Incollala in KlippEye e salva. La pagina mostra solo gli ultimi 4 caratteri.
 5. Scegli il modello: *Predefinito* è uno che KlippEye sa che funziona. Al monitor serve un modello che *vede le immagini*
@@ -246,7 +293,8 @@ In **Quando vede un problema** (stessa pagina) scegli:
 - quali difetti contano: spaghetti, piatto vuoto (il pezzo si è staccato), layer spostati, warping;
 - **Controlli di fila**: quanti giudizi di fila devono essere d'accordo prima di avvisarti;
 - **Metti in pausa da solo** e **Annulla da solo**: all'inizio sono spenti tutti e due. L'IA può sbagliare e una stampa
-  annullata non si riprende, quindi comincia con le sole notifiche e accendi la pausa quando ti fidi.
+  annullata non si riprende, quindi comincia con le sole notifiche e accendi la pausa quando ti fidi. Agiscono sul giudizio
+  dell'IA online.
 
 Prima di mettere in pausa o annullare, l'IA guarda due volte: 40 secondi dopo le si chiede di nuovo su una foto nuova, e la
 stampa si ferma solo se vede di nuovo il problema. Un riflesso o la testina che passa nel frattempo sono spariti, un guasto
@@ -258,6 +306,16 @@ giudizio «piatto vuoto» (il pezzo si è staccato) è il più facile da sbaglia
 nella foto di prima e lo vede sparito in quella nuova, ne è sicura almeno all'85%, la stampa è già alta 2 mm e il pezzo misura
 almeno 2 cm. All'IA viene anche detto quanto è grande il pezzo e, con la telecamera calibrata, dove dovrebbe trovarsi
 nell'immagine; e mentre la testina sta davanti al pezzo l'IA non viene interpellata: si aspetta che si sposti.
+
+**Il modello locale da solo.** Finché l'IA online risponde, il giudizio del solo modello locale non mette mai in pausa né
+annulla: ricevi la notifica e la stampa continua. Il modello locale può mettere in pausa da solo in due casi: l'IA online è
+spenta (*Solo il modello locale*, tre sguardi «sicuro» di fila), oppure nessun servizio della tua catena può rispondere
+(niente chiave, limite del giorno finito) e hai acceso **Ferma col solo modello locale se l'IA online non può
+rispondere** (Impostazioni → Monitor IA → Modello locale). Quell'interruttore all'inizio è spento.
+
+**Quando il monitor non vede.** Se la telecamera o Moonraker restano mute per 3 minuti durante una stampa, la striscia
+dell'IA lo dice e il telefono riceve una notifica. Ne riceve un'altra quando il monitor torna a vedere. Per questo non si
+mette in pausa niente.
 
 Quando l'IA dà un allarme, la card della stampa ti chiede: **Problema reale**, **Falso allarme** o **Ignora**. La tua
 risposta chiude l'allarme e aiuta a misurare il monitor.
@@ -345,6 +403,7 @@ monitor su quelle stampe e ti dice quanti allarmi all'ora avresti, quanti erano 
 | allarmi quando cambia la luce | sistema l'esposizione della telecamera; attenua un LED troppo forte; lascia il cambio di luce a 30 |
 | l'IA segnala problemi dubbi | alza *Fiducia minima dell'IA* dal 70% all'80% |
 | un guasto vero passa inosservato | calibra la telecamera; in *Soglie del monitor* scegli *Nota di più*; in *Registrazioni* guarda gli allarmi: uno arancione vuol dire che la fiducia era troppo alta |
+| la striscia dice «nessuna immagine dalla telecamera» | l'indirizzo dello snapshot non risponde: **Impostazioni → Telecamera → Snapshot → Prova: scatta una foto** |
 | "AI error 429" su un allarme | il servizio online rifiuta altre richieste (il suo limite al minuto o al giorno). Alza *Pausa tra due analisi dell'IA*, spegni *Manda all'IA anche la foto di prima*, aggiungi un servizio di riserva, oppure usa *Solo il modello locale* |
 | il monitor non chiama mai l'IA | controlla la chiave e il modello; controlla che OpenCV sia installato (`sudo apt install python3-opencv`) e che *Monitor attivo* sia acceso |
 
@@ -440,7 +499,7 @@ Il canale degli aggiornamenti (stessa pagina):
 | la pagina dice che i file del programma sono stati cambiati a mano | **Ripristina i file del programma** (le tue impostazioni non si toccano) |
 | la dashboard non si apre proprio | sul Raspberry: `klippeye update --force` rimette il programma com'è su GitHub |
 
-## 10. Password e sicurezza
+## 10. Password, sicurezza e privacy
 
 **Password** (facoltativa): **Impostazioni → Accesso**, scrivila due volte, **Attiva la password**. Il dispositivo che stai
 usando resta collegato; gli altri, anche l'app, la chiedono una volta e la ricordano per sei mesi. Dalla stessa pagina la
@@ -459,6 +518,22 @@ accorgi subito. Carica i file dalla dashboard, oppure lascia la password spenta 
 
 La password protegge solo KlippEye. Moonraker (porta 7125) e le altre interfacce della stampante hanno le loro impostazioni,
 e il traffico nella rete di casa non è cifrato: un motivo in più per usare una VPN da fuori.
+
+### Cosa esce dal Raspberry
+
+KlippEye non ha account e non manda statistiche. Impostazioni, chiavi API, l'impronta della password, le registrazioni, le
+stampe che hai giudicato e tutto quello che ha imparato il modello locale restano in `~/printer_data/klippeye`. Esce solo
+questo:
+
+| Cosa | Dove va | Quando |
+|---|---|---|
+| la foto di un allarme (e quella di un minuto prima, se *Manda all'IA anche la foto di prima* è acceso), con il nome del file, l'avanzamento e la temperatura dell'ugello | il servizio di IA online che hai scelto | solo con *IA online e modello locale*, solo per un allarme. Con *Solo il modello locale*, mai |
+| la fine di un log | il servizio di IA scelto per i log | solo quando premi **Analisi errori e suggerimenti** in Sistema |
+| il testo di una notifica (nome del file, avanzamento, messaggio di errore di Klipper) | ntfy.sh, o il server ntfy che imposti | quando parte una notifica. Chi conosce il tuo indirizzo privato può leggerle |
+| la richiesta di versioni nuove | GitHub, tramite il gestore degli aggiornamenti di Moonraker | una volta al giorno, mai durante una stampa, e quando aggiorni |
+
+Le foto della telecamera non vengono salvate da nessuna parte se non sul Raspberry. Le registrazioni restano spente finché
+non le accendi.
 
 ## 11. Home Assistant e MQTT
 
@@ -523,7 +598,7 @@ copia di sicurezza.
 notifiche e l'IA online ne hanno bisogno.
 
 **Manda da qualche parte le foto delle mie stampe?** Solo all'IA online che scegli, e solo le foto di un allarme. Con *Solo
-il modello locale* non esce niente dal Raspberry.
+il modello locale* non esce nessuna foto dal Raspberry. L'elenco completo è in [10](#cosa-esce-dal-raspberry).
 
 **È gratis?** Sì, KlippEye è software libero. I servizi di IA online hanno piani gratuiti con un limite al giorno; quelli a
 pagamento li scegli tu.
@@ -576,6 +651,11 @@ primary_branch: main
 channel: stable
 managed_services: klippeye
 ```
+
+### Una tua versione dell'app Android
+
+L'app che scarichi dalla dashboard la costruisce il progetto. Per costruirne una per il tuo progetto Firebase o con la tua
+chiave di firma, segui [android/README.md](../android/README.md).
 
 ## B. Comandi del terminale
 

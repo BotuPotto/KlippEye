@@ -48,8 +48,8 @@ pulsante giusto, con il messaggio di Klipper se c'è stato un errore.
 
 *Telefono: Home. Computer: Dispositivo, sotto la telecamera.*
 
-Il nome del file con la sua anteprima, l'avanzamento, il tempo di stampa, quanto manca, il layer, l'ora in cui finisce, la
-velocità e il flusso volumetrico del momento. **Più dettagli** mostra le stime una per una (dal file, dal filamento e dallo
+Il nome del file con la sua anteprima e l'avanzamento. Due cifre grandi dicono l'ora in cui finisce la stampa e il tempo che
+manca. Sotto: il tempo di stampa, il layer, la velocità e il flusso volumetrico del momento. **Più dettagli** mostra le stime una per una (dal file, dal filamento e dallo
 slicer), il tempo totale con le pause, il filamento usato, l'altezza, e i fattori di velocità e flusso.
 
 Qui ci sono **Pausa**, **Riprendi** e **Annulla stampa**. L'annullamento chiede sempre conferma.
@@ -106,13 +106,25 @@ la pagina e si chiude quando la macro ha finito.
 
 Le impostazioni della telecamera sono in [Impostazioni → Telecamera](#telecamera-1).
 
+### La striscia dell'IA
+
+*Telefono: Home, sotto la telecamera. Computer: Dispositivo, sotto il pannello della telecamera.*
+
+Una striscia che dice cosa fa il monitor IA: guarda, in pausa, non vede la stampa, spento, in attesa di una stampa. Mentre
+guarda, una piccola barra mostra l'ultimo punteggio del modello locale con i suoi segni «dubbio» e «sicuro», e accanto
+compare l'ultimo giudizio dell'IA online. Un tocco apre il pannello del monitoraggio IA. Nella pagina Sistema non c'è più
+una card IA a parte.
+
+<p align="center"><img src="images/ai-strip-it.jpg" alt="La telecamera e la striscia dell'IA durante una stampa" width="300"></p>
+
 ## Temperature, ventole e dispositivi
 
 ### Riscaldatori e temperature
 
 *Telefono: Home. Computer: Dispositivo.*
 
-La card dei riscaldatori mostra ugello e piatto: toccane uno per impostarne la temperatura. La card **Temperature** elenca
+La card dei riscaldatori mostra ugello e piatto: toccane uno per impostarne la temperatura. Durante una stampa la card è
+piegata in una riga con le temperature; un tocco la apre e si richiude alla stampa dopo. La card **Temperature** elenca
 ogni riscaldatore e sensore che Klipper conosce (anche `heater_generic`, `temperature_fan`, `temperature_sensor`; i nomi che
 cominciano con `_` restano nascosti) con temperatura, obiettivo e potenza, e un grafico degli ultimi 5, 10 o 20 minuti.
 L'obiettivo è tratteggiato nello stesso colore. Un dito o il puntatore sul grafico leggono i valori di quel momento. Tocca un
@@ -252,7 +264,17 @@ filamento, dimensione, ultima stampa). Una pressione lunga su un file apre il su
   stampa**, **Apri nell'editor**, **Elimina**.
 
 Sul computer il pannello accanto all'elenco ha gli stessi pulsanti. I file arrivano alla stampante dal tuo slicer, come
-sempre.
+sempre, oppure da qui: il pulsante **Carica**, o i file trascinati dal computer sulla pagina.
+
+#### Caricare
+
+Mentre trascini, la card mostra dove andranno i file (la cartella). Ogni file ha la sua riga con una barra, la percentuale,
+il tempo che manca e la velocità; se ne caricano due alla volta e gli altri aspettano nelle loro righe. Un file che fallisce
+resta con il motivo e un pulsante **Riprova** che rimanda solo quel file. Quando è arrivato la riga mostra il tipo e la
+dimensione, con una piccola anteprima per le immagini, e le righe spariscono qualche secondo dopo l'ultima. I file di
+configurazione usano le stesse righe.
+
+<p align="center"><img src="images/files-it.jpg" alt="La pagina File sul computer" width="640"></p>
 
 ### Coda di stampa
 
@@ -410,8 +432,10 @@ con i suoi ribaltamenti. Qui c'è anche il **Timelapse**.
 Tutto il monitor IA, dall'alto in basso: acceso o spento; come guarda la stampa (con i collegamenti a *Calibrazione della
 telecamera*, *Soglie del monitor* e *Registrazioni*); quando vede un problema (fiducia minima, difetti, controlli di fila,
 pausa e annullamento automatici); il servizio IA (chi giudica le foto: IA online e modello locale, oppure solo il modello
-locale; il servizio, il modello, le chiavi, i servizi di riserva); il modello locale (i suoi interruttori e l'apprendimento
-dalle tue stampe, i falsi allarmi imparati e come dimenticarli, e *Prova adesso il modello locale* sulla foto della telecamera). La [guida](GUIDA.md#5-il-monitor-ia)
+locale; il servizio, il modello, le chiavi, i servizi di riserva); il modello locale (i suoi interruttori, compreso se può
+mettere in pausa da solo quando nessun servizio online può rispondere, e l'apprendimento dalle tue stampe, i falsi allarmi
+imparati e come dimenticarli, e *Prova adesso il modello locale* sulla foto della telecamera). Le chiavi mostrano per prime
+Groq, Gemini, OpenAI e Anthropic, con i servizi che usi già; **Altri servizi** ha il resto. La [guida](GUIDA.md#5-il-monitor-ia)
 spiega come configurarlo.
 
 **Soglie del monitor** comincia con *Quanto è attento* (Pochi falsi allarmi, Equilibrato, Nota di più), che regola insieme
@@ -422,7 +446,8 @@ senza calibrazione. Un numero che con la tua configurazione non fa niente non vi
 ### Notifiche
 
 Dove arrivano (questo telefono con l'app, altri telefoni con ntfy), quali, in che lingua, i loro testi e le tue notifiche in
-più. Vedi la [guida, capitolo 6](GUIDA.md#6-le-notifiche-sul-telefono).
+più. Una notifica non ha interruttore qui: quando il monitor IA non vede la stampa per 3 minuti ricevi un messaggio, e un
+altro quando torna a vedere. Vedi la [guida, capitolo 6](GUIDA.md#6-le-notifiche-sul-telefono).
 
 ### Aspetto
 
@@ -444,11 +469,27 @@ Le card principali hanno in alto a destra una freccia che le chiude fino al tito
 anche nell'altra colonna, e mostrarla o nasconderla con il suo interruttore. Telefono, tablet e computer tengono ognuno la
 sua disposizione. La card della stampa resta al suo posto. *Ordine predefinito, tutto visibile* torna all'inizio.
 
-Sul telefono la Home segue anche la stampa e mostra solo quello che serve in quel momento. Mentre la stampante si scalda
-per una stampa, le card del movimento e della bobina si fanno da parte. Durante la stampa si fa da parte la bobina (e il
-movimento diventa lo Z-offset, come prima). Quando il monitor AI consiglia una pausa o un annullamento, la telecamera va
-in cima e le altre card si attenuano, tranne quella della stampa. Una card che nascondi qui resta nascosta in ogni
-momento, e l'ordine è sempre il tuo. Le card scivolano al nuovo posto invece di saltare.
+Sul telefono la Home segue anche la stampante e mostra solo quello che serve in quel momento.
+
+- Niente in stampa: la card **Prossime stampe** (il prossimo lavoro della coda e i tre file più recenti, ognuno con
+  **Stampa**, che chiede conferma).
+- Riscaldamento per una stampa: le card del movimento e della bobina si fanno da parte.
+- In stampa: si fa da parte la bobina, la card del movimento diventa lo Z-offset e compare una card **Velocità e flusso**.
+- In pausa: una card **Filamento** con **Carica**, **Scarica** e **Parcheggia**, solo se la stampante ha quelle funzioni
+  (vedi [Funzioni della stampante](#funzioni-della-stampante)). Ognuna chiede conferma.
+- Il monitor IA propone una pausa o un annullamento: la telecamera va in cima e le altre card si attenuano, tranne quella
+  della stampa.
+
+Una card che nascondi qui resta nascosta in ogni momento, e l'ordine è sempre il tuo. Le card scivolano al nuovo posto
+invece di saltare. Sul computer le card che una stampa mette da parte vanno in fondo alla colonna laterale, sotto **Messe da
+parte per ora**.
+
+<p align="center"><img src="images/home-idle-it.jpg" alt="La Home senza stampa" width="260"></p>
+
+### Menu ed elenchi
+
+Ogni menu ed elenco di scelte funziona allo stesso modo: si apre verso l'alto quando sotto non c'è spazio, funzionano le
+frecce, Home, Fine e Invio, Esc lo chiude e ridà il focus al pulsante. Un elenco con più di 10 scelte ha un campo di ricerca.
 
 ### Lingua
 
@@ -462,7 +503,7 @@ ZeroTier**, sei passi con i comandi da copiare. Vedi la [guida, capitolo 8](GUID
 
 ### Accesso
 
-La password facoltativa e la password ospiti. Vedi la [guida, capitolo 10](GUIDA.md#10-password-e-sicurezza).
+La password facoltativa e la password ospiti. Vedi la [guida, capitolo 10](GUIDA.md#10-password-sicurezza-e-privacy).
 
 ### Home Assistant / MQTT
 

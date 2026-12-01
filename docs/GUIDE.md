@@ -1,10 +1,10 @@
 # KlippEye user guide
 
-This guide takes you from a printer with Klipper to a printer you can watch and control from your phone, with an AI that
-keeps an eye on your prints. You don't need to know Linux: when a command is needed, it is written out for you to copy.
+This guide takes you from a printer running Klipper to one you can watch and control from your phone, with an AI that
+watches your prints. You don't need to know Linux. Every command is written out for you to copy.
 
-You don't have to read it all: chapters 1 to 3 get you going, and the rest is here for when you need it. For what
-each card and setting of the dashboard does, see [The dashboard, page by page](FEATURES.md).
+Chapters 1 to 3 get you going. The rest is there for when you need it. What each card and setting does is in
+[The dashboard, page by page](FEATURES.md).
 
 The pictures show the dashboard with demo data. *Questa guida c'è anche in italiano: [GUIDA.md](GUIDA.md).*
 
@@ -19,7 +19,7 @@ The pictures show the dashboard with demo data. *Questa guida c'è anche in ital
 7. [The Android app](#7-the-android-app)
 8. [Using it away from home](#8-using-it-away-from-home)
 9. [Updates](#9-updates)
-10. [Password and security](#10-password-and-security)
+10. [Password, security and privacy](#10-password-security-and-privacy)
 11. [Home Assistant and MQTT](#11-home-assistant-and-mqtt)
 12. [More than one printer](#12-more-than-one-printer)
 13. [When something goes wrong](#13-when-something-goes-wrong)
@@ -39,7 +39,7 @@ You need:
   computer: on Windows, macOS and Linux open a terminal and type `ssh <user>@<address of the Raspberry>`;
 - internet on the Raspberry, to install and to update.
 
-Nice to have:
+Optional:
 
 - a camera on the printer, to watch the print and for the AI monitor. If you see the camera in your current interface,
   KlippEye will find it;
@@ -103,6 +103,13 @@ the file) and restarts Moonraker, unless a print is running.
 
 You can run the installer again whenever you want: it repairs what is broken and leaves the rest alone.
 
+Which port? If you are not sure, answer `n`: KlippEye gets its own address (port 8085) and nothing you use today moves.
+Answer `y` when you want KlippEye to be the page people open first. You can change your mind later with `klippeye web
+main` (main page) or `klippeye web restore` (second page).
+
+Updates follow the **stable** channel by default: only releases that passed all the automatic tests. `--channel=dev`
+takes every change as soon as it is published (see [9](#9-updates)).
+
 Options (add them after `install.sh`):
 
 | Option | What it does |
@@ -145,12 +152,46 @@ Each step can be skipped. You can run it again from **Settings → Guided set-up
 
 - On a phone the pages are at the bottom: **Home** (camera, print, temperatures), **Control** (moves, fans, macros,
   console), **Files**, **Config** (the configuration files) and **System** (logs, services, updates).
-- On a computer the same things are arranged on wider pages, with the tabs at the top.
+- On a computer the same things are arranged on wider pages, with the tabs at the top (**Device**, **Calibration**,
+  **Files**, **Config**, **System**).
 - **☰** at the top left opens the settings. The search box at their top finds any setting: try typing «password» or
   «dark».
 - **?** in the title of each page explains that page.
 - The settings are saved on the Raspberry, so they are the same on every phone and computer. The few that belong to a single
   device (language, colour, layout of the cards) say *on this device*.
+
+### The Home page follows the printer
+
+On a phone, Home shows what helps at that moment. You can hide and reorder the cards in **Settings → Appearance → Cards**.
+
+- **Nothing printing**: the camera, then a card with the next job of the print queue and your three newest files, each with a
+  **Print** button. It asks before it starts.
+- **Printing**: the print card comes first. It shows when the print ends and how much time is left in large figures. The
+  heaters fold into one line with their temperatures (tap it to open). A card with the speed and flow factors appears.
+- **Paused**: a card with **Load**, **Unload** and **Park**, only if your printer has those functions. Each one asks first.
+- **The AI monitor suggests a pause or a cancel**: the camera moves to the top and the other cards dim, except the print card.
+
+Under the camera, a strip says what the AI monitor is doing: watching, paused, cannot see the print, off, or waiting for a
+print. While it watches, a small bar shows the local model's last score between its «in doubt» and «sure» marks, with the
+last verdict of the online AI next to it. A tap opens the AI monitor.
+
+<p align="center">
+  <img src="images/home-idle-en.jpg" alt="Home with nothing printing: the camera, the AI strip and the next prints" width="260">
+  &nbsp;
+  <img src="images/ai-strip-en.jpg" alt="The camera with the AI strip under it during a print" width="260">
+</p>
+
+On a computer the cards that a print sets aside move to the end of the side column, under **Set aside for now**. They
+are still there to use.
+
+### Uploading files
+
+**Files** has an **Upload** button, and you can also drag print files from your computer onto the page. While you drag, the
+card says where the files will go. Each file gets its own row with a bar, the percent, the time left and the speed. Two files
+go up at a time. A file that fails stays in its row with the reason (no space left, for example) and a **Retry** button
+that sends only that file. The same works for the configuration files in **Config**.
+
+<p align="center"><img src="images/files-en.jpg" alt="The Files page on a computer, with the Upload button" width="640"></p>
 
 ## 4. The camera
 
@@ -220,10 +261,13 @@ or red with an alarm. Tap it to see the last picture and the AI's verdict.
 
 ### Getting a free key for the online AI
 
-You need it only for *Online AI and local model*. Google Gemini, Groq and Mistral have a free plan.
+You need it only for *Online AI and local model*. Google Gemini and Groq have a free plan; check each service's page for its
+current limits, because they change.
 
 1. Open **Settings → AI monitor → The AI service**.
-2. Under *Keys of the AI services*, tap **Get a key** next to the service (Google Gemini is a good start).
+2. Under *Keys of the AI services*, tap **Get a key** next to the service (Google Gemini is a good start). Groq, Gemini,
+   OpenAI and Anthropic show first, with any service you already use. **More services** lists Mistral, OpenRouter, Meta,
+   Together, Fireworks and a *custom* one for any service that speaks the OpenAI format.
 3. Sign in on the service's website, create a key and copy it.
 4. Paste it in KlippEye and save. The page only shows its last 4 characters.
 5. Choose the model: *Default* is one KlippEye knows works. The monitor needs a model that *sees pictures* (they are
@@ -242,7 +286,8 @@ Under **When it sees a problem** (same page) you choose:
 - which defects count: spaghetti, empty bed (the part came off), layer shift, warping;
 - **Checks in a row**: how many verdicts in a row must agree before you are warned;
 - **Pause by itself** and **Cancel by itself**: both off at first. The AI can be wrong, and a cancelled print can't be
-  resumed, so start with notifications only and switch on the pause once you trust it.
+  resumed, so start with notifications only and switch on the pause once you trust it. They act on the verdict of the
+  online AI.
 
 Before pausing or cancelling, the AI looks twice: 40 seconds later it is asked again on a new picture, and the print is
 stopped only if it sees the problem again. A reflection or the toolhead passing by is gone by then, while a real failure is still there.
@@ -253,6 +298,15 @@ the stop holds. If the print ends during the wait, nothing is stopped. An
 earlier picture and sees it gone on the new one, is at least 85% sure, the print is already 2 mm high and the part is at least
 2 cm across. The AI is also told how big the part is and, with a calibrated camera, where it should be in the picture; and while the
 print head is in front of the part, the AI is not asked at all until the head moves away.
+
+**The local model alone.** While the online AI answers, a verdict of the local model alone never pauses or cancels: you
+get the notification and the print goes on. The local model can pause by itself only in two cases: the online AI is
+switched off (*Local model only*, three «sure» looks in a row), or no service in your chain can answer (no key, daily limit
+used up) and you switched on **Stop on the local model alone when the online AI cannot answer** (Settings → AI monitor →
+Local model). That switch is off at first.
+
+**When the monitor cannot see.** If the camera or Moonraker stays silent for 3 minutes during a print, the AI strip says so
+and your phone gets one notification. It gets one more when the monitor sees again. Nothing is paused because of it.
 
 When the AI raises an alarm, the print card asks you: **Real problem**, **False alarm** or **Ignore**. Your answer clears
 the alarm and helps measure the monitor.
@@ -339,6 +393,7 @@ prints and tells you how many alarms per hour you'd get, how many were false and
 | alarms when the light changes | fix the camera's exposure; soften a bright LED; leave *Light change* at 30 |
 | the AI reports doubtful problems | raise *Minimum AI confidence* from 70% to 80% |
 | a real failure goes unnoticed | calibrate the camera; in *Monitor thresholds* choose *Notices more*; in *Recordings* look at the alarms: an orange one means the confidence was too high |
+| the strip says «no picture from the camera» | the snapshot address does not answer: **Settings → Camera → Snapshot → Try: take a photo** |
 | "AI error 429" on an alarm | the online service is refusing more requests (its limit per minute or per day). Raise *Pause between two AI analyses*, switch off *Also send the earlier picture*, add a backup service, or use *Local model only* |
 | the monitor never calls the AI | check the key and the model; check that OpenCV is installed (`sudo apt install python3-opencv`) and that *Monitor on* is switched on |
 
@@ -432,7 +487,7 @@ Update channel (same page):
 | the page says the program files were changed by hand | **Restore the program files** (your settings are not touched) |
 | the dashboard doesn't open at all | on the Raspberry: `klippeye update --force` puts the program back as it is on GitHub |
 
-## 10. Password and security
+## 10. Password, security and privacy
 
 **Password** (optional): **Settings → Access**, type it twice, **Turn on the password**. The device you are on stays logged
 in; the others, the app too, ask for it once and remember it for six months. From the same page you can change it, remove it
@@ -451,6 +506,20 @@ from the dashboard, or leave the password off on a network you trust.
 
 The password protects KlippEye only. Moonraker (port 7125) and the other interfaces of the printer have their own
 settings, and the traffic on your home network is not encrypted, which is one more reason to use a VPN from outside.
+
+### What leaves the Raspberry
+
+KlippEye has no account and sends no statistics. Your settings, API keys, password hash, recordings, the prints you judged
+and everything the local model learned stay in `~/printer_data/klippeye`. These are the only things that go out:
+
+| What | Where to | When |
+|---|---|---|
+| the picture of an alarm (and the one from a minute earlier, if *Also send the earlier picture* is on), with the file name, the progress and the nozzle temperature | the online AI service you chose | only with *Online AI and local model*, only on an alarm. With *Local model only*, never |
+| the end of a log | the AI service chosen for logs | only when you press **Error analysis and suggestions** in System |
+| the text of a notification (file name, progress, Klipper's error message) | ntfy.sh, or the ntfy server you set | when a notification is sent. Anyone who knows your private address can read them |
+| a request for new versions | GitHub, through Moonraker's update manager | once a day, never while printing, and when you update |
+
+Pictures of the camera are never stored anywhere but on the Raspberry. Recordings are off until you switch them on.
 
 ## 11. Home Assistant and MQTT
 
@@ -514,7 +583,7 @@ backup.
 notifications and the online AI need it.
 
 **Does it send pictures of my prints somewhere?** Only to the online AI you choose, and only the pictures of an alarm. With
-*Local model only*, nothing leaves the Raspberry.
+*Local model only*, no picture leaves the Raspberry. The full list is in [10](#what-leaves-the-raspberry).
 
 **Is it free?** Yes, KlippEye is free software. Online AI services have free plans with daily limits; paid plans are up to
 you.
@@ -567,6 +636,11 @@ primary_branch: main
 channel: stable
 managed_services: klippeye
 ```
+
+### Your own build of the Android app
+
+The app you download from the dashboard is built by the project. To build one for your own Firebase project or with your
+own signing key, follow [android/README.md](../android/README.md).
 
 ## B. Terminal commands
 
