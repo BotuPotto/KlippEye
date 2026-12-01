@@ -20,7 +20,7 @@ more failures, or raise more false alarms?
   The score is a share of the rectangle's area in every case, so the thresholds compare directly.
 - A second sweep changes `score_threshold` (1 to 12) for borders 25, 37.5 and 50, to compare the bands at the same
   false-alarm rate.
-- Scratch scripts and outputs: `/home/claude/owner-data/out/task8/` (`run.py`, `sweep.py`, `result_nocal.json`,
+- Scratch scripts and outputs: a scratch folder outside the repository (`run.py`, `sweep.py`, `result_nocal.json`,
   `sweep.json`, `calibrated.txt`). Not in the repository.
 
 ## Numbers
@@ -69,7 +69,7 @@ The old camera's 38 labelled prints (16 failed, 11.9 h of fine prints) are on th
 `klippeye-data.zip`. Steps:
 
 1. Unzip into a folder of its own, keep only `recordings/` (and `reviews/`), no `camera.json`.
-2. `python3 /home/claude/owner-data/out/task8/run.py <folder>` and `sweep.py <folder>` (they call `replay.measure` with
+2. `python3 run.py <folder>` and `sweep.py <folder>` (from the scratch folder) (they call `replay.measure` with
    `border` 25, 37.5, 50 and the threshold sweep).
 3. Decide on the sum of both cameras: change the default only if the whole rectangle (or 37.5) catches more failures at
    the same false-alarm rate on the larger set, and costs no more than about 10% more false alarms. Re-check that

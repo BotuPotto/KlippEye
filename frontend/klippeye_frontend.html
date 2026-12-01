@@ -18241,10 +18241,13 @@ function ReviewWhen({ review, thumbs, picture, setPicture }) {
      · speed     a job prints: the speed and flow factors.
    ========================================================================== */
 
+/** 1.163.0: Home reads the newest files once a minute, not every 8 s (the traffic budget of an idle Home). */
+const HOME_FILES_POLL_MS = 60000;
+
 /** Next in the queue, then the newest files. A print always goes through the confirmation window (`onPrint`). */
 function NextPrintsCard({ onPrint }) {
   const queue = useJobQueue();
-  const list = useFileList(true, 3);
+  const list = useFileList(true, 3, HOME_FILES_POLL_MS);
   const [starting, setStarting] = useState(false);
   const next = queue.available ? queue.jobs[0] : null;
   const recent = list.files.slice(0, 3);
@@ -19361,10 +19364,10 @@ function formatFilamentWeight(meta) {
 }
 
 /**
- * G-code file list, refreshed every 8 s while `active`. Metadata is fetched for
+ * G-code file list, refreshed every 8 s (or `pollMs`) while `active`. Metadata is fetched for
  * the newest `metadataLimit` files only, and only once per file version.
  */
-function useFileList(active, metadataLimit = FILES_METADATA_LIMIT) {
+function useFileList(active, metadataLimit = FILES_METADATA_LIMIT, pollMs = POLL_MS.files) {
   const [state, setState] = useState({ files: [], loading: true, error: null });
   // 1.40: sorting by print time, filament or last print needs every file's metadata (read a few at a time, once each)
   const [allMeta, setAllMeta] = useState(false);
@@ -19405,12 +19408,12 @@ function useFileList(active, metadataLimit = FILES_METADATA_LIMIT) {
     };
 
     refreshRef.current = refresh;
-    const stopPolling = startPolling(refresh, POLL_MS.files);
+    const stopPolling = startPolling(refresh, pollMs);
     return () => {
       cancelled = true;
       stopPolling();
     };
-  }, [active, limit]);
+  }, [active, limit, pollMs]);
 
   return {
     ...state,
@@ -32373,10 +32376,17 @@ function guestRefusal(input, init) {
   if (typeof window.fetch !== "function") return;
   const original = window.fetch.bind(window);
   let leaving = false;
+  // 1.163.0: a request sent before the password was set can reach the backend after it, with no cookie yet: its 401 is old news
+  let passwordSetAt = 0;
   window.fetch = (...args) => {
     const refused = guestRefusal(args[0], args[1]);
-    return (refused ? Promise.resolve(refused) : original(...args)).then((response) => {
-      if (!leaving && response && response.status === 401 && response.headers && response.headers.get("X-KlippEye-Login") === "1") {
+    const sentAt = Date.now();
+    const settingPassword = /\/api\/auth\/password(\?|$)/.test(String((args[0] && args[0].url) || args[0] || ""));
+    if (settingPassword) passwordSetAt = Infinity; // until it answers, every 401 belongs to an older request
+    return (refused ? Promise.resolve(refused) : original(...args)).finally(() => {
+      if (settingPassword) passwordSetAt = Date.now();
+    }).then((response) => {
+      if (!leaving && sentAt >= passwordSetAt && response && response.status === 401 && response.headers && response.headers.get("X-KlippEye-Login") === "1") {
         leaving = true;
         window.location.replace("/login");
       }
@@ -38797,7 +38807,7 @@ function DesktopDevicePage({ printStatus, printControls, status, capabilities, m
   useCameraRoom(mainRef);
   // 1.163.0: the moment sets some cards aside (the phone drops them): here they go to the end of the side column
   const keep = HOME_MOMENTS[moment];
-  const fits = (id) => homeCardFits(id, moment);
+  const fits = (id) => homeCardFits(id, moment, printStatus.loaded);
   const kept = (id) => !keep || keep.includes(HOME_KEEP_ALIAS[id] || id) || id === "print";
   const mainIds = layoutStore.shown("home", "main").filter(fits);
   const sideIds = layoutStore.shown("home", "side").filter(fits);
@@ -38994,7 +39004,8 @@ const HOME_MOMENTS = {
 };
 /** 1.163.0: cards that exist for one moment only: the next prints when idle, filament and park in a pause, speed and flow while printing. */
 const HOME_ONLY = { next: ["idle"], filament: ["pause"], speed: ["print"] };
-const homeCardFits = (id, moment) => !HOME_ONLY[id] || HOME_ONLY[id].includes(moment);
+/** Before Klipper has answered the moment is unknown: a moment-only card waits, so it does not read files for a print that is already running. */
+const homeCardFits = (id, moment, loaded = true) => !HOME_ONLY[id] || (loaded && HOME_ONLY[id].includes(moment));
 /** The same ids on the computer's page, where «motion» is the movement card and «fans» belong to the heaters. */
 const HOME_KEEP_ALIAS = { motion: "movement", fans: "heaters" };
 const HOME_HALF = ["spool", "mmu"]; // half the width on a tablet
@@ -39022,7 +39033,7 @@ function HomePage({ printStatus, printControls, status, capabilities, motion, be
     movement: h(React.Fragment, null, zOffsetCard, placement !== "instead" && h(MovementCard, { position: status.position, homedAxes: status.homedAxes, motion, bedTools, lockReason })),
   };
   const keep = HOME_MOMENTS[moment];
-  const ids = ["print"].concat(layoutStore.shown("home")).filter((id) => cards[id] && homeCardFits(id, moment) && (!keep || keep.includes(id)));
+  const ids = ["print"].concat(layoutStore.shown("home")).filter((id) => cards[id] && homeCardFits(id, moment, printStatus.loaded) && (!keep || keep.includes(id)));
   if (moment === "alarm") ids.sort((a, b) => (b === "camera") - (a === "camera")); // the camera on top, to see what the monitor saw
   return h(
     "div",
