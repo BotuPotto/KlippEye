@@ -287,6 +287,30 @@ img, video { max-width: 100%; height: auto; }
   --oui-black: #000;
   --oui-white-rgb: 255, 255, 255;
   --oui-black-rgb: 0, 0, 0;
+  --oui-orange: #ffa64d;                          /* 1.164.3: the gantry on the calibration picture */
+  --oui-orange-rgb: 255, 166, 77;
+  --oui-code-text: #d4d4d4;                       /* the default text of code: the editor and the AI's code blocks (dark on both pages) */
+  /* 1.164.3: the colours of the lines of the charts and of the G-code viewer (one per series; the same on both pages) */
+  --oui-chart-1: #e66767;
+  --oui-chart-2: #3987e5;
+  --oui-chart-3: #199e70;
+  --oui-chart-4: #c98500;
+  --oui-chart-5: #d55181;
+  --oui-chart-6: #9085e9;
+  --oui-chart-7: #d95926;
+  --oui-chart-8: #008300;
+  /* the height scale of the bed mesh, low to high (blue, yellow, red). Keep them 6-digit hex: meshRgb() in app/58-bed-mesh.js slices them */
+  --oui-mesh-0: #313695;
+  --oui-mesh-1: #4575b4;
+  --oui-mesh-2: #74add1;
+  --oui-mesh-3: #abd9e9;
+  --oui-mesh-4: #e0f3f8;
+  --oui-mesh-5: #ffffbf;
+  --oui-mesh-6: #fee090;
+  --oui-mesh-7: #fdae61;
+  --oui-mesh-8: #f46d43;
+  --oui-mesh-9: #d73027;
+  --oui-mesh-10: #a50026;
 
   /* ---- shapes ---- */
   --oui-r-card: 28px;
@@ -928,9 +952,9 @@ select.oui-field option { background: var(--oui-glass-solid); color: var(--oui-t
   background: linear-gradient(90deg, var(--oui-accent-strong), var(--oui-accent-text));
   transition: width var(--oui-dur-bar) var(--oui-ease);
 }
-.oui-progress__bar--ok { background: linear-gradient(90deg, #1fb871, var(--oui-ok)); }
-.oui-progress__bar--warn { background: linear-gradient(90deg, #f29a1d, var(--oui-warn)); }
-.oui-progress__bar--danger { background: linear-gradient(90deg, #e5383b, var(--oui-danger)); }
+.oui-progress__bar--ok { background: linear-gradient(90deg, color-mix(in srgb, var(--oui-ok) 84%, var(--oui-black)), var(--oui-ok)); }
+.oui-progress__bar--warn { background: linear-gradient(90deg, color-mix(in srgb, var(--oui-warn) 84%, var(--oui-black)), var(--oui-warn)); }
+.oui-progress__bar--danger { background: linear-gradient(90deg, var(--oui-danger-strong), var(--oui-danger)); }
 
 /* ---- checkbox: round, violet when ticked ---- */
 .oui-check {
@@ -968,7 +992,7 @@ select.oui-field option { background: var(--oui-glass-solid); color: var(--oui-t
   width: 24px;
   height: 24px;
   border-radius: 50%;
-  background: #c9ced8;
+  background: color-mix(in srgb, var(--oui-white) 80%, var(--oui-black));
   transition: transform var(--oui-dur-base) var(--oui-ease), background var(--oui-dur-base) var(--oui-ease);
 }
 .is-unlocked > .oui-switch,
@@ -1002,7 +1026,7 @@ select.oui-field option { background: var(--oui-glass-solid); color: var(--oui-t
   left: 0;
   right: 0;
   z-index: 30;
-  background: rgba(8, 9, 12, 0.58);
+  background: rgba(var(--oui-black-rgb), 0.58);
   -webkit-backdrop-filter: blur(var(--oui-blur)) saturate(1.5);
   backdrop-filter: blur(var(--oui-blur)) saturate(1.5);
   border-bottom: 1px solid var(--oui-stroke);
@@ -1050,7 +1074,7 @@ select.oui-field option { background: var(--oui-glass-solid); color: var(--oui-t
   border-color: transparent;
   background: var(--oui-danger-strong);
   color: var(--oui-white);
-  box-shadow: 0 6px 18px rgba(229, 56, 59, 0.38);
+  box-shadow: 0 6px 18px color-mix(in srgb, var(--oui-danger-strong) 38%, transparent);
 }
 .header-btn--danger:hover { background: var(--oui-danger-strong); filter: brightness(1.12); }
 
@@ -1812,10 +1836,10 @@ body.is-pulling { overscroll-behavior-y: none; }
 .light-btn:active { transform: scale(0.92); }
 .light-btn.is-on {
   background: rgba(var(--oui-gold-rgb), 0.2);
-  color: #ffd25e;
+  color: var(--oui-yellow);
   box-shadow: 0 0 0 1px rgba(var(--oui-gold-rgb), 0.45), 0 0 18px rgba(var(--oui-gold-rgb), 0.35);
 }
-.light-btn.is-on svg { fill: rgba(255, 210, 94, 0.28); }
+.light-btn.is-on svg { fill: color-mix(in srgb, var(--oui-yellow) 28%, transparent); }
 
 /* the light did not follow: the button shakes while it goes back (odd / even alternate so the animation can repeat) */
 .light-btn[data-fail="odd"] { animation: light-shake-a 380ms var(--oui-ease); }
@@ -1852,7 +1876,7 @@ body.is-pulling { overscroll-behavior-y: none; }
   padding: 0;
   border: 1px solid rgba(var(--oui-white-rgb), 0.18);
   border-radius: 50%;
-  background: rgba(20, 20, 24, 0.6);
+  background: rgba(var(--oui-black-rgb), 0.6);
   color: var(--oui-white);
   backdrop-filter: blur(8px);
 }
@@ -1900,7 +1924,7 @@ body.is-pulling { overscroll-behavior-y: none; }
 .desk-camera__light .light-group.is-split.is-on,
 .camera-full__light .light-group.is-split.is-on { background: rgba(var(--oui-gold-rgb), 0.2); }
 .light-group.is-split.is-on .light-btn.is-on { background: transparent; }
-.light-group.is-split.is-on .light-more { color: #ffc850; }
+.light-group.is-split.is-on .light-more { color: rgb(var(--oui-gold-rgb)); }
 .light-group.is-split.is-on .light-more::before { background: rgba(var(--oui-gold-rgb), 0.45); }
 .light-group.is-split.is-on .light-btn:hover,
 .light-group.is-split.is-on .light-more:hover { background: rgba(var(--oui-gold-rgb), 0.12); }
@@ -1973,7 +1997,7 @@ body.is-pulling { overscroll-behavior-y: none; }
   width: 4px;
   height: 18px;
   background: var(--oui-white);
-  box-shadow: 0 0 0 1.5px rgba(26, 18, 64, 0.55);
+  box-shadow: 0 0 0 1.5px color-mix(in srgb, var(--oui-on-accent) 55%, transparent);
   border-radius: 3px;
   pointer-events: none;
   transition: transform var(--oui-dur-press) var(--oui-ease);
@@ -2225,8 +2249,8 @@ body.is-pulling { overscroll-behavior-y: none; }
 /* 1.75: the marks of the clock slide with the lines; the snowflake turns every heater off */
 .temp-chart__grid--time { stroke-dasharray: 2 4; opacity: 0.6; }
 .temp-tools { display: flex; flex-wrap: wrap; justify-content: flex-end; align-items: center; gap: 8px; min-width: 0; margin-left: auto; max-width: 100%; }
-.temp-cool { flex: none; color: #7cc4ff; }
-.temp-cool:hover { background: rgba(124, 196, 255, 0.14); }
+.temp-cool { flex: none; color: var(--oui-cool); }
+.temp-cool:hover { background: rgba(var(--oui-cool-rgb), 0.14); }
 
 /* 1.101: the narrowest phones: the power column steps aside so the names and the headings do not run into each other */
 @media (max-width: 359px) {
@@ -2441,8 +2465,8 @@ body.is-pulling { overscroll-behavior-y: none; }
 .exclude-map__bed { fill: var(--oui-surface-2); stroke: var(--oui-stroke); stroke-width: 1.5; vector-effect: non-scaling-stroke; }
 .exclude-map__object { fill: rgba(var(--oui-accent-rgb), 0.35); stroke: var(--oui-accent); stroke-width: 1.5; vector-effect: non-scaling-stroke; cursor: pointer; }
 .exclude-map__object.is-current { fill: rgba(var(--oui-blue-rgb), 0.45); stroke: var(--oui-blue); }
-.exclude-map__object.is-chosen { fill: rgba(255, 91, 91, 0.55); stroke: var(--oui-danger); stroke-width: 2.5; }
-.exclude-map__object.is-excluded { fill: rgba(128, 128, 128, 0.25); stroke: var(--oui-text-3); stroke-dasharray: 4 3; cursor: default; }
+.exclude-map__object.is-chosen { fill: rgba(var(--oui-danger-rgb), 0.55); stroke: var(--oui-danger); stroke-width: 2.5; }
+.exclude-map__object.is-excluded { fill: color-mix(in srgb, var(--oui-text-3) 25%, transparent); stroke: var(--oui-text-3); stroke-dasharray: 4 3; cursor: default; }
 .exclude-list { display: flex; flex-direction: column; gap: 6px; max-height: 26vh; overflow-y: auto; }
 .exclude-list__row { display: flex; align-items: center; justify-content: space-between; gap: 10px; min-height: 44px; padding: 8px 12px; border: 0; border-radius: 12px; background: var(--oui-surface-2); color: inherit; font: inherit; text-align: left; cursor: pointer; }
 .exclude-list__row.is-chosen { box-shadow: inset 0 0 0 2px var(--oui-danger); }
@@ -2469,7 +2493,7 @@ body.is-pulling { overscroll-behavior-y: none; }
 .print-review__file { font-size: 15px; font-weight: 600; overflow-wrap: anywhere; }
 .print-review .print-review__choice .oui-chip { flex: 1 1 130px; min-height: 64px; }
 .print-review .print-review__choice .rec-labels__main { display: inline-flex; align-items: center; gap: 6px; }
-.print-review .print-review__choice .rec-labels__good { background: var(--oui-ok-soft, rgba(52, 199, 89, 0.16)); color: var(--oui-ok, var(--oui-green)); }
+.print-review .print-review__choice .rec-labels__good { background: var(--oui-ok-soft); color: var(--oui-ok); }
 .print-review .print-review__choice .rec-labels__bad { background: var(--oui-danger-soft); color: var(--oui-danger); }
 .print-review .print-review__choice .rec-labels__detail { color: inherit; opacity: 0.75; }
 /* the problems: tiles with a drawing, two or three in a row */
@@ -2683,7 +2707,7 @@ body.is-pulling { overscroll-behavior-y: none; }
   padding: 0;
   border: 0;
   border-radius: 50%;
-  background: rgba(10, 10, 14, 0.62);
+  background: rgba(var(--oui-black-rgb), 0.62);
   color: var(--oui-white);
   -webkit-backdrop-filter: blur(8px);
   backdrop-filter: blur(8px);
@@ -3231,7 +3255,7 @@ body.is-pulling { overscroll-behavior-y: none; }
 .afc-unit + .afc-unit { margin-top: 12px; }
 .afc-unit__name { margin-bottom: 6px; font-weight: 600; font-size: 13px; }
 .afc-message { margin-bottom: 12px; padding: 10px 12px; font-size: 13px; }
-.afc-message.is-error { background: var(--oui-danger-soft, rgba(229, 72, 77, 0.12)); color: var(--oui-danger); }
+.afc-message.is-error { background: var(--oui-danger-soft); color: var(--oui-danger); }
 
 /* ============================================================================
    File menu: the glass sheet that opens on a long press on a G-code file
@@ -3298,7 +3322,7 @@ body.is-pulling { overscroll-behavior-y: none; }
 .gcode-legend__item { display: inline-flex; align-items: center; gap: 6px; min-height: 32px; padding: 0 10px; border: 1px solid var(--oui-stroke); border-radius: 999px; background: var(--oui-surface-2); color: var(--oui-text); font: inherit; font-size: 12px; cursor: pointer; }
 .gcode-legend__item.is-off { color: var(--oui-text-3); opacity: 0.6; }
 .gcode-legend__key { width: 10px; height: 10px; border-radius: 3px; }
-.gcode-legend__key--dash { height: 0; border-top: 2px dashed #9aa0ad; border-radius: 0; }
+.gcode-legend__key--dash { height: 0; border-top: 2px dashed var(--oui-text-3); border-radius: 0; }
 .gcode-travels,
 .gcode-below { white-space: nowrap; }
 .gcode-view-btn { white-space: nowrap; }
@@ -3554,7 +3578,7 @@ body.is-pulling { overscroll-behavior-y: none; }
 .ai-codeblock__lang { font-size: 12px; font-weight: 600; color: var(--oui-text-3); }
 .ai-codeblock__copy { min-height: 32px; padding: 0 14px; border: 0; border-radius: var(--oui-r-pill); background: var(--oui-accent-soft); color: var(--oui-accent-text); font: 600 13px var(--oui-font); }
 .ai-codeblock__copy:active { transform: scale(0.96); }
-.ai-codeblock__code { margin: 0; padding: 12px 14px; color: #d4d4d4; font: 13px/1.6 var(--oui-font-mono); white-space: pre-wrap; overflow-wrap: anywhere; tab-size: 2; }
+.ai-codeblock__code { margin: 0; padding: 12px 14px; color: var(--oui-code-text); font: 13px/1.6 var(--oui-font-mono); white-space: pre-wrap; overflow-wrap: anywhere; tab-size: 2; }
 
 /* ---- summary ---- */
 .ai-sum { padding: 14px 16px 16px; background: var(--oui-accent-soft); border-radius: var(--oui-r-tile); }
@@ -3793,7 +3817,7 @@ button.ai-header-badge { cursor: pointer; font: inherit; color: inherit; }
 }
 .photo-viewer.is-controls .photo-viewer__bar { opacity: 1; pointer-events: auto; }
 .photo-viewer__title { flex: 1; min-width: 0; overflow: hidden; font-size: 14px; font-weight: 600; text-overflow: ellipsis; white-space: nowrap; }
-.photo-viewer__size { flex-shrink: 0; background: rgba(20, 20, 24, 0.6); border: 1px solid rgba(var(--oui-white-rgb), 0.18); color: var(--oui-white); }
+.photo-viewer__size { flex-shrink: 0; background: rgba(var(--oui-black-rgb), 0.6); border: 1px solid rgba(var(--oui-white-rgb), 0.18); color: var(--oui-white); }
 
 /* the AI monitoring panel (the badge) */
 .ai-panel { max-height: min(90vh, 820px); }
@@ -3938,7 +3962,7 @@ button.ai-header-badge { cursor: pointer; font: inherit; color: inherit; }
   font-weight: 700;
   line-height: 1;
   font-variant-numeric: tabular-nums;
-  box-shadow: 0 0 0 2px var(--oui-bg, #0b0b10);
+  box-shadow: 0 0 0 2px var(--oui-bg);
 }
 .bottom-nav__badge { position: absolute; top: 6px; left: calc(50% + 6px); }
 .header-tabs__badge { margin-left: 6px; vertical-align: 1px; }
@@ -4033,36 +4057,36 @@ button.ai-header-badge { cursor: pointer; font: inherit; color: inherit; }
   border: 1px solid var(--oui-stroke);
   border-radius: var(--oui-r-tile);
 }
-.editor-body .cm-editor { flex: 1; min-width: 0; height: 100%; color: #d4d4d4; background: transparent; font-size: 14px; }
+.editor-body .cm-editor { flex: 1; min-width: 0; height: 100%; color: var(--oui-code-text); background: transparent; font-size: 14px; }
 .editor-body .cm-editor.cm-focused { outline: none; }
-.editor-body .cm-scroller { font-family: var(--oui-font-mono); line-height: 21px; scrollbar-width: thin; scrollbar-color: #333843 transparent; }
+.editor-body .cm-scroller { font-family: var(--oui-font-mono); line-height: 21px; scrollbar-width: thin; scrollbar-color: var(--oui-surface-3) transparent; }
 .editor-body .cm-scroller::-webkit-scrollbar { width: 8px; height: 8px; }
-.editor-body .cm-scroller::-webkit-scrollbar-thumb { background: #333843; border-radius: 3px; }
+.editor-body .cm-scroller::-webkit-scrollbar-thumb { background: var(--oui-surface-3); border-radius: 3px; }
 .editor-body .cm-content { padding: 12px 0 64px; caret-color: var(--oui-accent); }
 .editor-body .cm-line { padding: 0 16px 0 10px; }
 .editor-body .cm-cursor,
 .editor-body .cm-dropCursor { border-left: 2px solid var(--oui-accent); }
 .editor-body .cm-selectionBackground,
 .editor-body .cm-editor.cm-focused .cm-selectionBackground,
-.editor-body .cm-content ::selection { background: rgba(120, 160, 255, 0.38); }
+.editor-body .cm-content ::selection { background: rgba(var(--oui-blue-rgb), 0.38); }
 /* 1.58: selected text keeps its own colours (the overlays' rule gave it the system's HighlightText, black on some
    phones: unreadable on the dark editor); CodeMirror draws the selection itself, under the text */
 .editor-body .cm-content ::selection,
 .editor-body .cm-content::selection { color: currentColor; }
-.editor-body .cm-activeLine { background: rgba(255, 255, 255, 0.035); }
-.editor-body .cm-gutters { background: var(--oui-well); color: #5d6371; border-right: 1px solid var(--oui-stroke); font-size: 12px; }
+.editor-body .cm-activeLine { background: rgba(var(--oui-ink-rgb), 0.035); }
+.editor-body .cm-gutters { background: var(--oui-well); color: var(--oui-text-3); border-right: 1px solid var(--oui-stroke); font-size: 12px; }
 .editor-body .cm-lineNumbers .cm-gutterElement { min-width: 30px; padding: 0 4px 0 8px; }
-.editor-body .cm-activeLineGutter { background: rgba(255, 255, 255, 0.06); color: var(--oui-text-2); }
+.editor-body .cm-activeLineGutter { background: rgba(var(--oui-ink-rgb), 0.06); color: var(--oui-text-2); }
 .editor-body .cm-foldGutter .cm-gutterElement { display: flex; align-items: center; justify-content: center; width: 18px; cursor: pointer; }
 .editor-fold-mark { display: inline-block; color: var(--oui-text-3); font-size: 15px; line-height: 1; transition: transform var(--oui-dur-fast) var(--oui-ease); }
 .editor-fold-mark.is-open { transform: rotate(90deg); }
 .editor-body .cm-foldPlaceholder { margin: 0 6px; padding: 0 8px; background: var(--oui-surface-3); border: 1px solid var(--oui-stroke-strong); border-radius: 999px; color: var(--oui-text-2); }
-.editor-body .cm-matchingBracket { background: rgba(255, 255, 255, 0.12); outline: 1px solid rgba(255, 255, 255, 0.25); color: inherit; }
+.editor-body .cm-matchingBracket { background: rgba(var(--oui-ink-rgb), 0.12); outline: 1px solid rgba(var(--oui-ink-rgb), 0.25); color: inherit; }
 .editor-body .cm-nonmatchingBracket { color: var(--oui-danger); }
-.editor-body .cm-selectionMatch { background: rgba(255, 255, 255, 0.09); }
-.editor-body .cm-searchMatch { background: rgba(255, 183, 64, 0.22); outline: 1px solid rgba(255, 183, 64, 0.55); border-radius: 3px; }
+.editor-body .cm-selectionMatch { background: rgba(var(--oui-ink-rgb), 0.09); }
+.editor-body .cm-searchMatch { background: rgba(var(--oui-warn-rgb), 0.22); outline: 1px solid rgba(var(--oui-warn-rgb), 0.55); border-radius: 3px; }
 .editor-body .cm-searchMatch.cm-searchMatch-selected { background: var(--oui-warn); }
-.editor-body .cm-searchMatch.cm-searchMatch-selected * { color: #000 !important; }
+.editor-body .cm-searchMatch.cm-searchMatch-selected * { color: var(--oui-black) !important; }
 .editor-body .cm-tooltip { background: var(--oui-surface-2); border: 1px solid var(--oui-stroke-strong); color: var(--oui-text); border-radius: 8px; }
 
 /* the search and replace panel, over the text */
@@ -4427,7 +4451,7 @@ button.ai-header-badge { cursor: pointer; font: inherit; color: inherit; }
   flex: 1 1 auto;
   height: 8px;
   border-radius: var(--oui-r-pill);
-  background: linear-gradient(90deg, #313695, #4575b4, #74add1, #abd9e9, #e0f3f8, #ffffbf, #fee090, #fdae61, #f46d43, #d73027, #a50026);
+  background: linear-gradient(90deg, var(--oui-mesh-0), var(--oui-mesh-1), var(--oui-mesh-2), var(--oui-mesh-3), var(--oui-mesh-4), var(--oui-mesh-5), var(--oui-mesh-6), var(--oui-mesh-7), var(--oui-mesh-8), var(--oui-mesh-9), var(--oui-mesh-10));
 }
 
 /* ---- 1.36: statistics, actions, profiles ---- */
@@ -4470,8 +4494,8 @@ button.ai-header-badge { cursor: pointer; font: inherit; color: inherit; }
 .shaper-chart__grid { stroke: var(--oui-stroke); stroke-width: 1; }
 .shaper-chart__grid.is-vertical { stroke-dasharray: 2 4; }
 .shaper-chart__tick { fill: var(--oui-text-3); font-family: var(--oui-font); font-size: 12px; font-variant-numeric: tabular-nums; }
-.shaper-chart__band.is-relax { fill: #2f9e44; opacity: 0.15; }
-.shaper-chart__band.is-warning { fill: #f59f00; opacity: 0.18; }
+.shaper-chart__band.is-relax { fill: var(--oui-ok); opacity: 0.15; }
+.shaper-chart__band.is-warning { fill: var(--oui-warn); opacity: 0.18; }
 .shaper-chart__band-line { stroke-width: 0.8; stroke-dasharray: 5 4; opacity: 0.8; }
 .shaper-chart__band-line.is-relax { stroke: var(--oui-text-2); }
 .shaper-chart__band-line.is-warning { stroke: var(--oui-text-2); }
@@ -4540,8 +4564,8 @@ button.ai-header-badge { cursor: pointer; font: inherit; color: inherit; }
 .shaper-legend__item.is-region { cursor: default; }
 .shaper-legend__item.is-region:hover { background: transparent; }
 .shaper-legend__swatch { flex: none; width: 14px; height: 10px; border-radius: 3px; }
-.shaper-legend__swatch.is-relax { background: rgba(47, 158, 68, 0.35); }
-.shaper-legend__swatch.is-warning { background: rgba(245, 159, 0, 0.4); }
+.shaper-legend__swatch.is-relax { background: rgba(var(--oui-ok-rgb), 0.35); }
+.shaper-legend__swatch.is-warning { background: rgba(var(--oui-warn-rgb), 0.4); }
 /* the switch fits a 320 px phone in every language: the two halves share the width and their text wraps */
 .shaper-mode .oui-segmented { display: flex; max-width: 100%; }
 .shaper-mode .oui-segmented > button { flex: 1 1 auto; min-width: 0; white-space: normal; line-height: 1.2; padding-top: 4px; padding-bottom: 4px; text-wrap: balance; }
@@ -4609,7 +4633,7 @@ button.ai-header-badge { cursor: pointer; font: inherit; color: inherit; }
   box-sizing: border-box;
   width: min(420px, calc(100vw - 44px)); /* a strip of the page stays visible: a tap on it closes the menu */
   padding-top: env(safe-area-inset-top, 0);
-  background: rgba(20, 22, 28, 0.93);
+  background: color-mix(in srgb, var(--oui-glass-solid) 93%, transparent);
   border-right: 1px solid var(--oui-stroke-strong);
   border-radius: 0 var(--oui-r-card) var(--oui-r-card) 0;
   box-shadow: var(--oui-shadow-float);
@@ -5034,7 +5058,7 @@ html[data-mode="light"] .drawer .oui-list { box-shadow: inset 0 0 0 1px var(--ou
 .rec-labels__main { font-weight: 600; }
 .rec-labels__detail { color: var(--oui-text-3); font-size: 12px; font-weight: 400; }
 .rec-labels__chip.is-selected .rec-labels__detail { color: inherit; opacity: 0.8; }
-.rec-labels__good.is-selected { background: var(--oui-ok-soft, rgba(52, 199, 89, 0.16)); color: var(--oui-ok, var(--oui-green)); box-shadow: inset 0 0 0 1px var(--oui-ok, var(--oui-green)); }
+.rec-labels__good.is-selected { background: var(--oui-ok-soft); color: var(--oui-ok); box-shadow: inset 0 0 0 1px var(--oui-ok); }
 .rec-labels__bad.is-selected, .rec-labels__right.is-selected { background: var(--oui-danger-soft); color: var(--oui-danger); box-shadow: inset 0 0 0 1px var(--oui-danger); }
 
 /* one alarm with the AI's verdict */
@@ -5089,7 +5113,7 @@ html[data-mode="light"] .drawer .oui-list { box-shadow: inset 0 0 0 1px var(--ou
 .rec-thresholds__row--head { color: var(--oui-text-3); font-size: 12px; }
 .rec-thresholds__row.is-current { font-weight: 600; background: var(--oui-accent-soft, rgba(var(--oui-accent-rgb), 0.12)); }
 .rec-thresholds__row.is-best { box-shadow: inset 3px 0 0 var(--oui-ok); }
-.rec-thresholds__warn { color: var(--oui-warn, #f5a524); }
+.rec-thresholds__warn { color: var(--oui-warn); }
 
 /* 1.125: several recordings chosen and deleted at once */
 .rec-row--pick { cursor: pointer; gap: 12px; }
@@ -5112,7 +5136,7 @@ html[data-mode="light"] .drawer .oui-list { box-shadow: inset 0 0 0 1px var(--ou
 .cal-cross line { stroke-width: 2px; }
 .cal-cross--tap line { stroke: var(--oui-yellow); }
 .cal-cross--saved line { stroke: var(--oui-ok); }
-.cal-cross--nozzle line { stroke: #ff5d5d; stroke-width: 2.5px; }
+.cal-cross--nozzle line { stroke: var(--oui-danger); stroke-width: 2.5px; }
 .cal-toolhead { fill: rgba(var(--oui-accent-rgb), 0.22); stroke: var(--oui-accent); stroke-width: 2px; }
 .cal-bed { fill: none; stroke: rgba(var(--oui-white-rgb), 0.8); stroke-width: 1.5px; stroke-dasharray: 6 5; }
 
@@ -5131,7 +5155,7 @@ html[data-mode="light"] .drawer .oui-list { box-shadow: inset 0 0 0 1px var(--ou
 .cal-jog .oui-btn { min-width: 0; padding-left: 4px; padding-right: 4px; }
 .cal-watch { display: flex; align-items: center; justify-content: space-between; gap: 10px; color: var(--oui-text-3); font-size: 12px; line-height: 1.4; }
 .cal-marks { display: flex; flex-direction: column; gap: 8px; }
-.cal-gantry { fill: rgba(255, 166, 77, 0.18); stroke: #ffa64d; stroke-width: 1.5px; }
+.cal-gantry { fill: rgba(var(--oui-orange-rgb), 0.18); stroke: var(--oui-orange); stroke-width: 1.5px; }
 .cal-shape { display: flex; flex-direction: column; gap: 8px; margin-top: 6px; }
 .cal-shape__title { margin: 8px 0 0; font-size: 13px; font-weight: 700; color: var(--oui-text); }
 .cal-size { display: grid; grid-template-columns: 1fr 40px 72px 40px; gap: 8px; align-items: center; }
@@ -5140,20 +5164,20 @@ html[data-mode="light"] .drawer .oui-list { box-shadow: inset 0 0 0 1px var(--ou
 .cal-size .oui-btn { min-width: 0; padding-left: 0; padding-right: 0; }
 .cal-instruction-row { display: grid; grid-template-columns: 96px 1fr; gap: 12px; align-items: center; }
 .cal-hint { width: 96px; height: auto; background: var(--oui-surface-2); border-radius: 12px; }
-.cal-hint__block { fill: #6c6f7a; }
-.cal-hint__nozzle { fill: #c9a24a; }
+.cal-hint__block { fill: var(--oui-text-3); fill-opacity: 0.7; }
+.cal-hint__nozzle { fill: var(--oui-amber); }
 .cal-hint__bed { stroke: var(--oui-text-3); stroke-width: 2; }
-.cal-hint__marker { fill: #3fbf6f; }
+.cal-hint__marker { fill: var(--oui-green); }
 .cal-hint__marker--faint { opacity: 0.35; }
 .cal-hint__cross circle { fill: none; stroke: var(--oui-yellow); stroke-width: 2; }
 .cal-hint__cross line { stroke: var(--oui-yellow); stroke-width: 2; }
-.cal-zone { fill: rgba(var(--oui-ok-rgb), 0.16); stroke: #3ddc8a; stroke-width: 1.5px; stroke-dasharray: 4 3; }
+.cal-zone { fill: rgba(var(--oui-ok-rgb), 0.16); stroke: var(--oui-ok); stroke-width: 1.5px; stroke-dasharray: 4 3; }
 
 /* 1.29: the dots that change the sizes on the live picture, the points found by themselves */
 .cal-handles { position: absolute; inset: 0; pointer-events: none; }
 .cal-handle { position: absolute; width: 18px; height: 18px; margin: -9px 0 0 -9px; padding: 0; border-radius: 50%; border: 2px solid var(--oui-white); background: var(--oui-accent); box-shadow: 0 1px 4px rgba(var(--oui-black-rgb), 0.6); pointer-events: auto; touch-action: none; cursor: grab; }
 .cal-handle::after { content: ""; position: absolute; inset: -8px; border-radius: 50%; }   /* a bigger target for the finger */
-.cal-handle--gantry { background: #ff9f43; }
+.cal-handle--gantry { background: var(--oui-orange); }
 .cal-handle--bed { background: var(--oui-photo-bg); }   /* 1.136.0: the corners of the dashed bed outline */
 .cal-handle.is-held { transform: scale(1.25); cursor: grabbing; }
 .cal-handle-line { margin-top: 6px; color: var(--oui-text-3); font-size: 13px; font-variant-numeric: tabular-nums; }
@@ -5195,8 +5219,8 @@ html[data-mode="light"] .drawer .oui-list { box-shadow: inset 0 0 0 1px var(--ou
 .nt-pair { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; }
 .nt-qr { display: block; max-width: 100%; height: auto; border-radius: 8px; }
 .nt-results { margin: 0; padding-left: 18px; font-size: 14px; }
-.nt-ok { color: var(--oui-ok, #2ecc71); }
-.nt-bad { color: var(--oui-danger, #e74c3c); }
+.nt-ok { color: var(--oui-ok); }
+.nt-bad { color: var(--oui-danger); }
 .nt-own { margin-top: 10px; display: flex; flex-direction: column; gap: 8px; }
 .nt-own[open] > * + * { margin-top: 8px; }
 .nt-own summary { cursor: pointer; color: var(--oui-text-2); font-size: 14px; }
@@ -5238,7 +5262,7 @@ body:has(.modal, .confirm-overlay, .sheet-overlay, .screen, .drawer) .nt-invite 
 .fn-fold__head { display: flex; align-items: center; gap: 14px; width: 100%; min-height: 64px; padding: 10px 14px 10px 12px; border: 0; background: transparent; color: inherit; font: inherit; text-align: left; cursor: pointer; transition: background var(--oui-dur-fast) var(--oui-ease); }
 .fn-fold__head:hover, .fn-fold__head:active { background: var(--oui-surface-3); }
 .fn-fold__icon { display: grid; flex: none; place-items: center; width: 36px; height: 36px; border-radius: 50%; background: var(--oui-accent-soft); color: var(--oui-accent-text); }
-.fn-fold__icon--light { background: rgba(var(--oui-gold-rgb), 0.18); color: #ffd27a; }
+.fn-fold__icon--light { background: rgba(var(--oui-gold-rgb), 0.18); color: rgb(var(--oui-gold-rgb)); }
 .fn-fold__text { display: flex; flex: 1; flex-direction: column; gap: 2px; min-width: 0; }
 .fn-fold__title { font-size: 15px; font-weight: 600; }
 .fn-fold__summary { overflow: hidden; color: var(--oui-text-3); font-size: 13px; text-overflow: ellipsis; white-space: nowrap; }
@@ -5305,7 +5329,7 @@ body:has(.modal, .confirm-overlay, .sheet-overlay, .screen, .drawer) .nt-invite 
   width: min(560px, 100%);
   max-height: min(86vh, 760px);
   box-sizing: border-box;
-  background: var(--oui-glass-solid, #14161c);
+  background: var(--oui-glass-solid);
   border: 1px solid var(--oui-stroke-strong);
   border-bottom: 0;
   border-radius: 28px 28px 0 0;
@@ -5316,7 +5340,7 @@ body:has(.modal, .confirm-overlay, .sheet-overlay, .screen, .drawer) .nt-invite 
   .help-sheet { border-bottom: 1px solid var(--oui-stroke-strong); border-radius: 28px; }
 }
 .help-sheet__head { display: flex; align-items: center; gap: 12px; padding: 16px 16px 8px; }
-.help-sheet__mark { display: grid; place-items: center; width: 32px; height: 32px; border-radius: 50%; background: var(--oui-accent); color: var(--oui-on-accent, #0b0b10); font-weight: 800; }
+.help-sheet__mark { display: grid; place-items: center; width: 32px; height: 32px; border-radius: 50%; background: var(--oui-accent); color: var(--oui-on-accent); font-weight: 800; }
 .help-sheet__title { flex: 1; min-width: 0; font-size: 20px; font-weight: 700; }
 .help-sheet__body { overflow-y: auto; overscroll-behavior: contain; padding: 4px 18px calc(22px + env(safe-area-inset-bottom, 0)); }
 .help-section { padding: 10px 12px; margin: 0 -12px; border-radius: 12px; }
@@ -5348,7 +5372,7 @@ body:has(.modal, .confirm-overlay, .sheet-overlay, .screen, .drawer) .nt-invite 
   width: min(640px, 100%);
   height: 100%;
   box-sizing: border-box;
-  background: var(--oui-bg, #040507);
+  background: var(--oui-bg);
   border-left: 1px solid var(--oui-stroke);
   border-right: 1px solid var(--oui-stroke);
 }
@@ -5542,7 +5566,7 @@ input[type="range"] { touch-action: pan-y; }
 .desk-camera__live { color: var(--oui-danger); }
 .desk-camera__light { position: absolute; top: 12px; right: 12px; }
 .desk-camera__light .light-btn { background: var(--oui-glass); border: 1px solid var(--oui-stroke-strong); }
-.desk-camera__light .light-btn.is-on { border-color: rgba(var(--oui-gold-rgb), 0.45); background: rgba(80, 60, 20, 0.8); }
+.desk-camera__light .light-btn.is-on { border-color: rgba(var(--oui-gold-rgb), 0.45); background: rgba(var(--oui-gold-rgb), 0.3); }
 
 /* ---- print progress (row) and the card shown when nothing prints ---- */
 .desk-print { display: flex; flex: none; align-items: stretch; gap: 18px; padding: 14px 16px; }
@@ -11188,6 +11212,7 @@ layoutStore.subscribe(applyHints);
    filled button) and to stand out on the glass: its lightness is kept between 62 % and 82 %. The other accent tokens of
    css/00-tokens.css (text, soft, on-accent, the backdrop's glow) are worked out from it.
    ------------------------------------------------------------------------- */
+const CUSTOM_ACCENT_START = "#7c5cff"; // where the colour wheel opens
 const ACCENT_PRESETS = [
   { id: "violet", hex: "#b79cff" },
   { id: "blue", hex: "#8ab4ff" },
@@ -11569,7 +11594,7 @@ const Icons = {
   Emergency: () =>
     h(
       Svg,
-      { size: "22", strokeWidth: "2", stroke: "white" },
+      { size: "22", strokeWidth: "2", stroke: "var(--oui-white)" },
       h("path", { d: "M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20Z", strokeOpacity: "0.2" }),
       h("path", { d: "M12 8v4" }),
       h("path", { d: "M9 13a3 3 0 0 0 6 0" }),
@@ -12283,6 +12308,11 @@ function Collapse({ open, children }) {
 function springTiming() {
   const css = getComputedStyle(document.documentElement);
   return { easing: css.getPropertyValue("--oui-spring").trim() || "ease-out", duration: parseFloat(css.getPropertyValue("--oui-dur-spring")) || 550 };
+}
+
+/** A colour token for a canvas, which cannot use var(): read from `el` (a dark island gives its own, as the page does). */
+function tokenColor(name, el) {
+  return getComputedStyle(el || document.documentElement).getPropertyValue(name).trim();
 }
 
 /** A duration or curve of css/00-tokens.css by name, for the motions made here in code (reduced motion makes it 1 ms). */
@@ -15733,7 +15763,7 @@ const TEMP_RANGES = [5, 10, 20]; // minutes the chart can show
 const TEMP_HIDDEN_KEY = "ke_temp_hidden";
 const TEMP_RANGE_KEY = "ke_temp_range";
 /** The series colours, in a fixed order (the dark steps of a palette checked for colour blindness): a sensor keeps its colour. */
-const TEMP_COLORS = ["#e66767", "#3987e5", "#199e70", "#c98500", "#d55181", "#9085e9", "#d95926", "#008300"];
+const TEMP_COLORS = [1, 2, 3, 4, 5, 6, 7, 8].map((i) => "var(--oui-chart-" + i + ")");
 
 /* ---------------------------------------------------------------------------
    Which objects, and their names
@@ -23036,14 +23066,14 @@ const GCODE_ARC_SEGMENT_MM = 1;
 
 /** What a line is, from the slicer's comments (PrusaSlicer / OrcaSlicer / SuperSlicer ;TYPE:, Cura ;TYPE: too). */
 const GCODE_KINDS = [
-  { id: "outer", color: "#d95926", match: /outer|external perimeter|wall-outer/i },
-  { id: "inner", color: "#c98500", match: /inner|perimeter|wall/i },
-  { id: "solid", color: "#d55181", match: /solid|top|bottom|skin|ironing/i },
-  { id: "infill", color: "#e66767", match: /infill|fill|gap/i },
-  { id: "bridge", color: "#3987e5", match: /bridge/i },
-  { id: "support", color: "#199e70", match: /support/i },
-  { id: "skirt", color: "#9085e9", match: /skirt|brim|prime|purge|wipe/i },
-  { id: "other", color: "#8e94a3", match: /./ },
+  { id: "outer", color: "var(--oui-chart-7)", match: /outer|external perimeter|wall-outer/i },
+  { id: "inner", color: "var(--oui-chart-4)", match: /inner|perimeter|wall/i },
+  { id: "solid", color: "var(--oui-chart-5)", match: /solid|top|bottom|skin|ironing/i },
+  { id: "infill", color: "var(--oui-chart-1)", match: /infill|fill|gap/i },
+  { id: "bridge", color: "var(--oui-chart-2)", match: /bridge/i },
+  { id: "support", color: "var(--oui-chart-3)", match: /support/i },
+  { id: "skirt", color: "var(--oui-chart-6)", match: /skirt|brim|prime|purge|wipe/i },
+  { id: "other", color: "var(--oui-text-3)", match: /./ },
 ];
 const GCODE_KIND_INDEX = Object.fromEntries(GCODE_KINDS.map((kind, index) => [kind.id, index]));
 const TRAVEL = 255;
@@ -23298,8 +23328,11 @@ function drawGcodeLayer(canvas, model, view) {
   const px = (x) => width / 2 + (x - cx) * scale + view.panX;
   const py = (y) => height / 2 - (y - cy) * scale + view.panY;
 
+  // the canvas cannot use var(): its colours are read from the tokens the stage has (dark on both pages)
+  const read = {};
+  const paint = (value) => read[value] || (read[value] = tokenColor(value.slice(4, -1), canvas));
   // a 10 mm grid, recessive
-  context.strokeStyle = "rgba(255,255,255,0.05)";
+  context.strokeStyle = "rgba(" + tokenColor("--oui-ink-rgb", canvas) + ",0.05)";
   context.lineWidth = 1;
   const step = scale * 10 < 12 ? 50 : 10;
   const firstX = Math.floor((cx - width / 2 / scale - view.panX / scale) / step) * step;
@@ -23335,24 +23368,24 @@ function drawGcodeLayer(canvas, model, view) {
   context.lineJoin = "round";
   // the layer under it, grey
   const below = layers[view.layer - 1];
-  if (below && view.showBelow) stroke(below.start, below.end, (i) => kinds[i] !== TRAVEL, "#5d6371", width2, 0.45);
+  if (below && view.showBelow) stroke(below.start, below.end, (i) => kinds[i] !== TRAVEL, paint("var(--oui-text-3)"), width2, 0.25);
   // what is still to print (following a print): dim
   const printedUpTo = view.followOffset !== null && view.followOffset !== undefined ? view.followOffset : Infinity;
   for (let kind = 0; kind < GCODE_KINDS.length; kind++) {
     if (view.hidden.includes(GCODE_KINDS[kind].id)) continue;
-    stroke(layer.start, layer.end, (i) => kinds[i] === kind && offsets[i] <= printedUpTo, GCODE_KINDS[kind].color, width2, 1);
-    if (printedUpTo !== Infinity) stroke(layer.start, layer.end, (i) => kinds[i] === kind && offsets[i] > printedUpTo, GCODE_KINDS[kind].color, width2, 0.18);
+    stroke(layer.start, layer.end, (i) => kinds[i] === kind && offsets[i] <= printedUpTo, paint(GCODE_KINDS[kind].color), width2, 1);
+    if (printedUpTo !== Infinity) stroke(layer.start, layer.end, (i) => kinds[i] === kind && offsets[i] > printedUpTo, paint(GCODE_KINDS[kind].color), width2, 0.18);
   }
   if (view.showTravels) {
     context.setLineDash([3, 3]);
-    stroke(layer.start, layer.end, (i) => kinds[i] === TRAVEL, "#9aa0ad", 1, 0.6);
+    stroke(layer.start, layer.end, (i) => kinds[i] === TRAVEL, paint("var(--oui-text-3)"), 1, 0.6);
     context.setLineDash([]);
   }
   context.globalAlpha = 1;
   // the nozzle
   if (view.nozzle) {
-    context.fillStyle = "#ffffff";
-    context.strokeStyle = "#000000";
+    context.fillStyle = tokenColor("--oui-white", canvas);
+    context.strokeStyle = tokenColor("--oui-black", canvas);
     context.lineWidth = 2;
     context.beginPath();
     context.arc(px(view.nozzle[0]), py(view.nozzle[1]), 6, 0, Math.PI * 2);
@@ -23521,7 +23554,7 @@ function GcodeViewer({ path, onClose }) {
             h("button", { key: kind.id, type: "button", className: cx("gcode-legend__item", hidden.includes(kind.id) && "is-off"), "aria-pressed": !hidden.includes(kind.id), "data-kind": kind.id, onClick: () => toggleKind(kind.id) }, h("span", { className: "gcode-legend__key", style: { background: kind.color } }), gcodeKindLabel(kind.id)),
           ),
           h("button", { type: "button", className: cx("gcode-legend__item gcode-travels", !showTravels && "is-off"), "aria-pressed": showTravels, onClick: () => setShowTravels(!showTravels) }, h("span", { className: "gcode-legend__key gcode-legend__key--dash" }), tx("Travels")),
-          h("button", { type: "button", className: cx("gcode-legend__item gcode-below", !showBelow && "is-off"), "aria-pressed": showBelow, onClick: () => setShowBelow(!showBelow) }, h("span", { className: "gcode-legend__key", style: { background: "#5d6371" } }), tx("Layer below")),
+          h("button", { type: "button", className: cx("gcode-legend__item gcode-below", !showBelow && "is-off"), "aria-pressed": showBelow, onClick: () => setShowBelow(!showBelow) }, h("span", { className: "gcode-legend__key", style: { background: "var(--oui-text-3)", opacity: 0.5 } }), tx("Layer below")),
         ),
       ),
   );
@@ -26782,11 +26815,11 @@ function headerBadgeFor(stats, action, answer) {
 const BLIND_STATUSES = ["no picture from the camera", "Moonraker does not answer"];
 
 const AI_BADGES = {
-  idle: { rgb: "140,146,160", hex: "#8c92a0", glow: 0, title: tx("AI monitor: waiting for a print"), idle: true },
-  monitoring: { rgb: "61,220,138", hex: "#3ddc8a", glow: 0.35, title: tx("Monitoring OK") },
-  ok: { rgb: "61,220,138", hex: "#3ddc8a", glow: 0.35, title: tx("Print OK") },
-  critical: { rgb: "255,93,93", hex: "#ff5d5d", glow: 0.45, title: tx("Critical defect - CANCEL") },
-  pause: { rgb: "255,183,64", hex: "#ffb740", glow: 0.4, title: tx("Defect - PAUSE suggested") },
+  idle: { rgb: "var(--oui-ink-rgb)", hex: "var(--oui-text-3)", glow: 0, title: tx("AI monitor: waiting for a print"), idle: true },
+  monitoring: { rgb: "var(--oui-ok-rgb)", hex: "var(--oui-ok)", glow: 0.35, title: tx("Monitoring OK") },
+  ok: { rgb: "var(--oui-ok-rgb)", hex: "var(--oui-ok)", glow: 0.35, title: tx("Print OK") },
+  critical: { rgb: "var(--oui-danger-rgb)", hex: "var(--oui-danger)", glow: 0.45, title: tx("Critical defect - CANCEL") },
+  pause: { rgb: "var(--oui-warn-rgb)", hex: "var(--oui-warn)", glow: 0.4, title: tx("Defect - PAUSE suggested") },
 };
 
 /**
@@ -28799,9 +28832,9 @@ function EndstopsSection({ capabilities, lockReason }) {
 const SHAPER_CHART_HEIGHT = 260;
 const SHAPER_PAD = { left: 40, right: 14, top: 14, bottom: 24 };
 const SHAPER_POLL_MS = 15000;
-const SHAPER_COLORS = { zv: "#3987e5", mzv: "#c98500", zvd: "#9085e9", ei: "#d55181", "2hump_ei": "#199e70", "3hump_ei": "#d95926" };
-const SHAPER_PSD_COLORS = { sum: "#8a5cd1", x: "#e5484d", y: "#2f9e44", z: "#3b82f6" };
-const SHAPER_AFTER_COLORS = ["#06b6d4", "#22c55e", "#f59e0b"]; // low vibrations, performance, the one chosen
+const SHAPER_COLORS = { zv: "var(--oui-chart-2)", mzv: "var(--oui-chart-4)", zvd: "var(--oui-chart-6)", ei: "var(--oui-chart-5)", "2hump_ei": "var(--oui-chart-3)", "3hump_ei": "var(--oui-chart-7)" };
+const SHAPER_PSD_COLORS = { sum: "var(--oui-violet)", x: "var(--oui-danger)", y: "var(--oui-ok)", z: "var(--oui-blue)" };
+const SHAPER_AFTER_COLORS = ["var(--oui-cool)", "var(--oui-ok)", "var(--oui-warn)"]; // low vibrations, performance, the one chosen
 const SHAPER_NAMES = { zv: "ZV", mzv: "MZV", zvd: "ZVD", ei: "EI", "2hump_ei": "2HUMP_EI", "3hump_ei": "3HUMP_EI" };
 const SHAPER_PARAMS_KEY = "ke_shaper_params";
 const SHAPER_MODE_KEY = "ke_shaper_mode"; // 1.90: Klipper's result or the shapers fitted with the measured damping
@@ -28809,7 +28842,7 @@ const SHAPER_CONFIG_FILE = "printer.cfg";
 const SHAPER_AUTOSAVE_MARK = /^#\*#\s*<-+\s*SAVE_CONFIG\s*-+>/;
 
 const shaperName = (name) => SHAPER_NAMES[name] || String(name || "").toUpperCase();
-const shaperColor = (name) => SHAPER_COLORS[name] || "#7c8594";
+const shaperColor = (name) => SHAPER_COLORS[name] || "var(--oui-text-3)";
 const formatHz = (value) => (Math.round(value * 10) / 10).toLocaleString(LOCALE, { minimumFractionDigits: 1, maximumFractionDigits: 1 }) + " Hz";
 const shaperNumber = (value, digits) => Number(value).toLocaleString(LOCALE, { minimumFractionDigits: digits, maximumFractionDigits: digits });
 const SUPERSCRIPT = { "-": "⁻", 0: "⁰", 1: "¹", 2: "²", 3: "³", 4: "⁴", 5: "⁵", 6: "⁶", 7: "⁷", 8: "⁸", 9: "⁹" };
@@ -29593,20 +29626,24 @@ function profileRange(profile) {
 
 /** The colours (blue low → yellow → red high), the scale running over the mesh's own range (1.36.1). */
 /** 1.108: the colour of the lines and figures drawn over the page (white on the dark page, black on the light one). */
-const inkColor = (alpha) => "rgba(" + (getComputedStyle(document.documentElement).getPropertyValue("--oui-ink-rgb").trim() || "255, 255, 255") + "," + alpha + ")";
-const MESH_COLORS = ["#313695", "#4575b4", "#74add1", "#abd9e9", "#e0f3f8", "#ffffbf", "#fee090", "#fdae61", "#f46d43", "#d73027", "#a50026"];
-const MESH_RGB = MESH_COLORS.map((hex) => [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16)));
+const inkColor = (alpha) => "rgba(" + tokenColor("--oui-ink-rgb") + "," + alpha + ")";
+/** The scale's colours as r, g, b (css/00-tokens.css, --oui-mesh-0 to 10: a canvas cannot use var()). */
+let meshRgbRead = null; // the same on both pages: read once
+const meshRgb = () => (meshRgbRead = meshRgbRead || Array.from({ length: 11 }, (_, i) => { const hex = tokenColor("--oui-mesh-" + i); return [1, 3, 5].map((at) => parseInt(hex.slice(at, at + 2), 16)); }));
 /** White writing on the dark ends of the scale, black in the light middle. */
+let meshInk = null; // the two writing colours, read once like the scale
 const meshTextColor = (value, { min, range }) => {
+  meshInk = meshInk || ["rgba(" + tokenColor("--oui-white-rgb") + ",0.92)", "rgba(" + tokenColor("--oui-black-rgb") + ",0.72)"];
   const t = (value - min) / (range || 0.001);
-  return t < 0.22 || t > 0.8 ? "rgba(255,255,255,0.92)" : "rgba(0,0,0,0.72)";
+  return t < 0.22 || t > 0.8 ? meshInk[0] : meshInk[1];
 };
 
 function heightColor(value, { min, range }) {
-  const t = clamp((value - min) / (range || 0.001), 0, 1) * (MESH_RGB.length - 1);
-  const i = Math.min(MESH_RGB.length - 2, Math.floor(t));
+  const ramp = meshRgb();
+  const t = clamp((value - min) / (range || 0.001), 0, 1) * (ramp.length - 1);
+  const i = Math.min(ramp.length - 2, Math.floor(t));
   const f = t - i;
-  const [a, b] = [MESH_RGB[i], MESH_RGB[i + 1]];
+  const [a, b] = [ramp[i], ramp[i + 1]];
   return "rgb(" + Math.round(a[0] + (b[0] - a[0]) * f) + "," + Math.round(a[1] + (b[1] - a[1]) * f) + "," + Math.round(a[2] + (b[2] - a[2]) * f) + ")";
 }
 
@@ -29706,9 +29743,9 @@ function drawBuildVolume(ctx, { place, boxHeight, heightScale, mid }, stats) {
   const xLabel = place(0, nearY * 1.32, low);
   const yLabel = place(nearX * 1.32, 0, low);
   ctx.font = "700 11px system-ui, sans-serif";
-  ctx.fillStyle = "#ff8a8a";
+  ctx.fillStyle = tokenColor("--oui-danger");
   ctx.fillText("X", xLabel.x, xLabel.y + 4);
-  ctx.fillStyle = "#7ee2a0";
+  ctx.fillStyle = tokenColor("--oui-ok");
   ctx.fillText("Y", yLabel.x, yLabel.y + 4);
   ctx.textAlign = "start";
 }
@@ -29758,7 +29795,7 @@ function drawSurface(ctx, { project }, stats, heightAt) {
     ctx.stroke();
   }
   // the mesh lines, faint, along the rows and columns Klipper measured
-  ctx.strokeStyle = "rgba(0,0,0,0.22)";
+  ctx.strokeStyle = "rgba(" + tokenColor("--oui-black-rgb") + ",0.22)";
   ctx.lineWidth = 0.7;
   for (let row = 0; row < stats.rows; row++) {
     drawPath(ctx, Array.from({ length: stats.cols }, (_, column) => project(column, row, heightAt(row, column))));
@@ -29774,8 +29811,8 @@ function drawSurface(ctx, { project }, stats, heightAt) {
 function drawOrigin(ctx, { project }, stats, heightAt) {
   const origin = project(0, 0, heightAt(0, 0));
   [
-    ["#ffffff", 4.5],
-    ["#000000", 1.8],
+    [tokenColor("--oui-white"), 4.5],
+    [tokenColor("--oui-black"), 1.8],
   ].forEach(([color, radius]) => {
     ctx.fillStyle = color;
     ctx.beginPath();
@@ -35719,8 +35756,8 @@ function QrCode({ text, size = 200 }) {
   return h(
     "svg",
     { className: "nt-qr", width: size, height: size, viewBox: "0 0 " + path.count + " " + path.count, role: "img", "aria-label": tx("QR code to scan with the phone"), "data-qr": text, shapeRendering: "crispEdges" },
-    h("rect", { width: path.count, height: path.count, fill: "#fff" }),
-    h("path", { d: path.d, fill: "#000" }),
+    h("rect", { width: path.count, height: path.count, style: { fill: "var(--oui-white)" } }),
+    h("path", { d: path.d, style: { fill: "var(--oui-black)" } }),
   );
 }
 
@@ -36098,9 +36135,9 @@ function NotifyInvite({ onOpen }) {
 /* ---------------------------------------------------------------------------
    Drawings (inline SVG, they follow the theme: currentColor and the accent)
    ------------------------------------------------------------------------- */
-const FIG_ACCENT = "var(--oui-accent, #b79cff)";
-const FIG_OK = "var(--oui-ok, #3ddc8a)";
-const FIG_WARN = "var(--oui-warn, #ffb740)";
+const FIG_ACCENT = "var(--oui-accent)";
+const FIG_OK = "var(--oui-ok)";
+const FIG_WARN = "var(--oui-warn)";
 
 const figText = (x, y, text, extra) => h("text", { x, y, fontSize: 11, fill: "currentColor", textAnchor: "middle", ...(extra || {}) }, text);
 
@@ -37288,7 +37325,7 @@ function hexToHsv(hex) {
 /** The wheel: drag (or tap) to pick hue and strength; the bar under it sets the brightness. */
 /** `brightness` false: no bar (the lights panel has its own brightness). */
 function ColorWheel({ value, onChange, brightness = true }) {
-  const [hsv, setHsv] = useState(() => hexToHsv(MACRO_HEX_COLOR.test(value) ? value : "#7c5cff"));
+  const [hsv, setHsv] = useState(() => hexToHsv(MACRO_HEX_COLOR.test(value) ? value : CUSTOM_ACCENT_START));
   const [text, setText] = useState(null); // the hex code while it is typed
   const wheel = useRef(null);
   const timer = useRef(null);
@@ -37386,7 +37423,7 @@ function MacroColorChoice({ value, onChange }) {
         selected: custom,
         onClick: () => {
           setWheelOpen(true);
-          if (!custom) onChange("#7c5cff");
+          if (!custom) onChange(CUSTOM_ACCENT_START);
         },
       }),
     ),
@@ -37892,7 +37929,7 @@ function AccentChoice() {
         h("span", { className: "accent-swatch__name" }, tx("Your own")),
       ),
     ),
-    wheel && h("div", { className: "accent-wheel" }, h(ColorWheel, { value: custom ? current : "#7c5cff", brightness: true, onChange: (hex) => layoutStore.setAccent(hex) })),
+    wheel && h("div", { className: "accent-wheel" }, h(ColorWheel, { value: custom ? current : CUSTOM_ACCENT_START, brightness: true, onChange: (hex) => layoutStore.setAccent(hex) })),
   );
 }
 

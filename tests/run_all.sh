@@ -7,6 +7,7 @@
 #   frontend  rebuilds frontend/klippeye_frontend.html from frontend/src and checks it is the committed one
 #   i18n      frontend/tools/i18n.py check: every text of the dashboard has its Italian translation
 #   paths     tests/test_no_fixed_paths.py: no fixed home folder (/home/<user>) in the program
+#   colours   tests/test_colours.py: no hex or rgb() colour written by hand in the dashboard's sources
 #   docs      tests/test_docs.py: links, pictures and anchors of the documents exist; the Italian ones follow the English
 #   ui        tests/ui/run_all.sh             (browser tests, Playwright + Chromium; skipped with --no-ui)
 set -u
@@ -32,6 +33,7 @@ step() {
 step "frontend build is reproducible" bash -c "cp '$ROOT/frontend/klippeye_frontend.html' /tmp/klippeye-committed.html && python3 '$ROOT/frontend/build.py' /tmp/klippeye-rebuilt.html >/dev/null && cmp /tmp/klippeye-committed.html /tmp/klippeye-rebuilt.html"
 step "dashboard translations" python3 "$ROOT/frontend/tools/i18n.py" check
 step "no fixed home folders" python3 "$HERE/test_no_fixed_paths.py"
+step "no hand-written colours" python3 "$HERE/test_colours.py"
 step "documents: links and translations" python3 "$HERE/test_docs.py"
 step "backend" python3 "$HERE/backend/test_backend.py" $QUICK
 step "backend: AI services" python3 "$HERE/backend/test_ai_services.py"

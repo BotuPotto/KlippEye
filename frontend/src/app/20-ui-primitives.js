@@ -247,7 +247,7 @@ const Icons = {
   Emergency: () =>
     h(
       Svg,
-      { size: "22", strokeWidth: "2", stroke: "white" },
+      { size: "22", strokeWidth: "2", stroke: "var(--oui-white)" },
       h("path", { d: "M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20Z", strokeOpacity: "0.2" }),
       h("path", { d: "M12 8v4" }),
       h("path", { d: "M9 13a3 3 0 0 0 6 0" }),

@@ -70,6 +70,30 @@
   --oui-black: #000;
   --oui-white-rgb: 255, 255, 255;
   --oui-black-rgb: 0, 0, 0;
+  --oui-orange: #ffa64d;                          /* 1.164.3: the gantry on the calibration picture */
+  --oui-orange-rgb: 255, 166, 77;
+  --oui-code-text: #d4d4d4;                       /* the default text of code: the editor and the AI's code blocks (dark on both pages) */
+  /* 1.164.3: the colours of the lines of the charts and of the G-code viewer (one per series; the same on both pages) */
+  --oui-chart-1: #e66767;
+  --oui-chart-2: #3987e5;
+  --oui-chart-3: #199e70;
+  --oui-chart-4: #c98500;
+  --oui-chart-5: #d55181;
+  --oui-chart-6: #9085e9;
+  --oui-chart-7: #d95926;
+  --oui-chart-8: #008300;
+  /* the height scale of the bed mesh, low to high (blue, yellow, red). Keep them 6-digit hex: meshRgb() in app/58-bed-mesh.js slices them */
+  --oui-mesh-0: #313695;
+  --oui-mesh-1: #4575b4;
+  --oui-mesh-2: #74add1;
+  --oui-mesh-3: #abd9e9;
+  --oui-mesh-4: #e0f3f8;
+  --oui-mesh-5: #ffffbf;
+  --oui-mesh-6: #fee090;
+  --oui-mesh-7: #fdae61;
+  --oui-mesh-8: #f46d43;
+  --oui-mesh-9: #d73027;
+  --oui-mesh-10: #a50026;
 
   /* ---- shapes ---- */
   --oui-r-card: 28px;

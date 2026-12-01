@@ -18,7 +18,7 @@ const TEMP_RANGES = [5, 10, 20]; // minutes the chart can show
 const TEMP_HIDDEN_KEY = "ke_temp_hidden";
 const TEMP_RANGE_KEY = "ke_temp_range";
 /** The series colours, in a fixed order (the dark steps of a palette checked for colour blindness): a sensor keeps its colour. */
-const TEMP_COLORS = ["#e66767", "#3987e5", "#199e70", "#c98500", "#d55181", "#9085e9", "#d95926", "#008300"];
+const TEMP_COLORS = [1, 2, 3, 4, 5, 6, 7, 8].map((i) => "var(--oui-chart-" + i + ")");
 
 /* ---------------------------------------------------------------------------
    Which objects, and their names

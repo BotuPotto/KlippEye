@@ -8,9 +8,9 @@
 /* ---------------------------------------------------------------------------
    Drawings (inline SVG, they follow the theme: currentColor and the accent)
    ------------------------------------------------------------------------- */
-const FIG_ACCENT = "var(--oui-accent, #b79cff)";
-const FIG_OK = "var(--oui-ok, #3ddc8a)";
-const FIG_WARN = "var(--oui-warn, #ffb740)";
+const FIG_ACCENT = "var(--oui-accent)";
+const FIG_OK = "var(--oui-ok)";
+const FIG_WARN = "var(--oui-warn)";
 
 const figText = (x, y, text, extra) => h("text", { x, y, fontSize: 11, fill: "currentColor", textAnchor: "middle", ...(extra || {}) }, text);
 

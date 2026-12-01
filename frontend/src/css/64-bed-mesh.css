@@ -31,7 +31,7 @@
   flex: 1 1 auto;
   height: 8px;
   border-radius: var(--oui-r-pill);
-  background: linear-gradient(90deg, #313695, #4575b4, #74add1, #abd9e9, #e0f3f8, #ffffbf, #fee090, #fdae61, #f46d43, #d73027, #a50026);
+  background: linear-gradient(90deg, var(--oui-mesh-0), var(--oui-mesh-1), var(--oui-mesh-2), var(--oui-mesh-3), var(--oui-mesh-4), var(--oui-mesh-5), var(--oui-mesh-6), var(--oui-mesh-7), var(--oui-mesh-8), var(--oui-mesh-9), var(--oui-mesh-10));
 }
 
 /* ---- 1.36: statistics, actions, profiles ---- */

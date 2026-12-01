@@ -186,6 +186,7 @@ layoutStore.subscribe(applyHints);
    filled button) and to stand out on the glass: its lightness is kept between 62 % and 82 %. The other accent tokens of
    css/00-tokens.css (text, soft, on-accent, the backdrop's glow) are worked out from it.
    ------------------------------------------------------------------------- */
+const CUSTOM_ACCENT_START = "#7c5cff"; // where the colour wheel opens
 const ACCENT_PRESETS = [
   { id: "violet", hex: "#b79cff" },
   { id: "blue", hex: "#8ab4ff" },

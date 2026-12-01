@@ -7,6 +7,18 @@ renamed are reported by Klipper, but nothing showed them. A card above the files
 line of its section; Open takes you to that line in the editor. The Config tab shows how many there are. Without
 warnings, or with a Klipper that does not report them, nothing appears.
 
+## 1.164.3
+
+The last colours written by hand in the dashboard now come from the colour tokens, so the dark and the light page
+each use their own. The dark page looks the same. On the light page a few things are a little darker and easier to
+read: the AI badge's dot, the cool-down snowflake, the start of the progress bar, the config editor's line numbers,
+the X and Y letters of the bed mesh and the lines of the shaper chart. The temperature and shaper charts, the G-code
+viewer and the bed mesh scale have their colours named once in the tokens.
+
+A test (`tests/test_colours.py`) now fails when a hex or `rgb()` colour is written by hand. The few places that keep one
+are listed in it with the reason: the editor's syntax colours, the previews of the looks, the accent choices and the
+colours sent to the printer's light.
+
 ## 1.164.2
 
 The step numbers on the movement pad are now at least 12 px on a 320 px phone. The pad is drawn smaller there and the

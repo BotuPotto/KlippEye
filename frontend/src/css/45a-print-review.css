@@ -6,7 +6,7 @@
 .print-review__file { font-size: 15px; font-weight: 600; overflow-wrap: anywhere; }
 .print-review .print-review__choice .oui-chip { flex: 1 1 130px; min-height: 64px; }
 .print-review .print-review__choice .rec-labels__main { display: inline-flex; align-items: center; gap: 6px; }
-.print-review .print-review__choice .rec-labels__good { background: var(--oui-ok-soft, rgba(52, 199, 89, 0.16)); color: var(--oui-ok, var(--oui-green)); }
+.print-review .print-review__choice .rec-labels__good { background: var(--oui-ok-soft); color: var(--oui-ok); }
 .print-review .print-review__choice .rec-labels__bad { background: var(--oui-danger-soft); color: var(--oui-danger); }
 .print-review .print-review__choice .rec-labels__detail { color: inherit; opacity: 0.75; }
 /* the problems: tiles with a drawing, two or three in a row */

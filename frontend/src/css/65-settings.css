@@ -44,7 +44,7 @@
   box-sizing: border-box;
   width: min(420px, calc(100vw - 44px)); /* a strip of the page stays visible: a tap on it closes the menu */
   padding-top: env(safe-area-inset-top, 0);
-  background: rgba(20, 22, 28, 0.93);
+  background: color-mix(in srgb, var(--oui-glass-solid) 93%, transparent);
   border-right: 1px solid var(--oui-stroke-strong);
   border-radius: 0 var(--oui-r-card) var(--oui-r-card) 0;
   box-shadow: var(--oui-shadow-float);

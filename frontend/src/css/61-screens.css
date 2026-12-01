@@ -82,36 +82,36 @@
   border: 1px solid var(--oui-stroke);
   border-radius: var(--oui-r-tile);
 }
-.editor-body .cm-editor { flex: 1; min-width: 0; height: 100%; color: #d4d4d4; background: transparent; font-size: 14px; }
+.editor-body .cm-editor { flex: 1; min-width: 0; height: 100%; color: var(--oui-code-text); background: transparent; font-size: 14px; }
 .editor-body .cm-editor.cm-focused { outline: none; }
-.editor-body .cm-scroller { font-family: var(--oui-font-mono); line-height: 21px; scrollbar-width: thin; scrollbar-color: #333843 transparent; }
+.editor-body .cm-scroller { font-family: var(--oui-font-mono); line-height: 21px; scrollbar-width: thin; scrollbar-color: var(--oui-surface-3) transparent; }
 .editor-body .cm-scroller::-webkit-scrollbar { width: 8px; height: 8px; }
-.editor-body .cm-scroller::-webkit-scrollbar-thumb { background: #333843; border-radius: 3px; }
+.editor-body .cm-scroller::-webkit-scrollbar-thumb { background: var(--oui-surface-3); border-radius: 3px; }
 .editor-body .cm-content { padding: 12px 0 64px; caret-color: var(--oui-accent); }
 .editor-body .cm-line { padding: 0 16px 0 10px; }
 .editor-body .cm-cursor,
 .editor-body .cm-dropCursor { border-left: 2px solid var(--oui-accent); }
 .editor-body .cm-selectionBackground,
 .editor-body .cm-editor.cm-focused .cm-selectionBackground,
-.editor-body .cm-content ::selection { background: rgba(120, 160, 255, 0.38); }
+.editor-body .cm-content ::selection { background: rgba(var(--oui-blue-rgb), 0.38); }
 /* 1.58: selected text keeps its own colours (the overlays' rule gave it the system's HighlightText, black on some
    phones: unreadable on the dark editor); CodeMirror draws the selection itself, under the text */
 .editor-body .cm-content ::selection,
 .editor-body .cm-content::selection { color: currentColor; }
-.editor-body .cm-activeLine { background: rgba(255, 255, 255, 0.035); }
-.editor-body .cm-gutters { background: var(--oui-well); color: #5d6371; border-right: 1px solid var(--oui-stroke); font-size: 12px; }
+.editor-body .cm-activeLine { background: rgba(var(--oui-ink-rgb), 0.035); }
+.editor-body .cm-gutters { background: var(--oui-well); color: var(--oui-text-3); border-right: 1px solid var(--oui-stroke); font-size: 12px; }
 .editor-body .cm-lineNumbers .cm-gutterElement { min-width: 30px; padding: 0 4px 0 8px; }
-.editor-body .cm-activeLineGutter { background: rgba(255, 255, 255, 0.06); color: var(--oui-text-2); }
+.editor-body .cm-activeLineGutter { background: rgba(var(--oui-ink-rgb), 0.06); color: var(--oui-text-2); }
 .editor-body .cm-foldGutter .cm-gutterElement { display: flex; align-items: center; justify-content: center; width: 18px; cursor: pointer; }
 .editor-fold-mark { display: inline-block; color: var(--oui-text-3); font-size: 15px; line-height: 1; transition: transform var(--oui-dur-fast) var(--oui-ease); }
 .editor-fold-mark.is-open { transform: rotate(90deg); }
 .editor-body .cm-foldPlaceholder { margin: 0 6px; padding: 0 8px; background: var(--oui-surface-3); border: 1px solid var(--oui-stroke-strong); border-radius: 999px; color: var(--oui-text-2); }
-.editor-body .cm-matchingBracket { background: rgba(255, 255, 255, 0.12); outline: 1px solid rgba(255, 255, 255, 0.25); color: inherit; }
+.editor-body .cm-matchingBracket { background: rgba(var(--oui-ink-rgb), 0.12); outline: 1px solid rgba(var(--oui-ink-rgb), 0.25); color: inherit; }
 .editor-body .cm-nonmatchingBracket { color: var(--oui-danger); }
-.editor-body .cm-selectionMatch { background: rgba(255, 255, 255, 0.09); }
-.editor-body .cm-searchMatch { background: rgba(255, 183, 64, 0.22); outline: 1px solid rgba(255, 183, 64, 0.55); border-radius: 3px; }
+.editor-body .cm-selectionMatch { background: rgba(var(--oui-ink-rgb), 0.09); }
+.editor-body .cm-searchMatch { background: rgba(var(--oui-warn-rgb), 0.22); outline: 1px solid rgba(var(--oui-warn-rgb), 0.55); border-radius: 3px; }
 .editor-body .cm-searchMatch.cm-searchMatch-selected { background: var(--oui-warn); }
-.editor-body .cm-searchMatch.cm-searchMatch-selected * { color: #000 !important; }
+.editor-body .cm-searchMatch.cm-searchMatch-selected * { color: var(--oui-black) !important; }
 .editor-body .cm-tooltip { background: var(--oui-surface-2); border: 1px solid var(--oui-stroke-strong); color: var(--oui-text); border-radius: 8px; }
 
 /* the search and replace panel, over the text */

@@ -19,14 +19,14 @@ const GCODE_ARC_SEGMENT_MM = 1;
 
 /** What a line is, from the slicer's comments (PrusaSlicer / OrcaSlicer / SuperSlicer ;TYPE:, Cura ;TYPE: too). */
 const GCODE_KINDS = [
-  { id: "outer", color: "#d95926", match: /outer|external perimeter|wall-outer/i },
-  { id: "inner", color: "#c98500", match: /inner|perimeter|wall/i },
-  { id: "solid", color: "#d55181", match: /solid|top|bottom|skin|ironing/i },
-  { id: "infill", color: "#e66767", match: /infill|fill|gap/i },
-  { id: "bridge", color: "#3987e5", match: /bridge/i },
-  { id: "support", color: "#199e70", match: /support/i },
-  { id: "skirt", color: "#9085e9", match: /skirt|brim|prime|purge|wipe/i },
-  { id: "other", color: "#8e94a3", match: /./ },
+  { id: "outer", color: "var(--oui-chart-7)", match: /outer|external perimeter|wall-outer/i },
+  { id: "inner", color: "var(--oui-chart-4)", match: /inner|perimeter|wall/i },
+  { id: "solid", color: "var(--oui-chart-5)", match: /solid|top|bottom|skin|ironing/i },
+  { id: "infill", color: "var(--oui-chart-1)", match: /infill|fill|gap/i },
+  { id: "bridge", color: "var(--oui-chart-2)", match: /bridge/i },
+  { id: "support", color: "var(--oui-chart-3)", match: /support/i },
+  { id: "skirt", color: "var(--oui-chart-6)", match: /skirt|brim|prime|purge|wipe/i },
+  { id: "other", color: "var(--oui-text-3)", match: /./ },
 ];
 const GCODE_KIND_INDEX = Object.fromEntries(GCODE_KINDS.map((kind, index) => [kind.id, index]));
 const TRAVEL = 255;
@@ -281,8 +281,11 @@ function drawGcodeLayer(canvas, model, view) {
   const px = (x) => width / 2 + (x - cx) * scale + view.panX;
   const py = (y) => height / 2 - (y - cy) * scale + view.panY;
 
+  // the canvas cannot use var(): its colours are read from the tokens the stage has (dark on both pages)
+  const read = {};
+  const paint = (value) => read[value] || (read[value] = tokenColor(value.slice(4, -1), canvas));
   // a 10 mm grid, recessive
-  context.strokeStyle = "rgba(255,255,255,0.05)";
+  context.strokeStyle = "rgba(" + tokenColor("--oui-ink-rgb", canvas) + ",0.05)";
   context.lineWidth = 1;
   const step = scale * 10 < 12 ? 50 : 10;
   const firstX = Math.floor((cx - width / 2 / scale - view.panX / scale) / step) * step;
@@ -318,24 +321,24 @@ function drawGcodeLayer(canvas, model, view) {
   context.lineJoin = "round";
   // the layer under it, grey
   const below = layers[view.layer - 1];
-  if (below && view.showBelow) stroke(below.start, below.end, (i) => kinds[i] !== TRAVEL, "#5d6371", width2, 0.45);
+  if (below && view.showBelow) stroke(below.start, below.end, (i) => kinds[i] !== TRAVEL, paint("var(--oui-text-3)"), width2, 0.25);
   // what is still to print (following a print): dim
   const printedUpTo = view.followOffset !== null && view.followOffset !== undefined ? view.followOffset : Infinity;
   for (let kind = 0; kind < GCODE_KINDS.length; kind++) {
     if (view.hidden.includes(GCODE_KINDS[kind].id)) continue;
-    stroke(layer.start, layer.end, (i) => kinds[i] === kind && offsets[i] <= printedUpTo, GCODE_KINDS[kind].color, width2, 1);
-    if (printedUpTo !== Infinity) stroke(layer.start, layer.end, (i) => kinds[i] === kind && offsets[i] > printedUpTo, GCODE_KINDS[kind].color, width2, 0.18);
+    stroke(layer.start, layer.end, (i) => kinds[i] === kind && offsets[i] <= printedUpTo, paint(GCODE_KINDS[kind].color), width2, 1);
+    if (printedUpTo !== Infinity) stroke(layer.start, layer.end, (i) => kinds[i] === kind && offsets[i] > printedUpTo, paint(GCODE_KINDS[kind].color), width2, 0.18);
   }
   if (view.showTravels) {
     context.setLineDash([3, 3]);
-    stroke(layer.start, layer.end, (i) => kinds[i] === TRAVEL, "#9aa0ad", 1, 0.6);
+    stroke(layer.start, layer.end, (i) => kinds[i] === TRAVEL, paint("var(--oui-text-3)"), 1, 0.6);
     context.setLineDash([]);
   }
   context.globalAlpha = 1;
   // the nozzle
   if (view.nozzle) {
-    context.fillStyle = "#ffffff";
-    context.strokeStyle = "#000000";
+    context.fillStyle = tokenColor("--oui-white", canvas);
+    context.strokeStyle = tokenColor("--oui-black", canvas);
     context.lineWidth = 2;
     context.beginPath();
     context.arc(px(view.nozzle[0]), py(view.nozzle[1]), 6, 0, Math.PI * 2);
@@ -504,7 +507,7 @@ function GcodeViewer({ path, onClose }) {
             h("button", { key: kind.id, type: "button", className: cx("gcode-legend__item", hidden.includes(kind.id) && "is-off"), "aria-pressed": !hidden.includes(kind.id), "data-kind": kind.id, onClick: () => toggleKind(kind.id) }, h("span", { className: "gcode-legend__key", style: { background: kind.color } }), gcodeKindLabel(kind.id)),
           ),
           h("button", { type: "button", className: cx("gcode-legend__item gcode-travels", !showTravels && "is-off"), "aria-pressed": showTravels, onClick: () => setShowTravels(!showTravels) }, h("span", { className: "gcode-legend__key gcode-legend__key--dash" }), tx("Travels")),
-          h("button", { type: "button", className: cx("gcode-legend__item gcode-below", !showBelow && "is-off"), "aria-pressed": showBelow, onClick: () => setShowBelow(!showBelow) }, h("span", { className: "gcode-legend__key", style: { background: "#5d6371" } }), tx("Layer below")),
+          h("button", { type: "button", className: cx("gcode-legend__item gcode-below", !showBelow && "is-off"), "aria-pressed": showBelow, onClick: () => setShowBelow(!showBelow) }, h("span", { className: "gcode-legend__key", style: { background: "var(--oui-text-3)", opacity: 0.5 } }), tx("Layer below")),
         ),
       ),
   );

@@ -72,6 +72,11 @@ function springTiming() {
   return { easing: css.getPropertyValue("--oui-spring").trim() || "ease-out", duration: parseFloat(css.getPropertyValue("--oui-dur-spring")) || 550 };
 }
 
+/** A colour token for a canvas, which cannot use var(): read from `el` (a dark island gives its own, as the page does). */
+function tokenColor(name, el) {
+  return getComputedStyle(el || document.documentElement).getPropertyValue(name).trim();
+}
+
 /** A duration or curve of css/00-tokens.css by name, for the motions made here in code (reduced motion makes it 1 ms). */
 function motionToken(name, fallback) {
   return getComputedStyle(document.documentElement).getPropertyValue(name).trim() || fallback;

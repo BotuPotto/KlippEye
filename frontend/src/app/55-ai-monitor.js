@@ -45,11 +45,11 @@ function headerBadgeFor(stats, action, answer) {
 const BLIND_STATUSES = ["no picture from the camera", "Moonraker does not answer"];
 
 const AI_BADGES = {
-  idle: { rgb: "140,146,160", hex: "#8c92a0", glow: 0, title: tx("AI monitor: waiting for a print"), idle: true },
-  monitoring: { rgb: "61,220,138", hex: "#3ddc8a", glow: 0.35, title: tx("Monitoring OK") },
-  ok: { rgb: "61,220,138", hex: "#3ddc8a", glow: 0.35, title: tx("Print OK") },
-  critical: { rgb: "255,93,93", hex: "#ff5d5d", glow: 0.45, title: tx("Critical defect - CANCEL") },
-  pause: { rgb: "255,183,64", hex: "#ffb740", glow: 0.4, title: tx("Defect - PAUSE suggested") },
+  idle: { rgb: "var(--oui-ink-rgb)", hex: "var(--oui-text-3)", glow: 0, title: tx("AI monitor: waiting for a print"), idle: true },
+  monitoring: { rgb: "var(--oui-ok-rgb)", hex: "var(--oui-ok)", glow: 0.35, title: tx("Monitoring OK") },
+  ok: { rgb: "var(--oui-ok-rgb)", hex: "var(--oui-ok)", glow: 0.35, title: tx("Print OK") },
+  critical: { rgb: "var(--oui-danger-rgb)", hex: "var(--oui-danger)", glow: 0.45, title: tx("Critical defect - CANCEL") },
+  pause: { rgb: "var(--oui-warn-rgb)", hex: "var(--oui-warn)", glow: 0.4, title: tx("Defect - PAUSE suggested") },
 };
 
 /**
