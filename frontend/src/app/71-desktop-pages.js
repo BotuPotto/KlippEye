@@ -51,7 +51,7 @@ function PrintThumb({ src, className }) {
 
 /**
  * The same figures and buttons as the phone's progress card, laid out in a row under the camera. 1.67: compact, so the
- * camera above it can be large: the six figures on one line, the buttons on one line, «More details» among them.
+ * camera above it can be large: the figures on one line (1.163.0: four, the two big ones above them), the buttons on one line, «More details» among them.
  */
 function DesktopPrintCard({ status, controls, monitor }) {
   const [more, setMore] = useState(false);
@@ -66,14 +66,18 @@ function DesktopPrintCard({ status, controls, monitor }) {
         "div",
         { className: "desk-print__top" },
         h("div", { className: "print-file desk-print__file" }, status.filename),
+        h(PrintBigFigures, { status, className: "desk-print__big" }),
+      ),
+      h(
+        "div",
+        { className: "desk-print__bar" },
+        h("div", { className: "oui-progress" }, h("div", { className: "oui-progress__bar", style: { width: status.pct + "%" } })),
         h("span", { className: "oui-badge oui-badge--info print-pct" }, status.pct + "%"),
       ),
-      h("div", { className: "oui-progress" }, h("div", { className: "oui-progress__bar", style: { width: status.pct + "%" } })),
       h(
         "div",
         { className: "desk-print__stats" },
         h(PrintStat, { label: tx("Time"), value: status.time }),
-        h(PrintStat, { label: tx("Remaining"), value: status.remaining }),
         h(PrintStat, { label: "Layer", value: status.layer }),
         h(PrintLiveStats, { status, className: "desk-print__live" }),
       ),
@@ -135,11 +139,12 @@ function IdlePrintCard({ status, onOpenFiles, onPrint }) {
 }
 
 /** The phone's heaters-and-fans card in two: on a wide screen the fans (tall) must not push the movement controls out of view. */
-function DesktopHeatersCard({ hotend, bed, onEditTemperature }) {
+function DesktopHeatersCard({ hotend, bed, onEditTemperature, printing }) {
+  const foldState = useHeatersFold(printing);
   return h(
     Card,
-    { cardId: "heaters" },
-    h(CardHeader, { title: tx("Heaters") }),
+    { cardId: "heaters", foldState },
+    h(CardHeader, { title: tx("Heaters"), summary: heatersSummary(hotend, bed) }),
     h(
       "div",
       { className: "grid grid-cols-2 heater-tiles heater-tiles--last" },
@@ -169,14 +174,15 @@ function useCameraRoom(columnRef) {
         const extra = [...card.querySelectorAll(".print-details, [data-ai-question]")].reduce((sum, part) => sum + part.offsetHeight + 10, 0);
         used = card.offsetHeight - extra + 16;
       }
+      const strip = column.querySelector(".home-ai");
+      if (strip) used += strip.offsetHeight + 16; // 1.163.0
       column.style.setProperty("--desk-cam-room", Math.max(240, column.clientHeight - used) + "px");
     };
     const observer = new ResizeObserver(measure);
     observer.observe(column);
     const watched = new Set();
     const watch = () => {
-      const card = column.querySelector(".desk-print");
-      if (card && !watched.has(card)) (watched.add(card), observer.observe(card));
+      for (const card of column.querySelectorAll(".desk-print, .home-ai")) if (!watched.has(card)) (watched.add(card), observer.observe(card));
       measure();
     };
     const mutations = new MutationObserver(watch); // the card changes (idle ↔ printing) or moves
@@ -198,16 +204,17 @@ function useCameraRoom(columnRef) {
 function DesktopDevicePage({ printStatus, printControls, status, capabilities, motion, bedTools, zOffset, lockReason, aiMonitor, onEditTemperature, onGcode, onNavigate, onPrint }) {
   const placement = zOffsetPlacement(printStatus, status.zOffset);
   useLayout(); // 1.66: the computer's own layout (Settings → Appearance → Cards)
+  const moment = homeMoment(printStatus, status, aiMonitor.badge);
   const main = {
     camera: h(CameraPanel),
-    // 1.67: no AI strip above it any more: the AI badge at the top says the same, and opens the same panel
+    ai: h(AiStrip, { monitor: aiMonitor }), // 1.163.0: under the camera again, as a strip of its own
     print: printStatus.printing
       ? h(DesktopPrintCard, { status: printStatus, controls: printControls, monitor: aiMonitor })
       : h(React.Fragment, null, h(PrintReviewCard, { printing: false }), h(IdlePrintCard, { status: printStatus, onOpenFiles: () => onNavigate("files"), onPrint })), // 1.103
     temps: h(TemperatureCard, { onEditTemperature }),
   };
   const side = {
-    heaters: h(DesktopHeatersCard, { hotend: status.hotend, bed: status.bed, onEditTemperature }),
+    heaters: h(DesktopHeatersCard, { hotend: status.hotend, bed: status.bed, onEditTemperature, printing: printStatus.printing }),
     motion: h(
       React.Fragment,
       null,
@@ -220,19 +227,40 @@ function DesktopDevicePage({ printStatus, printControls, status, capabilities, m
     devices: h(DevicesCard),
     extruder: printStatus.state !== "printing" && h(ExtruderCard, { hotend: status.hotend, onGcode, onEditTemperature }), // out of the way while a job prints
     tune: h(TuneCard, { capabilities, onGcode }),
+    next: h(NextPrintsCard, { onPrint }),
+    filament: h(FilamentPauseCard, { onGcode }),
+    speed: h(SpeedFlowCard, { capabilities, onGcode }),
   };
   const cards = { ...main, ...side }; // any card can go in either column (Settings → Appearance → Cards)
   const mainRef = useRef(null);
   useCameraRoom(mainRef);
-  const sideIds = layoutStore.shown("home", "side");
+  // 1.163.0: the moment sets some cards aside (the phone drops them): here they go to the end of the side column
+  const keep = HOME_MOMENTS[moment];
+  const fits = (id) => homeCardFits(id, moment, printStatus.loaded);
+  const kept = (id) => !keep || keep.includes(HOME_KEEP_ALIAS[id] || id) || id === "print";
+  const mainIds = layoutStore.shown("home", "main").filter(fits);
+  const sideIds = layoutStore.shown("home", "side").filter(fits);
+  const aside = mainIds.filter((id) => !kept(id)).concat(sideIds.filter((id) => !kept(id))).filter((id) => cards[id]);
+  const mainKept = mainIds.filter(kept);
+  const sideKept = sideIds.filter(kept);
   const slot = (id) => cards[id] && h("div", { key: id, className: "desk-slot desk-slot--" + id }, cards[id]);
   // extra wide: the side column in two (css/70), the first half and the second
-  const half = Math.ceil(sideIds.length / 2);
+  const half = Math.ceil(sideKept.length / 2);
   return h(
     "div",
     { className: "desk-device" },
-    h("section", { className: "desk-device__main", ref: mainRef }, arrangeCards("home", cards, "main")),
-    h("aside", { className: "desk-side" }, h("div", { className: "desk-side__group" }, sideIds.slice(0, half).map(slot)), h("div", { className: "desk-side__group" }, sideIds.slice(half).map(slot))),
+    h("section", { className: "desk-device__main", ref: mainRef }, mainKept.map((id) => cards[id] && h(React.Fragment, { key: id }, cards[id]))),
+    h(
+      "aside",
+      { className: "desk-side" },
+      h("div", { className: "desk-side__group" }, sideKept.slice(0, half).map(slot)),
+      h(
+        "div",
+        { className: "desk-side__group" },
+        sideKept.slice(half).map(slot),
+        aside.length > 0 && h("div", { className: "desk-aside", "data-desk-aside": aside.join(",") }, h("div", { className: "oui-label desk-aside__title" }, tx("Set aside for now")), aside.map(slot)),
+      ),
+    ),
   );
 }
 

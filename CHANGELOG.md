@@ -1,5 +1,23 @@
 # Changelog (Cosa cambia in ogni release)
 
+## 1.163.0
+
+Home shows what matters in each moment.
+
+- A strip under the camera says what the AI monitor is doing: watching, paused, cannot see the print, off, or waiting
+  for a print. While it watches, a small bar shows the local model's last score with its «doubt» and «sure» marks, and
+  the last verdict of the online AI appears next to it. A tap opens the AI monitor.
+- The print card shows two large figures: when the print ends and how much time is left. The other figures keep their
+  place, without the two that moved up.
+- While a print runs, the heaters card is folded and its title line shows the temperatures. One tap opens it, and it
+  closes again at the next print. Outside a print nothing changes.
+- When nothing prints, Home has a card with the next job of the queue and the three newest files. Print asks first,
+  as everywhere. In a pause there is a card with Load, Unload and Park, only if your printer has those functions; each
+  one asks before it runs. While printing there is a card with the speed and flow factors.
+- The new cards are in Settings, Appearance, Cards, so you can move or hide them.
+- On a computer, the cards that a print sets aside move to the end of the side column, under «Set aside for now», and
+  are still there to use. Before, the computer's page ignored the moment.
+
 ## 1.162.0
 
 The page follows a few rules of how people read screens.

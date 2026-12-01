@@ -133,7 +133,18 @@
 .desk-print__top { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
 .desk-print__file { min-width: 0; margin: 0; font-size: 17px; letter-spacing: -0.01em; }
 /* 1.67: the six figures on one line (three on a narrow column) */
-.desk-print__stats { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 8px; }
+.desk-print__stats { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; }
+.desk-print__big { flex: none; margin-bottom: 0; }
+.desk-print__big .print-big__item { padding: 4px 14px; border-radius: 12px; }
+.desk-print__big .print-big__value { font-size: 24px; }
+.desk-print__bar { display: flex; align-items: center; gap: 12px; }
+.desk-print__bar .oui-progress { flex: 1; }
+/* the strip under the camera is one line on the computer: the camera keeps its room */
+.desk-device__main .home-ai { flex-direction: row; align-items: center; gap: 16px; padding: 8px 16px; }
+.desk-device__main .home-ai__top { flex: none; }
+.desk-device__main .home-ai__state { margin-right: 0; }
+.desk-device__main .home-ai__detail { display: none; }
+.desk-device__main .home-ai__score { flex: 1; }
 .desk-print__live { display: contents; }
 .desk-print__stats .print-stat { min-width: 0; padding: 7px 12px; background: var(--oui-surface-2); border-radius: 12px; }
 .desk-print__stats .print-stat > * { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
@@ -142,7 +153,7 @@
   .desk-print__stats .print-stat__value { font-size: 15px; letter-spacing: -0.01em; }
 }
 @media (max-width: 1239px) {
-  .desk-print__stats { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .desk-print__stats { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
 .desk-print__actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
 .desk-print__actions > .oui-btn { width: auto; margin: 0; }
@@ -270,3 +281,8 @@
 .screen--inline .editor-body { margin: 0 16px 16px; }
 .desk-drawer__heading { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 14px; min-width: 0; }
 .desk-dock__msg br { display: none; }
+
+/* 1.163.0: the cards the moment sets aside wait at the end of the side column, under a label */
+.desk-aside { display: flex; flex-direction: column; gap: 16px; padding-top: 12px; border-top: 1px solid var(--oui-stroke); }
+.desk-aside__title { color: var(--oui-text-3); }
+.desk-slot--ai, .desk-slot--next, .desk-slot--filament, .desk-slot--speed { min-width: 0; }

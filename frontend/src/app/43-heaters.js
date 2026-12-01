@@ -57,11 +57,28 @@ function HeaterTile({ kind, heater, onEdit, className }) {
   );
 }
 
-function HeatersFansCard({ hotend, bed, onEditTemperature }) {
+/**
+ * 1.163.0: while a job prints the heaters card is folded to its header, with the temperatures in it; one tap opens it and
+ * it stays open until the job ends. Outside a print it follows the person's own fold (Card).
+ */
+function useHeatersFold(printing) {
+  const [opened, setOpened] = useState(false);
+  useEffect(() => {
+    if (!printing) setOpened(false);
+  }, [printing]);
+  return printing ? { collapsed: !opened, toggle: () => setOpened((now) => !now) } : undefined;
+}
+
+/** «Nozzle 215° / 220° · Bed 60° / 60°»: what the folded heaters card says in its header. */
+const heatersSummary = (hotend, bed) =>
+  HEATERS.hotend.label + " " + Math.round(hotend.cur) + "°/" + hotend.target + "° · " + HEATERS.bed.label + " " + Math.round(bed.cur) + "°/" + bed.target + "°";
+
+function HeatersFansCard({ hotend, bed, onEditTemperature, printing }) {
+  const foldState = useHeatersFold(printing);
   return h(
     Card,
-    { cardId: "heaters" },
-    h(CardHeader, { title: tx("Heaters and fans") }),
+    { cardId: "heaters", foldState },
+    h(CardHeader, { title: tx("Heaters and fans"), summary: heatersSummary(hotend, bed) }),
     h(
       "div",
       { className: "grid grid-cols-2 heater-tiles" },

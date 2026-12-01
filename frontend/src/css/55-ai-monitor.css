@@ -97,3 +97,20 @@ button.ai-header-badge { cursor: pointer; font: inherit; color: inherit; }
 .monitor-try__result { margin: 0; }
 .monitor-try__result.is-doubt strong { color: var(--oui-warn); }
 .monitor-try__result.is-sure strong, .monitor-try__result.is-error { color: var(--oui-danger); }
+
+/* ---- 1.163.0: the strip under the camera on Home ---- */
+.home-ai { display: flex; flex-direction: column; gap: 6px; padding: 12px 16px; --home-ai-tone: var(--oui-text-3); }
+.home-ai--ok { --home-ai-tone: var(--oui-ok); }
+.home-ai--warn { --home-ai-tone: var(--oui-warn); }
+.home-ai__top { display: flex; align-items: center; gap: 10px; min-width: 0; }
+.home-ai__dot { color: var(--home-ai-tone); }
+.home-ai__state { min-width: 0; margin-right: auto; font-size: 15px; font-weight: 600; }
+.home-ai__top > svg { flex: none; color: var(--oui-text-3); transform: rotate(-90deg); }
+.home-ai__detail { display: block; }
+.home-ai__score { display: flex; align-items: center; gap: 12px; min-width: 0; }
+.home-ai__caption { flex: none; font-variant-numeric: tabular-nums; }
+.home-ai__bar { position: relative; flex: 1; height: 6px; border-radius: 3px; background: var(--oui-inset); }
+.home-ai__fill { position: absolute; top: 0; bottom: 0; left: 0; border-radius: 3px; background: var(--oui-ok); transition: width var(--oui-dur-bar) var(--oui-ease); }
+.home-ai__fill--warn { background: var(--oui-warn); }
+.home-ai__fill--danger { background: var(--oui-danger); }
+.home-ai__mark { position: absolute; top: -3px; bottom: -3px; width: 2px; margin-left: -1px; border-radius: 1px; background: var(--oui-text-2); opacity: 0.7; }

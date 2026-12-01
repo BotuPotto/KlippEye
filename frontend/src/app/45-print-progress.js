@@ -310,14 +310,19 @@ function PrintStat({ label, value }) {
 
 const fmt1 = (value) => formatNumber(Math.round(value * 10) / 10);
 
-/** 1.30: the second row of figures: when it ends, the speed now, the volumetric flow now. */
+/** 1.163.0: the two figures to read from a distance: when the print ends (clock time) and how long is left. */
+function PrintBigFigures({ status, className }) {
+  const big = (label, value, name) => h("div", { className: "print-big__item", "data-big": name }, h("div", { className: "oui-caption" }, label), h("div", { className: "print-big__value" }, value));
+  return h("div", { className: cx("print-big", className), "data-print-big": "1" }, big(tx("Ends at"), status.eta || "--:--", "eta"), big(tx("Time left"), status.remaining, "left"));
+}
+
+/** 1.30: the live figures: the speed now, the volumetric flow now (1.163.0: «Ends at» is one of the two big figures). */
 function PrintLiveStats({ status, className }) {
   const speed = status.speed && status.speed.live !== null ? Math.round(status.speed.live) + " mm/s" : "–";
   const flow = status.flow !== null ? fmt1(status.flow) + " mm³/s" : "–";
   return h(
     "div",
     { className: cx("print-live", className), "data-print-live": "1" },
-    h(PrintStat, { label: tx("Ends at"), value: status.eta || "--:--" }),
     h(PrintStat, { label: tx("Speed"), value: speed }),
     h(PrintStat, { label: tx("Flow"), value: flow }),
   );
@@ -488,14 +493,14 @@ function PrintProgressCard({ status, controls, monitor }) {
         h("div", { className: cx("oui-progress", status.state === "printing" && "oui-progress--live") }, h("div", { className: "oui-progress__bar", style: { width: status.pct + "%" } })),
       ),
     ),
+    h(PrintBigFigures, { status }),
     h(
       "div",
-      { className: "grid grid-cols-3 mb-4" },
+      { className: "grid grid-cols-2 mb-4" },
       h(PrintStat, { label: tx("Time"), value: status.time }),
-      h(PrintStat, { label: tx("Remaining"), value: status.remaining }),
       h(PrintStat, { label: "Layer", value: status.layer }),
     ),
-    h(PrintLiveStats, { status, className: "grid grid-cols-3 mb-4" }),
+    h(PrintLiveStats, { status, className: "grid grid-cols-2 mb-4" }),
     h(AiAlarmQuestion, { monitor }),
     h(ExcludeObjectButton, { status }),
     h(

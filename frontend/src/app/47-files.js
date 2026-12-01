@@ -82,10 +82,10 @@ function formatFilamentWeight(meta) {
 }
 
 /**
- * G-code file list, refreshed every 8 s while `active`. Metadata is fetched for
+ * G-code file list, refreshed every 8 s (or `pollMs`) while `active`. Metadata is fetched for
  * the newest `metadataLimit` files only, and only once per file version.
  */
-function useFileList(active, metadataLimit = FILES_METADATA_LIMIT) {
+function useFileList(active, metadataLimit = FILES_METADATA_LIMIT, pollMs = POLL_MS.files) {
   const [state, setState] = useState({ files: [], loading: true, error: null });
   // 1.40: sorting by print time, filament or last print needs every file's metadata (read a few at a time, once each)
   const [allMeta, setAllMeta] = useState(false);
@@ -126,12 +126,12 @@ function useFileList(active, metadataLimit = FILES_METADATA_LIMIT) {
     };
 
     refreshRef.current = refresh;
-    const stopPolling = startPolling(refresh, POLL_MS.files);
+    const stopPolling = startPolling(refresh, pollMs);
     return () => {
       cancelled = true;
       stopPolling();
     };
-  }, [active, limit]);
+  }, [active, limit, pollMs]);
 
   return {
     ...state,

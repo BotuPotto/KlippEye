@@ -92,6 +92,7 @@ function describeDetector(json) {
 
   const local = stats.local || {};
   return {
+    kind: stripKind(json.enabled, status),
     state: BLIND_STATUSES.includes(status) ? detectorStatusText(status) : detectorStatusText(status || "idle").slice(0, 30), // a blind monitor says it whole
     score: decimalText(stats.last_score || 0) + "%",
     peak: Number(stats.peak_score) || 0, // 1.124: the highest of this print (the last one goes back to 0 once a change stays)
@@ -109,10 +110,19 @@ function describeDetector(json) {
   };
 }
 
+/** 1.163.0: what the monitor is doing, for the strip on Home: off, blind, paused, waiting for a print or watching one. */
+function stripKind(enabled, status) {
+  if (enabled === false) return "off";
+  if (BLIND_STATUSES.includes(status)) return "blind";
+  if (status.includes("state=paused")) return "paused";
+  if (/idle|heating\/mesh|stopped|cv2 not installed/.test(status) || status === "") return "waiting";
+  return "watching";
+}
+
 /* ---------------------------------------------------------------------------
    Polling
    ------------------------------------------------------------------------- */
-const IDLE_DETECTOR = { state: "idle", score: "0%", peak: 0, local: null, checks: 0, dot: "idle", pill: { text: tx("Waiting for a print"), tone: "waiting" }, realStarted: undefined, realReason: "" };
+const IDLE_DETECTOR = { kind: "waiting", state: "idle", score: "0%", peak: 0, local: null, checks: 0, dot: "idle", pill: { text: tx("Waiting for a print"), tone: "waiting" }, realStarted: undefined, realReason: "" };
 
 function verdictOf(response) {
   return { verdict: response.analysis, model: response.model, progress: response.progress, timestamp: response.timestamp, alertId: response.alert_id || "", image: response.image || "", answer: response.answer || "" };
@@ -449,6 +459,59 @@ function AiPanelLayer({ monitor, onSettings }) {
             h("button", { type: "button", className: "header-btn drawer__btn", "aria-label": tx("Close"), onClick: closeAiPanel }, h(Icons.Close)),
           ),
           h("div", { className: "help-sheet__body" }, h(AiMonitorCard, { monitor, bare: true })),
+        ),
+      ),
+  );
+}
+
+/* ---------------------------------------------------------------------------
+   The strip under the camera on Home (1.163.0): the monitor's state, the local model's last score against its
+   doubt / sure levels, the last verdict of the online AI. A tap opens the AI monitor panel.
+   ------------------------------------------------------------------------- */
+const AI_STRIP_TEXTS = () => ({
+  off: { label: tx("AI monitor off"), detail: tx("Switched off in the settings"), tone: "idle" },
+  blind: { label: tx("Cannot see the print"), detail: "", tone: "warn" },
+  paused: { label: tx("Paused"), detail: tx("The monitor rests until the print goes on"), tone: "idle" },
+  waiting: { label: tx("Waiting for a print"), detail: "", tone: "idle" },
+  watching: { label: tx("Watching"), detail: "", tone: "ok" },
+});
+const DEFAULT_LOCAL_LEVELS = { doubt: 35, sure: 80 };
+
+function AiStrip({ monitor }) {
+  const { detector, latest } = monitor;
+  const text = AI_STRIP_TEXTS()[detector.kind] || AI_STRIP_TEXTS().waiting;
+  const local = detector.local;
+  const levels = useBackendJson("/api/local_model", Boolean(local), 60000);
+  const doubt = (levels.data && levels.data.levels && Number(levels.data.levels.doubt)) || DEFAULT_LOCAL_LEVELS.doubt;
+  const sure = (levels.data && levels.data.levels && Number(levels.data.levels.sure)) || DEFAULT_LOCAL_LEVELS.sure;
+  const score = local && local.score !== null ? clamp(local.score, 0, 100) : null;
+  const level = score === null ? "" : score >= sure ? "danger" : score >= doubt ? "warn" : "ok";
+  const showScore = Boolean(local) && (detector.kind === "watching" || detector.kind === "paused");
+  const action = latest && latest.verdict ? recommendedAction(latest.verdict) : "";
+  const detail = detector.kind === "blind" ? detectorStatusText(detector.realReason || "") : text.detail;
+  return h(
+    "button",
+    { type: "button", className: "oui-tile home-ai home-ai--" + text.tone, "data-ai-strip": detector.kind, "aria-label": tx("AI monitoring") + ": " + text.label, onClick: openAiPanel },
+    h(
+      "span",
+      { className: "home-ai__top" },
+      h("span", { className: cx("oui-dot home-ai__dot", detector.kind === "watching" && "ai-dot--pulse") }),
+      h("span", { className: "home-ai__state" }, text.label),
+      action && h("span", { className: cx("oui-badge", "oui-badge--" + (ACTION_TONES[action] || "ok")), "data-ai-strip-verdict": action }, tx("Online AI") + ": " + aiActionLabel(action)),
+      h(Icons.Chevron, { size: 16 }),
+    ),
+    detail && h("span", { className: "oui-caption home-ai__detail" }, detail),
+    showScore &&
+      h(
+        "span",
+        { className: "home-ai__score", "data-ai-strip-score": score === null ? "" : Math.round(score) },
+        h("span", { className: "oui-caption home-ai__caption" }, tx("Local model") + " " + (score === null ? "—" : decimalText(score) + "%")),
+        h(
+          "span",
+          { className: "home-ai__bar", role: "img", "aria-label": tx("Local model") + " " + (score === null ? "—" : decimalText(score) + "%") },
+          score !== null && h("span", { className: "home-ai__fill home-ai__fill--" + level, style: { width: score + "%" } }),
+          h("i", { className: "home-ai__mark", "data-mark": "doubt", style: { left: doubt + "%" } }),
+          h("i", { className: "home-ai__mark", "data-mark": "sure", style: { left: sure + "%" } }),
         ),
       ),
   );

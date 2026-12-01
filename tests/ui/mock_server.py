@@ -1779,7 +1779,7 @@ def ai_models():
     return jsonify(ok=True, provider=provider, models=AI_MODELS.get(provider, [{"id": provider + "-model-1", "vision": None}]))
 @app.route("/api/print/detector/status")
 def det_status():
-    return jsonify(ok=True, enabled=True, running=True, stats=dict({"status": S["detector_status"], "last_score": 12, "frames_checked": 34}, **S["detector_extra"]),
+    return jsonify(ok=True, enabled=S.get("detector_enabled", True), running=True, stats=dict({"status": S["detector_status"], "last_score": 12, "frames_checked": 34}, **S["detector_extra"]),
                    real_print_started=True, progress=42, local_available=bool(S["local_model"].get("available")), local_enabled=True)
 @app.route("/api/print/last_analysis")
 def last_analysis():

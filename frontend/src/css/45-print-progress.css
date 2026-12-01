@@ -52,6 +52,11 @@
 .exclude-list__name { min-width: 0; overflow-wrap: anywhere; font-size: 14px; }
 .exclude-warn { color: var(--oui-danger); }
 .print-live .print-stat__value { white-space: nowrap; font-size: 17px; }
+/* 1.163.0: «Ends at» and «Time left», the two figures to read from across the room */
+.print-big { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; margin-bottom: 16px; }
+.print-big__item { min-width: 0; padding: 12px 16px; border-radius: var(--oui-r-tile); background: var(--oui-surface-2); }
+.print-big__value { margin-top: 2px; overflow: hidden; font-size: 34px; font-weight: 600; font-variant-numeric: tabular-nums; letter-spacing: -0.02em; line-height: 1.15; text-overflow: ellipsis; white-space: nowrap; }
+@media (max-width: 359px) { .print-big__value { font-size: 28px; } }
 
 /* 1.101: the narrowest phones: the six figures of the print card stay inside it («6,3 mm³/s») */
 @media (max-width: 359px) {

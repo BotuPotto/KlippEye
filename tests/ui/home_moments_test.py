@@ -55,6 +55,7 @@ with sync_playwright() as p:
     printing = P.pg.evaluate(SLOTS)
     ok("... printing: the spool steps aside, print card first", "spool" not in printing and printing[:2] == ["print", "camera"], printing)
     # a dialog grows out of the tile that was tapped
+    P.pg.locator("[data-slot=heaters] .oui-card__fold").click(); P.settle(900)  # 1.163.0: the heaters are folded while a job prints
     tile = P.pg.locator("[data-slot=heaters] .heater-tiles > *").first
     tile.click()
     P.pg.wait_for_selector(".modal-card, .sheet-card, .confirm-card")
