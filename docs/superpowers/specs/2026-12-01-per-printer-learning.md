@@ -170,3 +170,35 @@ Per-printer learning, in the order the numbers support:
    would show the layer many different failures. Re-run this study with it before building anything.
 
 No code is changed by this study, so there is no release.
+
+## The old camera's set (1 Dec, evening)
+
+`embed.py` on the 19 recordings of `klippeye-misura` (bed box `0,0.368,1,0.632`), then `lopo.py` with every fold
+trained on the other 18 prints and the results counted on two subsets: the 9 prints kept out of the base model's
+training (the fair test) and the 10 it was trained on (flattering). The monitor's rule, doubt 80, sure 90.
+
+| Variant | Kept out (4 failed, 2.5 h fine): asks/h, caught | Trained on (4 failed, 3.5 h fine): asks/h, caught |
+|---|---|---|
+| base model | 0.0, 1 of 4 | 0.0, 3 of 4 |
+| personal layer, blend 0.25 (today) | 0.0, 1 of 4 | 0.0, 3 of 4 |
+| personal layer, blend 0.5 | 0.0, 1 of 4 | 0.0, 3 of 4 (faster: 119 s against 242 s) |
+| personal layer, blend 1.0 | 0.0, 2 of 4 | 0.0, 3 of 4 |
+| Platt on the logit | 0.0, 2 of 4 | 0.0, 3 of 4 |
+| head fine-tune, prior 0.01 | 4.0, 3 of 4 | 2.9, 4 of 4 |
+| head fine-tune on the failed prints only | 1.2, 4 of 4 | 0.0, 4 of 4 |
+
+What it says, with 4 failed prints per side:
+
+- On the old camera a stronger per-printer layer catches more failures with no more false asks (blend 1.0 and Platt:
+  2 of 4 against 1 of 4). On the new camera the same variants gave nothing. The two cameras disagree.
+- The head fine-tune catches the most (3 or 4 of 4) but asks 1 to 4 times an hour on fine prints; on the new camera it
+  was worse than the base model.
+- The ranking of the pictures gets worse with every variant but the head fine-tunes (AUC on the kept-out prints 0.75
+  for the base model, 0.58 to 0.65 for the layer), so the gain comes from moving the scores of the failed prints over
+  the line, not from a better order.
+- The 1.134.3 simulation found the monitor stopped asking about real failures at blend 0.4 and above, on the full loop
+  with the online calls and the false-alarm memory; this offline count has neither. A blend change needs that full
+  simulation again before it ships.
+
+No code change. `BLEND` stays 0.25. Candidate to test once about 10 new-camera prints are judged: blend 0.5 to 1.0
+and the head fine-tune on failed examples only, both through the full simulation, on both cameras.

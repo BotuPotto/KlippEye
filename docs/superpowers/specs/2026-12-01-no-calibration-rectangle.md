@@ -1,6 +1,6 @@
 # Without a calibration: the whole rectangle or the outer band?
 
-Status: measured on the new camera only. No code change. The old camera's set is still to run.
+Status: measured on both cameras (new camera 1 Dec morning, old camera 1 Dec evening). No code change.
 
 ## Question
 
@@ -75,3 +75,23 @@ The old camera's 38 labelled prints (16 failed, 11.9 h of fine prints) are on th
    the same false-alarm rate on the larger set, and costs no more than about 10% more false alarms. Re-check that
    `monitor_core.apply_config` keeps `border` in percent and that a settings test pins the default.
 4. If it changes: a test that fails first, `VERSION` 1.163.1, CHANGELOG.
+
+## The old camera's set (1 Dec, evening)
+
+The owner's PC came back on. `klippeye-misura` joined and unzipped, `camera.json` left out (no calibration), the same
+`run.py` and `sweep.py`. It holds 19 recordings (8 failed, 6.9 h; 6.0 h of known fine time); the other prints of the
+38 are answers without a recording and the replay cannot use them. Without a calibration there are no masks, so the
+false-alarm rates are very high on both rows.
+
+| Watched area (threshold as today) | False alarms/h | Failures seen | Mean delay |
+|---|---|---|---|
+| band 12.5 | 104.6 | 4 of 8 | 17 s |
+| outer band 25 (today) | 129.7 | 6 of 8 | 49 s |
+| band 37.5 | 148.4 | 8 of 8 | 27 s |
+| whole rectangle 50 | 159.3 | 8 of 8 | 20 s |
+
+At today's threshold the whole rectangle sees two more failures, for 23% more false alarms. At a matched false-alarm
+rate it sees none more: band 25 at threshold 8 gives 14.4/h and 3 of 8; the whole rectangle needs threshold 12 for a
+comparable rate (27.4/h) and also sees 3 of 8; at threshold 5 / 8 the pairs are 49.9/h 3 of 8 against 72.8/h 3 of 8.
+
+Same conclusion as on the new camera: no gain that survives a fair comparison, `border` stays 25.

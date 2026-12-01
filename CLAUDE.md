@@ -418,8 +418,11 @@ Status only. The history of every change is in `CHANGELOG.md` and in the plans; 
   Choose after about 10 more judged prints.
 - 1 Dec studies on the same 5 prints, no code change: the whole rectangle without calibration is no better than the
   outer band (`docs/superpowers/specs/2026-12-01-no-calibration-rectangle.md`); per-printer learning (personal layer,
-  head fine-tune, Platt) gives no gain and only OpenCV DNN is in apt (`2026-12-01-per-printer-learning.md`). Both are to
-  be re-run on the old camera's 38 prints when the owner's PC is on (the specs say how).
+  head fine-tune, Platt) gives no gain and only OpenCV DNN is in apt (`2026-12-01-per-printer-learning.md`). Re-run the
+  same evening on the old camera's 19 recordings: the rectangle again no gain at a matched false-alarm rate; per-printer
+  learning catches more on the old camera (blend 1.0: 2 of 4 kept-out failures, no extra asks; head fine-tune on failed
+  examples: 4 of 4 at 1.2 asks/h), so the two cameras disagree. `BLEND` stays 0.25 until the full simulation with about
+  10 new-camera prints (the spec lists the candidates).
 
 ### Getting the owner's data
 - On the Pi: `cd ~/printer_data/klippeye && zip -r -s 25m ~/klippeye-misura.zip camera.json machine_shape.json
@@ -461,7 +464,7 @@ Status only. The history of every change is in `CHANGELOG.md` and in the plans; 
   on menu triggers; colours in `90-looks.css` and the editor's syntax.
 
 ### Waiting for the owner
-- About 10 more judged prints with the new camera (then the motion-layer fix above) and his PC on for the old-camera re-runs.
+- About 10 more judged prints with the new camera (then the motion-layer fix and the per-printer candidates above).
 - After updating: run the camera check from the calibration page once (an old «moved» state switches masks and zones off
   until a good look); on port 80, run `klippeye web main` once.
 - On GitHub (Claude can push, open and merge PRs, but cannot delete branches or read or set secrets: the proxy blocks it): delete the secret `VZBOT_CHIAVE_PASSWORD`, decide where the app's
@@ -475,5 +478,4 @@ Status only. The history of every change is in `CHANGELOG.md` and in the plans; 
 
 ### Open PRs
 Check with `gh api "repos/BotuPotto/KlippEye/pulls?state=open" --jq '.[]|"\(.number) \(.head.ref) \(.title)"'`; a
-stacked PR says «Built on #N» on its first line. Update this line in any PR that opens or closes others. At the time of writing: #226 (1.164.0), then #227 (this file and the
-missing-features plan, built on #226).
+stacked PR says «Built on #N» on its first line. Update this line in any PR that opens or closes others. At the time of writing: only the PR that updates this line.
