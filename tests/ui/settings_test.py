@@ -517,7 +517,7 @@ with sync_playwright() as p:
     P.shot_vp(f"{out}/menu_ai_390.png")
     ok("automatic actions are OFF at first", not checked(P, "Metti in pausa da solo") and not checked(P, "Annulla da solo"))
     ok("1 verdict, 70% confidence (the backend's one threshold), every defect counts at first", pg.locator('.set-chips[aria-label="Controlli di fila"] .oui-chip.is-selected').inner_text() == "1 controllo" and wait_until(lambda: pg.locator('.set-chips[aria-label="Fiducia minima dell\'IA"] .oui-chip.is-selected').inner_text() == "70%") and all(checked(P, t) for t in ("Spaghetti", "Piatto vuoto", "Layer spostati", "Warping")))
-    ok("the service not being there is said (it does the work)", "non risulta ancora attivo" in pg.locator(".set-status").first.inner_text())
+    ok("the service not being there is said (it does the work)", "non risulta ancora attivo" in pg.locator('[data-service="missing"]').inner_text())  # 1.162.0: the line sits with the automatic actions
     switch(P, "Metti in pausa da solo").click(); P.settle(200)
     ok("auto pause: on at once, no question asked", checked(P, "Metti in pausa da solo") and pg.locator(".confirm-overlay").count() == 0 and wait_until(lambda: stored()["ai"]["autoPause"] is True), stored()["ai"])
     switch(P, "Annulla da solo").click(); pg.wait_for_selector(".confirm-overlay"); P.settle(400)

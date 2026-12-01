@@ -108,6 +108,7 @@ with sync_playwright() as p:
     gemini = P.pg.locator('[data-ai-key-row="gemini"]')
     ok("... every service: Groq with its key (only the end shown), Gemini without, a free plan marked", "chiave salvata, finisce con …AB12" in groq.inner_text() and GROQ not in P.pg.content() and "nessuna chiave" in gemini.inner_text() and "piano gratuito" in gemini.inner_text(), groq.inner_text() + " | " + gemini.inner_text())
     ok("... with the page where to get a key", P.pg.locator('[data-ai-key-url="gemini"]').get_attribute("href") == "https://aistudio.google.com/apikey")
+    P.pg.locator("[data-ai-keys-more]").click()  # 1.162.0: the less common ones are behind «Altri servizi»
     ok("... and the services of the list: Groq, Gemini, OpenAI, Anthropic, Mistral, OpenRouter... and another OpenAI-compatible one", P.pg.locator("[data-ai-key-row]").count() == 10 and P.pg.locator('[data-ai-key-row="anthropic"]').count() == 1 and P.pg.locator('[data-ai-key-row="custom"]').count() == 1)
     gemini.locator('[data-ai-key-edit="gemini"]').click()
     P.pg.fill('[data-ai-key-input="gemini"]', GEMINI)

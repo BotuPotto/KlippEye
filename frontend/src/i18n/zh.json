@@ -1190,6 +1190,7 @@
  "More frames per second = smoother, but more traffic. On a slow network 2–5 are enough.": "每秒帧数越多 = 越流畅，但流量越大。慢速网络 2–5 就够了。",
  "More lights": "更多灯光",
  "More sensitive": "更灵敏",
+ "More services ({count})": "更多服务（{count}）",
  "Most filament first": "耗材最多的优先",
  "Most in a day:": "单日最多：",
  "Motion": "运动",

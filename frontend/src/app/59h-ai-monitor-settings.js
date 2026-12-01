@@ -81,7 +81,6 @@ function AiPage({ active, menu }) {
     null,
     config.phase !== "ok" && h(BackendNotice, { phase: config.phase }),
     config.phase === "ok" && h("div", { className: "oui-list" }, control("enabled")),
-    h(ServiceLine, { status }),
     h(
       SettingsGroup,
       { title: tx("How it looks at the print"), help: ["ai", "what"] },
@@ -131,6 +130,7 @@ function AiPage({ active, menu }) {
           (Number.isFinite(pauseSeconds) ? " " + tx("Between two analyses there are at least {seconds} s: each extra check makes the warning that much later.", { seconds: pauseSeconds }) : ""),
       ),
       h("div", { className: "set-field__label fn-subtitle" }, tx("Automatic actions")),
+      h(ServiceLine, { status }), // 1.162.0: next to the switches it is about (it does them), not at the top of the page
       h(
         "div",
         { className: "oui-list" },

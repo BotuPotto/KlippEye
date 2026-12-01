@@ -83,12 +83,17 @@
 /* ---- segmented switch (2D / 3D, ...) ---- */
 .oui-segmented {
   display: inline-flex;
+  max-width: 100%;
+  overflow-x: auto; /* 1.162.0: a row wider than its box scrolls, the next button peeking at the edge, never cut exactly between two */
+  scrollbar-width: none;
   gap: 2px;
   padding: 4px;
   background: var(--oui-inset);
   border-radius: var(--oui-r-pill);
 }
+.oui-segmented::-webkit-scrollbar { display: none; }
 .oui-segmented > button {
+  flex: none;
   min-height: 36px;
   padding: 0 18px;
   border: 0;

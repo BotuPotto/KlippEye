@@ -1190,6 +1190,7 @@
  "More frames per second = smoother, but more traffic. On a slow network 2–5 are enough.": "Plus d'images par seconde = plus fluide, mais plus de trafic. Sur un réseau lent, 2–5 suffisent.",
  "More lights": "Plus de lumières",
  "More sensitive": "Plus sensible",
+ "More services ({count})": "Plus de services ({count})",
  "Most filament first": "Le plus de filament d'abord",
  "Most in a day:": "Le plus en un jour :",
  "Motion": "Mouvement",
