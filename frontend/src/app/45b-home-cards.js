@@ -6,10 +6,13 @@
      · speed     a job prints: the speed and flow factors.
    ========================================================================== */
 
+/** 1.163.0: Home reads the newest files once a minute, not every 8 s (the traffic budget of an idle Home). */
+const HOME_FILES_POLL_MS = 60000;
+
 /** Next in the queue, then the newest files. A print always goes through the confirmation window (`onPrint`). */
 function NextPrintsCard({ onPrint }) {
   const queue = useJobQueue();
-  const list = useFileList(true, 3);
+  const list = useFileList(true, 3, HOME_FILES_POLL_MS);
   const [starting, setStarting] = useState(false);
   const next = queue.available ? queue.jobs[0] : null;
   const recent = list.files.slice(0, 3);

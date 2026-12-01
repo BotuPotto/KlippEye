@@ -236,7 +236,7 @@ function DesktopDevicePage({ printStatus, printControls, status, capabilities, m
   useCameraRoom(mainRef);
   // 1.163.0: the moment sets some cards aside (the phone drops them): here they go to the end of the side column
   const keep = HOME_MOMENTS[moment];
-  const fits = (id) => homeCardFits(id, moment);
+  const fits = (id) => homeCardFits(id, moment, printStatus.loaded);
   const kept = (id) => !keep || keep.includes(HOME_KEEP_ALIAS[id] || id) || id === "print";
   const mainIds = layoutStore.shown("home", "main").filter(fits);
   const sideIds = layoutStore.shown("home", "side").filter(fits);
