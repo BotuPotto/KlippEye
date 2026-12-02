@@ -80,6 +80,76 @@ with sync_playwright() as p:
     ok("... alarm: the AI badge hops", P.pg.locator(".ai-header-badge--alarm").count() == 1)
     P.shot(f"{out}/alarm.png", tall=False)
     P.close()
+
+    # 1.167.0: the «finished» moment, from the history's end_time
+    import time as _t
+    def ended(minutes, status="completed", exists=True):
+        job = {"job_id": "0000AB", "user": "_TRUSTED_USER_", "filename": "Benchy_0.2mm_PLA.gcode", "exists": exists, "status": status, "start_time": 0,
+               "end_time": _t.time() - minutes * 60, "print_duration": 5400, "total_duration": 5500, "filament_used": 4200.0, "metadata": {}, "auxiliary_data": []}
+        return [job]
+    def done_page(minutes=5, **st):
+        P = start(b, done_print=True, history=ended(minutes), history_made=_t.time(), review={"id": "r1", "file": "Benchy_0.2mm_PLA.gcode", "end_state": "complete", "ended": _t.time(), "thumbs": []}, **st)
+        P.settle(900)
+        return P
+    P = done_page()
+    slots = P.pg.evaluate(SLOTS)
+    ok("1.167.0: five minutes after the end Home shows the finished card first", slots[0] == "done" and "camera" in slots and "next" in slots and "spool" not in slots, slots)
+    ok("... with the file name and how long it took", "Benchy_0.2mm_PLA" in P.pg.locator("[data-done-file]").inner_text() and "1h 30m" in P.pg.locator("[data-slot=done]").inner_text(), P.pg.locator("[data-slot=done]").inner_text())
+    P.shot(f"{out}/done.png", tall=False)
+    hist = [r for r in P.reqs if "/server/history/list" in r["u"]]
+    P.settle(9000)
+    ok("... the history is read once, not polled", len([r for r in P.reqs if "/server/history/list" in r["u"]]) == len(hist) == 1, len(hist))
+    P.pg.locator("[data-done-review]").click(); P.settle(500)
+    ok("... «How did it go?» goes to the print review", P.pg.locator("[data-print-review=r1]").count() == 1 and P.pg.locator("[data-print-review=r1]").is_visible())
+    P.take_reqs()
+    P.pg.locator("[data-done-again]").click(); P.settle(500)
+    ok("... «Print again» asks first", P.pg.locator(".confirm-card").count() == 1 and not any(r["u"].endswith("/printer/print/start") for r in P.reqs))
+    P.pg.locator(".confirm-card .oui-btn--primary").click(); P.settle(600)
+    ok("... then starts the same file", any(r["u"].endswith("/printer/print/start") and "Benchy_0.2mm_PLA.gcode" in (r["b"] or "") for r in P.reqs), [r for r in P.reqs if "print/start" in r["u"]])
+    n = len(mock.gcode())
+    P.pg.locator("[data-done-cool]").click(); P.settle(500)
+    ok("... «Cool down» asks first", P.pg.locator(".confirm-card").count() == 1 and len(mock.gcode()) == n)
+    P.pg.locator(".confirm-card .oui-btn--primary").click(); P.settle(600)
+    sent = "\n".join(mock.gcode()[n:])
+    ok("... then sets both targets to 0", "M104 S0" in sent and "M140 S0" in sent, sent)
+    ok("... and the moment goes on", P.pg.locator("[data-slot=done]").count() == 1)
+    P.pg.locator("[data-done-dismiss]").click(); P.settle(700)
+    ok("... «Done»: Home is idle again", "done" not in P.pg.evaluate(SLOTS) and "spool" in P.pg.evaluate(SLOTS))
+    P.pg.reload(); P.settle(2600)
+    ok("... and stays idle after a reload", "done" not in P.pg.evaluate(SLOTS) and P.pg.evaluate("() => localStorage.getItem('ke_done_dismissed_0000AB')") == "1")
+    P.close()
+
+    # the window ends with the page open: the 30 s tick moves Home to idle once 30 minutes have passed since the end
+    mock.reset(); mock.set(done_print=True, history=ended(25), history_made=_t.time())
+    P = Page(b, mock, 390, 844)
+    P.pg.clock.install(time=_t.time())
+    P.goto("home", 2600)
+    ok("... 25 minutes after the end the card is still there", "done" in P.pg.evaluate(SLOTS), P.pg.evaluate(SLOTS))
+    P.pg.clock.fast_forward(6 * 60 * 1000); P.settle(800)
+    ok("... the page open past 30 minutes: Home goes idle by itself", "done" not in P.pg.evaluate(SLOTS) and "spool" in P.pg.evaluate(SLOTS), P.pg.evaluate(SLOTS))
+    P.close()
+
+    P = done_page(31)
+    ok("... 31 minutes after the end Home is idle", "done" not in P.pg.evaluate(SLOTS) and "spool" in P.pg.evaluate(SLOTS), P.pg.evaluate(SLOTS))
+    P.close()
+
+    P = done_page(5, print_state="cancelled")
+    ok("... a cancelled print shows the card with «Print again» only", P.pg.locator("[data-home-done=cancelled]").count() == 1 and P.pg.locator("[data-done-again]").count() == 1 and P.pg.locator("[data-done-cool], [data-done-review]").count() == 0)
+    P.close()
+    P = done_page(5, print_state="error")
+    ok("... so does a print stopped by an error", P.pg.locator("[data-home-done=error]").count() == 1 and P.pg.locator("[data-done-again]").count() == 1)
+    P.close()
+
+    P = done_page(5)
+    mock.set(printing=True, done_print=False)
+    P.settle(9000)
+    ok("... a new print ends the moment", "done" not in P.pg.evaluate(SLOTS), P.pg.evaluate(SLOTS))
+    P.close()
+
+    P = start(b, done_print=True, history_mode="missing")
+    ok("... no history in Moonraker: no card, no error", "done" not in P.pg.evaluate(SLOTS) and not [e for e in P.errors if "history" in e.lower()], P.errors)
+    P.close()
+
     b.close()
 
 print("FAILED: " + ", ".join(FAILS) if FAILS else "all passed")

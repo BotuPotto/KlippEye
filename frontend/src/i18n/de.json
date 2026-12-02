@@ -3017,5 +3017,11 @@
  "Dismiss": "Ausblenden",
  "Read": "Lesen",
  "Important announcement": "Wichtige Meldung",
- "Could not dismiss: ": "Ausblenden nicht möglich: "
+ "Could not dismiss: ": "Ausblenden nicht möglich: ",
+ "Finished print": "Fertiger Druck",
+ "How did it go?": "Wie ist es gelaufen?",
+ "Cool down": "Abkühlen",
+ "Nothing to answer for this print": "Für diesen Druck gibt es keine Frage",
+ "Printed in": "Gedruckt in",
+ "The hotend and the bed are set to 0 °C now.": "Düse und Heizbett werden jetzt auf 0 °C gestellt."
 }

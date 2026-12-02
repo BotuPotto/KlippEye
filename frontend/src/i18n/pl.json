@@ -3017,5 +3017,11 @@
  "Dismiss": "Odrzuć",
  "Read": "Czytaj",
  "Important announcement": "Ważne ogłoszenie",
- "Could not dismiss: ": "Nie udało się odrzucić: "
+ "Could not dismiss: ": "Nie udało się odrzucić: ",
+ "Finished print": "Wydruk zakończony",
+ "How did it go?": "Jak poszło?",
+ "Cool down": "Schłodź",
+ "Nothing to answer for this print": "Brak pytania dla tego wydruku",
+ "Printed in": "Wydrukowano w",
+ "The hotend and the bed are set to 0 °C now.": "Dysza i stół są teraz ustawiane na 0 °C."
 }

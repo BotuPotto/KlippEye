@@ -73,7 +73,7 @@ with sync_playwright() as p:
     ok("... it stays folded on this device", wait_until(lambda: "is-collapsed" in pg.locator('[data-card="heaters"]').get_attribute("class")))
 
     open_appearance(P)
-    ok("Settings → Appearance: Home's cards in order", [e.get_attribute("data-layout-card") for e in pg.locator('[data-layout-page="home"] [data-layout-card]').all()] == ["camera", "ai", "next", "filament", "speed", "heaters", "temps", "spool", "movement", "mmu"])
+    ok("Settings → Appearance: Home's cards in order", [e.get_attribute("data-layout-card") for e in pg.locator('[data-layout-page="home"] [data-layout-card]').all()] == ["done", "camera", "ai", "next", "filament", "speed", "heaters", "temps", "spool", "movement", "mmu"])
     ok("... '1 card è richiusa'", "1 card è richiusa" in pg.locator(".drawer").inner_text())
     pg.locator('[data-layout-page="home"] [data-layout-card="movement"]').get_by_role("button", name="Su: Movimento e Z-offset").click()
     pg.locator('[data-layout-page="home"] [data-layout-card="movement"]').get_by_role("button", name="Su: Movimento e Z-offset").click()
@@ -145,7 +145,7 @@ with sync_playwright() as p:
     pg.mouse.up()
     ok("a card dragged by its handle to the top", wait_until(lambda: [e.get_attribute("data-layout-card") for e in pg.locator('[data-layout-page="home"] [data-layout-card]').all()][0] == "movement"))
     pg.locator(".set-chips .oui-chip", has_text="Computer").click(); P.settle(300)
-    ok("the computer's layout: two columns, the usual one", pg.locator('[data-layout-device="computer"] [data-layout-column]').count() == 2 and [e.get_attribute("data-layout-card") for e in pg.locator('[data-layout-column="main"] [data-layout-card]').all()] == ["camera", "ai", "print", "temps"])
+    ok("the computer's layout: two columns, the usual one", pg.locator('[data-layout-device="computer"] [data-layout-column]').count() == 2 and [e.get_attribute("data-layout-card") for e in pg.locator('[data-layout-column="main"] [data-layout-card]').all()] == ["done", "camera", "ai", "print", "temps"])
     ok("... the print card always stays (no switch)", pg.locator('[data-layout-card="print"] [role=switch]').count() == 0)
     pg.locator('[data-layout-card="temps"]').get_by_role("button", name="Nell'altra colonna: Temperature").click(); P.settle(300)
     pg.locator('[data-layout-column="side"] [data-layout-card="fans"] [role=switch]').click(); P.settle(300)

@@ -169,6 +169,10 @@ Aspetto → Card**.
   un pulsante **Stampa**. Chiede conferma prima di partire.
 - **In stampa**: per prima la card della stampa, con l'ora di fine e il tempo che resta in cifre grandi. Le temperature dei
   riscaldatori si piegano in una riga (toccala per aprirli). Compare una card con i fattori di velocità e flusso.
+- **Una stampa è appena finita**: per 30 minuti una card mostra il file e il tempo di stampa. **Com'è andata?** apre la
+  domanda sulla stampa, **Stampa di nuovo** e **Raffredda** chiedono conferma, **Fatto** chiude la card. Sparisce anche
+  quando parte una nuova stampa o alzi la temperatura di un riscaldatore. Una stampa annullata o fallita ha solo **Stampa di
+  nuovo** e **Fatto**.
 - **In pausa**: una card con **Carica**, **Scarica** e **Parcheggia**, solo se la tua stampante ha quelle funzioni. Ognuna
   chiede conferma.
 - **Il monitor IA propone una pausa o un annullamento**: la telecamera va in cima e le altre card si attenuano, tranne quella
@@ -180,6 +184,8 @@ con accanto l'ultimo giudizio dell'IA online. Un tocco apre il monitor IA.
 
 <p align="center">
   <img src="images/home-idle-it.jpg" alt="La Home senza stampa: la telecamera, la striscia dell'IA e le prossime stampe" width="260">
+  &nbsp;
+  <img src="images/home-done-it.jpg" alt="La Home dopo una stampa: la card di fine stampa con Com'è andata, Stampa di nuovo, Raffredda e Fatto" width="260">
   &nbsp;
   <img src="images/ai-strip-it.jpg" alt="La telecamera con la striscia dell'IA sotto, durante una stampa" width="260">
 </p>

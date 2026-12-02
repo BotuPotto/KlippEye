@@ -322,7 +322,7 @@ def status_for(keys, fields=None):
         if k == "webhooks":
             st[k] = {"state": S["webhooks"], "state_message": S["webhooks_msg"]}
         elif k == "print_stats" and S.get("done_print"):   # 1.33.1: a print that has just finished (file still loaded, 100 %)
-            st[k] = {"state": "complete", "filename": "Benchy_0.2mm_PLA.gcode", "print_duration": 8000, "total_duration": 8100, "filament_used": 5000, "info": {"current_layer": 100, "total_layer": 100}}
+            st[k] = {"state": S.get("print_state") or "complete", "filename": "Benchy_0.2mm_PLA.gcode", "print_duration": 8000, "total_duration": 8100, "filament_used": 5000, "info": {"current_layer": 100, "total_layer": 100}}
         elif k == "virtual_sdcard" and S.get("done_print"):
             st[k] = {"progress": 1.0, "is_active": False, "file_position": 5000, "file_path": "Benchy_0.2mm_PLA.gcode"}
         elif k == "print_stats":

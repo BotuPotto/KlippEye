@@ -487,6 +487,10 @@ Sul telefono la Home segue anche la stampante e mostra solo quello che serve in 
   **Stampa**, che chiede conferma).
 - Riscaldamento per una stampa: le card del movimento e della bobina si fanno da parte.
 - In stampa: si fa da parte la bobina, la card del movimento diventa lo Z-offset e compare una card **Velocità e flusso**.
+- Una stampa è appena finita (completata, annullata o fermata da un errore): per 30 minuti una card **Completata** mostra
+  il file e il tempo di stampa, con **Com'è andata?**, **Stampa di nuovo** e **Raffredda** (ognuno chiede conferma) e
+  **Fatto**. La chiude anche una nuova stampa o una temperatura alzata. Le stampe annullate o fallite hanno solo **Stampa
+  di nuovo** e **Fatto**.
 - In pausa: una card **Filamento** con **Carica**, **Scarica** e **Parcheggia**, solo se la stampante ha quelle funzioni
   (vedi [Funzioni della stampante](#funzioni-della-stampante)). Ognuna chiede conferma.
 - Il monitor IA propone una pausa o un annullamento: la telecamera va in cima e le altre card si attenuano, tranne quella

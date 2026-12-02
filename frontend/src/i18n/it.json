@@ -3017,5 +3017,11 @@
  "Dismiss": "Ignora",
  "Read": "Leggi",
  "Important announcement": "Annuncio importante",
- "Could not dismiss: ": "Impossibile ignorare: "
+ "Could not dismiss: ": "Impossibile ignorare: ",
+ "Finished print": "Stampa terminata",
+ "How did it go?": "Com'è andata?",
+ "Cool down": "Raffredda",
+ "Nothing to answer for this print": "Nessuna domanda per questa stampa",
+ "Printed in": "Stampata in",
+ "The hotend and the bed are set to 0 °C now.": "L'ugello e il piatto vanno a 0 °C adesso."
 }

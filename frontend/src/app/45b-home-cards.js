@@ -123,3 +123,115 @@ function SpeedFlowCard({ capabilities, onGcode }) {
     !values ? h("div", { className: "oui-notice" }, tx("Waiting for Klipper…")) : rows.map((row) => h(TuneRow, { key: row.id, row, value: values[row.id], onSend: send })),
   );
 }
+
+/* ---------------------------------------------------------------------------
+   1.167.0: the «finished» moment. It lasts 30 minutes after the job's end_time (Moonraker's history), until a new print,
+   until a heater target is raised by hand, or until a tap on «Done» (kept per job in localStorage).
+   ------------------------------------------------------------------------- */
+const DONE_STATES = ["complete", "cancelled", "error"];
+const DONE_MOMENT_MS = 30 * 60 * 1000;
+const doneDismissKey = (job) => "ke_done_dismissed_" + job.id;
+let lastJobRead = null; // { key, job }: the history is read once per job end, not on every visit to Home
+
+function doneMoment(lastJob, status, now) {
+  if (!lastJob || now - lastJob.end > DONE_MOMENT_MS) return false;
+  return !(status.hotend.target > lastJob.targets[0] || status.bed.target > lastJob.targets[1]);
+}
+
+/** The job that has just ended (null while one prints, when none ended lately or after «Done»), read from the history once. */
+function useLastJob(printStatus, status) {
+  const key = DONE_STATES.includes(printStatus.state) && !printStatus.printing ? [printStatus.state, printStatus.filePath, printStatus.time].join("|") : "";
+  const [job, setJob] = useState(lastJobRead && lastJobRead.key === key ? lastJobRead.job : null);
+  const [now, setNow] = useState(Date.now());
+  const [, redraw] = useState(0);
+  const targets = useRef([0, 0]);
+  targets.current = [status.hotend.target || 0, status.bed.target || 0];
+  useEffect(() => {
+    if (!key) {
+      lastJobRead = null;
+      return setJob(null);
+    }
+    if (lastJobRead && lastJobRead.key === key) return setJob(lastJobRead.job);
+    let cancelled = false;
+    let retry = null;
+    const read = (again) =>
+      fetchFresh("/server/history/list?limit=1&order=desc")
+        .then((response) => (response.ok ? response.json() : null))
+        .then((json) => {
+          const last = json && json.result && json.result.jobs && json.result.jobs[0];
+          // shortcut: the window counts from Moonraker's end_time on this device's clock; a phone clock off by minutes moves the window
+          const found = last && last.end_time && (!printStatus.filePath || last.filename === printStatus.filePath);
+          if (!found && again && !cancelled) {
+            retry = setTimeout(() => read(false), 4000); // the history may not hold the job yet: one more look, no polling
+            return;
+          }
+          const job = found ? { id: last.job_id, file: last.filename, end: last.end_time * 1000, duration: last.print_duration || 0, exists: last.exists !== false, targets: targets.current } : null;
+          lastJobRead = { key, job };
+          if (!cancelled) setJob(job);
+        })
+        .catch(() => {}); // no [history] in Moonraker: no card
+    read(true);
+    return () => {
+      cancelled = true;
+      clearTimeout(retry);
+    };
+  }, [key]);
+  const dismissed = job && storage.get(doneDismissKey(job));
+  useEffect(() => {
+    if (!job || dismissed) return undefined;
+    const tick = () => {
+      setNow(Date.now());
+      if (Date.now() - job.end > DONE_MOMENT_MS) clearInterval(timer); // the window is over: nothing more to watch
+    };
+    const timer = setInterval(tick, 30000);
+    tick();
+    return () => clearInterval(timer);
+  }, [job, dismissed]);
+  return { lastJob: dismissed ? null : job, now, dismiss: () => (storage.set(doneDismissKey(job), "1"), redraw((n) => n + 1)) };
+}
+
+const DONE_TITLES = { complete: () => tx("Finished"), cancelled: () => tx("Cancelled"), error: () => tx("Stopped by an error") };
+
+/** After a print: the file and how long it took, then «How did it go?», print it again and cool down (each print or heater action asks first). */
+function DoneCard({ job, state, thumbnail, onPrint, onGcode, onDismiss }) {
+  const [cooling, setCooling] = useState(false);
+  if (!job) return null;
+  const finished = state === "complete";
+  const review = () => {
+    const card = document.querySelector("[data-print-review]:not([data-print-review=done])");
+    if (card) card.scrollIntoView({ behavior: "smooth", block: "center" });
+    else toast.notice(tx("Nothing to answer for this print"));
+  };
+  return h(
+    Card,
+    { cardId: "done", "data-home-done": state },
+    h(CardHeader, { title: DONE_TITLES[state] ? DONE_TITLES[state]() : tx("Finished") }),
+    h(
+      "div",
+      { className: "home-next" },
+      h("span", { className: "home-next__name", "data-done-file": "" }, baseName(job.file)),
+      h("div", { className: "oui-caption" }, tx("Printed in") + " " + formatDuration(job.duration)),
+    ),
+    finished && h("button", { type: "button", className: "oui-btn oui-btn--primary oui-btn--block mb-4", "data-done-review": "", onClick: review }, tx("How did it go?")),
+    h(
+      "div",
+      { className: "oui-btn-row home-done__row" },
+      job.exists && h("button", { type: "button", className: "oui-btn", "data-done-again": "", onClick: () => onPrint({ path: job.file, fileName: baseName(job.file), thumbnail }) }, tx("Print again")),
+      finished && h("button", { type: "button", className: "oui-btn", "data-done-cool": "", onClick: () => setCooling(true) }, tx("Cool down")),
+      h("button", { type: "button", className: "oui-btn oui-btn--quiet", "data-done-dismiss": "", onClick: onDismiss }, tx("Done")),
+    ),
+    h(ConfirmDialog, {
+      open: cooling,
+      icon: h(Icons.Warning),
+      title: tx("Cool down"),
+      message: tx("The hotend and the bed are set to 0 °C now."),
+      confirmLabel: tx("Cool down"),
+      onConfirm: () => {
+        setCooling(false);
+        onGcode(tempTargetGcode("extruder", 0) + "\n" + tempTargetGcode("heater_bed", 0));
+        toast.action(tx("Cool down"));
+      },
+      onCancel: () => setCooling(false),
+    }),
+  );
+}

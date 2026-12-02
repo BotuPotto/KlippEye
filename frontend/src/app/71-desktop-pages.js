@@ -204,8 +204,10 @@ function useCameraRoom(columnRef) {
 function DesktopDevicePage({ printStatus, printControls, status, capabilities, motion, bedTools, zOffset, lockReason, aiMonitor, onEditTemperature, onGcode, onNavigate, onPrint }) {
   const placement = zOffsetPlacement(printStatus, status.zOffset);
   useLayout(); // 1.66: the computer's own layout (Settings → Appearance → Cards)
-  const moment = homeMoment(printStatus, status, aiMonitor.badge);
+  const done = useLastJob(printStatus, status);
+  const moment = homeMoment(printStatus, status, aiMonitor.badge, done.lastJob, done.now);
   const main = {
+    done: moment === "done" && h(DoneCard, { job: done.lastJob, state: printStatus.state, thumbnail: printStatus.thumbnail, onPrint, onGcode, onDismiss: done.dismiss }),
     camera: h(CameraPanel),
     ai: h(AiStrip, { monitor: aiMonitor }), // 1.163.0: under the camera again, as a strip of its own
     print: printStatus.printing
