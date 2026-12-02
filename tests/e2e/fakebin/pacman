@@ -1,0 +1,6 @@
+#!/bin/sh
+# Fake pacman / dnf (dnf is a link to this file): writes what it was asked into $FAKE_SYSTEMD_STATE/pkg.log and makes the
+# packages appear under their Debian names ($FAKE_SYSTEMD_STATE/apt_installed, read by tests/e2e/hide/sitecustomize.py).
+echo "$(basename "$0") $*" >> "$FAKE_SYSTEMD_STATE/pkg.log"
+for p in "$@"; do case "$p" in -*|install) ;; *) echo "$p" | sed 's/^python-/python3-/' >> "$FAKE_SYSTEMD_STATE/apt_installed";; esac; done
+exit 0

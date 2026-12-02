@@ -110,7 +110,7 @@ Options (add them after `install.sh`):
 | Option | What it does |
 |---|---|
 | `--no-ai` | doesn't install OpenCV. The AI monitor stays off; run the installer again without it to add it later |
-| `--no-packages` | installs nothing with `apt`, it only tells you what is missing |
+| `--no-packages` | installs no packages, it only tells you what is missing |
 | `--no-moonraker` | doesn't touch Moonraker's configuration |
 | `--web` | makes KlippEye the Raspberry's main page (port 80) without asking |
 | `--no-web` | makes KlippEye a second page (port 8085) without asking; if KlippEye had port 80, the page that was there gets it back |
@@ -119,6 +119,17 @@ Options (add them after `install.sh`):
 
 With more than one printer on the same Raspberry, choose the data folder by hand:
 `KLIPPEYE_PRINTER_DATA=~/printer_2_data bash ~/klippeye/scripts/install.sh`.
+
+### Other systems
+
+The installer also works on Arch and Fedora based systems. Where there is no `apt`, it installs the missing packages with
+`pacman` (Arch) or `dnf` (Fedora), under their own names. In step 2, install `git` with `sudo pacman -S --needed git` or
+`sudo dnf install -y git` instead of the first line.
+
+The system must use systemd, because KlippEye runs as a systemd service and Moonraker's update manager restarts it that
+way. Without systemd the installer stops before changing anything. With another package manager it stops and lists the
+packages it needs (Debian names: on many systems they start with `python-` instead of `python3-`). Install them by hand,
+then run `bash ~/klippeye/scripts/install.sh` again.
 
 ## 3. First start
 
