@@ -115,10 +115,22 @@ Options (add them after `install.sh`):
 | `--web` | makes KlippEye the Raspberry's main page (port 80) without asking |
 | `--no-web` | makes KlippEye a second page (port 8085) without asking; if KlippEye had port 80, the page that was there gets it back |
 | `--channel=dev` | installs every change as soon as it is published, instead of the tested releases (see [9](#9-updates)) |
+| `--moonraker http://HOST:PORT` | for a Moonraker on another computer, or on a port other than 7125. The camera is then read from that computer too |
 | `--uninstall` | removes KlippEye, its folders included (see [15](#15-removing-klippeye)) |
 
-With more than one printer on the same Raspberry, choose the data folder by hand:
-`KLIPPEYE_PRINTER_DATA=~/printer_2_data bash ~/klippeye/scripts/install.sh`.
+A second printer on the same Raspberry gets a KlippEye of its own. Give it a short name, the printer's data folder, a
+free port and the address of its Moonraker:
+
+```
+bash ~/klippeye/scripts/install.sh --instance b --data ~/printer_2_data --port 8086 --moonraker http://127.0.0.1:7126
+```
+
+Its dashboard is then at `http://<raspberry>:8086`, its settings in `~/printer_2_data/klippeye`, and its services are
+`klippeye-b` and `klippeye-notifier-b`. The terminal commands take `--instance b` first, for example
+`klippeye --instance b status` or `klippeye --instance b uninstall`. The installer adds an update entry to that
+printer's `moonraker.conf` but does not restart that Moonraker: restart it once from the printer's dashboard. Port 80
+stays with the first printer's KlippEye. The program folder is shared, so after an update from one printer, restart the
+other one's KlippEye (`klippeye --instance b restart all`).
 
 ## 3. First start
 
@@ -710,4 +722,5 @@ Type them on the Raspberry. You won't need them often: everyday things happen in
 | `klippeye replay` | replays the AI monitor on the recorded prints (options at the top of `scripts/replay.py`) |
 | `klippeye web main` · `web restore` · `web status` | KlippEye on the Raspberry's main address, or back to port 8085 |
 | `klippeye uninstall` · `uninstall --keep-data` | removes KlippEye and its folders · keeps the data folder |
+| `klippeye --instance b status` | any command, for the second printer's KlippEye (see [2](#2-install)) |
 | `klippeye help` | the list of commands |

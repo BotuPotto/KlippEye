@@ -119,10 +119,22 @@ Le opzioni si scrivono dopo `install.sh`:
 | `--web` | fa di KlippEye la pagina principale del Raspberry (porta 80) senza chiedere |
 | `--no-web` | fa di KlippEye una seconda pagina (porta 8085) senza chiedere; se KlippEye aveva la porta 80, la pagina che c'era la riavrà |
 | `--channel=dev` | installa ogni modifica appena pubblicata, invece delle versioni collaudate (vedi [9](#9-aggiornamenti)) |
+| `--moonraker http://HOST:PORTA` | per un Moonraker su un altro computer, o su una porta diversa da 7125. Anche la telecamera viene letta da quel computer |
 | `--uninstall` | toglie KlippEye, cartelle comprese (vedi [15](#15-togliere-klippeye)) |
 
-Con più stampanti sullo stesso Raspberry, scegli tu la cartella dei dati:
-`KLIPPEYE_PRINTER_DATA=~/printer_2_data bash ~/klippeye/scripts/install.sh`.
+Una seconda stampante sullo stesso Raspberry ha un KlippEye tutto suo. Dagli un nome corto, la cartella dei dati della
+stampante, una porta libera e l'indirizzo del suo Moonraker:
+
+```
+bash ~/klippeye/scripts/install.sh --instance b --data ~/printer_2_data --port 8086 --moonraker http://127.0.0.1:7126
+```
+
+La sua dashboard è poi a `http://<raspberry>:8086`, le sue impostazioni in `~/printer_2_data/klippeye`, e i suoi servizi
+sono `klippeye-b` e `klippeye-notifier-b`. I comandi del terminale vogliono prima `--instance b`, per esempio
+`klippeye --instance b status` o `klippeye --instance b uninstall`. L'installatore aggiunge una voce di aggiornamento al
+`moonraker.conf` di quella stampante ma non riavvia quel Moonraker: riavvialo una volta dalla dashboard della stampante.
+La porta 80 resta al KlippEye della prima stampante. La cartella del programma è in comune, quindi dopo un aggiornamento
+da una stampante riavvia il KlippEye dell'altra (`klippeye --instance b restart all`).
 
 ## 3. Il primo avvio
 
@@ -731,4 +743,5 @@ comandi sono in inglese, ma i vecchi nomi italiani (`stato`, `riavvia`, `aggiorn
 | `klippeye replay` | fa rigirare il monitor IA sulle stampe registrate (opzioni in cima a `scripts/replay.py`) |
 | `klippeye web main` · `web restore` · `web status` | KlippEye all'indirizzo principale del Raspberry, o di nuovo sulla porta 8085 |
 | `klippeye uninstall` · `uninstall --keep-data` | toglie KlippEye e le sue cartelle · tiene la cartella dei dati |
+| `klippeye --instance b status` | qualsiasi comando, per il KlippEye della seconda stampante (vedi [2](#2-installazione)) |
 | `klippeye help` | l'elenco dei comandi |
