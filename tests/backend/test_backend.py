@@ -2458,8 +2458,11 @@ r = _cs9.post("/api/notifications/test", json={"channel": "discord"})
 check("... and only Discord", [(x["channel"], x["ok"]) for x in r.get_json()["results"]] == [("discord", True)] and _svc_got[-1][0] == "/discord/1/abc", (r.get_json(), _svc_got))
 r = _cs9.post("/api/notifications/service/telegram", json={"remove": True})
 check("... a service removed: off, its settings gone from the file", r.get_json()["services"]["telegram"]["on"] is False and "telegram" not in json.load(open(os.path.join(_ds, "notifier.json"))))
-check("... a guest may not read nor change them (403)", cg.get("/api/notifications/channels").status_code == 403 and cg.post("/api/notifications/service/gotify", json={"app_token": "x"}).status_code == 403
-      and cg.post("/api/notifications/test", json={"channel": "gotify"}).status_code == 403)
+_b9 = load_brain(NEW_BRAIN, _ds, fake, brain_json={"values": {"enabled": False}})
+_a9 = _b9.app.test_client(); _a9.post("/api/auth/password", json={"new": "segreta123"}); _a9.post("/api/auth/guest", json={"current": "segreta123", "new": "guarda1234"})
+_g9 = _b9.app.test_client(); _g9.post("/api/auth/login", json={"password": "guarda1234"})
+check("... a guest may not read nor change them (403)", _g9.get("/api/version").status_code == 200 and _g9.get("/api/notifications/channels").status_code == 403 and _g9.post("/api/notifications/service/gotify", json={"app_token": "x"}).status_code == 403
+      and _g9.post("/api/notifications/test", json={"channel": "gotify"}).status_code == 403)
 _ss.shutdown()
 
 print("== 1.23.0: snapshot address, dependencies")

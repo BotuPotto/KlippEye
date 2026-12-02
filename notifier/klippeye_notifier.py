@@ -1604,7 +1604,7 @@ class EmailSender:
         user = str(one.get("user") or "").strip()
         to = [address.strip() for address in str(one["to"]).split(",") if address.strip()]
         message = EmailMessage()
-        message["Subject"] = "%s: %s" % (self.config["title"], notice.text)
+        message["Subject"] = "%s: %s" % (self.config["title"], " ".join(notice.text.split()))  # a header may not hold a line break
         message["From"] = user if "@" in user else to[0]
         message["To"] = ", ".join(to)
         if priority(notice) == 5:

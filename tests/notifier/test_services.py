@@ -205,6 +205,9 @@ ok("... e-mail: signed in, to both addresses, subject with title and text, urgen
 vn.EmailSender(config).send(plain)
 message = email.message_from_bytes(FakeSmtp.mails[-1]["data"][:-5], policy=email.policy.default)
 ok("... e-mail without a picture: no attachment, no urgent priority", list(message.iter_attachments()) == [] and message["X-Priority"] is None, dict(message))
+vn.EmailSender(config).send(vn.Notice("custom", "Layer 10\nreached"))
+message = email.message_from_bytes(FakeSmtp.mails[-1]["data"][:-5], policy=email.policy.default)
+ok("... e-mail of a text of your own on two lines: one-line subject, both lines in the body", message["Subject"] == "KlippEye: Layer 10 reached" and message.get_body(("plain",)).get_content().split() == ["Layer", "10", "reached"], dict(message))
 try:
     vn.EmailSender(vn.merge(config, {"email": dict(SERVICES["email"], password="bad")})).send(plain)
     ok("... e-mail with a wrong password: a SendError", False)
