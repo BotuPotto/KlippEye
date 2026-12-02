@@ -420,7 +420,8 @@ prints and tells you how many alarms per hour you'd get, how many were false and
 KlippEye tells your phone when a print finishes, stops with an error, pauses, runs out of filament,
 when the AI sees a problem or when the AI monitor cannot see the print for 3 minutes (the camera or Moonraker does not
 answer). The notifications travel through [ntfy](https://ntfy.sh), a free service with no account and
-no key: KlippEye creates a private address that only your phones know.
+no key: KlippEye creates a private address that only your phones know. They can also go to Telegram, Discord, e-mail,
+Pushover or Gotify.
 
 ### With the KlippEye app (Android)
 
@@ -444,6 +445,25 @@ five steps (they are also in **Settings → Notifications → This phone**):
 
 Several phones can scan the same code. Whoever has the address can read your notifications, so don't share the code. If
 it ever leaks, **New address** makes another one (phones with ntfy must scan again).
+
+### Telegram, Discord, e-mail, Pushover, Gotify
+
+If you already use one of these, KlippEye can write there too, next to ntfy or instead of it. Open **Settings →
+Notifications**, tap **More services**, open the service, fill in its fields and tap **Save**, then **Send a test**.
+Telegram, Discord, Pushover and e-mail also get a photo from the camera. What each one asks for:
+
+- **Telegram**: in Telegram, write to @BotFather, send `/newbot` and copy the token it gives you. Send your new bot a
+  message, then get your chat ID from @userinfobot.
+- **Discord**: in your server, edit a channel → *Integrations* → *Webhooks* → *New Webhook* → *Copy Webhook URL*.
+- **E-mail**: the outgoing server (SMTP) of your mail account, its port (usually 587 with STARTTLS or 465 with SSL/TLS),
+  your user name and password, and the address to write to. Gmail and Outlook want an app password, made in your
+  account's security settings.
+- **Pushover**: your user key is on the Pushover home page once you sign in; under *Create an Application* you get the
+  application token.
+- **Gotify**: on your Gotify server, *Apps* → *Create Application*, then copy its token. The server address is the one
+  you open in the browser.
+
+The tokens and the password stay on the Raspberry: the page shows only that one is saved. **Remove** clears a service.
 
 <p align="center"><img src="images/notifications-en.jpg" alt="Settings, Notifications on a computer" width="720"></p>
 

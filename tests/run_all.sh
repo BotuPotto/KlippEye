@@ -2,7 +2,7 @@
 # Runs the automatic tests of KlippEye. Usage: bash tests/run_all.sh [--quick] [--no-ui]
 #   backend   tests/backend/test_backend.py   (Flask test client, real OpenCV on synthetic pictures, fake Moonraker)
 #             tests/backend/test_ai_services.py (the AI services, keys and models; no network)
-#   notifier  tests/notifier/                 (pure logic + integration with a fake Moonraker and a fake Google)
+#   notifier  tests/notifier/                 (pure logic + integration with a fake Moonraker and a fake Google; the other services against fake servers)
 #   app CI    tests/app/app_ci_test.py        (the steps of the Android build workflow, with fake Android tools)
 #   frontend  rebuilds frontend/klippeye_frontend.html from frontend/src and checks it is the committed one
 #   i18n      frontend/tools/i18n.py check: every text of the dashboard has its Italian translation
@@ -48,6 +48,7 @@ step "backend: the bed and a camera that moved a little" python3 "$HERE/backend/
 step "backend: room for Klipper, the local model timed" python3 "$HERE/backend/test_pi_load.py"
 step "local model: tools" python3 "$ROOT/ml/tests/test_tools.py"
 step "notifier: logic" python3 "$HERE/notifier/test_watcher.py"
+step "notifier: Telegram, Discord, e-mail, Pushover, Gotify" python3 "$HERE/notifier/test_services.py"
 step "notifier: integration" python3 "$HERE/notifier/test_integration.py" "$ROOT/frontend/klippeye_frontend.html" 9701
 step "app CI" python3 "$HERE/app/app_ci_test.py"
 step "release tags" python3 "$HERE/app/release_test.py"

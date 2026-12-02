@@ -2421,6 +2421,52 @@ _saved = json.load(open(os.path.join(_da, "notifier.json")))
 check("app: with the key, the old PUBLIC topic is replaced by a secret one, saved for the notification service", j["firebaseTopic"].startswith("klippeye-fb-") and len(j["firebaseTopic"]) == 28 and _saved["topic"] == j["firebaseTopic"] and _saved["ntfy"]["token"] == "tk_x", (j, _saved))
 check("... and stays the same the next time", _ca.get("/api/notifications/app").get_json()["firebaseTopic"] == j["firebaseTopic"])
 
+print("== 1.171.0: Telegram, Discord, e-mail, Pushover, Gotify")
+_svc_got = []
+class _Svc(_BH):
+    def log_message(self, *a): pass
+    def do_POST(self):
+        _svc_got.append((self.path, self.headers.get("X-Gotify-Key"), self.rfile.read(int(self.headers.get("Content-Length") or 0))))
+        self.send_response(200); self.send_header("Content-Type", "application/json"); self.end_headers(); self.wfile.write(b'{"id":1}')
+_ss = _TS(("127.0.0.1", 0), _Svc); _th.Thread(target=_ss.serve_forever, daemon=True).start()
+_sb = "http://127.0.0.1:%d" % _ss.server_address[1]
+_ds = tmp()
+_cs9 = load_brain(NEW_BRAIN, _ds, fake, brain_json={"values": {"enabled": False}}).app.test_client()
+j = _cs9.get("/api/notifications/channels").get_json()
+check("1.171.0: no notifier.json: every other service off, nothing filled in", all(j["services"][n]["on"] is False for n in ("telegram", "discord", "email", "pushover", "gotify")) and j["services"]["telegram"]["token"] == "", j.get("services"))
+r = _cs9.post("/api/notifications/service/telegram", json={"token": "123456:ABC-def_ghi", "chat_id": "-100200"})
+j = r.get_json()
+check("... Telegram saved: on, the chat shown, the bot token only as «set»", r.status_code == 200 and j["services"]["telegram"] == {"token": "set", "chat_id": "-100200", "on": True} and "ABC-def" not in r.get_data(as_text=True), j)
+r = _cs9.get("/api/notifications/channels")
+check("... a GET never gives the token back", r.get_json()["services"]["telegram"]["token"] == "set" and "ABC-def" not in r.get_data(as_text=True))
+_file = json.load(open(os.path.join(_ds, "notifier.json")))
+check("... written into notifier.json for the service, readable only by its user", _file["telegram"] == {"token": "123456:ABC-def_ghi", "chat_id": "-100200"} and (os.stat(os.path.join(_ds, "notifier.json")).st_mode & 0o077) == 0, _file)
+_cs9.post("/api/notifications/service/telegram", json={"token": "set", "chat_id": "-100300"})
+check("... saving the form again with «set» keeps the token", json.load(open(os.path.join(_ds, "notifier.json")))["telegram"] == {"token": "123456:ABC-def_ghi", "chat_id": "-100300"})
+r = _cs9.post("/api/notifications/service/telegram", json={"chat_id": "not a chat"})
+check("... a chat id that is not one is refused, the file stays", r.status_code == 400 and "chat_id" in r.get_json()["error"] and json.load(open(os.path.join(_ds, "notifier.json")))["telegram"]["chat_id"] == "-100300", r.get_json())
+r = _cs9.post("/api/notifications/service/email", json={"host": "smtp.example.org", "port": "70000", "to": "me@example.org"})
+check("... an e-mail port out of range is refused", r.status_code == 400 and "port" in r.get_json()["error"], r.get_json())
+r = _cs9.post("/api/notifications/service/email", json={"host": "smtp.example.org", "port": "587", "tls": "starttls", "user": "me@example.org", "password": "p4ss word", "to": "me@example.org, you@example.org"})
+check("... e-mail saved, the password only as «set»", r.status_code == 200 and r.get_json()["services"]["email"]["password"] == "set" and r.get_json()["services"]["email"]["on"] and "p4ss" not in r.get_data(as_text=True), r.get_json())
+check("... an unknown service: 404", _cs9.post("/api/notifications/service/fax", json={}).status_code == 404)
+_bad = [_cs9.post("/api/notifications/service/discord", json={"webhook": w}).status_code for w in ("https://discord.com/api/webhooks/1/a\x01b", "https://discord.com:abc/x", "https://discord.com/a b")]
+check("1.171.0 review: a webhook with a control character, a port that is not a number or a space is refused at save", _bad == [400, 400, 400] and "discord" not in json.load(open(os.path.join(_ds, "notifier.json"))), _bad)
+_cs9.post("/api/notifications/service/gotify", json={"server": _sb + "/gotify", "app_token": "gtoken"})
+_cs9.post("/api/notifications/service/discord", json={"webhook": _sb + "/discord/1/abc"})
+r = _cs9.post("/api/notifications/test", json={"channel": "gotify"})
+check("... «Send a test» of one service: only Gotify, through the service's own code", r.status_code == 200 and [(x["channel"], x["ok"]) for x in r.get_json()["results"]] == [("gotify", True)] and [p[:2] for p in _svc_got] == [("/gotify/message", "gtoken")], (r.get_json(), _svc_got))
+r = _cs9.post("/api/notifications/test", json={"channel": "discord"})
+check("... and only Discord", [(x["channel"], x["ok"]) for x in r.get_json()["results"]] == [("discord", True)] and _svc_got[-1][0] == "/discord/1/abc", (r.get_json(), _svc_got))
+r = _cs9.post("/api/notifications/service/telegram", json={"remove": True})
+check("... a service removed: off, its settings gone from the file", r.get_json()["services"]["telegram"]["on"] is False and "telegram" not in json.load(open(os.path.join(_ds, "notifier.json"))))
+_b9 = load_brain(NEW_BRAIN, _ds, fake, brain_json={"values": {"enabled": False}})
+_a9 = _b9.app.test_client(); _a9.post("/api/auth/password", json={"new": "segreta123"}); _a9.post("/api/auth/guest", json={"current": "segreta123", "new": "guarda1234"})
+_g9 = _b9.app.test_client(); _g9.post("/api/auth/login", json={"password": "guarda1234"})
+check("... a guest may not read nor change them (403)", _g9.get("/api/version").status_code == 200 and _g9.get("/api/notifications/channels").status_code == 403 and _g9.post("/api/notifications/service/gotify", json={"app_token": "x"}).status_code == 403
+      and _g9.post("/api/notifications/test", json={"channel": "gotify"}).status_code == 403)
+_ss.shutdown()
+
 print("== 1.23.0: snapshot address, dependencies")
 import camera_snapshot as _cs  # noqa: E402
 _auto = [("webrtc", "/webcam/webrtc", "/webcam/?action=snapshot"), ("webrtc", "/webcam2/webrtc", "/webcam2/?action=snapshot"),

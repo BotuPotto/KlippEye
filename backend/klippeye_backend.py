@@ -4804,6 +4804,7 @@ import notify_channels  # noqa: E402
 NOTIFY_MESSAGES = (  # what notify_channels.py may answer, for the dictionaries (bt translates them)
     btn("notifier.json is damaged: fix it or delete it ({error})"), btn("the server address must start with http:// or https://"),
     btn("the access token has characters that are not allowed"), btn("the address of the dashboard must start with http:// or https://"),
+    btn("this value is not valid: {field}"),
 )
 notify_store = notify_channels.NotifyChannels(DATA_DIR, REPO_DIR, write_json_atomic)
 
@@ -4836,10 +4837,24 @@ def api_notify_app():
     return _notify_call(notify_store.for_app)
 
 
+@app.route("/api/notifications/service/<name>", methods=["POST"])
+def api_notify_service(name):
+    """1.171.0: the settings of Telegram, Discord, e-mail, Pushover or Gotify ({field: value} or {remove: true}). The
+    answer is the channels' summary, where a secret is only "set"."""
+    if name not in notify_channels.SERVICES:
+        return jsonify({"ok": False, "error": "unknown service"}), 404
+    body = request.get_json(silent=True) or {}
+    return _notify_call(lambda: notify_store.set_service(name, body if isinstance(body, dict) else {}))
+
+
 @app.route("/api/notifications/test", methods=["POST"])
 def api_notify_test():
-    """Sends a test notification through every channel that is set up: {results: [{channel, ok, error}]}."""
-    return _notify_call(notify_store.send_test)
+    """Sends a test notification through every channel that is set up, or through {channel} only: {results: [{channel, ok, error}]}."""
+    body = request.get_json(silent=True) or {}
+    channel = body.get("channel") if isinstance(body, dict) else None
+    if channel is not None and channel not in ("ntfy", "firebase") + tuple(notify_channels.SERVICES):
+        return jsonify({"ok": False, "error": "unknown channel"}), 404
+    return _notify_call(lambda: notify_store.send_test(channel=channel))
 
 
 @app.route("/api/camera/shape", methods=["POST"])

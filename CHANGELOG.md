@@ -1,5 +1,13 @@
 # Changelog (Cosa cambia in ogni release)
 
+## 1.171.0
+
+Notifications can now also go to Telegram, Discord, e-mail, Pushover or Gotify, next to ntfy or instead of it. In
+Settings → Notifications, tap **More services**, open a service, fill in its fields and save. Each service has its own
+**Send a test**, and a short note says where to get its token. Telegram, Discord, Pushover and e-mail also get a photo
+from the camera with the text. Tokens and passwords stay on the Raspberry: after saving, the page shows only that one is
+saved, and guests cannot see them. The guide (chapter 6) says what each service asks for.
+
 ## 1.170.0
 
 With two or more cameras, the camera menu has **All cameras**. It shows every camera at once, one under the other on a

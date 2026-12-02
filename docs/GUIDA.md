@@ -435,7 +435,8 @@ monitor su quelle stampe e ti dice quanti allarmi all'ora avresti, quanti erano 
 KlippEye avvisa il telefono quando una stampa finisce, si ferma per un errore, va in pausa, resta senza
 filamento, quando l'IA vede un problema o quando il monitor IA non riesce a vedere la stampa per 3 minuti (la camera o
 Moonraker non risponde). Le notifiche viaggiano con [ntfy](https://ntfy.sh), un servizio gratuito
-senza account e senza chiavi: KlippEye crea un indirizzo privato che conoscono solo i tuoi telefoni.
+senza account e senza chiavi: KlippEye crea un indirizzo privato che conoscono solo i tuoi telefoni. Possono arrivare
+anche su Telegram, Discord, e-mail, Pushover o Gotify.
 
 ### Con l'app KlippEye (Android)
 
@@ -459,6 +460,25 @@ passi (li trovi anche in **Impostazioni → Notifiche → Questo telefono**):
 
 Più telefoni possono inquadrare lo stesso codice. Chi ha l'indirizzo può leggere le tue notifiche, quindi non condividere il
 codice. Se dovesse sfuggire, **Nuovo indirizzo** ne crea un altro (i telefoni con ntfy devono inquadrarlo di nuovo).
+
+### Telegram, Discord, e-mail, Pushover, Gotify
+
+Se usi già uno di questi, KlippEye può scrivere anche lì, insieme a ntfy o al suo posto. Apri **Impostazioni →
+Notifiche**, tocca **Altri servizi**, apri il servizio, compila i suoi campi e tocca **Salva**, poi **Invia una prova**.
+Telegram, Discord, Pushover e l'e-mail ricevono anche una foto dalla camera. Cosa chiede ognuno:
+
+- **Telegram**: in Telegram scrivi a @BotFather, manda `/newbot` e copia il token che ti dà. Manda un messaggio al tuo
+  nuovo bot, poi chiedi il tuo chat ID a @userinfobot.
+- **Discord**: nel tuo server, modifica un canale → *Integrazioni* → *Webhook* → *Nuovo webhook* → *Copia URL webhook*.
+- **E-mail**: il server della posta in uscita (SMTP) del tuo account, la sua porta (di solito 587 con STARTTLS o 465 con
+  SSL/TLS), nome utente e password, e l'indirizzo a cui scrivere. Gmail e Outlook vogliono una password per le app, che
+  si crea nelle impostazioni di sicurezza dell'account.
+- **Pushover**: la tua user key è nella pagina iniziale di Pushover dopo l'accesso; in *Create an Application* ottieni il
+  token dell'applicazione.
+- **Gotify**: sul tuo server Gotify, *Apps* → *Create Application*, poi copia il suo token. L'indirizzo del server è
+  quello che apri nel browser.
+
+I token e la password restano sul Raspberry: la pagina mostra solo che ce n'è uno salvato. **Rimuovi** cancella un servizio.
 
 <p align="center"><img src="images/notifications-it.jpg" alt="Impostazioni, Notifiche su un computer" width="720"></p>
 
