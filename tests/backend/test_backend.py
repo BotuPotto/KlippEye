@@ -1307,6 +1307,15 @@ check("1.168.0: the manifest is public (no token, guest, admin), JSON of the rig
 check("1.168.0: every address in the manifest is relative (the phone reaches the Raspberry only)", len(_srcs) == 5 and all(a and not a.startswith(("/", "http")) and "://" not in a for a in _srcs), _srcs)
 _ic = [cb.get("/" + i["src"]) for i in _mj.get("icons", [])]
 check("1.168.0: the icons (192, 512, maskable 512) come as PNG without a token; an unknown name is 404", len(_ic) == 3 and all(r.status_code == 200 and r.data[:4] == b"\x89PNG" for r in _ic) and ca.get("/icons/nope.png").status_code == 404, [r.status_code for r in _ic])
+_real_get = ba.requests.get
+class _Db:
+    def json(self): return {"result": {"value": {"printer": {"name": "Il mio VzBot"}}}}
+ba.requests.get = lambda *a, **k: _Db()
+ba._MANIFEST_NAME["at"] = 0
+_nm = (cb.get("/manifest.webmanifest").get_json(), ca.get("/manifest.webmanifest").get_json())
+ba.requests.get = _real_get
+check("1.168.0: the printer name goes only to someone logged in; a stranger gets KlippEye; short_name fits 12 characters", _nm[0]["name"] == "KlippEye" and _nm[1]["name"] == "Il mio VzBot" and len(_nm[1]["short_name"]) <= 12, _nm)
+ba._MANIFEST_NAME["at"] = 0
 ca.post("/api/auth/guest/remove", json={"current": "segreta123"})
 
 r = cb.post("/api/auth/login", json={"password": "sbagliata"})

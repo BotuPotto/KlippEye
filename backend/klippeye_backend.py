@@ -1252,15 +1252,24 @@ def index():
         return serve_frontend(f)
     return "frontend/klippeye_frontend.html not found in " + REPO_DIR, 404
 
+_MANIFEST_NAME = {"at": 0, "name": ""}
+
+
 @app.route("/manifest.webmanifest")
 def web_manifest():
     """1.168.0: lets a phone add the dashboard to its home screen as an app. Every address is relative, so it works on port 8085,
     on port 80 and behind any name. No service worker: the dashboard needs the Raspberry anyway."""
-    try:
-        settings = (requests.get(MOONRAKER_URL + "/server/database/item?namespace=klippeye&key=settings", timeout=2).json().get("result") or {}).get("value") or {}
-        name = str((settings.get("printer") or {}).get("name") or "").strip()
-    except Exception:  # a help only: Moonraker may be off
-        name = ""
+    access_settings = _access_settings()
+    name = ""
+    if not access_settings.get("enabled") or _cookie_role(access_settings):  # the login page shows no printer name: nor does this for a stranger
+        if time.time() - _MANIFEST_NAME["at"] > 60:  # a burst of requests or a slow Moonraker must not hold the server's threads
+            try:
+                settings = (requests.get(MOONRAKER_URL + "/server/database/item?namespace=klippeye&key=settings", timeout=2).json().get("result") or {}).get("value") or {}
+                _MANIFEST_NAME["name"] = str((settings.get("printer") or {}).get("name") or "").strip()
+            except Exception:  # a help only: Moonraker may be off
+                _MANIFEST_NAME["name"] = ""
+            _MANIFEST_NAME["at"] = time.time()
+        name = _MANIFEST_NAME["name"]
     name = name[:45] or "KlippEye"
     icons = [{"src": "icons/" + n, "sizes": n.split("-")[-1].split(".")[0] + "x" + n.split("-")[-1].split(".")[0], "type": "image/png"} for n in WEB_ICONS]
     icons[2]["purpose"] = "maskable"

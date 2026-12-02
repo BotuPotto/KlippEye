@@ -3,8 +3,8 @@
 ## 1.168.0
 
 The dashboard can now be added to a phone's home screen as an app, with the KlippEye icon and full screen. On iPhone use
-Share → Add to Home Screen in Safari; on Android use the browser's menu → Add to Home screen. The icon's name is your
-printer's name. It is still the web page, so it needs the Raspberry to be reachable, and it does not send
+Share → Add to Home Screen in Safari; on Android use the browser's menu → Add to Home screen. On Android the icon takes your printer's name; on iPhone it is called KlippEye. It is still the web
+page, so it needs the Raspberry to be reachable, and it does not send
 notifications on an iPhone. The guide has the steps (section 7).
 
 ## 1.167.0
