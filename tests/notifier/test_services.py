@@ -254,6 +254,27 @@ try:
 finally:
     vn.GotifySender.send = _real_send
 
+class Broken(BaseHTTPRequestHandler):
+    """Says it sends 100 bytes and closes after 3: an answer cut short (http.client.IncompleteRead)."""
+    def log_message(self, *a):
+        pass
+
+    def do_GET(self):
+        self.send_response(200); self.send_header("Content-Type", "image/jpeg"); self.send_header("Content-Length", "100"); self.end_headers(); self.wfile.write(b"abc")
+    do_POST = do_GET
+
+
+cut = ThreadingHTTPServer(("127.0.0.1", 0), Broken)
+threading.Thread(target=cut.serve_forever, daemon=True).start()
+CUT = "http://127.0.0.1:%d" % cut.server_address[1]
+try:
+    vn.GotifySender(vn.merge(config, {"gotify": {"server": CUT, "app_token": "t"}})).send(plain)
+    ok("1.171.0 review 2: an answer cut short is a SendError", False)
+except vn.SendError as e:
+    ok("1.171.0 review 2: an answer cut short is a «not reachable» SendError that is retried", e.retry and "not reachable" in str(e), e)
+ok("... and a cut photo from the backend is no photo", vn.fetch_picture(vn.merge(config, {"brain_url": CUT})) == b"")
+cut.shutdown()
+
 # ---- the test notification, all channels or one
 results = vn.send_test(config)
 ok("... the test goes through every service, each with its result", [(r["channel"], r["ok"]) for r in results] == [(name, True) for name in ("telegram", "discord", "email", "pushover", "gotify")], results)

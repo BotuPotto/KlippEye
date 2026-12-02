@@ -59,6 +59,7 @@ from __future__ import annotations
 import argparse
 import base64
 import hashlib
+import http.client
 import json
 import logging
 import os
@@ -1495,8 +1496,9 @@ def fetch_picture(config: Dict[str, Any]) -> bytes:
     try:
         with urllib.request.urlopen(request, timeout=10) as response:
             data = response.read(8 * 1024 * 1024)
-            return data if response.headers.get_content_type().startswith("image/") else b""
-    except (OSError, ValueError):
+            whole = not response.length  # bytes still announced but not come: the answer was cut short
+            return data if whole and response.headers.get_content_type().startswith("image/") else b""
+    except (OSError, ValueError, http.client.HTTPException):
         return b""
 
 
@@ -1516,8 +1518,10 @@ def service_post(name: str, url: str, body: Any, headers: Optional[Dict[str, str
     """POST to a service: a 2xx is sent; anything else a SendError with the service's own message."""
     try:
         status, answer = http_json(url, "POST", body, dict(headers or {}, **{"User-Agent": "KlippEye-notifier/" + __version__}), timeout=SERVICE_TIMEOUT_S)
-    except OSError as error:
-        raise SendError("%s not reachable (%s)" % (name, error)) from error
+    except (OSError, http.client.HTTPException) as error:
+        if isinstance(error, http.client.InvalidURL):  # its text holds the address: handled below
+            raise SendError("%s: the saved address cannot be used (%s)" % (name, type(error).__name__), retry=False) from error
+        raise SendError("%s not reachable (%s)" % (name, type(error).__name__ if isinstance(error, http.client.HTTPException) else error)) from error  # a broken answer: retried
     except Exception as error:  # a saved address urllib cannot use: its text may hold the address and its secret, so it is not shown
         raise SendError("%s: the saved address cannot be used (%s)" % (name, type(error).__name__), retry=False) from error
     if 200 <= status < 300:
