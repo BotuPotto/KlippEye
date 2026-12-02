@@ -3023,5 +3023,18 @@
  "Cool down": "Raffredda",
  "Nothing to answer for this print": "Nessuna domanda per questa stampa",
  "Printed in": "Stampata in",
- "The hotend and the bed are set to 0 °C now.": "L'ugello e il piatto vanno a 0 °C adesso."
+ "The hotend and the bed are set to 0 °C now.": "L'ugello e il piatto vanno a 0 °C adesso.",
+ "Calibrate PID": "Calibra PID",
+ "Klipper heats to the target and holds it for a few minutes while it measures. Stay near the printer.": "Klipper scalda fino alla temperatura scelta e la mantiene per qualche minuto mentre misura. Resta vicino alla stampante.",
+ "The test runs with the part fan as it is now. Set the fan the way you print before you start.": "Il test usa la ventola del pezzo com'è adesso. Prima di avviare, impostala come quando stampi.",
+ "Target temperature": "Temperatura da raggiungere",
+ "Calibrating. It takes a few minutes. Closing this window does not stop it.": "Calibrazione in corso. Richiede qualche minuto. Chiudere questa finestra non la ferma.",
+ "Klipper uses these values until it restarts. Save to config writes them to printer.cfg and restarts Klipper.": "Klipper usa questi valori finché non si riavvia. «Salva in configurazione» li scrive in printer.cfg e riavvia Klipper.",
+ "Save to config": "Salva in configurazione",
+ "Calibration failed: ": "Calibrazione non riuscita: ",
+ "The {heater} will heat to {target}°C and stay there for a few minutes. Start?": "{heater} si scalderà a {target}°C e ci resterà per qualche minuto. Avviare?",
+ "Stop the calibration?": "Fermare la calibrazione?",
+ "This turns off all the heaters.": "Spegne tutti i riscaldatori.",
+ "Calibration stopped, heaters off": "Calibrazione fermata, riscaldatori spenti",
+ "Klipper did not report the result. Look at the console.": "Klipper non ha riportato il risultato. Guarda la console."
 }

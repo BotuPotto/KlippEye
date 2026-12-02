@@ -122,6 +122,7 @@ function App() {
   useAppNotifySync();
   usePrinterIdentity();
   const temperature = useTemperatureDialog();
+  const pid = usePidCalibration({ printing: printStatus.printing, onSaveConfig: saveConfig.open });
   const motion = useMotion(consoleFeed.echo, capabilities);
   const lockReason = printLockReason(printStatus);
   const zOffset = useZOffset({ status, capabilities, onSaveConfig: saveConfig.confirm });
@@ -230,7 +231,8 @@ function App() {
     h(PhotoViewerLayer),
     h(GcodeViewerLayer),
     h(HelpLayer),
-    h(Presence, null, temperature.dialog.open && h(TemperatureDialog, { maxTemp: capabilities.maxTemp, dialog: temperature.dialog, onChange: temperature.setValue, onClose: temperature.close, onConfirm: temperature.confirm, onMaterial: temperature.material, onOff: temperature.off, onEditMaterials: () => { temperature.close(); settingsMenu.openPage("materials"); } })),
+    h(Presence, null, temperature.dialog.open && h(TemperatureDialog, { maxTemp: capabilities.maxTemp, dialog: temperature.dialog, onChange: temperature.setValue, onClose: temperature.close, onConfirm: temperature.confirm, onMaterial: temperature.material, onOff: temperature.off, onPid: () => { pid.begin(temperature.dialog.kind, (temperature.dialog.kind === "hotend" ? status.hotend : status.bed).target); temperature.close(); }, pidLock: lockReason, onEditMaterials: () => { temperature.close(); settingsMenu.openPage("materials"); } })),
+    h(PidDialogs, { pid, heater: pid.kind === "hotend" ? status.hotend : status.bed }),
     h(Presence, null, motion.positionDialog.open && h(PositionDialog, { dialog: motion.positionDialog, onChange: motion.setPositionValue, onClose: motion.closePositionDialog, onConfirm: motion.goToPosition })),
     h(Presence, null, updates.dialog.open && h(UpdateDialog, { controller: updates })),
     !desktop && h(BottomNav, { active: tab, onSelect: selectTab }),

@@ -1,5 +1,15 @@
 # Changelog (Cosa cambia in ogni release)
 
+## 1.169.0
+
+The temperature window of the nozzle and the bed has **Calibrate PID**, so you no longer type `PID_CALIBRATE` in the
+console. It appears when Klipper tunes that heater by PID. The target starts at your first material's temperature. For the
+nozzle, set the part fan the way you print before you start, because the test runs with the fan as it is. **Start** asks
+first. While Klipper measures, the window shows the live temperature and **Stop**, which asks and then turns the heaters
+off. Closing the window does not stop the test. When Klipper reports the result the window shows Kp, Ki and Kd, and **Save
+to config** asks the usual question before it sends `SAVE_CONFIG`. It is not offered during a print, and a print that
+starts while the window waits for **Start** closes it.
+
 ## 1.168.0
 
 The dashboard can now be added to a phone's home screen as an app, with the KlippEye icon and full screen. On iPhone use

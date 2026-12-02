@@ -3023,5 +3023,18 @@
  "Cool down": "Остудить",
  "Nothing to answer for this print": "Для этой печати нет вопросов",
  "Printed in": "Напечатано за",
- "The hotend and the bed are set to 0 °C now.": "Сопло и стол сейчас выключаются (0 °C)."
+ "The hotend and the bed are set to 0 °C now.": "Сопло и стол сейчас выключаются (0 °C).",
+ "Calibrate PID": "Калибровка PID",
+ "Klipper heats to the target and holds it for a few minutes while it measures. Stay near the printer.": "Klipper нагревает до выбранной температуры и несколько минут удерживает её во время измерения. Оставайтесь рядом с принтером.",
+ "The test runs with the part fan as it is now. Set the fan the way you print before you start.": "Тест идёт с вентилятором обдува модели в текущем положении. Перед стартом задайте его так, как при печати.",
+ "Target temperature": "Целевая температура",
+ "Calibrating. It takes a few minutes. Closing this window does not stop it.": "Идёт калибровка. Она займёт несколько минут. Закрытие окна её не останавливает.",
+ "Klipper uses these values until it restarts. Save to config writes them to printer.cfg and restarts Klipper.": "Klipper использует эти значения до перезапуска. «Сохранить в конфигурации» записывает их в printer.cfg и перезапускает Klipper.",
+ "Save to config": "Сохранить в конфигурации",
+ "Calibration failed: ": "Калибровка не удалась: ",
+ "The {heater} will heat to {target}°C and stay there for a few minutes. Start?": "{heater}: нагрев до {target}°C и удержание несколько минут. Начать?",
+ "Stop the calibration?": "Остановить калибровку?",
+ "This turns off all the heaters.": "Это выключит все нагреватели.",
+ "Calibration stopped, heaters off": "Калибровка остановлена, нагреватели выключены",
+ "Klipper did not report the result. Look at the console.": "Klipper не сообщил результат. Посмотрите консоль."
 }

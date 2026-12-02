@@ -39,7 +39,7 @@ Run it with `superpowers:subagent-driven-development`, from any chat, the way `C
 | 4 | Moonraker announcements | features 6 | done (1.166.0, branch announcements) |
 | 5 | «Finished» moment on Home | Home 13 | done (1.167.0, branch home-done) |
 | 6 | Web manifest (install the dashboard as an app) | features 2 | done (1.168.0, branch web-manifest) |
-| 7 | PID calibration button | features 4 | todo |
+| 7 | PID calibration button | features 4 | done (1.169.0, branch pid-button) |
 | 8 | All cameras at once | features 7 | todo |
 | 9 | More notification services | features 3 | todo |
 | 10 | Moonraker on another address, several printers on one Raspberry | universality 10 | todo |
