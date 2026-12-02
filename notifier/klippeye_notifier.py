@@ -8,6 +8,8 @@ From version 1.6 (KlippEye 1.20.0) a notification goes out through every "channe
                own. Set up from the dashboard (Settings -> Notifications), nothing to build or sign up for.
     Firebase   Firebase Cloud Messaging to a KlippEye app built for your own Firebase project (service-account.json): the
                way of the releases before 1.20.0, still working as it was.
+From version 1.7 (KlippEye 1.171.0) also Telegram, Discord, e-mail, Pushover and Gotify, set up from the dashboard too
+(Settings -> Notifications -> More services); the ones that take a picture get the camera's photo with the text.
 With no channel the service runs anyway: it still does the automatic pause / cancel chosen in the dashboard.
 The events:
 
@@ -63,6 +65,8 @@ import os
 import queue
 import re
 import signal
+import smtplib
+import ssl
 import sys
 import threading
 import time
@@ -70,6 +74,7 @@ import urllib.error
 import urllib.parse
 import urllib.request
 from dataclasses import dataclass, field
+from email.message import EmailMessage
 from typing import Any, Callable, Dict, List, Optional, Tuple
 
 __version__ = "1.7"
@@ -372,6 +377,13 @@ DEFAULT_CONFIG: Dict[str, Any] = {
     # ntfy (1.6): the private topic the ntfy app listens to. Written by the dashboard (Settings -> Notifications) through
     # the backend; "token" is only for a server of your own that wants one; "click" is the page opened by tapping a notification
     "ntfy": {"enabled": False, "server": "https://ntfy.sh", "topic": "", "token": "", "click": ""},
+    # 1.171.0: the other services, also written by the dashboard (Settings -> Notifications -> More services). "tls" of
+    # the e-mail: "starttls" (port 587), "ssl" (465) or "none"
+    "telegram": {"token": "", "chat_id": ""},
+    "discord": {"webhook": ""},
+    "email": {"host": "", "port": "", "tls": "starttls", "user": "", "password": "", "to": ""},
+    "pushover": {"app_token": "", "user_key": ""},
+    "gotify": {"server": "", "app_token": ""},
     # for tests only
     "fcm_url": "https://fcm.googleapis.com/v1/projects/{project}/messages:send",
 }
@@ -466,6 +478,7 @@ class Notice:
     kind: str
     text: str
     sent_to: set = field(default_factory=set, compare=False, repr=False)  # the channels that already have it (retries skip them)
+    picture: Optional[bytes] = field(default=None, compare=False, repr=False)  # 1.171.0: the camera's photo (b"": none); None: not asked yet
 
 
 @dataclass
@@ -968,7 +981,9 @@ def http_json(url: str, method: str = "GET", body: Any = None, headers: Optional
     """(status, decoded JSON or text). Network failures raise OSError; HTTP errors are returned, not raised."""
     data = None
     request_headers = dict(headers or {})
-    if body is not None:
+    if isinstance(body, bytes):  # 1.171.0: a body already made (multipart), its Content-Type in `headers`
+        data = body
+    elif body is not None:
         if form:
             data = urllib.parse.urlencode(body).encode("utf-8")
             request_headers.setdefault("Content-Type", "application/x-www-form-urlencoded")
@@ -1438,10 +1453,194 @@ class NtfySender:
         raise SendError("ntfy answered %s: %s" % (status, detail), retry=status in (429, 500, 502, 503, 504))
 
 
+# ---------------------------------------------------------------------------------------------------------------------
+# 1.171.0: Telegram, Discord, e-mail, Pushover, Gotify (the dashboard writes their settings: backend/notify_channels.py,
+# whose READY repeats the *_ready rules below). The services that take a picture get the camera's photo.
+# ---------------------------------------------------------------------------------------------------------------------
+
+TELEGRAM_API = "https://api.telegram.org"
+PUSHOVER_API = "https://api.pushover.net/1/messages.json"
+PICTURE_CHANNELS = ("telegram", "discord", "email", "pushover")
+
+
+def filled(config: Dict[str, Any], name: str, *keys: str) -> bool:
+    one = config.get(name)
+    return isinstance(one, dict) and all(str(one.get(key) or "").strip() for key in keys)
+
+
+def telegram_ready(config: Dict[str, Any]) -> bool:
+    return filled(config, "telegram", "token", "chat_id")
+
+
+def discord_ready(config: Dict[str, Any]) -> bool:
+    return filled(config, "discord", "webhook")
+
+
+def email_ready(config: Dict[str, Any]) -> bool:
+    return filled(config, "email", "host", "to")
+
+
+def pushover_ready(config: Dict[str, Any]) -> bool:
+    return filled(config, "pushover", "app_token", "user_key")
+
+
+def gotify_ready(config: Dict[str, Any]) -> bool:
+    return filled(config, "gotify", "server", "app_token")
+
+
+def fetch_picture(config: Dict[str, Any]) -> bytes:
+    """The camera's photo through the backend; b"" when there is none (the notice then goes out with its text only)."""
+    request = urllib.request.Request(config["brain_url"].rstrip("/") + "/api/camera/snapshot", headers=backend_headers(config))
+    try:
+        with urllib.request.urlopen(request, timeout=10) as response:
+            data = response.read(8 * 1024 * 1024)
+            return data if response.headers.get_content_type().startswith("image/") else b""
+    except (OSError, ValueError):
+        return b""
+
+
+def multipart(fields: Dict[str, str], file: Optional[Tuple[str, bytes]] = None) -> Tuple[bytes, Dict[str, str]]:
+    """A multipart/form-data body and its header; `file` = (field name, JPEG bytes)."""
+    boundary = "klippeye-" + base64.b16encode(os.urandom(12)).decode()
+    chunks = []
+    for name, value in fields.items():
+        chunks.append(('--%s\r\nContent-Disposition: form-data; name="%s"\r\n\r\n%s\r\n' % (boundary, name, value)).encode("utf-8"))
+    if file:
+        chunks.append(('--%s\r\nContent-Disposition: form-data; name="%s"; filename="printer.jpg"\r\nContent-Type: image/jpeg\r\n\r\n' % (boundary, file[0])).encode() + file[1] + b"\r\n")
+    chunks.append(("--%s--\r\n" % boundary).encode())
+    return b"".join(chunks), {"Content-Type": "multipart/form-data; boundary=" + boundary}
+
+
+def service_post(name: str, url: str, body: Any, headers: Optional[Dict[str, str]] = None) -> None:
+    """POST to a service: a 2xx is sent; anything else a SendError with the service's own message."""
+    try:
+        status, answer = http_json(url, "POST", body, dict(headers or {}, **{"User-Agent": "KlippEye-notifier/" + __version__}), timeout=30)
+    except OSError as error:
+        raise SendError("%s not reachable (%s)" % (name, error)) from error
+    if 200 <= status < 300:
+        return
+    detail = str(answer)[:200]
+    if isinstance(answer, dict):  # Telegram, Discord, Pushover, Gotify: each says it under its own key
+        found = answer.get("description") or answer.get("message") or answer.get("errors") or answer.get("errorDescription") or answer.get("error")
+        detail = ", ".join(found) if isinstance(found, list) else str(found or detail)
+    raise SendError("%s answered %s: %s" % (name, status, detail), retry=status in (429, 500, 502, 503, 504))
+
+
+def priority(notice: Notice) -> int:
+    """5 urgent, 4 high, 3 default: the ntfy scale, which the other services are mapped from."""
+    return KIND_NTFY.get(notice.kind, (3, ""))[0]
+
+
+class TelegramSender:
+    """A Telegram bot writes to a chat: sendPhoto with the text as caption, or sendMessage when there is no picture."""
+
+    def __init__(self, config: Dict[str, Any]) -> None:
+        self.config = config
+        self.url = "%s/bot%s/" % (TELEGRAM_API, str(config["telegram"]["token"]).strip())
+        self.chat = str(config["telegram"]["chat_id"]).strip()
+
+    def send(self, notice: Notice) -> None:
+        text = "%s\n%s" % (self.config["title"], notice.text)
+        if notice.picture:
+            body, headers = multipart({"chat_id": self.chat, "caption": text}, ("photo", notice.picture))
+            service_post("Telegram", self.url + "sendPhoto", body, headers)
+        else:
+            service_post("Telegram", self.url + "sendMessage", {"chat_id": self.chat, "text": text})
+
+
+class DiscordSender:
+    """A Discord webhook (a channel's Integrations): the text, and the picture as a file."""
+
+    def __init__(self, config: Dict[str, Any]) -> None:
+        self.config = config
+        self.url = str(config["discord"]["webhook"]).strip()
+
+    def send(self, notice: Notice) -> None:
+        content = {"content": "**%s**\n%s" % (self.config["title"], notice.text)}
+        if notice.picture:
+            body, headers = multipart({"payload_json": json.dumps(content)}, ("files[0]", notice.picture))
+            service_post("Discord", self.url, body, headers)
+        else:
+            service_post("Discord", self.url, content)
+
+
+class PushoverSender:
+    """Pushover: application token + user key; an urgent notice is sent with high priority, the picture as attachment."""
+
+    def __init__(self, config: Dict[str, Any]) -> None:
+        self.config = config
+        self.one = config["pushover"]
+
+    def send(self, notice: Notice) -> None:
+        fields = {"token": str(self.one["app_token"]).strip(), "user": str(self.one["user_key"]).strip(), "title": self.config["title"],
+                  "message": notice.text, "priority": "1" if priority(notice) == 5 else "0"}
+        body, headers = multipart(fields, ("attachment", notice.picture) if notice.picture else None)
+        service_post("Pushover", PUSHOVER_API, body, headers)
+
+
+class GotifySender:
+    """Gotify, a server of your own: POST /message with the application's token. It takes no picture."""
+
+    def __init__(self, config: Dict[str, Any]) -> None:
+        self.config = config
+        self.url = str(config["gotify"]["server"]).strip().rstrip("/") + "/message"
+        self.token = str(config["gotify"]["app_token"]).strip()
+
+    def send(self, notice: Notice) -> None:
+        body = {"title": self.config["title"], "message": notice.text, "priority": priority(notice) * 2}  # Gotify's 0-10: 6, 8, 10
+        service_post("Gotify", self.url, body, {"X-Gotify-Key": self.token})
+
+
+class EmailSender:
+    """An e-mail through the person's own mail server (SMTP), the picture attached."""
+
+    def __init__(self, config: Dict[str, Any]) -> None:
+        self.config = config
+        self.one = config["email"]
+
+    def send(self, notice: Notice) -> None:
+        one = self.one
+        tls = str(one.get("tls") or "starttls")
+        user = str(one.get("user") or "").strip()
+        to = [address.strip() for address in str(one["to"]).split(",") if address.strip()]
+        message = EmailMessage()
+        message["Subject"] = "%s: %s" % (self.config["title"], notice.text)
+        message["From"] = user if "@" in user else to[0]
+        message["To"] = ", ".join(to)
+        if priority(notice) == 5:
+            message["X-Priority"] = "1"
+        message.set_content(notice.text)
+        if notice.picture:
+            message.add_attachment(notice.picture, maintype="image", subtype="jpeg", filename="printer.jpg")
+        port = int(one.get("port") or {"ssl": 465, "none": 25}.get(tls, 587))
+        try:
+            if tls == "ssl":
+                server = smtplib.SMTP_SSL(str(one["host"]).strip(), port, timeout=30, context=ssl.create_default_context())
+            else:
+                server = smtplib.SMTP(str(one["host"]).strip(), port, timeout=30)
+            with server:
+                if tls == "starttls":
+                    server.starttls(context=ssl.create_default_context())
+                if user:
+                    server.login(user, str(one.get("password") or ""))
+                server.send_message(message)
+        except smtplib.SMTPResponseException as error:
+            text = error.smtp_error.decode("utf-8", "replace") if isinstance(error.smtp_error, bytes) else str(error.smtp_error)
+            raise SendError("the e-mail server answered %s: %s" % (error.smtp_code, text), retry=400 <= error.smtp_code < 500) from error
+        except (OSError, smtplib.SMTPException) as error:
+            raise SendError("the e-mail server not reachable (%s)" % error) from error
+
+
+# every channel: (name, set up?, sender)
+SENDERS = (("ntfy", ntfy_ready, NtfySender), ("firebase", firebase_ready, FcmSender), ("telegram", telegram_ready, TelegramSender),
+           ("discord", discord_ready, DiscordSender), ("email", email_ready, EmailSender), ("pushover", pushover_ready, PushoverSender),
+           ("gotify", gotify_ready, GotifySender))
+
+
 def make_senders(config: Dict[str, Any]) -> List[Tuple[str, Callable[[Notice], None]]]:
     """[(channel name, send)] for every channel that is set up. A channel set up wrongly is logged and left out."""
     senders: List[Tuple[str, Callable[[Notice], None]]] = []
-    for name, ready, make in (("ntfy", ntfy_ready, NtfySender), ("firebase", firebase_ready, FcmSender)):
+    for name, ready, make in SENDERS:
         if not ready(config):
             continue
         try:
@@ -1485,7 +1684,7 @@ class Channels:
         except (OSError, ValueError) as error:
             LOG.error("notifier.json changed but cannot be read (%s): the channels stay as they were", error)
             return
-        for key in ("ntfy", "topic", "title", "service_account_file", "project_id", "message_ttl_seconds", "fcm_url"):
+        for key in ("ntfy", "topic", "title", "service_account_file", "project_id", "message_ttl_seconds", "fcm_url", "telegram", "discord", "email", "pushover", "gotify"):
             self.config[key] = fresh[key]
         self.senders = make_senders(self.config)
         self._said_none = False
@@ -1498,6 +1697,8 @@ class Channels:
                 LOG.warning("No channel is set up: notifications are not sent (Settings -> Notifications in the dashboard)")
                 self._said_none = True
             return
+        if notice.picture is None and any(name in PICTURE_CHANNELS and name not in notice.sent_to for name, _ in self.senders):
+            notice.picture = fetch_picture(self.config)  # once: a retry keeps it
         failures: List[SendError] = []
         for name, send in self.senders:
             if name in notice.sent_to:
@@ -1699,6 +1900,10 @@ def command_check(config: Dict[str, Any]) -> int:
             report(False, "", "Firebase key not usable: %s (file: %s)" % (error, config["service_account_file"]))
         report(bool(config["topic"]), "Firebase topic set: %s" % config["topic"], "notifier.json has no \"topic\" for Firebase (it must be the same as the app's)")
         channels += 1 if token is not None and config["topic"] else 0
+    for name, ready, _ in SENDERS[2:]:  # 1.171.0: the services set in the dashboard
+        if ready(config):
+            channels += 1
+            report(True, "%s: set up" % name, "")
     if channels == 0 and problems == 0:
         report(False, "", "No notification channel is set up: turn ntfy on in the dashboard (Settings -> Notifications). The automatic pause / cancel work anyway.", required=False)
     try:
@@ -1755,13 +1960,15 @@ def dashboard_language(config: Dict[str, Any]) -> Optional[str]:
     return None
 
 
-def send_test(config: Dict[str, Any]) -> List[Dict[str, Any]]:
-    """Sends the test notification through every channel that is set up: [{"channel", "ok", "error"}] ([] when there is none)."""
+def send_test(config: Dict[str, Any], only: Optional[str] = None) -> List[Dict[str, Any]]:
+    """Sends the test notification through every channel that is set up (or the `only` one): [{"channel", "ok", "error"}]
+    ([] when there is none)."""
     notice = Notice("test", message_text(config, dashboard_language(config), "test"))
+    chosen = [(name, make) for name, ready, make in SENDERS if ready(config) and only in (None, name)]
+    if any(name in PICTURE_CHANNELS for name, _ in chosen):
+        notice.picture = fetch_picture(config)
     results = []
-    for name, ready, make in (("ntfy", ntfy_ready, NtfySender), ("firebase", firebase_ready, FcmSender)):
-        if not ready(config):
-            continue
+    for name, make in chosen:
         try:
             make(config).send(notice)
             results.append({"channel": name, "ok": True, "error": ""})
@@ -1770,8 +1977,8 @@ def send_test(config: Dict[str, Any]) -> List[Dict[str, Any]]:
     return results
 
 
-def command_test(config: Dict[str, Any], as_json: bool = False) -> int:
-    results = send_test(config)
+def command_test(config: Dict[str, Any], as_json: bool = False, only: Optional[str] = None) -> int:
+    results = send_test(config, only)
     if as_json:  # for the backend (the dashboard's "Send a test notification")
         print(json.dumps({"results": results}))
         return 0 if results and all(one["ok"] for one in results) else 1
@@ -1792,6 +1999,7 @@ def main(argv: Optional[List[str]] = None) -> int:
     parser.add_argument("--check", action="store_true", help="check the configuration and the connections")
     parser.add_argument("--test", action="store_true", help="send a test notification")
     parser.add_argument("--json", action="store_true", help="with --test: print the result as JSON")
+    parser.add_argument("--channel", help="with --test: only this channel (ntfy, telegram, discord, email, pushover, gotify, firebase)")
     parser.add_argument("--dry-run", action="store_true", help="watch, but print the notifications instead of sending them")
     args = parser.parse_args(argv)
     logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(message)s", datefmt="%H:%M:%S", stream=sys.stdout)
@@ -1803,7 +2011,7 @@ def main(argv: Optional[List[str]] = None) -> int:
     if args.check:
         return command_check(config)
     if args.test:
-        return command_test(config, args.json)
+        return command_test(config, args.json, args.channel)
     stop = threading.Event()
     for name in ("SIGINT", "SIGTERM"):
         signal.signal(getattr(signal, name), lambda *_: stop.set())
