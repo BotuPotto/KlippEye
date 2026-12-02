@@ -215,6 +215,8 @@ un'altra telecamera, scrivi lì l'indirizzo della sua foto singola.
 Con più telecamere, la card della telecamera ha un menu per scegliere quale guardare. Il monitor IA guarda sempre quella di
 **Impostazioni → Telecamera**.
 
+Con due o più telecamere, **Tutte le telecamere** nel menu della card (i tre puntini, oppure il nome della telecamera sul computer) le mostra tutte insieme: una sotto l'altra su un telefono, due affiancate su un computer. Ognuna è un'immagine che si aggiorna al massimo cinque volte al secondo, per non affaticare il Raspberry. Tocca una telecamera per guardare solo quella. La scelta resta su questo dispositivo.
+
 Se la telecamera resta nera, controlla metodo e indirizzo in **Impostazioni → Telecamera**, oppure premi di nuovo *Importa
 dalla stampante*. Se apri KlippEye da fuori casa, vedi il capitolo [8](#8-usarla-fuori-casa).
 

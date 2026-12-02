@@ -11,24 +11,29 @@
 const CAMERA_CHOICE_KEY = "ke_camera";
 const CAMERAS_REFRESH_MS = 60000;
 
-const cameraChoiceStore = (() => {
+/** A choice kept on this device (localStorage may be blocked: then it lasts until the page closes). */
+function deviceChoice(key, fallback) {
   const listeners = new Set();
-  let current = "main";
+  let current = fallback;
   try {
-    current = localStorage.getItem(CAMERA_CHOICE_KEY) || "main";
+    current = localStorage.getItem(key) || fallback;
   } catch (e) {}
   return {
     subscribe: (fn) => (listeners.add(fn), () => listeners.delete(fn)),
     snapshot: () => current,
-    set(id) {
-      current = id;
+    set(value) {
+      current = value;
       try {
-        localStorage.setItem(CAMERA_CHOICE_KEY, id);
+        localStorage.setItem(key, value);
       } catch (e) {}
       listeners.forEach((fn) => fn());
     },
   };
-})();
+}
+const cameraChoiceStore = deviceChoice(CAMERA_CHOICE_KEY, "main");
+/** 1.170.0: "1" = all the cameras at once (when there are at least two), "0" = one camera. */
+const cameraGridStore = deviceChoice("ke_camera_grid", "0");
+const CAMERA_GRID_FPS = 5; // the Pi's load: every tile at 5 photos a second at most
 
 /** Moonraker's webcams that can be shown here, read once a minute at most (a shared promise). */
 let webcamsAsk = null;
@@ -56,10 +61,10 @@ function useCameraList() {
     };
   }, []);
   const camera = settings.camera;
-  const main = { id: "main", name: tx("Camera"), method: camera.method, address: camera.urls[camera.method], fps: camera.fps, flipH: camera.flipH, flipV: camera.flipV };
+  const main = { id: "main", name: tx("Camera"), method: camera.method, address: camera.urls[camera.method], snapshot: camera.snapshot, fps: camera.fps, flipH: camera.flipH, flipV: camera.flipV };
   const others = webcams
     .filter((cam) => cam.method && !(cam.method === main.method && cam.address === main.address))
-    .map((cam) => ({ id: "w:" + cam.name, name: cam.name, method: cam.method, address: cam.address, fps: cam.fps || camera.fps, flipH: cam.flipH, flipV: cam.flipV, rotation: cam.rotation, ratio: cam.ratio }));
+    .map((cam) => ({ id: "w:" + cam.name, name: cam.name, method: cam.method, address: cam.address, fps: cam.fps || camera.fps, snapshot: cam.snapshot, flipH: cam.flipH, flipV: cam.flipV, rotation: cam.rotation, ratio: cam.ratio }));
   return [main].concat(others);
 }
 
@@ -97,6 +102,41 @@ function CameraPicker({ className }) {
           h("span", { className: "oui-menu__text" }, h("span", { className: "oui-menu__title" }, cam.name), h("span", { className: "oui-menu__sub" }, cam.id === "main" ? tx("The one of the settings (the AI monitor watches it)") : (CAMERA_METHODS.find((one) => one.id === cam.method) || {}).label + " · " + cam.address)),
         ),
       ),
+      h(CameraGridItem, { close: menu.close }),
     ),
+  );
+}
+
+/** 1.170.0: whether the grid of all the cameras shows (never with one camera). */
+function useCameraGrid() {
+  const list = useCameraList();
+  const on = useSyncExternalStore(cameraGridStore.subscribe, cameraGridStore.snapshot) === "1" && list.length > 1;
+  return { list, on };
+}
+
+/** The menu entry that switches the grid on or off. */
+const CameraGridItem = ({ close }) => {
+  const { on } = useCameraGrid();
+  return h("button", { type: "button", className: "oui-menu__item camera-grid-open", role: "menuitemcheckbox", "aria-checked": on, onClick: () => (close(), cameraGridStore.set(on ? "0" : "1")) }, h("span", { className: "oui-menu__icon" }, h(Icons.Grid, { size: 18 })), h("span", { className: "oui-menu__text" }, h("span", { className: "oui-menu__title" }, tx("All cameras"))));
+};
+
+/** Every camera as a photo stream; a tap makes that one the only camera again. WebRTC and iframe cameras use their snapshot. */
+function CameraGrid({ className, reloads }) {
+  const { settings } = useSettings();
+  const { list } = useCameraGrid();
+  return h(
+    "div",
+    { className: cx("camera-grid", className) },
+    list.map((cam) => {
+      const snap = snapshotAddress({ snapshot: cam.snapshot, method: cam.method, urls: { [cam.method]: cam.address } });
+      // another camera whose photo address is only the default guess would show the main camera's picture under its name
+      const none = cam.id !== "main" && !cam.snapshot && snap === SNAPSHOT_DEFAULT;
+      return h(
+        "button",
+        { key: cam.id, type: "button", className: "camera-grid__tile", "data-camera": cam.id, "aria-label": cam.name, onClick: () => (cameraChoiceStore.set(cam.id), cameraGridStore.set("0")) },
+        none ? h(CameraNote, { text: tx("No photo from this camera") }) : h(CameraSnapshots, { key: reloads, className: "camera-grid__img", url: cameraAddress(settings, snap), fps: Math.min(cam.fps || CAMERA_GRID_FPS, CAMERA_GRID_FPS), style: flipStyle(cam) }),
+        h("span", { className: "camera-grid__name" }, cam.name),
+      );
+    }),
   );
 }

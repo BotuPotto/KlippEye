@@ -94,6 +94,7 @@ closes when the macro is done with it.
 *Phone: Home. Computer: Device, the big panel.*
 
 - **The camera menu**: with more than one camera, choose which one to watch. The choice stays on this device.
+- **All cameras**: with two or more cameras the camera menu has **All cameras**, a grid of every camera (one column on a phone, two on a computer), each at most 5 pictures a second; a tap on a tile makes it the only camera again. Kept on this device.
 - **The light button** switches the lights marked *Switched by the round button*; the arrow next to it opens all the
   lights, with brightness, colour and scenes (see [Lights](#lights)).
 - **⋮** (on a phone): full screen and the small window.

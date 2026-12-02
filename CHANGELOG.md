@@ -1,5 +1,12 @@
 # Changelog (Cosa cambia in ogni release)
 
+## 1.170.0
+
+With two or more cameras, the camera menu has **All cameras**. It shows every camera at once, one under the other on a
+phone and two side by side on a computer, each with its name. A tap on a camera goes back to watching only that one. To
+spare the Raspberry, each camera in the grid refreshes at most five times a second, and a camera that streams video here
+shows photos in the grid. The choice stays on this device.
+
 ## 1.169.0
 
 The temperature window of the nozzle and the bed has **Calibrate PID**, so you no longer type `PID_CALIBRATE` in the

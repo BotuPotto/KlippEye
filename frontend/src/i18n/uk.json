@@ -1890,6 +1890,8 @@
  "Slicer's estimate (whole print)": "Оцінка слайсера (весь друк)",
  "Slicer, times, filament, temperatures, last print": "Слайсер, час, філамент, температури, останній друк",
  "Slide a sheet of paper between the nozzle and the bed.": "Просуньте аркуш паперу між соплом і столом.",
+ "All cameras": "Усі камери",
+ "No photo from this camera": "Немає знімка з цієї камери",
  "Small window": "Маленьке вікно",
  "Smaller changes and lower local-model ratings are enough, and the local model looks more often: problems are noticed sooner, with more false alarms (the online AI, when used, filters many of them).": "Достатньо менших змін і нижчих оцінок локальної моделі, яка ще й дивиться частіше: проблеми помічають раніше, але хибних тривог більше (онлайн-ШІ, якщо використовується, відсіює багато з них).",
  "Smoky glass and square corners, like Windows 11": "Димчасте скло й прямі кути, як у Windows 11",

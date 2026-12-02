@@ -517,7 +517,7 @@ const flipStyle = (camera) => {
 };
 
 /** Says that the picture is not coming; the camera is tried again by itself. */
-const CameraNote = () => h("div", { className: "camera-note", role: "status" }, tx("Camera not reachable…"));
+const CameraNote = ({ text }) => h("div", { className: "camera-note", role: "status" }, text || tx("Camera not reachable…"));
 
 /** MJPEG: the browser keeps the stream open. A stream that breaks is asked for again after a moment. */
 function CameraStream({ className, url, style }) {
@@ -825,13 +825,14 @@ function CameraMini({ onOpen }) {
 /** 1.134.1: «⋮» next to the light: full screen and the small window. */
 function CameraMoreMenu({ onFull, onMini }) {
   const menu = useDropdown();
+  const list = useCameraList();
   const item = (className, icon, title, onClick) =>
     h("button", { type: "button", className: "oui-menu__item " + className, role: "menuitem", onClick: () => (menu.close(), onClick()) }, h("span", { className: "oui-menu__icon" }, icon), h("span", { className: "oui-menu__text" }, h("span", { className: "oui-menu__title" }, title)));
   return h(
     React.Fragment,
     null,
     h("button", { type: "button", ref: menu.anchorRef, className: "icon-btn camera-more", "aria-label": tx("More"), title: tx("More"), "aria-haspopup": "menu", "aria-expanded": menu.open, onClick: menu.toggle }, h(Icons.Dots, { size: 18 })),
-    h(DropdownMenu, { menu }, item("camera-full-open", h(Icons.Expand, { size: 18 }), tx("Full screen"), onFull), item("camera-mini-open", h(Icons.PictureInPicture, { size: 18 }), tx("Small window"), onMini)),
+    h(DropdownMenu, { menu }, item("camera-full-open", h(Icons.Expand, { size: 18 }), tx("Full screen"), onFull), item("camera-mini-open", h(Icons.PictureInPicture, { size: 18 }), tx("Small window"), onMini), list.length > 1 && h(CameraGridItem, { close: menu.close })),
   );
 }
 
@@ -839,6 +840,7 @@ function CameraCard() {
   const light = useCaseLight();
   const reloads = useCameraReloads();
   const [full, setFull] = useState(false);
+  const grid = useCameraGrid().on;
   const frame = useRef(null);
   useLayoutEffect(() => {
     // back from the small window: the picture grows from there
@@ -864,11 +866,13 @@ function CameraCard() {
           h(CameraMoreMenu, { onFull: () => setFull(true), onMini: toMini }),
         ),
       ),
-      h(
-        "div",
-        { className: "camera-frame", ref: frame },
-        !full && h(CameraMedia, { className: "camera-frame__video", reloads }),
-      ),
+      grid
+        ? !full && h(CameraGrid, { reloads })
+        : h(
+            "div",
+            { className: "camera-frame", ref: frame },
+            !full && h(CameraMedia, { className: "camera-frame__video", reloads }),
+          ),
     ),
     h(Presence, null, full && h(CameraFullscreen, { onClose: () => setFull(false) })),
   );

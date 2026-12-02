@@ -175,6 +175,7 @@ const Icons = {
   Pencil: ({ size = 20 }) => h(Svg, { size, strokeWidth: "1.9" }, h("path", { d: "M4 20h4L19.2 8.8a2.1 2.1 0 0 0-3-3L5 17v3z" }), h("path", { d: "M14.5 7.5l3 3" })),
   Move: ({ size = 20 }) => h(Svg, { size, strokeWidth: "1.9" }, h("path", { d: "M3 7.5a2 2 0 0 1 2-2h4.2l2 2.5H19a2 2 0 0 1 2 2V17a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V7.5z" }), h("path", { d: "M8.5 13h7M13 10.5l2.5 2.5-2.5 2.5" })),
   Image: ({ size = 20 }) => h(Svg, { size, strokeWidth: "1.9" }, h("rect", { x: "3", y: "4", width: "18", height: "16", rx: "3" }), h("circle", { cx: "9", cy: "10", r: "1.6" }), h("path", { d: "M4 18l5-5 4 4 3-3 4 4" })),
+  Grid: ({ size = 20 }) => h(Svg, { size, strokeWidth: "1.9" }, [[4, 4], [14, 4], [4, 14], [14, 14]].map(([x, y]) => h("rect", { key: x + "-" + y, x, y, width: "6", height: "6", rx: "1.5" }))),
   Dots: ({ size = 20 }) => h(Svg, { size, strokeWidth: "0" }, [5, 12, 19].map((cy) => h("circle", { key: cy, cx: "12", cy, r: "1.7", fill: "currentColor" }))),
   Plus: ({ size = 18 }) => h(Svg, { size, strokeWidth: "2.2" }, h("path", { d: "M12 5v14M5 12h14" })),
   /** The filled paper plane of chat apps (WhatsApp's send button): Material Design "send" glyph. */
