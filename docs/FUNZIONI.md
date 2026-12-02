@@ -130,6 +130,15 @@ cominciano con `_` restano nascosti) con temperatura, obiettivo e potenza, e un 
 L'obiettivo è tratteggiato nello stesso colore. Un dito o il puntatore sul grafico leggono i valori di quel momento. Tocca un
 nome per nascondere o mostrare le sue linee, tocca un obiettivo per cambiarlo.
 
+La finestra della temperatura ha **Calibra PID** per un ugello o un piatto che Klipper regola con il PID (non per i
+riscaldatori `watermark` o MPC, e non per un ospite). L'obiettivo parte dalla temperatura del primo materiale. Per
+l'ugello, imposta prima la ventola del pezzo come quando stampi: il test usa la ventola com'è. **Avvia** chiede conferma,
+poi invia `PID_CALIBRATE`; la finestra mostra la temperatura in tempo reale e **Ferma** (dopo una domanda) fa un arresto
+d'emergenza: Klipper si spegne e serve un riavvio del firmware, perché durante la misura non accetta altri comandi. Chiudere la
+finestra non ferma il test; **Calibra PID** la riporta. Quando Klipper riporta il risultato, la finestra mostra Kp, Ki e Kd e
+**Salva in configurazione** fa la solita domanda e invia `SAVE_CONFIG`. Non è offerto durante una stampa, e una stampa che
+parte mentre la finestra aspetta **Avvia** la chiude.
+
 ### Ventole
 
 *Telefono: Home, nella card dei riscaldatori. Computer: Dispositivo.* La ventola del pezzo e le altre ventole comandate da

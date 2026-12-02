@@ -131,8 +131,9 @@ function useTemperatureDialog() {
   return { dialog, edit, close, setValue, confirm, material, off };
 }
 
-function TemperatureDialog({ dialog, onChange, onClose, onConfirm, onMaterial, onOff, onEditMaterials, maxTemp }) {
+function TemperatureDialog({ dialog, onChange, onClose, onConfirm, onMaterial, onOff, onEditMaterials, maxTemp, onPid, pidLock }) {
   const { settings } = useSettings();
+  const pidSupported = usePidSupported(dialog.kind, dialog.open && Boolean(onPid)); // 1.169.0
   const materials = settings.materials || [];
   const spool = useActiveSpoolTemps(); // 1.113: the spool in use (Spoolman), when its filament has temperatures
   const inputRef = useRef(null);
@@ -208,6 +209,13 @@ function TemperatureDialog({ dialog, onChange, onClose, onConfirm, onMaterial, o
             ),
             onOff && h("button", { type: "button", className: "oui-chip temp-preset temp-preset--off", "data-temp-preset": "off", onClick: onOff }, h(Icons.Power, { size: 14 }), txc("heater", "Off")),
           ),
+        ),
+      pidSupported &&
+        h(
+          "div",
+          { className: "mb-5" },
+          h("button", { type: "button", className: "oui-btn oui-btn--quiet oui-btn--sm", "data-pid-open": "", disabled: Boolean(pidLock), onClick: onPid }, tx("Calibrate PID")),
+          pidLock && h("div", { className: "oui-caption ui-hint mt-2", "data-pid-reason": "" }, pidLock),
         ),
       h(
         "div",

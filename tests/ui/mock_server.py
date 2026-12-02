@@ -124,6 +124,8 @@ def default_state():
         "console_extra": [],
         "config_warnings": None,    # 1.165.0: configfile.warnings (None: Moonraker's answer has none, as an older Klipper's)
         "announcements": [],        # 1.166.0: Moonraker's announcement entries (None: 404, as an older Moonraker's)
+        "heater_control": {"extruder": "pid", "heater_bed": "pid"},   # 1.169.0: configfile.settings.<heater>.control ("watermark", "mpc"; a missing key: not listed)
+        "pid_delay": 0.6, "pid_error": "",   # 1.169.0: seconds PID_CALIBRATE takes; non-empty: it fails with this message
         "role": "",                 # 1.166.0: "guest" makes /api/auth/status answer as a guest
         "caps_down": False,         # configfile / gcode help unavailable (klipper not ready)
         "endstops": {"x": "open", "y": "open", "z": "open"}, "probe_triggered": False, "endstops_error": "", "has_probe": True,
@@ -261,6 +263,8 @@ def settings_now():
     out["stepper_y"] = {"position_max": 350}
     out["extruder"] = dict(out.get("extruder") or {}, max_temp=285, nozzle_diameter=0.4)
     out["heater_bed"] = dict(out.get("heater_bed") or {}, max_temp=110)
+    for name, control in S["heater_control"].items():
+        out[name]["control"] = control
     if S.get("extra_temps"):
         out["heater_generic chamber_heater"] = {"max_temp": 70}
     if S["twist_kind"] == "cartographer":
@@ -654,6 +658,12 @@ def gcode_script():
         name = ("heater_generic " + args.get("HEATER", "")) if cmd == "SET_HEATER_TEMPERATURE" else ("temperature_fan " + args.get("TEMPERATURE_FAN", ""))
         if name in S["extra_temp_values"]:
             S["extra_temp_values"][name]["target"] = float(args.get("TARGET", 0))
+    elif cmd == "PID_CALIBRATE":   # 1.169.0: Klipper answers when it is over, the result is a console line
+        time.sleep(S["pid_delay"])
+        if S["pid_error"]:
+            console_line("!! " + S["pid_error"])
+            return jsonify(error={"code": 400, "message": S["pid_error"]}), 400
+        console_line("PID parameters: pid_Kp=22.865 pid_Ki=1.292 pid_Kd=101.178\nThe SAVE_CONFIG command will update the printer config file")
     elif cmd == "EXCLUDE_OBJECT" and len(words) > 1 and words[1].upper().startswith("NAME="):
         S["excluded"].append(words[1][5:])
     elif cmd in ("SCREWS_TILT_CALCULATE", "CARTOGRAPHER_AXIS_TWIST_COMPENSATION"):
@@ -851,6 +861,7 @@ def printer_post(p):
             return jsonify(error={"code": S["restart_refuse"], "message": "refused (mock)"}), S["restart_refuse"]
         klippy_restart()
     elif p == "emergency_stop":
+        S["actions"].append(("printer/emergency_stop", ""))
         S["webhooks"] = "shutdown"; S["webhooks_msg"] = "Shutdown due to M112 command\nOnce the underlying issue is corrected, use the\n\"FIRMWARE_RESTART\" command to reset the firmware,\nreload the config, and restart the host software.\nPrinter is shutdown"
     return jsonify(result="ok")
 

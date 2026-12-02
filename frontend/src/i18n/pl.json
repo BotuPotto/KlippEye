@@ -3023,5 +3023,17 @@
  "Cool down": "Schłodź",
  "Nothing to answer for this print": "Brak pytania dla tego wydruku",
  "Printed in": "Wydrukowano w",
- "The hotend and the bed are set to 0 °C now.": "Dysza i stół są teraz ustawiane na 0 °C."
+ "The hotend and the bed are set to 0 °C now.": "Dysza i stół są teraz ustawiane na 0 °C.",
+ "Calibrate PID": "Kalibruj PID",
+ "Klipper heats to the target and holds it for a few minutes while it measures. Stay near the printer.": "Klipper nagrzewa do wybranej temperatury i trzyma ją kilka minut podczas pomiaru. Zostań przy drukarce.",
+ "The test runs with the part fan as it is now. Set the fan the way you print before you start.": "Test działa z wentylatorem detalu w obecnym ustawieniu. Przed startem ustaw go tak, jak podczas drukowania.",
+ "Target temperature": "Temperatura docelowa",
+ "Calibrating. It takes a few minutes. Closing this window does not stop it.": "Trwa kalibracja. Zajmie kilka minut. Zamknięcie tego okna jej nie zatrzyma.",
+ "Klipper uses these values until it restarts. Save to config writes them to printer.cfg and restarts Klipper.": "Klipper używa tych wartości do restartu. «Zapisz w konfiguracji» zapisuje je w printer.cfg i restartuje Klippera.",
+ "Save to config": "Zapisz w konfiguracji",
+ "Calibration failed: ": "Kalibracja nie powiodła się: ",
+ "The {heater} will heat to {target}°C and stay there for a few minutes. Start?": "{heater}: nagrzewanie do {target}°C i utrzymanie przez kilka minut. Zacząć?",
+ "Stop the calibration?": "Zatrzymać kalibrację?",
+ "Klipper did not report the result. Look at the console.": "Klipper nie podał wyniku. Sprawdź konsolę.",
+ "Klipper shuts down at once and the heaters turn off. The printer needs a firmware restart afterwards.": "Klipper wyłącza się natychmiast, a grzałki gasną. Potem trzeba zrestartować firmware."
 }

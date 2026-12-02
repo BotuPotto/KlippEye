@@ -3023,5 +3023,17 @@
  "Cool down": "降温",
  "Nothing to answer for this print": "这次打印没有需要回答的问题",
  "Printed in": "用时",
- "The hotend and the bed are set to 0 °C now.": "热端和热床现在设为 0 °C。"
+ "The hotend and the bed are set to 0 °C now.": "热端和热床现在设为 0 °C。",
+ "Calibrate PID": "校准 PID",
+ "Klipper heats to the target and holds it for a few minutes while it measures. Stay near the printer.": "Klipper 会加热到目标温度并保持几分钟来测量。请留在打印机旁。",
+ "The test runs with the part fan as it is now. Set the fan the way you print before you start.": "测试时部件风扇保持当前设置。开始前请把它调到打印时的状态。",
+ "Target temperature": "目标温度",
+ "Calibrating. It takes a few minutes. Closing this window does not stop it.": "正在校准,需要几分钟。关闭此窗口不会停止校准。",
+ "Klipper uses these values until it restarts. Save to config writes them to printer.cfg and restarts Klipper.": "这些值在 Klipper 重启前一直有效。“保存到配置”会把它们写入 printer.cfg 并重启 Klipper。",
+ "Save to config": "保存到配置",
+ "Calibration failed: ": "校准失败:",
+ "The {heater} will heat to {target}°C and stay there for a few minutes. Start?": "{heater}将加热到 {target}°C 并保持几分钟。开始吗?",
+ "Stop the calibration?": "停止校准?",
+ "Klipper did not report the result. Look at the console.": "Klipper 没有报告结果。请查看控制台。",
+ "Klipper shuts down at once and the heaters turn off. The printer needs a firmware restart afterwards.": "Klipper 会立即关闭,加热器断电。之后需要重启固件。"
 }
