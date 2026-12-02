@@ -110,6 +110,7 @@ function App() {
   const printStatus = usePrintStatus(capabilities);
   const printControls = usePrintControls(printStatus.state);
   useConfigWarningsWatch(!klipper.view);
+  useAnnouncementsWatch();
   const saveConfig = useSaveConfig(klipper.expectRestart);
   const power = usePowerMenu({ klipper, printing: printStatus.printing });
   const settingsMenu = useSettingsMenu();

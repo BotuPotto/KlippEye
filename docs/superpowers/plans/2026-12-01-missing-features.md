@@ -36,7 +36,7 @@ Run it with `superpowers:subagent-driven-development`, from any chat, the way `C
 | 1 | Pad step labels at least 12 px on a 320 px phone | look 2 | done (1.164.2, branch pad-labels-320) |
 | 2 | The last hand-written colours onto tokens | look 1 | done (1.164.3, branch colour-tokens) |
 | 3 | Klipper's configuration warnings | features 1 | done (1.165.0, branch config-warnings) |
-| 4 | Moonraker announcements | features 6 | todo |
+| 4 | Moonraker announcements | features 6 | done (1.166.0, branch announcements) |
 | 5 | «Finished» moment on Home | Home 13 | todo |
 | 6 | Web manifest (install the dashboard as an app) | features 2 | todo |
 | 7 | PID calibration button | features 4 | todo |
@@ -153,7 +153,7 @@ Optional, for later (the owner set them aside on 1 Dec; do not start them unless
 - Test: `tests/ui/announcements_test.py`
 
 **Interfaces:**
-- Produces: `Announcements()` card on the System page; `POST /server/announcements/dismiss?entry_id=<id>&wake_time=<s>` through the existing proxy.
+- Produces: `Announcements()` card on the System page; `POST /server/announcements/dismiss?entry_id=<id>` through the existing proxy (no `wake_time`: dismissed for good).
 
 - [ ] **Step 1: Failing test.** Mock returns two entries (one `priority: "high"`), and 404 when flag `no_announcements` is set.
   Checks: the System page shows two rows with title, date, a «Read» link (opens `url` in a new tab) and «Dismiss»;

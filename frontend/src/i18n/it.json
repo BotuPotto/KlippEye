@@ -3012,5 +3012,10 @@
  "…and {count} more: type more letters": "…e altri {count}: scrivi qualche lettera in più",
  "◀ Alarm": "◀ Allarme",
  "Klipper's configuration warnings": "Avvisi di configurazione di Klipper",
- "Configuration warnings: {count}": "Avvisi di configurazione: {count}"
+ "Configuration warnings: {count}": "Avvisi di configurazione: {count}",
+ "Moonraker announcements": "Annunci di Moonraker",
+ "Dismiss": "Ignora",
+ "Read": "Leggi",
+ "Important announcement": "Annuncio importante",
+ "Could not dismiss: ": "Impossibile ignorare: "
 }

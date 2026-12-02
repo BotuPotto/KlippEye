@@ -813,6 +813,7 @@ function SystemPage({ controller, onEditFile }) {
     ? h(
         "div",
         { className: "sys-grid" },
+        h(Announcements),
         h(HostCard, { data, onRefresh: reload }),
         h(McuCard, { data }),
         h(PeripheralsCard),

@@ -346,6 +346,9 @@ pins, values, comments, G-code and the Jinja2 of macros.
 
 *Phone and computer: System.*
 
+- **Announcements**: what Moonraker publishes (a Klipper change that needs a step from you, a security note), each with
+  **Read** (its page, in a new tab) and **Dismiss**. An important one puts a dot on the System tab. Guests can read them,
+  not dismiss them. Without announcements, or with a Moonraker that has none, the card is not there.
 - **The Raspberry**: processor load and memory.
 - **Firmware**: the versions of the boards (MCU).
 - **Updates of the printer's programs**: Klipper, Moonraker and the others Moonraker manages, with a confirmation, the

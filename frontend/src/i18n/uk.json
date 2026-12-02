@@ -3012,5 +3012,10 @@
  "…and {count} more: type more letters": "…і ще {count}: введіть більше літер",
  "◀ Alarm": "◀ Тривога",
  "Klipper's configuration warnings": "Попередження конфігурації Klipper",
- "Configuration warnings: {count}": "Попередження конфігурації: {count}"
+ "Configuration warnings: {count}": "Попередження конфігурації: {count}",
+ "Moonraker announcements": "Оголошення Moonraker",
+ "Dismiss": "Сховати",
+ "Read": "Читати",
+ "Important announcement": "Важливе оголошення",
+ "Could not dismiss: ": "Не вдалося сховати: "
 }

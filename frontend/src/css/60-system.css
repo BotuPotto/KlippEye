@@ -89,6 +89,10 @@
 }
 .bottom-nav__badge { position: absolute; top: 6px; left: calc(50% + 6px); }
 .header-tabs__badge { margin-left: 6px; vertical-align: 1px; }
+/* 1.166.0: a high-priority Moonraker announcement waits (app/62b-announcements.js) */
+.announcement-dot { color: var(--oui-warn); box-shadow: 0 0 0 2px var(--oui-bg); }
+.header-tabs__dot { display: inline-block; margin-left: 6px; vertical-align: 1px; }
+.bottom-nav__dot { position: absolute; top: 8px; left: calc(50% + 8px); }
 
 /* 1.101: the narrowest phones: the firmware version on its own line under the name, the state badge beside the name */
 @media (max-width: 359px) {

@@ -2610,6 +2610,8 @@ check("1.82: a guest may not command, nor read the configuration, logs or settin
               ("GET", "/server/files/config/printer.cfg", {}), ("GET", "/server/files/list", {"root": "config"}), ("GET", "/server/files/directory", {"path": "config"}), ("GET", "/server/files/content", {"root": "config", "path": "printer.cfg"}),
               ("GET", "/api/logs/list", {}), ("GET", "/api/notifications/channels", {}), ("GET", "/api/ai/config", {}), ("GET", "/machine/update/status", {"refresh": "true"}),
               ("GET", "/printer/restart", {}), ("GET", "/server/database/item", {"namespace": "moonraker"}), ("GET", "/server/database/item", {}), ("POST", "/api/auth/password", {}), ("GET", "/server/files/gcodes/../config/printer.cfg", {}))))
+check("1.166.0: a guest may read Moonraker's announcements, not dismiss one",
+      _may("GET", "/server/announcements/list", {}) and not _may("POST", "/server/announcements/dismiss", {"entry_id": "a"}) and not _may("GET", "/server/announcements/dismiss", {"entry_id": "a"}))
 check("1.134.1: a guest may start a camera's WebRTC stream (POST), nothing else through it",
       _may("POST", "/webcam/webrtc") and _may("POST", "/webcam2/webrtc") and not _may("POST", "/webcam/../printer/gcode/script") and not _may("POST", "/printer/gcode/script"))
 _cam = load_brain(NEW_BRAIN, tmp(), fake, brain_json={"values": {"enabled": False}}).app.test_client()
