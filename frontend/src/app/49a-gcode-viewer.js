@@ -9,7 +9,9 @@
        layer under it in grey, the travels on request; a tap on a kind in the
        legend hides it; pinch / wheel to zoom, drag to move;
      · while that file prints, "Follow the print" shows the layer at the
-       nozzle, what is printed of it and what is still to print, and the nozzle.
+       nozzle, what is printed of it and what is still to print, and the nozzle;
+     · 1.174.0: «3D» draws the layers up to the chosen one, seen from an angle
+       (canvas 2D, orthographic): one finger turns it, pinch / wheel zooms.
    ========================================================================== */
 
 const GCODE_VIEW_MAX_BYTES = 120 * 1024 * 1024;
@@ -30,6 +32,8 @@ const GCODE_KINDS = [
 ];
 const GCODE_KIND_INDEX = Object.fromEntries(GCODE_KINDS.map((kind, index) => [kind.id, index]));
 const TRAVEL = 255;
+const GCODE_3D_DRAG_SEGMENTS = 300000; // above this, a drag draws every n-th layer (all again on release)
+const GCODE_3D_HOME = { yaw: -0.6, pitch: 1 }; // radians: pitch 0 is from above, π/2 from the side
 
 const gcodeKindLabel = (id) =>
   ({
@@ -284,6 +288,7 @@ function drawGcodeLayer(canvas, model, view) {
   // the canvas cannot use var(): its colours are read from the tokens the stage has (dark on both pages)
   const read = {};
   const paint = (value) => read[value] || (read[value] = tokenColor(value.slice(4, -1), canvas));
+  if (view.rotation) return drawGcode3d(context, width, height, model, view, paint);
   // a 10 mm grid, recessive
   context.strokeStyle = "rgba(" + tokenColor("--oui-ink-rgb", canvas) + ",0.05)";
   context.lineWidth = 1;
@@ -347,6 +352,57 @@ function drawGcodeLayer(canvas, model, view) {
   }
 }
 
+/** 1.174.0: the layers up to `view.layer` seen from an angle (orthographic): the chosen one in the accent colour, the
+ * ones under it dimmed, the hidden kinds left out. shortcut: no travels and no nozzle in 3D, add them if someone asks. */
+function drawGcode3d(context, width, height, model, view, paint) {
+  const { bounds, layers, segments } = model;
+  const { coords, kinds } = segments;
+  const top = Math.min(view.layer, layers.length - 1);
+  const z0 = layers[0].z;
+  const spanX = bounds.maxX - bounds.minX;
+  const spanY = bounds.maxY - bounds.minY;
+  const spanZ = layers[layers.length - 1].z - z0;
+  const scale = (Math.min(width, height) - 32) / Math.max(1, Math.hypot(spanX, spanY, spanZ)) * view.zoom;
+  const cx = (bounds.minX + bounds.maxX) / 2;
+  const cy = (bounds.minY + bounds.maxY) / 2;
+  const cz = z0 + spanZ / 2;
+  const { yaw, pitch } = view.rotation;
+  // screen x = a·dx + b·dy, screen y (down) = c·dx + d·dy − e·dz, all times the scale
+  const a = Math.cos(yaw) * scale;
+  const b = -Math.sin(yaw) * scale;
+  const c = -Math.sin(yaw) * Math.cos(pitch) * scale;
+  const d = -Math.cos(yaw) * Math.cos(pitch) * scale;
+  const e = Math.sin(pitch) * scale;
+  const ox = width / 2 + view.panX - a * cx - b * cy;
+  const oy = height / 2 + view.panY - c * cx - d * cy;
+  const skip = new Uint8Array(256);
+  skip[TRAVEL] = 1;
+  view.hidden.forEach((id) => (skip[GCODE_KIND_INDEX[id]] = 1));
+  const path = (layer) => {
+    const zy = oy + e * cz - e * layer.z;
+    for (let i = layer.start; i < layer.end; i++) {
+      if (skip[kinds[i]]) continue;
+      const at = i * 4;
+      context.moveTo(ox + a * coords[at] + b * coords[at + 1], zy + c * coords[at] + d * coords[at + 1]);
+      context.lineTo(ox + a * coords[at + 2] + b * coords[at + 3], zy + c * coords[at + 2] + d * coords[at + 3]);
+    }
+  };
+  // while a finger turns a big file, every n-th layer only
+  const every = view.dragging ? Math.max(1, Math.ceil(layers[top].end / GCODE_3D_DRAG_SEGMENTS)) : 1;
+  context.lineWidth = 1;
+  context.globalAlpha = 0.35;
+  context.strokeStyle = paint("var(--oui-text-3)");
+  context.beginPath();
+  if (view.showBelow) for (let index = 0; index < top; index += every) path(layers[index]); // «Layer below» off: the chosen layer alone
+  context.stroke();
+  context.globalAlpha = 1;
+  context.lineWidth = 1.5;
+  context.strokeStyle = paint("var(--oui-accent)");
+  context.beginPath();
+  path(layers[top]);
+  context.stroke();
+}
+
 /** The layer and the point of the file at `offset` (the printer's file_position). */
 function gcodeAtOffset(model, offset) {
   const { layers, segments } = model;
@@ -374,6 +430,8 @@ function GcodeViewer({ path, onClose }) {
   const [follow, setFollow] = useState(false);
   const [printing, setPrinting] = useState(null); // { offset } while this very file prints
   const [zoom, setZoom] = useState({ zoom: 1, panX: 0, panY: 0 });
+  const [rotation, setRotation] = useState(null); // 1.174.0: { yaw, pitch } in 3D, null from above
+  const [dragging, setDragging] = useState(false);
   const canvasRef = useRef(null);
   const pointers = useRef(new Map());
   const gesture = useRef(null);
@@ -427,7 +485,7 @@ function GcodeViewer({ path, onClose }) {
   useEffect(() => {
     const canvas = canvasRef.current;
     if (!canvas || !model) return undefined;
-    const draw = () => drawGcodeLayer(canvas, model, { layer: current, hidden, showTravels, showBelow, followOffset: at ? printing.offset : null, nozzle: at ? at.nozzle : null, ...zoom });
+    const draw = () => drawGcodeLayer(canvas, model, { layer: current, hidden, showTravels, showBelow, followOffset: at ? printing.offset : null, nozzle: at ? at.nozzle : null, rotation, dragging, ...zoom });
     draw();
     window.addEventListener("resize", draw);
     return () => window.removeEventListener("resize", draw);
@@ -449,6 +507,7 @@ function GcodeViewer({ path, onClose }) {
     event.currentTarget.setPointerCapture(event.pointerId);
     pointers.current.set(event.pointerId, [event.clientX, event.clientY]);
     gesture.current = null;
+    setDragging(true);
   };
   const onPointerMove = (event) => {
     const previous = pointers.current.get(event.pointerId);
@@ -459,11 +518,17 @@ function GcodeViewer({ path, onClose }) {
       const distance = Math.hypot(points[0][0] - points[1][0], points[0][1] - points[1][1]);
       if (gesture.current) setZoom((value) => ({ ...value, zoom: Math.max(0.5, Math.min(40, value.zoom * (distance / gesture.current))) }));
       gesture.current = distance;
-    } else setZoom((value) => ({ ...value, panX: value.panX + event.clientX - previous[0], panY: value.panY + event.clientY - previous[1] }));
+    } else if (rotation) setRotation((value) => ({ yaw: value.yaw + (event.clientX - previous[0]) * 0.01, pitch: Math.max(0, Math.min(Math.PI / 2, value.pitch + (event.clientY - previous[1]) * 0.01)) }));
+    else setZoom((value) => ({ ...value, panX: value.panX + event.clientX - previous[0], panY: value.panY + event.clientY - previous[1] }));
   };
   const onPointerUp = (event) => {
     pointers.current.delete(event.pointerId);
     gesture.current = null;
+    if (!pointers.current.size) setDragging(false);
+  };
+  const setMode = (on) => {
+    setRotation(on ? GCODE_3D_HOME : null);
+    setZoom({ zoom: 1, panX: 0, panY: 0 });
   };
 
   const layerInfo = model && model.layers[current];
@@ -476,6 +541,14 @@ function GcodeViewer({ path, onClose }) {
       "div",
       { className: "screen-bar viewer-bar" },
       h("span", { className: "viewer-title" }, name),
+      model &&
+        count > 0 &&
+        h(
+          "div",
+          { className: "oui-segmented oui-segmented--sm gcode-mode", role: "group", "aria-label": tx("View") },
+          h("button", { type: "button", className: cx(!rotation && "is-selected"), "aria-pressed": !rotation, onClick: () => setMode(false) }, "2D"),
+          h("button", { type: "button", className: cx(rotation && "is-selected"), "aria-pressed": !!rotation, onClick: () => setMode(true) }, "3D"),
+        ),
       printing && h("button", { type: "button", className: cx("oui-chip gcode-follow", follow && "is-selected"), "aria-pressed": follow, onClick: () => setFollow(!follow) }, h("span", { className: "oui-dot gcode-follow__dot" }), tx("Follow the print")),
       h("button", { className: "oui-btn oui-btn--icon", "aria-label": tx("Close"), onClick: onClose }, "✕"),
     ),
@@ -485,7 +558,7 @@ function GcodeViewer({ path, onClose }) {
       !model && !error && h("div", { className: "gcode-loading" }, h("div", { className: "oui-caption" }, tx("Reading the file… {percent}%", { percent: Math.round(progress * 100) })), h("div", { className: "gcode-loading__bar" }, h("span", { style: { width: progress * 100 + "%" } }))),
       error && h("div", { className: "oui-tile oui-tile--danger gcode-error" }, error),
       model && count === 0 && h("div", { className: "oui-caption gcode-error" }, tx("No extrusion in this file: nothing to draw.")),
-      model && count > 0 && h("canvas", { ref: canvasRef, className: "gcode-canvas", "data-layer": current, "data-layers": count, onPointerDown, onPointerMove, onPointerUp, onPointerCancel: onPointerUp, onDoubleClick: () => setZoom({ zoom: 1, panX: 0, panY: 0 }) }),
+      model && count > 0 && h("canvas", { ref: canvasRef, className: "gcode-canvas", "data-layer": current, "data-layers": count, onPointerDown, onPointerMove, onPointerUp, onPointerCancel: onPointerUp, onDoubleClick: () => setMode(!!rotation) }),
     ),
     model &&
       count > 0 &&
