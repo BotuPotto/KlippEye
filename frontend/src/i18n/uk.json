@@ -3059,5 +3059,6 @@
  "on": "увімкнено",
  "Saved (write here to change it)": "Збережено (напишіть тут, щоб змінити)",
  "Saving…": "Збереження…",
- "Send a test": "Надіслати тест"
+ "Send a test": "Надіслати тест",
+ "Without encryption the password and the messages travel in the clear: only for a mail server in your home network.": "Без шифрування пароль і повідомлення передаються відкритим текстом: лише для поштового сервера у вашій домашній мережі."
 }

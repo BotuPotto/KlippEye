@@ -1461,6 +1461,7 @@ class NtfySender:
 TELEGRAM_API = "https://api.telegram.org"
 PUSHOVER_API = "https://api.pushover.net/1/messages.json"
 PICTURE_CHANNELS = ("telegram", "discord", "email", "pushover")
+SERVICE_TIMEOUT_S = 15  # each of the five; the backend's TEST_TIMEOUT_S waits for all of them in a row
 
 
 def filled(config: Dict[str, Any], name: str, *keys: str) -> bool:
@@ -1514,9 +1515,11 @@ def multipart(fields: Dict[str, str], file: Optional[Tuple[str, bytes]] = None) 
 def service_post(name: str, url: str, body: Any, headers: Optional[Dict[str, str]] = None) -> None:
     """POST to a service: a 2xx is sent; anything else a SendError with the service's own message."""
     try:
-        status, answer = http_json(url, "POST", body, dict(headers or {}, **{"User-Agent": "KlippEye-notifier/" + __version__}), timeout=30)
+        status, answer = http_json(url, "POST", body, dict(headers or {}, **{"User-Agent": "KlippEye-notifier/" + __version__}), timeout=SERVICE_TIMEOUT_S)
     except OSError as error:
         raise SendError("%s not reachable (%s)" % (name, error)) from error
+    except Exception as error:  # a saved address urllib cannot use: its text may hold the address and its secret, so it is not shown
+        raise SendError("%s: the saved address cannot be used (%s)" % (name, type(error).__name__), retry=False) from error
     if 200 <= status < 300:
         return
     detail = str(answer)[:200]
@@ -1615,9 +1618,9 @@ class EmailSender:
         port = int(one.get("port") or {"ssl": 465, "none": 25}.get(tls, 587))
         try:
             if tls == "ssl":
-                server = smtplib.SMTP_SSL(str(one["host"]).strip(), port, timeout=30, context=ssl.create_default_context())
+                server = smtplib.SMTP_SSL(str(one["host"]).strip(), port, timeout=SERVICE_TIMEOUT_S, context=ssl.create_default_context())
             else:
-                server = smtplib.SMTP(str(one["host"]).strip(), port, timeout=30)
+                server = smtplib.SMTP(str(one["host"]).strip(), port, timeout=SERVICE_TIMEOUT_S)
             with server:
                 if tls == "starttls":
                     server.starttls(context=ssl.create_default_context())
@@ -1629,6 +1632,8 @@ class EmailSender:
             raise SendError("the e-mail server answered %s: %s" % (error.smtp_code, text), retry=400 <= error.smtp_code < 500) from error
         except (OSError, smtplib.SMTPException) as error:
             raise SendError("the e-mail server not reachable (%s)" % error) from error
+        except Exception as error:  # settings the mail library cannot use: not shown, they may hold the password
+            raise SendError("e-mail: the saved settings cannot be used (%s)" % type(error).__name__, retry=False) from error
 
 
 # every channel: (name, set up?, sender)
@@ -1709,6 +1714,9 @@ class Channels:
             except SendError as error:
                 LOG.warning("%s: %s", name, error)
                 failures.append(SendError("%s: %s" % (name, error), retry=error.retry))
+            except Exception as error:  # 1.171.0: one channel never keeps the others from sending; its text may hold a secret
+                LOG.warning("%s: failed (%s)", name, type(error).__name__)
+                failures.append(SendError("%s: failed (%s)" % (name, type(error).__name__), retry=False))
         if failures:
             raise SendError("; ".join(str(error) for error in failures), retry=any(error.retry for error in failures))
 
@@ -1974,6 +1982,8 @@ def send_test(config: Dict[str, Any], only: Optional[str] = None) -> List[Dict[s
             results.append({"channel": name, "ok": True, "error": ""})
         except (OSError, ValueError, SendError) as error:
             results.append({"channel": name, "ok": False, "error": str(error)})
+        except Exception as error:  # 1.171.0: the next channels are still tested; the text may hold a secret
+            results.append({"channel": name, "ok": False, "error": "failed (%s)" % type(error).__name__})
     return results
 
 

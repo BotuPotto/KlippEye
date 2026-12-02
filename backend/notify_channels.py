@@ -26,9 +26,10 @@ TOPIC_LENGTH = 16
 TOPIC = re.compile(r"^[-_A-Za-z0-9]{1,64}$")
 SERVER = re.compile(r"^https?://[A-Za-z0-9.\-]+(:\d{1,5})?(/[A-Za-z0-9._~\-/]*)?$")
 TOKEN = re.compile(r"^[A-Za-z0-9._~+/=\-]{0,200}$")
-TEST_TIMEOUT_S = 45
+# 1.171.0: all the channels one after the other: the photo 10 s, ntfy 20, Firebase 35 (sign-in + send), five services 15 each
+TEST_TIMEOUT_S = 150
 # 1.171.0: the other services, {field: (secret, allowed)}; READY repeats the notifier's *_ready (notifier/klippeye_notifier.py)
-URL = re.compile(r"^(https?://[^\s\"<>]{1,500})?$")
+URL = re.compile(r"^(https?://[A-Za-z0-9.\-]{1,253}(:\d{1,5})?(/[!#-;=?-~]{0,500})?)?$")  # printable ASCII but " < >; a numeric port
 SECRET = re.compile(r"^[A-Za-z0-9._~:\-]{0,200}$")
 SERVICES = {
     "telegram": {"token": (True, SECRET), "chat_id": (False, re.compile(r"^(-?\d{1,20}|@[A-Za-z0-9_]{4,64})?$"))},

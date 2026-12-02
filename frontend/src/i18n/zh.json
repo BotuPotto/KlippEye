@@ -3059,5 +3059,6 @@
  "on": "已开启",
  "Saved (write here to change it)": "已保存（在此输入以更改）",
  "Saving…": "正在保存…",
- "Send a test": "发送测试"
+ "Send a test": "发送测试",
+ "Without encryption the password and the messages travel in the clear: only for a mail server in your home network.": "不加密时，密码和消息以明文传输：只适用于你家庭网络中的邮件服务器。"
 }

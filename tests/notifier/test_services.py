@@ -232,6 +232,28 @@ n = vn.Notice("complete", "Done")
 gotify_only.send(n)
 ok("... a channel that takes no picture: the photo is not asked for", n.picture is None and n.sent_to == {"gotify"}, n.picture)
 
+# ---- a saved address urllib cannot use: the others still send, and the error never shows the address or its secret
+broken = vn.merge(vn.DEFAULT_CONFIG, {"discord": {"webhook": "https://discord.com:abc/api/webhooks/1/SECRETXYZ"}, "gotify": SERVICES["gotify"], "brain_url": "http://127.0.0.1:1"})
+n = vn.Notice("complete", "Done")
+try:
+    vn.Channels(broken).send(n)
+    ok("1.171.0 review: a webhook with port «abc» is a SendError", False)
+except vn.SendError as e:
+    ok("1.171.0 review: a webhook with port «abc»: Gotify still sends, the error is not retried and holds no address or secret",
+       n.sent_to == {"gotify"} and not e.retry and "SECRETXYZ" not in str(e) and "discord.com" not in str(e) and str(e).startswith("discord:"), (n.sent_to, e))
+results = vn.send_test(broken)
+ok("... the test goes on to Gotify and says nothing of the secret", [(r["channel"], r["ok"]) for r in results] == [("discord", False), ("gotify", True)] and "SECRETXYZ" not in json.dumps(results), results)
+_real_send = vn.GotifySender.send
+vn.GotifySender.send = lambda self, notice: 1 / 0
+try:
+    n = vn.Notice("complete", "Done")
+    try:
+        vn.Channels(vn.merge(vn.DEFAULT_CONFIG, {"gotify": SERVICES["gotify"], "discord": SERVICES["discord"], "brain_url": "http://127.0.0.1:1"})).send(n)
+    except vn.SendError as e:
+        ok("... any other failure of one channel: the next one still sends", n.sent_to == {"discord"} and "ZeroDivisionError" in str(e), (n.sent_to, e))
+finally:
+    vn.GotifySender.send = _real_send
+
 # ---- the test notification, all channels or one
 results = vn.send_test(config)
 ok("... the test goes through every service, each with its result", [(r["channel"], r["ok"]) for r in results] == [(name, True) for name in ("telegram", "discord", "email", "pushover", "gotify")], results)

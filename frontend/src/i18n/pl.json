@@ -3059,5 +3059,6 @@
  "on": "włączone",
  "Saved (write here to change it)": "Zapisane (wpisz tutaj, aby zmienić)",
  "Saving…": "Zapisywanie…",
- "Send a test": "Wyślij test"
+ "Send a test": "Wyślij test",
+ "Without encryption the password and the messages travel in the clear: only for a mail server in your home network.": "Bez szyfrowania hasło i wiadomości idą otwartym tekstem: tylko dla serwera poczty w twojej sieci domowej."
 }

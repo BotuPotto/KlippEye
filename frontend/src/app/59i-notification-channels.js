@@ -214,7 +214,7 @@ const NOTIFY_SERVICES = [
     fields: [
       { id: "host", label: tx("Mail server (SMTP)"), placeholder: "smtp.gmail.com" },
       { id: "port", label: tx("Port"), placeholder: "587" },
-      { id: "tls", label: tx("Encryption"), choices: [{ id: "starttls", label: "STARTTLS" }, { id: "ssl", label: "SSL/TLS" }, { id: "none", label: txc("encryption", "None") }] },
+      { id: "tls", label: tx("Encryption"), warn: { when: "none", text: tx("Without encryption the password and the messages travel in the clear: only for a mail server in your home network.") }, choices: [{ id: "starttls", label: "STARTTLS" }, { id: "ssl", label: "SSL/TLS" }, { id: "none", label: txc("encryption", "None") }] },
       { id: "user", label: tx("User name"), placeholder: "me@example.org" },
       { id: "password", label: tx("Password"), secret: true },
       { id: "to", label: tx("Send to"), placeholder: "me@example.org" },
@@ -240,7 +240,8 @@ const NOTIFY_SERVICES = [
   },
 ];
 
-/** One service, folded: its fields, Save, a test of this service alone, Remove. A secret field starts empty: left empty, the saved one stays. */
+/** One service, folded: its fields, Save, a test of this service alone (once it is set up), Remove (once anything is saved, so
+ *  a half-saved secret can go). A secret field starts empty: left empty, the saved one stays. */
 function NotifyServiceForm({ service, data, store }) {
   const [draft, setDraft] = useState(() => Object.fromEntries(service.fields.map((field) => [field.id, field.secret ? "" : data[field.id] || (field.choices ? field.choices[0].id : "")])));
   const [results, setResults] = useState(null);
@@ -263,7 +264,13 @@ function NotifyServiceForm({ service, data, store }) {
     h("p", { className: "set-group__note" }, service.note),
     service.fields.map((field) =>
       field.choices
-        ? h("div", { key: field.id, className: "set-field" }, h("span", { className: "set-field__label" }, field.label), h(ChipChoice, { label: field.label, options: field.choices, value: draft[field.id], onChange: (id) => set(field.id, id) }))
+        ? h(
+            "div",
+            { key: field.id, className: "set-field" },
+            h("span", { className: "set-field__label" }, field.label),
+            h(ChipChoice, { label: field.label, options: field.choices, value: draft[field.id], onChange: (id) => set(field.id, id) }),
+            field.warn && draft[field.id] === field.warn.when && h("span", { className: "set-field__hint", "data-nt-warn": field.id }, field.warn.text),
+          )
         : h(
             "label",
             { key: field.id, className: "set-field" },
@@ -286,7 +293,7 @@ function NotifyServiceForm({ service, data, store }) {
       { className: "oui-btn-row" },
       h("button", { type: "button", className: "oui-btn oui-btn--primary oui-btn--sm", disabled: Boolean(store.busy), "data-nt-save": service.id, onClick: save }, own("service") ? tx("Saving…") : tx("Save")),
       data.on && h("button", { type: "button", className: "oui-btn oui-btn--sm", disabled: Boolean(store.busy), "data-nt-test": service.id, onClick: test }, own("test") ? tx("Sending…") : tx("Send a test")),
-      data.on && h("button", { type: "button", className: "oui-btn oui-btn--sm oui-btn--quiet", disabled: Boolean(store.busy), "data-nt-remove": service.id, onClick: remove }, tx("Remove")),
+      service.fields.some((field) => data[field.id]) && h("button", { type: "button", className: "oui-btn oui-btn--sm oui-btn--quiet", disabled: Boolean(store.busy), "data-nt-remove": service.id, onClick: remove }, tx("Remove")),
     ),
     store.problem && store.problemOf.endsWith(":" + service.id) && h("p", { className: "set-field__error", role: "alert" }, store.problem),
     h(TestResults, { results }),

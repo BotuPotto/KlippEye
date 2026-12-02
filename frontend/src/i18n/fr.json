@@ -3059,5 +3059,6 @@
  "on": "activé",
  "Saved (write here to change it)": "Enregistré (écris ici pour le changer)",
  "Saving…": "Enregistrement…",
- "Send a test": "Envoyer un test"
+ "Send a test": "Envoyer un test",
+ "Without encryption the password and the messages travel in the clear: only for a mail server in your home network.": "Sans chiffrement, le mot de passe et les messages circulent en clair : seulement pour un serveur de messagerie de ton réseau domestique."
 }
