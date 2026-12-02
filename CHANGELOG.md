@@ -1,5 +1,12 @@
 # Changelog (Cosa cambia in ogni release)
 
+## 1.172.0
+
+The installer now works on Arch and Fedora based systems too. Where there is no `apt`, it installs what KlippEye needs
+with `pacman` or `dnf`, under that system's package names. systemd is still needed: without it the installer stops at once,
+before changing anything. On a system with another package manager it stops and lists the packages to install by hand,
+with the command to run afterwards. The guide's install chapter has a short «Other systems» part.
+
 ## 1.171.0
 
 Notifications can now also go to Telegram, Discord, e-mail, Pushover or Gotify, next to ntfy or instead of it. In
