@@ -320,6 +320,10 @@ install it.
 whether to show the backups (the `printer-YYYYMMDD_HHMMSS.cfg` written by `SAVE_CONFIG`, `.bak`, `.bkp`…) and the
 hidden files. A line under the list says how many are left out; tap it to show them.
 
+When Klipper reports warnings about the configuration (a deprecated or renamed option, say), a card above the list shows
+each one with the file and line of its section. **Open** opens the editor there, and the Config tab carries the number of
+warnings. They are read when the dashboard opens and after Klipper restarts.
+
 **New** creates an empty file or folder, or uploads files from this device (several at once). A file's menu opens it in the
 editor, downloads, renames, moves or deletes it. For the files Klipper and Moonraker read at startup (`printer.cfg`,
 `moonraker.conf`), KlippEye warns you before a move, a new name or a deletion that would stop the printer from starting.

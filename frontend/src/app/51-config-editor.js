@@ -539,6 +539,7 @@ function EditorScreen({ session, onClose, inline, onDirtyChange }) {
     const view = new CM.EditorView({ state: CM.EditorState.create({ doc: session.content, extensions }), parent: hostRef.current });
     viewRef.current = view;
     if (!readOnly) view.focus();
+    if (session.line) jumpToLine(session.line); // 1.165.0: a warning opens the file at its section
     return () => {
       view.destroy();
       viewRef.current = null;

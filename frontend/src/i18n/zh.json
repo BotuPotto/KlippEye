@@ -3010,5 +3010,7 @@
  "— choose —": "— 请选择 —",
  "…and in printer.cfg:": "…以及在 printer.cfg 中：",
  "…and {count} more: type more letters": "…还有 {count} 个：请输入更多字母",
- "◀ Alarm": "◀ 警报"
+ "◀ Alarm": "◀ 警报",
+ "Klipper's configuration warnings": "Klipper 配置警告",
+ "Configuration warnings: {count}": "配置警告：{count}"
 }

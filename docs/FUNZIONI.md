@@ -324,6 +324,10 @@ non ha `[include timelapse.cfg]`, la pagina lo dice. Senza moonraker-timelapse, 
 dimensione) e se mostrare le copie di sicurezza (i `printer-AAAAMMGG_HHMMSS.cfg` scritti da `SAVE_CONFIG`, `.bak`, `.bkp`…) e
 i file nascosti. Una riga sotto l'elenco dice quanti ne restano fuori; toccala per vederli.
 
+Quando Klipper segnala avvisi sulla configurazione (un'opzione obsoleta o rinominata, per esempio), una card sopra l'elenco
+li mostra uno per uno, con il file e la riga della sua sezione. **Apri** apre l'editor in quel punto, e la scheda Config
+porta il numero degli avvisi. Vengono letti all'apertura della dashboard e dopo ogni riavvio di Klipper.
+
 **Nuovo** crea un file o una cartella vuoti, oppure carica file da questo dispositivo (anche più insieme). Il menu di un file
 lo apre nell'editor, lo scarica, lo rinomina, lo sposta o lo elimina. Per i file che Klipper e Moonraker leggono all'avvio
 (`printer.cfg`, `moonraker.conf`), KlippEye ti avvisa prima di uno spostamento, di un nome nuovo o di un'eliminazione che

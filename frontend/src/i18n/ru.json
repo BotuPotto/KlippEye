@@ -3010,5 +3010,7 @@
  "— choose —": "— выберите —",
  "…and in printer.cfg:": "…и в printer.cfg:",
  "…and {count} more: type more letters": "…и ещё {count}: введите больше букв",
- "◀ Alarm": "◀ Тревога"
+ "◀ Alarm": "◀ Тревога",
+ "Klipper's configuration warnings": "Предупреждения конфигурации Klipper",
+ "Configuration warnings: {count}": "Предупреждения конфигурации: {count}"
 }

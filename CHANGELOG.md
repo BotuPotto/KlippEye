@@ -1,5 +1,12 @@
 # Changelog (Cosa cambia in ogni release)
 
+## 1.165.0
+
+The Config page now shows Klipper's configuration warnings. After a Klipper update, options that are deprecated or
+renamed are reported by Klipper, but nothing showed them. A card above the files lists each warning with the file and
+line of its section; Open takes you to that line in the editor. The Config tab shows how many there are. Without
+warnings, or with a Klipper that does not report them, nothing appears.
+
 ## 1.164.3
 
 The last colours written by hand in the dashboard now come from the colour tokens, so the dark and the light page
