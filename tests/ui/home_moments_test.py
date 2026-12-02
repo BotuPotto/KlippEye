@@ -119,6 +119,16 @@ with sync_playwright() as p:
     ok("... and stays idle after a reload", "done" not in P.pg.evaluate(SLOTS) and P.pg.evaluate("() => localStorage.getItem('ke_done_dismissed_0000AB')") == "1")
     P.close()
 
+    # the window ends with the page open: the 30 s tick moves Home to idle once 30 minutes have passed since the end
+    mock.reset(); mock.set(done_print=True, history=ended(25), history_made=_t.time())
+    P = Page(b, mock, 390, 844)
+    P.pg.clock.install(time=_t.time())
+    P.goto("home", 2600)
+    ok("... 25 minutes after the end the card is still there", "done" in P.pg.evaluate(SLOTS), P.pg.evaluate(SLOTS))
+    P.pg.clock.fast_forward(6 * 60 * 1000); P.settle(800)
+    ok("... the page open past 30 minutes: Home goes idle by itself", "done" not in P.pg.evaluate(SLOTS) and "spool" in P.pg.evaluate(SLOTS), P.pg.evaluate(SLOTS))
+    P.close()
+
     P = done_page(31)
     ok("... 31 minutes after the end Home is idle", "done" not in P.pg.evaluate(SLOTS) and "spool" in P.pg.evaluate(SLOTS), P.pg.evaluate(SLOTS))
     P.close()

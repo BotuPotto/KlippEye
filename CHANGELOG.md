@@ -7,7 +7,8 @@ a card shows the file and how long it took. **How did it go?** takes you to the 
 asks, then starts the same file. **Cool down** asks, then sets the hotend and the bed to 0. **Done** closes the card for
 that print, also after a reload. The card goes away by itself after 30 minutes, when a new print starts or when you
 raise a heater's target. A cancelled or failed print has **Print again** and **Done** only. Without Moonraker's print
-history there is no card.
+history there is no card. If you changed the order of the cards, the new one is at the end of the list: move it in
+Settings → Appearance → Cards.
 
 ## 1.166.0
 

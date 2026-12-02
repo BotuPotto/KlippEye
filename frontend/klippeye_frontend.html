@@ -18450,26 +18450,40 @@ function useLastJob(printStatus, status) {
     }
     if (lastJobRead && lastJobRead.key === key) return setJob(lastJobRead.job);
     let cancelled = false;
-    fetchFresh("/server/history/list?limit=1&order=desc")
-      .then((response) => (response.ok ? response.json() : null))
-      .then((json) => {
-        const last = json && json.result && json.result.jobs && json.result.jobs[0];
-        const read = last && last.end_time ? { id: last.job_id, file: last.filename, end: last.end_time * 1000, duration: last.print_duration || 0, exists: last.exists !== false, targets: targets.current } : null;
-        lastJobRead = { key, job: read };
-        if (!cancelled) setJob(read);
-      })
-      .catch(() => {}); // no [history] in Moonraker: no card
+    let retry = null;
+    const read = (again) =>
+      fetchFresh("/server/history/list?limit=1&order=desc")
+        .then((response) => (response.ok ? response.json() : null))
+        .then((json) => {
+          const last = json && json.result && json.result.jobs && json.result.jobs[0];
+          // shortcut: the window counts from Moonraker's end_time on this device's clock; a phone clock off by minutes moves the window
+          const found = last && last.end_time && (!printStatus.filePath || last.filename === printStatus.filePath);
+          if (!found && again && !cancelled) {
+            retry = setTimeout(() => read(false), 4000); // the history may not hold the job yet: one more look, no polling
+            return;
+          }
+          const job = found ? { id: last.job_id, file: last.filename, end: last.end_time * 1000, duration: last.print_duration || 0, exists: last.exists !== false, targets: targets.current } : null;
+          lastJobRead = { key, job };
+          if (!cancelled) setJob(job);
+        })
+        .catch(() => {}); // no [history] in Moonraker: no card
+    read(true);
     return () => {
       cancelled = true;
+      clearTimeout(retry);
     };
   }, [key]);
-  useEffect(() => {
-    if (!job) return undefined;
-    const timer = setInterval(() => setNow(Date.now()), 30000);
-    setNow(Date.now());
-    return () => clearInterval(timer);
-  }, [job]);
   const dismissed = job && storage.get(doneDismissKey(job));
+  useEffect(() => {
+    if (!job || dismissed) return undefined;
+    const tick = () => {
+      setNow(Date.now());
+      if (Date.now() - job.end > DONE_MOMENT_MS) clearInterval(timer); // the window is over: nothing more to watch
+    };
+    const timer = setInterval(tick, 30000);
+    tick();
+    return () => clearInterval(timer);
+  }, [job, dismissed]);
   return { lastJob: dismissed ? null : job, now, dismiss: () => (storage.set(doneDismissKey(job), "1"), redraw((n) => n + 1)) };
 }
 
