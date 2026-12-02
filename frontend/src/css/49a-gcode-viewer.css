@@ -17,7 +17,7 @@
 .gcode-controls > * { align-self: stretch; }
 .gcode-layer { display: flex; width: 100%; flex-wrap: wrap; align-items: center; gap: 6px 10px; }
 .gcode-layer__range { flex: 1; min-width: 120px; accent-color: var(--oui-accent); }
-.gcode-layer__label { flex: 1 1 50%; font-size: 13px; color: var(--oui-text-2); text-align: center; font-variant-numeric: tabular-nums; }
+.gcode-layer__label { flex: 1 1 50%; white-space: nowrap; font-size: 13px; color: var(--oui-text-2); text-align: center; font-variant-numeric: tabular-nums; }
 .gcode-mode { flex-shrink: 0; } /* 1.174.0: 2D / 3D, next to the layer's label */
 @media (min-width: 720px) {
   .gcode-layer__label { flex: 0 1 auto; min-width: 190px; text-align: left; }

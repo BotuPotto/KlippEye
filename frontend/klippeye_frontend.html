@@ -3328,7 +3328,7 @@ body.is-pulling { overscroll-behavior-y: none; }
 .gcode-controls > * { align-self: stretch; }
 .gcode-layer { display: flex; width: 100%; flex-wrap: wrap; align-items: center; gap: 6px 10px; }
 .gcode-layer__range { flex: 1; min-width: 120px; accent-color: var(--oui-accent); }
-.gcode-layer__label { flex: 1 1 50%; font-size: 13px; color: var(--oui-text-2); text-align: center; font-variant-numeric: tabular-nums; }
+.gcode-layer__label { flex: 1 1 50%; white-space: nowrap; font-size: 13px; color: var(--oui-text-2); text-align: center; font-variant-numeric: tabular-nums; }
 .gcode-mode { flex-shrink: 0; } /* 1.174.0: 2D / 3D, next to the layer's label */
 @media (min-width: 720px) {
   .gcode-layer__label { flex: 0 1 auto; min-width: 190px; text-align: left; }
@@ -23850,8 +23850,9 @@ function drawGcode3d(context, width, height, model, view, paint) {
       context.lineTo(ox + a * coords[at + 2] + b * coords[at + 3], zy + c * coords[at + 2] + d * coords[at + 3]);
     }
   };
-  // while a finger turns a big file, every n-th layer only
-  const every = view.dragging ? Math.max(1, Math.ceil(layers[top].end / GCODE_3D_DRAG_SEGMENTS)) : 1;
+  // while it turns, zooms or changes layer, a big file draws every n-th layer only
+  // shortcut: at rest the whole model is drawn in one go, so millions of segments block the page for a moment; upgrade: draw in chunks
+  const every = view.interacting ? Math.max(1, Math.ceil(layers[top].end / GCODE_3D_DRAG_SEGMENTS)) : 1;
   context.lineWidth = 1;
   context.globalAlpha = 0.35;
   context.strokeStyle = paint("var(--oui-text-3)");
@@ -23892,9 +23893,10 @@ function GcodeViewer({ path, onClose }) {
   const [showBelow, setShowBelow] = useState(true);
   const [follow, setFollow] = useState(false);
   const [printing, setPrinting] = useState(null); // { offset } while this very file prints
-  const [zoom, setZoom] = useState({ zoom: 1, panX: 0, panY: 0 });
-  const [rotation, setRotation] = useState(null); // 1.174.0: { yaw, pitch } in 3D, null from above
-  const [dragging, setDragging] = useState(false);
+  const [is3d, set3d] = useState(false);
+  // 1.174.0: zoom, pan and the 3D angle live here, drawn at most once a frame (requestAnimationFrame), not by a render per event
+  const look = useRef({ zoom: 1, panX: 0, panY: 0, rotation: null });
+  const drawn = useRef({ frame: 0, key: null, view: null, quietTimer: 0 });
   const canvasRef = useRef(null);
   const pointers = useRef(new Map());
   const gesture = useRef(null);
@@ -23945,20 +23947,59 @@ function GcodeViewer({ path, onClose }) {
     if (at && at.layer !== layer) setLayer(at.layer);
   }, [at && at.layer]);
 
+  /** Draws on the next frame; nothing when what the drawing reads did not change (a follow refresh in 3D), unless `force`. */
+  const requestDraw = (force) => {
+    const state = drawn.current;
+    if (force) state.key = null;
+    if (state.frame) return;
+    state.frame = requestAnimationFrame(() => {
+      state.frame = 0;
+      const canvas = canvasRef.current;
+      if (!canvas || !model || !state.view) return;
+      const { zoom, panX, panY, rotation } = look.current;
+      const interacting = rotation !== null && (pointers.current.size > 0 || state.quietTimer !== 0);
+      const view = { ...state.view, zoom, panX, panY, rotation, interacting };
+      const key = JSON.stringify([canvas.clientWidth, canvas.clientHeight, zoom, panX, panY, rotation, interacting, view.layer, view.hidden, view.showBelow].concat(rotation ? [] : [view.showTravels, view.followOffset, view.nozzle]));
+      if (key === state.key) return;
+      state.key = key;
+      drawGcodeLayer(canvas, model, view);
+    });
+  };
+  /** In 3D, a wheel turn or a new layer counts as moving for a moment: big files draw lighter until it stops. */
+  const stillMoving = () => {
+    const state = drawn.current;
+    clearTimeout(state.quietTimer);
+    state.quietTimer = setTimeout(() => {
+      state.quietTimer = 0;
+      requestDraw();
+    }, 200);
+  };
   useEffect(() => {
-    const canvas = canvasRef.current;
-    if (!canvas || !model) return undefined;
-    const draw = () => drawGcodeLayer(canvas, model, { layer: current, hidden, showTravels, showBelow, followOffset: at ? printing.offset : null, nozzle: at ? at.nozzle : null, rotation, dragging, ...zoom });
-    draw();
-    window.addEventListener("resize", draw);
-    return () => window.removeEventListener("resize", draw);
+    const state = drawn.current;
+    if (look.current.rotation && state.view && state.view.layer !== current) stillMoving();
+    state.view = { layer: current, hidden, showTravels, showBelow, followOffset: at ? printing.offset : null, nozzle: at ? at.nozzle : null };
+    requestDraw();
   });
+  useEffect(() => {
+    const onResize = () => requestDraw(true);
+    window.addEventListener("resize", onResize);
+    return () => {
+      window.removeEventListener("resize", onResize);
+      cancelAnimationFrame(drawn.current.frame);
+      drawn.current.frame = 0; // else no draw would ever be asked again
+      clearTimeout(drawn.current.quietTimer);
+    };
+  }, [model]);
 
   /* zoom and move: the wheel, a drag, two fingers */
+  const zoomBy = (factor) => {
+    look.current.zoom = Math.max(0.5, Math.min(40, look.current.zoom * factor));
+    requestDraw();
+  };
   const onWheel = (event) => {
     event.preventDefault();
-    const factor = event.deltaY < 0 ? 1.15 : 1 / 1.15;
-    setZoom((value) => ({ ...value, zoom: Math.max(0.5, Math.min(40, value.zoom * factor)) }));
+    if (look.current.rotation) stillMoving();
+    zoomBy(event.deltaY < 0 ? 1.15 : 1 / 1.15);
   };
   useEffect(() => {
     const canvas = canvasRef.current;
@@ -23970,7 +24011,6 @@ function GcodeViewer({ path, onClose }) {
     event.currentTarget.setPointerCapture(event.pointerId);
     pointers.current.set(event.pointerId, [event.clientX, event.clientY]);
     gesture.current = null;
-    setDragging(true);
   };
   const onPointerMove = (event) => {
     const previous = pointers.current.get(event.pointerId);
@@ -23979,19 +24019,26 @@ function GcodeViewer({ path, onClose }) {
     const points = [...pointers.current.values()];
     if (points.length === 2) {
       const distance = Math.hypot(points[0][0] - points[1][0], points[0][1] - points[1][1]);
-      if (gesture.current) setZoom((value) => ({ ...value, zoom: Math.max(0.5, Math.min(40, value.zoom * (distance / gesture.current))) }));
+      if (gesture.current) zoomBy(distance / gesture.current);
       gesture.current = distance;
-    } else if (rotation) setRotation((value) => ({ yaw: value.yaw + (event.clientX - previous[0]) * 0.01, pitch: Math.max(0, Math.min(Math.PI / 2, value.pitch + (event.clientY - previous[1]) * 0.01)) }));
-    else setZoom((value) => ({ ...value, panX: value.panX + event.clientX - previous[0], panY: value.panY + event.clientY - previous[1] }));
+      return;
+    }
+    const value = look.current;
+    const dx = event.clientX - previous[0];
+    const dy = event.clientY - previous[1];
+    if (value.rotation) value.rotation = { yaw: value.rotation.yaw + dx * 0.01, pitch: Math.max(0, Math.min(Math.PI / 2, value.rotation.pitch + dy * 0.01)) };
+    else Object.assign(value, { panX: value.panX + dx, panY: value.panY + dy });
+    requestDraw();
   };
   const onPointerUp = (event) => {
     pointers.current.delete(event.pointerId);
     gesture.current = null;
-    if (!pointers.current.size) setDragging(false);
+    if (!pointers.current.size) requestDraw(); // 3D: the whole model again
   };
   const setMode = (on) => {
-    setRotation(on ? GCODE_3D_HOME : null);
-    setZoom({ zoom: 1, panX: 0, panY: 0 });
+    look.current = { zoom: 1, panX: 0, panY: 0, rotation: on ? GCODE_3D_HOME : null };
+    set3d(on);
+    requestDraw();
   };
 
   const layerInfo = model && model.layers[current];
@@ -24013,7 +24060,7 @@ function GcodeViewer({ path, onClose }) {
       !model && !error && h("div", { className: "gcode-loading" }, h("div", { className: "oui-caption" }, tx("Reading the file… {percent}%", { percent: Math.round(progress * 100) })), h("div", { className: "gcode-loading__bar" }, h("span", { style: { width: progress * 100 + "%" } }))),
       error && h("div", { className: "oui-tile oui-tile--danger gcode-error" }, error),
       model && count === 0 && h("div", { className: "oui-caption gcode-error" }, tx("No extrusion in this file: nothing to draw.")),
-      model && count > 0 && h("canvas", { ref: canvasRef, className: "gcode-canvas", "data-layer": current, "data-layers": count, onPointerDown, onPointerMove, onPointerUp, onPointerCancel: onPointerUp, onDoubleClick: () => setMode(!!rotation) }),
+      model && count > 0 && h("canvas", { ref: canvasRef, className: "gcode-canvas", "data-layer": current, "data-layers": count, onPointerDown, onPointerMove, onPointerUp, onPointerCancel: onPointerUp, onDoubleClick: () => setMode(is3d) }),
     ),
     model &&
       count > 0 &&
@@ -24030,8 +24077,8 @@ function GcodeViewer({ path, onClose }) {
           h(
             "div",
             { className: "oui-segmented oui-segmented--sm gcode-mode", role: "group", "aria-label": tx("View") },
-            h("button", { type: "button", className: cx(!rotation && "is-selected"), "aria-pressed": !rotation, onClick: () => setMode(false) }, "2D"),
-            h("button", { type: "button", className: cx(rotation && "is-selected"), "aria-pressed": !!rotation, onClick: () => setMode(true) }, "3D"),
+            h("button", { type: "button", className: cx(!is3d && "is-selected"), "aria-pressed": !is3d, onClick: () => setMode(false) }, "2D"),
+            h("button", { type: "button", className: cx(is3d && "is-selected"), "aria-pressed": is3d, onClick: () => setMode(true) }, "3D"),
           ),
         ),
         h(
@@ -24040,7 +24087,7 @@ function GcodeViewer({ path, onClose }) {
           present.map((kind) =>
             h("button", { key: kind.id, type: "button", className: cx("gcode-legend__item", hidden.includes(kind.id) && "is-off"), "aria-pressed": !hidden.includes(kind.id), "data-kind": kind.id, onClick: () => toggleKind(kind.id) }, h("span", { className: "gcode-legend__key", style: { background: kind.color } }), gcodeKindLabel(kind.id)),
           ),
-          h("button", { type: "button", className: cx("gcode-legend__item gcode-travels", !showTravels && "is-off"), "aria-pressed": showTravels, onClick: () => setShowTravels(!showTravels) }, h("span", { className: "gcode-legend__key gcode-legend__key--dash" }), tx("Travels")),
+          !is3d && h("button", { type: "button", className: cx("gcode-legend__item gcode-travels", !showTravels && "is-off"), "aria-pressed": showTravels, onClick: () => setShowTravels(!showTravels) }, h("span", { className: "gcode-legend__key gcode-legend__key--dash" }), tx("Travels")),
           h("button", { type: "button", className: cx("gcode-legend__item gcode-below", !showBelow && "is-off"), "aria-pressed": showBelow, onClick: () => setShowBelow(!showBelow) }, h("span", { className: "gcode-legend__key", style: { background: "var(--oui-text-3)", opacity: 0.5 } }), tx("Layer below")),
         ),
       ),
