@@ -436,6 +436,28 @@ def merge(defaults: Dict[str, Any], given: Dict[str, Any]) -> Dict[str, Any]:
     return result
 
 
+def server_defaults(base: str) -> Dict[str, Any]:
+    """1.172.0: the defaults, with the addresses of server.json in the data folder (written by install.sh --moonraker /
+    --instance --port, read the same way by the backend). No file: Moonraker and the backend on this Raspberry, as always."""
+    defaults = dict(DEFAULT_CONFIG)
+    try:
+        with open(os.path.join(base, "server.json"), "r", encoding="utf-8") as handle:
+            server = json.load(handle)
+    except FileNotFoundError:
+        return defaults
+    except (OSError, ValueError) as error:
+        LOG.warning("server.json not used: %s", error)
+        return defaults
+    if not isinstance(server, dict):
+        return defaults
+    if re.fullmatch(r"https?://[^/\s]+", str(server.get("moonraker_url") or "")):
+        defaults["moonraker_url"] = server["moonraker_url"]
+    port = server.get("port")
+    if type(port) is int and 1024 <= port <= 65535:
+        defaults["brain_url"] = "http://127.0.0.1:%d" % port
+    return defaults
+
+
 def load_config(path: str) -> Dict[str, Any]:
     """The settings of notifier.json over the defaults. No file yet (1.6): the defaults, so the service runs with no channel."""
     try:
@@ -448,8 +470,8 @@ def load_config(path: str) -> Dict[str, Any]:
     unknown = [key for key in given if key not in DEFAULT_CONFIG and not key.startswith("_")]
     if unknown:
         LOG.warning("Unknown entries in %s (ignored): %s", path, ", ".join(unknown))
-    config = merge(DEFAULT_CONFIG, given)
     base = os.path.dirname(os.path.abspath(path))
+    config = merge(server_defaults(base), given)
     if not os.path.isabs(config["service_account_file"]):
         config["service_account_file"] = os.path.join(base, config["service_account_file"])
     config["_token_file"] = os.path.join(base, "internal.token")  # written by the backend (1.2.0): needed when the password is on

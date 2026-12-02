@@ -3564,6 +3564,37 @@ check("1.152.0: a monitor.json with «Sure from» below «In doubt from»: both 
 json.dump({"values": {"local_doubt": 40, "local_sure": 90}}, open(_mp, "w"))
 check("... a good pair in the file is kept", (_lb.MonitorConfig(_mp).values["local_doubt"], _lb.MonitorConfig(_mp).values["local_sure"]) == (40, 90))
 
+print("== 1.172.0: Moonraker on another address, a second printer on another port (server.json)")
+_mr_got = []
+class _Mr(_BH):
+    def log_message(self, *a): pass
+    def do_GET(self):
+        _mr_got.append(self.path)
+        self.send_response(200); self.send_header("Content-Type", "application/json"); self.end_headers(); self.wfile.write(b'{"result": {"state": "ready"}}')
+_ms = _TS(("127.0.0.1", 7999), _Mr); _th.Thread(target=_ms.serve_forever, daemon=True).start()
+_dsj = tmp()
+json.dump({"moonraker_url": "http://127.0.0.1:7999", "port": 8086}, open(os.path.join(_dsj, "server.json"), "w"))
+_saved_port = os.environ.pop("KLIPPEYE_PORT", None)
+_bj = load_brain(NEW_BRAIN, _dsj, brain_json={"values": {"enabled": False}})
+r = _bj.app.test_client().get("/printer/info")
+check("1.172.0: server.json's moonraker_url is where the backend asks Moonraker", r.status_code == 200 and "/printer/info" in _mr_got and _bj.MOONRAKER_URL == "http://127.0.0.1:7999", (r.status_code, _mr_got))
+check("... its port is the backend's port", _bj.PORT == 8086, _bj.PORT)
+check("... the camera is asked on the same machine", _bj.CAMERA_NGINX_URL == "http://127.0.0.1/webcam", _bj.CAMERA_NGINX_URL)
+_dsr = tmp()
+json.dump({"moonraker_url": "http://192.168.1.50:7125"}, open(os.path.join(_dsr, "server.json"), "w"))
+_br = load_brain(NEW_BRAIN, _dsr, brain_json={"values": {"enabled": False}})
+check("... a Moonraker on another machine: the camera and its photo come from that machine too, the port stays 8085",
+      _br.CAMERA_NGINX_URL == "http://192.168.1.50/webcam" and _br.snapshot_url().startswith("http://192.168.1.50/webcam") and _br.PORT == 8085, (_br.CAMERA_NGINX_URL, _br.PORT))
+_dsn = tmp()
+_bn = load_brain(NEW_BRAIN, _dsn, brain_json={"values": {"enabled": False}})
+check("... no server.json: Moonraker, camera and port as always", (_bn.MOONRAKER_URL, _bn.CAMERA_NGINX_URL, _bn.PORT) == ("http://127.0.0.1:7125", "http://127.0.0.1/webcam", 8085))
+open(os.path.join(_dsn, "server.json"), "w").write('{"moonraker_url": "ftp://x", "port": "80"}')
+_bn = load_brain(NEW_BRAIN, _dsn, brain_json={"values": {"enabled": False}})
+check("... a server.json with a wrong address or port is not used", (_bn.MOONRAKER_URL, _bn.PORT) == ("http://127.0.0.1:7125", 8085))
+if _saved_port is not None:
+    os.environ["KLIPPEYE_PORT"] = _saved_port
+_ms.shutdown(); _ms.server_close()
+
 stop_all()
 fake.close()
 print("\n%d PASS, %d FAIL" % (passed, failed))

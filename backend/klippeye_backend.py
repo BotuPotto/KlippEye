@@ -53,7 +53,7 @@ app = Flask(__name__)
 
 MOONRAKER_URL = "http://127.0.0.1:7125"
 CAMERA_NGINX_URL = "http://127.0.0.1/webcam"
-PORT = int(os.environ.get("KLIPPEYE_PORT") or 8085)  # always 8085 (the variable is for the tests only)
+PORT = int(os.environ.get("KLIPPEYE_PORT") or 8085)  # 8085; a second printer's instance takes its own from server.json (1.172.0)
 
 # === BASE: release, data folder, saved settings ===========================================
 BACKEND_DIR = os.path.dirname(os.path.abspath(__file__))
@@ -102,6 +102,30 @@ def _default_data_dir():
 
 
 DATA_DIR = _default_data_dir()
+
+
+def _read_server_file():
+    """1.172.0: server.json in the data folder, written by install.sh --moonraker / --instance --port: where Moonraker
+    answers and the backend's port. Read once at start; no file (the usual case) keeps Moonraker and 8085."""
+    try:
+        with open(os.path.join(DATA_DIR, "server.json"), encoding="utf-8") as f:
+            given = json.load(f)
+    except FileNotFoundError:
+        return {}
+    except (OSError, ValueError) as error:
+        print("[DATA] server.json not used: %s" % error)
+        return {}
+    return given if isinstance(given, dict) else {}
+
+
+_SERVER = _read_server_file()
+if re.fullmatch(r"https?://[^/\s]+", str(_SERVER.get("moonraker_url") or "")):
+    MOONRAKER_URL = _SERVER["moonraker_url"]
+    # the camera sits behind the nginx of the machine Moonraker runs on (port 80 there)
+    _host = urllib.parse.urlsplit(MOONRAKER_URL).hostname or "127.0.0.1"
+    CAMERA_NGINX_URL = "http://%s/webcam" % ("[%s]" % _host if ":" in _host else _host)
+if not os.environ.get("KLIPPEYE_PORT") and type(_SERVER.get("port")) is int and 1024 <= _SERVER["port"] <= 65535:
+    PORT = _SERVER["port"]
 
 
 def _migrate_data_names():
@@ -5332,6 +5356,8 @@ def _mqtt_apply(settings, remove_discovery=False):
             old.stop(remove_discovery=remove_discovery)
         if settings.get("enabled") and settings.get("host"):
             bridge = mqtt_bridge.Bridge(settings, _mqtt_read_status, _mqtt_read_ai, _mqtt_read_lights, _mqtt_print_action, _mqtt_gcode, _mqtt_device,
+                                        # 1.172.0: a second printer on this Raspberry gets topics and a client id of its own
+                                        node=None if PORT == 8085 else "%s_%d" % (mqtt_bridge.node_id(), PORT),
                                         say=lambda text: bt(text, shared_language()))
             bridge.start()
             _MQTT["bridge"] = bridge
