@@ -142,6 +142,7 @@ def default_state():
         "pm_macros": {}, "pm_wraps": [], "pm_posts": [],   # KlippEye's own macros (/api/printer-macros)
         "ntfy": {"enabled": False, "server": "https://ntfy.sh", "topic": "", "has_token": False, "click": ""},   # notifier.json (/api/notifications)
         "firebase_on": False, "ntfy_posts": [], "ntfy_tests": 0, "ntfy_test_fail": "",
+        "notify_services": {}, "service_posts": [], "service_tests": [],   # 1.171.0: Telegram, Discord, e-mail, Pushover, Gotify (notifier.json)
         "extra_commands": [],       # commands Klipper knows besides the usual ones (a macro KlippEye made)
         "light_reads": 0,
         # --- Klipper / Moonraker / Raspberry outages and restarts
@@ -433,7 +434,7 @@ def mock_reset():
     S.clear(); S.update(default_state()); return jsonify(ok=True)
 @app.route("/__mock/state")
 def mock_state():
-    return jsonify({k: v for k, v in S.items() if k in ("light", "light_cmds", "light_reads", "actions", "webhooks", "webhooks_msg", "disconnected", "moonraker_down", "host_off", "services", "update_log", "brain_cfg_log", "backend_release", "brain_started", "klippeye_info", "pending_release", "logos", "app_apk_hits", "app_apk_downloads", "update_channel", "channel_posts", "rec_posts", "measure_starts", "measure_bodies", "ai_cfg", "ai_posts", "ai_model_reads", "excluded", "strip", "caselight", "mesh_profiles", "mesh_active", "mp", "mp_points", "tune", "speed_factor", "extrude_factor", "bs", "level_applied", "recordings", "alerts", "pm_macros", "pm_wraps", "pm_posts", "gcode_log", "ntfy", "ntfy_posts", "ntfy_tests", "ntfy_app_reads", "ai_answers", "ai_answer", "history_log", "queue", "queue_state", "queue_log", "power_devices", "power_log", "pins", "sensors", "timelapse_settings", "timelapse_log", "timelapse_conf_reads", "cfg", "timelapse_files", "spool_id", "spool_log", "webcams", "webcam_log", "peek_log", "schedule", "schedule_log", "metascan_log", "versions_log", "web", "web_log", "review", "review_answers", "personal_posts", "local_model", "local_tests", "false_alarms_forgotten", "printer_reads")})
+    return jsonify({k: v for k, v in S.items() if k in ("light", "light_cmds", "light_reads", "actions", "webhooks", "webhooks_msg", "disconnected", "moonraker_down", "host_off", "services", "update_log", "brain_cfg_log", "backend_release", "brain_started", "klippeye_info", "pending_release", "logos", "app_apk_hits", "app_apk_downloads", "update_channel", "channel_posts", "rec_posts", "measure_starts", "measure_bodies", "ai_cfg", "ai_posts", "ai_model_reads", "excluded", "strip", "caselight", "mesh_profiles", "mesh_active", "mp", "mp_points", "tune", "speed_factor", "extrude_factor", "bs", "level_applied", "recordings", "alerts", "pm_macros", "pm_wraps", "pm_posts", "gcode_log", "ntfy", "ntfy_posts", "ntfy_tests", "notify_services", "service_posts", "service_tests", "ntfy_app_reads", "ai_answers", "ai_answer", "history_log", "queue", "queue_state", "queue_log", "power_devices", "power_log", "pins", "sensors", "timelapse_settings", "timelapse_log", "timelapse_conf_reads", "cfg", "timelapse_files", "spool_id", "spool_log", "webcams", "webcam_log", "peek_log", "schedule", "schedule_log", "metascan_log", "versions_log", "web", "web_log", "review", "review_answers", "personal_posts", "local_model", "local_tests", "false_alarms_forgotten", "printer_reads")})
 @app.route("/__mock/print_actions")
 def mock_print_actions():
     return jsonify(S.get("print_actions", []))
@@ -494,7 +495,11 @@ def _channels():
     n = S["ntfy"]
     host = n["server"].split("://", 1)[1]
     link = ("ntfy://%s/%s?display=KlippEye%s" % (host, n["topic"], "" if n["server"].startswith("https://") else "&secure=false")) if n["topic"] else ""
-    return jsonify(ok=True, ntfy=dict(n, default_server=n["server"] == "https://ntfy.sh", link=link, web=n["server"] + "/" + n["topic"] if n["topic"] else ""),
+    services = {}
+    for name, fields in _SERVICES.items():
+        one = S["notify_services"].get(name, {})
+        services[name] = dict({k: ("set" if one.get(k) else "") if secret else one.get(k, "") for k, secret in fields.items()}, on=all(one.get(k) for k in _READY[name]))
+    return jsonify(ok=True, ntfy=dict(n, default_server=n["server"] == "https://ntfy.sh", link=link, web=n["server"] + "/" + n["topic"] if n["topic"] else ""), services=services,
                    firebase={"on": S["firebase_on"], "topic_set": S["firebase_on"], "key_found": S["firebase_on"]}, install_command="bash /home/x/klippeye/scripts/install.sh")
 # --- the camera's photo as the Raspberry gets it (backend /api/camera/snapshot, 1.23): a tiny PNG for "snapshot" addresses
 _PNG = bytes.fromhex("89504e470d0a1a0a0000000d49484452000000010000000108060000001f15c4890000000d4944415478da63f8cfc0f01f0005000201a5a9d5e70000000049454e44ae426082")
@@ -526,6 +531,21 @@ def notify_ntfy():
     if body.get("new_topic") or (n["enabled"] and not n["topic"]):
         n["topic"] = "klippeye-%016d" % len(S["ntfy_posts"])
     return _channels()
+_SERVICES = {"telegram": {"token": True, "chat_id": False}, "discord": {"webhook": True}, "pushover": {"app_token": True, "user_key": True}, "gotify": {"server": False, "app_token": True},
+             "email": {"host": False, "port": False, "tls": False, "user": False, "password": True, "to": False}}
+_READY = {"telegram": ("token", "chat_id"), "discord": ("webhook",), "email": ("host", "to"), "pushover": ("app_token", "user_key"), "gotify": ("server", "app_token")}
+@app.route("/api/notifications/service/<name>", methods=["POST"])
+def notify_service(name):
+    body = request.get_json(force=True, silent=True) or {}
+    S["service_posts"].append((name, body))
+    if body.get("remove"):
+        S["notify_services"].pop(name, None)
+        return _channels()
+    if body.get("chat_id", "").startswith("x"):
+        return jsonify(ok=False, error="questo valore non è valido: chat_id"), 400
+    one = S["notify_services"].setdefault(name, {})
+    one.update({k: v for k, v in body.items() if k in _SERVICES[name] and not (_SERVICES[name][k] and v == "set")})
+    return _channels()
 @app.route("/api/notifications/app", methods=["GET"])
 def notify_app():
     n = S["ntfy"]
@@ -534,6 +554,10 @@ def notify_app():
     return jsonify(ok=True, ntfy=ntfy, firebaseTopic="klippeye-fb-secret0000000000" if S["firebase_on"] else "")
 @app.route("/api/notifications/test", methods=["POST"])
 def notify_test():
+    channel = (request.get_json(force=True, silent=True) or {}).get("channel")
+    if channel:
+        S["service_tests"].append(channel)
+        return jsonify(ok=True, results=[{"channel": channel, "ok": True, "error": ""}])
     S["ntfy_tests"] += 1
     results = []
     if S["ntfy"]["enabled"]: results.append({"channel": "ntfy", "ok": not S["ntfy_test_fail"], "error": S["ntfy_test_fail"]})

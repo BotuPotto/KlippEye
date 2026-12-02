@@ -85,3 +85,6 @@ body:has(.modal, .confirm-overlay, .sheet-overlay, .screen, .drawer) .nt-invite 
 .nt-fold > .nt-steps { margin-left: 12px; padding-left: 22px; }
 .nt-fold > .nt-own { margin-top: 10px; }
 .nt-ready { display: flex; flex-direction: column; align-items: flex-start; gap: 8px; }
+
+/* 1.171: Telegram, Discord, e-mail, Pushover, Gotify (NotifyServiceForm) */
+.nt-service > :not(summary) + :not(summary) { margin-top: 10px; }

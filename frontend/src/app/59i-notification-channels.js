@@ -4,6 +4,8 @@
      · ntfy      the free ntfy app (Android, iPhone) listening to a private random topic made by the backend. Turned on
                  here with one button; the phone is paired by scanning a QR code (ntfy://server/topic), or by hand;
      · Firebase  only for a KlippEye app built for your own Firebase project (android/README.md): shown, not set here.
+     · 1.171: Telegram, Discord, e-mail, Pushover, Gotify (NotifyServices): the ones set up shown, the rest behind «More
+                 services» (rule R5). A secret comes back from the backend only as "set".
    The settings live in notifier.json on the Raspberry (backend/notify_channels.py); the service reads the change by itself.
    1.21 (phase 5d): in the KlippEye app (1.3.0, KlippEyeApp/6) the app receives the notifications by itself: it listens to the
    same ntfy topic (no ntfy app), or, only where Firebase is set up (the maintainer's own installation), it subscribes to the
@@ -22,9 +24,11 @@ function useNotifyChannels(active) {
   const channels = useBackendJson("/api/notifications/channels", active, 30000);
   const [busy, setBusy] = useState("");
   const [problem, setProblem] = useState("");
+  const [problemOf, setProblemOf] = useState(""); // 1.171: which call it belongs to, so it is shown next to that form
   const call = async (what, path, body) => {
     setBusy(what);
     setProblem("");
+    setProblemOf(what);
     try {
       const response = await fetch(path, { method: "POST", headers: JSON_HEADERS, body: JSON.stringify(body || {}) });
       const data = await response.json().catch(() => ({}));
@@ -45,7 +49,15 @@ function useNotifyChannels(active) {
       return null;
     }
   };
-  return { ...channels, busy, problem, ntfy: (body) => call("ntfy", "/api/notifications/ntfy", body), test: () => call("test", "/api/notifications/test") };
+  return {
+    ...channels,
+    busy,
+    problem,
+    problemOf,
+    ntfy: (body) => call("ntfy", "/api/notifications/ntfy", body),
+    test: (channel) => call(channel ? "test:" + channel : "test", "/api/notifications/test", channel ? { channel } : {}),
+    service: (id, body) => call("service:" + id, "/api/notifications/service/" + id, body),
+  };
 }
 
 /** A QR code drawn as SVG (qrcode-generator, vendor/). Black on white whatever the theme: phone cameras need the contrast. */
@@ -77,7 +89,7 @@ function CopyButton({ text, label }) {
   return h(MorphButton, { done, className: "oui-btn oui-btn--sm", icon: h(Icons.Doc, { size: 14 }), doneIcon: h(Icons.Check, { size: 14 }), label: label || tx("Copy"), doneLabel: tx("Copied"), onClick: async () => setDone(await copyText(text)) });
 }
 
-const CHANNEL_LABEL = { ntfy: "ntfy", firebase: "Firebase" };
+const CHANNEL_LABEL = { ntfy: "ntfy", firebase: "Firebase", telegram: "Telegram", discord: "Discord", email: tx("E-mail"), pushover: "Pushover", gotify: "Gotify" };
 
 function TestResults({ results }) {
   if (!results) return null;
@@ -176,6 +188,126 @@ function NtfyPairing({ ntfy, store, onPhone }) {
   );
 }
 
+/* ---------------------------------------------------------------------------
+   1.171: Telegram, Discord, e-mail, Pushover, Gotify (backend/notify_channels.py SERVICES has the same fields)
+   ------------------------------------------------------------------------- */
+const NOTIFY_SERVICES = [
+  {
+    id: "telegram",
+    name: "Telegram",
+    note: tx("Make a bot with @BotFather in Telegram and paste its token. Then send your bot a message and paste your chat ID (the bot @userinfobot tells it)."),
+    fields: [
+      { id: "token", label: tx("Bot token"), secret: true },
+      { id: "chat_id", label: tx("Chat ID"), placeholder: "123456789" },
+    ],
+  },
+  {
+    id: "discord",
+    name: "Discord",
+    note: tx("In your Discord server: edit a channel, Integrations, Webhooks, New Webhook, then «Copy Webhook URL»."),
+    fields: [{ id: "webhook", label: tx("Webhook address"), secret: true, placeholder: "https://discord.com/api/webhooks/…" }],
+  },
+  {
+    id: "email",
+    name: tx("E-mail"),
+    note: tx("The outgoing mail server (SMTP) of your mail account, as your mail provider gives it. Gmail and Outlook want an app password, not your usual one."),
+    fields: [
+      { id: "host", label: tx("Mail server (SMTP)"), placeholder: "smtp.gmail.com" },
+      { id: "port", label: tx("Port"), placeholder: "587" },
+      { id: "tls", label: tx("Encryption"), choices: [{ id: "starttls", label: "STARTTLS" }, { id: "ssl", label: "SSL/TLS" }, { id: "none", label: txc("encryption", "None") }] },
+      { id: "user", label: tx("User name"), placeholder: "me@example.org" },
+      { id: "password", label: tx("Password"), secret: true },
+      { id: "to", label: tx("Send to"), placeholder: "me@example.org" },
+    ],
+  },
+  {
+    id: "pushover",
+    name: "Pushover",
+    note: tx("Your user key is on the Pushover home page once you are signed in. Create an application there for its token."),
+    fields: [
+      { id: "user_key", label: tx("User key"), secret: true },
+      { id: "app_token", label: tx("Application token"), secret: true },
+    ],
+  },
+  {
+    id: "gotify",
+    name: "Gotify",
+    note: tx("On your Gotify server: Apps, Create Application, then copy its token."),
+    fields: [
+      { id: "server", label: tx("Server address"), placeholder: "https://gotify.example.org" },
+      { id: "app_token", label: tx("Application token"), secret: true },
+    ],
+  },
+];
+
+/** One service, folded: its fields, Save, a test of this service alone, Remove. A secret field starts empty: left empty, the saved one stays. */
+function NotifyServiceForm({ service, data, store }) {
+  const [draft, setDraft] = useState(() => Object.fromEntries(service.fields.map((field) => [field.id, field.secret ? "" : data[field.id] || (field.choices ? field.choices[0].id : "")])));
+  const [results, setResults] = useState(null);
+  const own = (what) => store.busy === what + ":" + service.id;
+  const save = async () => {
+    const answer = await store.service(service.id, Object.fromEntries(service.fields.filter((field) => !field.secret || draft[field.id] !== "").map((field) => [field.id, draft[field.id]])));
+    if (answer) setDraft((old) => ({ ...old, ...Object.fromEntries(service.fields.filter((field) => field.secret).map((field) => [field.id, ""])) })); // saved: never kept on screen
+  };
+  const test = async () => {
+    setResults(null);
+    const answer = await store.test(service.id);
+    if (answer) setResults(answer);
+  };
+  const remove = () => window.confirm(tx("Remove the settings of {name}?", { name: service.name })) && store.service(service.id, { remove: true });
+  const set = (id, value) => setDraft((old) => ({ ...old, [id]: value }));
+  return h(
+    "details",
+    { className: "nt-fold nt-service", "data-nt-service": service.id },
+    h("summary", null, h("span", null, service.name), data.on && h("span", { className: "oui-badge oui-badge--ok" }, tx("on"))),
+    h("p", { className: "set-group__note" }, service.note),
+    service.fields.map((field) =>
+      field.choices
+        ? h("div", { key: field.id, className: "set-field" }, h("span", { className: "set-field__label" }, field.label), h(ChipChoice, { label: field.label, options: field.choices, value: draft[field.id], onChange: (id) => set(field.id, id) }))
+        : h(
+            "label",
+            { key: field.id, className: "set-field" },
+            h("span", { className: "set-field__label" }, field.label),
+            h("input", {
+              className: "oui-field oui-mono",
+              type: field.secret ? "password" : "text",
+              value: draft[field.id],
+              autoComplete: "off",
+              autoCapitalize: "off",
+              spellCheck: false,
+              placeholder: field.secret && data[field.id] === "set" ? tx("Saved (write here to change it)") : field.placeholder || "",
+              "data-nt-field": field.id,
+              onChange: (event) => set(field.id, event.target.value),
+            }),
+          ),
+    ),
+    h(
+      "div",
+      { className: "oui-btn-row" },
+      h("button", { type: "button", className: "oui-btn oui-btn--primary oui-btn--sm", disabled: Boolean(store.busy), "data-nt-save": service.id, onClick: save }, own("service") ? tx("Saving…") : tx("Save")),
+      data.on && h("button", { type: "button", className: "oui-btn oui-btn--sm", disabled: Boolean(store.busy), "data-nt-test": service.id, onClick: test }, own("test") ? tx("Sending…") : tx("Send a test")),
+      data.on && h("button", { type: "button", className: "oui-btn oui-btn--sm oui-btn--quiet", disabled: Boolean(store.busy), "data-nt-remove": service.id, onClick: remove }, tx("Remove")),
+    ),
+    store.problem && store.problemOf.endsWith(":" + service.id) && h("p", { className: "set-field__error", role: "alert" }, store.problem),
+    h(TestResults, { results }),
+  );
+}
+
+/** The services set up are shown; the others wait behind «More services» (one list in a fixed order: saving one does not move it). */
+function NotifyServices({ store }) {
+  const [more, setMore] = useState(false);
+  const services = store.data.services;
+  if (!services) return null; // a backend older than 1.171
+  const isOn = (service) => Boolean(services[service.id] && services[service.id].on);
+  const rest = NOTIFY_SERVICES.filter((service) => !isOn(service)).length;
+  return h(
+    React.Fragment,
+    null,
+    NOTIFY_SERVICES.filter((service) => more || isOn(service)).map((service) => h(NotifyServiceForm, { key: service.id, service, data: services[service.id] || {}, store })),
+    !more && rest > 0 && h("button", { type: "button", className: "oui-btn oui-btn--quiet oui-btn--block", "data-nt-more": rest, onClick: () => setMore(true) }, tx("More services ({count})", { count: rest })),
+  );
+}
+
 /** "Where they arrive": the first group of Settings → Notifications. */
 function NotificationChannels({ store }) {
   const onPhone = useMemo(() => /Android|iPhone|iPad/i.test(navigator.userAgent || ""), []);
@@ -192,11 +324,12 @@ function NotificationChannels({ store }) {
           firebase.on ? "details" : React.Fragment,
           firebase.on ? { className: "nt-fold", "data-ntfy-offer": "folded" } : null,
           firebase.on && h("summary", null, tx("Also on other phones, with the ntfy app")),
-          !firebase.on && h("div", { className: "set-status set-status--warn", "data-ntfy": "off" }, h("span", { className: "set-status__dot" }), tx("No channel is on: the notifications do not reach any phone.")),
+          !firebase.on && !NOTIFY_SERVICES.some((service) => (store.data.services || {})[service.id]?.on) && h("div", { className: "set-status set-status--warn", "data-ntfy": "off" }, h("span", { className: "set-status__dot" }), tx("No channel is on: the notifications do not reach any phone.")),
           h("p", { className: "set-group__note" }, tx("With the free ntfy app (Android and iPhone) the notifications arrive with no account and no key: KlippEye makes a private address that only your phones know.")),
           h("button", { type: "button", className: "oui-btn oui-btn--primary oui-btn--block", disabled: Boolean(store.busy), "data-ntfy-on": "1", onClick: () => store.ntfy({ enabled: true, click: window.location.origin + "/" }) }, h(Icons.Bell, { size: 18 }), tx("Turn on notifications with ntfy")),
         ),
-    store.problem && h("p", { className: "set-field__error", role: "alert" }, store.problem),
+    store.problem && !store.problemOf.includes(":") && h("p", { className: "set-field__error", role: "alert" }, store.problem),
+    h(NotifyServices, { store }),
     // Firebase is the maintainer's own channel (the published app's Firebase project): shown only where it is set up
     (firebase.on || firebase.topic_set || firebase.key_found) &&
       h("p", { className: "set-group__note", "data-firebase": firebase.on ? "on" : "partial" }, firebase.on ? tx("Firebase: on too (the KlippEye app receives through it).") : tx("Firebase: set up only in part (key or topic missing).")),
