@@ -472,6 +472,16 @@ The app shows the dashboard full screen, receives the notifications, downloads f
 If Android refuses to install an update, allow *Install unknown apps* for KlippEye. On Samsung phones, *Auto Blocker* must
 be off (Settings → Security and privacy → Auto Blocker).
 
+### Add to the home screen (iPhone, or Android without the app)
+
+The dashboard can sit on the home screen with its icon and open full screen, without the browser's bars.
+
+- iPhone: open the dashboard in Safari, tap **Share**, then **Add to Home Screen**.
+- Android: open it in Chrome, tap the **⋮** menu, then **Add to Home screen** (or **Install app**).
+
+It is still the web page: it needs the Raspberry to be reachable, so away from home you need your VPN as in a browser. It
+does not send notifications on an iPhone; use the ntfy app for those (section 6).
+
 ## 8. Using it away from home
 
 KlippEye is meant for your home network. **Never open its ports (80, 443, 8085) on your router to the internet.** To reach

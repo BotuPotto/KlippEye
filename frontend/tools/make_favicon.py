@@ -8,6 +8,8 @@ sizes. build.py embeds the files of src/icons/ in the page, so the dashboard sta
     src/icons/favicon-32.png         tab icon, rounded corners
     src/icons/favicon-64.png         the same for high-density screens
     src/icons/apple-touch-icon.png   180 px, full square (iOS and Android round it themselves): "add to home screen"
+    icons/icon-192.png, icon-512.png the web manifest's icons (the backend serves them at /icons/)
+    icons/icon-maskable-512.png      full square, logo inside the central 80% circle the phone may crop to
 
 The logo is tools/assets/logo_klippeye.png (source: klippeye_g4.svg next to it); it is not redrawn here.
 """
@@ -17,6 +19,7 @@ from PIL import Image, ImageDraw
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 OUT = os.path.join(os.path.dirname(HERE), "src", "icons")
+MANIFEST_OUT = os.path.join(os.path.dirname(HERE), "icons")
 MASTER = 720  # drawn large, then reduced: sharper small sizes
 LOGO_WIDTH = 0.74  # of the icon's side: at 16-32 px every pixel counts
 BASE = np.array((8, 11, 17), float)  # #080b11
@@ -37,10 +40,10 @@ def logo():
     return im.crop(im.getbbox())
 
 
-def master(rounded):
+def master(rounded, logo_width=LOGO_WIDTH):
     icon = background(MASTER)
     mark = logo()
-    width = round(MASTER * LOGO_WIDTH)
+    width = round(MASTER * logo_width)
     mark = mark.resize((width, round(mark.height * width / mark.width)), Image.LANCZOS)
     icon.alpha_composite(mark, ((MASTER - mark.width) // 2, (MASTER - mark.height) // 2))
     if rounded:
@@ -54,6 +57,10 @@ def main():
     os.makedirs(OUT, exist_ok=True)
     for name, size, rounded in (("favicon-32.png", 32, True), ("favicon-64.png", 64, True), ("apple-touch-icon.png", 180, False)):
         master(rounded).resize((size, size), Image.LANCZOS).save(os.path.join(OUT, name), optimize=True)
+        print(name, size)
+    os.makedirs(MANIFEST_OUT, exist_ok=True)
+    for name, size, width in (("icon-192.png", 192, LOGO_WIDTH), ("icon-512.png", 512, LOGO_WIDTH), ("icon-maskable-512.png", 512, 0.5)):
+        master(False, width).resize((size, size), Image.LANCZOS).save(os.path.join(MANIFEST_OUT, name), optimize=True)
         print(name, size)
 
 

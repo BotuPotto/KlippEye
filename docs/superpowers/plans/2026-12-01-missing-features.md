@@ -38,7 +38,7 @@ Run it with `superpowers:subagent-driven-development`, from any chat, the way `C
 | 3 | Klipper's configuration warnings | features 1 | done (1.165.0, branch config-warnings) |
 | 4 | Moonraker announcements | features 6 | done (1.166.0, branch announcements) |
 | 5 | «Finished» moment on Home | Home 13 | done (1.167.0, branch home-done) |
-| 6 | Web manifest (install the dashboard as an app) | features 2 | todo |
+| 6 | Web manifest (install the dashboard as an app) | features 2 | done (1.168.0, branch web-manifest) |
 | 7 | PID calibration button | features 4 | todo |
 | 8 | All cameras at once | features 7 | todo |
 | 9 | More notification services | features 3 | todo |

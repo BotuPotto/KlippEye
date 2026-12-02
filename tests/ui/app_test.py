@@ -106,6 +106,14 @@ def updates(P):
 
 with sync_playwright() as p:
     b = p.chromium.launch()
+    P = fresh(b)
+    head = P.pg.evaluate("""() => ({ manifest: document.querySelector('link[rel=manifest]')?.getAttribute('href'), touch: document.querySelector('link[rel=apple-touch-icon]')?.getAttribute('href') || '',
+        theme: document.querySelector('meta[name=theme-color]')?.getAttribute('content'), capable: document.querySelector('meta[name=apple-mobile-web-app-capable]')?.getAttribute('content'),
+        mobile: document.querySelector('meta[name=mobile-web-app-capable]')?.getAttribute('content') })""")
+    ok("1.168.0: the head links the manifest (relative), the touch icon and says the page may run as an app", head["manifest"] == "manifest.webmanifest" and head["touch"] and head["theme"] == "#040507" and head["capable"] == "yes" and head["mobile"] == "yes", head)
+    man = P.pg.evaluate("() => fetch('manifest.webmanifest').then(r => r.json())")
+    ok("1.168.0: the manifest opens in the page's own folder, standalone", man["start_url"] == "./" and man["display"] == "standalone", man)
+    P.close()
 
     # ====================================================================================== a browser
     P = fresh(b, app=OFFER)
