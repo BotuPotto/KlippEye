@@ -69,4 +69,8 @@ for en, it in PAIRS:
     count = lambda p: len(re.findall(r"\]\(#", read(p)))
     ok("... and the same number of links inside the page", count(en) == count(it), (count(en), count(it)))
 
+codes = re.findall(r'\{ code: "(\w+)"', read("frontend/src/app/02-i18n.js"))
+ok("1.173.0: the dashboard offers Dutch, Czech, Japanese and Turkish", all(c in codes for c in ("nl", "cs", "ja", "tr")), codes)
+ok("1.173.0: ... each with a dictionary file and a backend language", all(os.path.exists(os.path.join(ROOT, "frontend/src/i18n", c + ".json")) and '"%s"' % c in re.search(r"LANGUAGES = \(.*\)", read("backend/klippeye_backend.py")).group(0) for c in ("nl", "cs", "ja", "tr")))
+
 sys.exit(1 if FAILS else 0)

@@ -362,7 +362,7 @@ DEFAULT_CONFIG: Dict[str, Any] = {
     # which notifications are on
     "events": {key: True for key in ("error", "complete", "cancelled", "paused", "runout", "ai_pause", "ai_cancel")},
     "messages": {},  # your own texts, e.g. {"complete": "Done!"}: they win over the language's
-    "language": "",  # "en", "it", "es", "de", "fr", "pt", "pl", "zh", "ru", "uk": used until the dashboard's choice is known
+    "language": "",  # "en", "it", "es", "de", "fr", "pt", "pl", "zh", "ru", "uk", "nl", "cs", "ja", "tr": used until the dashboard's choice is known
     # timing (seconds)
     "poll_seconds": 2,
     "ai_poll_seconds": 5,

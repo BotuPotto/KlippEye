@@ -507,7 +507,7 @@ Enter work, Escape closes it and gives the focus back to the button. A list with
 
 ### Language
 
-English, Italian, Spanish, German, French, Portuguese (Brazil), Polish, Russian, Ukrainian or Simplified Chinese, chosen on
+English, Italian, Spanish, German, French, Portuguese (Brazil), Polish, Russian, Ukrainian, Simplified Chinese, Dutch, Czech, Japanese or Turkish, chosen on
 each device. *Automatic* follows the device's language.
 
 ### Addresses

@@ -520,7 +520,7 @@ frecce, Home, Fine e Invio, Esc lo chiude e ridà il focus al pulsante. Un elenc
 
 ### Lingua
 
-Inglese, italiano, spagnolo, tedesco, francese, portoghese (Brasile), polacco, russo, ucraino o cinese semplificato, scelta su
+Inglese, italiano, spagnolo, tedesco, francese, portoghese (Brasile), polacco, russo, ucraino, cinese semplificato, olandese, ceco, giapponese o turco, scelta su
 ogni dispositivo. *Automatico* segue la lingua del dispositivo.
 
 ### Indirizzi

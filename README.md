@@ -29,8 +29,8 @@ when it sees spaghetti, a part torn off the bed or a layer shift.
 - An Android app: the dashboard full screen, with notifications, and updates you install from the dashboard.
 - Home Assistant: the printer shows up there by itself through MQTT.
 - Updates in one tap, with a way back if one goes wrong. After a power cut KlippEye repairs its own files.
-- Ten languages: English, Italian, Spanish, German, French, Portuguese (Brazil), Polish, Russian, Ukrainian and Simplified
-  Chinese.
+- Fourteen languages: English, Italian, Spanish, German, French, Portuguese (Brazil), Polish, Russian, Ukrainian, Simplified
+  Chinese, Dutch, Czech, Japanese and Turkish.
 
 ## What you need
 

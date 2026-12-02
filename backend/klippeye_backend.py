@@ -294,8 +294,8 @@ ACCESS_TEXT = {
 }
 
 
-LANGUAGES = ("en", "it", "es", "de", "fr", "pt", "pl", "zh", "ru", "uk")
-LANGUAGE_NAMES = {"en": "English", "it": "Italian", "es": "Spanish", "de": "German", "fr": "French", "pt": "Portuguese", "pl": "Polish", "zh": "Simplified Chinese", "ru": "Russian", "uk": "Ukrainian"}
+LANGUAGES = ("en", "it", "es", "de", "fr", "pt", "pl", "zh", "ru", "uk", "nl", "cs", "ja", "tr")
+LANGUAGE_NAMES = {"en": "English", "it": "Italian", "es": "Spanish", "de": "German", "fr": "French", "pt": "Portuguese", "pl": "Polish", "zh": "Simplified Chinese", "ru": "Russian", "uk": "Ukrainian", "nl": "Dutch", "cs": "Czech", "ja": "Japanese", "tr": "Turkish"}
 LANG_COOKIE = "klippeye_lang"  # set by the dashboard: the language it is shown in on that device
 
 
@@ -384,7 +384,7 @@ def snapshot_url(fresh=False):
 
 
 def _text(key, **values):
-    return ACCESS_TEXT[_lang()][key] % values if values else ACCESS_TEXT[_lang()][key]
+    return (ACCESS_TEXT.get(_lang()) or ACCESS_TEXT["en"])[key] % values if values else (ACCESS_TEXT.get(_lang()) or ACCESS_TEXT["en"])[key]
 
 
 def _secure_data_files():
@@ -559,7 +559,7 @@ code{background:#0d0a17;padding:1px 5px;border-radius:6px}</style></head><body>
 
 
 def _login_page(error="", status=200):
-    t = ACCESS_TEXT[_lang()]
+    t = ACCESS_TEXT.get(_lang()) or ACCESS_TEXT["en"]  # 1.173: the new languages have no sign-in texts yet
     page = LOGIN_PAGE % {"lang": _lang(), "title": t["title"], "lead": escape(t["lead"]), "label": t["label"], "button": t["button"],
                          "hint": t["hint"], "error": escape(error)}
     response = Response(page, status=status, mimetype="text/html")

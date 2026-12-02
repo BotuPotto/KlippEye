@@ -1,5 +1,12 @@
 # Changelog (Cosa cambia in ogni release)
 
+## 1.173.0
+
+The dashboard now speaks four more languages: Dutch, Czech, Japanese and Turkish. Pick one in Settings → Language, or let
+*Automatic* follow your device. They were translated by machine, so some wording may sound odd. If you read one of them
+natively, corrections are welcome. The sign-in page and the notifications still appear in English in these languages
+until they are translated too.
+
 ## 1.172.0
 
 The installer now works on Arch and Fedora based systems too. Where there is no `apt`, it installs what KlippEye needs

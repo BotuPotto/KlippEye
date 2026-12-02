@@ -144,8 +144,8 @@ warm-up seconds, minimum progress, hotend at temperature), one check every `chec
   KlippEye has to talk to, like a plugin's git address or a systemd service name, are data, not references.)
 - **Languages**: talk to the owner in **Italian**. Code, comments, commit messages, PR titles and bodies, logs and docs
   are in **English**. The Italian docs (`docs/GUIDA.md`, `docs/FUNZIONI.md`, `ml/LEGGIMI.md`) are translations of the
-  English ones: change both. Every user-facing text gets **all 9 dashboard languages** (`frontend/src/i18n/
-  {it,de,fr,es,pt,pl,ru,uk,zh}.json`, keyed by the English text): `tx()` in the dashboard, `bt()` for backend messages,
+  English ones: change both. Every user-facing text gets **all 13 dashboard languages** (`frontend/src/i18n/
+  {it,de,fr,es,pt,pl,ru,uk,zh,nl,cs,ja,tr}.json`, keyed by the English text): `tx()` in the dashboard, `bt()` for backend messages,
   `CONFIG_SPEC` labels and help texts too. `python3 frontend/tools/i18n.py check` must pass.
 - **Skills**:
   - **`/ponytail`** whenever writing code: the smallest complete change; no speculative options, layers or config;
@@ -368,7 +368,7 @@ is the record that survives between chats.
 1. Read the plan and its spec. Take the first `todo` task (the owner may name another).
 2. Use `superpowers:subagent-driven-development`: the controller (this chat) never writes the task's code itself. Per task:
    one implementer subagent with the task brief (`scripts/task-brief` of that skill), the plan's Global Constraints and
-   the line «read CLAUDE.md sections 3 to 5 first: /ponytail for code, /humanizer for texts, 9 languages, the design
+   the line «read CLAUDE.md sections 3 to 5 first: /ponytail for code, /humanizer for texts, 13 languages, the design
    system, section 4's steps»; then one reviewer subagent on the diff (`scripts/review-package`), fix rounds until clean. Give models explicitly
    (sonnet for implementers and reviewers, opus for the final review of a large task); never two implementers at once
    (one working tree). The skill's ledger is under `.superpowers/sdd/` (git-ignored, gone with the container).
