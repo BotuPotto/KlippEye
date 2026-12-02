@@ -94,6 +94,7 @@ la pagina e si chiude quando la macro ha finito.
 *Telefono: Home. Computer: Dispositivo, il riquadro grande.*
 
 - **Il menu della telecamera**: con più telecamere scegli quale guardare. La scelta resta su questo dispositivo.
+- **Tutte le telecamere**: con due o più telecamere il menu ha **Tutte le telecamere**, una griglia con ogni telecamera (una colonna su un telefono, due su un computer), ciascuna al massimo a 5 immagini al secondo; un tocco su un riquadro la rende l'unica telecamera. Resta su questo dispositivo.
 - **Il pulsante della luce** accende e spegne le luci segnate *Comandata dal pulsante tondo*; la freccia accanto apre tutte
   le luci, con luminosità, colore e scene (vedi [Luci](#luci)).
 - **⋮** (sul telefono): schermo intero e finestra piccola.

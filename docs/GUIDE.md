@@ -206,6 +206,8 @@ write the address of its single photo there.
 With more than one camera, the camera card has a menu to choose which one you watch. The AI monitor always watches the one
 in **Settings → Camera**.
 
+With two or more cameras, **All cameras** in the camera card's menu (the three dots, or the camera name on a computer) shows them all at once: one under the other on a phone, two side by side on a computer. Each one is a picture that refreshes up to five times a second, to spare the Raspberry. Tap a camera to watch only that one. The choice stays on this device.
+
 The camera stays black? Check the method and the address in **Settings → Camera**, or press *Import from the
 printer* again. If you open KlippEye from outside your home, see [8](#8-using-it-away-from-home).
 

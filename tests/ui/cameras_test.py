@@ -90,6 +90,51 @@ with sync_playwright() as p:
     ok("desktop: Piatto in the panel", wait_until(lambda: "/webcam2/" in (P.pg.locator(".desk-camera__video").get_attribute("src") or "")))
     P.pg.screenshot(path=out + "/desktop.png")
     P.close()
+
+    # 1.170.0: all cameras at once
+    mock.reset()
+    P = Page(b, mock, 390, 844)
+    CUR[0] = P
+    snaps = []
+    P.pg.on("request", lambda r: snaps.append(r.url) if "action=snapshot" in r.url else None)
+    P.goto("home", 2400)
+    pg = P.pg
+    pg.locator(".camera-more").first.click()
+    ok("1.170.0: the menu has All cameras", pg.locator(".oui-menu .camera-grid-open").count() == 1)
+    pg.locator(".camera-grid-open").click()
+    ok("1.170.0: the grid shows 2 tiles with the names", wait_until(lambda: pg.locator(".camera-grid__tile").count() == 2) and [t.inner_text().strip() for t in pg.locator(".camera-grid__name").all()] == ["Telecamera", "Piatto"])
+    ok("1.170.0: each tile asks its own snapshot", wait_until(lambda: any("/webcam/?action=snapshot" in u for u in snaps) and any("/webcam2/?action=snapshot" in u for u in snaps)), snaps[:4])
+    cols = pg.evaluate("() => new Set([...document.querySelectorAll('.camera-grid__tile')].map(t => Math.round(t.getBoundingClientRect().left))).size")
+    ok("1.170.0: one column on a phone", cols == 1, cols)
+    pg.reload()
+    pg.wait_for_timeout(2400)
+    ok("1.170.0: the grid stays on this device", wait_until(lambda: pg.locator(".camera-grid__tile").count() == 2))
+    pg.locator('.camera-grid__tile').nth(1).click()
+    ok("1.170.0: tapping Piatto goes back to one camera on it", wait_until(lambda: pg.locator(".camera-grid__tile").count() == 0 and media(P) and "/webcam2/" in media(P)[1]) and pg.locator(".camera-picker").get_attribute("data-camera-now") == "w:Piatto", media(P))
+    pg.reload()
+    pg.wait_for_timeout(2400)
+    ok("1.170.0: and that stays too", wait_until(lambda: pg.locator(".camera-grid__tile").count() == 0 and media(P) is not None))
+    ok("1.170.0: no page errors", not errs(P), errs(P)[:2])
+    P.close()
+
+    mock.reset()
+    P = Page(b, mock, 1440, 900)
+    CUR[0] = P
+    P.goto("home", 2400)
+    P.pg.locator(".desk-camera .camera-picker").click()
+    P.pg.locator(".oui-menu .camera-grid-open").click()
+    ok("1.170.0: desktop: two columns", wait_until(lambda: P.pg.locator(".desk-camera .camera-grid__tile").count() == 2) and P.pg.evaluate("() => new Set([...document.querySelectorAll('.camera-grid__tile')].map(t => Math.round(t.getBoundingClientRect().left))).size") == 2)
+    P.pg.screenshot(path=out + "/grid.png")
+    P.close()
+
+    mock.reset()
+    mock.set(webcams=[])
+    P = Page(b, mock, 390, 844)
+    CUR[0] = P
+    P.goto("home", 2400)
+    P.pg.locator(".camera-more").first.click()
+    ok("1.170.0: one camera: no All cameras", P.pg.locator(".oui-menu .camera-grid-open").count() == 0)
+    P.close()
     b.close()
 
 print("\n%d failure(s)" % len(FAILS) + (": " + ", ".join(FAILS) if FAILS else ""))
