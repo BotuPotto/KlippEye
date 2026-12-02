@@ -11,7 +11,7 @@
 .rec-labels__main { font-weight: 600; }
 .rec-labels__detail { color: var(--oui-text-3); font-size: 12px; font-weight: 400; }
 .rec-labels__chip.is-selected .rec-labels__detail { color: inherit; opacity: 0.8; }
-.rec-labels__good.is-selected { background: var(--oui-ok-soft, rgba(52, 199, 89, 0.16)); color: var(--oui-ok, var(--oui-green)); box-shadow: inset 0 0 0 1px var(--oui-ok, var(--oui-green)); }
+.rec-labels__good.is-selected { background: var(--oui-ok-soft); color: var(--oui-ok); box-shadow: inset 0 0 0 1px var(--oui-ok); }
 .rec-labels__bad.is-selected, .rec-labels__right.is-selected { background: var(--oui-danger-soft); color: var(--oui-danger); box-shadow: inset 0 0 0 1px var(--oui-danger); }
 
 /* one alarm with the AI's verdict */
@@ -66,7 +66,7 @@
 .rec-thresholds__row--head { color: var(--oui-text-3); font-size: 12px; }
 .rec-thresholds__row.is-current { font-weight: 600; background: var(--oui-accent-soft, rgba(var(--oui-accent-rgb), 0.12)); }
 .rec-thresholds__row.is-best { box-shadow: inset 3px 0 0 var(--oui-ok); }
-.rec-thresholds__warn { color: var(--oui-warn, #f5a524); }
+.rec-thresholds__warn { color: var(--oui-warn); }
 
 /* 1.125: several recordings chosen and deleted at once */
 .rec-row--pick { cursor: pointer; gap: 12px; }

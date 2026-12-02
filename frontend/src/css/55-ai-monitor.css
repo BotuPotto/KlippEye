@@ -83,7 +83,7 @@ button.ai-header-badge { cursor: pointer; font: inherit; color: inherit; }
 }
 .photo-viewer.is-controls .photo-viewer__bar { opacity: 1; pointer-events: auto; }
 .photo-viewer__title { flex: 1; min-width: 0; overflow: hidden; font-size: 14px; font-weight: 600; text-overflow: ellipsis; white-space: nowrap; }
-.photo-viewer__size { flex-shrink: 0; background: rgba(20, 20, 24, 0.6); border: 1px solid rgba(var(--oui-white-rgb), 0.18); color: var(--oui-white); }
+.photo-viewer__size { flex-shrink: 0; background: rgba(var(--oui-black-rgb), 0.6); border: 1px solid rgba(var(--oui-white-rgb), 0.18); color: var(--oui-white); }
 
 /* the AI monitoring panel (the badge) */
 .ai-panel { max-height: min(90vh, 820px); }

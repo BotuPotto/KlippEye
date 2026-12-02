@@ -57,7 +57,7 @@
 .ai-codeblock__lang { font-size: 12px; font-weight: 600; color: var(--oui-text-3); }
 .ai-codeblock__copy { min-height: 32px; padding: 0 14px; border: 0; border-radius: var(--oui-r-pill); background: var(--oui-accent-soft); color: var(--oui-accent-text); font: 600 13px var(--oui-font); }
 .ai-codeblock__copy:active { transform: scale(0.96); }
-.ai-codeblock__code { margin: 0; padding: 12px 14px; color: #d4d4d4; font: 13px/1.6 var(--oui-font-mono); white-space: pre-wrap; overflow-wrap: anywhere; tab-size: 2; }
+.ai-codeblock__code { margin: 0; padding: 12px 14px; color: var(--oui-code-text); font: 13px/1.6 var(--oui-font-mono); white-space: pre-wrap; overflow-wrap: anywhere; tab-size: 2; }
 
 /* ---- summary ---- */
 .ai-sum { padding: 14px 16px 16px; background: var(--oui-accent-soft); border-radius: var(--oui-r-tile); }

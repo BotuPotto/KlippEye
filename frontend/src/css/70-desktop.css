@@ -121,7 +121,7 @@
 .desk-camera__live { color: var(--oui-danger); }
 .desk-camera__light { position: absolute; top: 12px; right: 12px; }
 .desk-camera__light .light-btn { background: var(--oui-glass); border: 1px solid var(--oui-stroke-strong); }
-.desk-camera__light .light-btn.is-on { border-color: rgba(var(--oui-gold-rgb), 0.45); background: rgba(80, 60, 20, 0.8); }
+.desk-camera__light .light-btn.is-on { border-color: rgba(var(--oui-gold-rgb), 0.45); background: rgba(var(--oui-gold-rgb), 0.3); }
 
 /* ---- print progress (row) and the card shown when nothing prints ---- */
 .desk-print { display: flex; flex: none; align-items: stretch; gap: 18px; padding: 14px 16px; }

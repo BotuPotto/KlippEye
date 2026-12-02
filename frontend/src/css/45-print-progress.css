@@ -43,8 +43,8 @@
 .exclude-map__bed { fill: var(--oui-surface-2); stroke: var(--oui-stroke); stroke-width: 1.5; vector-effect: non-scaling-stroke; }
 .exclude-map__object { fill: rgba(var(--oui-accent-rgb), 0.35); stroke: var(--oui-accent); stroke-width: 1.5; vector-effect: non-scaling-stroke; cursor: pointer; }
 .exclude-map__object.is-current { fill: rgba(var(--oui-blue-rgb), 0.45); stroke: var(--oui-blue); }
-.exclude-map__object.is-chosen { fill: rgba(255, 91, 91, 0.55); stroke: var(--oui-danger); stroke-width: 2.5; }
-.exclude-map__object.is-excluded { fill: rgba(128, 128, 128, 0.25); stroke: var(--oui-text-3); stroke-dasharray: 4 3; cursor: default; }
+.exclude-map__object.is-chosen { fill: rgba(var(--oui-danger-rgb), 0.55); stroke: var(--oui-danger); stroke-width: 2.5; }
+.exclude-map__object.is-excluded { fill: color-mix(in srgb, var(--oui-text-3) 25%, transparent); stroke: var(--oui-text-3); stroke-dasharray: 4 3; cursor: default; }
 .exclude-list { display: flex; flex-direction: column; gap: 6px; max-height: 26vh; overflow-y: auto; }
 .exclude-list__row { display: flex; align-items: center; justify-content: space-between; gap: 10px; min-height: 44px; padding: 8px 12px; border: 0; border-radius: 12px; background: var(--oui-surface-2); color: inherit; font: inherit; text-align: left; cursor: pointer; }
 .exclude-list__row.is-chosen { box-shadow: inset 0 0 0 2px var(--oui-danger); }

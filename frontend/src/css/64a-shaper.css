@@ -10,8 +10,8 @@
 .shaper-chart__grid { stroke: var(--oui-stroke); stroke-width: 1; }
 .shaper-chart__grid.is-vertical { stroke-dasharray: 2 4; }
 .shaper-chart__tick { fill: var(--oui-text-3); font-family: var(--oui-font); font-size: 12px; font-variant-numeric: tabular-nums; }
-.shaper-chart__band.is-relax { fill: #2f9e44; opacity: 0.15; }
-.shaper-chart__band.is-warning { fill: #f59f00; opacity: 0.18; }
+.shaper-chart__band.is-relax { fill: var(--oui-ok); opacity: 0.15; }
+.shaper-chart__band.is-warning { fill: var(--oui-warn); opacity: 0.18; }
 .shaper-chart__band-line { stroke-width: 0.8; stroke-dasharray: 5 4; opacity: 0.8; }
 .shaper-chart__band-line.is-relax { stroke: var(--oui-text-2); }
 .shaper-chart__band-line.is-warning { stroke: var(--oui-text-2); }
@@ -80,8 +80,8 @@
 .shaper-legend__item.is-region { cursor: default; }
 .shaper-legend__item.is-region:hover { background: transparent; }
 .shaper-legend__swatch { flex: none; width: 14px; height: 10px; border-radius: 3px; }
-.shaper-legend__swatch.is-relax { background: rgba(47, 158, 68, 0.35); }
-.shaper-legend__swatch.is-warning { background: rgba(245, 159, 0, 0.4); }
+.shaper-legend__swatch.is-relax { background: rgba(var(--oui-ok-rgb), 0.35); }
+.shaper-legend__swatch.is-warning { background: rgba(var(--oui-warn-rgb), 0.4); }
 /* the switch fits a 320 px phone in every language: the two halves share the width and their text wraps */
 .shaper-mode .oui-segmented { display: flex; max-width: 100%; }
 .shaper-mode .oui-segmented > button { flex: 1 1 auto; min-width: 0; white-space: normal; line-height: 1.2; padding-top: 4px; padding-bottom: 4px; text-wrap: balance; }
