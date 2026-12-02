@@ -40,7 +40,7 @@ from html import escape
 from types import SimpleNamespace
 
 import requests
-from flask import Flask, Response, jsonify, redirect, request
+from flask import Flask, Response, jsonify, redirect, request, send_from_directory
 from flask import send_file as _flask_send_file
 
 try:  # optional since 1.2.0: only needed with KLIPPEYE_CORS (development)
@@ -161,7 +161,9 @@ import atomic  # noqa: E402  (1.133.1: the one safe way to write a file)
 
 ACCESS = access.Store(DATA_DIR)
 ACCESS_THROTTLE = access.Throttle()
-ACCESS_PUBLIC = {"/login", "/api/auth/status", "/api/auth/login", "/api/app/version", "/app/KlippEye.apk"}
+WEB_ICONS = ("icon-192.png", "icon-512.png", "icon-maskable-512.png")   # 1.168.0: frontend/icons/, made by frontend/tools/make_favicon.py
+# 1.168.0: the browser fetches the manifest and its icons without the login cookie, so they are public like the login page
+ACCESS_PUBLIC = {"/login", "/api/auth/status", "/api/auth/login", "/api/app/version", "/app/KlippEye.apk", "/manifest.webmanifest"} | {"/icons/" + n for n in WEB_ICONS}
 ACCESS_CROSS_SITE_OK = ("/app/",)   # the APK may be downloaded from an outside link
 _CORS_ORIGINS = [o.strip() for o in (os.environ.get("KLIPPEYE_CORS") or "").split(",") if o.strip()]  # development only
 if _CORS_ORIGINS and CORS is not None:
@@ -1249,6 +1251,39 @@ def index():
     if f and frontend_ok(f):
         return serve_frontend(f)
     return "frontend/klippeye_frontend.html not found in " + REPO_DIR, 404
+
+_MANIFEST_NAME = {"at": 0, "name": ""}
+
+
+@app.route("/manifest.webmanifest")
+def web_manifest():
+    """1.168.0: lets a phone add the dashboard to its home screen as an app. Every address is relative, so it works on port 8085,
+    on port 80 and behind any name. No service worker: the dashboard needs the Raspberry anyway."""
+    access_settings = _access_settings()
+    name = ""
+    if not access_settings.get("enabled") or _cookie_role(access_settings):  # the login page shows no printer name: nor does this for a stranger
+        if time.time() - _MANIFEST_NAME["at"] > 60:  # a burst of requests or a slow Moonraker must not hold the server's threads
+            try:
+                settings = (requests.get(MOONRAKER_URL + "/server/database/item?namespace=klippeye&key=settings", timeout=2).json().get("result") or {}).get("value") or {}
+                _MANIFEST_NAME["name"] = str((settings.get("printer") or {}).get("name") or "").strip()
+            except Exception:  # a help only: Moonraker may be off
+                _MANIFEST_NAME["name"] = ""
+            _MANIFEST_NAME["at"] = time.time()
+        name = _MANIFEST_NAME["name"]
+    name = name[:45] or "KlippEye"
+    icons = [{"src": "icons/" + n, "sizes": n.split("-")[-1].split(".")[0] + "x" + n.split("-")[-1].split(".")[0], "type": "image/png"} for n in WEB_ICONS]
+    icons[2]["purpose"] = "maskable"
+    # #040507 is --oui-bg of the dark tokens (css/00-tokens.css)
+    body = {"name": name, "short_name": name[:12], "start_url": "./", "scope": "./", "display": "standalone", "background_color": "#040507", "theme_color": "#040507", "icons": icons}
+    return Response(json.dumps(body), mimetype="application/manifest+json", headers={"Cache-Control": "no-cache"})
+
+
+@app.route("/icons/<name>")
+def web_icon(name):
+    if name not in WEB_ICONS:
+        return jsonify({"ok": False, "error": "icon not found"}), 404
+    return send_from_directory(os.path.join(REPO_DIR, "frontend", "icons"), name, mimetype="image/png", max_age=86400)
+
 
 @app.route("/api/health")
 def health():

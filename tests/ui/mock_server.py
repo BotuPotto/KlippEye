@@ -1,6 +1,6 @@
 """Mock Moonraker + KlippEye backend used ONLY to run the dashboard headless for A/B tests."""
 import io, json, sys, time, copy, threading, os, ast, math, re
-from flask import Flask, request, jsonify, Response, send_file
+from flask import Flask, request, jsonify, Response, send_file, send_from_directory
 from PIL import Image
 
 HTML = sys.argv[1]
@@ -1572,6 +1572,16 @@ def logo_file(name):
         return jsonify(ok=False, error="logo non trovato"), 404
     svg = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 40"><rect width="100" height="40" fill="#e0b000"/><path d="M10 10h20v20H10z" fill="#111"/></svg>'
     return Response(svg, mimetype="image/svg+xml")
+
+@app.route("/manifest.webmanifest")
+def web_manifest():
+    icons = [{"src": "icons/icon-192.png", "sizes": "192x192", "type": "image/png"}, {"src": "icons/icon-512.png", "sizes": "512x512", "type": "image/png"},
+             {"src": "icons/icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable"}]
+    return Response(json.dumps({"name": "KlippEye", "short_name": "KlippEye", "start_url": "./", "scope": "./", "display": "standalone", "icons": icons}), mimetype="application/manifest+json")
+
+@app.route("/icons/<name>")
+def web_icon(name):
+    return send_from_directory(os.path.join(os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)))), "frontend", "icons"), name)
 
 @app.route("/app/KlippEye.apk")
 def app_apk_file():
