@@ -8,14 +8,14 @@
 #   bash ~/klippeye/scripts/install.sh --undo           take KlippEye off but leave its folders (services, commands, update manager entry)
 #   bash ~/klippeye/scripts/install.sh --channel=dev    updates: every change (dev) instead of the tested releases (stable, default)
 #   bash ~/klippeye/scripts/install.sh --no-ai          do not install OpenCV (the AI monitor stays off, less to download)
-#   bash ~/klippeye/scripts/install.sh --no-packages    install nothing with apt (only say what is missing)
+#   bash ~/klippeye/scripts/install.sh --no-packages    install no packages (only say what is missing)
 #   bash ~/klippeye/scripts/install.sh --web            KlippEye is the Raspberry's main page (http://IP, port 80 of nginx)
 #   bash ~/klippeye/scripts/install.sh --no-web         KlippEye is a second page (http://IP:8085); port 80 goes back to the page it had
 #   (with neither, the installer asks; with no terminal it keeps the current choice, the main page on a first install)
 #   (the Italian options of older releases still work: --senza-moonraker, --annulla, --aiuto)
 #
 # What it does, in this order:
-#   1. checks Python, git and the modules KlippEye needs, and installs the missing ones with apt (asking the password once):
+#   1. checks Python, git and the modules KlippEye needs, and installs the missing ones with apt, pacman or dnf (asking the password once):
 #      python3-flask, python3-waitress, python3-requests, python3-numpy (the backend), python3-opencv (the AI monitor),
 #      git (updates)
 #   2. creates the DATA folder (~/printer_data/klippeye: settings, AI key, notifications)
@@ -77,7 +77,7 @@ usage() { sed -n '2,15p' "${BASH_SOURCE[0]}" | sed 's/^# \{0,1\}//'; }
 MODE=install
 WITH_MOONRAKER=1
 WITH_AI=1        # 0: OpenCV is not installed (--no-ai)
-WITH_PACKAGES=1  # 0: nothing is installed with apt (--no-packages)
+WITH_PACKAGES=1  # 0: no package is installed (--no-packages)
 WITH_WEB="${KLIPPEYE_WEB:-1}"  # 1: KlippEye at port 80 (--web), 0: only at port 8085 (--no-web)
 WEB_GIVEN=0; [ -n "${KLIPPEYE_WEB:-}" ] && WEB_GIVEN=1   # 1.137.0: with neither option the installer asks (step 6)
 CHANNEL=stable   # update channel of a new [update_manager klippeye] entry: tagged releases only
@@ -158,35 +158,56 @@ missing_packages() {
   if [ "$WITH_AI" = 1 ]; then "$PYTHON" -c 'import cv2' 2>/dev/null || list="$list python3-opencv"; fi
   printf '%s' "${list# }"
 }
-APT="${KLIPPEYE_APT:-apt-get}"
-# apt installs the modules for the system's python3: with another Python (a virtual environment) it would not help
+# 1.172.0: Arch (pacman) and Fedora (dnf) too. The names above are Debian's; dnf uses the same ones, pacman python-*.
+# KLIPPEYE_PACKAGE_MANAGERS: which ones to look for (the e2e test stands for a system that has only one of them)
+PM=""
+for pm in ${KLIPPEYE_PACKAGE_MANAGERS:-apt-get pacman dnf}; do command -v "$pm" >/dev/null 2>&1 && { PM="$pm"; break; }; done
+case "$PM" in
+  pacman) PM_INSTALL="pacman -S --needed --noconfirm" ;;
+  dnf) PM_INSTALL="dnf install -y" ;;
+  *) PM_INSTALL="apt install -y" ;;
+esac
+pm_names() { if [ "$PM" = pacman ]; then printf '%s' "$*" | sed 's/python3-/python-/g'; else printf '%s' "$*"; fi; }
+install_packages() {   # Debian names
+  if [ "$PM" = apt-get ]; then
+    sudo_run env DEBIAN_FRONTEND=noninteractive apt-get update && sudo_run env DEBIAN_FRONTEND=noninteractive apt-get install -y "$@"
+  else
+    # shellcheck disable=SC2046  # one word per package
+    sudo_run $PM_INSTALL $(pm_names "$@")
+  fi
+}
+# the package manager installs the modules for the system's python3: with another Python (a virtual environment) it would not help
 system_python() { [ -n "${KLIPPEYE_APT_ANY_PYTHON:-}" ] || case "$(readlink -f "$PYTHON")" in /usr/bin/*) return 0 ;; *) return 1 ;; esac; }
 NEEDED="$(missing_packages)"
-if [ -n "$NEEDED" ] && [ "$MODE" = install ]; then
-  say "   ...     KlippEye needs: $NEEDED"
-  if [ "$WITH_PACKAGES" = 1 ] && command -v "$APT" >/dev/null 2>&1 && system_python; then
-    note "Installing them with apt (the administrator password may be asked; it takes a few minutes with OpenCV)."
-    if sudo_run env DEBIAN_FRONTEND=noninteractive "$APT" update >"$WORK_EARLY" 2>&1 \
-       && sudo_run env DEBIAN_FRONTEND=noninteractive "$APT" install -y $NEEDED >>"$WORK_EARLY" 2>&1; then
-      good "Installed: $NEEDED"
+[ -n "$NEEDED" ] && say "   ...     KlippEye needs: $NEEDED"
+# 1.172.0: KlippEye runs as a systemd service, and Moonraker's update manager restarts it through systemd
+command -v "$SYSTEMCTL" >/dev/null 2>&1 || stop "systemd is missing: KlippEye runs as a systemd service and cannot be installed here."
+if [ -n "$NEEDED" ]; then
+  if [ "$WITH_PACKAGES" = 1 ] && [ -z "$PM" ] && system_python; then
+    stop "No apt, pacman or dnf here: install the packages above by hand (Debian names; often python-* elsewhere),
+          then run again:   bash $REPO/scripts/install.sh"
+  elif [ "$WITH_PACKAGES" = 1 ] && system_python; then
+    note "Installing them with ${PM%-get} (the administrator password may be asked; it takes a few minutes with OpenCV)."
+    if install_packages $NEEDED >"$WORK_EARLY" 2>&1; then
+      good "Installed: $(pm_names $NEEDED)"
     else
-      warn "apt could not install everything. Its last lines:"
+      warn "${PM%-get} could not install everything. Its last lines:"
       tail -n 6 "$WORK_EARLY" | sed 's/^/           /'
     fi
-  elif [ "$WITH_PACKAGES" = 1 ] && ! system_python; then
+  elif [ "$WITH_PACKAGES" = 1 ]; then
     note "Python is $PYTHON, not the system's: install them in it (pip install flask waitress requests numpy opencv-python-headless)."
   else
-    note "Install them with:   sudo apt install -y $NEEDED"
+    note "Install them with:   sudo $PM_INSTALL $(pm_names $NEEDED)"
   fi
 fi
-command -v git >/dev/null 2>&1 && good "git" || warn "git is missing: without it updates and self-repair do not work. Install it with:  sudo apt install -y git"
+command -v git >/dev/null 2>&1 && good "git" || warn "git is missing: without it updates and self-repair do not work. Install it with:  sudo $PM_INSTALL git"
 MISSING=""
 for module in flask requests numpy; do   # flask_cors is optional since 1.2.0 (development only)
   "$PYTHON" -c "import $module" 2>/dev/null || MISSING="$MISSING $module"
 done
 if [ -n "$MISSING" ]; then
   warn "The backend is missing these Python modules:$MISSING"
-  note "Install them with:   sudo apt install -y python3-flask python3-requests python3-numpy"
+  note "Install them with:   sudo $PM_INSTALL $(pm_names python3-flask python3-requests python3-numpy)"
   note "then run this command again."
   if [ -z "${KLIPPEYE_IGNORE_MISSING:-}" ]; then stop "Without those modules the backend does not start."; fi
 else
@@ -198,7 +219,7 @@ elif [ "$WITH_AI" = 0 ]; then
   note "OpenCV not installed (--no-ai): the AI monitor stays off. To add it later run this command again without --no-ai."
 else
   warn "OpenCV is missing: the backend starts anyway, but the AI monitor cannot look at the camera."
-  note "Install it with:   sudo apt install -y python3-opencv"
+  note "Install it with:   sudo $PM_INSTALL $(pm_names python3-opencv)"
 fi
 [ -f "$REPO/frontend/klippeye_frontend.html" ] || warn "$REPO/frontend/klippeye_frontend.html is missing: the backend starts, but the dashboard page does not open."
 fi

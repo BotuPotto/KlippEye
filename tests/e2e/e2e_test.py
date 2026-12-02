@@ -660,6 +660,33 @@ if scenario("deps"):
        r.returncode == 0 and "sudo apt install -y python3-waitress" in out and st == 200, out + str(ver))
     w.teardown()
 
+    # 1.172.0: Arch (pacman) and Fedora (dnf); KLIPPEYE_PACKAGE_MANAGERS stands for what the system has (fakebin has all three)
+    for pm, line in (("pacman", "pacman -S --needed --noconfirm python-numpy python-opencv\n"), ("dnf", "dnf install -y python3-numpy python3-opencv\n")):
+        w = World("deps", {"PYTHONPATH": HIDE, "KLIPPEYE_TEST_HIDE": "cv2 numpy", "KLIPPEYE_APT_ANY_PYTHON": "1", "KLIPPEYE_PACKAGE_MANAGERS": pm})
+        w.build(notifier=False)
+        r = w.install()
+        out = r.stdout + r.stderr
+        log = open(os.path.join(w.state, "pkg.log")).read() if os.path.exists(os.path.join(w.state, "pkg.log")) else ""
+        ok("1.172.0: only %s: the missing packages are installed with it, under its own names, and the backend answers" % pm,
+           r.returncode == 0 and log == line and not os.path.exists(os.path.join(w.state, "apt.log")) and backend_release() == "1.0.0", out + log)
+        w.teardown()
+    w = World("deps", {"PYTHONPATH": HIDE, "KLIPPEYE_TEST_HIDE": "numpy", "KLIPPEYE_APT_ANY_PYTHON": "1", "KLIPPEYE_PACKAGE_MANAGERS": "none-here"})
+    w.build(notifier=False)
+    r = w.install()
+    out = r.stdout + r.stderr
+    ok("... no known package manager: it stops at once with the packages and the command to run afterwards",
+       r.returncode == 1 and "python3-numpy" in out and "bash %s/scripts/install.sh" % w.repo in out
+       and not os.path.exists(os.path.join(w.state, "pkg.log")) and not os.path.exists(os.path.join(w.units, "klippeye.service")), out)
+    w.teardown()
+    w = World("deps", {"PYTHONPATH": HIDE, "KLIPPEYE_TEST_HIDE": "numpy", "KLIPPEYE_APT_ANY_PYTHON": "1", "KLIPPEYE_SYSTEMCTL": "no-systemctl-here"})
+    w.build(notifier=False)
+    r = w.install()
+    out = r.stdout + r.stderr
+    ok("... no systemd: it stops at once, before installing anything",
+       r.returncode == 1 and "systemd" in out and "python3-numpy" in out and not os.path.exists(os.path.join(w.state, "apt.log"))
+       and not os.path.exists(os.path.join(w.units, "klippeye.service")), out)
+    w.teardown()
+
 # ----------------------------------------------------------------------------------- printing: Moonraker is not restarted
 if scenario("printing"):
     class Printing(BaseHTTPRequestHandler):
