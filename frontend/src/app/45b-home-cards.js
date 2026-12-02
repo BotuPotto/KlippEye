@@ -201,7 +201,7 @@ function DoneCard({ job, state, thumbnail, onPrint, onGcode, onDismiss }) {
     finished && h("button", { type: "button", className: "oui-btn oui-btn--primary oui-btn--block mb-4", "data-done-review": "", onClick: review }, tx("How did it go?")),
     h(
       "div",
-      { className: "oui-btn-row" },
+      { className: "oui-btn-row home-done__row" },
       job.exists && h("button", { type: "button", className: "oui-btn", "data-done-again": "", onClick: () => onPrint({ path: job.file, fileName: baseName(job.file), thumbnail }) }, tx("Print again")),
       finished && h("button", { type: "button", className: "oui-btn", "data-done-cool": "", onClick: () => setCooling(true) }, tx("Cool down")),
       h("button", { type: "button", className: "oui-btn oui-btn--quiet", "data-done-dismiss": "", onClick: onDismiss }, tx("Done")),

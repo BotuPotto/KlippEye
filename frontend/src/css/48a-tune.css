@@ -115,3 +115,5 @@
 .home-next__name { flex: 1; min-width: 0; overflow: hidden; font-size: 15px; font-weight: 600; text-overflow: ellipsis; white-space: nowrap; }
 .home-recent { display: flex; flex-direction: column; gap: 8px; }
 .home-recent__thumb { flex: none; width: 48px; height: 48px; border-radius: 12px; }
+.home-done__row { flex-wrap: wrap; }
+.home-done__row > .oui-btn { flex: 1 1 auto; white-space: nowrap; }

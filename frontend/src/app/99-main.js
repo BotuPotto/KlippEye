@@ -25,14 +25,12 @@ const HOME_MOMENTS = {
   heat: ["print", "camera", "ai", "heaters", "temps", "mmu"],
   print: ["print", "camera", "ai", "heaters", "temps", "movement", "mmu", "speed"],
   alarm: ["print", "camera", "ai", "heaters", "temps", "movement", "mmu"],
-  done: ["done", "camera", "heaters", "temps", "next"], // 1.167.0
+  done: ["done", "camera", "heaters", "temps", "next", "movement"], // 1.167.0
 };
 /** 1.163.0: cards that exist for one moment only: the next prints when idle, filament and park in a pause, speed and flow while printing. */
 const HOME_ONLY = { next: ["idle", "done"], filament: ["pause"], speed: ["print"], done: ["done"] };
 /** Before Klipper has answered the moment is unknown: a moment-only card waits, so it does not read files for a print that is already running. */
 const homeCardFits = (id, moment, loaded = true) => !HOME_ONLY[id] || (loaded && HOME_ONLY[id].includes(moment));
-/** The cards to keep in a moment; after a print the movement card stays while a Z-offset is left to save (it carries that card). */
-const homeKeep = (moment, placement) => (moment === "done" && placement ? HOME_MOMENTS.done.concat("movement") : HOME_MOMENTS[moment]);
 /** The same ids on the computer's page, where «motion» is the movement card and «fans» belong to the heaters. */
 const HOME_KEEP_ALIAS = { motion: "movement", fans: "heaters" };
 const HOME_HALF = ["spool", "mmu"]; // half the width on a tablet
@@ -61,7 +59,7 @@ function HomePage({ printStatus, printControls, status, capabilities, motion, be
     mmu: h(MmuCard),
     movement: h(React.Fragment, null, zOffsetCard, placement !== "instead" && h(MovementCard, { position: status.position, homedAxes: status.homedAxes, motion, bedTools, lockReason })),
   };
-  const keep = homeKeep(moment, placement);
+  const keep = HOME_MOMENTS[moment];
   const ids = ["print"].concat(layoutStore.shown("home")).filter((id) => cards[id] && homeCardFits(id, moment, printStatus.loaded) && (!keep || keep.includes(id)));
   if (moment === "alarm") ids.sort((a, b) => (b === "camera") - (a === "camera")); // the camera on top, to see what the monitor saw
   return h(
