@@ -1891,6 +1891,7 @@
  "Slicer, times, filament, temperatures, last print": "Слайсер, время, филамент, температуры, последняя печать",
  "Slide a sheet of paper between the nozzle and the bed.": "Просуньте лист бумаги между соплом и столом.",
  "All cameras": "Все камеры",
+ "No photo from this camera": "Нет снимка с этой камеры",
  "Small window": "Маленькое окно",
  "Smaller changes and lower local-model ratings are enough, and the local model looks more often: problems are noticed sooner, with more false alarms (the online AI, when used, filters many of them).": "Достаточно меньших изменений и более низких оценок локальной модели, которая к тому же смотрит чаще: проблемы замечаются раньше, но ложных тревог больше (онлайн-ИИ, если используется, отсеивает многие).",
  "Smoky glass and square corners, like Windows 11": "Дымчатое стекло и прямые углы, как в Windows 11",

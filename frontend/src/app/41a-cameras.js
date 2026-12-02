@@ -127,13 +127,16 @@ function CameraGrid({ className, reloads }) {
   return h(
     "div",
     { className: cx("camera-grid", className) },
-    list.map((cam) =>
-      h(
+    list.map((cam) => {
+      const snap = snapshotAddress({ snapshot: cam.snapshot, method: cam.method, urls: { [cam.method]: cam.address } });
+      // another camera whose photo address is only the default guess would show the main camera's picture under its name
+      const none = cam.id !== "main" && !cam.snapshot && snap === SNAPSHOT_DEFAULT;
+      return h(
         "button",
         { key: cam.id, type: "button", className: "camera-grid__tile", "data-camera": cam.id, "aria-label": cam.name, onClick: () => (cameraChoiceStore.set(cam.id), cameraGridStore.set("0")) },
-        h(CameraSnapshots, { key: reloads, className: "camera-grid__img", url: cameraAddress(settings, snapshotAddress({ snapshot: cam.snapshot, method: cam.method, urls: { [cam.method]: cam.address } })), fps: Math.min(cam.fps || CAMERA_GRID_FPS, CAMERA_GRID_FPS), style: flipStyle(cam) }),
+        none ? h(CameraNote, { text: tx("No photo from this camera") }) : h(CameraSnapshots, { key: reloads, className: "camera-grid__img", url: cameraAddress(settings, snap), fps: Math.min(cam.fps || CAMERA_GRID_FPS, CAMERA_GRID_FPS), style: flipStyle(cam) }),
         h("span", { className: "camera-grid__name" }, cam.name),
-      ),
-    ),
+      );
+    }),
   );
 }

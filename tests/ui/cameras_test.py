@@ -127,6 +127,21 @@ with sync_playwright() as p:
     P.pg.screenshot(path=out + "/grid.png")
     P.close()
 
+    # a camera whose photo address is unknown: no picture of the main camera under its name
+    mock.reset()
+    mock.set(webcams=[{"name": "Piatto", "uid": "u-piatto", "source": "database", "service": "mjpegstreamer", "enabled": True, "stream_url": "/webcam2/?action=stream", "snapshot_url": "/webcam2/?action=snapshot"},
+                      {"name": "Esterna", "uid": "u-ext", "source": "database", "service": "ipstream", "enabled": True, "stream_url": "/video", "snapshot_url": ""}])
+    P = Page(b, mock, 390, 844)
+    CUR[0] = P
+    P.goto("home", 2400)
+    P.pg.evaluate("() => localStorage.setItem('ke_camera_grid', '1')")
+    P.pg.reload()
+    ok("1.170.0: a camera with no known photo address shows a note, not the main camera's picture", wait_until(lambda: P.pg.locator(".camera-grid__tile").count() == 3) and P.pg.locator('.camera-grid__tile[data-camera="w:Esterna"] .camera-note').count() == 1 and P.pg.locator('.camera-grid__tile[data-camera="w:Esterna"] img').count() == 0 and P.pg.locator('.camera-grid__tile[data-camera="w:Piatto"] img').count() == 2)
+    P.pg.locator(".camera-more").first.click(); P.pg.locator(".camera-full-open").first.click()
+    P.pg.wait_for_timeout(600)
+    ok("1.170.0: full screen open: the grid is not behind it", P.pg.locator(".camera-grid__tile").count() == 0)
+    P.close()
+
     mock.reset()
     mock.set(webcams=[])
     P = Page(b, mock, 390, 844)

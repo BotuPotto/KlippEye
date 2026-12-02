@@ -1891,6 +1891,7 @@
  "Slicer, times, filament, temperatures, last print": "Slicer, czasy, filament, temperatury, ostatni wydruk",
  "Slide a sheet of paper between the nozzle and the bed.": "Wsuń kartkę papieru między dyszę a stół.",
  "All cameras": "Wszystkie kamery",
+ "No photo from this camera": "Brak zdjęcia z tej kamery",
  "Small window": "Małe okno",
  "Smaller changes and lower local-model ratings are enough, and the local model looks more often: problems are noticed sooner, with more false alarms (the online AI, when used, filters many of them).": "Wystarczą mniejsze zmiany i niższe oceny modelu lokalnego, który też patrzy częściej: problemy są zauważane wcześniej, z większą liczbą fałszywych alarmów (AI online, jeśli używana, wiele z nich odfiltrowuje).",
  "Smoky glass and square corners, like Windows 11": "Przydymione szkło i kanciaste narożniki, jak Windows 11",

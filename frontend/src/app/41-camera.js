@@ -517,7 +517,7 @@ const flipStyle = (camera) => {
 };
 
 /** Says that the picture is not coming; the camera is tried again by itself. */
-const CameraNote = () => h("div", { className: "camera-note", role: "status" }, tx("Camera not reachable…"));
+const CameraNote = ({ text }) => h("div", { className: "camera-note", role: "status" }, text || tx("Camera not reachable…"));
 
 /** MJPEG: the browser keeps the stream open. A stream that breaks is asked for again after a moment. */
 function CameraStream({ className, url, style }) {
@@ -867,7 +867,7 @@ function CameraCard() {
         ),
       ),
       grid
-        ? h(CameraGrid, { reloads })
+        ? !full && h(CameraGrid, { reloads })
         : h(
             "div",
             { className: "camera-frame", ref: frame },
