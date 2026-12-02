@@ -115,7 +115,7 @@ Options (add them after `install.sh`):
 | `--web` | makes KlippEye the Raspberry's main page (port 80) without asking |
 | `--no-web` | makes KlippEye a second page (port 8085) without asking; if KlippEye had port 80, the page that was there gets it back |
 | `--channel=dev` | installs every change as soon as it is published, instead of the tested releases (see [9](#9-updates)) |
-| `--moonraker http://HOST:PORT` | for a Moonraker on another computer, or on a port other than 7125. The camera is then read from that computer too |
+| `--moonraker http://HOST:PORT` | for a Moonraker on another computer, or on a port other than 7125. The camera is then read from that computer too. The configuration editor, the logs, the input shaper files and the printer functions' macros still read the files on this Raspberry, so they work only when the printer's files are here |
 | `--uninstall` | removes KlippEye, its folders included (see [15](#15-removing-klippeye)) |
 
 A second printer on the same Raspberry gets a KlippEye of its own. Give it a short name, the printer's data folder, a
@@ -130,7 +130,10 @@ Its dashboard is then at `http://<raspberry>:8086`, its settings in `~/printer_2
 `klippeye --instance b status` or `klippeye --instance b uninstall`. The installer adds an update entry to that
 printer's `moonraker.conf` but does not restart that Moonraker: restart it once from the printer's dashboard. Port 80
 stays with the first printer's KlippEye. The program folder is shared, so after an update from one printer, restart the
-other one's KlippEye (`klippeye --instance b restart all`).
+other one's KlippEye (`klippeye --instance b restart all`). For the same reason both printers must follow the same update
+channel: a new printer takes the first one's, and if you change it in one dashboard, change it in the other too. If you
+turn on HTTPS for the second printer, choose a port other than 8443, which the first one uses. `klippeye --instance b
+diagnose` still lists the first printer's services.
 
 ## 3. First start
 

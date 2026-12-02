@@ -63,28 +63,32 @@ def _first_existing(candidates):
     return candidates[0]
 
 
-def config_dir(moonraker_url=None, requests=None):
+def config_dir(moonraker_url=None, requests=None, data_dir=None):
     """The folder of printer.cfg."""
     found = roots(moonraker_url, requests).get("config")
     if found:
         return found
     home = _home()
-    return _first_existing([os.path.join(home, "printer_data", "config"), os.path.join(home, "klipper_config")])
+    # 1.172.0: next to the data folder first (printer_data/klippeye): a second printer's KlippEye never falls back to the first one's
+    near = [os.path.join(os.path.dirname(os.path.abspath(data_dir)), "config")] if data_dir else []
+    return _first_existing(near + [os.path.join(home, "printer_data", "config"), os.path.join(home, "klipper_config")])
 
 
-def logs_dir(moonraker_url=None, requests=None):
+def logs_dir(moonraker_url=None, requests=None, data_dir=None):
     """The folder of klippy.log and moonraker.log."""
     found = roots(moonraker_url, requests).get("logs")
     if found:
         return found
     home = _home()
-    return _first_existing([os.path.join(home, "printer_data", "logs"), os.path.join(home, "klipper_logs")])
+    # 1.172.0: next to the data folder first (printer_data/klippeye): a second printer's KlippEye never falls back to the first one's
+    near = [os.path.join(os.path.dirname(os.path.abspath(data_dir)), "logs")] if data_dir else []
+    return _first_existing(near + [os.path.join(home, "printer_data", "logs"), os.path.join(home, "klipper_logs")])
 
 
-def shaketune_dirs(moonraker_url=None, requests=None):
+def shaketune_dirs(moonraker_url=None, requests=None, data_dir=None):
     """Where Shake&Tune may keep its files."""
     home = _home()
-    config = config_dir(moonraker_url, requests)
+    config = config_dir(moonraker_url, requests, data_dir)
     out = [os.path.join(config, "shaketune"), os.path.join(home, "klippain_shaketune"), os.path.join(home, "klippain_shaketune", "shaketune"),
            os.path.join(home, "klippain_shaketune", "config")]
     return [p for i, p in enumerate(out) if p not in out[:i]]

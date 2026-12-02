@@ -119,7 +119,7 @@ Le opzioni si scrivono dopo `install.sh`:
 | `--web` | fa di KlippEye la pagina principale del Raspberry (porta 80) senza chiedere |
 | `--no-web` | fa di KlippEye una seconda pagina (porta 8085) senza chiedere; se KlippEye aveva la porta 80, la pagina che c'era la riavrà |
 | `--channel=dev` | installa ogni modifica appena pubblicata, invece delle versioni collaudate (vedi [9](#9-aggiornamenti)) |
-| `--moonraker http://HOST:PORTA` | per un Moonraker su un altro computer, o su una porta diversa da 7125. Anche la telecamera viene letta da quel computer |
+| `--moonraker http://HOST:PORTA` | per un Moonraker su un altro computer, o su una porta diversa da 7125. Anche la telecamera viene letta da quel computer. L'editor della configurazione, i log, i file dell'input shaper e le macro delle funzioni della stampante leggono comunque i file di questo Raspberry, quindi funzionano solo se i file della stampante sono qui |
 | `--uninstall` | toglie KlippEye, cartelle comprese (vedi [15](#15-togliere-klippeye)) |
 
 Una seconda stampante sullo stesso Raspberry ha un KlippEye tutto suo. Dagli un nome corto, la cartella dei dati della
@@ -134,7 +134,10 @@ sono `klippeye-b` e `klippeye-notifier-b`. I comandi del terminale vogliono prim
 `klippeye --instance b status` o `klippeye --instance b uninstall`. L'installatore aggiunge una voce di aggiornamento al
 `moonraker.conf` di quella stampante ma non riavvia quel Moonraker: riavvialo una volta dalla dashboard della stampante.
 La porta 80 resta al KlippEye della prima stampante. La cartella del programma è in comune, quindi dopo un aggiornamento
-da una stampante riavvia il KlippEye dell'altra (`klippeye --instance b restart all`).
+da una stampante riavvia il KlippEye dell'altra (`klippeye --instance b restart all`). Per lo stesso motivo le due
+stampanti devono seguire lo stesso canale di aggiornamento: una stampante nuova prende quello della prima, e se lo cambi in
+una dashboard, cambialo anche nell'altra. Se attivi l'HTTPS sulla seconda stampante, scegli una porta diversa da 8443, che
+usa la prima. `klippeye --instance b diagnose` elenca comunque i servizi della prima stampante.
 
 ## 3. Il primo avvio
 

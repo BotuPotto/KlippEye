@@ -74,7 +74,9 @@ while [ $# -gt 0 ]; do
       case "$arg" in
         --moonraker) MR_GIVEN="${value%/}" ;;
         --instance) INSTANCE="$value" ;;
-        --data) case "$value" in /*) DATA_GIVEN="${value%/}" ;; *) DATA_GIVEN="$PWD/${value%/}" ;; esac ;;
+        --data)
+          printf '%s' "$value" | grep -Eqx '[A-Za-z0-9._/~-]+' || stop "--data wants a folder name of letters, digits and . _ - / ~ only (not: $value)"
+          case "$value" in /*) DATA_GIVEN="${value%/}" ;; "~"/*) DATA_GIVEN="$HOME/${value#\~/}"; DATA_GIVEN="${DATA_GIVEN%/}" ;; *) DATA_GIVEN="$PWD/${value%/}" ;; esac ;;
         --port) PORT_GIVEN="$value" ;;
       esac ;;
     --channel=stable|--channel=dev) CHANNEL="${arg#--channel=}"; CHANNEL_GIVEN=1 ;;
@@ -356,11 +358,11 @@ other_datas() {
   done
 }
 if [ "$MODE" = install ]; then   # two KlippEyes never share a data folder (settings, notifier) or a port
-  for other in $(other_datas); do
+  while IFS= read -r other; do
     [ "$(readlink -m "$other")" != "$(readlink -m "$DATA")" ] || stop "$DATA is the data folder of another KlippEye on this Raspberry: give each printer its own (--data)."
     other_port="$(server_value "$other" port)"
     [ "${other_port:-8085}" != "$PORT" ] || stop "Port $PORT is taken by another KlippEye on this Raspberry (data in $other): choose another one (--port)."
-  done
+  done < <(other_datas)
 fi
 
 # ====================================================================================================================
@@ -588,9 +590,9 @@ fi
 # 1.172.0: --moonraker and --port are kept in server.json, read by the backend and the notifier when they start
 SERVER_CHANGED=0
 if [ -n "$MR_GIVEN$PORT_GIVEN" ]; then
-  "$PYTHON" - "$DATA/server.json" "$MR_GIVEN" "$PORT_GIVEN" <<'PY'
+  "$PYTHON" - "$DATA/server.json" "$MR_GIVEN" "$PORT_GIVEN" "${INSTANCE:+$SVC}" <<'PY'
 import json, os, sys
-path, url, port = sys.argv[1:4]
+path, url, port, service = sys.argv[1:5]
 try:
     data = json.load(open(path, encoding="utf-8"))
 except (OSError, ValueError):
@@ -600,6 +602,8 @@ if url:
     new["moonraker_url"] = url
 if port:
     new["port"] = int(port)
+if service:   # the backend tells the dashboard which service to restart
+    new["service"] = service
 if new == data:
     sys.exit(3)
 tmp = path + ".klippeye-tmp"   # a new file next to it, then replace: a full card leaves the old file whole
@@ -737,6 +741,14 @@ PY
           esac
         fi
       else
+        if [ "$CHANNEL_GIVEN" = 0 ]; then
+          # 1.172.0: the other printers' KlippEyes update the same program folder: a new entry follows their channel, or
+          # one Moonraker would move the folder back to a release while the other one follows every change
+          while IFS= read -r other; do
+            other_channel="$(awk '/^\[/{s=($0 ~ /^\[update_manager[ \t]+klippeye\][ \t]*$/)} s && /^[ \t]*channel[ \t]*[:=]/{sub(/^[^:=]*[:=][ \t]*/,""); print; exit}' "$(dirname "$other")/config/moonraker.conf" 2>/dev/null)"
+            case "$other_channel" in stable|dev) CHANNEL="$other_channel"; note "Update channel '$CHANNEL', the one of the other printer's KlippEye (they share the program folder)"; break ;; esac
+          done < <(other_datas)
+        fi
         backup_file "$CONF" moonraker.conf
         {
           printf '\n'

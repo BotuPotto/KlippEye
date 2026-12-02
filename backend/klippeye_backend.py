@@ -124,6 +124,7 @@ if re.fullmatch(r"https?://[^/\s]+", str(_SERVER.get("moonraker_url") or "")):
     # the camera sits behind the nginx of the machine Moonraker runs on (port 80 there)
     _host = urllib.parse.urlsplit(MOONRAKER_URL).hostname or "127.0.0.1"
     CAMERA_NGINX_URL = "http://%s/webcam" % ("[%s]" % _host if ":" in _host else _host)
+SERVICE_NAME = _SERVER["service"] if re.fullmatch(r"klippeye-[a-z0-9][a-z0-9-]{0,19}", str(_SERVER.get("service") or "")) else "klippeye"
 if not os.environ.get("KLIPPEYE_PORT") and type(_SERVER.get("port")) is int and 1024 <= _SERVER["port"] <= 65535:
     PORT = _SERVER["port"]
 
@@ -1446,17 +1447,17 @@ import printer_paths  # noqa: E402
 
 
 def _config_dir():
-    return printer_paths.config_dir(MOONRAKER_URL, requests)
+    return printer_paths.config_dir(MOONRAKER_URL, requests, DATA_DIR)
 
 
 def _logs_dir():
-    return printer_paths.logs_dir(MOONRAKER_URL, requests)
+    return printer_paths.logs_dir(MOONRAKER_URL, requests, DATA_DIR)
 
 
 @app.route("/api/macros/list", methods=["GET"])
 def api_macros_list():
     try:
-        macros = macro_catalog.catalog(MOONRAKER_URL, requests, _config_dir(), printer_paths.shaketune_dirs(MOONRAKER_URL, requests))
+        macros = macro_catalog.catalog(MOONRAKER_URL, requests, _config_dir(), printer_paths.shaketune_dirs(MOONRAKER_URL, requests, DATA_DIR))
     except OSError as error:
         return jsonify({"ok": False, "error": str(error)}), 500
     return jsonify({"ok": True, "count": len(macros), "macros": macros})
@@ -3564,6 +3565,7 @@ def api_version():
         "has_cv2": HAS_CV2,
         "server": SERVER_NAME,
         "data_dir": DATA_DIR,
+        "service": SERVICE_NAME,  # 1.172.0: klippeye-NAME for a second printer's KlippEye (install.sh --instance)
         "frontend": find_frontend(),
         "repair": read_repair_mark(),  # the last self-repair of the files (after a power loss), if any
     })

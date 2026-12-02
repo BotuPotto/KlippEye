@@ -2264,6 +2264,12 @@ _old_home = os.environ.get("HOME")
 os.environ["HOME"] = _home
 check("Moonraker not answering: the usual places in the user's home (also the old ~/klipper_config)", _pp.config_dir() == os.path.join(_home, "klipper_config")
       and _pp.logs_dir() == os.path.join(_home, "printer_data", "logs"))
+_pdb = os.path.join(tmp(), "pd-b")
+os.makedirs(os.path.join(_pdb, "config"))
+os.makedirs(os.path.join(_home, "printer_data", "config"))
+check("1.172.0: Moonraker not answering: a second printer's KlippEye takes the config and logs next to its own data folder, never the first printer's",
+      _pp.config_dir(data_dir=os.path.join(_pdb, "klippeye")) == os.path.join(_pdb, "config") and _pp.logs_dir(data_dir=os.path.join(_pdb, "klippeye")) == os.path.join(_pdb, "logs")
+      and _pp.config_dir(data_dir=os.path.join(_home, "printer_data", "klippeye")) == os.path.join(_home, "printer_data", "config"), _pp.config_dir(data_dir=os.path.join(_pdb, "klippeye")))
 if _old_home is not None:
     os.environ["HOME"] = _old_home
 _pp.forget()
@@ -3574,12 +3580,14 @@ class _Mr(_BH):
 import threading as _thr
 _ms = _TS(("127.0.0.1", 7999), _Mr); _thr.Thread(target=_ms.serve_forever, daemon=True).start()
 _dsj = tmp()
-json.dump({"moonraker_url": "http://127.0.0.1:7999", "port": 8086}, open(os.path.join(_dsj, "server.json"), "w"))
+json.dump({"moonraker_url": "http://127.0.0.1:7999", "port": 8086, "service": "klippeye-b"}, open(os.path.join(_dsj, "server.json"), "w"))
 _saved_port = os.environ.pop("KLIPPEYE_PORT", None)
 _bj = load_brain(NEW_BRAIN, _dsj, brain_json={"values": {"enabled": False}})
 r = _bj.app.test_client().get("/printer/info")
 check("1.172.0: server.json's moonraker_url is where the backend asks Moonraker", r.status_code == 200 and "/printer/info" in _mr_got and _bj.MOONRAKER_URL == "http://127.0.0.1:7999", (r.status_code, _mr_got))
 check("... its port is the backend's port", _bj.PORT == 8086, _bj.PORT)
+check("... /api/version names its service (the dashboard restarts that one)",
+      _bj.app.test_client().get("/api/version").get_json().get("service") == "klippeye-b", _bj.SERVICE_NAME)
 check("... the camera is asked on the same machine", _bj.CAMERA_NGINX_URL == "http://127.0.0.1/webcam", _bj.CAMERA_NGINX_URL)
 _dsr = tmp()
 json.dump({"moonraker_url": "http://192.168.1.50:7125"}, open(os.path.join(_dsr, "server.json"), "w"))
@@ -3588,7 +3596,7 @@ check("... a Moonraker on another machine: the camera and its photo come from th
       _br.CAMERA_NGINX_URL == "http://192.168.1.50/webcam" and _br.snapshot_url().startswith("http://192.168.1.50/webcam") and _br.PORT == 8085, (_br.CAMERA_NGINX_URL, _br.PORT))
 _dsn = tmp()
 _bn = load_brain(NEW_BRAIN, _dsn, brain_json={"values": {"enabled": False}})
-check("... no server.json: Moonraker, camera and port as always", (_bn.MOONRAKER_URL, _bn.CAMERA_NGINX_URL, _bn.PORT) == ("http://127.0.0.1:7125", "http://127.0.0.1/webcam", 8085))
+check("... no server.json: Moonraker, camera, port and service as always", (_bn.MOONRAKER_URL, _bn.CAMERA_NGINX_URL, _bn.PORT, _bn.SERVICE_NAME) == ("http://127.0.0.1:7125", "http://127.0.0.1/webcam", 8085, "klippeye"))
 open(os.path.join(_dsn, "server.json"), "w").write('{"moonraker_url": "ftp://x", "port": "80"}')
 _bn = load_brain(NEW_BRAIN, _dsn, brain_json={"values": {"enabled": False}})
 check("... a server.json with a wrong address or port is not used", (_bn.MOONRAKER_URL, _bn.PORT) == ("http://127.0.0.1:7125", 8085))

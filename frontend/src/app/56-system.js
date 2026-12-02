@@ -482,7 +482,8 @@ function useUpdateDialog() {
       log(tx("The KlippEye service did not restart by itself: restarting it."));
       const again = await readBackendVersion();
       try {
-        await moonraker.serviceAction("restart", PROGRAM_COMPONENT);
+        // 1.172.0: a second printer's KlippEye runs as klippeye-NAME (install.sh --instance)
+        await moonraker.serviceAction("restart", (again.state === "ok" && again.info.service) || PROGRAM_COMPONENT);
       } catch (error) {} // the connection is cut as the backend goes down: expected
       result = await waitForBackend(again, (seconds) => progress(Math.min(95, 60 + seconds), tx("Waiting for the KlippEye service... ") + seconds + " s"));
     }

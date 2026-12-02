@@ -3,13 +3,15 @@
 ## 1.172.0
 
 KlippEye can now watch a printer whose Moonraker runs somewhere else. Install it with
-`--moonraker http://HOST:PORT`: the dashboard, the notifications and the camera all use that address. The address is kept
-in `server.json` in the data folder, so a later run or an update keeps it.
+`--moonraker http://HOST:PORT`: the dashboard, the notifications and the camera all use that address. The configuration
+editor, the logs, the input shaper files and the printer functions' macros still need the printer's files on this
+Raspberry. The address is kept in `server.json` in the data folder, so a later run or an update keeps it.
 
 A second printer on the same Raspberry can have its own KlippEye. `install.sh --instance b --data ~/printer_2_data
 --port 8086 --moonraker http://127.0.0.1:7126` adds the services `klippeye-b` and `klippeye-notifier-b`, with their own
 data folder, their own port and their own update entry in that printer's `moonraker.conf`. The installer refuses a data
-folder or a port that another KlippEye already uses. The terminal commands take `--instance b` first, and
+folder or a port that another KlippEye already uses, and gives the new printer the update channel of the other one,
+since both update the same program folder. The terminal commands take `--instance b` first, and
 `klippeye --instance b uninstall` removes only that one and leaves the program folder for the other. The first printer's
 install keeps the names, port and behaviour it had. The guide (chapter 2) shows the steps.
 
