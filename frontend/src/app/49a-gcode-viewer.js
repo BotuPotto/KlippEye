@@ -541,14 +541,6 @@ function GcodeViewer({ path, onClose }) {
       "div",
       { className: "screen-bar viewer-bar" },
       h("span", { className: "viewer-title" }, name),
-      model &&
-        count > 0 &&
-        h(
-          "div",
-          { className: "oui-segmented oui-segmented--sm gcode-mode", role: "group", "aria-label": tx("View") },
-          h("button", { type: "button", className: cx(!rotation && "is-selected"), "aria-pressed": !rotation, onClick: () => setMode(false) }, "2D"),
-          h("button", { type: "button", className: cx(rotation && "is-selected"), "aria-pressed": !!rotation, onClick: () => setMode(true) }, "3D"),
-        ),
       printing && h("button", { type: "button", className: cx("oui-chip gcode-follow", follow && "is-selected"), "aria-pressed": follow, onClick: () => setFollow(!follow) }, h("span", { className: "oui-dot gcode-follow__dot" }), tx("Follow the print")),
       h("button", { className: "oui-btn oui-btn--icon", "aria-label": tx("Close"), onClick: onClose }, "✕"),
     ),
@@ -572,6 +564,12 @@ function GcodeViewer({ path, onClose }) {
           h("input", { type: "range", className: "gcode-layer__range", min: 0, max: count - 1, step: 1, value: current, "aria-label": tx("Layer"), onChange: (event) => (setFollow(false), setLayer(Number(event.target.value))) }),
           h("button", { type: "button", className: "oui-btn oui-btn--icon", "aria-label": tx("Layer above"), disabled: current >= count - 1, onClick: () => (setFollow(false), setLayer(Math.min(count - 1, current + 1))) }, "›"),
           h("span", { className: "gcode-layer__label" }, tx("Layer {layer} / {count}", { layer: current + 1, count }), layerInfo ? " · Z " + Number(layerInfo.z.toFixed(2)) + " mm" : ""),
+          h(
+            "div",
+            { className: "oui-segmented oui-segmented--sm gcode-mode", role: "group", "aria-label": tx("View") },
+            h("button", { type: "button", className: cx(!rotation && "is-selected"), "aria-pressed": !rotation, onClick: () => setMode(false) }, "2D"),
+            h("button", { type: "button", className: cx(rotation && "is-selected"), "aria-pressed": !!rotation, onClick: () => setMode(true) }, "3D"),
+          ),
         ),
         h(
           "div",

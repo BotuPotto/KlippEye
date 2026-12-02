@@ -153,8 +153,8 @@ with sync_playwright() as p:
     pg.mouse.up()
     ok("... a drag of 100 px turns it", wait_until(lambda: pg.evaluate(shot) != before))
     ok("... and the page did not scroll sideways", pg.evaluate("document.documentElement.scrollWidth <= document.documentElement.clientWidth"))
-    # one draw, timed: the median of a few (CI's machine is slower and noisier)
-    ms = pg.evaluate("""() => { const t = []; for (let i = 0; i < 7; i++) { const s = performance.now(); window.dispatchEvent(new Event('resize')); t.push(performance.now() - s); }
+    # one draw, timed (a pixel read makes the canvas really paint): the median of a few, CI's machine is slower and noisier
+    ms = pg.evaluate("""() => { const t = []; for (let i = 0; i < 7; i++) { const s = performance.now(); window.dispatchEvent(new Event('resize')); document.querySelector('.gcode-canvas').getContext('2d').getImageData(0, 0, 1, 1); t.push(performance.now() - s); }
         t.sort((a, b) => a - b); return t[3]; }""")
     ok("... one draw of the mock's file under 50 ms", ms < 50, ms)
     pg.locator(".gcode-layer__range").fill("3")

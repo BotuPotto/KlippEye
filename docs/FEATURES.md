@@ -74,6 +74,10 @@ one layer at a time. The slider, ‹ › or the arrow keys pick the layer. The l
 top and bottom, infill, bridges, support, skirt and brim); tap a type in the legend to hide it. The layer below is grey, the
 travel moves show on request. Pinch or the mouse wheel zooms, dragging moves.
 
+**3D** (next to the layer number) shows the layers up to the chosen one at an angle: the chosen layer in the accent colour,
+the ones under it dimmed. Drag with one finger or the mouse to turn it, pinch or use the wheel to zoom; a double tap
+puts it back. *Layer below* off leaves the chosen layer alone.
+
 While that file is printing, **Follow the print** shows the current layer, what is already printed and where the nozzle is.
 
 ### How did the print go?
