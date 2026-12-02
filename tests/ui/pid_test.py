@@ -1,6 +1,6 @@
 """1.169.0: «Calibrate PID» in the temperature window of a heater.
 Usage: pid_test.py <html> <outdir> <port>"""
-import sys, os, time
+import sys, os, time, json, urllib.request
 from playwright.sync_api import sync_playwright
 from lib import *
 
@@ -115,9 +115,10 @@ with sync_playwright() as p:
     pg.click("[data-pid-start]"); pg.wait_for_selector(".confirm-card"); pg.wait_for_timeout(400); pg.locator(".confirm-card .oui-btn--primary").click()
     pg.wait_for_selector("[data-pid-stop]"); pg.wait_for_timeout(400)
     pg.click("[data-pid-stop]"); pg.wait_for_selector(".confirm-card"); pg.wait_for_timeout(400)
-    ok("1.169.0: Stop asks first", "TURN_OFF_HEATERS" not in pid_log(), pid_log())
+    def stops(): return [a for a in json.loads(urllib.request.urlopen(mock.base + "/__mock/state").read()).get("actions", []) if a[0] == "printer/emergency_stop"]
+    ok("1.169.0: Stop asks first, nothing stopped yet", stops() == [], stops())
     pg.locator(".confirm-card .oui-btn--danger").click()
-    ok("1.169.0: confirmed: TURN_OFF_HEATERS is sent", wait_until(lambda: "TURN_OFF_HEATERS" in pid_log(), pg), pid_log())
+    ok("1.169.0: confirmed: the emergency stop request is sent, not a G-code", wait_until(lambda: len(stops()) >= 1, pg) and "TURN_OFF_HEATERS" not in pid_log(), (stops(), pid_log()))
     pg.wait_for_timeout(3500)   # the mock's PID_CALIBRATE ends by itself: its console line must not land in the next test
     ok("1.169.0: stopped: the window is gone and the late result does not bring it back", pg.locator("[data-pid-dialog]").count() == 0)
     P.close()
@@ -128,7 +129,9 @@ with sync_playwright() as p:
     pg.click("[data-pid-start]"); pg.wait_for_selector(".confirm-card"); pg.wait_for_timeout(400); pg.locator(".confirm-card .oui-btn--primary").click()
     pg.wait_for_selector("[data-pid-stop]"); pg.wait_for_timeout(700)
     answer = pg.evaluate("() => window.klippeyeBack()")
-    ok("1.169.0: back closes the dialog and does not stop the calibration", answer is True and wait_until(lambda: pg.locator("[data-pid-dialog]").count() == 0, pg) and "TURN_OFF_HEATERS" not in pid_log(), pid_log())
+    ok("1.169.0: back closes the dialog and does not stop the calibration", answer is True and wait_until(lambda: pg.locator("[data-pid-dialog]").count() == 0, pg) and "TURN_OFF_HEATERS" not in pid_log() and not stops(), pid_log())
+    open_heater(P, 0); pg.click("[data-pid-open]"); pg.wait_for_selector("[data-pid-dialog]"); pg.wait_for_timeout(500)
+    ok("1.169.0: «Calibrate PID» during a run shows the run (live, Stop), not a new Start", pg.locator("[data-pid-live]").count() == 1 and pg.locator("[data-pid-start]").count() == 0 and len([g for g in pid_log() if g.startswith("PID_CALIBRATE")]) == 1, pg.locator("[data-pid-dialog]").inner_text())
     ok("1.169.0: the result comes back by itself when it arrives", wait_until(lambda: pg.locator("[data-pid-result]").count() == 1, pg, 10.0))
     P.close()
 

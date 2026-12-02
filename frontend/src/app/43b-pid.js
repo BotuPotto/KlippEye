@@ -37,9 +37,10 @@ function usePidSupported(kind, active) {
 
 /**
  * The state of the calibration: phase null | "ask" | "running" | "done" | "error". `printing` closes the window that waits
- * for «Start» (a print began meanwhile); `onSaveConfig` is useSaveConfig().open.
+ * for «Start» (a print began meanwhile); `onSaveConfig` is useSaveConfig().open; `onEmergencyStop` is klipper.emergencyStop
+ * (PID_CALIBRATE holds Klipper's G-code queue, so only an emergency stop can end it early).
  */
-function usePidCalibration({ printing, onSaveConfig }) {
+function usePidCalibration({ printing, onSaveConfig, onEmergencyStop }) {
   const { settings } = useSettings();
   const [state, setState] = useState({ open: false, kind: "hotend", phase: null, target: "", values: null, error: "" });
   const [askStart, setAskStart] = useState(false);
@@ -50,6 +51,7 @@ function usePidCalibration({ printing, onSaveConfig }) {
 
   /** `current`: the heater's present target, used when there is no material to start from. */
   const begin = (kind, current) => {
+    if (live.current.phase === "running") return patch({ open: true }); // a run is on: show it, never start over
     const first = (settings.materials || [])[0];
     const known = (first && first[kind]) || (current > 0 && current) || PID_FALLBACK_TARGET[kind];
     setState({ open: true, kind, phase: "ask", target: String(known), values: null, error: "" });
@@ -97,8 +99,7 @@ function usePidCalibration({ printing, onSaveConfig }) {
   const stop = () => {
     setAskStop(false);
     live.current.run++;
-    fireGcode("TURN_OFF_HEATERS");
-    toast.notice(tx("Calibration stopped, heaters off"), 3000);
+    onEmergencyStop();
     setState((now) => ({ ...now, open: false, phase: null }));
   };
   const save = () => {
@@ -211,7 +212,7 @@ function PidDialogs({ pid, heater }) {
       icon: h(Icons.Power),
       title: tx("Stop the calibration?"),
       subtitle: spec.label,
-      message: tx("This turns off all the heaters."),
+      message: tx("Klipper shuts down at once and the heaters turn off. The printer needs a firmware restart afterwards."),
       confirmLabel: tx("Stop"),
       onConfirm: pid.stop,
       onCancel: pid.cancelStop,

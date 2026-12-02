@@ -861,6 +861,7 @@ def printer_post(p):
             return jsonify(error={"code": S["restart_refuse"], "message": "refused (mock)"}), S["restart_refuse"]
         klippy_restart()
     elif p == "emergency_stop":
+        S["actions"].append(("printer/emergency_stop", ""))
         S["webhooks"] = "shutdown"; S["webhooks_msg"] = "Shutdown due to M112 command\nOnce the underlying issue is corrected, use the\n\"FIRMWARE_RESTART\" command to reset the firmware,\nreload the config, and restart the host software.\nPrinter is shutdown"
     return jsonify(result="ok")
 

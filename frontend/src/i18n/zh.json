@@ -3034,7 +3034,6 @@
  "Calibration failed: ": "校准失败:",
  "The {heater} will heat to {target}°C and stay there for a few minutes. Start?": "{heater}将加热到 {target}°C 并保持几分钟。开始吗?",
  "Stop the calibration?": "停止校准?",
- "This turns off all the heaters.": "这会关闭所有加热器。",
- "Calibration stopped, heaters off": "校准已停止,加热器已关闭",
- "Klipper did not report the result. Look at the console.": "Klipper 没有报告结果。请查看控制台。"
+ "Klipper did not report the result. Look at the console.": "Klipper 没有报告结果。请查看控制台。",
+ "Klipper shuts down at once and the heaters turn off. The printer needs a firmware restart afterwards.": "Klipper 会立即关闭,加热器断电。之后需要重启固件。"
 }

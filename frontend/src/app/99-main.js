@@ -122,7 +122,7 @@ function App() {
   useAppNotifySync();
   usePrinterIdentity();
   const temperature = useTemperatureDialog();
-  const pid = usePidCalibration({ printing: printStatus.printing, onSaveConfig: saveConfig.open });
+  const pid = usePidCalibration({ printing: printStatus.printing, onSaveConfig: saveConfig.open, onEmergencyStop: klipper.emergencyStop });
   const motion = useMotion(consoleFeed.echo, capabilities);
   const lockReason = printLockReason(printStatus);
   const zOffset = useZOffset({ status, capabilities, onSaveConfig: saveConfig.confirm });

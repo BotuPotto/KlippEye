@@ -132,7 +132,8 @@ lines, tap a target to change it.
 The temperature window has **Calibrate PID** for a nozzle or bed that Klipper tunes with PID (not for `watermark` or MPC
 heaters, and not for a guest). The target starts at the first material's temperature. For the nozzle, set the part fan the
 way you print first: the test runs with the fan as it is. **Start** asks, then sends `PID_CALIBRATE`; the window shows the
-live temperature and **Stop** (after a question) turns the heaters off. Closing the window does not stop the test. When
+live temperature and **Stop** (after a question) makes an emergency stop: Klipper shuts down and needs a firmware restart, because it takes no
+other command while it measures. Closing the window does not stop the test; **Calibrate PID** brings it back. When
 Klipper reports the result the window shows Kp, Ki and Kd, and **Save to config** asks the usual question and sends
 `SAVE_CONFIG`. It is not offered during a print, and a print that starts while the window waits for **Start** closes it.
 

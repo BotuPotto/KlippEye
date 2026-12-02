@@ -3034,7 +3034,6 @@
  "Calibration failed: ": "Échec du calibrage : ",
  "The {heater} will heat to {target}°C and stay there for a few minutes. Start?": "{heater} va chauffer à {target}°C et y rester quelques minutes. Démarrer ?",
  "Stop the calibration?": "Arrêter le calibrage ?",
- "This turns off all the heaters.": "Cela éteint tous les chauffages.",
- "Calibration stopped, heaters off": "Calibrage arrêté, chauffages éteints",
- "Klipper did not report the result. Look at the console.": "Klipper n'a pas donné le résultat. Regarde la console."
+ "Klipper did not report the result. Look at the console.": "Klipper n'a pas donné le résultat. Regarde la console.",
+ "Klipper shuts down at once and the heaters turn off. The printer needs a firmware restart afterwards.": "Klipper s'arrête aussitôt et les chauffages s'éteignent. Un redémarrage du firmware est ensuite nécessaire."
 }

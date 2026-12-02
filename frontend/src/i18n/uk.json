@@ -3034,7 +3034,6 @@
  "Calibration failed: ": "Калібрування не вдалося: ",
  "The {heater} will heat to {target}°C and stay there for a few minutes. Start?": "{heater}: нагрів до {target}°C і утримання кілька хвилин. Почати?",
  "Stop the calibration?": "Зупинити калібрування?",
- "This turns off all the heaters.": "Це вимкне всі нагрівачі.",
- "Calibration stopped, heaters off": "Калібрування зупинено, нагрівачі вимкнено",
- "Klipper did not report the result. Look at the console.": "Klipper не повідомив результат. Перегляньте консоль."
+ "Klipper did not report the result. Look at the console.": "Klipper не повідомив результат. Перегляньте консоль.",
+ "Klipper shuts down at once and the heaters turn off. The printer needs a firmware restart afterwards.": "Klipper одразу вимикається, нагрівачі вимикаються. Після цього потрібен перезапуск прошивки."
 }
