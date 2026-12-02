@@ -3571,7 +3571,8 @@ class _Mr(_BH):
     def do_GET(self):
         _mr_got.append(self.path)
         self.send_response(200); self.send_header("Content-Type", "application/json"); self.end_headers(); self.wfile.write(b'{"result": {"state": "ready"}}')
-_ms = _TS(("127.0.0.1", 7999), _Mr); _th.Thread(target=_ms.serve_forever, daemon=True).start()
+import threading as _thr
+_ms = _TS(("127.0.0.1", 7999), _Mr); _thr.Thread(target=_ms.serve_forever, daemon=True).start()
 _dsj = tmp()
 json.dump({"moonraker_url": "http://127.0.0.1:7999", "port": 8086}, open(os.path.join(_dsj, "server.json"), "w"))
 _saved_port = os.environ.pop("KLIPPEYE_PORT", None)
