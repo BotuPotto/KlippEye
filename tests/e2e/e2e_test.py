@@ -675,7 +675,7 @@ if scenario("deps"):
     r = w.install()
     out = r.stdout + r.stderr
     ok("... no known package manager: it stops at once with the packages and the command to run afterwards",
-       r.returncode == 1 and "python3-numpy" in out and "bash %s/scripts/install.sh" % w.repo in out
+       r.returncode == 1 and "python3-numpy" in out and "bash %s/scripts/install.sh" % w.repo in out and "--no-ai" in out and "--no-packages" in out
        and not os.path.exists(os.path.join(w.state, "pkg.log")) and not os.path.exists(os.path.join(w.units, "klippeye.service")), out)
     w.teardown()
     w = World("deps", {"PYTHONPATH": HIDE, "KLIPPEYE_TEST_HIDE": "numpy", "KLIPPEYE_APT_ANY_PYTHON": "1", "KLIPPEYE_SYSTEMCTL": "no-systemctl-here"})

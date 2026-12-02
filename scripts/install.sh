@@ -185,7 +185,8 @@ command -v "$SYSTEMCTL" >/dev/null 2>&1 || stop "systemd is missing: KlippEye ru
 if [ -n "$NEEDED" ]; then
   if [ "$WITH_PACKAGES" = 1 ] && [ -z "$PM" ] && system_python; then
     stop "No apt, pacman or dnf here: install the packages above by hand (Debian names; often python-* elsewhere),
-          then run again:   bash $REPO/scripts/install.sh"
+          then run again:   bash $REPO/scripts/install.sh
+          (--no-ai leaves OpenCV out; --no-packages installs nothing, for when you installed them yourself)"
   elif [ "$WITH_PACKAGES" = 1 ] && system_python; then
     note "Installing them with ${PM%-get} (the administrator password may be asked; it takes a few minutes with OpenCV)."
     if install_packages $NEEDED >"$WORK_EARLY" 2>&1; then
