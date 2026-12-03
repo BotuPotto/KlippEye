@@ -34,7 +34,7 @@ function AnnouncementRow({ entry, leaving, guest, onDismiss }) {
     { className: cx("oui-row", leaving && "is-leaving"), "data-announcement": entry.entry_id, ref: leaving ? rowExitRef : undefined },
     h("span", { className: "oui-row__icon" }, entry.priority === "high" ? h(Icons.Warning, { size: 20 }) : h(Icons.Info, { size: 20 })),
     h("span", { className: "oui-row__text" }, h("span", { className: "oui-row__name" }, entry.title), entry.date && h("span", { className: "oui-row__meta" }, new Date(entry.date * 1000).toLocaleDateString(LOCALE, { day: "numeric", month: "short", year: "numeric" }))),
-    entry.url && h("a", { className: "oui-btn oui-btn--sm", href: entry.url, target: "_blank", rel: "noopener noreferrer" }, tx("Read")),
+    /^https?:\/\//i.test(entry.url) && h("a", { className: "oui-btn oui-btn--sm", href: entry.url, target: "_blank", rel: "noopener noreferrer" }, tx("Read")),
     !guest && h("button", { type: "button", className: "oui-btn oui-btn--sm", "data-announcement-dismiss": "1", onClick: () => onDismiss(entry) }, tx("Dismiss")),
   );
 }

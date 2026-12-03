@@ -101,7 +101,7 @@ with sync_playwright() as p:
     ok("... and when it fails, why (in plain words)", wait_until(lambda: P.pg.locator('[data-test-result="failed"]').count() == 1) and "NON inviata (ntfy not reachable" in body(P), body(P)[-600:])
 
     P.pg.locator("[data-ntfy-more] > summary").click(); P.settle(300)
-    P.pg.locator("[data-ntfy-new]").click(); P.settle(900)
+    P.pg.locator("[data-ntfy-new]").click(); P.settle(400); P.pg.locator(".confirm-card .oui-btn--danger").click(); P.settle(900)
     ok("a new address (after a confirmation): another topic, another QR code", state()["ntfy"]["topic"] != topic and P.pg.locator('svg.nt-qr[data-qr*="%s"]' % state()["ntfy"]["topic"]).count() == 1)
 
     P.pg.locator(".nt-own summary").click(); P.settle(300)
@@ -221,7 +221,7 @@ with sync_playwright() as p:
     tg = P.pg.locator('[data-nt-service="telegram"]')
     ok("... a half-saved service (token, no chat) stays behind «More services»", tg.count() == 0)
     P.pg.locator("[data-nt-more]").click(); tg.locator("summary").click(); P.settle(300)
-    tg.locator("[data-nt-remove]").click(); P.settle(700)
+    tg.locator("[data-nt-remove]").click(); P.pg.locator(".confirm-card .oui-btn--danger").click(); P.settle(700)
     ok("... but can be removed, so the saved token goes", state()["service_posts"][-1] == ["telegram", {"remove": True}] and "telegram" not in state()["notify_services"], state()["service_posts"])
     P.close()
     P = open_notifications(b, 320, 640, notify_services={"gotify": {"server": "https://g.example.org", "app_token": "t"}})
@@ -230,8 +230,10 @@ with sync_playwright() as p:
     ok("... 320 px with the e-mail form open: no horizontal scroll", wide <= 320, wide)
     P.shot(out + "/services.png")
     gf = P.pg.locator('[data-nt-service="gotify"]')
-    gf.locator("summary").click(); gf.locator("[data-nt-remove]").click(); P.settle(700)
-    ok("... «Remove» (after a confirmation) clears the service", state()["service_posts"][-1] == ["gotify", {"remove": True}] and "gotify" not in state()["notify_services"] and any("Gotify" in d[1] for d in P.dialogs), (state()["service_posts"], P.dialogs))
+    gf.locator("summary").click(); gf.locator("[data-nt-remove]").click(); P.settle(500)
+    asked = "Gotify" in P.pg.locator(".confirm-card .dialog-text").inner_text()
+    P.pg.locator(".confirm-card .oui-btn--danger").click(); P.settle(700)
+    ok("... «Remove» (after a confirmation dialog) clears the service", state()["service_posts"][-1] == ["gotify", {"remove": True}] and "gotify" not in state()["notify_services"] and asked and not P.dialogs, (state()["service_posts"], P.dialogs))
     P.close()
 
     # narrow screen: nothing spills out

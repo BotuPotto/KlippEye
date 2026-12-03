@@ -1722,6 +1722,7 @@ class Channels:
                 LOG.warning("%s: failed (%s)", name, type(error).__name__)
                 failures.append(SendError("%s: failed (%s)" % (name, type(error).__name__), retry=False))
         if failures:
+            notice.picture = b""  # a queued notice would keep up to 8 MB for hours: the retries go without the photo
             raise SendError("; ".join(str(error) for error in failures), retry=any(error.retry for error in failures))
 
 

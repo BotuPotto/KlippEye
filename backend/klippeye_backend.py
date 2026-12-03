@@ -4842,7 +4842,7 @@ def api_notify_service(name):
     """1.171.0: the settings of Telegram, Discord, e-mail, Pushover or Gotify ({field: value} or {remove: true}). The
     answer is the channels' summary, where a secret is only "set"."""
     if name not in notify_channels.SERVICES:
-        return jsonify({"ok": False, "error": "unknown service"}), 404
+        return jsonify({"ok": False, "error": "unknown service"}), 400
     body = request.get_json(silent=True) or {}
     return _notify_call(lambda: notify_store.set_service(name, body if isinstance(body, dict) else {}))
 
@@ -4853,7 +4853,7 @@ def api_notify_test():
     body = request.get_json(silent=True) or {}
     channel = body.get("channel") if isinstance(body, dict) else None
     if channel is not None and channel not in ("ntfy", "firebase") + tuple(notify_channels.SERVICES):
-        return jsonify({"ok": False, "error": "unknown channel"}), 404
+        return jsonify({"ok": False, "error": "unknown channel"}), 400
     return _notify_call(lambda: notify_store.send_test(channel=channel))
 
 

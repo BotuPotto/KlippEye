@@ -906,7 +906,7 @@ const SETTINGS_WORDS = () => ({
   materials: tx("filament, PLA, PETG, temperature, nozzle, bed, spool, Spoolman"),
   camera: tx("webcam, stream, picture, timelapse, rotate, flip"),
   ai: tx("AI, spaghetti, failure, detection, key, Gemini, Groq, local model, pause by itself"),
-  notifications: tx("notifications, ntfy, phone, alerts, end of print"),
+  notifications: tx("notifications, ntfy, phone, alerts, end of print") + ", Telegram, Discord, e-mail, email, Pushover, Gotify",
   appearance: tx("theme, dark, light, colour, look, cards, order, logo, name"),
   language: tx("language, translation, units"),
   network: tx("address, IP, remote, outside, local"),

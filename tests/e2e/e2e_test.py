@@ -661,7 +661,7 @@ if scenario("deps"):
     w.teardown()
 
     # 1.172.0: Arch (pacman) and Fedora (dnf); KLIPPEYE_PACKAGE_MANAGERS stands for what the system has (fakebin has all three)
-    for pm, line in (("pacman", "pacman -S --needed --noconfirm python-numpy python-opencv\n"), ("dnf", "dnf install -y python3-numpy python3-opencv\n")):
+    for pm, line in (("pacman", "pacman -Sy --needed --noconfirm python-numpy python-opencv\n"), ("dnf", "dnf install -y python3-numpy python3-opencv\n")):
         w = World("deps", {"PYTHONPATH": HIDE, "KLIPPEYE_TEST_HIDE": "cv2 numpy", "KLIPPEYE_APT_ANY_PYTHON": "1", "KLIPPEYE_PACKAGE_MANAGERS": pm})
         w.build(notifier=False)
         r = w.install()

@@ -163,7 +163,7 @@ missing_packages() {
 PM=""
 for pm in ${KLIPPEYE_PACKAGE_MANAGERS:-apt-get pacman dnf}; do command -v "$pm" >/dev/null 2>&1 && { PM="$pm"; break; }; done
 case "$PM" in
-  pacman) PM_INSTALL="pacman -S --needed --noconfirm" ;;
+  pacman) PM_INSTALL="pacman -Sy --needed --noconfirm" ;;
   dnf) PM_INSTALL="dnf install -y" ;;
   *) PM_INSTALL="apt install -y" ;;
 esac

@@ -124,6 +124,7 @@ function OwnServer({ ntfy, store }) {
 
 function NtfyPairing({ ntfy, store, onPhone }) {
   const [results, setResults] = useState(null);
+  const [asking, setAsking] = useState(false);
   const test = async () => {
     setResults(null);
     const answer = await store.test();
@@ -180,11 +181,20 @@ function NtfyPairing({ ntfy, store, onPhone }) {
       h(
         "div",
         { className: "oui-btn-row" },
-        h("button", { type: "button", className: "oui-btn oui-btn--sm", disabled: Boolean(store.busy), "data-ntfy-new": "1", onClick: () => window.confirm(tx("Make a new address? The phones paired now stop receiving until they scan the new code.")) && store.ntfy({ new_topic: true }) }, tx("New address")),
+        h("button", { type: "button", className: "oui-btn oui-btn--sm", disabled: Boolean(store.busy), "data-ntfy-new": "1", onClick: () => setAsking(true) }, tx("New address")),
         h("button", { type: "button", className: "oui-btn oui-btn--sm oui-btn--quiet", disabled: Boolean(store.busy), "data-ntfy-off": "1", onClick: () => store.ntfy({ enabled: false }) }, tx("Turn ntfy off")),
       ),
       h(OwnServer, { ntfy, store }),
     ),
+    h(ConfirmDialog, {
+      open: asking,
+      tone: "danger",
+      title: tx("New address"),
+      message: tx("Make a new address? The phones paired now stop receiving until they scan the new code."),
+      confirmLabel: tx("New address"),
+      onConfirm: () => (setAsking(false), store.ntfy({ new_topic: true })),
+      onCancel: () => setAsking(false),
+    }),
   );
 }
 
@@ -245,6 +255,7 @@ const NOTIFY_SERVICES = [
 function NotifyServiceForm({ service, data, store }) {
   const [draft, setDraft] = useState(() => Object.fromEntries(service.fields.map((field) => [field.id, field.secret ? "" : data[field.id] || (field.choices ? field.choices[0].id : "")])));
   const [results, setResults] = useState(null);
+  const [asking, setAsking] = useState(false);
   const own = (what) => store.busy === what + ":" + service.id;
   const save = async () => {
     const answer = await store.service(service.id, Object.fromEntries(service.fields.filter((field) => !field.secret || draft[field.id] !== "").map((field) => [field.id, draft[field.id]])));
@@ -255,7 +266,7 @@ function NotifyServiceForm({ service, data, store }) {
     const answer = await store.test(service.id);
     if (answer) setResults(answer);
   };
-  const remove = () => window.confirm(tx("Remove the settings of {name}?", { name: service.name })) && store.service(service.id, { remove: true });
+  const remove = () => (setAsking(false), store.service(service.id, { remove: true }));
   const set = (id, value) => setDraft((old) => ({ ...old, [id]: value }));
   return h(
     "details",
@@ -293,10 +304,11 @@ function NotifyServiceForm({ service, data, store }) {
       { className: "oui-btn-row" },
       h("button", { type: "button", className: "oui-btn oui-btn--primary oui-btn--sm", disabled: Boolean(store.busy), "data-nt-save": service.id, onClick: save }, own("service") ? tx("Saving…") : tx("Save")),
       data.on && h("button", { type: "button", className: "oui-btn oui-btn--sm", disabled: Boolean(store.busy), "data-nt-test": service.id, onClick: test }, own("test") ? tx("Sending…") : tx("Send a test")),
-      service.fields.some((field) => data[field.id]) && h("button", { type: "button", className: "oui-btn oui-btn--sm oui-btn--quiet", disabled: Boolean(store.busy), "data-nt-remove": service.id, onClick: remove }, tx("Remove")),
+      service.fields.some((field) => data[field.id]) && h("button", { type: "button", className: "oui-btn oui-btn--sm oui-btn--quiet", disabled: Boolean(store.busy), "data-nt-remove": service.id, onClick: () => setAsking(true) }, tx("Remove")),
     ),
     store.problem && store.problemOf.endsWith(":" + service.id) && h("p", { className: "set-field__error", role: "alert" }, store.problem),
     h(TestResults, { results }),
+    h(ConfirmDialog, { open: asking, tone: "danger", title: tx("Remove"), message: tx("Remove the settings of {name}?", { name: service.name }), confirmLabel: tx("Remove"), onConfirm: remove, onCancel: () => setAsking(false) }),
   );
 }
 

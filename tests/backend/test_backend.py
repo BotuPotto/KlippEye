@@ -2449,7 +2449,7 @@ r = _cs9.post("/api/notifications/service/email", json={"host": "smtp.example.or
 check("... an e-mail port out of range is refused", r.status_code == 400 and "port" in r.get_json()["error"], r.get_json())
 r = _cs9.post("/api/notifications/service/email", json={"host": "smtp.example.org", "port": "587", "tls": "starttls", "user": "me@example.org", "password": "p4ss word", "to": "me@example.org, you@example.org"})
 check("... e-mail saved, the password only as «set»", r.status_code == 200 and r.get_json()["services"]["email"]["password"] == "set" and r.get_json()["services"]["email"]["on"] and "p4ss" not in r.get_data(as_text=True), r.get_json())
-check("... an unknown service: 404", _cs9.post("/api/notifications/service/fax", json={}).status_code == 404)
+check("... an unknown service: 400 (404 means a backend older than the dashboard)", _cs9.post("/api/notifications/service/fax", json={}).status_code == 400)
 _bad = [_cs9.post("/api/notifications/service/discord", json={"webhook": w}).status_code for w in ("https://discord.com/api/webhooks/1/a\x01b", "https://discord.com:abc/x", "https://discord.com/a b")]
 check("1.171.0 review: a webhook with a control character, a port that is not a number or a space is refused at save", _bad == [400, 400, 400] and "discord" not in json.load(open(os.path.join(_ds, "notifier.json"))), _bad)
 _cs9.post("/api/notifications/service/gotify", json={"server": _sb + "/gotify", "app_token": "gtoken"})

@@ -95,7 +95,7 @@ function useSetupStatus(active) {
   const [access] = useAccessStatus(active);
   const mqtt = useBackendJson("/api/mqtt", active, 30000);
   const phone = readAppNotifyState();
-  const notifications = IN_APP_WEBVIEW && phone ? Boolean(phone.mode) : channels.phase === "ok" && (channels.data.ntfy.enabled || channels.data.firebase.on);
+  const notifications = IN_APP_WEBVIEW && phone ? Boolean(phone.mode) : channels.phase === "ok" && (channels.data.ntfy.enabled || channels.data.firebase.on || Object.values(channels.data.services || {}).some((service) => service.on));
   return {
     printer: "ok",
     camera: "ok",
