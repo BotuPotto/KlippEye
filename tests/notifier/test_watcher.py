@@ -461,6 +461,33 @@ runner.join(5)
 ok("run(): file replaced -> the service ends by itself (systemd restarts it)", not runner.is_alive() and stop.is_set())
 ok("version is 1.7", vn.__version__ == "1.7", vn.__version__)
 
+# ---- 1.175.0: a new release in KlippEye's VERSION file stops the service (systemd starts the new one), never while a print runs
+vfile = os.path.join(tmpdir, "VERSION")
+open(vfile, "w").write("1.0.0\n")
+vw = vn.VersionWatch(vfile)
+ok("1.175.0: version watch: same release -> no change", vw.changed(0.0) is False)
+open(vfile, "w").write("1.0.1\n")
+ok("... a new release is seen only at the next look, a minute later", vw.changed(1.0) is False and vw.changed(61.0) is True)
+os.remove(vfile)
+ok("... a missing file (git replacing it) is no change", vn.VersionWatch(vfile).changed(0.0) is False)
+open(vfile, "w").write("1.0.0\n")
+checks_every, real_snapshot = vn.VERSION_CHECK_SECONDS, vn.PrinterReader.snapshot
+vn.VERSION_CHECK_SECONDS = 0.1
+printer = {"state": "printing"}
+vn.PrinterReader.snapshot = lambda self, now: vn.Snapshot(klippy="ready", print_state=printer["state"])
+stop = threading.Event()
+runner = threading.Thread(target=lambda: vn.run(cfg2, True, stop, version_file=vfile), daemon=True)
+runner.start()
+time.sleep(0.6)
+ok("... run(): same release -> keeps running", runner.is_alive() and not stop.is_set())
+open(vfile, "w").write("1.0.1\n")
+time.sleep(1.0)
+ok("... a new release while printing -> keeps running (the automatic pause / cancel stay)", runner.is_alive() and not stop.is_set())
+printer["state"] = "complete"
+runner.join(5)
+ok("... the print ends -> the service ends by itself", not runner.is_alive() and stop.is_set())
+vn.VERSION_CHECK_SECONDS, vn.PrinterReader.snapshot = checks_every, real_snapshot
+
 # ---- 1.6: ntfy and the channels
 import tempfile
 cfg = vn.merge(vn.DEFAULT_CONFIG, {"ntfy": {"enabled": True, "topic": "klippeye-abc_DEF-123", "click": "http://pi.local/"}})
