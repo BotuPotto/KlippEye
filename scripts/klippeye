@@ -123,7 +123,7 @@ PY
       exit 0
     fi
     bash "$REPO/scripts/repair.sh" && { [ -f "$DATA/repair.json" ] && echo "Last restore: $(cat "$DATA/repair.json")"; }
-    echo "If files were restored: klippeye restart"
+    echo "If files were restored: klippeye ${INSTANCE:+--instance $INSTANCE }restart"
     ;;
   password)
     [ "$(id -u)" = 0 ] && { echo "Run it without sudo: the password file must stay owned by the service user."; exit 1; }
@@ -142,9 +142,9 @@ PY
     # a report to share when asking for help (no keys, password or tokens in it); --save also writes it to a file
     if [ "$ARG2" = "--save" ]; then
       out="$HOME/klippeye-diagnose-$(date +%Y%m%d-%H%M).txt"
-      python3 "$REPO/scripts/diagnose.py" --repo "$REPO" --data "$DATA" --backend "$BACKEND_URL" --moonraker "$MOONRAKER_URL" > "$out" && echo "Saved: $out"
+      python3 "$REPO/scripts/diagnose.py" --repo "$REPO" --data "$DATA" --backend "$BACKEND_URL" --moonraker "$MOONRAKER_URL" --service "$SVC" > "$out" && echo "Saved: $out"
     else
-      exec python3 "$REPO/scripts/diagnose.py" --repo "$REPO" --data "$DATA" --backend "$BACKEND_URL" --moonraker "$MOONRAKER_URL"
+      exec python3 "$REPO/scripts/diagnose.py" --repo "$REPO" --data "$DATA" --backend "$BACKEND_URL" --moonraker "$MOONRAKER_URL" --service "$SVC"
     fi
     ;;
   benchmark)

@@ -152,9 +152,14 @@ def system(data):
         line("  %-13s %s" % (module, found if "Error" not in found else "missing"))
 
 
-def services():
+def our_units(service):
+    """1.175.0: the backend's and the notifier's service names: klippeye-NAME and klippeye-notifier-NAME for another printer."""
+    return (service, "klippeye-notifier" + service[len("klippeye"):])
+
+
+def services(service="klippeye"):
     section("Services")
-    for name in ("klippeye", "klippeye-notifier", "moonraker", "klipper", "crowsnest"):
+    for name in our_units(service) + ("moonraker", "klipper", "crowsnest"):
         state = run(["systemctl", "is-active", name], timeout=5).strip().splitlines()
         state = (state[0] if state else "?")[:60]
         line("  %-18s %s" % (name, state))
@@ -270,8 +275,8 @@ def data_folder(data):
             line("    " + entry)
 
 
-def logs():
-    for unit in ("klippeye", "klippeye-notifier"):
+def logs(service="klippeye"):
+    for unit in our_units(service):
         section("Log of %s (last 40 lines)" % unit)
         text = run(["journalctl", "-u", unit, "-n", "40", "--no-pager", "-o", "short-iso"], timeout=15)
         for entry in text.splitlines()[-40:]:
@@ -285,13 +290,14 @@ def main(argv=None):
     parser.add_argument("--data", default=os.environ.get("KLIPPEYE_DATA") or os.path.expanduser("~/printer_data/klippeye"))
     parser.add_argument("--backend", default=os.environ.get("KLIPPEYE_BACKEND_URL") or os.environ.get("KLIPPEYE_BRAIN_URL") or "http://127.0.0.1:8085")
     parser.add_argument("--moonraker", default=os.environ.get("KLIPPEYE_MOONRAKER_URL") or "http://127.0.0.1:7125")
+    parser.add_argument("--service", default="klippeye", help="the backend's service: klippeye-NAME for another printer's KlippEye")
     parser.add_argument("--no-logs", action="store_true", help="leave out the service logs")
     args = parser.parse_args(argv)
     token = (read_text(os.path.join(args.data, "internal.token"), 200) or "").strip()
     line("KlippEye diagnostic report - %s" % time.strftime("%Y-%m-%d %H:%M:%S %z"))
     line("Nothing secret is included: keys, password and tokens are never read or are shown as %s." % HIDDEN)
-    for step in (lambda: program(args.repo), lambda: system(args.data), services, lambda: backend(args.backend.rstrip("/"), token),
-                 lambda: moonraker(args.moonraker.rstrip("/")), lambda: data_folder(args.data)) + (() if args.no_logs else (logs,)):
+    for step in (lambda: program(args.repo), lambda: system(args.data), lambda: services(args.service), lambda: backend(args.backend.rstrip("/"), token),
+                 lambda: moonraker(args.moonraker.rstrip("/")), lambda: data_folder(args.data)) + (() if args.no_logs else (lambda: logs(args.service),)):
         try:
             step()
         except Exception as error:  # noqa: BLE001 - one broken section must not hide the others

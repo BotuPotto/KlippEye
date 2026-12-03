@@ -29,6 +29,7 @@ import math
 import os
 import re
 import shutil
+import signal
 import socket
 import subprocess
 import sys
@@ -1118,7 +1119,8 @@ def emergency_page():
         "lang": lang,
         "title": bt("KlippEye is putting its files back in order", lang),
         "lead": bt("After a sudden power loss the dashboard page is damaged. It is being restored by itself: this page reloads every few seconds.", lang),
-        "hint": bt("If nothing changes, on the Raspberry run  klippeye repair  and then  klippeye restart .", lang),
+        "hint": bt("If nothing changes, on the Raspberry run  klippeye repair  and then  klippeye restart .", lang) if SERVICE_NAME == "klippeye"
+        else bt("If nothing changes, on the Raspberry run  klippeye repair  and then  klippeye --instance {name} restart .", lang, name=SERVICE_NAME[len("klippeye-"):]),
     }
 
 # 1.92: one live connection to Moonraker (backend/moonraker_live.py): the printer's state the dashboards ask for is kept
@@ -3475,6 +3477,45 @@ def _read_moonraker_conf():
     return r.text
 
 
+def _print_state():
+    """Klipper's print_stats state. 1.142.0: an error answer (Klipper not ready) or no Moonraker means nothing prints: "";
+    a slow or unreadable answer is "unknown" (it may be printing)."""
+    try:
+        got = requests.get(MOONRAKER_URL + "/printer/objects/query?print_stats=state", timeout=4)
+        if got.ok:
+            return got.json()["result"]["status"]["print_stats"]["state"]
+    except requests.exceptions.Timeout:
+        return "unknown"
+    except requests.exceptions.ConnectionError:
+        pass
+    except Exception:  # noqa: BLE001
+        return "unknown"
+    return ""
+
+
+VERSION_CHECK_S = 60  # 1.175.0: how often the VERSION file is read (lightness on the Pi)
+
+
+def new_release_to_run():
+    """1.175.0: the release in the VERSION file when it is not the one running and no print runs (a print that may be
+    running counts as one), else None. Another printer's KlippEye has no update entry of its own: an update made from the
+    first printer's dashboard reaches it this way."""
+    found = _read_release()
+    if found in (RELEASE, "sviluppo") or _print_state() in ("printing", "paused", "unknown"):
+        return None
+    return found
+
+
+def _restart_on_new_release():
+    while True:
+        time.sleep(VERSION_CHECK_S)
+        found = new_release_to_run()
+        if found:
+            print(f"[UPDATE] KlippEye {found} is on disk, this is {RELEASE}: stopping, systemd starts the new one")
+            os.kill(os.getpid(), signal.SIGTERM)  # what `systemctl restart` sends; Restart=always starts it again
+            return
+
+
 @app.route("/api/update/channel", methods=["GET"])
 def api_update_channel():
     try:
@@ -3490,19 +3531,7 @@ def api_update_channel_set():
     channel = str((request.get_json(silent=True) or {}).get("channel", "")).lower()
     if channel not in UPDATE_CHANNELS:
         return jsonify({"ok": False, "error": bt("Unknown update channel.", lang)}), 400
-    # 1.142.0: an error answer (Klipper not ready) or no Moonraker means nothing prints; a slow or unreadable answer is
-    # unknown, and unknown counts as printing: Moonraker restarts here
-    state = ""
-    try:
-        got = requests.get(MOONRAKER_URL + "/printer/objects/query?print_stats=state", timeout=4)
-        if got.ok:
-            state = got.json()["result"]["status"]["print_stats"]["state"]
-    except requests.exceptions.Timeout:
-        state = "unknown"
-    except requests.exceptions.ConnectionError:
-        pass
-    except Exception:  # noqa: BLE001
-        state = "unknown"
+    state = _print_state()  # unknown counts as printing: Moonraker restarts here
     if state in ("printing", "paused"):
         return jsonify({"ok": False, "error": bt("The printer is printing: change the update channel when the print ends (Moonraker restarts).", lang)}), 409
     if state == "unknown":
@@ -3539,7 +3568,7 @@ def api_diagnose():
     if not os.path.isfile(DIAGNOSE_SCRIPT):
         return jsonify({"ok": False, "error": bt("scripts/diagnose.py is missing: update KlippEye.", _lang())}), 404
     try:
-        r = subprocess.run([sys.executable, DIAGNOSE_SCRIPT, "--repo", REPO_DIR, "--data", DATA_DIR,
+        r = subprocess.run([sys.executable, DIAGNOSE_SCRIPT, "--repo", REPO_DIR, "--data", DATA_DIR, "--service", SERVICE_NAME,
                             "--backend", "http://127.0.0.1:%d" % PORT, "--moonraker", MOONRAKER_URL],
                            capture_output=True, text=True, timeout=120, stdin=subprocess.DEVNULL)
         text = r.stdout or r.stderr
@@ -5095,6 +5124,9 @@ import https_relay  # noqa: E402
 
 HTTPS_FILE = os.path.join(DATA_DIR, "https.json")
 HTTPS_DEFAULT_PORT = 8443
+# 1.175.0: another printer's KlippEye gets its own default from install.sh --instance (8443 + its port - 8085)
+if type(_SERVER.get("https_port")) is int and 1024 <= _SERVER["https_port"] <= 65535 and _SERVER["https_port"] != PORT:
+    HTTPS_DEFAULT_PORT = _SERVER["https_port"]
 _HTTPS = {"relay": None, "error": None}
 
 
@@ -5467,6 +5499,7 @@ if __name__ == "__main__":
     lower_priority()
     threading.Thread(target=_repair_at_startup, name="repair", daemon=True).start()
     threading.Thread(target=_schedule_loop, name="schedule", daemon=True).start()
+    threading.Thread(target=_restart_on_new_release, name="new-release", daemon=True).start()
     threading.Thread(target=refresh_false_alarms, name="false-alarms", daemon=True).start()   # 1.125: a new base model came with an update
     if personal_stale():
         train_personal_later("new base model or view")   # 1.130: what this printer learned, taught again from its examples
