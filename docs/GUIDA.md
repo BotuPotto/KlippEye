@@ -129,15 +129,13 @@ stampante, una porta libera e l'indirizzo del suo Moonraker:
 bash ~/klippeye/scripts/install.sh --instance b --data ~/printer_2_data --port 8086 --moonraker http://127.0.0.1:7126
 ```
 
-La sua dashboard è poi a `http://<raspberry>:8086`, le sue impostazioni in `~/printer_2_data/klippeye`, e i suoi servizi
-sono `klippeye-b` e `klippeye-notifier-b`. I comandi del terminale vogliono prima `--instance b`, per esempio
-`klippeye --instance b status` o `klippeye --instance b uninstall`. L'installatore aggiunge una voce di aggiornamento al
-`moonraker.conf` di quella stampante ma non riavvia quel Moonraker: riavvialo una volta dalla dashboard della stampante.
-La porta 80 resta al KlippEye della prima stampante. La cartella del programma è in comune, quindi dopo un aggiornamento
-da una stampante riavvia il KlippEye dell'altra (`klippeye --instance b restart all`). Per lo stesso motivo le due
-stampanti devono seguire lo stesso canale di aggiornamento: una stampante nuova prende quello della prima, e se lo cambi in
-una dashboard, cambialo anche nell'altra. Se attivi l'HTTPS sulla seconda stampante, scegli una porta diversa da 8443, che
-usa la prima. `klippeye --instance b diagnose` elenca comunque i servizi della prima stampante.
+La sua dashboard è poi a `http://<raspberry>:8086`, le sue impostazioni in `~/printer_2_data/klippeye`, i suoi servizi
+sono `klippeye-b` e `klippeye-notifier-b`, e il suo ingresso HTTPS usa di base la porta 8444. I comandi del terminale
+vogliono prima `--instance b`, per esempio `klippeye --instance b status` o `klippeye --instance b uninstall`.
+L'installatore permette al Moonraker di quella stampante di riavviare i due servizi ma non lo riavvia: riavvialo una volta
+dalla dashboard della stampante. La porta 80 resta al KlippEye della prima stampante. La cartella del programma è in
+comune e la aggiorna solo la dashboard della prima stampante. Il KlippEye della seconda vede la nuova versione entro un
+minuto e si riavvia da solo appena su quella stampante non c'è nessuna stampa in corso.
 
 ### Altri sistemi
 

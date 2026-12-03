@@ -9,11 +9,16 @@ Raspberry. The address is kept in `server.json` in the data folder, so a later r
 
 A second printer on the same Raspberry can have its own KlippEye. `install.sh --instance b --data ~/printer_2_data
 --port 8086 --moonraker http://127.0.0.1:7126` adds the services `klippeye-b` and `klippeye-notifier-b`, with their own
-data folder, their own port and their own update entry in that printer's `moonraker.conf`. The installer refuses a data
-folder or a port that another KlippEye already uses, and gives the new printer the update channel of the other one,
-since both update the same program folder. The terminal commands take `--instance b` first, and
-`klippeye --instance b uninstall` removes only that one and leaves the program folder for the other. The first printer's
-install keeps the names, port and behaviour it had. The guide (chapter 2) shows the steps.
+data folder, their own port and their own HTTPS port (8444 here, next to the first printer's 8443). The installer refuses
+a data folder or a port that another KlippEye already uses. The terminal commands take `--instance b` first:
+`klippeye --instance b diagnose` reports that printer's services, and `klippeye --instance b uninstall` removes only that
+one and leaves the program folder for the other. The hints in its dashboard name the same commands. The first printer's
+install keeps the names, port, update entry and behaviour it had. The guide (chapter 2) shows the steps.
+
+The program folder is shared, so only the first printer's dashboard updates it; the second printer's update page says
+so. The backend and the notifications service now read the release in the program folder once a minute. When it changed,
+they restart by themselves to run it, but never while a print is running. This is how the second printer gets an
+update, and it does no harm on the first one, whose services are restarted by the update itself.
 
 ## 1.174.1
 

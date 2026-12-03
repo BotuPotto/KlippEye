@@ -125,15 +125,13 @@ free port and the address of its Moonraker:
 bash ~/klippeye/scripts/install.sh --instance b --data ~/printer_2_data --port 8086 --moonraker http://127.0.0.1:7126
 ```
 
-Its dashboard is then at `http://<raspberry>:8086`, its settings in `~/printer_2_data/klippeye`, and its services are
-`klippeye-b` and `klippeye-notifier-b`. The terminal commands take `--instance b` first, for example
-`klippeye --instance b status` or `klippeye --instance b uninstall`. The installer adds an update entry to that
-printer's `moonraker.conf` but does not restart that Moonraker: restart it once from the printer's dashboard. Port 80
-stays with the first printer's KlippEye. The program folder is shared, so after an update from one printer, restart the
-other one's KlippEye (`klippeye --instance b restart all`). For the same reason both printers must follow the same update
-channel: a new printer takes the first one's, and if you change it in one dashboard, change it in the other too. If you
-turn on HTTPS for the second printer, choose a port other than 8443, which the first one uses. `klippeye --instance b
-diagnose` still lists the first printer's services.
+Its dashboard is then at `http://<raspberry>:8086`, its settings in `~/printer_2_data/klippeye`, its services are
+`klippeye-b` and `klippeye-notifier-b`, and its HTTPS entrance defaults to port 8444. The terminal commands take
+`--instance b` first, for example `klippeye --instance b status` or `klippeye --instance b uninstall`. The installer lets
+that printer's Moonraker restart the two services but does not restart that Moonraker: restart it once from the
+printer's dashboard. Port 80 stays with the first printer's KlippEye. The program folder is shared, and only the first
+printer's dashboard updates it. The second printer's KlippEye notices the new release within a minute and restarts by
+itself once no print is running on it.
 
 ### Other systems
 
