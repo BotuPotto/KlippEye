@@ -457,8 +457,13 @@ time.sleep(1.0)
 ok("run(): file untouched -> keeps running", runner.is_alive() and not stop.is_set())
 time.sleep(0.02)
 open(watched, "w").write("y = 2\n")
+time.sleep(1.0)
+ok("1.175.0: run(): file replaced but Moonraker does not answer (a print may be running) -> keeps running", runner.is_alive() and not stop.is_set())
+_real_snapshot = vn.PrinterReader.snapshot
+vn.PrinterReader.snapshot = lambda self, now: vn.Snapshot(klippy="ready", print_state="standby")
 runner.join(5)
-ok("run(): file replaced -> the service ends by itself (systemd restarts it)", not runner.is_alive() and stop.is_set())
+vn.PrinterReader.snapshot = _real_snapshot
+ok("run(): file replaced, nothing printing -> the service ends by itself (systemd restarts it)", not runner.is_alive() and stop.is_set())
 ok("version is 1.7", vn.__version__ == "1.7", vn.__version__)
 
 # ---- 1.175.0: a new release in KlippEye's VERSION file stops the service (systemd starts the new one), never while a print runs
@@ -483,6 +488,9 @@ ok("... run(): same release -> keeps running", runner.is_alive() and not stop.is
 open(vfile, "w").write("1.0.1\n")
 time.sleep(1.0)
 ok("... a new release while printing -> keeps running (the automatic pause / cancel stay)", runner.is_alive() and not stop.is_set())
+printer["state"] = None   # Moonraker or Klipper not answering, a query timing out
+time.sleep(1.0)
+ok("... then a reading that says nothing (no answer, timeout) -> still keeps running", runner.is_alive() and not stop.is_set())
 printer["state"] = "complete"
 runner.join(5)
 ok("... the print ends -> the service ends by itself", not runner.is_alive() and stop.is_set())

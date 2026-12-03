@@ -3497,13 +3497,15 @@ VERSION_CHECK_S = 60  # 1.175.0: how often the VERSION file is read (lightness o
 
 
 def new_release_to_run():
-    """1.175.0: the release in the VERSION file when it is not the one running and no print runs (a print that may be
-    running counts as one), else None. Another printer's KlippEye has no update entry of its own: an update made from the
+    """1.175.0: the release in the VERSION file when it is not the one running and Klipper says no print runs, else None. Another printer's KlippEye has no update entry of its own: an update made from the
     first printer's dashboard reaches it this way."""
+    # shortcut: a new release is seen by VERSION only; a dev commit without a bump leaves another printer's KlippEye on the
+    # old code until the next bump. Watch the git commit too if the dev channel ever ships commits without a bump.
     found = _read_release()
-    if found in (RELEASE, "sviluppo") or _print_state() in ("printing", "paused", "unknown"):
+    if found in (RELEASE, "sviluppo"):
         return None
-    return found
+    # only a state Klipper gave says nothing prints: no answer, Klipper not ready, slow or unreadable all wait
+    return found if _print_state() not in ("", "printing", "paused", "unknown") else None
 
 
 def _restart_on_new_release():

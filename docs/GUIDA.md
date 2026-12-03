@@ -135,7 +135,8 @@ vogliono prima `--instance b`, per esempio `klippeye --instance b status` o `kli
 L'installatore permette al Moonraker di quella stampante di riavviare i due servizi ma non lo riavvia: riavvialo una volta
 dalla dashboard della stampante. La porta 80 resta al KlippEye della prima stampante. La cartella del programma è in
 comune e la aggiorna solo la dashboard della prima stampante. Il KlippEye della seconda vede la nuova versione entro un
-minuto e si riavvia da solo appena su quella stampante non c'è nessuna stampa in corso.
+minuto e si riavvia da solo, ma solo quando il suo Klipper dice che non c'è nessuna stampa in corso; durante una stampa, o
+finché Moonraker non risponde, aspetta. Fino ad allora la sua dashboard può dire che la pagina è più nuova del servizio.
 
 ### Altri sistemi
 

@@ -131,7 +131,8 @@ Its dashboard is then at `http://<raspberry>:8086`, its settings in `~/printer_2
 that printer's Moonraker restart the two services but does not restart that Moonraker: restart it once from the
 printer's dashboard. Port 80 stays with the first printer's KlippEye. The program folder is shared, and only the first
 printer's dashboard updates it. The second printer's KlippEye notices the new release within a minute and restarts by
-itself once no print is running on it.
+itself, but only when its Klipper says no print is running; during a print, or while Moonraker does not answer, it waits.
+Until then its dashboard may say that the page is newer than the service.
 
 ### Other systems
 

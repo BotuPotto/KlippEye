@@ -3616,6 +3616,7 @@ check("... diagnose --service klippeye-b reports that printer's two services and
       [a[2] for a in _dm_ran if a[0] == "systemctl"][:2] == ["klippeye-b", "klippeye-notifier-b"] and [a[2] for a in _dm_ran if a[0] == "journalctl"] == ["klippeye-b", "klippeye-notifier-b"], _dm_ran)
 _dv = tmp()
 open(os.path.join(_dv, "VERSION"), "w").write(_bj.RELEASE + "\n")
+_real_print_state = _bj._print_state
 _bj.REPO_DIR, _bj._print_state = _dv, lambda: "standby"
 check("1.175.0: the same release in VERSION: the backend keeps running", _bj.new_release_to_run() is None)
 open(os.path.join(_dv, "VERSION"), "w").write("9.9.9\n")
@@ -3623,8 +3624,11 @@ _seen = {}
 for _state in ("printing", "paused", "unknown", "standby", "complete", ""):
     _bj._print_state = lambda _state=_state: _state
     _seen[_state] = _bj.new_release_to_run()
-check("... a new release in VERSION: it restarts only when no print may be running (printing, paused or unknown waits)",
-      _seen == {"printing": None, "paused": None, "unknown": None, "standby": "9.9.9", "complete": "9.9.9", "": "9.9.9"}, _seen)
+check("... a new release in VERSION: it restarts only when Klipper says no print runs (printing, paused, slow or no answer waits)",
+      _seen == {"printing": None, "paused": None, "unknown": None, "standby": "9.9.9", "complete": "9.9.9", "": None}, _seen)
+_bj.MOONRAKER_URL = "http://127.0.0.1:9"
+_bj._print_state = _real_print_state
+check("... Moonraker not answering at all: it waits", _bj._print_state() == "" and _bj.new_release_to_run() is None)
 os.remove(os.path.join(_dv, "VERSION"))
 check("... VERSION missing for a moment (git replacing it): no restart", _bj.new_release_to_run() is None)
 if _saved_port is not None:

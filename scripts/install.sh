@@ -612,22 +612,38 @@ fi
 # 1.175.0: --moonraker and --port are kept in server.json, read by the backend and the notifier when they start
 SERVER_CHANGED=0
 if [ -n "$MR_GIVEN$PORT_GIVEN" ]; then
-  # an instance's HTTPS entrance defaults to 8443 + its port - 8085 (8086 -> 8444), next to the first printer's 8443
-  "$PYTHON" - "$DATA/server.json" "$MR_GIVEN" "$PORT_GIVEN" "${INSTANCE:+$SVC}" <<'PY'
+  # an instance's HTTPS entrance defaults to 8443 + its port - 8085 (8086 -> 8444), next to the first printer's 8443; the
+  # next free one when another KlippEye of this Raspberry has that port or HTTPS port (their data folders follow)
+  "$PYTHON" - "$DATA/server.json" "$MR_GIVEN" "$PORT_GIVEN" "${INSTANCE:+$SVC}" $(other_datas) <<'PY'
 import json, os, sys
 path, url, port, service = sys.argv[1:5]
-try:
-    data = json.load(open(path, encoding="utf-8"))
-except (OSError, ValueError):
-    data = {}
-new = dict(data if isinstance(data, dict) else {})
+
+
+def read(server_json):
+    try:
+        found = json.load(open(server_json, encoding="utf-8"))
+        return found if isinstance(found, dict) else {}
+    except (OSError, ValueError):
+        return {}
+
+
+taken = set()
+for other in sys.argv[5:]:
+    given = read(os.path.join(other, "server.json"))
+    taken |= {given.get("port", 8085), given.get("https_port", 8443)}
+data = read(path)
+new = dict(data)
 if url:
     new["moonraker_url"] = url
 if port:
     new["port"] = int(port)
 if service:   # the backend tells the dashboard which service to restart
     new["service"] = service
-    new["https_port"] = 8443 + int(port or new["port"]) - 8085
+    own = int(port or new["port"])
+    https = 8443 + own - 8085
+    while https in taken or https == own or not 1024 <= https <= 65535:
+        https = https + 1 if https < 65535 else 8444
+    new["https_port"] = https
 if new == data:
     sys.exit(3)
 tmp = path + ".klippeye-tmp"   # a new file next to it, then replace: a full card leaves the old file whole

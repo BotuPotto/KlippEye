@@ -1861,6 +1861,8 @@ class SelfWatch:
 VERSION_CHECK_SECONDS = 60.0  # 1.175.0: how often KlippEye's VERSION file is read (lightness on the Pi)
 
 
+# shortcut: a new release is seen by VERSION only; a dev commit without a bump leaves another printer's KlippEye on the old
+# code until the next bump. Watch the git commit too if the dev channel ever ships commits without a bump.
 class VersionWatch:
     """1.175.0: KlippEye's release in its VERSION file: `changed(now)` reads it at most every VERSION_CHECK_SECONDS and is true
     once it differs from the one this service started with. Another printer's KlippEye has no update entry of its own:
@@ -1903,7 +1905,6 @@ def run(config: Dict[str, Any], dry_run: bool, stop: threading.Event, outbox_sen
     heartbeat = float(config["heartbeat_seconds"])
     selfwatch = SelfWatch(watch_file) if watch_file else None
     versionwatch = VersionWatch(version_file) if version_file else None
-    printing = False
     reported: Tuple[Any, Any] = (None, None)
     reported_at = float("-inf")
 
@@ -1918,9 +1919,10 @@ def run(config: Dict[str, Any], dry_run: bool, stop: threading.Event, outbox_sen
     try:
         while not stop.is_set():
             started = time.time()
+            may_restart = False   # 1.175.0: only a reading that says for sure that nothing prints allows a restart
             try:
                 snap = reader.snapshot(started)
-                printing = snap.print_state in ("printing", "paused")
+                may_restart = snap.print_state is not None and snap.print_state not in ("printing", "paused")
                 for notice in watcher.step(snap, started):
                     outbox.put(notice)
                 for action in watcher.take_actions():
@@ -1933,8 +1935,8 @@ def run(config: Dict[str, Any], dry_run: bool, stop: threading.Event, outbox_sen
                     worker.submit(lambda payload=payload: reader.write_status(payload))
             except Exception as error:  # keep watching whatever happens
                 LOG.exception("Error while checking: %s", error)
-            # 1.175.0: never while a print runs (the automatic pause / cancel are done here): after it
-            if not printing and ((selfwatch is not None and selfwatch.changed()) or (versionwatch is not None and versionwatch.changed(started))):
+            # 1.175.0: never while a print runs or may run (the automatic pause / cancel are done here): after it
+            if may_restart and ((selfwatch is not None and selfwatch.changed()) or (versionwatch is not None and versionwatch.changed(started))):
                 LOG.info("The program was updated: stopping, systemd starts the new version")
                 stop.set()
             stop.wait(max(0.2, poll - (time.time() - started)))

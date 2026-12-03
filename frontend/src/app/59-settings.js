@@ -234,7 +234,7 @@ function ServiceLine({ status, installCommand }) {
         { "data-service": "missing" },
         tx("The notification service has not shown up yet. Run once on the Raspberry"),
         " ",
-        h("code", null, installCommand || "bash ~/klippeye/scripts/install.sh"),
+        h("code", null, (installCommand || "bash ~/klippeye/scripts/install.sh") + (backendInstance ? " --instance " + backendInstance : "")),
         " ",
         tx("(it installs it), then check with"),
         " ",

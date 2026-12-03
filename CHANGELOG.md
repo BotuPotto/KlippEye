@@ -17,8 +17,11 @@ install keeps the names, port, update entry and behaviour it had. The guide (cha
 
 The program folder is shared, so only the first printer's dashboard updates it; the second printer's update page says
 so. The backend and the notifications service now read the release in the program folder once a minute. When it changed,
-they restart by themselves to run it, but never while a print is running. This is how the second printer gets an
-update, and it does no harm on the first one, whose services are restarted by the update itself.
+they restart by themselves to run it, but only once Klipper says that no print is running: while a print runs, or while
+Moonraker or Klipper does not answer, they wait. In the meantime the second printer's dashboard may say that the page is
+newer than the service, until the print ends. This is how the second printer gets an update. On the first printer the
+update restarts the backend itself, so it may restart a second time a minute later, and the notifications service
+restarts once per release.
 
 ## 1.174.1
 
