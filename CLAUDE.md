@@ -144,8 +144,8 @@ warm-up seconds, minimum progress, hotend at temperature), one check every `chec
   KlippEye has to talk to, like a plugin's git address or a systemd service name, are data, not references.)
 - **Languages**: talk to the owner in **Italian**. Code, comments, commit messages, PR titles and bodies, logs and docs
   are in **English**. The Italian docs (`docs/GUIDA.md`, `docs/FUNZIONI.md`, `ml/LEGGIMI.md`) are translations of the
-  English ones: change both. Every user-facing text gets **all 9 dashboard languages** (`frontend/src/i18n/
-  {it,de,fr,es,pt,pl,ru,uk,zh}.json`, keyed by the English text): `tx()` in the dashboard, `bt()` for backend messages,
+  English ones: change both. Every user-facing text gets **all 13 dashboard languages** (`frontend/src/i18n/
+  {it,de,fr,es,pt,pl,ru,uk,zh,nl,cs,ja,tr}.json`, keyed by the English text): `tx()` in the dashboard, `bt()` for backend messages,
   `CONFIG_SPEC` labels and help texts too. `python3 frontend/tools/i18n.py check` must pass.
 - **Skills**:
   - **`/ponytail`** whenever writing code: the smallest complete change; no speculative options, layers or config;
@@ -321,8 +321,8 @@ keeps it readable).
   Appearance → Cards); an alarm puts the camera first and dims the rest except the print card. 1.163.0: cards that exist
   for one moment only (`HOME_ONLY`, `app/45b-home-cards.js`): `next` (idle), `filament` (pause), `speed` (print); the AI
   strip under the camera (`AiStrip`, card `ai`); heaters folded while printing. On the computer `DesktopDevicePage`
-  follows the moment and puts the cards set aside at the end of the side column. The «finished» moment is task 5 of the
-  missing-features plan. The camera can go into
+  follows the moment and puts the cards set aside at the end of the side column. The «finished» moment (`done`, 1.167.0: `DoneCard`, dismissed with the
+  one key `ke_done_dismissed`) follows a print for 30 minutes. The camera can go into
   a small window above the tab bar (`CameraMini`, `cameraMiniStore` in `app/41-camera.js`); on a phone full screen and
   the small window are in the «⋮» menu next to the light (`CameraMoreMenu`, 1.134.1).
 - **A WebRTC camera is a clean picture** (1.134.1): a `/webcam…` WebRTC page is loaded from the dashboard's own origin
@@ -335,7 +335,7 @@ keeps it readable).
   and config with a detail panel / in-page editor, a console bar at the bottom. A change to the phone layout must not
   change the desktop one and vice versa.
 - **Texts in the page**: short, plain, the user's words (`/humanizer`); explanations go in a setting's note or the help
-  button, not on buttons. Every text in `tx()` with its 9 translations.
+  button, not on buttons. Every text in `tx()` with its 13 translations.
 - **Where these rules come from**: R1 to R5 above are the owner's rules of 1 Dec, from five videos he sent
   (`docs/superpowers/plans/2026-12-01-look-and-notes.md` has the full text); the rest is from 1.133 and 1.134.
 
@@ -368,7 +368,7 @@ is the record that survives between chats.
 1. Read the plan and its spec. Take the first `todo` task (the owner may name another).
 2. Use `superpowers:subagent-driven-development`: the controller (this chat) never writes the task's code itself. Per task:
    one implementer subagent with the task brief (`scripts/task-brief` of that skill), the plan's Global Constraints and
-   the line «read CLAUDE.md sections 3 to 5 first: /ponytail for code, /humanizer for texts, 9 languages, the design
+   the line «read CLAUDE.md sections 3 to 5 first: /ponytail for code, /humanizer for texts, 13 languages, the design
    system, section 4's steps»; then one reviewer subagent on the diff (`scripts/review-package`), fix rounds until clean. Give models explicitly
    (sonnet for implementers and reviewers, opus for the final review of a large task); never two implementers at once
    (one working tree). The skill's ledger is under `.superpowers/sdd/` (git-ignored, gone with the container).
@@ -389,7 +389,8 @@ Status only. The history of every change is in `CHANGELOG.md` and in the plans; 
   (pad labels at 320 px, last hand colours, Klipper config warnings, Moonraker announcements, «finished» moment on Home,
   web manifest, PID button, all cameras at once, more notification services, other Moonraker address / several
   printers, installs without apt, more languages, 3D G-code) and three optional ones for later (tap count, power off
-  after a print, bed slingers). Next: the first `todo` in its table, run as in section 7.
+  after a print, bed slingers). Tasks 1 to 9 and 11 to 13 are done (1.164.2 to 1.174.0); task 10 (other address /
+  several printers) waits for the owner's yes (PR #239); O1 to O3 start only when he names them.
 - **Look and notes of 1 Dec** (`2026-12-01-look-and-notes.md`): done in 1.158.0 to 1.163.3, plus 1.164.0 (the local
   model judges alone when the online AI is out of quota).
 - **Full audit of 24 Nov** (`docs/audits/2026-11-24-full-audit.md`, fixes `2026-11-24-audit-fixes.md`): every Must and
@@ -478,4 +479,4 @@ Status only. The history of every change is in `CHANGELOG.md` and in the plans; 
 
 ### Open PRs
 Check with `gh api "repos/BotuPotto/KlippEye/pulls?state=open" --jq '.[]|"\(.number) \(.head.ref) \(.title)"'`; a
-stacked PR says «Built on #N» on its first line. Update this line in any PR that opens or closes others. At the time of writing: only the PR that updates this line.
+stacked PR says «Built on #N» on its first line. Update this line in any PR that opens or closes others. At the time of writing: #239 (task 10 of the missing-features plan, several printers on one Raspberry; waits for the owner's yes, and its release number must be raised before merging) and the PR that updates this line.

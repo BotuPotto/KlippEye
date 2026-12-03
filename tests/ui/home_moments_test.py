@@ -116,7 +116,7 @@ with sync_playwright() as p:
     P.pg.locator("[data-done-dismiss]").click(); P.settle(700)
     ok("... «Done»: Home is idle again", "done" not in P.pg.evaluate(SLOTS) and "spool" in P.pg.evaluate(SLOTS))
     P.pg.reload(); P.settle(2600)
-    ok("... and stays idle after a reload", "done" not in P.pg.evaluate(SLOTS) and P.pg.evaluate("() => localStorage.getItem('ke_done_dismissed_0000AB')") == "1")
+    ok("... and stays idle after a reload", "done" not in P.pg.evaluate(SLOTS) and P.pg.evaluate("() => localStorage.getItem('ke_done_dismissed')") == "0000AB")
     P.close()
 
     # the window ends with the page open: the 30 s tick moves Home to idle once 30 minutes have passed since the end

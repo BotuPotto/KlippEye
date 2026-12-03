@@ -42,10 +42,10 @@ Run it with `superpowers:subagent-driven-development`, from any chat, the way `C
 | 7 | PID calibration button | features 4 | done (1.169.0, branch pid-button) |
 | 8 | All cameras at once | features 7 | done (1.170.0, branch camera-grid) |
 | 9 | More notification services | features 3 | done (1.171.0, branch more-notify) |
-| 10 | Moonraker on another address, several printers on one Raspberry | universality 10 | done (1.172.0, branch multi-instance) |
-| 11 | Install on systems without apt | universality 11 | todo |
-| 12 | More dashboard languages | universality 12 | todo |
-| 13 | 3D G-code viewer | features 8 (low priority) | todo |
+| 10 | Moonraker on another address, several printers on one Raspberry | universality 10 | done (1.175.0, branch multi-instance) |
+| 11 | Install on systems without apt | universality 11 | done (1.172.0, branch install-no-apt) |
+| 12 | More dashboard languages | universality 12 | done (1.173.0, branch more-languages) |
+| 13 | 3D G-code viewer | features 8 (low priority) | done (1.174.0, branch gcode-3d) |
 
 Optional, for later (the owner set them aside on 1 Dec; do not start them unless he asks):
 

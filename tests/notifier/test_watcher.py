@@ -644,12 +644,12 @@ try:
 finally:
     vn.http_json = _real
 
-# 1.172.0: server.json next to notifier.json (install.sh --moonraker / --instance --port) gives the default addresses
+# 1.175.0: server.json next to notifier.json (install.sh --moonraker / --instance --port) gives the default addresses
 import tempfile as _tf
 _d = _tf.mkdtemp()
 json.dump({"moonraker_url": "http://192.168.1.50:7125", "port": 8086}, open(os.path.join(_d, "server.json"), "w"))
 _c = vn.load_config(os.path.join(_d, "notifier.json"))
-ok("1.172.0: server.json gives Moonraker's address and the backend's port", (_c["moonraker_url"], _c["brain_url"]) == ("http://192.168.1.50:7125", "http://127.0.0.1:8086"), _c["moonraker_url"])
+ok("1.175.0: server.json gives Moonraker's address and the backend's port", (_c["moonraker_url"], _c["brain_url"]) == ("http://192.168.1.50:7125", "http://127.0.0.1:8086"), _c["moonraker_url"])
 json.dump({"moonraker_url": "http://127.0.0.1:7777"}, open(os.path.join(_d, "notifier.json"), "w"))
 _c = vn.load_config(os.path.join(_d, "notifier.json"))
 ok("... an address written in notifier.json wins", _c["moonraker_url"] == "http://127.0.0.1:7777" and _c["brain_url"] == "http://127.0.0.1:8086", _c["moonraker_url"])

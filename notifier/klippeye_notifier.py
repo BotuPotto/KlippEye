@@ -362,7 +362,7 @@ DEFAULT_CONFIG: Dict[str, Any] = {
     # which notifications are on
     "events": {key: True for key in ("error", "complete", "cancelled", "paused", "runout", "ai_pause", "ai_cancel")},
     "messages": {},  # your own texts, e.g. {"complete": "Done!"}: they win over the language's
-    "language": "",  # "en", "it", "es", "de", "fr", "pt", "pl", "zh", "ru", "uk": used until the dashboard's choice is known
+    "language": "",  # "en", "it", "es", "de", "fr", "pt", "pl", "zh", "ru", "uk", "nl", "cs", "ja", "tr": used until the dashboard's choice is known
     # timing (seconds)
     "poll_seconds": 2,
     "ai_poll_seconds": 5,
@@ -437,7 +437,7 @@ def merge(defaults: Dict[str, Any], given: Dict[str, Any]) -> Dict[str, Any]:
 
 
 def server_defaults(base: str) -> Dict[str, Any]:
-    """1.172.0: the defaults, with the addresses of server.json in the data folder (written by install.sh --moonraker /
+    """1.175.0: the defaults, with the addresses of server.json in the data folder (written by install.sh --moonraker /
     --instance --port, read the same way by the backend). No file: Moonraker and the backend on this Raspberry, as always."""
     defaults = dict(DEFAULT_CONFIG)
     try:
@@ -1744,6 +1744,7 @@ class Channels:
                 LOG.warning("%s: failed (%s)", name, type(error).__name__)
                 failures.append(SendError("%s: failed (%s)" % (name, type(error).__name__), retry=False))
         if failures:
+            notice.picture = b""  # a queued notice would keep up to 8 MB for hours: the retries go without the photo
             raise SendError("; ".join(str(error) for error in failures), retry=any(error.retry for error in failures))
 
 

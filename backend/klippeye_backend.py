@@ -53,7 +53,7 @@ app = Flask(__name__)
 
 MOONRAKER_URL = "http://127.0.0.1:7125"
 CAMERA_NGINX_URL = "http://127.0.0.1/webcam"
-PORT = int(os.environ.get("KLIPPEYE_PORT") or 8085)  # 8085; a second printer's instance takes its own from server.json (1.172.0)
+PORT = int(os.environ.get("KLIPPEYE_PORT") or 8085)  # 8085; a second printer's instance takes its own from server.json (1.175.0)
 
 # === BASE: release, data folder, saved settings ===========================================
 BACKEND_DIR = os.path.dirname(os.path.abspath(__file__))
@@ -105,7 +105,7 @@ DATA_DIR = _default_data_dir()
 
 
 def _read_server_file():
-    """1.172.0: server.json in the data folder, written by install.sh --moonraker / --instance --port: where Moonraker
+    """1.175.0: server.json in the data folder, written by install.sh --moonraker / --instance --port: where Moonraker
     answers and the backend's port. Read once at start; no file (the usual case) keeps Moonraker and 8085."""
     try:
         with open(os.path.join(DATA_DIR, "server.json"), encoding="utf-8") as f:
@@ -319,8 +319,8 @@ ACCESS_TEXT = {
 }
 
 
-LANGUAGES = ("en", "it", "es", "de", "fr", "pt", "pl", "zh", "ru", "uk")
-LANGUAGE_NAMES = {"en": "English", "it": "Italian", "es": "Spanish", "de": "German", "fr": "French", "pt": "Portuguese", "pl": "Polish", "zh": "Simplified Chinese", "ru": "Russian", "uk": "Ukrainian"}
+LANGUAGES = ("en", "it", "es", "de", "fr", "pt", "pl", "zh", "ru", "uk", "nl", "cs", "ja", "tr")
+LANGUAGE_NAMES = {"en": "English", "it": "Italian", "es": "Spanish", "de": "German", "fr": "French", "pt": "Portuguese", "pl": "Polish", "zh": "Simplified Chinese", "ru": "Russian", "uk": "Ukrainian", "nl": "Dutch", "cs": "Czech", "ja": "Japanese", "tr": "Turkish"}
 LANG_COOKIE = "klippeye_lang"  # set by the dashboard: the language it is shown in on that device
 
 
@@ -409,7 +409,7 @@ def snapshot_url(fresh=False):
 
 
 def _text(key, **values):
-    return ACCESS_TEXT[_lang()][key] % values if values else ACCESS_TEXT[_lang()][key]
+    return (ACCESS_TEXT.get(_lang()) or ACCESS_TEXT["en"])[key] % values if values else (ACCESS_TEXT.get(_lang()) or ACCESS_TEXT["en"])[key]
 
 
 def _secure_data_files():
@@ -584,7 +584,7 @@ code{background:#0d0a17;padding:1px 5px;border-radius:6px}</style></head><body>
 
 
 def _login_page(error="", status=200):
-    t = ACCESS_TEXT[_lang()]
+    t = ACCESS_TEXT.get(_lang()) or ACCESS_TEXT["en"]  # 1.173: the new languages have no sign-in texts yet
     page = LOGIN_PAGE % {"lang": _lang(), "title": t["title"], "lead": escape(t["lead"]), "label": t["label"], "button": t["button"],
                          "hint": t["hint"], "error": escape(error)}
     response = Response(page, status=status, mimetype="text/html")
@@ -3565,7 +3565,7 @@ def api_version():
         "has_cv2": HAS_CV2,
         "server": SERVER_NAME,
         "data_dir": DATA_DIR,
-        "service": SERVICE_NAME,  # 1.172.0: klippeye-NAME for a second printer's KlippEye (install.sh --instance)
+        "service": SERVICE_NAME,  # 1.175.0: klippeye-NAME for a second printer's KlippEye (install.sh --instance)
         "frontend": find_frontend(),
         "repair": read_repair_mark(),  # the last self-repair of the files (after a power loss), if any
     })
@@ -4868,7 +4868,7 @@ def api_notify_service(name):
     """1.171.0: the settings of Telegram, Discord, e-mail, Pushover or Gotify ({field: value} or {remove: true}). The
     answer is the channels' summary, where a secret is only "set"."""
     if name not in notify_channels.SERVICES:
-        return jsonify({"ok": False, "error": "unknown service"}), 404
+        return jsonify({"ok": False, "error": "unknown service"}), 400
     body = request.get_json(silent=True) or {}
     return _notify_call(lambda: notify_store.set_service(name, body if isinstance(body, dict) else {}))
 
@@ -4879,7 +4879,7 @@ def api_notify_test():
     body = request.get_json(silent=True) or {}
     channel = body.get("channel") if isinstance(body, dict) else None
     if channel is not None and channel not in ("ntfy", "firebase") + tuple(notify_channels.SERVICES):
-        return jsonify({"ok": False, "error": "unknown channel"}), 404
+        return jsonify({"ok": False, "error": "unknown channel"}), 400
     return _notify_call(lambda: notify_store.send_test(channel=channel))
 
 
@@ -5358,7 +5358,7 @@ def _mqtt_apply(settings, remove_discovery=False):
             old.stop(remove_discovery=remove_discovery)
         if settings.get("enabled") and settings.get("host"):
             bridge = mqtt_bridge.Bridge(settings, _mqtt_read_status, _mqtt_read_ai, _mqtt_read_lights, _mqtt_print_action, _mqtt_gcode, _mqtt_device,
-                                        # 1.172.0: a second printer on this Raspberry gets topics and a client id of its own
+                                        # 1.175.0: a second printer on this Raspberry gets topics and a client id of its own
                                         node=None if PORT == 8085 else "%s_%d" % (mqtt_bridge.node_id(), PORT),
                                         say=lambda text: bt(text, shared_language()))
             bridge.start()

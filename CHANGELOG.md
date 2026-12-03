@@ -1,6 +1,6 @@
 # Changelog (Cosa cambia in ogni release)
 
-## 1.172.0
+## 1.175.0
 
 KlippEye can now watch a printer whose Moonraker runs somewhere else. Install it with
 `--moonraker http://HOST:PORT`: the dashboard, the notifications and the camera all use that address. The configuration
@@ -14,6 +14,45 @@ folder or a port that another KlippEye already uses, and gives the new printer t
 since both update the same program folder. The terminal commands take `--instance b` first, and
 `klippeye --instance b uninstall` removes only that one and leaves the program folder for the other. The first printer's
 install keeps the names, port and behaviour it had. The guide (chapter 2) shows the steps.
+
+## 1.174.1
+
+With **All cameras** switched on, the **Small window** entry in the camera's menu did nothing on the phone. It now opens
+the window.
+
+Smaller fixes:
+- The set-up guide counts Telegram, Discord, e-mail, Pushover and Gotify as notifications, and Settings search finds them.
+- On the System tab the two small markers (new announcements and the red count) no longer sit on top of each other.
+- An announcement shows «Read» only when its address starts with http or https.
+- The announcement list updates on every Moonraker announcement event, not only a new one.
+- Removing a notification service and making a new ntfy address ask in the app's own dialog.
+- A service name the backend does not know now answers 400, so the dashboard no longer reads it as an old backend.
+- In 3D the G-code legend squares are grey, as the model is.
+- A notification that could not be sent drops its photo, so waiting notices do not hold large pictures for hours.
+- «Finished» on Home remembers only the last dismissed print (one stored value instead of one per print).
+- Installing with pacman refreshes the package database first.
+
+## 1.174.0
+
+The G-code viewer can now show a file in 3D. Tap **3D** next to the layer number: the layers up to the one you chose
+appear at an angle, that layer in the accent colour and the ones under it dimmed. Drag to turn it, pinch or use the mouse
+wheel to zoom, and double tap to put it back. The slider still picks the top layer, so you can watch the part grow. On
+very big files, turning, zooming or changing layer draws only some of the layers, then all of them once you stop.
+Travel moves and the nozzle show in the flat view only.
+
+## 1.173.0
+
+The dashboard now speaks four more languages: Dutch, Czech, Japanese and Turkish. Pick one in Settings → Language, or let
+*Automatic* follow your device. They were translated by machine, so some wording may sound odd. If you read one of them
+natively, corrections are welcome. The sign-in page and the notifications still appear in English in these languages
+until they are translated too.
+
+## 1.172.0
+
+The installer now works on Arch and Fedora based systems too. Where there is no `apt`, it installs what KlippEye needs
+with `pacman` or `dnf`, under that system's package names. systemd is still needed: without it the installer stops at once,
+before changing anything. On a system with another package manager it stops and lists the packages to install by hand,
+with the command to run afterwards. The guide's install chapter has a short «Other systems» part.
 
 ## 1.171.0
 

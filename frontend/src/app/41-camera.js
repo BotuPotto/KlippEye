@@ -847,7 +847,7 @@ function CameraCard() {
     flyFrom(frame.current, cameraMiniStore.from);
     cameraMiniStore.from = null;
   }, []);
-  const toMini = () => cameraMiniStore.set(true, frame.current.getBoundingClientRect());
+  const toMini = () => cameraMiniStore.set(true, frame.current && frame.current.getBoundingClientRect());
   // the full screen next to the card, not in it (a card that moves would carry a fixed layer with it)
   return h(
     React.Fragment,

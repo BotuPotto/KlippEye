@@ -114,7 +114,7 @@ Le opzioni si scrivono dopo `install.sh`:
 | Opzione | Cosa fa |
 |---|---|
 | `--no-ai` | non installa OpenCV. Il monitor IA resta spento; rilancia l'installatore senza l'opzione per aggiungerlo dopo |
-| `--no-packages` | non installa niente con `apt`, ti dice solo cosa manca |
+| `--no-packages` | non installa nessun pacchetto, ti dice solo cosa manca |
 | `--no-moonraker` | non tocca la configurazione di Moonraker |
 | `--web` | fa di KlippEye la pagina principale del Raspberry (porta 80) senza chiedere |
 | `--no-web` | fa di KlippEye una seconda pagina (porta 8085) senza chiedere; se KlippEye aveva la porta 80, la pagina che c'era la riavrà |
@@ -138,6 +138,17 @@ da una stampante riavvia il KlippEye dell'altra (`klippeye --instance b restart 
 stampanti devono seguire lo stesso canale di aggiornamento: una stampante nuova prende quello della prima, e se lo cambi in
 una dashboard, cambialo anche nell'altra. Se attivi l'HTTPS sulla seconda stampante, scegli una porta diversa da 8443, che
 usa la prima. `klippeye --instance b diagnose` elenca comunque i servizi della prima stampante.
+
+### Altri sistemi
+
+L'installatore funziona anche sui sistemi basati su Arch e Fedora. Dove non c'è `apt`, installa i pacchetti che mancano con
+`pacman` (Arch) o `dnf` (Fedora), con i loro nomi. Al punto 2, installa `git` con `sudo pacman -S --needed git` o
+`sudo dnf install -y git` al posto della prima riga.
+
+Il sistema deve usare systemd, perché KlippEye gira come servizio di systemd e il gestore degli aggiornamenti di Moonraker
+lo riavvia così. Senza systemd l'installatore si ferma prima di cambiare qualcosa. Con un altro gestore di pacchetti si
+ferma e scrive i pacchetti che servono (nomi di Debian: su molti sistemi cominciano con `python-` invece di `python3-`).
+Installali a mano, poi rilancia `bash ~/klippeye/scripts/install.sh`.
 
 ## 3. Il primo avvio
 

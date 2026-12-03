@@ -7,7 +7,7 @@ REPO="$(cd "$(dirname "$(readlink -f "$0")")/.." && pwd)"
 SUDO="${KLIPPEYE_SUDO-sudo}"
 SYSTEMCTL="${KLIPPEYE_SYSTEMCTL:-systemctl}"
 INSTANCE=""
-if [ "${1:-}" = --instance ]; then   # 1.172.0: klippeye --instance NAME <command>: another printer's KlippEye (install.sh --instance)
+if [ "${1:-}" = --instance ]; then   # 1.175.0: klippeye --instance NAME <command>: another printer's KlippEye (install.sh --instance)
   INSTANCE="${2:-}"; shift 2 2>/dev/null || shift
   unit="${KLIPPEYE_SYSTEMD_DIR:-/etc/systemd/system}/klippeye-$INSTANCE.service"
   DATA="$(sed -n 's/^Environment=KLIPPEYE_DATA=//p' "$unit" 2>/dev/null | head -n 1)"
@@ -19,7 +19,7 @@ else
   else DATA="$HOME/klippeye_data"; fi
   SVC=klippeye; NSVC=klippeye-notifier
 fi
-# 1.172.0: the port and Moonraker's address of this KlippEye (server.json, written by install.sh), else 8085 and this Raspberry
+# 1.175.0: the port and Moonraker's address of this KlippEye (server.json, written by install.sh), else 8085 and this Raspberry
 server_value() { python3 -c 'import json,sys; v=json.load(open(sys.argv[1])).get(sys.argv[2]); print("" if v is None else v)' "$DATA/server.json" "$1" 2>/dev/null; }
 PORT="$(server_value port)"
 MOONRAKER_URL="$(server_value moonraker_url)"; MOONRAKER_URL="${MOONRAKER_URL:-http://127.0.0.1:7125}"

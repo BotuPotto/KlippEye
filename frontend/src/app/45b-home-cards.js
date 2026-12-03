@@ -130,7 +130,7 @@ function SpeedFlowCard({ capabilities, onGcode }) {
    ------------------------------------------------------------------------- */
 const DONE_STATES = ["complete", "cancelled", "error"];
 const DONE_MOMENT_MS = 30 * 60 * 1000;
-const doneDismissKey = (job) => "ke_done_dismissed_" + job.id;
+const DONE_DISMISSED_KEY = "ke_done_dismissed"; // the id of the last print dismissed: one key, not one per print
 let lastJobRead = null; // { key, job }: the history is read once per job end, not on every visit to Home
 
 function doneMoment(lastJob, status, now) {
@@ -176,7 +176,7 @@ function useLastJob(printStatus, status) {
       clearTimeout(retry);
     };
   }, [key]);
-  const dismissed = job && storage.get(doneDismissKey(job));
+  const dismissed = job && storage.get(DONE_DISMISSED_KEY) === String(job.id);
   useEffect(() => {
     if (!job || dismissed) return undefined;
     const tick = () => {
@@ -187,7 +187,7 @@ function useLastJob(printStatus, status) {
     tick();
     return () => clearInterval(timer);
   }, [job, dismissed]);
-  return { lastJob: dismissed ? null : job, now, dismiss: () => (storage.set(doneDismissKey(job), "1"), redraw((n) => n + 1)) };
+  return { lastJob: dismissed ? null : job, now, dismiss: () => (storage.set(DONE_DISMISSED_KEY, String(job.id)), redraw((n) => n + 1)) };
 }
 
 const DONE_TITLES = { complete: () => tx("Finished"), cancelled: () => tx("Cancelled"), error: () => tx("Stopped by an error") };

@@ -14,7 +14,7 @@ def ok(name, cond, extra=""):
 
 ENTRIES = [
     {"entry_id": "moonraker/a1", "url": "https://example.org/news/a1", "title": "Klipper needs a restart", "description": "x", "priority": "high", "date": 1764000000, "dismissed": False},
-    {"entry_id": "klipper/b2", "url": "https://example.org/news/b2", "title": "New probe docs", "description": "y", "priority": "normal", "date": 1763000000, "dismissed": False}]
+    {"entry_id": "klipper/b2", "url": "javascript:alert(1)", "title": "New probe docs", "description": "y", "priority": "normal", "date": 1763000000, "dismissed": False}]
 
 with sync_playwright() as p:
     b = p.chromium.launch()
@@ -26,6 +26,7 @@ with sync_playwright() as p:
         ok("1.166.0: " + tag + "two rows with title and date", rows.count() == 2 and "Klipper needs a restart" in rows.first.inner_text() and "2025" in rows.first.inner_text(), rows.all_inner_texts())
         link = rows.first.locator("a")
         ok("1.166.0: " + tag + "Read opens the entry's address in a new tab", link.get_attribute("href") == ENTRIES[0]["url"] and link.get_attribute("target") == "_blank", link.get_attribute("href"))
+        ok("1.174.1: " + tag + "an address that is not http(s) has no Read link", rows.nth(1).locator("a").count() == 0)
         ok("1.166.0: " + tag + "the high-priority entry puts a dot on the System tab", P.pg.locator("[data-announcement-dot]").count() >= 1)
         ov = P.pg.evaluate("() => document.documentElement.scrollWidth - document.documentElement.clientWidth")
         ok("1.166.0: " + tag + "no horizontal overflow", ov <= 0, ov)

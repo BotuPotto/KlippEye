@@ -34,7 +34,7 @@ The internal name is `com.klippeye.app` and the bridge with the dashboard is `Kl
 ## Languages
 
 The app's own screens (splash, the "Addresses" window, messages, the names of the notification channels) are in the
-dashboard's ten languages and follow the phone's language; English is the default. The texts are written in
+app's own ten languages and follow the phone's language; English is the default. The texts are written in
 `tools/strings_source.py`, which writes `app/src/main/res/values*/strings.xml`:
 
 ```

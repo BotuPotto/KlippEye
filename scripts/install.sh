@@ -8,7 +8,7 @@
 #   bash ~/klippeye/scripts/install.sh --undo           take KlippEye off but leave its folders (services, commands, update manager entry)
 #   bash ~/klippeye/scripts/install.sh --channel=dev    updates: every change (dev) instead of the tested releases (stable, default)
 #   bash ~/klippeye/scripts/install.sh --no-ai          do not install OpenCV (the AI monitor stays off, less to download)
-#   bash ~/klippeye/scripts/install.sh --no-packages    install nothing with apt (only say what is missing)
+#   bash ~/klippeye/scripts/install.sh --no-packages    install no packages (only say what is missing)
 #   bash ~/klippeye/scripts/install.sh --web            KlippEye is the Raspberry's main page (http://IP, port 80 of nginx)
 #   bash ~/klippeye/scripts/install.sh --no-web         KlippEye is a second page (http://IP:8085); port 80 goes back to the page it had
 #   (with neither, the installer asks; with no terminal it keeps the current choice, the main page on a first install)
@@ -20,7 +20,7 @@
 #   (the Italian options of older releases still work: --senza-moonraker, --annulla, --aiuto)
 #
 # What it does, in this order:
-#   1. checks Python, git and the modules KlippEye needs, and installs the missing ones with apt (asking the password once):
+#   1. checks Python, git and the modules KlippEye needs, and installs the missing ones with apt, pacman or dnf (asking the password once):
 #      python3-flask, python3-waitress, python3-requests, python3-numpy (the backend), python3-opencv (the AI monitor),
 #      git (updates)
 #   2. creates the DATA folder (~/printer_data/klippeye: settings, AI key, notifications)
@@ -57,13 +57,13 @@ usage() { sed -n '2,20p' "${BASH_SOURCE[0]}" | sed 's/^# \{0,1\}//'; }
 MODE=install
 WITH_MOONRAKER=1
 WITH_AI=1        # 0: OpenCV is not installed (--no-ai)
-WITH_PACKAGES=1  # 0: nothing is installed with apt (--no-packages)
+WITH_PACKAGES=1  # 0: no package is installed (--no-packages)
 WITH_WEB="${KLIPPEYE_WEB:-1}"  # 1: KlippEye at port 80 (--web), 0: only at port 8085 (--no-web)
 WEB_GIVEN=0; [ -n "${KLIPPEYE_WEB:-}" ] && WEB_GIVEN=1   # 1.137.0: with neither option the installer asks (step 6)
 CHANNEL=stable   # update channel of a new [update_manager klippeye] entry: tagged releases only
 CHANNEL_GIVEN=0
 YES=0; KEEP_DATA=0   # 1.137.0: --uninstall --yes / --keep-data
-MR_GIVEN=""; INSTANCE=""; DATA_GIVEN=""; PORT_GIVEN=""   # 1.172.0: --moonraker, --instance, --data, --port
+MR_GIVEN=""; INSTANCE=""; DATA_GIVEN=""; PORT_GIVEN=""   # 1.175.0: --moonraker, --instance, --data, --port
 ARGS=("$@")   # the uninstall copy below runs with the same options
 while [ $# -gt 0 ]; do
   arg="$1"; shift
@@ -110,7 +110,7 @@ if [ -n "$PORT_GIVEN" ]; then
     || stop "--port wants a number between 1024 and 65535 other than 8085 (the first printer's)."
 fi
 
-# 1.172.0: the services of this KlippEye. The first one is "klippeye", the name Moonraker's update manager restarts; one
+# 1.175.0: the services of this KlippEye. The first one is "klippeye", the name Moonraker's update manager restarts; one
 # more printer on the same Raspberry (--instance NAME) gets klippeye-NAME and klippeye-notifier-NAME.
 SVC=klippeye; NSVC=klippeye-notifier
 [ -n "$INSTANCE" ] && { SVC="klippeye-$INSTANCE"; NSVC="klippeye-notifier-$INSTANCE"; }
@@ -130,7 +130,7 @@ except Exception:
     pass
 PY
 }
-server_value() {  # data_folder key -> that value of its server.json (1.172.0), nothing when there is none
+server_value() {  # data_folder key -> that value of its server.json (1.175.0), nothing when there is none
   python3 - "$1/server.json" "$2" <<'PY' 2>/dev/null
 import json, sys
 value = json.load(open(sys.argv[1], encoding="utf-8")).get(sys.argv[2])
@@ -138,7 +138,7 @@ print("" if value is None else value)
 PY
 }
 if [ -n "$INSTANCE" ]; then
-  # 1.172.0: an instance's folders come from --data or from its own service file, never from KLIPPEYE_DATA (the klippeye
+  # 1.175.0: an instance's folders come from --data or from its own service file, never from KLIPPEYE_DATA (the klippeye
   # command sets it to the first printer's data folder)
   if [ -n "$DATA_GIVEN" ]; then DATA="$DATA_GIVEN/klippeye"
   elif [ -f "$UNIT_DIR/$SVC.service" ]; then DATA="$(sed -n 's/^Environment=KLIPPEYE_DATA=//p' "$UNIT_DIR/$SVC.service" | head -n 1)"
@@ -167,7 +167,7 @@ if [ -n "$INSTANCE" ] && [ "$MODE" = install ]; then
 fi
 BACKEND_URL="${KLIPPEYE_BACKEND_URL:-${KLIPPEYE_BRAIN_URL:-http://127.0.0.1:$PORT}}"   # KLIPPEYE_BRAIN_URL: its name before 1.118
 MOONRAKER_SERVICE="${KLIPPEYE_MOONRAKER_SERVICE:-moonraker}"
-# 1.172.0: another printer's Moonraker has a service name of its own, unknown here: it is not restarted, the person is told
+# 1.175.0: another printer's Moonraker has a service name of its own, unknown here: it is not restarted, the person is told
 [ -n "$INSTANCE" ] && [ -z "${KLIPPEYE_MOONRAKER_SERVICE:-}" ] && MOONRAKER_SERVICE=""
 
 # 1.137.0: --uninstall deletes the program folder, this script's own folder: bash reads a script as it runs, so run a
@@ -225,35 +225,57 @@ missing_packages() {
   if [ "$WITH_AI" = 1 ]; then "$PYTHON" -c 'import cv2' 2>/dev/null || list="$list python3-opencv"; fi
   printf '%s' "${list# }"
 }
-APT="${KLIPPEYE_APT:-apt-get}"
-# apt installs the modules for the system's python3: with another Python (a virtual environment) it would not help
+# 1.172.0: Arch (pacman) and Fedora (dnf) too. The names above are Debian's; dnf uses the same ones, pacman python-*.
+# KLIPPEYE_PACKAGE_MANAGERS: which ones to look for (the e2e test stands for a system that has only one of them)
+PM=""
+for pm in ${KLIPPEYE_PACKAGE_MANAGERS:-apt-get pacman dnf}; do command -v "$pm" >/dev/null 2>&1 && { PM="$pm"; break; }; done
+case "$PM" in
+  pacman) PM_INSTALL="pacman -Sy --needed --noconfirm" ;;
+  dnf) PM_INSTALL="dnf install -y" ;;
+  *) PM_INSTALL="apt install -y" ;;
+esac
+pm_names() { if [ "$PM" = pacman ]; then printf '%s' "$*" | sed 's/python3-/python-/g'; else printf '%s' "$*"; fi; }
+install_packages() {   # Debian names
+  if [ "$PM" = apt-get ]; then
+    sudo_run env DEBIAN_FRONTEND=noninteractive apt-get update && sudo_run env DEBIAN_FRONTEND=noninteractive apt-get install -y "$@"
+  else
+    # shellcheck disable=SC2046  # one word per package
+    sudo_run $PM_INSTALL $(pm_names "$@")
+  fi
+}
+# the package manager installs the modules for the system's python3: with another Python (a virtual environment) it would not help
 system_python() { [ -n "${KLIPPEYE_APT_ANY_PYTHON:-}" ] || case "$(readlink -f "$PYTHON")" in /usr/bin/*) return 0 ;; *) return 1 ;; esac; }
 NEEDED="$(missing_packages)"
-if [ -n "$NEEDED" ] && [ "$MODE" = install ]; then
-  say "   ...     KlippEye needs: $NEEDED"
-  if [ "$WITH_PACKAGES" = 1 ] && command -v "$APT" >/dev/null 2>&1 && system_python; then
-    note "Installing them with apt (the administrator password may be asked; it takes a few minutes with OpenCV)."
-    if sudo_run env DEBIAN_FRONTEND=noninteractive "$APT" update >"$WORK_EARLY" 2>&1 \
-       && sudo_run env DEBIAN_FRONTEND=noninteractive "$APT" install -y $NEEDED >>"$WORK_EARLY" 2>&1; then
-      good "Installed: $NEEDED"
+[ -n "$NEEDED" ] && say "   ...     KlippEye needs: $NEEDED"
+# 1.172.0: KlippEye runs as a systemd service, and Moonraker's update manager restarts it through systemd
+command -v "$SYSTEMCTL" >/dev/null 2>&1 || stop "systemd is missing: KlippEye runs as a systemd service and cannot be installed here."
+if [ -n "$NEEDED" ]; then
+  if [ "$WITH_PACKAGES" = 1 ] && [ -z "$PM" ] && system_python; then
+    stop "No apt, pacman or dnf here: install the packages above by hand (Debian names; often python-* elsewhere),
+          then run again:   bash $REPO/scripts/install.sh
+          (--no-ai leaves OpenCV out; --no-packages installs nothing, for when you installed them yourself)"
+  elif [ "$WITH_PACKAGES" = 1 ] && system_python; then
+    note "Installing them with ${PM%-get} (the administrator password may be asked; it takes a few minutes with OpenCV)."
+    if install_packages $NEEDED >"$WORK_EARLY" 2>&1; then
+      good "Installed: $(pm_names $NEEDED)"
     else
-      warn "apt could not install everything. Its last lines:"
+      warn "${PM%-get} could not install everything. Its last lines:"
       tail -n 6 "$WORK_EARLY" | sed 's/^/           /'
     fi
-  elif [ "$WITH_PACKAGES" = 1 ] && ! system_python; then
+  elif [ "$WITH_PACKAGES" = 1 ]; then
     note "Python is $PYTHON, not the system's: install them in it (pip install flask waitress requests numpy opencv-python-headless)."
   else
-    note "Install them with:   sudo apt install -y $NEEDED"
+    note "Install them with:   sudo $PM_INSTALL $(pm_names $NEEDED)"
   fi
 fi
-command -v git >/dev/null 2>&1 && good "git" || warn "git is missing: without it updates and self-repair do not work. Install it with:  sudo apt install -y git"
+command -v git >/dev/null 2>&1 && good "git" || warn "git is missing: without it updates and self-repair do not work. Install it with:  sudo $PM_INSTALL git"
 MISSING=""
 for module in flask requests numpy; do   # flask_cors is optional since 1.2.0 (development only)
   "$PYTHON" -c "import $module" 2>/dev/null || MISSING="$MISSING $module"
 done
 if [ -n "$MISSING" ]; then
   warn "The backend is missing these Python modules:$MISSING"
-  note "Install them with:   sudo apt install -y python3-flask python3-requests python3-numpy"
+  note "Install them with:   sudo $PM_INSTALL $(pm_names python3-flask python3-requests python3-numpy)"
   note "then run this command again."
   if [ -z "${KLIPPEYE_IGNORE_MISSING:-}" ]; then stop "Without those modules the backend does not start."; fi
 else
@@ -265,7 +287,7 @@ elif [ "$WITH_AI" = 0 ]; then
   note "OpenCV not installed (--no-ai): the AI monitor stays off. To add it later run this command again without --no-ai."
 else
   warn "OpenCV is missing: the backend starts anyway, but the AI monitor cannot look at the camera."
-  note "Install it with:   sudo apt install -y python3-opencv"
+  note "Install it with:   sudo $PM_INSTALL $(pm_names python3-opencv)"
 fi
 [ -f "$REPO/frontend/klippeye_frontend.html" ] || warn "$REPO/frontend/klippeye_frontend.html is missing: the backend starts, but the dashboard page does not open."
 fi
@@ -347,7 +369,7 @@ install_command() {  # name: writes /usr/local/bin/<name>, which runs the script
   sudo_run install -m 755 "$tmp" "$BIN_DIR/$name" || { warn "Cannot write $BIN_DIR/$name"; return 1; }
 }
 
-# 1.172.0: the data folders of the OTHER KlippEyes of this Raspberry (one per line, read from their backend's service file)
+# 1.175.0: the data folders of the OTHER KlippEyes of this Raspberry (one per line, read from their backend's service file)
 other_datas() {
   local unit name
   for unit in "$UNIT_DIR"/klippeye.service "$UNIT_DIR"/klippeye-*.service; do
@@ -373,7 +395,7 @@ if [ "$MODE" = "undo" ] || [ "$MODE" = "uninstall" ]; then
   WEB_FAILED=0
   stop_new_units
   good "Services $SVC and $NSVC stopped and removed"
-  if [ -z "$INSTANCE" ]; then   # 1.172.0: the commands and port 80 belong to the first printer's KlippEye
+  if [ -z "$INSTANCE" ]; then   # 1.175.0: the commands and port 80 belong to the first printer's KlippEye
   for name in klippeye klippeye-notifiche; do
     if [ -f "$BIN_DIR/$name" ] && grep -q "$REPO/scripts" "$BIN_DIR/$name" 2>/dev/null; then sudo_run rm -f "$BIN_DIR/$name"; fi
   done
@@ -504,7 +526,7 @@ PY
   }
   remove_folder() { rm -rf "$1" 2>/dev/null || sudo_run rm -rf "$1"; [ ! -e "$1" ]; }
   DEL_REPO=0; DEL_DATA=0; DATA_GOES=0
-  if [ -n "$INSTANCE" ] || [ -n "$(other_datas)" ]; then   # 1.172.0: one program folder serves every printer's KlippEye
+  if [ -n "$INSTANCE" ] || [ -n "$(other_datas)" ]; then   # 1.175.0: one program folder serves every printer's KlippEye
     note "The program folder $REPO stays: another printer's KlippEye may use it."
   else
     may_delete "$REPO" program && DEL_REPO=1
@@ -587,7 +609,7 @@ else
   note "Notifications: not set up yet (from the dashboard: Settings -> Notifications -> Turn on notifications with ntfy)"
 fi
 
-# 1.172.0: --moonraker and --port are kept in server.json, read by the backend and the notifier when they start
+# 1.175.0: --moonraker and --port are kept in server.json, read by the backend and the notifier when they start
 SERVER_CHANGED=0
 if [ -n "$MR_GIVEN$PORT_GIVEN" ]; then
   "$PYTHON" - "$DATA/server.json" "$MR_GIVEN" "$PORT_GIVEN" "${INSTANCE:+$SVC}" <<'PY'
@@ -671,7 +693,7 @@ fi
 
 # --- 4. commands -------------------------------------------------------------------------------------------------------
 step "4/7  Terminal commands"
-if [ -n "$INSTANCE" ]; then   # 1.172.0: the commands are the first printer's; they reach this one with --instance
+if [ -n "$INSTANCE" ]; then   # 1.175.0: the commands are the first printer's; they reach this one with --instance
   note "For this printer:  klippeye --instance $INSTANCE status   (or: bash $REPO/scripts/klippeye --instance $INSTANCE status)"
 elif install_command klippeye && install_command klippeye-notifiche; then
   good "Written $BIN_DIR/klippeye and $BIN_DIR/klippeye-notifiche   (try:  klippeye status)"
@@ -680,7 +702,7 @@ fi
 # --- 5. Moonraker --------------------------------------------------------------------------------------------------------
 step "5/7  Updates from the dashboard (Moonraker's update manager)"
 MR_RESTART=0
-MANAGED=klippeye   # 1.172.0: another printer's entry lists its own two services
+MANAGED=klippeye   # 1.175.0: another printer's entry lists its own two services
 [ -n "$INSTANCE" ] && MANAGED="$SVC $NSVC"
 if [ "$WITH_MOONRAKER" = 0 ]; then
   note "Skipped (--no-moonraker)."
@@ -742,7 +764,7 @@ PY
         fi
       else
         if [ "$CHANNEL_GIVEN" = 0 ]; then
-          # 1.172.0: the other printers' KlippEyes update the same program folder: a new entry follows their channel, or
+          # 1.175.0: the other printers' KlippEyes update the same program folder: a new entry follows their channel, or
           # one Moonraker would move the folder back to a release while the other one follows every change
           while IFS= read -r other; do
             other_channel="$(awk '/^\[/{s=($0 ~ /^\[update_manager[ \t]+klippeye\][ \t]*$/)} s && /^[ \t]*channel[ \t]*[:=]/{sub(/^[^:=]*[:=][ \t]*/,""); print; exit}' "$(dirname "$other")/config/moonraker.conf" 2>/dev/null)"
@@ -827,7 +849,7 @@ WEB_NOW=0
 "$PYTHON" "$REPO/scripts/web_front.py" status 2>/dev/null | "$PYTHON" -c 'import json,sys; sys.exit(0 if json.load(sys.stdin).get("main") else 1)' 2>/dev/null && WEB_NOW=1
 NGINX_UP=0
 [ -d "$NGINX_DIR" ] && sudo_run "$SYSTEMCTL" is-active nginx >/dev/null 2>&1 && NGINX_UP=1
-# 1.172.0: port 80 is for the first printer's KlippEye, and its site sends Moonraker's requests to this Raspberry's Moonraker
+# 1.175.0: port 80 is for the first printer's KlippEye, and its site sends Moonraker's requests to this Raspberry's Moonraker
 WEB_SKIP=""
 case "$MOONRAKER_URL" in http://127.0.0.1:7125|http://localhost:7125) ;; *) WEB_SKIP="Moonraker is at $MOONRAKER_URL: the dashboard stays at port $PORT." ;; esac
 [ -n "$INSTANCE" ] && WEB_SKIP="Port 80 stays with the first printer's KlippEye: this one is at port $PORT."

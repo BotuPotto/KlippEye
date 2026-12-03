@@ -69,7 +69,7 @@ def config_dir(moonraker_url=None, requests=None, data_dir=None):
     if found:
         return found
     home = _home()
-    # 1.172.0: next to the data folder first (printer_data/klippeye): a second printer's KlippEye never falls back to the first one's
+    # 1.175.0: next to the data folder first (printer_data/klippeye): a second printer's KlippEye never falls back to the first one's
     near = [os.path.join(os.path.dirname(os.path.abspath(data_dir)), "config")] if data_dir else []
     return _first_existing(near + [os.path.join(home, "printer_data", "config"), os.path.join(home, "klipper_config")])
 
@@ -80,7 +80,7 @@ def logs_dir(moonraker_url=None, requests=None, data_dir=None):
     if found:
         return found
     home = _home()
-    # 1.172.0: next to the data folder first (printer_data/klippeye): a second printer's KlippEye never falls back to the first one's
+    # 1.175.0: next to the data folder first (printer_data/klippeye): a second printer's KlippEye never falls back to the first one's
     near = [os.path.join(os.path.dirname(os.path.abspath(data_dir)), "logs")] if data_dir else []
     return _first_existing(near + [os.path.join(home, "printer_data", "logs"), os.path.join(home, "klipper_logs")])
 

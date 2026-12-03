@@ -2267,7 +2267,7 @@ check("Moonraker not answering: the usual places in the user's home (also the ol
 _pdb = os.path.join(tmp(), "pd-b")
 os.makedirs(os.path.join(_pdb, "config"))
 os.makedirs(os.path.join(_home, "printer_data", "config"))
-check("1.172.0: Moonraker not answering: a second printer's KlippEye takes the config and logs next to its own data folder, never the first printer's",
+check("1.175.0: Moonraker not answering: a second printer's KlippEye takes the config and logs next to its own data folder, never the first printer's",
       _pp.config_dir(data_dir=os.path.join(_pdb, "klippeye")) == os.path.join(_pdb, "config") and _pp.logs_dir(data_dir=os.path.join(_pdb, "klippeye")) == os.path.join(_pdb, "logs")
       and _pp.config_dir(data_dir=os.path.join(_home, "printer_data", "klippeye")) == os.path.join(_home, "printer_data", "config"), _pp.config_dir(data_dir=os.path.join(_pdb, "klippeye")))
 if _old_home is not None:
@@ -2455,7 +2455,7 @@ r = _cs9.post("/api/notifications/service/email", json={"host": "smtp.example.or
 check("... an e-mail port out of range is refused", r.status_code == 400 and "port" in r.get_json()["error"], r.get_json())
 r = _cs9.post("/api/notifications/service/email", json={"host": "smtp.example.org", "port": "587", "tls": "starttls", "user": "me@example.org", "password": "p4ss word", "to": "me@example.org, you@example.org"})
 check("... e-mail saved, the password only as «set»", r.status_code == 200 and r.get_json()["services"]["email"]["password"] == "set" and r.get_json()["services"]["email"]["on"] and "p4ss" not in r.get_data(as_text=True), r.get_json())
-check("... an unknown service: 404", _cs9.post("/api/notifications/service/fax", json={}).status_code == 404)
+check("... an unknown service: 400 (404 means a backend older than the dashboard)", _cs9.post("/api/notifications/service/fax", json={}).status_code == 400)
 _bad = [_cs9.post("/api/notifications/service/discord", json={"webhook": w}).status_code for w in ("https://discord.com/api/webhooks/1/a\x01b", "https://discord.com:abc/x", "https://discord.com/a b")]
 check("1.171.0 review: a webhook with a control character, a port that is not a number or a space is refused at save", _bad == [400, 400, 400] and "discord" not in json.load(open(os.path.join(_ds, "notifier.json"))), _bad)
 _cs9.post("/api/notifications/service/gotify", json={"server": _sb + "/gotify", "app_token": "gtoken"})
@@ -3570,7 +3570,7 @@ check("1.152.0: a monitor.json with «Sure from» below «In doubt from»: both 
 json.dump({"values": {"local_doubt": 40, "local_sure": 90}}, open(_mp, "w"))
 check("... a good pair in the file is kept", (_lb.MonitorConfig(_mp).values["local_doubt"], _lb.MonitorConfig(_mp).values["local_sure"]) == (40, 90))
 
-print("== 1.172.0: Moonraker on another address, a second printer on another port (server.json)")
+print("== 1.175.0: Moonraker on another address, a second printer on another port (server.json)")
 _mr_got = []
 class _Mr(_BH):
     def log_message(self, *a): pass
@@ -3584,7 +3584,7 @@ json.dump({"moonraker_url": "http://127.0.0.1:7999", "port": 8086, "service": "k
 _saved_port = os.environ.pop("KLIPPEYE_PORT", None)
 _bj = load_brain(NEW_BRAIN, _dsj, brain_json={"values": {"enabled": False}})
 r = _bj.app.test_client().get("/printer/info")
-check("1.172.0: server.json's moonraker_url is where the backend asks Moonraker", r.status_code == 200 and "/printer/info" in _mr_got and _bj.MOONRAKER_URL == "http://127.0.0.1:7999", (r.status_code, _mr_got))
+check("1.175.0: server.json's moonraker_url is where the backend asks Moonraker", r.status_code == 200 and "/printer/info" in _mr_got and _bj.MOONRAKER_URL == "http://127.0.0.1:7999", (r.status_code, _mr_got))
 check("... its port is the backend's port", _bj.PORT == 8086, _bj.PORT)
 check("... /api/version names its service (the dashboard restarts that one)",
       _bj.app.test_client().get("/api/version").get_json().get("service") == "klippeye-b", _bj.SERVICE_NAME)

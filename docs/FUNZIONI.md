@@ -75,6 +75,10 @@ del loro tipo (pareti esterne e interne, superfici sopra e sotto, riempimento, p
 nella legenda per nasconderlo. Il layer sotto è grigio, gli spostamenti a vuoto si vedono a richiesta. Pizzica o usa la
 rotellina per lo zoom, trascina per spostarti.
 
+**3D** (accanto al numero del layer) mostra i layer fino a quello scelto visti di sbieco: quello scelto nel colore
+d'accento, quelli sotto più tenui. Trascina con un dito o con il mouse per girarlo, pizzica o usa la rotellina per lo
+zoom; un doppio tocco lo rimette com'era. Con *Layer sotto* spento resta solo il layer scelto.
+
 Mentre quel file è in stampa, **Segui la stampa** mostra il layer corrente, cosa è già stampato e dove sta l'ugello.
 
 ### Com'è andata la stampa?
@@ -520,7 +524,7 @@ frecce, Home, Fine e Invio, Esc lo chiude e ridà il focus al pulsante. Un elenc
 
 ### Lingua
 
-Inglese, italiano, spagnolo, tedesco, francese, portoghese (Brasile), polacco, russo, ucraino o cinese semplificato, scelta su
+Inglese, italiano, spagnolo, tedesco, francese, portoghese (Brasile), polacco, russo, ucraino, cinese semplificato, olandese, ceco, giapponese o turco, scelta su
 ogni dispositivo. *Automatico* segue la lingua del dispositivo.
 
 ### Indirizzi
