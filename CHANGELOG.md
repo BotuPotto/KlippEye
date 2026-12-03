@@ -1,5 +1,22 @@
 # Changelog (Cosa cambia in ogni release)
 
+## 1.174.1
+
+With **All cameras** switched on, the **Small window** entry in the camera's menu did nothing on the phone. It now opens
+the window.
+
+Smaller fixes:
+- The set-up guide counts Telegram, Discord, e-mail, Pushover and Gotify as notifications, and Settings search finds them.
+- On the System tab the two small markers (new announcements and the red count) no longer sit on top of each other.
+- An announcement shows «Read» only when its address starts with http or https.
+- The announcement list updates on every Moonraker announcement event, not only a new one.
+- Removing a notification service and making a new ntfy address ask in the app's own dialog.
+- A service name the backend does not know now answers 400, so the dashboard no longer reads it as an old backend.
+- In 3D the G-code legend squares are grey, as the model is.
+- A notification that could not be sent drops its photo, so waiting notices do not hold large pictures for hours.
+- «Finished» on Home remembers only the last dismissed print (one stored value instead of one per print).
+- Installing with pacman refreshes the package database first.
+
 ## 1.174.0
 
 The G-code viewer can now show a file in 3D. Tap **3D** next to the layer number: the layers up to the one you chose

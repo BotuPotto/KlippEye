@@ -321,8 +321,8 @@ keeps it readable).
   Appearance → Cards); an alarm puts the camera first and dims the rest except the print card. 1.163.0: cards that exist
   for one moment only (`HOME_ONLY`, `app/45b-home-cards.js`): `next` (idle), `filament` (pause), `speed` (print); the AI
   strip under the camera (`AiStrip`, card `ai`); heaters folded while printing. On the computer `DesktopDevicePage`
-  follows the moment and puts the cards set aside at the end of the side column. The «finished» moment is task 5 of the
-  missing-features plan. The camera can go into
+  follows the moment and puts the cards set aside at the end of the side column. The «finished» moment (`done`, 1.167.0: `DoneCard`, dismissed with the
+  one key `ke_done_dismissed`) follows a print for 30 minutes. The camera can go into
   a small window above the tab bar (`CameraMini`, `cameraMiniStore` in `app/41-camera.js`); on a phone full screen and
   the small window are in the «⋮» menu next to the light (`CameraMoreMenu`, 1.134.1).
 - **A WebRTC camera is a clean picture** (1.134.1): a `/webcam…` WebRTC page is loaded from the dashboard's own origin
@@ -335,7 +335,7 @@ keeps it readable).
   and config with a detail panel / in-page editor, a console bar at the bottom. A change to the phone layout must not
   change the desktop one and vice versa.
 - **Texts in the page**: short, plain, the user's words (`/humanizer`); explanations go in a setting's note or the help
-  button, not on buttons. Every text in `tx()` with its 9 translations.
+  button, not on buttons. Every text in `tx()` with its 13 translations.
 - **Where these rules come from**: R1 to R5 above are the owner's rules of 1 Dec, from five videos he sent
   (`docs/superpowers/plans/2026-12-01-look-and-notes.md` has the full text); the rest is from 1.133 and 1.134.
 
@@ -389,7 +389,8 @@ Status only. The history of every change is in `CHANGELOG.md` and in the plans; 
   (pad labels at 320 px, last hand colours, Klipper config warnings, Moonraker announcements, «finished» moment on Home,
   web manifest, PID button, all cameras at once, more notification services, other Moonraker address / several
   printers, installs without apt, more languages, 3D G-code) and three optional ones for later (tap count, power off
-  after a print, bed slingers). Next: the first `todo` in its table, run as in section 7.
+  after a print, bed slingers). Tasks 1 to 9 and 11 to 13 are done (1.164.2 to 1.174.0); task 10 (other address /
+  several printers) waits for the owner's yes (PR #239); O1 to O3 start only when he names them.
 - **Look and notes of 1 Dec** (`2026-12-01-look-and-notes.md`): done in 1.158.0 to 1.163.3, plus 1.164.0 (the local
   model judges alone when the online AI is out of quota).
 - **Full audit of 24 Nov** (`docs/audits/2026-11-24-full-audit.md`, fixes `2026-11-24-audit-fixes.md`): every Must and

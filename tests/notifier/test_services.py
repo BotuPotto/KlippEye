@@ -241,6 +241,12 @@ try:
 except vn.SendError as e:
     ok("1.171.0 review: a webhook with port «abc»: Gotify still sends, the error is not retried and holds no address or secret",
        n.sent_to == {"gotify"} and not e.retry and "SECRETXYZ" not in str(e) and "discord.com" not in str(e) and str(e).startswith("discord:"), (n.sent_to, e))
+n = vn.Notice("complete", "Done")
+try:
+    vn.Channels(vn.merge(config, {"discord": {"webhook": BASE + "/discord/bad"}})).send(n)
+except vn.SendError:
+    pass
+ok("1.174.1: a notice that failed does not keep its photo for the retries", n.picture == b"", len(n.picture or b""))
 results = vn.send_test(broken)
 ok("... the test goes on to Gotify and says nothing of the secret", [(r["channel"], r["ok"]) for r in results] == [("discord", False), ("gotify", True)] and "SECRETXYZ" not in json.dumps(results), results)
 _real_send = vn.GotifySender.send

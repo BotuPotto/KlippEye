@@ -3984,7 +3984,7 @@ button.ai-header-badge { cursor: pointer; font: inherit; color: inherit; }
 /* 1.166.0: a high-priority Moonraker announcement waits (app/62b-announcements.js) */
 .announcement-dot { color: var(--oui-warn); box-shadow: 0 0 0 2px var(--oui-bg); }
 .header-tabs__dot { display: inline-block; margin-left: 6px; vertical-align: 1px; }
-.bottom-nav__dot { position: absolute; top: 8px; left: calc(50% + 8px); }
+.bottom-nav__dot { position: absolute; top: 8px; left: calc(50% - 16px); }
 
 /* 1.101: the narrowest phones: the firmware version on its own line under the name, the state badge beside the name */
 @media (max-width: 359px) {
@@ -10661,7 +10661,7 @@ function usePrinterFunctions() {
    ========================================================================== */
 
 /** Written by build.py from the VERSION file of the release; stays as it is when the page is built by hand. */
-const DASHBOARD_RELEASE = "1.174.0";
+const DASHBOARD_RELEASE = "1.174.1";
 const dashboardRelease = () => (DASHBOARD_RELEASE.startsWith("__") ? "sviluppo" : DASHBOARD_RELEASE);
 
 /** The interface level this page needs from the backend (the backend says its own in /api/version). */
@@ -14735,7 +14735,7 @@ function CameraCard() {
     flyFrom(frame.current, cameraMiniStore.from);
     cameraMiniStore.from = null;
   }, []);
-  const toMini = () => cameraMiniStore.set(true, frame.current.getBoundingClientRect());
+  const toMini = () => cameraMiniStore.set(true, frame.current && frame.current.getBoundingClientRect());
   // the full screen next to the card, not in it (a card that moves would carry a fixed layer with it)
   return h(
     React.Fragment,
@@ -18722,7 +18722,7 @@ function SpeedFlowCard({ capabilities, onGcode }) {
    ------------------------------------------------------------------------- */
 const DONE_STATES = ["complete", "cancelled", "error"];
 const DONE_MOMENT_MS = 30 * 60 * 1000;
-const doneDismissKey = (job) => "ke_done_dismissed_" + job.id;
+const DONE_DISMISSED_KEY = "ke_done_dismissed"; // the id of the last print dismissed: one key, not one per print
 let lastJobRead = null; // { key, job }: the history is read once per job end, not on every visit to Home
 
 function doneMoment(lastJob, status, now) {
@@ -18768,7 +18768,7 @@ function useLastJob(printStatus, status) {
       clearTimeout(retry);
     };
   }, [key]);
-  const dismissed = job && storage.get(doneDismissKey(job));
+  const dismissed = job && storage.get(DONE_DISMISSED_KEY) === String(job.id);
   useEffect(() => {
     if (!job || dismissed) return undefined;
     const tick = () => {
@@ -18779,7 +18779,7 @@ function useLastJob(printStatus, status) {
     tick();
     return () => clearInterval(timer);
   }, [job, dismissed]);
-  return { lastJob: dismissed ? null : job, now, dismiss: () => (storage.set(doneDismissKey(job), "1"), redraw((n) => n + 1)) };
+  return { lastJob: dismissed ? null : job, now, dismiss: () => (storage.set(DONE_DISMISSED_KEY, String(job.id)), redraw((n) => n + 1)) };
 }
 
 const DONE_TITLES = { complete: () => tx("Finished"), cancelled: () => tx("Cancelled"), error: () => tx("Stopped by an error") };
@@ -18927,7 +18927,7 @@ function useConsoleFeed(onStore) {
           try {
             const data = JSON.parse(event.data);
             if (data.id === 1 && data.result) socketLive = true; // the answer to our subscription
-            if (data.method === "notify_announcement_update") loadAnnouncements(); // 1.166.0
+            if (/^notify_announcement_/.test(data.method || "")) loadAnnouncements(); // 1.166.0
             if (data.method !== "notify_gcode_response") return;
             const items = data.params || [];
             if (items.length === 0) return;
@@ -24085,7 +24085,7 @@ function GcodeViewer({ path, onClose }) {
           "div",
           { className: "gcode-legend" },
           present.map((kind) =>
-            h("button", { key: kind.id, type: "button", className: cx("gcode-legend__item", hidden.includes(kind.id) && "is-off"), "aria-pressed": !hidden.includes(kind.id), "data-kind": kind.id, onClick: () => toggleKind(kind.id) }, h("span", { className: "gcode-legend__key", style: { background: kind.color } }), gcodeKindLabel(kind.id)),
+            h("button", { key: kind.id, type: "button", className: cx("gcode-legend__item", hidden.includes(kind.id) && "is-off"), "aria-pressed": !hidden.includes(kind.id), "data-kind": kind.id, onClick: () => toggleKind(kind.id) }, h("span", { className: "gcode-legend__key", style: { background: is3d ? "var(--oui-text-3)" : kind.color } }), gcodeKindLabel(kind.id)),
           ),
           !is3d && h("button", { type: "button", className: cx("gcode-legend__item gcode-travels", !showTravels && "is-off"), "aria-pressed": showTravels, onClick: () => setShowTravels(!showTravels) }, h("span", { className: "gcode-legend__key gcode-legend__key--dash" }), tx("Travels")),
           h("button", { type: "button", className: cx("gcode-legend__item gcode-below", !showBelow && "is-off"), "aria-pressed": showBelow, onClick: () => setShowBelow(!showBelow) }, h("span", { className: "gcode-legend__key", style: { background: "var(--oui-text-3)", opacity: 0.5 } }), tx("Layer below")),
@@ -31644,7 +31644,7 @@ const SETTINGS_WORDS = () => ({
   materials: tx("filament, PLA, PETG, temperature, nozzle, bed, spool, Spoolman"),
   camera: tx("webcam, stream, picture, timelapse, rotate, flip"),
   ai: tx("AI, spaghetti, failure, detection, key, Gemini, Groq, local model, pause by itself"),
-  notifications: tx("notifications, ntfy, phone, alerts, end of print"),
+  notifications: tx("notifications, ntfy, phone, alerts, end of print") + ", Telegram, Discord, e-mail, email, Pushover, Gotify",
   appearance: tx("theme, dark, light, colour, look, cards, order, logo, name"),
   language: tx("language, translation, units"),
   network: tx("address, IP, remote, outside, local"),
@@ -36348,6 +36348,7 @@ function OwnServer({ ntfy, store }) {
 
 function NtfyPairing({ ntfy, store, onPhone }) {
   const [results, setResults] = useState(null);
+  const [asking, setAsking] = useState(false);
   const test = async () => {
     setResults(null);
     const answer = await store.test();
@@ -36404,11 +36405,20 @@ function NtfyPairing({ ntfy, store, onPhone }) {
       h(
         "div",
         { className: "oui-btn-row" },
-        h("button", { type: "button", className: "oui-btn oui-btn--sm", disabled: Boolean(store.busy), "data-ntfy-new": "1", onClick: () => window.confirm(tx("Make a new address? The phones paired now stop receiving until they scan the new code.")) && store.ntfy({ new_topic: true }) }, tx("New address")),
+        h("button", { type: "button", className: "oui-btn oui-btn--sm", disabled: Boolean(store.busy), "data-ntfy-new": "1", onClick: () => setAsking(true) }, tx("New address")),
         h("button", { type: "button", className: "oui-btn oui-btn--sm oui-btn--quiet", disabled: Boolean(store.busy), "data-ntfy-off": "1", onClick: () => store.ntfy({ enabled: false }) }, tx("Turn ntfy off")),
       ),
       h(OwnServer, { ntfy, store }),
     ),
+    h(ConfirmDialog, {
+      open: asking,
+      tone: "danger",
+      title: tx("New address"),
+      message: tx("Make a new address? The phones paired now stop receiving until they scan the new code."),
+      confirmLabel: tx("New address"),
+      onConfirm: () => (setAsking(false), store.ntfy({ new_topic: true })),
+      onCancel: () => setAsking(false),
+    }),
   );
 }
 
@@ -36469,6 +36479,7 @@ const NOTIFY_SERVICES = [
 function NotifyServiceForm({ service, data, store }) {
   const [draft, setDraft] = useState(() => Object.fromEntries(service.fields.map((field) => [field.id, field.secret ? "" : data[field.id] || (field.choices ? field.choices[0].id : "")])));
   const [results, setResults] = useState(null);
+  const [asking, setAsking] = useState(false);
   const own = (what) => store.busy === what + ":" + service.id;
   const save = async () => {
     const answer = await store.service(service.id, Object.fromEntries(service.fields.filter((field) => !field.secret || draft[field.id] !== "").map((field) => [field.id, draft[field.id]])));
@@ -36479,7 +36490,7 @@ function NotifyServiceForm({ service, data, store }) {
     const answer = await store.test(service.id);
     if (answer) setResults(answer);
   };
-  const remove = () => window.confirm(tx("Remove the settings of {name}?", { name: service.name })) && store.service(service.id, { remove: true });
+  const remove = () => (setAsking(false), store.service(service.id, { remove: true }));
   const set = (id, value) => setDraft((old) => ({ ...old, [id]: value }));
   return h(
     "details",
@@ -36517,10 +36528,11 @@ function NotifyServiceForm({ service, data, store }) {
       { className: "oui-btn-row" },
       h("button", { type: "button", className: "oui-btn oui-btn--primary oui-btn--sm", disabled: Boolean(store.busy), "data-nt-save": service.id, onClick: save }, own("service") ? tx("Saving…") : tx("Save")),
       data.on && h("button", { type: "button", className: "oui-btn oui-btn--sm", disabled: Boolean(store.busy), "data-nt-test": service.id, onClick: test }, own("test") ? tx("Sending…") : tx("Send a test")),
-      service.fields.some((field) => data[field.id]) && h("button", { type: "button", className: "oui-btn oui-btn--sm oui-btn--quiet", disabled: Boolean(store.busy), "data-nt-remove": service.id, onClick: remove }, tx("Remove")),
+      service.fields.some((field) => data[field.id]) && h("button", { type: "button", className: "oui-btn oui-btn--sm oui-btn--quiet", disabled: Boolean(store.busy), "data-nt-remove": service.id, onClick: () => setAsking(true) }, tx("Remove")),
     ),
     store.problem && store.problemOf.endsWith(":" + service.id) && h("p", { className: "set-field__error", role: "alert" }, store.problem),
     h(TestResults, { results }),
+    h(ConfirmDialog, { open: asking, tone: "danger", title: tx("Remove"), message: tx("Remove the settings of {name}?", { name: service.name }), confirmLabel: tx("Remove"), onConfirm: remove, onCancel: () => setAsking(false) }),
   );
 }
 
@@ -37363,7 +37375,7 @@ function useSetupStatus(active) {
   const [access] = useAccessStatus(active);
   const mqtt = useBackendJson("/api/mqtt", active, 30000);
   const phone = readAppNotifyState();
-  const notifications = IN_APP_WEBVIEW && phone ? Boolean(phone.mode) : channels.phase === "ok" && (channels.data.ntfy.enabled || channels.data.firebase.on);
+  const notifications = IN_APP_WEBVIEW && phone ? Boolean(phone.mode) : channels.phase === "ok" && (channels.data.ntfy.enabled || channels.data.firebase.on || Object.values(channels.data.services || {}).some((service) => service.on));
   return {
     printer: "ok",
     camera: "ok",
@@ -39312,7 +39324,7 @@ function AnnouncementRow({ entry, leaving, guest, onDismiss }) {
     { className: cx("oui-row", leaving && "is-leaving"), "data-announcement": entry.entry_id, ref: leaving ? rowExitRef : undefined },
     h("span", { className: "oui-row__icon" }, entry.priority === "high" ? h(Icons.Warning, { size: 20 }) : h(Icons.Info, { size: 20 })),
     h("span", { className: "oui-row__text" }, h("span", { className: "oui-row__name" }, entry.title), entry.date && h("span", { className: "oui-row__meta" }, new Date(entry.date * 1000).toLocaleDateString(LOCALE, { day: "numeric", month: "short", year: "numeric" }))),
-    entry.url && h("a", { className: "oui-btn oui-btn--sm", href: entry.url, target: "_blank", rel: "noopener noreferrer" }, tx("Read")),
+    /^https?:\/\//i.test(entry.url) && h("a", { className: "oui-btn oui-btn--sm", href: entry.url, target: "_blank", rel: "noopener noreferrer" }, tx("Read")),
     !guest && h("button", { type: "button", className: "oui-btn oui-btn--sm", "data-announcement-dismiss": "1", onClick: () => onDismiss(entry) }, tx("Dismiss")),
   );
 }
