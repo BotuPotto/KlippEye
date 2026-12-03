@@ -3608,10 +3608,10 @@ with _bn.app.test_request_context("/"):
     _hint_a = _bn.emergency_page()
 check("... the repair page names this printer's command (klippeye --instance b restart); the first printer's is unchanged",
       "klippeye --instance b restart" in _hint_b and "klippeye restart" in _hint_a and "--instance" not in _hint_a)
-_dm_ran, _dm_run = [], _dm.run
-_dm.run = lambda args, timeout=10, cwd=None: _dm_ran.append(args) or "active"
-_dm.services("klippeye-b"); _dm.logs("klippeye-b")
-_dm.run = _dm_run
+_spec = _iu.spec_from_file_location("diagnose_b", os.path.join(ROOT, "scripts", "diagnose.py")); _dgb = _iu.module_from_spec(_spec); _spec.loader.exec_module(_dgb)
+_dm_ran = []
+_dgb.run = lambda args, timeout=10, cwd=None: _dm_ran.append(args) or "active"
+_dgb.services("klippeye-b"); _dgb.logs("klippeye-b")
 check("... diagnose --service klippeye-b reports that printer's two services and their logs",
       [a[2] for a in _dm_ran if a[0] == "systemctl"][:2] == ["klippeye-b", "klippeye-notifier-b"] and [a[2] for a in _dm_ran if a[0] == "journalctl"] == ["klippeye-b", "klippeye-notifier-b"], _dm_ran)
 _dv = tmp()
