@@ -20,7 +20,7 @@ Nothing outside `tests/e2e/.work/` is touched, but the test uses the ports 7125 
 | `install` | a fresh install: services, data folder, Moonraker's update manager entry, commands, `klippeye status` and `diagnose`; running it again changes nothing |
 | `update` | *Update* through the backend, *Rollback*, a file changed by hand (refused, then *Recover* soft and hard), a broken release rolled back from Moonraker |
 | `undo` | `install.sh --undo` takes KlippEye off, and it installs again |
-| `multi` | a second printer's KlippEye (`--instance b --data … --port 8086 --moonraker …`): its own services, port, data folder, notifier and update entry; refused when a data folder or port is taken; `klippeye --instance b uninstall --yes` removes only it |
+| `multi` | a second printer's KlippEye (`--instance b --data … --port 8086 --moonraker …`): its own services, port, data folder and notifier, no update entry of its own; refused when a data folder or port is taken; `klippeye --instance b uninstall --yes` removes only it |
 | `channel` | the stable channel offers only tagged releases; the dashboard switches to `dev`; `--channel=stable` |
 | `fails` | a backend that does not start: the installer says so and takes its service off again |
 | `no-um` | a `moonraker.conf` without `[update_manager]` |

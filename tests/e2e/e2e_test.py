@@ -548,9 +548,7 @@ if scenario("multi"):
     w = World("multi")
     w.build()
     r = w.install()
-    r2 = w.install("--channel=dev")   # the first printer follows every change: the second one must too (one program folder)
-    ok("1.175.0: [multi] the first printer's KlippEye installs (dev channel)", r.returncode == 0 and r2.returncode == 0 and backend_release() == "1.0.0"
-       and "channel: dev" in open(os.path.join(w.pd, "config", "moonraker.conf")).read(), (r.stdout + r2.stdout)[-800:])
+    ok("1.175.0: [multi] the first printer's KlippEye installs", r.returncode == 0 and backend_release() == "1.0.0", r.stdout[-800:])
     pdb = os.path.join(w.root, "pd-b")   # the second printer's printer_data (its Moonraker is not running here: the test has one)
     os.makedirs(os.path.join(pdb, "config"))
     open(os.path.join(pdb, "config", "moonraker.conf"), "w").write("[server]\nport: 7126\n\n[update_manager]\n")
@@ -578,7 +576,7 @@ if scenario("multi"):
     ok("... services klippeye-b and klippeye-notifier-b with its own data folder; klippeye.service unchanged",
        ("KLIPPEYE_DATA=" + datab) in unit_b and (datab + "/notifier.json") in open(os.path.join(w.units, "klippeye-notifier-b.service")).read()
        and ("KLIPPEYE_DATA=" + w.data) in open(os.path.join(w.units, "klippeye.service")).read() and w.pid("klippeye-b") not in (None, w.pid("klippeye")), unit_b)
-    ok("... server.json holds its Moonraker, port and service name", json.load(open(os.path.join(datab, "server.json"))) == {"moonraker_url": MOON, "port": 8086, "service": "klippeye-b"}
+    ok("... server.json holds its Moonraker, port, service name and HTTPS port (8443 + 1)", json.load(open(os.path.join(datab, "server.json"))) == {"moonraker_url": MOON, "port": 8086, "service": "klippeye-b", "https_port": 8444}
        and not os.path.exists(os.path.join(w.data, "server.json")))
     ok("... it writes only in its own data folder: its own token and backups, the first printer's untouched",
        os.path.isfile(os.path.join(datab, "internal.token")) and open(os.path.join(datab, "internal.token")).read() != token_a
@@ -588,8 +586,8 @@ if scenario("multi"):
        wait(lambda: "backend http://127.0.0.1:8086" in w.service_log("klippeye-notifier-b"), 30) and "backend http://127.0.0.1:8086" not in w.service_log("klippeye-notifier")
        and w.pid("klippeye-notifier-b") not in (None, w.pid("klippeye-notifier")), w.service_log("klippeye-notifier-b")[-600:])
     conf_b = open(os.path.join(pdb, "config", "moonraker.conf")).read()
-    ok("... its own update manager entry (its two services, the first one's channel), in its own moonraker.conf; the first printer's Moonraker not restarted",
-       "[update_manager klippeye]" in conf_b and "managed_services: klippeye-b klippeye-notifier-b" in conf_b and "channel: dev" in conf_b and ("path: " + w.repo) in conf_b
+    ok("... no update manager entry of its own (the first printer's updates both), its two services in its own moonraker.asvc; the first printer's Moonraker not restarted",
+       "update_manager klippeye" not in conf_b and "first printer's dashboard updates KlippEye" in outb
        and open(os.path.join(pdb, "moonraker.asvc")).read().split() == ["klipper_mcu", "klippeye-b", "klippeye-notifier-b"]
        and open(os.path.join(w.pd, "config", "moonraker.conf")).read() == conf_a and not any(c.startswith("restart moonraker") for c in w.calls()[calls_before:]), conf_b)
     ok("... a third one cannot take its port", w.install("--instance", "c", "--data", os.path.join(w.root, "pd-c"), "--port", "8086", "--moonraker", MOON).returncode == 1
@@ -597,13 +595,17 @@ if scenario("multi"):
     st = w.run([os.path.join(w.bin, "klippeye"), "--instance", "b", "status"])
     ok("... klippeye --instance b status: its data folder and its backend", "Data and settings:   " + datab in st.stdout and "klippeye-b" in st.stdout
        and "The backend answers: release 1.0.0" in st.stdout, st.stdout + st.stderr)
+    dg = w.run([os.path.join(w.bin, "klippeye"), "--instance", "b", "diagnose"])
+    st_h, https_b = http("GET", "http://127.0.0.1:8086/api/https", timeout=5)
+    ok("... klippeye --instance b diagnose lists its own services; its HTTPS entrance defaults to port 8444",
+       "klippeye-b " in dg.stdout and "klippeye-notifier-b " in dg.stdout and "Log of klippeye-b " in dg.stdout and (https_b or {}).get("port") == 8444, (dg.stdout[-1500:], https_b))
     pid_b = w.pid("klippeye-b")
     rr = w.install("--instance", "b")
     ok("... run again with only --instance b: nothing changes", rr.returncode == 0 and w.pid("klippeye-b") == pid_b and "Port 80 stays with the first printer" in rr.stdout, rr.stdout[-800:])
     ru = w.run([os.path.join(w.bin, "klippeye"), "--instance", "b", "uninstall", "--yes"], timeout=300)
-    ok("... klippeye --instance b uninstall --yes removes only b: its services, entry and data folder go",
+    ok("... klippeye --instance b uninstall --yes removes only b: its services and data folder go",
        ru.returncode == 0 and not [n for n in os.listdir(w.units) if n.startswith(("klippeye-b", "klippeye-notifier-b"))] and not os.path.exists(datab)
-       and "[update_manager klippeye]" not in open(os.path.join(pdb, "config", "moonraker.conf")).read()
+       and "klippeye" not in open(os.path.join(pdb, "moonraker.asvc")).read()
        and wait(lambda: http("GET", "http://127.0.0.1:8086/api/version", timeout=3)[0] is None, 20), ru.stdout + ru.stderr)
     ok("... the first printer's KlippEye keeps running with its program, data, commands and entry",
        backend_release() == "1.0.0" and os.path.isdir(w.repo) and open(os.path.join(w.data, "internal.token")).read() == token_a and sorted(os.listdir(w.bin)) == bin_a

@@ -406,7 +406,7 @@ if [ "$MODE" = "undo" ] || [ "$MODE" = "uninstall" ]; then
   fi
   if [ "$WITH_MOONRAKER" = 1 ]; then
     conf="$PRINTER_DATA/config/moonraker.conf"; asvc="$PRINTER_DATA/moonraker.asvc"
-    if [ -f "$conf" ] && grep -Eq '^\[update_manager[[:space:]]+klippeye\]' "$conf"; then
+    if [ -z "$INSTANCE" ] && [ -f "$conf" ] && grep -Eq '^\[update_manager[[:space:]]+klippeye\]' "$conf"; then
       backup_file "$conf" moonraker.conf
       if "$PYTHON" - "$conf" <<'PY'
 import os, re, shutil, sys
@@ -612,6 +612,7 @@ fi
 # 1.175.0: --moonraker and --port are kept in server.json, read by the backend and the notifier when they start
 SERVER_CHANGED=0
 if [ -n "$MR_GIVEN$PORT_GIVEN" ]; then
+  # an instance's HTTPS entrance defaults to 8443 + its port - 8085 (8086 -> 8444), next to the first printer's 8443
   "$PYTHON" - "$DATA/server.json" "$MR_GIVEN" "$PORT_GIVEN" "${INSTANCE:+$SVC}" <<'PY'
 import json, os, sys
 path, url, port, service = sys.argv[1:5]
@@ -626,6 +627,7 @@ if port:
     new["port"] = int(port)
 if service:   # the backend tells the dashboard which service to restart
     new["service"] = service
+    new["https_port"] = 8443 + int(port or new["port"]) - 8085
 if new == data:
     sys.exit(3)
 tmp = path + ".klippeye-tmp"   # a new file next to it, then replace: a full card leaves the old file whole
@@ -702,8 +704,6 @@ fi
 # --- 5. Moonraker --------------------------------------------------------------------------------------------------------
 step "5/7  Updates from the dashboard (Moonraker's update manager)"
 MR_RESTART=0
-MANAGED=klippeye   # 1.175.0: another printer's entry lists its own two services
-[ -n "$INSTANCE" ] && MANAGED="$SVC $NSVC"
 if [ "$WITH_MOONRAKER" = 0 ]; then
   note "Skipped (--no-moonraker)."
 else
@@ -724,7 +724,11 @@ else
     if [ ! -f "$CONF" ]; then
       warn "$CONF not found: Moonraker's configuration is skipped (if yours is elsewhere: KLIPPEYE_PRINTER_DATA=... bash $0)."
     else
-      if grep -Eq '^\[update_manager[[:space:]]+klippeye\][[:space:]]*$' "$CONF"; then
+      if [ -n "$INSTANCE" ]; then
+        # 1.175.0: one update entry, the first printer's: this KlippEye shares its program folder and restarts by itself
+        # after an update, once no print is running
+        note "No update entry here: the first printer's dashboard updates KlippEye for both."
+      elif grep -Eq '^\[update_manager[[:space:]]+klippeye\][[:space:]]*$' "$CONF"; then
         good "moonraker.conf already has the entry [update_manager klippeye]"
         if [ "$CHANNEL_GIVEN" = 1 ]; then
           backup_file "$CONF" moonraker.conf
@@ -763,14 +767,6 @@ PY
           esac
         fi
       else
-        if [ "$CHANNEL_GIVEN" = 0 ]; then
-          # 1.175.0: the other printers' KlippEyes update the same program folder: a new entry follows their channel, or
-          # one Moonraker would move the folder back to a release while the other one follows every change
-          while IFS= read -r other; do
-            other_channel="$(awk '/^\[/{s=($0 ~ /^\[update_manager[ \t]+klippeye\][ \t]*$/)} s && /^[ \t]*channel[ \t]*[:=]/{sub(/^[^:=]*[:=][ \t]*/,""); print; exit}' "$(dirname "$other")/config/moonraker.conf" 2>/dev/null)"
-            case "$other_channel" in stable|dev) CHANNEL="$other_channel"; note "Update channel '$CHANNEL', the one of the other printer's KlippEye (they share the program folder)"; break ;; esac
-          done < <(other_datas)
-        fi
         backup_file "$CONF" moonraker.conf
         {
           printf '\n'
@@ -778,7 +774,7 @@ PY
             printf '[update_manager]\n\n'
           fi
           printf '# KlippEye: updates from the dashboard (Settings -> Updates) and from the update manager of Moonraker. Written by scripts/install.sh.\n'
-          printf '[update_manager klippeye]\ntype: git_repo\npath: %s\norigin: %s\nprimary_branch: %s\nchannel: %s\nmanaged_services: %s\ninfo_tags:\n  desc=KlippEye: backend, dashboard and notifications\n' "$REPO" "$ORIGIN" "$BRANCH" "$CHANNEL" "$MANAGED"
+          printf '[update_manager klippeye]\ntype: git_repo\npath: %s\norigin: %s\nprimary_branch: %s\nchannel: %s\nmanaged_services: klippeye\ninfo_tags:\n  desc=KlippEye: backend, dashboard and notifications\n' "$REPO" "$ORIGIN" "$BRANCH" "$CHANNEL"
         } >> "$CONF"
         good "Entry [update_manager klippeye] added to moonraker.conf"
         MR_RESTART=1
@@ -801,7 +797,7 @@ PY
 
   if [ "$MR_RESTART" = 1 ]; then
     if [ -z "$MOONRAKER_SERVICE" ]; then
-      warn "Restart this printer's Moonraker (Restart menu of its dashboard): only then will the Update button work."
+      warn "Restart this printer's Moonraker (Restart menu of its dashboard) so it reads the change."
     elif is_printing; then
       warn "Printing: Moonraker is not restarted now. When the print ends restart it from the Restart menu of the dashboard"
       note "and only then will the Update button work."
