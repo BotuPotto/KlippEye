@@ -10,7 +10,7 @@ from lib import Mock, Page
 ap = argparse.ArgumentParser()
 ap.add_argument("html"); ap.add_argument("out"); ap.add_argument("port", type=int)
 ap.add_argument("--shots", action="store_true")
-ap.add_argument("--langs", default="en,it,de,es,fr,pl,pt,ru,uk,zh")
+ap.add_argument("--langs", default="en,it,de,es,fr,pl,pt,ru,uk,zh,nl,cs,ja,tr")
 ap.add_argument("--looks", default="oneui")
 ap.add_argument("--modes", default="dark")
 ap.add_argument("--width", type=int, default=390)

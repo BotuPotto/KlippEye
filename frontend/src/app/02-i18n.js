@@ -31,6 +31,10 @@ const I18N_LANGUAGES = [
   { code: "zh", name: "简体中文" }, // 1.97
   { code: "ru", name: "Русский" }, // 1.98
   { code: "uk", name: "Українська" }, // 1.99
+  { code: "nl", name: "Nederlands" }, // 1.173
+  { code: "cs", name: "Čeština" },
+  { code: "ja", name: "日本語" },
+  { code: "tr", name: "Türkçe" },
 ];
 const I18N_STORAGE_KEY = "ke_lang";
 
@@ -62,7 +66,7 @@ const LANG = (() => {
 const LOCALE = (() => {
   const device = String(navigator.language || "");
   if (device.toLowerCase().split("-")[0] === LANG) return device;
-  return { it: "it-IT", es: "es-ES", de: "de-DE", fr: "fr-FR", pt: "pt-BR", pl: "pl-PL", zh: "zh-CN", ru: "ru-RU", uk: "uk-UA" }[LANG] || LANG;
+  return { it: "it-IT", es: "es-ES", de: "de-DE", fr: "fr-FR", pt: "pt-BR", pl: "pl-PL", zh: "zh-CN", ru: "ru-RU", uk: "uk-UA", nl: "nl-NL", cs: "cs-CZ", ja: "ja-JP", tr: "tr-TR" }[LANG] || LANG;
 })();
 try {
   document.documentElement.lang = LANG;

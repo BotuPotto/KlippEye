@@ -39,7 +39,7 @@ JS = """() => { const out = []; const vw = document.documentElement.clientWidth;
 with sync_playwright() as p:
     b = p.chromium.launch()
     # 1.86: in Spanish too (longer words than Italian)
-    for lang, w in (("it-IT", 320), ("it-IT", 390), ("es-ES", 320), ("es-ES", 390), ("de-DE", 320), ("de-DE", 390), ("fr-FR", 320), ("fr-FR", 390), ("pt-BR", 320), ("pt-BR", 390), ("pl-PL", 320), ("pl-PL", 390), ("zh-CN", 320), ("zh-CN", 390), ("ru-RU", 320), ("ru-RU", 390), ("uk-UA", 320), ("uk-UA", 390)):
+    for lang, w in (("it-IT", 320), ("it-IT", 390), ("es-ES", 320), ("es-ES", 390), ("de-DE", 320), ("de-DE", 390), ("fr-FR", 320), ("fr-FR", 390), ("pt-BR", 320), ("pt-BR", 390), ("pl-PL", 320), ("pl-PL", 390), ("zh-CN", 320), ("zh-CN", 390), ("ru-RU", 320), ("ru-RU", 390), ("uk-UA", 320), ("uk-UA", 390), ("nl-NL", 320), ("nl-NL", 390), ("cs-CZ", 320), ("cs-CZ", 390), ("ja-JP", 320), ("ja-JP", 390), ("tr-TR", 320), ("tr-TR", 390)):
         mock.reset()
         mock.set(extra_temps=True, power_on=True, extra_devices=True, spoolman_on=True, queue_on=True, timelapse_on=True, printing=True,
                  queue=[{"filename": "Benchy_0.2mm_PLA.gcode", "job_id": "1", "time_added": 1}])
@@ -68,6 +68,18 @@ with sync_playwright() as p:
         if lang == "uk-UA":
             P.goto("home", 2600)
             ok("[%d] uk: the page is in Ukrainian" % w, P.pg.evaluate("document.documentElement.lang") == "uk" and P.pg.locator('.app-header button[aria-label="Налаштування"]').count() == 1 and "Нагрівачі" in P.pg.locator("body").inner_text())
+        if lang == "nl-NL":
+            P.goto("home", 2600)
+            ok("1.173.0: [%d] nl: the page is in Dutch" % w, P.pg.evaluate("document.documentElement.lang") == "nl" and P.pg.locator('.app-header button[aria-label="Instellingen"]').count() == 1 and "Verwarmingen" in P.pg.locator("body").inner_text())
+        if lang == "cs-CZ":
+            P.goto("home", 2600)
+            ok("1.173.0: [%d] cs: the page is in Czech" % w, P.pg.evaluate("document.documentElement.lang") == "cs" and P.pg.locator('.app-header button[aria-label="Nastavení"]').count() == 1 and "Topení" in P.pg.locator("body").inner_text())
+        if lang == "ja-JP":
+            P.goto("home", 2600)
+            ok("1.173.0: [%d] ja: the page is in Japanese" % w, P.pg.evaluate("document.documentElement.lang") == "ja" and P.pg.locator('.app-header button[aria-label="設定"]').count() == 1 and "ヒーター" in P.pg.locator("body").inner_text())
+        if lang == "tr-TR":
+            P.goto("home", 2600)
+            ok("1.173.0: [%d] tr: the page is in Turkish" % w, P.pg.evaluate("document.documentElement.lang") == "tr" and P.pg.locator('.app-header button[aria-label="Ayarlar"]').count() == 1 and "Isıtıcılar" in P.pg.locator("body").inner_text())
         tag = "" if lang == "it-IT" else " " + lang[:2]
         for tab in ("home", "controllo", "files", "config", "sistema"):
             P.goto(tab, 2600)
