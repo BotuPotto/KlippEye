@@ -12,7 +12,7 @@ Each scenario builds a fresh world in tests/e2e/.work/worlds/<scenario>:
   * a bare git repository playing GitHub, and the "developer's computer" that pushes releases to it (tagged vX.Y.Z, as the
     release workflow does);
   * the program cloned from that GitHub into ~/klippeye, as the guide says, then scripts/install.sh.
-Scenarios: install, update, undo, channel, fails, no-um, deps, printing, ui, app, blackout, safety.
+Scenarios: install, update, undo, multi, channel, fails, no-um, deps, printing, ui, app, blackout, safety.
 "ui" and "app" need Playwright with Chromium (pip install playwright; playwright install chromium) and are skipped
 without it; the Kotlin part of "app" also needs kotlinc and java (KOTLINC_HOME or kotlinc on the PATH).
 """
@@ -230,7 +230,7 @@ class World:
         self.git("push", "-q", "--follow-tags", "origin", "main")
 
     def teardown(self):
-        for name in ("klippeye", "klippeye-notifier", "moonraker"):
+        for name in ("klippeye", "klippeye-notifier", "moonraker", "klippeye-b", "klippeye-notifier-b"):
             self.systemctl("stop", name)
         time.sleep(0.5)
         if self.google and self.google.server:
@@ -541,6 +541,75 @@ if scenario("install") or scenario("update") or scenario("undo"):
         rt = w.install("--uninstall")
         ok("... with no terminal and no --yes nothing is deleted", installed and rt.returncode == 0 and gone_but_folders() and os.path.isfile(os.path.join(w.repo, "backend", "klippeye_backend.py"))
            and os.path.isdir(w.data) and "folders not deleted" in rt.stdout, rt.stdout + rt.stderr)
+    w.teardown()
+
+# ----------------------------------------------------------------------------------- a second printer on the same Raspberry
+if scenario("multi"):
+    w = World("multi")
+    w.build()
+    r = w.install()
+    ok("1.175.0: [multi] the first printer's KlippEye installs", r.returncode == 0 and backend_release() == "1.0.0", r.stdout[-800:])
+    pdb = os.path.join(w.root, "pd-b")   # the second printer's printer_data (its Moonraker is not running here: the test has one)
+    os.makedirs(os.path.join(pdb, "config"))
+    open(os.path.join(pdb, "config", "moonraker.conf"), "w").write("[server]\nport: 7126\n\n[update_manager]\n")
+    open(os.path.join(pdb, "moonraker.asvc"), "w").write("klipper_mcu\n")
+    conf_a = open(os.path.join(w.pd, "config", "moonraker.conf")).read()
+    backup_a = sorted(os.listdir(os.path.join(w.data, "backup")))
+    token_a = open(os.path.join(w.data, "internal.token")).read()
+    bin_a = sorted(os.listdir(w.bin))
+    calls_before = len(w.calls())
+    bad = [w.install("--instance", "b", "--data", pdb, "--moonraker", MOON),
+           w.install("--instance", "b", "--data", pdb, "--port", "8086"),
+           w.install("--instance", "c", "--data", w.pd, "--port", "8087", "--moonraker", MOON),
+           w.install("--port", "8086")]
+    ok("... refused: no port, no Moonraker, the first printer's data folder, --port without --instance; nothing installed",
+       [x.returncode for x in bad] == [1, 1, 1, 1] and "its own port" in bad[0].stdout and "its own Moonraker" in bad[1].stdout
+       and "data folder of another KlippEye" in bad[2].stdout and "goes with --instance" in bad[3].stdout
+       and not [n for n in os.listdir(w.units) if n.startswith(("klippeye-b", "klippeye-c", "klippeye-notifier-"))], [x.stdout[-300:] for x in bad])
+    rb = w.install("--instance", "b", "--data", pdb, "--port", "8086", "--moonraker", MOON)
+    outb = rb.stdout + rb.stderr
+    open(os.path.join(w.root, "install-b.out"), "w").write(outb)
+    datab = os.path.join(pdb, "klippeye")
+    st_b, ver_b = http("GET", "http://127.0.0.1:8086/api/version", timeout=5)
+    ok("... the second one installs: both answer, each on its own port", rb.returncode == 0 and st_b == 200 and ver_b.get("release") == "1.0.0" and backend_release() == "1.0.0", outb[-1500:])
+    unit_b = open(os.path.join(w.units, "klippeye-b.service")).read() if os.path.isfile(os.path.join(w.units, "klippeye-b.service")) else ""
+    ok("... services klippeye-b and klippeye-notifier-b with its own data folder; klippeye.service unchanged",
+       ("KLIPPEYE_DATA=" + datab) in unit_b and (datab + "/notifier.json") in open(os.path.join(w.units, "klippeye-notifier-b.service")).read()
+       and ("KLIPPEYE_DATA=" + w.data) in open(os.path.join(w.units, "klippeye.service")).read() and w.pid("klippeye-b") not in (None, w.pid("klippeye")), unit_b)
+    ok("... server.json holds its Moonraker, port, service name and HTTPS port (8443 + 1)", json.load(open(os.path.join(datab, "server.json"))) == {"moonraker_url": MOON, "port": 8086, "service": "klippeye-b", "https_port": 8444}
+       and not os.path.exists(os.path.join(w.data, "server.json")))
+    ok("... it writes only in its own data folder: its own token and backups, the first printer's untouched",
+       os.path.isfile(os.path.join(datab, "internal.token")) and open(os.path.join(datab, "internal.token")).read() != token_a
+       and open(os.path.join(w.data, "internal.token")).read() == token_a and sorted(os.listdir(os.path.join(w.data, "backup"))) == backup_a
+       and os.path.isdir(os.path.join(datab, "backup")) and sorted(os.listdir(w.bin)) == bin_a, os.listdir(datab))
+    ok("... a notifier of its own (its own outbox), talking to its own backend",
+       wait(lambda: "backend http://127.0.0.1:8086" in w.service_log("klippeye-notifier-b"), 30) and "backend http://127.0.0.1:8086" not in w.service_log("klippeye-notifier")
+       and w.pid("klippeye-notifier-b") not in (None, w.pid("klippeye-notifier")), w.service_log("klippeye-notifier-b")[-600:])
+    conf_b = open(os.path.join(pdb, "config", "moonraker.conf")).read()
+    ok("... no update manager entry of its own (the first printer's updates both), its two services in its own moonraker.asvc; the first printer's Moonraker not restarted",
+       "update_manager klippeye" not in conf_b and "first printer's dashboard updates KlippEye" in outb
+       and open(os.path.join(pdb, "moonraker.asvc")).read().split() == ["klipper_mcu", "klippeye-b", "klippeye-notifier-b"]
+       and open(os.path.join(w.pd, "config", "moonraker.conf")).read() == conf_a and not any(c.startswith("restart moonraker") for c in w.calls()[calls_before:]), conf_b)
+    ok("... a third one cannot take its port", w.install("--instance", "c", "--data", os.path.join(w.root, "pd-c"), "--port", "8086", "--moonraker", MOON).returncode == 1
+       and not os.path.exists(os.path.join(w.units, "klippeye-c.service")))
+    st = w.run([os.path.join(w.bin, "klippeye"), "--instance", "b", "status"])
+    ok("... klippeye --instance b status: its data folder and its backend", "Data and settings:   " + datab in st.stdout and "klippeye-b" in st.stdout
+       and "The backend answers: release 1.0.0" in st.stdout, st.stdout + st.stderr)
+    dg = w.run([os.path.join(w.bin, "klippeye"), "--instance", "b", "diagnose"])
+    st_h, https_b = http("GET", "http://127.0.0.1:8086/api/https", timeout=5)
+    ok("... klippeye --instance b diagnose lists its own services; its HTTPS entrance defaults to port 8444",
+       "klippeye-b " in dg.stdout and "klippeye-notifier-b " in dg.stdout and "Log of klippeye-b " in dg.stdout and (https_b or {}).get("port") == 8444, (dg.stdout[-1500:], https_b))
+    pid_b = w.pid("klippeye-b")
+    rr = w.install("--instance", "b")
+    ok("... run again with only --instance b: nothing changes", rr.returncode == 0 and w.pid("klippeye-b") == pid_b and "Port 80 stays with the first printer" in rr.stdout, rr.stdout[-800:])
+    ru = w.run([os.path.join(w.bin, "klippeye"), "--instance", "b", "uninstall", "--yes"], timeout=300)
+    ok("... klippeye --instance b uninstall --yes removes only b: its services and data folder go",
+       ru.returncode == 0 and not [n for n in os.listdir(w.units) if n.startswith(("klippeye-b", "klippeye-notifier-b"))] and not os.path.exists(datab)
+       and "klippeye" not in open(os.path.join(pdb, "moonraker.asvc")).read()
+       and wait(lambda: http("GET", "http://127.0.0.1:8086/api/version", timeout=3)[0] is None, 20), ru.stdout + ru.stderr)
+    ok("... the first printer's KlippEye keeps running with its program, data, commands and entry",
+       backend_release() == "1.0.0" and os.path.isdir(w.repo) and open(os.path.join(w.data, "internal.token")).read() == token_a and sorted(os.listdir(w.bin)) == bin_a
+       and open(os.path.join(w.pd, "config", "moonraker.conf")).read() == conf_a and w.systemctl("is-active", "klippeye-notifier").returncode == 0, ru.stdout[-800:])
     w.teardown()
 
 # ----------------------------------------------------------------------------------- update channel

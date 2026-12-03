@@ -375,6 +375,16 @@ with sync_playwright() as p:
     ok("Moonraker without the klippeye entry: the page tells how to connect it", wait_until(lambda: "Moonraker non conosce ancora KlippEye" in pg.locator(".drawer__body").inner_text() and "install.sh" in pg.locator(".drawer__body").inner_text(), 5.0), pg.locator(".drawer__body").inner_text()[:500])
     P.close()
 
+    # 1.175.0: another printer's KlippEye on the same Raspberry: no update entry of its own, its own commands
+    P = fresh(b, no_klippeye=True, brain_service="klippeye-b")
+    pg = P.pg
+    open_menu(P); go(P, "software")
+    ok("1.175.0: another printer's KlippEye: the page says the first printer's dashboard updates it, no check button, no install command",
+       wait_until(lambda: "aggiorna KlippEye anche per questa" in pg.locator(".drawer__body").inner_text(), 5.0) and "install.sh" not in pg.locator(".drawer__body").inner_text()
+       and pg.locator("button", has_text="Controlla se c'è una versione nuova").count() == 0, pg.locator(".drawer__body").inner_text()[:600])
+    ok("... the diagnostic hint names its command", "klippeye --instance b diagnose" in pg.locator(".drawer__body").inner_text(), pg.locator(".drawer__body").inner_text()[-600:])
+    P.close()
+
     # old backend
     P = fresh(b, brain="old")
     pg = P.pg

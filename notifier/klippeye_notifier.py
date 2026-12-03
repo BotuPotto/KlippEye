@@ -436,6 +436,28 @@ def merge(defaults: Dict[str, Any], given: Dict[str, Any]) -> Dict[str, Any]:
     return result
 
 
+def server_defaults(base: str) -> Dict[str, Any]:
+    """1.175.0: the defaults, with the addresses of server.json in the data folder (written by install.sh --moonraker /
+    --instance --port, read the same way by the backend). No file: Moonraker and the backend on this Raspberry, as always."""
+    defaults = dict(DEFAULT_CONFIG)
+    try:
+        with open(os.path.join(base, "server.json"), "r", encoding="utf-8") as handle:
+            server = json.load(handle)
+    except FileNotFoundError:
+        return defaults
+    except (OSError, ValueError) as error:
+        LOG.warning("server.json not used: %s", error)
+        return defaults
+    if not isinstance(server, dict):
+        return defaults
+    if re.fullmatch(r"https?://[^/\s]+", str(server.get("moonraker_url") or "")):
+        defaults["moonraker_url"] = server["moonraker_url"]
+    port = server.get("port")
+    if type(port) is int and 1024 <= port <= 65535:
+        defaults["brain_url"] = "http://127.0.0.1:%d" % port
+    return defaults
+
+
 def load_config(path: str) -> Dict[str, Any]:
     """The settings of notifier.json over the defaults. No file yet (1.6): the defaults, so the service runs with no channel."""
     try:
@@ -448,8 +470,8 @@ def load_config(path: str) -> Dict[str, Any]:
     unknown = [key for key in given if key not in DEFAULT_CONFIG and not key.startswith("_")]
     if unknown:
         LOG.warning("Unknown entries in %s (ignored): %s", path, ", ".join(unknown))
-    config = merge(DEFAULT_CONFIG, given)
     base = os.path.dirname(os.path.abspath(path))
+    config = merge(server_defaults(base), given)
     if not os.path.isabs(config["service_account_file"]):
         config["service_account_file"] = os.path.join(base, config["service_account_file"])
     config["_token_file"] = os.path.join(base, "internal.token")  # written by the backend (1.2.0): needed when the password is on
@@ -1836,7 +1858,36 @@ class SelfWatch:
         return True
 
 
-def run(config: Dict[str, Any], dry_run: bool, stop: threading.Event, outbox_sender: Optional[Callable[[Notice], None]] = None, watch_file: Optional[str] = None) -> Outbox:
+VERSION_CHECK_SECONDS = 60.0  # 1.175.0: how often KlippEye's VERSION file is read (lightness on the Pi)
+
+
+class VersionWatch:
+    """1.175.0: KlippEye's release in its VERSION file: `changed(now)` reads it at most every VERSION_CHECK_SECONDS and is true
+    once it differs from the one this service started with. Another printer's KlippEye has no update entry of its own:
+    an update made from the first printer's dashboard reaches it this way."""
+
+    def __init__(self, path: str) -> None:
+        self.path = path
+        self.started = self._read()
+        self.next_look = 0.0
+
+    def _read(self) -> str:
+        try:
+            with open(self.path, "r", encoding="utf-8") as handle:
+                return handle.read().strip()
+        except OSError:
+            return ""  # missing for a moment while git replaces it
+
+    def changed(self, now: float) -> bool:
+        if now < self.next_look:
+            return False
+        self.next_look = now + VERSION_CHECK_SECONDS
+        found = self._read()
+        return bool(found and self.started) and found != self.started
+
+
+def run(config: Dict[str, Any], dry_run: bool, stop: threading.Event, outbox_sender: Optional[Callable[[Notice], None]] = None, watch_file: Optional[str] = None,
+        version_file: Optional[str] = None) -> Outbox:
     sender = outbox_sender
     if sender is None and not dry_run:
         sender = Channels(config).send
@@ -1851,6 +1902,8 @@ def run(config: Dict[str, Any], dry_run: bool, stop: threading.Event, outbox_sen
     poll = float(config["poll_seconds"])
     heartbeat = float(config["heartbeat_seconds"])
     selfwatch = SelfWatch(watch_file) if watch_file else None
+    versionwatch = VersionWatch(version_file) if version_file else None
+    printing = False
     reported: Tuple[Any, Any] = (None, None)
     reported_at = float("-inf")
 
@@ -1866,7 +1919,9 @@ def run(config: Dict[str, Any], dry_run: bool, stop: threading.Event, outbox_sen
         while not stop.is_set():
             started = time.time()
             try:
-                for notice in watcher.step(reader.snapshot(started), started):
+                snap = reader.snapshot(started)
+                printing = snap.print_state in ("printing", "paused")
+                for notice in watcher.step(snap, started):
                     outbox.put(notice)
                 for action in watcher.take_actions():
                     worker.submit(lambda action=action: do(action))
@@ -1878,8 +1933,9 @@ def run(config: Dict[str, Any], dry_run: bool, stop: threading.Event, outbox_sen
                     worker.submit(lambda payload=payload: reader.write_status(payload))
             except Exception as error:  # keep watching whatever happens
                 LOG.exception("Error while checking: %s", error)
-            if selfwatch is not None and selfwatch.changed():
-                LOG.info("The program was updated (%s): stopping, systemd starts the new version", selfwatch.path)
+            # 1.175.0: never while a print runs (the automatic pause / cancel are done here): after it
+            if not printing and ((selfwatch is not None and selfwatch.changed()) or (versionwatch is not None and versionwatch.changed(started))):
+                LOG.info("The program was updated: stopping, systemd starts the new version")
                 stop.set()
             stop.wait(max(0.2, poll - (time.time() - started)))
     finally:
@@ -2031,7 +2087,8 @@ def main(argv: Optional[List[str]] = None) -> int:
     for name in ("SIGINT", "SIGTERM"):
         signal.signal(getattr(signal, name), lambda *_: stop.set())
     try:
-        run(config, args.dry_run, stop, watch_file=os.path.abspath(__file__))
+        here = os.path.abspath(__file__)
+        run(config, args.dry_run, stop, watch_file=here, version_file=os.path.join(os.path.dirname(os.path.dirname(here)), "VERSION"))
     except (OSError, ValueError) as error:
         print("Cannot start: %s" % error)
         return 2

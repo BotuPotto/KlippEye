@@ -461,6 +461,33 @@ runner.join(5)
 ok("run(): file replaced -> the service ends by itself (systemd restarts it)", not runner.is_alive() and stop.is_set())
 ok("version is 1.7", vn.__version__ == "1.7", vn.__version__)
 
+# ---- 1.175.0: a new release in KlippEye's VERSION file stops the service (systemd starts the new one), never while a print runs
+vfile = os.path.join(tmpdir, "VERSION")
+open(vfile, "w").write("1.0.0\n")
+vw = vn.VersionWatch(vfile)
+ok("1.175.0: version watch: same release -> no change", vw.changed(0.0) is False)
+open(vfile, "w").write("1.0.1\n")
+ok("... a new release is seen only at the next look, a minute later", vw.changed(1.0) is False and vw.changed(61.0) is True)
+os.remove(vfile)
+ok("... a missing file (git replacing it) is no change", vn.VersionWatch(vfile).changed(0.0) is False)
+open(vfile, "w").write("1.0.0\n")
+checks_every, real_snapshot = vn.VERSION_CHECK_SECONDS, vn.PrinterReader.snapshot
+vn.VERSION_CHECK_SECONDS = 0.1
+printer = {"state": "printing"}
+vn.PrinterReader.snapshot = lambda self, now: vn.Snapshot(klippy="ready", print_state=printer["state"])
+stop = threading.Event()
+runner = threading.Thread(target=lambda: vn.run(cfg2, True, stop, version_file=vfile), daemon=True)
+runner.start()
+time.sleep(0.6)
+ok("... run(): same release -> keeps running", runner.is_alive() and not stop.is_set())
+open(vfile, "w").write("1.0.1\n")
+time.sleep(1.0)
+ok("... a new release while printing -> keeps running (the automatic pause / cancel stay)", runner.is_alive() and not stop.is_set())
+printer["state"] = "complete"
+runner.join(5)
+ok("... the print ends -> the service ends by itself", not runner.is_alive() and stop.is_set())
+vn.VERSION_CHECK_SECONDS, vn.PrinterReader.snapshot = checks_every, real_snapshot
+
 # ---- 1.6: ntfy and the channels
 import tempfile
 cfg = vn.merge(vn.DEFAULT_CONFIG, {"ntfy": {"enabled": True, "topic": "klippeye-abc_DEF-123", "click": "http://pi.local/"}})
@@ -643,6 +670,18 @@ try:
     ok("... None when the backend does not answer", vn.PrinterReader(vn.DEFAULT_CONFIG)._read_blind() is None)
 finally:
     vn.http_json = _real
+
+# 1.175.0: server.json next to notifier.json (install.sh --moonraker / --instance --port) gives the default addresses
+import tempfile as _tf
+_d = _tf.mkdtemp()
+json.dump({"moonraker_url": "http://192.168.1.50:7125", "port": 8086}, open(os.path.join(_d, "server.json"), "w"))
+_c = vn.load_config(os.path.join(_d, "notifier.json"))
+ok("1.175.0: server.json gives Moonraker's address and the backend's port", (_c["moonraker_url"], _c["brain_url"]) == ("http://192.168.1.50:7125", "http://127.0.0.1:8086"), _c["moonraker_url"])
+json.dump({"moonraker_url": "http://127.0.0.1:7777"}, open(os.path.join(_d, "notifier.json"), "w"))
+_c = vn.load_config(os.path.join(_d, "notifier.json"))
+ok("... an address written in notifier.json wins", _c["moonraker_url"] == "http://127.0.0.1:7777" and _c["brain_url"] == "http://127.0.0.1:8086", _c["moonraker_url"])
+_c = vn.load_config(os.path.join(_tf.mkdtemp(), "notifier.json"))
+ok("... no server.json: the addresses of always", (_c["moonraker_url"], _c["brain_url"]) == ("http://127.0.0.1:7125", "http://127.0.0.1:8085"))
 
 print("\nFAILED: %d %s" % (len(FAILS), FAILS) if FAILS else "\nALL PASS")
 sys.exit(1 if FAILS else 0)

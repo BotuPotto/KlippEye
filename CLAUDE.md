@@ -390,7 +390,7 @@ Status only. The history of every change is in `CHANGELOG.md` and in the plans; 
   web manifest, PID button, all cameras at once, more notification services, other Moonraker address / several
   printers, installs without apt, more languages, 3D G-code) and three optional ones for later (tap count, power off
   after a print, bed slingers). Tasks 1 to 9 and 11 to 13 are done (1.164.2 to 1.174.0); task 10 (other address /
-  several printers) waits for the owner's yes (PR #239); O1 to O3 start only when he names them.
+  several printers, 1.175.0) waits for the owner's yes (PR #239); O1 to O3 start only when he names them.
 - **Look and notes of 1 Dec** (`2026-12-01-look-and-notes.md`): done in 1.158.0 to 1.163.3, plus 1.164.0 (the local
   model judges alone when the online AI is out of quota).
 - **Full audit of 24 Nov** (`docs/audits/2026-11-24-full-audit.md`, fixes `2026-11-24-audit-fixes.md`): every Must and

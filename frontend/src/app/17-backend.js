@@ -27,6 +27,10 @@ const BACKEND_NO_RESTART_MS = 25000; // a backend that stayed up this long after
 /** The backend sees a web page of release `a` and itself of release `b`: worth a hint to reload when they differ. */
 const releasesDiffer = (backendRelease) => Boolean(backendRelease) && dashboardRelease() !== "sviluppo" && backendRelease !== "sviluppo" && backendRelease !== dashboardRelease();
 
+/** 1.175.0: NAME when this backend is another printer's KlippEye on the same Raspberry (service klippeye-NAME, from
+ * install.sh --instance), else "". Set by readBackendVersion: the hints then show  klippeye --instance NAME ... */
+let backendInstance = "";
+
 /**
  * Asks who the backend is. { state: "ok", info } | { state: "old" } (answers, but knows nothing of releases)
  * | { state: "down" } (no answer, or an error).
@@ -38,6 +42,7 @@ async function readBackendVersion(options) {
     if (!response.ok) return { state: "down" };
     const info = await response.json();
     if (!isPlainObject(info) || !info.release) return { state: "old" };
+    backendInstance = (/^klippeye-([a-z0-9-]+)$/.exec(String(info.service || "")) || [])[1] || "";
     return { state: "ok", info };
   } catch (error) {
     return { state: "down" };

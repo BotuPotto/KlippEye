@@ -3060,5 +3060,11 @@
  "Saved (write here to change it)": "Enregistré (écris ici pour le changer)",
  "Saving…": "Enregistrement…",
  "Send a test": "Envoyer un test",
- "Without encryption the password and the messages travel in the clear: only for a mail server in your home network.": "Sans chiffrement, le mot de passe et les messages circulent en clair : seulement pour un serveur de messagerie de ton réseau domestique."
+ "Without encryption the password and the messages travel in the clear: only for a mail server in your home network.": "Sans chiffrement, le mot de passe et les messages circulent en clair : seulement pour un serveur de messagerie de ton réseau domestique.",
+ "If nothing changes, on the Raspberry run  klippeye repair  and then  klippeye --instance {name} restart .": "Si rien ne change, sur le Raspberry lancez  klippeye repair  puis  klippeye --instance {name} restart .",
+ "The KlippEye service did not come back within two and a half minutes. On the Raspberry:  klippeye --instance {name} restart  (and  klippeye --instance {name} log  to see why).": "Le service KlippEye n'est pas revenu en deux minutes et demie. Sur le Raspberry :  klippeye --instance {name} restart  (et  klippeye --instance {name} log  pour voir pourquoi).",
+ "The KlippEye service does not answer: on the Raspberry run  klippeye --instance {name} restart .": "Le service KlippEye ne répond pas : sur le Raspberry lancez  klippeye --instance {name} restart .",
+ "The first printer's dashboard updates KlippEye for this printer too. After an update this one restarts by itself when no print is running.": "Le tableau de bord de la première imprimante met aussi à jour KlippEye pour celle-ci. Après une mise à jour, celle-ci redémarre d'elle-même dès qu'aucune impression n'est en cours.",
+ "The same as  klippeye --instance {name} diagnose  on the Raspberry": "Pareil que  klippeye --instance {name} diagnose  sur le Raspberry",
+ "The service does not answer (last seen {when}): restart it from Settings → Updates, or check with  klippeye --instance {name} status": "Le service ne répond pas (vu pour la dernière fois {when}) : redémarrez-le depuis Réglages → Mises à jour, ou vérifiez avec  klippeye --instance {name} status"
 }

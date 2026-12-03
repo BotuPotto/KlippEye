@@ -3060,5 +3060,11 @@
  "— choose —": "— vyber —",
  "…and in printer.cfg:": "…a v printer.cfg:",
  "…and {count} more: type more letters": "…a dalších: {count}: napiš víc písmen",
- "◀ Alarm": "◀ Alarm"
+ "◀ Alarm": "◀ Alarm",
+ "If nothing changes, on the Raspberry run  klippeye repair  and then  klippeye --instance {name} restart .": "Pokud se nic nezmění, spusť na Raspberry  klippeye repair  a pak  klippeye --instance {name} restart .",
+ "The KlippEye service did not come back within two and a half minutes. On the Raspberry:  klippeye --instance {name} restart  (and  klippeye --instance {name} log  to see why).": "Služba KlippEye se do dvou a půl minuty nevrátila. Na Raspberry:  klippeye --instance {name} restart  (a  klippeye --instance {name} log  ukáže proč).",
+ "The KlippEye service does not answer: on the Raspberry run  klippeye --instance {name} restart .": "Služba KlippEye neodpovídá: na Raspberry spusť  klippeye --instance {name} restart .",
+ "The first printer's dashboard updates KlippEye for this printer too. After an update this one restarts by itself when no print is running.": "Panel první tiskárny aktualizuje KlippEye i pro tuto tiskárnu. Po aktualizaci se tato sama restartuje, jakmile neprobíhá žádný tisk.",
+ "The same as  klippeye --instance {name} diagnose  on the Raspberry": "Totéž jako  klippeye --instance {name} diagnose  na Raspberry",
+ "The service does not answer (last seen {when}): restart it from Settings → Updates, or check with  klippeye --instance {name} status": "Služba neodpovídá (naposledy viděna {when}): restartuj ji z Nastavení → Aktualizace, nebo zkontroluj pomocí  klippeye --instance {name} status"
 }

@@ -12,6 +12,11 @@
 #   bash ~/klippeye/scripts/install.sh --web            KlippEye is the Raspberry's main page (http://IP, port 80 of nginx)
 #   bash ~/klippeye/scripts/install.sh --no-web         KlippEye is a second page (http://IP:8085); port 80 goes back to the page it had
 #   (with neither, the installer asks; with no terminal it keeps the current choice, the main page on a first install)
+#   bash ~/klippeye/scripts/install.sh --moonraker http://HOST:PORT   Moonraker at another address (kept in server.json in the data folder)
+#   bash ~/klippeye/scripts/install.sh --instance NAME --data PRINTER_DATA --port PORT --moonraker http://127.0.0.1:7126
+#                                                       one more printer on this Raspberry: services klippeye-NAME and
+#                                                       klippeye-notifier-NAME, data in PRINTER_DATA/klippeye, dashboard at PORT;
+#                                                       later runs (--undo, --uninstall...) need only --instance NAME
 #   (the Italian options of older releases still work: --senza-moonraker, --annulla, --aiuto)
 #
 # What it does, in this order:
@@ -39,31 +44,6 @@ SUDO="${KLIPPEYE_SUDO-sudo}"
 SYSTEMCTL="${KLIPPEYE_SYSTEMCTL:-systemctl}"
 UNIT_DIR="${KLIPPEYE_SYSTEMD_DIR:-/etc/systemd/system}"
 BIN_DIR="${KLIPPEYE_BIN_DIR:-/usr/local/bin}"
-MOONRAKER_URL="${KLIPPEYE_MOONRAKER_URL:-http://127.0.0.1:7125}"
-# The printer's data folder (printer_data, printer_1_data with several printers...): the parent of Moonraker's "config"
-# root, asked to Moonraker; ~/printer_data when it does not answer. KLIPPEYE_PRINTER_DATA=... chooses it by hand.
-moonraker_printer_data() {
-  python3 - "$MOONRAKER_URL" <<'PY' 2>/dev/null
-import json, os, sys, urllib.request
-try:
-    roots = json.load(urllib.request.urlopen(sys.argv[1] + "/server/files/roots", timeout=3)).get("result") or []
-    config = [r["path"] for r in roots if r.get("name") == "config"]
-    if config:
-        print(os.path.dirname(os.path.expanduser(config[0]).rstrip("/")))
-except Exception:
-    pass
-PY
-}
-if [ -n "${KLIPPEYE_PRINTER_DATA:-}" ]; then PRINTER_DATA="$KLIPPEYE_PRINTER_DATA"
-else
-  PRINTER_DATA="$(moonraker_printer_data)"
-  [ -n "$PRINTER_DATA" ] && [ -d "$PRINTER_DATA" ] || PRINTER_DATA="$HOME/printer_data"
-fi
-BACKEND_URL="${KLIPPEYE_BACKEND_URL:-${KLIPPEYE_BRAIN_URL:-http://127.0.0.1:8085}}"   # KLIPPEYE_BRAIN_URL: its name before 1.118
-MOONRAKER_SERVICE="${KLIPPEYE_MOONRAKER_SERVICE:-moonraker}"
-if [ -n "${KLIPPEYE_DATA:-}" ]; then DATA="$KLIPPEYE_DATA"
-elif [ -d "$PRINTER_DATA" ]; then DATA="$PRINTER_DATA/klippeye"
-else DATA="$HOME/klippeye_data"; fi
 
 say()  { printf '%s\n' "$*"; }
 step() { printf '\n== %s\n' "$*"; }
@@ -72,7 +52,7 @@ note() { printf '           %s\n' "$*"; }
 warn() { printf '   WARNING %s\n' "$*"; }
 stop() { printf '\n   ERROR   %s\n\n' "$*"; exit 1; }
 
-usage() { sed -n '2,15p' "${BASH_SOURCE[0]}" | sed 's/^# \{0,1\}//'; }
+usage() { sed -n '2,20p' "${BASH_SOURCE[0]}" | sed 's/^# \{0,1\}//'; }
 
 MODE=install
 WITH_MOONRAKER=1
@@ -83,8 +63,22 @@ WEB_GIVEN=0; [ -n "${KLIPPEYE_WEB:-}" ] && WEB_GIVEN=1   # 1.137.0: with neither
 CHANNEL=stable   # update channel of a new [update_manager klippeye] entry: tagged releases only
 CHANNEL_GIVEN=0
 YES=0; KEEP_DATA=0   # 1.137.0: --uninstall --yes / --keep-data
-for arg in "$@"; do
+MR_GIVEN=""; INSTANCE=""; DATA_GIVEN=""; PORT_GIVEN=""   # 1.175.0: --moonraker, --instance, --data, --port
+ARGS=("$@")   # the uninstall copy below runs with the same options
+while [ $# -gt 0 ]; do
+  arg="$1"; shift
   case "$arg" in
+    --moonraker|--instance|--data|--port)
+      [ $# -gt 0 ] && [ -n "$1" ] || stop "$arg needs a value   (try:  bash $0 --help)"
+      value="$1"; shift
+      case "$arg" in
+        --moonraker) MR_GIVEN="${value%/}" ;;
+        --instance) INSTANCE="$value" ;;
+        --data)
+          printf '%s' "$value" | grep -Eqx '[A-Za-z0-9._/~-]+' || stop "--data wants a folder name of letters, digits and . _ - / ~ only (not: $value)"
+          case "$value" in /*) DATA_GIVEN="${value%/}" ;; "~"/*) DATA_GIVEN="$HOME/${value#\~/}"; DATA_GIVEN="${DATA_GIVEN%/}" ;; *) DATA_GIVEN="$PWD/${value%/}" ;; esac ;;
+        --port) PORT_GIVEN="$value" ;;
+      esac ;;
     --channel=stable|--channel=dev) CHANNEL="${arg#--channel=}"; CHANNEL_GIVEN=1 ;;
     --undo|--annulla) MODE=undo ;;
     --uninstall) MODE=uninstall ;;
@@ -102,6 +96,79 @@ done
 if [ "$MODE" != uninstall ] && { [ "$YES" = 1 ] || [ "$KEEP_DATA" = 1 ]; }; then
   stop "--yes and --keep-data go with --uninstall   (try:  bash $0 --help)"
 fi
+if [ -n "$MR_GIVEN" ] && ! printf '%s' "$MR_GIVEN" | grep -Eqx 'https?://[^/[:space:]]+'; then
+  stop "--moonraker wants an address like http://192.168.1.50:7125 (not: $MR_GIVEN)"
+fi
+if [ -n "$INSTANCE" ]; then
+  printf '%s' "$INSTANCE" | grep -Eqx '[a-z0-9][a-z0-9-]{0,19}' && case "$INSTANCE" in notifier*) false ;; esac \
+    || stop "--instance wants a short name of small letters, digits and -, like b or voron (not: $INSTANCE)"
+fi
+if [ -n "$PORT_GIVEN" ]; then
+  [ -n "$INSTANCE" ] || stop "--port goes with --instance: the first printer's KlippEye always answers at port 8085."
+  case "$PORT_GIVEN" in *[!0-9]*) PORT_GIVEN=0 ;; esac
+  [ "$PORT_GIVEN" -ge 1024 ] && [ "$PORT_GIVEN" -le 65535 ] && [ "$PORT_GIVEN" != 8085 ] \
+    || stop "--port wants a number between 1024 and 65535 other than 8085 (the first printer's)."
+fi
+
+# 1.175.0: the services of this KlippEye. The first one is "klippeye", the name Moonraker's update manager restarts; one
+# more printer on the same Raspberry (--instance NAME) gets klippeye-NAME and klippeye-notifier-NAME.
+SVC=klippeye; NSVC=klippeye-notifier
+[ -n "$INSTANCE" ] && { SVC="klippeye-$INSTANCE"; NSVC="klippeye-notifier-$INSTANCE"; }
+
+MOONRAKER_URL="${MR_GIVEN:-${KLIPPEYE_MOONRAKER_URL:-http://127.0.0.1:7125}}"
+# The printer's data folder (printer_data, printer_1_data with several printers...): the parent of Moonraker's "config"
+# root, asked to Moonraker; ~/printer_data when it does not answer. KLIPPEYE_PRINTER_DATA=... chooses it by hand.
+moonraker_printer_data() {
+  python3 - "$MOONRAKER_URL" <<'PY' 2>/dev/null
+import json, os, sys, urllib.request
+try:
+    roots = json.load(urllib.request.urlopen(sys.argv[1] + "/server/files/roots", timeout=3)).get("result") or []
+    config = [r["path"] for r in roots if r.get("name") == "config"]
+    if config:
+        print(os.path.dirname(os.path.expanduser(config[0]).rstrip("/")))
+except Exception:
+    pass
+PY
+}
+server_value() {  # data_folder key -> that value of its server.json (1.175.0), nothing when there is none
+  python3 - "$1/server.json" "$2" <<'PY' 2>/dev/null
+import json, sys
+value = json.load(open(sys.argv[1], encoding="utf-8")).get(sys.argv[2])
+print("" if value is None else value)
+PY
+}
+if [ -n "$INSTANCE" ]; then
+  # 1.175.0: an instance's folders come from --data or from its own service file, never from KLIPPEYE_DATA (the klippeye
+  # command sets it to the first printer's data folder)
+  if [ -n "$DATA_GIVEN" ]; then DATA="$DATA_GIVEN/klippeye"
+  elif [ -f "$UNIT_DIR/$SVC.service" ]; then DATA="$(sed -n 's/^Environment=KLIPPEYE_DATA=//p' "$UNIT_DIR/$SVC.service" | head -n 1)"
+  else DATA=""; fi
+  [ -n "$DATA" ] || stop "No KlippEye named $INSTANCE here yet: add --data <that printer's printer_data folder> --port <port> --moonraker <its Moonraker>."
+  PRINTER_DATA="$(dirname "$DATA")"
+else
+  if [ -n "$DATA_GIVEN" ]; then PRINTER_DATA="$DATA_GIVEN"
+  elif [ -n "${KLIPPEYE_PRINTER_DATA:-}" ]; then PRINTER_DATA="$KLIPPEYE_PRINTER_DATA"
+  else
+    PRINTER_DATA="$(moonraker_printer_data)"
+    [ -n "$PRINTER_DATA" ] && [ -d "$PRINTER_DATA" ] || PRINTER_DATA="$HOME/printer_data"
+  fi
+  if [ -n "$DATA_GIVEN" ]; then DATA="$PRINTER_DATA/klippeye"
+  elif [ -n "${KLIPPEYE_DATA:-}" ]; then DATA="$KLIPPEYE_DATA"
+  elif [ -d "$PRINTER_DATA" ]; then DATA="$PRINTER_DATA/klippeye"
+  else DATA="$HOME/klippeye_data"; fi
+fi
+# what an earlier run kept in server.json, when this one does not say it again
+SAVED_MR="$(server_value "$DATA" moonraker_url)"
+[ -n "$MR_GIVEN" ] || MOONRAKER_URL="${SAVED_MR:-$MOONRAKER_URL}"
+PORT="${PORT_GIVEN:-$(server_value "$DATA" port)}"; PORT="${PORT:-8085}"
+if [ -n "$INSTANCE" ] && [ "$MODE" = install ]; then
+  [ "$PORT" != 8085 ] || stop "A new printer's KlippEye needs its own port: add --port <port>, like --port 8086."
+  [ -n "$MR_GIVEN$SAVED_MR" ] || stop "A new printer's KlippEye needs its own Moonraker: add --moonraker <its address>, like --moonraker http://127.0.0.1:7126."
+fi
+BACKEND_URL="${KLIPPEYE_BACKEND_URL:-${KLIPPEYE_BRAIN_URL:-http://127.0.0.1:$PORT}}"   # KLIPPEYE_BRAIN_URL: its name before 1.118
+MOONRAKER_SERVICE="${KLIPPEYE_MOONRAKER_SERVICE:-moonraker}"
+# 1.175.0: another printer's Moonraker has a service name of its own, unknown here: it is not restarted, the person is told
+[ -n "$INSTANCE" ] && [ -z "${KLIPPEYE_MOONRAKER_SERVICE:-}" ] && MOONRAKER_SERVICE=""
 
 # 1.137.0: --uninstall deletes the program folder, this script's own folder: bash reads a script as it runs, so run a
 # copy from the temporary folder. The copy unlinks itself at once (bash keeps reading it through its open file).
@@ -111,14 +178,14 @@ if [ "$MODE" = uninstall ]; then
     klippeye-uninstall.*) [ -n "${KLIPPEYE_UNINSTALL_FROM:-}" ] || stop "KLIPPEYE_UNINSTALL_FROM is missing." ;;
     *)
       copy="$(mktemp "${TMPDIR:-/tmp}/klippeye-uninstall.XXXXXX")" && cp "${BASH_SOURCE[0]}" "$copy" || stop "Cannot copy myself to a temporary file."
-      KLIPPEYE_UNINSTALL_FROM="$REPO" exec bash "$copy" "$@" ;;
+      KLIPPEYE_UNINSTALL_FROM="$REPO" exec bash "$copy" "${ARGS[@]}" ;;
   esac
   rm -f "${BASH_SOURCE[0]}"
   REPO="$KLIPPEYE_UNINSTALL_FROM"; HERE="$REPO/scripts"
   cd "$HOME" 2>/dev/null || cd /
 fi
 
-FIRST_INSTALL=1; [ -f "$UNIT_DIR/klippeye.service" ] && FIRST_INSTALL=0   # 1.137.0: decides the default of step 6
+FIRST_INSTALL=1; [ -f "$UNIT_DIR/$SVC.service" ] && FIRST_INSTALL=0   # 1.137.0: decides the default of step 6
 
 sudo_run() { if [ -n "$SUDO" ]; then $SUDO "$@"; else "$@"; fi; }
 
@@ -275,9 +342,9 @@ render_unit() {  # template destination (@UTENTE@, @CODICE@, @DATI@: the placeho
 }
 # the first line of the service files this script writes ("GESTITO-DA-KLIPPEYE" before 1.8.0)
 OURS='MANAGED-BY-KLIPPEYE\|GESTITO-DA-KLIPPEYE'
-install_unit() {  # name (without .service): 0 = installed or changed, 1 = already the same
-  local name="$1" dest="$UNIT_DIR/$1.service" tmp="$WORK/$1.service"
-  render_unit "$REPO/systemd/$name.service" "$tmp"
+install_unit() {  # template name (without .service): 0 = installed or changed, 1 = already the same
+  local name="$2" dest="$UNIT_DIR/$2.service" tmp="$WORK/$2.service"
+  render_unit "$REPO/systemd/$1.service" "$tmp"
   if [ -f "$dest" ] && cmp -s "$tmp" "$dest"; then return 1; fi
   if [ -f "$dest" ] && ! grep -q "$OURS" "$dest"; then backup_file "$dest" "units/$name.service"; fi
   sudo_run install -m 644 "$tmp" "$dest" || stop "Cannot write $dest (is the administrator password needed?)."
@@ -285,7 +352,7 @@ install_unit() {  # name (without .service): 0 = installed or changed, 1 = alrea
 }
 stop_new_units() {
   local name
-  for name in klippeye klippeye-notifier; do
+  for name in "$SVC" "$NSVC"; do
     if [ -f "$UNIT_DIR/$name.service" ] && grep -q "$OURS" "$UNIT_DIR/$name.service"; then
       sudo_run "$SYSTEMCTL" disable --now "$name" >/dev/null 2>&1
       sudo_run rm -f "$UNIT_DIR/$name.service"
@@ -302,6 +369,24 @@ install_command() {  # name: writes /usr/local/bin/<name>, which runs the script
   sudo_run install -m 755 "$tmp" "$BIN_DIR/$name" || { warn "Cannot write $BIN_DIR/$name"; return 1; }
 }
 
+# 1.175.0: the data folders of the OTHER KlippEyes of this Raspberry (one per line, read from their backend's service file)
+other_datas() {
+  local unit name
+  for unit in "$UNIT_DIR"/klippeye.service "$UNIT_DIR"/klippeye-*.service; do
+    name="$(basename "$unit" .service)"
+    case "$name" in "$SVC"|klippeye-notifier|klippeye-notifier-*) continue ;; esac
+    [ -f "$unit" ] && grep -q "$OURS" "$unit" || continue
+    sed -n 's/^Environment=KLIPPEYE_DATA=//p' "$unit" | head -n 1
+  done
+}
+if [ "$MODE" = install ]; then   # two KlippEyes never share a data folder (settings, notifier) or a port
+  while IFS= read -r other; do
+    [ "$(readlink -m "$other")" != "$(readlink -m "$DATA")" ] || stop "$DATA is the data folder of another KlippEye on this Raspberry: give each printer its own (--data)."
+    other_port="$(server_value "$other" port)"
+    [ "${other_port:-8085}" != "$PORT" ] || stop "Port $PORT is taken by another KlippEye on this Raspberry (data in $other): choose another one (--port)."
+  done < <(other_datas)
+fi
+
 # ====================================================================================================================
 #  --undo
 # ====================================================================================================================
@@ -309,17 +394,19 @@ if [ "$MODE" = "undo" ] || [ "$MODE" = "uninstall" ]; then
   if [ "$MODE" = undo ]; then step "Undoing KlippEye $RELEASE"; else step "Taking KlippEye $RELEASE off"; fi
   WEB_FAILED=0
   stop_new_units
-  good "Services klippeye and klippeye-notifier stopped and removed"
+  good "Services $SVC and $NSVC stopped and removed"
+  if [ -z "$INSTANCE" ]; then   # 1.175.0: the commands and port 80 belong to the first printer's KlippEye
   for name in klippeye klippeye-notifiche; do
     if [ -f "$BIN_DIR/$name" ] && grep -q "$REPO/scripts" "$BIN_DIR/$name" 2>/dev/null; then sudo_run rm -f "$BIN_DIR/$name"; fi
   done
   good "Commands $BIN_DIR/klippeye and klippeye-notifiche removed"
-  if [ -f "${KLIPPEYE_NGINX_DIR:-/etc/nginx}/sites-available/klippeye" ] || [ -f "${KLIPPEYE_NGINX_DIR:-/etc/nginx}/conf.d/klippeye.conf" ]; then
+  fi
+  if [ -z "$INSTANCE" ] && { [ -f "${KLIPPEYE_NGINX_DIR:-/etc/nginx}/sites-available/klippeye" ] || [ -f "${KLIPPEYE_NGINX_DIR:-/etc/nginx}/conf.d/klippeye.conf" ]; }; then
     if out="$(sudo_run "$PYTHON" "$REPO/scripts/web_front.py" restore 2>&1)"; then good "The Raspberry's own address: $out"; else warn "$out"; WEB_FAILED=1; fi
   fi
   if [ "$WITH_MOONRAKER" = 1 ]; then
     conf="$PRINTER_DATA/config/moonraker.conf"; asvc="$PRINTER_DATA/moonraker.asvc"
-    if [ -f "$conf" ] && grep -Eq '^\[update_manager[[:space:]]+klippeye\]' "$conf"; then
+    if [ -z "$INSTANCE" ] && [ -f "$conf" ] && grep -Eq '^\[update_manager[[:space:]]+klippeye\]' "$conf"; then
       backup_file "$conf" moonraker.conf
       if "$PYTHON" - "$conf" <<'PY'
 import os, re, shutil, sys
@@ -352,13 +439,15 @@ PY
       backup_file "$asvc" moonraker.asvc
       real_asvc="$(readlink -f "$asvc")"; tmp_asvc="$real_asvc.klippeye-tmp"
       # grep exits 1 when no line is left (fine), 2 or more when it failed; a new file next to it, then replace (1.142.0)
-      if cp -p "$real_asvc" "$tmp_asvc" && { grep -vx -e klippeye -e klippeye-notifier "$real_asvc" > "$tmp_asvc"; [ $? -le 1 ]; } && mv -f "$tmp_asvc" "$real_asvc"; then
-        good "klippeye and klippeye-notifier removed from moonraker.asvc"
+      if cp -p "$real_asvc" "$tmp_asvc" && { grep -vx -e "$SVC" -e "$NSVC" "$real_asvc" > "$tmp_asvc"; [ $? -le 1 ]; } && mv -f "$tmp_asvc" "$real_asvc"; then
+        good "$SVC and $NSVC removed from moonraker.asvc"
       else
         rm -f "$tmp_asvc"; warn "Cannot write $asvc (disk full?): it stays as it was, with the two names."
       fi
     fi
-    if is_printing; then
+    if [ -z "$MOONRAKER_SERVICE" ]; then
+      note "Restart this printer's Moonraker (Restart menu of its dashboard) to make the entry disappear."
+    elif is_printing; then
       warn "Printing: Moonraker is not restarted. Restart it when the print ends (Restart menu of the dashboard) to make the entry disappear."
     else
       sudo_run "$SYSTEMCTL" restart "$MOONRAKER_SERVICE" && good "Moonraker restarted"
@@ -437,7 +526,11 @@ PY
   }
   remove_folder() { rm -rf "$1" 2>/dev/null || sudo_run rm -rf "$1"; [ ! -e "$1" ]; }
   DEL_REPO=0; DEL_DATA=0; DATA_GOES=0
-  may_delete "$REPO" program && DEL_REPO=1
+  if [ -n "$INSTANCE" ] || [ -n "$(other_datas)" ]; then   # 1.175.0: one program folder serves every printer's KlippEye
+    note "The program folder $REPO stays: another printer's KlippEye may use it."
+  else
+    may_delete "$REPO" program && DEL_REPO=1
+  fi
   RR="$(real "$REPO")"; RD="$(real "$DATA")"
   DATA_IN_REPO=0; [ -n "$RD" ] && [ -n "$RR" ] && inside "$RD" "$RR" && DATA_IN_REPO=1
   if [ "$DATA_IN_REPO" = 1 ]; then
@@ -516,6 +609,42 @@ else
   note "Notifications: not set up yet (from the dashboard: Settings -> Notifications -> Turn on notifications with ntfy)"
 fi
 
+# 1.175.0: --moonraker and --port are kept in server.json, read by the backend and the notifier when they start
+SERVER_CHANGED=0
+if [ -n "$MR_GIVEN$PORT_GIVEN" ]; then
+  # an instance's HTTPS entrance defaults to 8443 + its port - 8085 (8086 -> 8444), next to the first printer's 8443
+  "$PYTHON" - "$DATA/server.json" "$MR_GIVEN" "$PORT_GIVEN" "${INSTANCE:+$SVC}" <<'PY'
+import json, os, sys
+path, url, port, service = sys.argv[1:5]
+try:
+    data = json.load(open(path, encoding="utf-8"))
+except (OSError, ValueError):
+    data = {}
+new = dict(data if isinstance(data, dict) else {})
+if url:
+    new["moonraker_url"] = url
+if port:
+    new["port"] = int(port)
+if service:   # the backend tells the dashboard which service to restart
+    new["service"] = service
+    new["https_port"] = 8443 + int(port or new["port"]) - 8085
+if new == data:
+    sys.exit(3)
+tmp = path + ".klippeye-tmp"   # a new file next to it, then replace: a full card leaves the old file whole
+with open(tmp, "w", encoding="utf-8") as f:
+    json.dump(new, f, indent=2)
+    f.write("\n")
+    f.flush()
+    os.fsync(f.fileno())
+os.replace(tmp, path)
+PY
+  case $? in
+    0) good "Moonraker $MOONRAKER_URL, dashboard at port $PORT: written in $DATA/server.json"; SERVER_CHANGED=1 ;;
+    3) good "server.json already says Moonraker $MOONRAKER_URL, port $PORT" ;;
+    *) stop "Cannot write $DATA/server.json" ;;
+  esac
+fi
+
 # --- 3. services -------------------------------------------------------------------------------------------------------
 step "3/7  Services (started by themselves at every boot)"
 for need in "$REPO/systemd/klippeye.service" "$REPO/systemd/klippeye-notifier.service"; do
@@ -526,37 +655,37 @@ done
 # 1.20.0: the notification service always runs. With no channel set up it sends nothing, but it does the automatic
 # pause / cancel of the AI monitor, and it starts sending as soon as ntfy is turned on in the dashboard (no restart needed).
 BACKEND_CHANGED=0
-if install_unit klippeye; then BACKEND_CHANGED=1; fi
+if install_unit klippeye "$SVC" || [ "$SERVER_CHANGED" = 1 ]; then BACKEND_CHANGED=1; fi
 # the self-repair drop-in (klippeye.service.d/repair.conf, ripara.conf before 1.3.0, added by the backend) is no longer needed:
 # the line is in the service file itself
-if [ -f "$UNIT_DIR/klippeye.service.d/ripara.conf" ] || [ -f "$UNIT_DIR/klippeye.service.d/repair.conf" ]; then
+if [ -z "$INSTANCE" ] && { [ -f "$UNIT_DIR/klippeye.service.d/ripara.conf" ] || [ -f "$UNIT_DIR/klippeye.service.d/repair.conf" ]; }; then
   sudo_run rm -f "$UNIT_DIR/klippeye.service.d/ripara.conf" "$UNIT_DIR/klippeye.service.d/repair.conf"; sudo_run rmdir "$UNIT_DIR/klippeye.service.d" 2>/dev/null; BACKEND_CHANGED=1
 fi
 NOTIFIER_CHANGED=0
-if install_unit klippeye-notifier; then NOTIFIER_CHANGED=1; fi
+if install_unit klippeye-notifier "$NSVC" || [ "$SERVER_CHANGED" = 1 ]; then NOTIFIER_CHANGED=1; fi
 sudo_run "$SYSTEMCTL" daemon-reload || stop "systemctl daemon-reload failed."
-sudo_run "$SYSTEMCTL" enable klippeye klippeye-notifier >/dev/null 2>&1
+sudo_run "$SYSTEMCTL" enable "$SVC" "$NSVC" >/dev/null 2>&1
 
-if [ "$BACKEND_CHANGED" = 1 ] || ! unit_active klippeye; then
-  sudo_run "$SYSTEMCTL" restart klippeye || warn "systemctl restart klippeye gave an error"
+if [ "$BACKEND_CHANGED" = 1 ] || ! unit_active "$SVC"; then
+  sudo_run "$SYSTEMCTL" restart "$SVC" || warn "systemctl restart $SVC gave an error"
   printf '   ...     waiting for the backend to answer (up to 40 seconds)\n'
   if NEWREL="$(backend_release 40)"; then
     good "The backend answers: release $NEWREL"
   else
     printf '\n   ERROR   The new backend does not answer at %s.\n' "$BACKEND_URL"
     note "Last lines of its log:"
-    (journalctl -u klippeye -n 12 --no-pager 2>/dev/null || sudo_run journalctl -u klippeye -n 12 --no-pager 2>/dev/null) | sed 's/^/           /'
+    (journalctl -u "$SVC" -n 12 --no-pager 2>/dev/null || sudo_run journalctl -u "$SVC" -n 12 --no-pager 2>/dev/null) | sed 's/^/           /'
     stop_new_units
-    stop "Installation stopped. If port 8085 is taken by another program, stop it and run this again. If a Python module is missing, see above."
+    stop "Installation stopped. If port $PORT is taken by another program, stop it and run this again. If a Python module is missing, see above."
   fi
 else
-  good "Service klippeye already in order"
+  good "Service $SVC already in order"
 fi
 
-if [ "$NOTIFIER_CHANGED" = 1 ] || ! unit_active klippeye-notifier; then
-  sudo_run "$SYSTEMCTL" restart klippeye-notifier || warn "systemctl restart klippeye-notifier gave an error"
+if [ "$NOTIFIER_CHANGED" = 1 ] || ! unit_active "$NSVC"; then
+  sudo_run "$SYSTEMCTL" restart "$NSVC" || warn "systemctl restart $NSVC gave an error"
 fi
-good "Service klippeye-notifier on"
+good "Service $NSVC on"
 if "$PYTHON" "$REPO/notifier/klippeye_notifier.py" --config "$DATA/notifier.json" --check >"$WORK/check.out" 2>&1; then
   good "Notification check passed"
 else
@@ -566,7 +695,9 @@ fi
 
 # --- 4. commands -------------------------------------------------------------------------------------------------------
 step "4/7  Terminal commands"
-if install_command klippeye && install_command klippeye-notifiche; then
+if [ -n "$INSTANCE" ]; then   # 1.175.0: the commands are the first printer's; they reach this one with --instance
+  note "For this printer:  klippeye --instance $INSTANCE status   (or: bash $REPO/scripts/klippeye --instance $INSTANCE status)"
+elif install_command klippeye && install_command klippeye-notifiche; then
   good "Written $BIN_DIR/klippeye and $BIN_DIR/klippeye-notifiche   (try:  klippeye status)"
 fi
 
@@ -593,7 +724,11 @@ else
     if [ ! -f "$CONF" ]; then
       warn "$CONF not found: Moonraker's configuration is skipped (if yours is elsewhere: KLIPPEYE_PRINTER_DATA=... bash $0)."
     else
-      if grep -Eq '^\[update_manager[[:space:]]+klippeye\][[:space:]]*$' "$CONF"; then
+      if [ -n "$INSTANCE" ]; then
+        # 1.175.0: one update entry, the first printer's: this KlippEye shares its program folder and restarts by itself
+        # after an update, once no print is running
+        note "No update entry here: the first printer's dashboard updates KlippEye for both."
+      elif grep -Eq '^\[update_manager[[:space:]]+klippeye\][[:space:]]*$' "$CONF"; then
         good "moonraker.conf already has the entry [update_manager klippeye]"
         if [ "$CHANNEL_GIVEN" = 1 ]; then
           backup_file "$CONF" moonraker.conf
@@ -646,10 +781,10 @@ PY
       fi
     fi
     if [ ! -f "$ASVC" ]; then
-      warn "$ASVC not found (the list of services Moonraker may restart): without it Moonraker does not restart 'klippeye' after an update."
+      warn "$ASVC not found (the list of services Moonraker may restart): without it Moonraker does not restart '$SVC' after an update."
     else
       ADDED=""
-      for s in klippeye klippeye-notifier; do
+      for s in "$SVC" "$NSVC"; do
         if ! grep -qx "$s" "$ASVC"; then
           if [ -z "$ADDED" ]; then backup_file "$ASVC" moonraker.asvc; fi
           if [ -s "$ASVC" ] && [ "$(tail -c1 "$ASVC" | wc -l)" -eq 0 ]; then printf '\n' >> "$ASVC"; fi
@@ -661,7 +796,9 @@ PY
   fi
 
   if [ "$MR_RESTART" = 1 ]; then
-    if is_printing; then
+    if [ -z "$MOONRAKER_SERVICE" ]; then
+      warn "Restart this printer's Moonraker (Restart menu of its dashboard) so it reads the change."
+    elif is_printing; then
       warn "Printing: Moonraker is not restarted now. When the print ends restart it from the Restart menu of the dashboard"
       note "and only then will the Update button work."
     else
@@ -708,7 +845,11 @@ WEB_NOW=0
 "$PYTHON" "$REPO/scripts/web_front.py" status 2>/dev/null | "$PYTHON" -c 'import json,sys; sys.exit(0 if json.load(sys.stdin).get("main") else 1)' 2>/dev/null && WEB_NOW=1
 NGINX_UP=0
 [ -d "$NGINX_DIR" ] && sudo_run "$SYSTEMCTL" is-active nginx >/dev/null 2>&1 && NGINX_UP=1
-if [ "$WEB_GIVEN" = 0 ]; then
+# 1.175.0: port 80 is for the first printer's KlippEye, and its site sends Moonraker's requests to this Raspberry's Moonraker
+WEB_SKIP=""
+case "$MOONRAKER_URL" in http://127.0.0.1:7125|http://localhost:7125) ;; *) WEB_SKIP="Moonraker is at $MOONRAKER_URL: the dashboard stays at port $PORT." ;; esac
+[ -n "$INSTANCE" ] && WEB_SKIP="Port 80 stays with the first printer's KlippEye: this one is at port $PORT."
+if [ "$WEB_GIVEN" = 0 ] && [ -z "$WEB_SKIP" ]; then
   # no option: a re-run keeps what is in place, a first install makes KlippEye the main page
   if [ "$FIRST_INSTALL" = 1 ]; then WITH_WEB=1; else WITH_WEB="$WEB_NOW"; fi
   if [ "$NGINX_UP" = 1 ] && [ -t 0 ] && [ -t 1 ]; then
@@ -725,7 +866,9 @@ if [ "$WEB_GIVEN" = 0 ]; then
     done
   fi
 fi
-if [ "$WITH_WEB" = 0 ]; then
+if [ -n "$WEB_SKIP" ]; then
+  note "$WEB_SKIP"
+elif [ "$WITH_WEB" = 0 ]; then
   if [ "$WEB_NOW" = 1 ]; then
     if out="$(sudo_run "$PYTHON" "$REPO/scripts/web_front.py" restore 2>&1)"; then good "Port 80 given back: $out"; else warn "$out"; fi
   fi
@@ -753,9 +896,9 @@ say "   KlippEye $RELEASE is installed."
 if [ "$WEB_MAIN" = 1 ]; then
   say "   Dashboard:   http://${IP:-<address of the Raspberry>}   (also at port 8085)"
 else
-  say "   Dashboard:   http://${IP:-<address of the Raspberry>}:8085"
+  say "   Dashboard:   http://${IP:-<address of the Raspberry>}:$PORT"
 fi
 say "   Updates: in the dashboard open Settings -> Updates -> Check -> Update KlippEye."
-say "   From the terminal:  klippeye status"
+say "   From the terminal:  klippeye ${INSTANCE:+--instance $INSTANCE }status"
 [ -n "$BK" ] && say "   Backup copies of what was changed: $BK"
 exit 0
