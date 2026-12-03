@@ -1,5 +1,13 @@
 # Changelog (Cosa cambia in ogni release)
 
+## 1.174.0
+
+The G-code viewer can now show a file in 3D. Tap **3D** next to the layer number: the layers up to the one you chose
+appear at an angle, that layer in the accent colour and the ones under it dimmed. Drag to turn it, pinch or use the mouse
+wheel to zoom, and double tap to put it back. The slider still picks the top layer, so you can watch the part grow. On
+very big files, turning, zooming or changing layer draws only some of the layers, then all of them once you stop.
+Travel moves and the nozzle show in the flat view only.
+
 ## 1.173.0
 
 The dashboard now speaks four more languages: Dutch, Czech, Japanese and Turkish. Pick one in Settings → Language, or let
