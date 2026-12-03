@@ -440,7 +440,9 @@ function useUpdateDialog() {
   const showDone = (info) => patch({ mode: "progress-done", info, cancel: null, confirm: { text: tx("Reload") } });
   const backendLost = () =>
     showFailure(
-      tx("The KlippEye service did not come back within two and a half minutes. On the Raspberry:  klippeye restart  (and  klippeye log  to see why)."),
+      backendInstance
+        ? tx("The KlippEye service did not come back within two and a half minutes. On the Raspberry:  klippeye --instance {name} restart  (and  klippeye --instance {name} log  to see why).", { name: backendInstance })
+        : tx("The KlippEye service did not come back within two and a half minutes. On the Raspberry:  klippeye restart  (and  klippeye log  to see why)."),
     );
   function showFailure(message) {
     patch({ cancel: { text: tx("Close") }, confirm: null, info: h(ResultBox, { tone: "error", title: tx("Failed"), text: message }) });
