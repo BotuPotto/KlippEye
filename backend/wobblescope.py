@@ -14,6 +14,7 @@ import shaper_data
 
 BASE = "http://127.0.0.1:7140/api/"
 TIMEOUT = 4
+START_TIMEOUT = 20  # 1.182.0: a POST (start, stop) may be slow; a timeout there is not proof that nothing moved
 PART_RE = re.compile(r"^[A-Za-z0-9_][A-Za-z0-9._-]*$")  # no "." or ".." part: a path never leaves /api/
 
 
@@ -28,18 +29,19 @@ def allowed(method, path):
 
 
 def call(method, path, body=None):
-    """(status, json) of Wobblescope's answer; status 0 when nothing answers. Its errors are {"error": code, "message": text}."""
+    """(status, json) of Wobblescope's answer; status 0 when nothing answers ({"timeout": True} when it was only slow). Its errors are {"error": code, "message": text}."""
     request = urllib.request.Request(BASE + path.strip("/"), data=body, method=method, headers={"Content-Type": "application/json"} if body else {})
     try:
-        with urllib.request.urlopen(request, timeout=TIMEOUT) as answer:
+        with urllib.request.urlopen(request, timeout=START_TIMEOUT if method == "POST" else TIMEOUT) as answer:
             return answer.status, json.loads(answer.read() or b"null")
     except urllib.error.HTTPError as error:
         try:
             return error.code, json.loads(error.read())
         except ValueError:
             return error.code, {}
-    except (OSError, ValueError):  # refused, timed out, or not JSON
-        return 0, {}
+    except (OSError, ValueError) as error:  # refused, timed out, or not JSON
+        slow = isinstance(error, TimeoutError) or isinstance(getattr(error, "reason", None), TimeoutError)
+        return 0, {"timeout": True} if slow else {}
 
 
 def _resample(grid, values, freq):

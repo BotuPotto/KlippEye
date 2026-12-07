@@ -3162,5 +3162,7 @@
  "Emergency stop?": "Аварийная остановка?",
  "The test stops at once, like the emergency stop button: Klipper goes into shutdown and needs a firmware restart before the printer moves again.": "Тест останавливается сразу, как по кнопке аварийной остановки: Klipper переходит в состояние отключения, и перед новым движением принтера нужно перезапустить прошивку.",
  "Wobblescope is not reachable": "Wobblescope недоступен",
- "Wobblescope refused the request: Moonraker must trust this Raspberry (trusted_clients)": "Wobblescope отклонил запрос: Moonraker должен доверять этому Raspberry (trusted_clients)"
+ "Wobblescope refused the request: Moonraker must trust this Raspberry (trusted_clients)": "Wobblescope отклонил запрос: Moonraker должен доверять этому Raspberry (trusted_clients)",
+ "Wobblescope did not answer in time. The test may have started: look at Wobblescope's page before you start another.": "Wobblescope не ответил вовремя. Тест мог начаться: посмотрите страницу Wobblescope, прежде чем запускать другой.",
+ "It did not start": "Он не начался"
 }

@@ -71,13 +71,12 @@ function useWobbleResult(id, axis, chip) {
 }
 
 /** Wobblescope measures (its test started from here, analysed in its page); its saved results are drawn and a choice is saved with its damping. */
-function WobblescopeBody({ lockReason, homedAxes, onGcode, guest, setSaved, wait, setWait, pageUrl }) {
+function WobblescopeBody({ lockReason, homedAxes, onGcode, guest, setSaved, wait, setWait, pageUrl, sealed, setSealed }) {
   const { state, reload } = useWobbleOverview();
   const [params, setParams] = useState(() => storage.getJson(WOBBLE_PARAMS_KEY) || {});
   const [openParams, setOpenParams] = useState(null);
   const [confirm, setConfirm] = useState(null); // the axis to measure, while asking
   const [stopping, setStopping] = useState(false); // the emergency stop, while asking
-  const [sealed, setSealed] = useState(null); // the summary of the session that just ended
   const [resultId, setResultId] = useState(null);
   const [axis, setAxis] = useState(null);
   const [chip, setChip] = useState(0);
@@ -114,16 +113,7 @@ function WobblescopeBody({ lockReason, homedAxes, onGcode, guest, setSaved, wait
         : tx("Best shaper: {shaper} at {freq}", { shaper: shaperName(one.type), freq: formatHz(one.freq) })) + (one.damping ? " · ζ " + shaperNumber(one.damping, 3) : "");
 
   useEffect(() => setPick(null), [shownId, data && data.axis, chip]);
-  useEffect(() => {
-    if (!run) return undefined;
-    return startPolling(async () => {
-      const response = await fetchFresh("/api/wobblescope/sessions/" + encodeURIComponent(run.id));
-      if (!response.ok) return; // 404: not sealed yet, the test still runs; any other answer: look again at the next tick
-      setSealed((await response.json()).summary || {});
-      setWait(null);
-      reload();
-    }, WOBBLE_POLL_MS);
-  }, [run && run.id]);
+  useEffect(() => (sealed ? reload() : undefined), [sealed]); // the card saw the test end: the results may have a new one
 
   const changeParams = (next) => {
     storage.set(WOBBLE_PARAMS_KEY, JSON.stringify(next));
@@ -145,6 +135,8 @@ function WobblescopeBody({ lockReason, homedAxes, onGcode, guest, setSaved, wait
       setWait({ since: Date.now(), tool: "wobblescope", id: started.id });
       toast.notice(tx("Measuring the {axis} axis: the printer shakes for a minute or two, then the graph appears here.", { axis: which.toUpperCase() }), 8000);
     } catch (problem) {
+      // 504: the start timed out, the test may be running: lock like a started one (no id to follow) until the person says it did not start
+      if (problem.status === 504) setWait({ since: Date.now(), tool: "wobblescope", id: null });
       toast.notice(problem.message || String(problem), 6000);
     }
   };
@@ -186,9 +178,10 @@ function WobblescopeBody({ lockReason, homedAxes, onGcode, guest, setSaved, wait
     run &&
       h(
         "div",
-        { className: "oui-well shaper-wobble__bar", "data-wobblescope-running": run.id },
-        h("span", null, tx("Wobblescope is measuring: the printer shakes. This line changes when the test ends.")),
-        !guest && h("button", { type: "button", className: "oui-btn oui-btn--sm oui-btn--danger", "data-wobblescope-stop": "1", onClick: () => setStopping(true) }, h(Icons.Stop, { size: 16 }), tx("Emergency stop")),
+        { className: "oui-well shaper-wobble__bar", "data-wobblescope-running": run.id || "unknown" },
+        h("span", null, run.id ? tx("Wobblescope is measuring: the printer shakes. This line changes when the test ends.") : tx("Wobblescope did not answer in time. The test may have started: look at Wobblescope's page before you start another.")),
+        !guest && run.id && h("button", { type: "button", className: "oui-btn oui-btn--sm oui-btn--danger", "data-wobblescope-stop": "1", onClick: () => setStopping(true) }, h(Icons.Stop, { size: 16 }), tx("Emergency stop")),
+        !guest && !run.id && h("button", { type: "button", className: "oui-btn oui-btn--sm", "data-wobblescope-unlock": "1", onClick: () => setWait(null) }, tx("It did not start")),
       ),
     !run &&
       sealed &&

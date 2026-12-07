@@ -948,6 +948,18 @@ function ShaperCard({ capabilities, lockReason, homedAxes, onGcode }) {
     return kept && Date.now() - kept.since < shaperWaitMs(kept) ? kept : null;
   });
   const setWait = (next) => (storage.set(SHAPER_WAIT_KEY, JSON.stringify(next)), setWaitState(next));
+  // 1.182.0: the end of a Wobblescope test is watched here, not in its body, so the lock goes whichever tool is open
+  const [sealed, setSealed] = useState(null); // the summary of the Wobblescope session that just ended
+  const followed = wait && wait.tool === "wobblescope" ? wait.id : null;
+  useEffect(() => {
+    if (!followed) return undefined;
+    return startPolling(async () => {
+      const response = await fetchFresh("/api/wobblescope/sessions/" + encodeURIComponent(followed));
+      if (!response.ok) return; // 404: not sealed yet, the test still runs; any other answer: look again at the next tick
+      setSealed((await response.json()).summary || {});
+      setWait(null);
+    }, WOBBLE_POLL_MS);
+  }, [followed]);
   useEffect(() => {
     if (!wait) return undefined;
     const timer = window.setTimeout(() => setWait(null), Math.max(0, shaperWaitMs(wait) - (Date.now() - wait.since)));
@@ -993,6 +1005,6 @@ function ShaperCard({ capabilities, lockReason, homedAxes, onGcode }) {
           ),
         ),
       ),
-    h(tool.body, { key: tool.id, capabilities, lockReason: tool.id === "klipper" ? lockReason || shaperWaitReason(wait) : lockReason, homedAxes, onGcode, guest, saved, setSaved, wait, setWait, pageUrl }),
+    h(tool.body, { key: tool.id, capabilities, lockReason: tool.id === "klipper" ? lockReason || shaperWaitReason(wait) : lockReason, homedAxes, onGcode, guest, saved, setSaved, wait, setWait, pageUrl, sealed, setSealed }),
   );
 }

@@ -447,6 +447,34 @@ with sync_playwright() as p:
     ok("1.182.0: and the card follows the sealed session", wait_until(lambda: card.locator("[data-wobblescope-sealed]").count() == 1 and card.locator("[data-wobblescope-running]").count() == 0, 12), card.inner_text())
     P.close()
 
+    # the lock goes with the test even when another tool is open
+    P = open_page(b, 390, 844, mode="none", plugin_pages=WOBBLE_PAGES, wobble_results=WOBBLE_RESULTS)
+    pg, card = P.pg, P.pg.locator(".shaper-card")
+    card.locator('[data-shaper-tool="wobblescope"]').click()
+    wait_until(lambda: card.locator('[data-shaper-measure="x"]').count() == 1)
+    card.locator('[data-shaper-measure="x"]').click()
+    wait_until(lambda: pg.locator(".confirm-card").count() == 1)
+    pg.locator(".confirm-card .oui-btn--primary").click()
+    wait_until(lambda: card.locator("[data-wobblescope-running]").count() == 1)
+    card.locator('[data-shaper-tool="klipper"]').click()
+    ok("1.182.0: 390: on Klipper's tool the lock shows while the test runs", wait_until(lambda: card.locator('[data-shaper-measure="x"]').count() == 1 and card.locator('[data-shaper-measure="x"]').is_disabled()))
+    ok("1.182.0: 390: the test ends while Klipper's tool is open: the lock goes without switching back", wait_until(lambda: not card.locator('[data-shaper-measure="x"]').is_disabled(), 15), card.inner_text())
+    P.close()
+
+    # a start that timed out may have started: locked, no stop to offer, released by the person
+    P = open_page(b, 390, 844, mode="none", plugin_pages=WOBBLE_PAGES, wobble_results=WOBBLE_RESULTS, wobble_slow_start=True)
+    pg, card = P.pg, P.pg.locator(".shaper-card")
+    card.locator('[data-shaper-tool="wobblescope"]').click()
+    wait_until(lambda: card.locator('[data-shaper-measure="x"]').count() == 1)
+    card.locator('[data-shaper-measure="x"]').click()
+    wait_until(lambda: pg.locator(".confirm-card").count() == 1)
+    pg.locator(".confirm-card .oui-btn--primary").click()
+    bar = card.locator("[data-wobblescope-running]")
+    ok("1.182.0: a start that timed out locks the card, says it may have started, and has no stop", wait_until(lambda: bar.count() == 1 and "potrebbe essere partito" in bar.inner_text() and card.locator("[data-wobblescope-stop]").count() == 0 and card.locator('[data-shaper-measure="y"]').is_disabled()), card.inner_text())
+    card.locator("[data-wobblescope-unlock]").click()
+    ok("1.182.0: «It did not start» releases the lock", wait_until(lambda: bar.count() == 0 and not card.locator('[data-shaper-measure="y"]').is_disabled()))
+    P.close()
+
     # saving a choice: type, frequency and damping, the same way as the other tools
     P = open_page(b, 390, 844, mode="none", plugin_pages=WOBBLE_PAGES, wobble_results=WOBBLE_RESULTS)
     pg, card = P.pg, P.pg.locator(".shaper-card")

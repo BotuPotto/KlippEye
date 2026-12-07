@@ -1562,6 +1562,8 @@ import wobblescope  # noqa: E402
 
 def _wobblescope_down(status, payload):
     """The 502 for a service that does not answer (status 0) or refuses KlippEye (401, 403); None when it answered."""
+    if status == 0 and (payload or {}).get("timeout") and request.method == "POST":  # slow, not gone: the start may have gone through
+        return jsonify({"error": bt(btn("Wobblescope did not answer in time. The test may have started: look at Wobblescope's page before you start another."), _lang()), "maybe_started": True}), 504
     if status == 0:
         return jsonify({"error": bt(btn("Wobblescope is not reachable"), _lang())}), 502
     if status in (401, 403):

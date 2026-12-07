@@ -85,7 +85,7 @@ def default_state():
         "speed_factor": 1.1, "extrude_factor": 0.95,
         "tune": {"pa": 0.04, "smooth": 0.04, "vel": 300.0, "accel": 3000.0, "scv": 5.0, "mcr": 0.5, "rl": 0.8, "rs": 35.0, "ue": 0.0, "us": 30.0},
         "shaketune": False,     # 1.181.0: [shaketune] in the config and its macros registered
-        "wobble_down": False,   # 1.182.0: Wobblescope does not answer (the backend's 502); the plugin itself is on when plugin_pages has "wobblescope"
+        "wobble_down": False, "wobble_slow_start": False,   # 1.182.0: Wobblescope does not answer (the backend's 502); the plugin itself is on when plugin_pages has "wobblescope"
         "wobble_chips": ["adxl345", "adxl345 bed"], "wobble_results": [],   # its chips; its saved results: [{id, label, created_at}] (the fixture's record answers for each)
         "wobble_posts": [], "wobble_stops": [], "wobble_runs": {}, "wobble_run_seconds": 2.0,   # the bodies of POST tests, the stopped tests, id -> when it ends, how long a test takes
         "tune_pngs": {},        # 1.181.0: the graphs in ShakeTune_results (kind: [names], e.g. "shaper": ["shaper_calibration_x_20261207_101500.png"])
@@ -2203,6 +2203,8 @@ def api_wobblescope(path):
     if path == "tests":
         body = request.get_json(silent=True) or {}
         S["wobble_posts"].append(body)
+        if S.get("wobble_slow_start"):  # the backend's answer for a start that timed out
+            return jsonify(error="Wobblescope did not answer in time. The test may have started: look at Wobblescope's page before you start another.", maybe_started=True), 504
         ident = "inputshaper-%d" % len(S["wobble_posts"])
         S["wobble_runs"][ident] = time.time() + S["wobble_run_seconds"]
         return jsonify(id=ident), 202

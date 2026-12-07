@@ -3162,5 +3162,7 @@
  "Emergency stop?": "Acil durdurma?",
  "The test stops at once, like the emergency stop button: Klipper goes into shutdown and needs a firmware restart before the printer moves again.": "Test, acil durdurma düğmesi gibi hemen durur: Klipper kapanma durumuna geçer ve yazıcı yeniden hareket etmeden önce yazılımın yeniden başlatılması gerekir.",
  "Wobblescope is not reachable": "Wobblescope'a ulaşılamıyor",
- "Wobblescope refused the request: Moonraker must trust this Raspberry (trusted_clients)": "Wobblescope isteği reddetti: Moonraker bu Raspberry'ye güvenmelidir (trusted_clients)"
+ "Wobblescope refused the request: Moonraker must trust this Raspberry (trusted_clients)": "Wobblescope isteği reddetti: Moonraker bu Raspberry'ye güvenmelidir (trusted_clients)",
+ "Wobblescope did not answer in time. The test may have started: look at Wobblescope's page before you start another.": "Wobblescope zamanında yanıt vermedi. Test başlamış olabilir: başka bir test başlatmadan önce Wobblescope'un sayfasına bakın.",
+ "It did not start": "Başlamadı"
 }
