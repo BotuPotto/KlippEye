@@ -159,13 +159,17 @@ install (port 80 with KlippEye's site, the moved page's port, `/server/phase-cor
 
 **Decision (from the plugin's docs, see the answer to the owner of 7 Dec):** every setting is an optional G-code
 parameter, so the dashboard offers the common ones and sends only what the person changed. Offered:
-- Calibrate: motor (all / one of `steppers`), speed points (quick 6 / standard 12 / fine 15, log-spaced from 20 mm/s
-  to the highest motor speed the toolhead limit allows: `MAX_SPEED / un` with `un` from `speeds.defaults`), toolhead
+- Calibrate: motor (all / one of `steppers`), speed points (quick 6 / standard 12 / fine 15, log-spaced from the
+  lowest motor speed to the highest one the toolhead limit allows: `MAX_SPEED / un` with `un` from `speeds.defaults`),
+  lowest motor speed (owner's ask of 7 Dec: he never prints below 100 mm/s; default 20, raised freely, at least 2 and
+  below the highest; its note says these are motor speeds, that a motor runs slower than the toolhead in accelerations
+  and diagonal moves, and that below the lowest point the correction keeps the lowest measured values), toolhead
   speed limit (`MAX_SPEED`, default `speeds.max_speed`), Z height (`Z_HEIGHT`), acceleration (`ACCEL`),
   accelerometer (`ACCEL_CHIP`, from `settings.accel_chips`, only with two or more), model (`MODEL=table|static`),
   «Verify afterwards» (one script `PHASE_CORRECTION_CALIBRATE …\nPHASE_CORRECTION_VERIFY …`: Klipper stops the script
   at an error, so the verification runs only after a good calibration).
-- Verify: motor, repeats (`REPEATS` 2 to 10, default 3), speed points as above, fine sweep (`SWEEP=1`), toolhead limit.
+- Verify: motor, repeats (`REPEATS` 2 to 10, default 3), speed points and lowest speed as above (default 10, as the
+  plugin's own verification), fine sweep (`SWEEP=1`; it has its own range, so the speed fields hide), toolhead limit.
 - Not offered (experimental or for testers): `WARM`, `SPLIT`, `AXES`, `JOINT`, `ARMS`, `RAW`, `HARMONICS`,
   `CENTER_X/Y`, `TRAVEL_SPEED`, `PHASE_CORRECTION_SETTINGS` (saved defaults), LIVE, CALIBRATE_LUT.
 - Estimated time: points × motors × `sec_per_speed.calibration` (or `.verify` × repeats), shown before «Start».
@@ -180,7 +184,8 @@ parameter, so the dashboard offers the common ones and sends only what the perso
 
 - [ ] **Step 1: Failing tests.** `phaseCommand` cases: nothing changed → `"PHASE_CORRECTION_CALIBRATE"`; motor Y,
   quick, limit 150 with `un` 0.7071 → `"PHASE_CORRECTION_CALIBRATE STEPPER=stepper_y SPEEDS=20,32.1,51.4,82.5,132.3,212.1 MAX_SPEED=150"`
-  (log-spaced from 20 mm/s, one decimal; the top motor speed is `150 / 0.7071` = 212.1, capped at 280); verify with repeats 5 and sweep
+  (log-spaced from 20 mm/s, one decimal; the top motor speed is `150 / 0.7071` = 212.1, capped at 280); the same with
+  lowest speed 100 → `SPEEDS=100,116.2,135.1,157,182.5,212.1`; lowest 250 with top 212.1 → refused with the reason; verify with repeats 5 and sweep
   → `"PHASE_CORRECTION_VERIFY REPEATS=5 SWEEP=1"`. UI: the dialog shows the estimate; not homed → the script starts
   with `G28`; while `progress` is set the card shows «Point 6 of 24 · 40 mm/s · about 8 min left» and polls every 2 s,
   and stops polling when it is null; «Stop after this point» posts `/printer/phase_correction/stop` behind a confirm;
