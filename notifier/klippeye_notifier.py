@@ -113,6 +113,10 @@ MESSAGES = {
         "phase_stopped": "Phase correction: calibration stopped",
         "phase_off": "Phase correction switched off for {message}",
         "phase_broken": "Phase correction switched off: {message}",
+        "phase_verify_done": "Phase correction: verification finished",
+        "phase_verify_change": "Phase correction: verification finished, motor vibration {message}",
+        "phase_verify_failed": "Phase correction: verification failed: {message}",
+        "phase_verify_stopped": "Phase correction: verification stopped",
         # 1.7: the error with Klipper's own message; the defaults of the notifications of your own
         "error_detail": "Printer error: {message}",
         "rule_started": "Print started: {file}",
@@ -142,6 +146,10 @@ MESSAGES = {
         "phase_stopped": "Correzione di fase: calibrazione fermata",
         "phase_off": "Correzione di fase spenta per {message}",
         "phase_broken": "Correzione di fase spenta: {message}",
+        "phase_verify_done": "Correzione di fase: verifica finita",
+        "phase_verify_change": "Correzione di fase: verifica finita, vibrazione del motore {message}",
+        "phase_verify_failed": "Correzione di fase: verifica fallita: {message}",
+        "phase_verify_stopped": "Correzione di fase: verifica fermata",
         "error_detail": "Stampante in errore: {message}",
         "rule_started": "Stampa avviata: {file}",
         "rule_progress": "{file}: {progress}% completato",
@@ -170,6 +178,10 @@ MESSAGES = {
         "phase_stopped": "Corrección de fase: calibración detenida",
         "phase_off": "Corrección de fase desactivada para {message}",
         "phase_broken": "Corrección de fase desactivada: {message}",
+        "phase_verify_done": "Corrección de fase: verificación terminada",
+        "phase_verify_change": "Corrección de fase: verificación terminada, vibración del motor {message}",
+        "phase_verify_failed": "Corrección de fase: la verificación falló: {message}",
+        "phase_verify_stopped": "Corrección de fase: verificación detenida",
         "error_detail": "Impresora en error: {message}",
         "rule_started": "Impresión iniciada: {file}",
         "rule_progress": "{file}: {progress}% hecho",
@@ -198,6 +210,10 @@ MESSAGES = {
         "phase_stopped": "Phasenkorrektur: Kalibrierung gestoppt",
         "phase_off": "Phasenkorrektur ausgeschaltet für {message}",
         "phase_broken": "Phasenkorrektur ausgeschaltet: {message}",
+        "phase_verify_done": "Phasenkorrektur: Überprüfung beendet",
+        "phase_verify_change": "Phasenkorrektur: Überprüfung beendet, Motorvibration {message}",
+        "phase_verify_failed": "Phasenkorrektur: Überprüfung fehlgeschlagen: {message}",
+        "phase_verify_stopped": "Phasenkorrektur: Überprüfung gestoppt",
         "error_detail": "Druckerfehler: {message}",
         "rule_started": "Druck gestartet: {file}",
         "rule_progress": "{file}: {progress}% fertig",
@@ -226,6 +242,10 @@ MESSAGES = {
         "phase_stopped": "Correction de phase : calibration arrêtée",
         "phase_off": "Correction de phase désactivée pour {message}",
         "phase_broken": "Correction de phase désactivée : {message}",
+        "phase_verify_done": "Correction de phase : vérification terminée",
+        "phase_verify_change": "Correction de phase : vérification terminée, vibration du moteur {message}",
+        "phase_verify_failed": "Correction de phase : échec de la vérification : {message}",
+        "phase_verify_stopped": "Correction de phase : vérification arrêtée",
         "error_detail": "Imprimante en erreur : {message}",
         "rule_started": "Impression lancée : {file}",
         "rule_progress": "{file} : {progress}% fait",
@@ -254,6 +274,10 @@ MESSAGES = {
         "phase_stopped": "Correção de fase: calibração interrompida",
         "phase_off": "Correção de fase desligada para {message}",
         "phase_broken": "Correção de fase desligada: {message}",
+        "phase_verify_done": "Correção de fase: verificação concluída",
+        "phase_verify_change": "Correção de fase: verificação concluída, vibração do motor {message}",
+        "phase_verify_failed": "Correção de fase: a verificação falhou: {message}",
+        "phase_verify_stopped": "Correção de fase: verificação interrompida",
         "error_detail": "Erro da impressora: {message}",
         "rule_started": "Impressão iniciada: {file}",
         "rule_progress": "{file}: {progress}% concluído",
@@ -282,6 +306,10 @@ MESSAGES = {
         "phase_stopped": "Korekcja fazy: kalibracja zatrzymana",
         "phase_off": "Korekcja fazy wyłączona dla {message}",
         "phase_broken": "Korekcja fazy wyłączona: {message}",
+        "phase_verify_done": "Korekcja fazy: weryfikacja zakończona",
+        "phase_verify_change": "Korekcja fazy: weryfikacja zakończona, wibracje silnika {message}",
+        "phase_verify_failed": "Korekcja fazy: weryfikacja nie powiodła się: {message}",
+        "phase_verify_stopped": "Korekcja fazy: weryfikacja zatrzymana",
         "error_detail": "Błąd drukarki: {message}",
         "rule_started": "Wydruk rozpoczęty: {file}",
         "rule_progress": "{file}: ukończono {progress}%",
@@ -310,6 +338,10 @@ MESSAGES = {
         "phase_stopped": "相位校正：校准已停止",
         "phase_off": "相位校正已关闭：{message}",
         "phase_broken": "相位校正已关闭：{message}",
+        "phase_verify_done": "相位校正：验证完成",
+        "phase_verify_change": "相位校正：验证完成，电机振动 {message}",
+        "phase_verify_failed": "相位校正：验证失败：{message}",
+        "phase_verify_stopped": "相位校正：验证已停止",
         "error_detail": "打印机错误：{message}",
         "rule_started": "打印已开始：{file}",
         "rule_progress": "{file}：已完成 {progress}%",
@@ -338,6 +370,10 @@ MESSAGES = {
         "phase_stopped": "Коррекция фазы: калибровка остановлена",
         "phase_off": "Коррекция фазы отключена для {message}",
         "phase_broken": "Коррекция фазы отключена: {message}",
+        "phase_verify_done": "Коррекция фазы: проверка завершена",
+        "phase_verify_change": "Коррекция фазы: проверка завершена, вибрация мотора {message}",
+        "phase_verify_failed": "Коррекция фазы: проверка не удалась: {message}",
+        "phase_verify_stopped": "Коррекция фазы: проверка остановлена",
         "error_detail": "Ошибка принтера: {message}",
         "rule_started": "Печать начата: {file}",
         "rule_progress": "{file}: выполнено {progress}%",
@@ -366,6 +402,10 @@ MESSAGES = {
         "phase_stopped": "Корекція фази: калібрування зупинено",
         "phase_off": "Корекція фази вимкнена для {message}",
         "phase_broken": "Корекція фази вимкнена: {message}",
+        "phase_verify_done": "Корекція фази: перевірку завершено",
+        "phase_verify_change": "Корекція фази: перевірку завершено, вібрація мотора {message}",
+        "phase_verify_failed": "Корекція фази: перевірка не вдалася: {message}",
+        "phase_verify_stopped": "Корекція фази: перевірку зупинено",
         "error_detail": "Помилка принтера: {message}",
         "rule_started": "Друк розпочато: {file}",
         "rule_progress": "{file}: виконано {progress}%",
@@ -711,7 +751,7 @@ def phase_change_text(report: Any) -> Optional[str]:
     for name, arm in motors.items():
         change = _dict(_dict(_dict(arm).get("disp_harm")).get("total")).get("change")
         if isinstance(change, (int, float)) and not isinstance(change, bool):
-            found.append((name, "%s%d %%" % ("+" if change > 0 else "\u2212" if change < 0 else "", abs(round(change * 100)))))
+            found.append((name, "%s%d %%" % ("+" if round(change * 100) > 0 else "\u2212" if round(change * 100) < 0 else "", abs(round(change * 100)))))
     if not found:
         return None
     return found[0][1] if len(found) == 1 else ", ".join("%s %s" % one for one in found)
@@ -1049,17 +1089,22 @@ class Watcher:
         run, before = _dict(new.get("last_run")), _dict(old.get("last_run"))
         if run.get("finished") is not None and run.get("finished") != before.get("finished"):
             message = str(run.get("error") or "").strip()[:200]
+            verify = str(run.get("mode") or "").startswith("verif")  # the texts say «verification» for a verification
+            text = lambda calibration, verification: verification if verify else calibration
             if run.get("stopped"):
-                self._emit("phase_done", now, out, "phase_stopped")
+                self._emit("phase_done", now, out, text("phase_stopped", "phase_verify_stopped"))
             elif run.get("ok") is False or message:
-                self._emit("phase_done", now, out, "phase_failed", {"message": message})
+                self._emit("phase_done", now, out, text("phase_failed", "phase_verify_failed"), {"message": message})  # fill() drops the colon of an empty message
             elif snap.phase_change:
-                self._emit("phase_done", now, out, "phase_done_change", {"message": snap.phase_change})
+                self._emit("phase_done", now, out, text("phase_done_change", "phase_verify_change"), {"message": snap.phase_change})
             else:
-                self._emit("phase_done", now, out, "phase_done")
+                self._emit("phase_done", now, out, text("phase_done", "phase_verify_done"))
         if old.get("profile_ok") is True and new.get("profile_ok") is False:
             problems = {name: [str(one) for one in found] for name, found in _dict(new.get("profile_problems")).items() if isinstance(found, list) and found}
-            self._emit("phase_off", now, out, "phase_off", {"message": "; ".join("%s: %s" % (name, ", ".join(found)) for name, found in problems.items())})
+            if problems:
+                self._emit("phase_off", now, out, "phase_off", {"message": "; ".join("%s: %s" % (name, ", ".join(found)) for name, found in problems.items())})
+            else:
+                self._emit("phase_off", now, out, "phase_broken")  # the plugin named no motor: the text without a reason
         if new.get("broken") and not old.get("broken"):
             self._emit("phase_off", now, out, "phase_broken", {"message": new["broken"] if isinstance(new["broken"], str) else ""})
 
@@ -1341,6 +1386,7 @@ class PrinterReader:
         finished = run.get("finished")
         if phase is None or finished == self._phase_run:
             return self._phase_change
+        # shortcut: the report is read once, when "finished" appears; if the plugin writes it after that, the plain text goes out and it is not retried (unchecked: the plugin's source was not reachable)
         first, self._phase_run, self._phase_change = self._phase_run is False, finished, None
         name = os.path.basename(str(run.get("report") or ""))
         if first or finished is None or not name.startswith("verify-") or not name.endswith(".json"):

@@ -217,7 +217,7 @@ msg = vn.build_message(cfg(topic="klippeye-abc"), vn.Notice("runout", USER_TEXTS
 ok("message: topic, title and body", msg["topic"] == "klippeye-abc" and msg["notification"] == {"title": "KlippEye", "body": USER_TEXTS["runout"]}, msg)
 ok("message: high priority, channel 'allarmi', tag and collapse key = kind, ttl 6 h", msg["android"]["priority"] == "HIGH" and msg["android"]["notification"]["channel_id"] == "allarmi" and msg["android"]["notification"]["tag"] == "runout" and msg["android"]["collapse_key"] == "runout" and msg["android"]["ttl"] == "21600s", msg["android"])
 ok("message: channels by kind", {k: vn.build_message(cfg(topic="t"), vn.Notice(k, "x"))["message"]["android"]["notification"]["channel_id"] for k in vn.KIND_CHANNEL} == vn.KIND_CHANNEL)
-AUTO_ONLY = {"ai_pause_auto", "ai_cancel_auto", "error_detail", "phase_done_change", "phase_failed", "phase_stopped", "phase_broken"} | {"rule_" + k for k in vn.RULE_KINDS}
+AUTO_ONLY = {"ai_pause_auto", "ai_cancel_auto", "error_detail", "phase_done_change", "phase_failed", "phase_stopped", "phase_broken", "phase_verify_done", "phase_verify_change", "phase_verify_failed", "phase_verify_stopped"} | {"rule_" + k for k in vn.RULE_KINDS}
 ok("every kind has a channel (the 'automatically' texts belong to the AI kinds, the 1.7 texts to error and to your own)", set(vn.DEFAULT_MESSAGES) - AUTO_ONLY == set(vn.KIND_CHANNEL) - {"custom", "custom_high"} and AUTO_ONLY <= set(vn.DEFAULT_MESSAGES))
 
 # --------------------------------------------------------------------------------------------------- config
@@ -679,6 +679,7 @@ try:
 finally:
     vn.http_json = _real
 
+_report = json.load(open(os.path.join(_root, "tests", "ui", "fixtures", "verify-20261205-210649.json")))
 # ---- 1.180.0: the phase correction plugin: a run ends, a profile stops fitting, the plugin breaks
 def phase(finished=None, **kw):
     status = {"last_run": {"mode": "calibrate", "finished": finished, "ok": True} if finished else None, "profile_ok": True, "profile_problems": {}, "broken": None}
@@ -691,7 +692,7 @@ def phase_step(s, status, change=None):
     return [n.kind for n in out]
 s = Sim()
 ok("1.180.0: the first reading, with a run already finished, sends nothing", phase_step(s, phase(100.0)) == [] and phase_step(s, phase(100.0)) == [])
-run = {"mode": "verify", "finished": 200.0, "ok": True, "report": "verify-1.json"}
+run = {"mode": "calibrate", "finished": 200.0, "ok": True, "report": "verify-1.json"}
 ok("... a new 'finished' sends one phase_done with the figure", phase_step(s, phase(last_run=run), "\u221284 %") == ["phase_done"] and s.log[-1][2] == "Phase correction: calibration finished, motor vibration \u221284 %", s.log)
 ok("... the same run again sends nothing", phase_step(s, phase(last_run=run), "\u221284 %") == [])
 ok("... a calibration with no verify report: the plain text", phase_step(s, phase(last_run={"mode": "calibrate", "finished": 300.0, "ok": True})) == ["phase_done"] and s.log[-1][2] == vn.MESSAGES["en"]["phase_done"], s.log)
@@ -702,12 +703,39 @@ ok("... and only once", phase_step(s, phase(last_run={"finished": 500.0, "stoppe
 ok("... broken from null to a text: one phase_off", phase_step(s, phase(last_run={"finished": 500.0, "stopped": True}, profile_ok=False, broken="stepper table missing")) == ["phase_off"] and s.log[-1][2] == "Phase correction switched off: stepper table missing", s.log)
 n = len(s.log)
 ok("... an answer without phase_correction sends nothing and keeps what it knew", phase_step(s, None) == [] and phase_step(s, phase(last_run={"finished": 500.0, "stopped": True}, profile_ok=False, broken="stepper table missing")) == [] and len(s.log) == n)
+ok("1.180.0: a failed run with no reason has no dangling colon", phase_step(s, phase(last_run={"finished": 600.0, "ok": False})) == ["phase_done"] and s.log[-1][2] == "Phase correction: calibration failed", s.log)
+ok("... a verification says «verification»: figure, plain, failed, stopped", [phase_step(s, phase(last_run={"mode": "verify", "finished": f, "ok": ok_, "stopped": st, "error": er}), ch) and s.log[-1][2] for f, ok_, st, er, ch in ((700.0, True, False, None, "\u22125 %"), (701.0, True, False, None, None), (702.0, False, False, "x", None), (703.0, False, True, None, None))] == ["Phase correction: verification finished, motor vibration \u22125 %", "Phase correction: verification finished", "Phase correction: verification failed: x", "Phase correction: verification stopped"], s.log[-4:])
+s = Sim(); phase_step(s, phase(1.0))
+ok("... profile_ok false with no problem named: the plain 'switched off', no dangling 'for'", phase_step(s, phase(1.0, profile_ok=False)) == ["phase_off"] and s.log[-1][2] == "Phase correction switched off", s.log)
+ok("... a change that rounds to zero has no sign", vn.phase_change_text({"by_arm": {"on": {"m": {"disp_harm": {"total": {"change": 0.003}}}}}}) == "0 %")
+# the reader: the report is fetched once per new "finished", from the config root, only for a verify file
+_calls = []
+def _fake(status_code, body):
+    def f(url, *a, **k): _calls.append(url); return status_code, body
+    return f
+_old_http = vn.http_json
+def _reading(reader, run, **kw): return reader._read_phase_change(dict({"last_run": run}, **kw))
+try:
+    vn.http_json = _fake(200, _report)
+    rd = vn.PrinterReader(vn.DEFAULT_CONFIG)
+    run1 = {"finished": 1.0, "report": "verify-a.json"}
+    ok("1.180.0: reader: the first reading only records (no fetch)", _reading(rd, run1) is None and _calls == [])
+    run2 = {"finished": 2.0, "report": "phase_correction/verify-b.json"}
+    got = _reading(rd, run2)
+    ok("... a new finished fetches the verify report from the config root's default folder", got and got.startswith("stepper_x") and _calls == [rd.moonraker + "/server/files/config/phase_correction/verify-b.json"], _calls)
+    ok("... the same finished again: no second fetch, same figure", _reading(rd, run2) == got and len(_calls) == 1)
+    del _calls[:]
+    ok("... a calibration report is not fetched", _reading(rd, {"finished": 3.0, "report": "calibration-c.json"}) is None and _calls == [])
+    ok("... results_root and results_path are used", _reading(rd, {"finished": 4.0, "report": "verify-d.json"}, results_root="gcodes", results_path="my dir/pc") and _calls == [rd.moonraker + "/server/files/gcodes/my%20dir/pc/verify-d.json"], _calls)
+    vn.http_json = _fake(404, {})
+    ok("... a 404 gives no figure (the plain text)", _reading(rd, {"finished": 5.0, "report": "verify-e.json"}) is None)
+finally:
+    vn.http_json = _old_http
 s = Sim(events={"phase_done": False})
 phase_step(s, phase(1.0))
 ok("... both events have a switch, on by default: phase_done off says nothing, phase_off still goes", phase_step(s, phase(2.0, profile_ok=False)) == ["phase_off"] and vn.DEFAULT_CONFIG["events"]["phase_done"] is True and vn.DEFAULT_CONFIG["events"]["phase_off"] is True)
-_report = json.load(open(os.path.join(_root, "tests", "ui", "fixtures", "verify-20261205-210649.json")))
 ok("... the figure is read from the verify report, each motor named when there are several", vn.phase_change_text(_report).startswith("stepper_x \u221286 %, stepper_y") and vn.phase_change_text({"by_arm": {"on": {"stepper_x": {"disp_harm": {"total": {"change": -0.84}}}}}}) == "\u221284 %" and vn.phase_change_text({}) is None)
-ok("... the texts exist in every language", all(vn.MESSAGES[l].get(k) for l in vn.MESSAGES for k in ("phase_done", "phase_done_change", "phase_failed", "phase_stopped", "phase_off", "phase_broken")))
+ok("... the texts exist in every language", all(vn.MESSAGES[l].get(k) for l in vn.MESSAGES for k in ("phase_done", "phase_done_change", "phase_failed", "phase_stopped", "phase_off", "phase_broken", "phase_verify_done", "phase_verify_change", "phase_verify_failed", "phase_verify_stopped")))
 
 # 1.175.0: server.json next to notifier.json (install.sh --moonraker / --instance --port) gives the default addresses
 import tempfile as _tf
