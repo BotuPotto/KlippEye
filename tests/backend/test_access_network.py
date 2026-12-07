@@ -186,6 +186,29 @@ check("1.175.1: KlippEye's site keeps a plugin's panel and include from the prev
       and plug.count("location /webcam/") == 1 and plug.count("location /websocket") == 1
       and web_front.site_text(web_front.merged(plug, old_page)) == plug, plug)
 
+# --- 1.176.0: the plugins' pages are found in the nginx sites ------------------------------------------------------------
+nginx_dir = tempfile.mkdtemp(prefix="nginx_")
+os.makedirs(os.path.join(nginx_dir, "conf.d"))
+web_front.NGINX = nginx_dir
+os.environ["KLIPPEYE_NGINX_DIR"] = nginx_dir
+check("1.176.0: plugin pages found in the nginx sites: no sites, no pages", web_front.plugin_pages() == [])
+moved = "server {\n    listen 81;\n    location /phase-correction/ {\n        alias /home/pi/pc/web/;\n    }\n}\n"
+open(os.path.join(nginx_dir, "conf.d", "old.conf"), "w").write(moved)
+only_moved = web_front.plugin_pages()
+open(os.path.join(nginx_dir, "conf.d", "klippeye.conf"), "w").write(plug)
+ours_first = web_front.plugin_pages()
+open(os.path.join(nginx_dir, "conf.d", "klippeye.conf"), "w").write(plug.replace("/server/phase-correction", "/phase-correction"))
+older = web_front.plugin_pages()
+check("1.176.0: plugin pages found in the nginx sites: the moved site's port, KlippEye's port 80 when its site has it, /server/ before the older path, Wobblescope from the include",
+      only_moved == [{"id": "phase_correction", "path": "/phase-correction/", "port": 81}]
+      and {"id": "phase_correction", "path": "/server/phase-correction/", "port": 80} in ours_first
+      and {"id": "wobblescope", "path": "/wobblescope/", "port": 80} in ours_first
+      and {"id": "phase_correction", "path": "/phase-correction/", "port": 80} in older, (only_moved, ours_first, older))
+open(os.path.join(nginx_dir, "conf.d", "klippeye.conf"), "w").write(plug)
+guest_pages = device(admin).get("/api/plugin_pages", headers=H)
+check("1.176.0: ... the route answers them, and a guest may read it", guest_pages.status_code == 200 and len(guest_pages.get_json()["pages"]) == 2
+      and access.guest_may("GET", "/api/plugin_pages") and not access.guest_may("POST", "/api/plugin_pages"), guest_pages.get_data())
+
 # --- 10: an unknown /webcamN path on port 80 does not call itself ---------------------------------------------------------
 kb.ACCESS.save(access.clear_password(kb.ACCESS.load()))
 sent = []

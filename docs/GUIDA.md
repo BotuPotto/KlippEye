@@ -536,6 +536,8 @@ L'app mostra la dashboard a schermo intero, riceve le notifiche, scarica i file 
   confermare.
 - Il tasto **indietro** del telefono chiude la finestra aperta o torna alla pagina precedente. I link ad altri siti si aprono
   nel browser.
+- La pagina di un plugin su un'altra porta dello stesso Raspberry (per esempio Wobblescope su `:7140`) si apre nella
+  finestra dell'app, non nel browser; il tasto indietro riporta alla dashboard.
 
 Se Android rifiuta di installare un aggiornamento, permetti *Installa app sconosciute* per KlippEye. Sui telefoni Samsung
 l'*Auto Blocker* deve essere spento (Impostazioni → Sicurezza e privacy → Auto Blocker).

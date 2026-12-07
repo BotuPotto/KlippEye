@@ -1,5 +1,13 @@
 # Changelog (Cosa cambia in ogni release)
 
+## 1.176.0
+
+The System page has a new card, Plugin pages, with a button for the phase correction panel and one for Wobblescope. Their
+address depends on how the web server is set up (port 80, the port the previous page moved to, or Wobblescope's own
+port 7140), and until now you had to know it. KlippEye reads it from the web server's sites and the buttons open the page in
+a new tab. A page it cannot find gets no button, and without any the card is not there. Guests can see the buttons.
+In the Android app these pages open in the app's own window.
+
 ## 1.175.1
 
 With KlippEye at the Raspberry's main address, the pages that Klipper plugins add to the web server answered with a

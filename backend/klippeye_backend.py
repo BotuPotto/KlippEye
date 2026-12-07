@@ -5264,6 +5264,23 @@ def api_web():
     return jsonify({"ok": True, **web_status(), "port": PORT})
 
 
+@app.route("/api/plugin_pages", methods=["GET"])
+def api_plugin_pages():
+    """1.176.0: where the phase correction panel and Wobblescope's page are served (read from nginx's sites)."""
+    try:
+        out = subprocess.run([sys.executable, WEB_FRONT, "pages"], capture_output=True, text=True, timeout=10).stdout
+        pages = json.loads(out)
+    except Exception:  # noqa: BLE001 - a help only
+        pages = []
+    if not any(page["id"] == "wobblescope" for page in pages):  # its own server, reached by the port
+        try:
+            if requests.get("http://127.0.0.1:7140/api/status", timeout=1).ok:
+                pages.append({"id": "wobblescope", "path": "/", "port": 7140})
+        except Exception:  # noqa: BLE001
+            pass
+    return jsonify({"pages": pages})
+
+
 @app.route("/api/web", methods=["POST"])
 def api_web_set():
     """{main: true} puts KlippEye at the Raspberry's own address; {main: false} gives it back to the previous page."""
