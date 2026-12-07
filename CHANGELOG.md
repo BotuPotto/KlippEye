@@ -1,5 +1,12 @@
 # Changelog (Cosa cambia in ogni release)
 
+## 1.177.1
+
+The Phase correction card now says «The phase correction plugin does not answer.» when the plugin is installed but silent,
+instead of showing an empty card. The button for the plugin's panel also shows before a calibration is saved, because that is
+where you calibrate. The on/off switch is locked while a measurement runs, with the reason. The guide has a Phase correction
+section.
+
 ## 1.177.0
 
 Printers that use the klipper-phase-correction plugin get a new card on the Control page (on the computer, on Calibration).

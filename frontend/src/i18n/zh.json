@@ -3077,5 +3077,7 @@
  "Turn on the phase correction?": "开启相位校正？",
  "Turn off the phase correction?": "关闭相位校正？",
  "The motors follow the profile saved by the last calibration from now on, until you turn it off.": "从现在起，电机会按上次校准保存的配置运行，直到你关闭它。",
- "The motors go back to their normal steps. The saved profile is kept.": "电机恢复正常步进。已保存的配置会保留。"
+ "The motors go back to their normal steps. The saved profile is kept.": "电机恢复正常步进。已保存的配置会保留。",
+ "A measurement is running": "正在测量",
+ "The phase correction plugin does not answer.": "相位校正插件没有响应。"
 }

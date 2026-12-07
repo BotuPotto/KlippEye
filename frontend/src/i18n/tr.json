@@ -3077,5 +3077,7 @@
  "Turn on the phase correction?": "Faz düzeltme açılsın mı?",
  "Turn off the phase correction?": "Faz düzeltme kapatılsın mı?",
  "The motors follow the profile saved by the last calibration from now on, until you turn it off.": "Bundan sonra motorlar, sen kapatana kadar son kalibrasyonda kaydedilen profili izler.",
- "The motors go back to their normal steps. The saved profile is kept.": "Motorlar normal adımlarına döner. Kaydedilen profil korunur."
+ "The motors go back to their normal steps. The saved profile is kept.": "Motorlar normal adımlarına döner. Kaydedilen profil korunur.",
+ "A measurement is running": "Bir ölçüm sürüyor",
+ "The phase correction plugin does not answer.": "Faz düzeltme eklentisi yanıt vermiyor."
 }

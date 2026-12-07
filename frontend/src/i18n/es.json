@@ -3077,5 +3077,7 @@
  "Turn on the phase correction?": "¿Activar la corrección de fase?",
  "Turn off the phase correction?": "¿Desactivar la corrección de fase?",
  "The motors follow the profile saved by the last calibration from now on, until you turn it off.": "Desde ahora los motores siguen el perfil guardado en la última calibración, hasta que la desactives.",
- "The motors go back to their normal steps. The saved profile is kept.": "Los motores vuelven a sus pasos normales. El perfil guardado se conserva."
+ "The motors go back to their normal steps. The saved profile is kept.": "Los motores vuelven a sus pasos normales. El perfil guardado se conserva.",
+ "A measurement is running": "Hay una medición en curso",
+ "The phase correction plugin does not answer.": "El plugin de corrección de fase no responde."
 }

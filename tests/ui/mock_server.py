@@ -278,7 +278,7 @@ def settings_now():
     else:
         out["printer"]["minimum_cruise_ratio"] = 0.5
     out["extruder"] = dict(out["extruder"], pressure_advance=0.05, pressure_advance_smooth_time=0.04)
-    if S["phase_correction"] is not None:
+    if S["phase_correction"] is not None or S.get("phase_silent"):   # phase_silent: the section is there, the object does not answer
         out["phase_correction"] = {}
     if S.get("shaper_files"):
         out["input_shaper"] = {"shaper_type_x": "mzv", "shaper_freq_x": 52.4, "shaper_type_y": "ei", "shaper_freq_y": 55.0}

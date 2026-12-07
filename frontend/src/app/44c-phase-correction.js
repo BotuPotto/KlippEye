@@ -8,22 +8,27 @@
 /** The plugin's status object, or null while not read or when it does not answer. `again` changes when Klipper restarts. */
 function usePhaseCorrection(active, again) {
   const [status, setStatus] = useState(null);
+  const [read, setRead] = useState(false); // a read has ended: a null status then means the plugin did not answer
   const reload = () =>
     moonraker
       .queryObjects("phase_correction")
-      .then((all) => setStatus(all.phase_correction || null))
-      .catch(noop);
+      .then((all) => all.phase_correction || null)
+      .catch(() => null)
+      .then((found) => {
+        setStatus(found);
+        setRead(true);
+      });
   useEffect(() => {
     if (active) reload();
   }, [active, again]);
-  return { status, reload };
+  return { status, reload, read };
 }
 
 const phaseMotorName = (stepper) => String(stepper).replace(/^stepper_/, "").toUpperCase();
 
 function PhaseCorrectionCard({ capabilities, lockReason }) {
   const present = Boolean(capabilities && capabilities.phaseCorrection);
-  const { status, reload } = usePhaseCorrection(present, capabilities);
+  const { status, reload, read } = usePhaseCorrection(present, capabilities);
   const guest = useAccessRole() === "guest";
   const [asking, setAsking] = useState(false);
   if (!present) return null;
@@ -31,9 +36,10 @@ function PhaseCorrectionCard({ capabilities, lockReason }) {
   const on = motors.filter((name) => status.active[name]).length;
   const problems = (status && status.profile_problems) || {};
   const turnOn = status && !status.enabled;
+  const reason = lockReason || (status && status.progress ? tx("A measurement is running") : null);
   const send = () => {
     setAsking(false);
-    if (lockReason) return toast.notice(lockReason);
+    if (reason) return toast.notice(reason);
     fireGcode(turnOn ? "PHASE_CORRECTION_ENABLE" : "PHASE_CORRECTION_DISABLE");
     window.setTimeout(reload, 1000);
   };
@@ -45,6 +51,7 @@ function PhaseCorrectionCard({ capabilities, lockReason }) {
       { title: tx("Phase correction") },
       status && status.saved && h("span", { className: cx("oui-badge", status.enabled && on > 0 && "oui-badge--ok"), "data-phase-badge": "1" }, status.enabled ? tx("On · {on} of {total} motors", { on, total: motors.length }) : tx("Off")),
     ),
+    read && !status && h("div", { className: "oui-well phase-empty", "data-phase-silent": "1" }, tx("The phase correction plugin does not answer.")),
     status && status.broken && h("div", { className: "oui-tile oui-tile--danger", "data-phase-broken": "1" }, tx("The plugin reports a fault with the correction."), typeof status.broken === "string" ? " " + status.broken : ""),
     status && !status.saved && h("div", { className: "oui-well phase-empty", "data-phase-uncalibrated": "1" }, tx("Not calibrated yet")),
     status &&
@@ -62,16 +69,13 @@ function PhaseCorrectionCard({ capabilities, lockReason }) {
         ),
       ),
     status &&
-      status.saved &&
-      !guest &&
       h(
         "div",
         { className: "oui-btn-row phase-actions" },
-        h("button", { type: "button", className: cx("oui-btn", turnOn && "oui-btn--primary"), disabled: Boolean(lockReason), "data-phase-switch": "1", onClick: () => setAsking(true) }, turnOn ? tx("Turn on") : tx("Turn off")),
+        status.saved && !guest && h("button", { type: "button", className: cx("oui-btn", turnOn && "oui-btn--primary"), disabled: Boolean(reason), "data-phase-switch": "1", onClick: () => setAsking(true) }, turnOn ? tx("Turn on") : tx("Turn off")),
         h(PluginPageButton, { id: "phase_correction", label: tx("Phase correction panel") }),
       ),
-    status && status.saved && guest && h(PluginPageButton, { id: "phase_correction", label: tx("Phase correction panel") }),
-    status && status.saved && !guest && lockReason && h("div", { className: "oui-caption" }, lockReason),
+    status && status.saved && !guest && reason && h("div", { className: "oui-caption", "data-phase-lock": "1" }, reason),
     h(ConfirmDialog, {
       open: asking,
       icon: h(Icons.Refresh, { size: 22 }),

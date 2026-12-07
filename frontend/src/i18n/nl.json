@@ -3077,5 +3077,7 @@
  "Turn on the phase correction?": "Fasecorrectie inschakelen?",
  "Turn off the phase correction?": "Fasecorrectie uitschakelen?",
  "The motors follow the profile saved by the last calibration from now on, until you turn it off.": "De motoren volgen vanaf nu het profiel van de laatste kalibratie, tot je het uitschakelt.",
- "The motors go back to their normal steps. The saved profile is kept.": "De motoren keren terug naar hun normale stappen. Het opgeslagen profiel blijft bewaard."
+ "The motors go back to their normal steps. The saved profile is kept.": "De motoren keren terug naar hun normale stappen. Het opgeslagen profiel blijft bewaard.",
+ "A measurement is running": "Er loopt een meting",
+ "The phase correction plugin does not answer.": "De plug-in voor fasecorrectie reageert niet."
 }

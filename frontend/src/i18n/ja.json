@@ -3077,5 +3077,7 @@
  "Turn on the phase correction?": "位相補正をオンにしますか？",
  "Turn off the phase correction?": "位相補正をオフにしますか？",
  "The motors follow the profile saved by the last calibration from now on, until you turn it off.": "これ以降、オフにするまで、モーターは前回のキャリブレーションで保存したプロファイルに従います。",
- "The motors go back to their normal steps. The saved profile is kept.": "モーターは通常のステップに戻ります。保存したプロファイルは残ります。"
+ "The motors go back to their normal steps. The saved profile is kept.": "モーターは通常のステップに戻ります。保存したプロファイルは残ります。",
+ "A measurement is running": "測定中です",
+ "The phase correction plugin does not answer.": "位相補正プラグインが応答しません。"
 }

@@ -3077,5 +3077,7 @@
  "Turn on the phase correction?": "Включить коррекцию фазы?",
  "Turn off the phase correction?": "Выключить коррекцию фазы?",
  "The motors follow the profile saved by the last calibration from now on, until you turn it off.": "Теперь моторы работают по профилю, сохранённому при последней калибровке, пока ты её не выключишь.",
- "The motors go back to their normal steps. The saved profile is kept.": "Моторы возвращаются к обычным шагам. Сохранённый профиль остаётся."
+ "The motors go back to their normal steps. The saved profile is kept.": "Моторы возвращаются к обычным шагам. Сохранённый профиль остаётся.",
+ "A measurement is running": "Идёт измерение",
+ "The phase correction plugin does not answer.": "Плагин коррекции фазы не отвечает."
 }

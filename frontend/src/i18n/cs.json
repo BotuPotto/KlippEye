@@ -3077,5 +3077,7 @@
  "Turn on the phase correction?": "Zapnout korekci fáze?",
  "Turn off the phase correction?": "Vypnout korekci fáze?",
  "The motors follow the profile saved by the last calibration from now on, until you turn it off.": "Motory budou od teď používat profil uložený při poslední kalibraci, dokud korekci nevypneš.",
- "The motors go back to their normal steps. The saved profile is kept.": "Motory se vrátí k běžným krokům. Uložený profil zůstane."
+ "The motors go back to their normal steps. The saved profile is kept.": "Motory se vrátí k běžným krokům. Uložený profil zůstane.",
+ "A measurement is running": "Probíhá měření",
+ "The phase correction plugin does not answer.": "Plugin korekce fáze neodpovídá."
 }
