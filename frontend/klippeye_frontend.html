@@ -17956,7 +17956,7 @@ function phaseCommand(kind, choice, status) {
   if (set("stepper") && choice.stepper !== "all") parts.push("STEPPER=" + choice.stepper);
   const table = PHASE_POINTS[kind];
   const sweep = kind === "verify" && choice.sweep;
-  if (!sweep && (differs("points", "standard") || differs("lowest", PHASE_LOWEST))) {
+  if (!sweep && (differs("points", "standard") || differs("lowest", PHASE_LOWEST) || differs("limit", defaults.limit))) { // a lowered limit must never be exceeded: the list is built here, not left to the plugin
     const count = table[choice.points || "standard"];
     const low = Number(set("lowest") === undefined ? PHASE_LOWEST : choice.lowest);
     const top = phaseTop(status, choice);

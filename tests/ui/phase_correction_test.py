@@ -120,6 +120,9 @@ with sync_playwright() as p:
     capped = cmd("calibrate", {"points": "quick", "limit": "250"}, status(speeds={"max_speed": 300, "defaults": {"stepper_x": {"un": 0.5}, "stepper_y": {"un": 0.5}}}))
     want = "PHASE_CORRECTION_CALIBRATE SPEEDS=" + ",".join(('%.1f' % (20 * 14 ** (i / 5))).rstrip('0').rstrip('.') for i in range(6)) + " MAX_SPEED=250"
     ok("1.178.0: the top motor speed is capped at 280", capped == want, (capped, want))
+    r = cmd("calibrate", {"limit": "150"})
+    want = "PHASE_CORRECTION_CALIBRATE SPEEDS=" + ",".join(('%.1f' % (20 * (212.13 / 20) ** (i / 11))).rstrip('0').rstrip('.') for i in range(12)) + " MAX_SPEED=150"
+    ok("1.178.0: a limit change alone sends SPEEDS up to the computed top (212.1) and MAX_SPEED", r == want and "212.1 MAX_SPEED=150" in r, (r, want))
     ok("1.178.0: verify with repeats 5 and the sweep", cmd("verify", {"repeats": "5", "sweep": True}) == "PHASE_CORRECTION_VERIFY REPEATS=5 SWEEP=1", cmd("verify", {"repeats": "5", "sweep": True}))
     ok("1.178.0: verify afterwards is a second line", cmd("calibrate", {"verifyAfter": True, "model": "static"}) == "PHASE_CORRECTION_CALIBRATE MODEL=static\nPHASE_CORRECTION_VERIFY", cmd("calibrate", {"verifyAfter": True, "model": "static"}))
     P.close()
