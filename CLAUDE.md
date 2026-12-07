@@ -186,7 +186,7 @@ warm-up seconds, minimum progress, hotend at temperature), one check every `chec
   body ending once with the attribution lines); merge with
   `gh api -X PUT repos/BotuPotto/KlippEye/pulls/<n>/merge -f merge_method=merge`.
 - **CI**: watch it after every push and fix failures yourself. «Tests» takes ~1 h («Dashboard in the browser» is the
-  slow job). A job cancelled because a newer commit replaced it is not a failure. A random failure: find why, make
+  slow job, split in two halves since 1.179.0, `UI_SHARD` in `tests/ui/run_all.sh`). A job cancelled because a newer commit replaced it is not a failure. A random failure: find why, make
   the test deterministic, do not just rerun.
 - **Honesty**: before saying something works, run it (tests, a simulation, a measurement); say what was not checked.
 
