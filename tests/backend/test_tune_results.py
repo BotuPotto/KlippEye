@@ -35,11 +35,16 @@ with tempfile.TemporaryDirectory() as folder:
     first = store.merge(tr.parse(X_BEST))
     second = store.merge(tr.parse(X_BEST))
     check("1.181.0: merging the same lines twice stores one, with its first time", len(second) == 1 and second[0]["time"] == first[0]["time"], second)
+    run_b = ["X axis frequency profile generation...", "-> Best shaper: EI @ 60.0 Hz (with a damping ratio of 0.090)"]
+    store.merge(tr.parse(X_BEST + run_b))
+    again = store.merge(tr.parse(X_BEST + run_b + X_BEST))
+    check("1.181.0: A, B, A again: the repeat is the newest", [r["best"]["type"] for r in again if r["axis"] == "x"] == ["mzv", "ei", "mzv"], again)
+    check("1.181.0: the same console read again adds nothing", len(store.merge(tr.parse(X_BEST + run_b + X_BEST))) == 3)
     store.merge(tr.parse(Y_TWO + BELTS))
-    check("1.181.0: after the console is empty the stored results are still returned", [r["kind"] for r in store.merge([])] == ["shaper", "shaper", "belts"] and len(tr.Store(folder).read()) == 3)
+    check("1.181.0: after the console is empty the stored results are still returned", [r["kind"] for r in store.merge([])] == ["shaper"] * 4 + ["belts"] and len(tr.Store(folder).read()) == 5, [(r["kind"], r.get("axis")) for r in store.read()])
     many = [{"tool": "shaketune", "kind": "belts", "similarity": float(n), "health": "", "time": 1.0} for n in range(30)]
     kept = store.merge(many)
-    check("1.181.0: the last 20 of each kind", [r["kind"] for r in kept].count("belts") == 20 and kept[-1]["similarity"] == 29.0 and [r["kind"] for r in kept].count("shaper") == 2, len(kept))
+    check("1.181.0: the last 20 of each kind", [r["kind"] for r in kept].count("belts") == 20 and kept[-1]["similarity"] == 29.0 and [r["kind"] for r in kept].count("shaper") == 4, len(kept))
     open(os.path.join(folder, tr.FILE), "w").write("not json")
     check("1.181.0: a damaged file reads as no results", tr.Store(folder).read() == [])
     os.makedirs(os.path.join(folder, "input_shaper"))

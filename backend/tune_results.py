@@ -100,10 +100,17 @@ class Store:
             return []
 
     def merge(self, found):
-        """The stored results plus the new ones (an identical result is kept once, with its first time); the last KEEP of each kind."""
+        """The stored results plus the new ones (what the console says again is kept once, with its first time; a result equal to an older one but after others is new); the last KEEP of each kind."""
         stored = self.read()
-        known = {_key(one) for one in stored}
-        added = [one for one in found if _key(one) not in known and not known.add(_key(one))]
+        added = []
+        for kind in dict.fromkeys(one.get("kind") for one in found):  # per kind: what the console says again is not new, a repeat after others is
+            have = [_key(one) for one in stored if one.get("kind") == kind]
+            new = [one for one in found if one.get("kind") == kind]
+            keys = [_key(one) for one in new]
+            if any(have[i : i + len(keys)] == keys for i in range(len(have) - len(keys) + 1)):
+                continue
+            overlap = next(n for n in range(min(len(have), len(keys)), -1, -1) if have[len(have) - n :] == keys[:n])
+            added += new[overlap:]
         if not added:
             return stored
         merged = stored + added

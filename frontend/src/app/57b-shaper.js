@@ -31,7 +31,8 @@ const SHAPER_MODE_KEY = "ke_shaper_mode"; // 1.90: Klipper's result or the shape
 const SHAPER_TOOL_KEY = "ke_shaper_tool"; // 1.181.0: the tool that measures, kept on this device
 const SHAKETUNE_PARAMS_KEY = "ke_shaketune_params";
 const SHAKETUNE_WAIT_MS = 300000; // a Shake&Tune run is waited for this long (its numbers come in the console when it ends)
-const SHAKETUNE_RELOADS_MS = [60000, 150000];
+const SHAKETUNE_RELOADS_MS = [60000, 150000, SHAKETUNE_WAIT_MS];
+const SHAPER_WAIT_KEY = "ke_shaper_wait"; // { since, known }: a Shake&Tune run was sent; kept so a reload or the other tool still refuses a second measurement
 const SHAPER_CONFIG_FILE = "printer.cfg";
 const SHAPER_AUTOSAVE_MARK = /^#\*#\s*<-+\s*SAVE_CONFIG\s*-+>/;
 
@@ -781,8 +782,11 @@ function shakeTuneGraph(names, axis) {
   return own || (names.some((name) => says(name, "x") || says(name, "y")) ? null : names[0] || null);
 }
 
+const newestTuneTime = (results) => Math.max(0, ...results.map((one) => one.time || 0));
+const shaperWaitReason = (wait) => (wait ? tx("A measurement is running: wait for its result.") : null);
+
 /** Shake&Tune measures (AXES_SHAPER_CALIBRATION with its own settings); its graph and recommendations are shown, a choice is saved with its damping. */
-function ShakeTuneBody({ lockReason, homedAxes, onGcode, guest, setSaved }) {
+function ShakeTuneBody({ lockReason, homedAxes, onGcode, guest, setSaved, wait, setWait }) {
   const { state, reload } = useTuneResults();
   const [axis, setAxis] = useState("x");
   const [params, setParams] = useState(() => storage.getJson(SHAKETUNE_PARAMS_KEY) || {});
@@ -791,28 +795,26 @@ function ShakeTuneBody({ lockReason, homedAxes, onGcode, guest, setSaved }) {
   const [asking, setAsking] = useState(false);
   const [saving, setSaving] = useState(false);
   const [pick, setPick] = useState(null); // "best" | "performance"
-  const [waiting, setWaiting] = useState(null); // { known } while a run is waited for: another measurement is refused
   const homed = ["x", "y", "z"].every((name) => (homedAxes || "").includes(name));
   const latest = state ? state.results.filter((one) => one.kind === "shaper" && one.axis === axis).pop() : null;
   const choices = latest ? [{ id: "best", ...latest.best, damping: latest.damping }].concat(latest.performance ? [{ id: "performance", ...latest.performance }] : []) : [];
   const chosen = choices.find((one) => one.id === pick) || choices[0] || null;
   const graph = state && state.folder !== null && state.folder !== undefined ? shakeTuneGraph((state.pngs || {}).shaper || [], axis) : null;
   const graphUrl = graph ? phaseFileUrl("config", [state.folder, "input_shaper"].filter((part) => part && part !== ".").join("/"), graph) : null;
-  const busyReason = waiting ? tx("A measurement is running: wait for its result.") : null;
-  const reason = lockReason || busyReason;
+  const reason = lockReason || shaperWaitReason(wait);
   const choiceLabel = (one) =>
     (one.id === "performance" ? tx("For performance: {shaper} at {freq}", { shaper: shaperName(one.type), freq: formatHz(one.freq) }) : latest.performance ? tx("For low vibrations: {shaper} at {freq}", { shaper: shaperName(one.type), freq: formatHz(one.freq) }) : tx("Best shaper: {shaper} at {freq}", { shaper: shaperName(one.type), freq: formatHz(one.freq) })) +
     (one.damping ? " · ζ " + shaperNumber(one.damping, 3) : "");
 
   useEffect(() => setPick(null), [axis]);
   useEffect(() => {
-    if (!waiting) return undefined;
-    // its numbers come in the console when the run ends: look a few times, then stop waiting
-    const timers = SHAKETUNE_RELOADS_MS.map((ms) => window.setTimeout(reload, ms)).concat(window.setTimeout(() => (reload(), setWaiting(null)), SHAKETUNE_WAIT_MS));
+    if (!wait) return undefined;
+    // its numbers come in the console when the run ends: look a few times
+    const timers = SHAKETUNE_RELOADS_MS.map((ms) => window.setTimeout(reload, ms));
     return () => timers.forEach((timer) => window.clearTimeout(timer));
-  }, [waiting]);
+  }, [Boolean(wait)]);
   useEffect(() => {
-    if (waiting && state && state.results.length !== waiting.known) setWaiting(null); // a new result arrived
+    if (wait && state && !state.failed && wait.known !== undefined && newestTuneTime(state.results) !== wait.known) setWait(null); // a newer result arrived
   }, [state]);
 
   const changeParams = (which, values) =>
@@ -826,7 +828,7 @@ function ShakeTuneBody({ lockReason, homedAxes, onGcode, guest, setSaved }) {
     setOpenParams(null);
     if (reason) return toast.notice(reason);
     onGcode((homed ? "" : "G28\n") + shaperMeasureCommand(which, params[which], {}, "AXES_SHAPER_CALIBRATION", SHAKETUNE_FIELDS));
-    setWaiting({ known: state ? state.results.length : 0 });
+    setWait({ since: Date.now(), known: state && !state.failed ? newestTuneTime(state.results) : undefined });
     toast.notice(tx("Measuring the {axis} axis: the printer shakes for a minute or two, then the graph appears here.", { axis: which.toUpperCase() }), 8000);
   };
   const save = async () => {
@@ -929,6 +931,17 @@ function ShaperCard({ capabilities, lockReason, homedAxes, onGcode }) {
   const [toolId, setToolId] = useState(() => storage.get(SHAPER_TOOL_KEY));
   const tool = tools.find((one) => one.id === toolId) || tools[0];
   const [saved, setSaved] = useState({}); // what this page wrote, until Klipper restarts and says it
+  // 1.181.0: a Shake&Tune run in progress locks both tools, across a tool switch and a reload, until its result or SHAKETUNE_WAIT_MS
+  const [wait, setWaitState] = useState(() => {
+    const kept = storage.getJson(SHAPER_WAIT_KEY);
+    return kept && Date.now() - kept.since < SHAKETUNE_WAIT_MS ? kept : null;
+  });
+  const setWait = (next) => (storage.set(SHAPER_WAIT_KEY, JSON.stringify(next)), setWaitState(next));
+  useEffect(() => {
+    if (!wait) return undefined;
+    const timer = window.setTimeout(() => setWait(null), Math.max(0, SHAKETUNE_WAIT_MS - (Date.now() - wait.since)));
+    return () => window.clearTimeout(timer);
+  }, [wait]);
   return h(
     Card,
     { cardId: "shaper", className: "shaper-card" },
@@ -969,6 +982,6 @@ function ShaperCard({ capabilities, lockReason, homedAxes, onGcode }) {
           ),
         ),
       ),
-    h(tool.body, { key: tool.id, capabilities, lockReason, homedAxes, onGcode, guest, saved, setSaved }),
+    h(tool.body, { key: tool.id, capabilities, lockReason: tool.id === "klipper" ? lockReason || shaperWaitReason(wait) : lockReason, homedAxes, onGcode, guest, saved, setSaved, wait, setWait }),
   );
 }
