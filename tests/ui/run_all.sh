@@ -1,6 +1,7 @@
 #!/bin/bash
 # Runs every browser test of the dashboard against frontend/klippeye_frontend.html (Playwright + Chromium).
 # Usage: bash tests/ui/run_all.sh [output folder]   (screenshots and logs go to the output folder, default /tmp/klippeye-ui)
+# UI_SHARD=k/n runs only every n-th test starting at the k-th (CI splits the ~90 minutes over two jobs).
 set -u
 HERE="$(cd "$(dirname "$0")" && pwd)"
 HTML="$HERE/../../frontend/klippeye_frontend.html"
@@ -9,10 +10,14 @@ mkdir -p "$OUT"
 # Every *_test.py of this folder runs (a new test is picked up by itself; before 1.155.0 a hand-written list left five out).
 # SKIP: tests that must not run here, with the reason next to each name. None for now.
 SKIP=""
+SHARD="${UI_SHARD:-1/1}"; SK="${SHARD%/*}"; SN="${SHARD#*/}"
 TESTS=""
+n=0
 for f in "$HERE"/*_test.py; do
   t="$(basename "$f" .py)"
   case " $SKIP " in *" $t "*) continue;; esac
+  n=$((n+1))
+  [ $(( (n - 1) % SN + 1 )) -eq "$SK" ] || continue
   TESTS="$TESTS $t"
 done
 failed=0
