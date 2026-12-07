@@ -1,5 +1,13 @@
 # Changelog (Cosa cambia in ogni release)
 
+## 1.175.1
+
+With KlippEye at the Raspberry's main address, the pages that Klipper plugins add to the web server answered with a
+Moonraker "404 Not Found". An example is the phase correction panel at `/server/phase-correction/`. KlippEye's site on
+port 80 copied only the camera from the page that was there before. It now also copies the plugins' pages, behind the
+same password as the camera. A plugin installed after the move writes its page into the old page's site, now on port 81,
+so run `klippeye web main` once more and the page shows at the main address too.
+
 ## 1.175.0
 
 KlippEye can now watch a printer whose Moonraker runs somewhere else. Install it with
