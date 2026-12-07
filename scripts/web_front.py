@@ -250,6 +250,7 @@ def plugin_pages():
                 if panel in located:
                     found["phase_correction"] = {"id": "phase_correction", "path": panel, "port": ports[0]}
                     break
+        # shortcut: the path is assumed from the include's name, not read from the included file; read it if an install serves another path.
         if "wobblescope" not in found and any(re.search(r"include\s+[^;]*wobblescope[^;]*;", b) for b in blocks):
             found["wobblescope"] = {"id": "wobblescope", "path": "/wobblescope/", "port": ports[0]}
     return list(found.values())
