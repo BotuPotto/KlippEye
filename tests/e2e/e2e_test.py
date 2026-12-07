@@ -415,7 +415,10 @@ if scenario("install") or scenario("update") or scenario("undo"):
         ok("[update] the dashboard served is 1.0.1 and the repository is clean", "KlippEye dashboard 1.0.1" in str(http("GET", BACKEND + "/", timeout=5)[1])
            and w.git("log", "-1", "--format=%s", cwd=w.repo) == "KlippEye 1.0.1" and tree_clean(w) == "")
         ok("[update] the data is untouched", json.load(open(ai))["api_key"] == "sk-test" and os.path.isfile(os.path.join(w.data, "notifier.json")))
-        ok("[update] the notifier restarted by itself because its file changed", wait(lambda: w.service_log("klippeye-notifier").count("--- start") > notifier_starts, 30), w.service_log("klippeye-notifier")[-600:])
+        # 1.175.0: the notifier restarts for a new file only once Klipper says for sure that nothing prints; this world has no
+        # Klipper, so the state is unknown and it must keep running (the restart itself is covered by tests/notifier)
+        time.sleep(15)
+        ok("1.175.0: [update] the notifier does not restart while Klipper does not answer", w.service_log("klippeye-notifier").count("--- start") == notifier_starts, w.service_log("klippeye-notifier")[-600:])
         entry = mr_program()
         ok("[update] Moonraker: no commit coming, a rollback version", entry and entry.get("commits_behind_count") == 0 and entry.get("rollback_version"), entry)
 
