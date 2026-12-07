@@ -468,6 +468,10 @@ Status only. The history of every change is in `CHANGELOG.md` and in the plans; 
 
 ### Waiting for the owner
 - About 10 more judged prints with the new camera (then the motion-layer fix and the per-printer candidates above).
+- Not tried on real hardware (missing-features plan): after the first update, check that KlippEye restarts by itself
+  with the printer idle (1.175.0); real Telegram, Discord, Pushover, Gotify and encrypted e-mail (STARTTLS/SSL) sends
+  (tested only against fakes); the 3D G-code view with a large file on a phone; install on a real Arch or Fedora system.
+- The nl, cs, ja and tr translations (1.173.0) are machine-made: a native reader should check the tone.
 - After updating: run the camera check from the calibration page once (an old «moved» state switches masks and zones off
   until a good look); on port 80, run `klippeye web main` once.
 - On GitHub (Claude can push, open and merge PRs, but cannot delete branches or read or set secrets: the proxy blocks it): delete the secret `VZBOT_CHIAVE_PASSWORD`, decide where the app's
