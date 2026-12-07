@@ -80,15 +80,15 @@ with sync_playwright() as p:
 
         P = start(b, width, phase_correction=status(saved=None, enabled=False, active={"stepper_x": False, "stepper_y": False}), plugin_pages=PAGES)
         ok("1.177.0: " + tag + "not calibrated: says so, no switch", "Non ancora calibrata" in text(P) and P.pg.locator("[data-phase-switch]").count() == 0, text(P))
-        ok("1.177.1: " + tag + "not calibrated: the panel button is there to calibrate", P.pg.locator(".phase-card [data-plugin-page=phase_correction]").count() == 1)
+        ok("1.177.0: " + tag + "not calibrated: the panel button is there to calibrate", P.pg.locator(".phase-card [data-plugin-page=phase_correction]").count() == 1)
         P.close()
 
         P = start(b, width, phase_silent=True)
-        ok("1.177.1: " + tag + "a plugin that does not answer: one plain line", P.pg.locator(".phase-card [data-phase-silent]").count() == 1 and "non risponde" in text(P) and P.pg.locator(".confirm-card, [data-phase-switch]").count() == 0, text(P))
+        ok("1.177.0: " + tag + "a plugin that does not answer: one plain line", P.pg.locator(".phase-card [data-phase-silent]").count() == 1 and "non risponde" in text(P) and P.pg.locator(".confirm-card, [data-phase-switch]").count() == 0, text(P))
         P.close()
 
         P = start(b, width, phase_correction=status(progress={"mode": "calibration", "stepper": "stepper_x", "index": 1, "total": 10}))
-        ok("1.177.1: " + tag + "a measurement runs: switch disabled with the reason", P.pg.locator("[data-phase-switch]").is_disabled() and "misura" in P.pg.locator("[data-phase-lock]").inner_text(), text(P))
+        ok("1.177.0: " + tag + "a measurement runs: switch disabled with the reason", P.pg.locator("[data-phase-switch]").is_disabled() and "misura" in P.pg.locator("[data-phase-lock]").inner_text(), text(P))
         P.close()
 
         P = start(b, width, phase_correction=status(active={"stepper_x": True, "stepper_y": False}, profile_problems={"stepper_y": ["mres 2->3"]}))
@@ -98,7 +98,7 @@ with sync_playwright() as p:
           const fg = lum(getComputedStyle(document.querySelector('.phase-motor__off')).color);
           const bg = lum(getComputedStyle(document.documentElement).getPropertyValue('--oui-bg').trim() ? (() => { const d = document.createElement('div'); d.style.color = getComputedStyle(document.documentElement).getPropertyValue('--oui-bg'); document.body.appendChild(d); const c = getComputedStyle(d).color; d.remove(); return c; })() : 'rgb(255,255,255)');
           return (Math.max(fg, bg) + 0.05) / (Math.min(fg, bg) + 0.05); }""")
-        ok("1.177.1: " + tag + "the off motor's text reads on the light page (>= 4.5:1)", ratio >= 4.5, ratio)
+        ok("1.177.0: " + tag + "the off motor's text reads on the light page (>= 4.5:1)", ratio >= 4.5, ratio)
         P.close()
 
         P = start(b, width, phase_correction=status(), role="guest")

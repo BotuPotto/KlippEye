@@ -1,20 +1,15 @@
 # Changelog (Cosa cambia in ogni release)
 
-## 1.177.1
-
-The Phase correction card now says «The phase correction plugin does not answer.» when the plugin is installed but silent,
-instead of showing an empty card. The button for the plugin's panel also shows before a calibration is saved, because that is
-where you calibrate. The on/off switch is locked while a measurement runs, with the reason. The guide has a Phase correction
-section.
-
 ## 1.177.0
 
 Printers that use the klipper-phase-correction plugin get a new card on the Control page (on the computer, on Calibration).
 It shows whether the correction is on and for how many motors, and a button turns it on or off after asking you first. If a
 motor is off, the card says so next to that motor and gives the plugin's reason, for example a changed microstep setting. A
-printer with no calibration saved yet says «Not calibrated yet» and has no switch, and the switch is locked while a print
-runs. The card reads the plugin once when it opens and again after Klipper restarts, never in between. Guests see the state
-and cannot switch it. When the panel's page is found, a button opens it.
+printer with no calibration saved yet says «Not calibrated yet» and has no switch. The switch is locked while a print or a
+measurement runs. When the plugin is installed but does not answer, the card says so in one line. The card reads the plugin
+once when it opens and again after Klipper restarts, never in between. Guests see the state and cannot switch it. When the
+panel's page is found, a button opens it, also before a calibration is saved, because that is where you calibrate. The guide
+has a Phase correction section.
 
 ## 1.176.0
 
