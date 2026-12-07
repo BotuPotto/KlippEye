@@ -210,6 +210,13 @@ dopo lo shaper consigliato da Klipper e le fasce che contano per le tue stampe. 
 vibrazioni rimaste, smussatura, accelerazione massima). **Salva** scrive lo shaper scelto nella configurazione e lo applica
 subito.
 
+### Correzione di fase
+
+*Telefono: Controllo. Computer: Calibrazione.* Solo sulle stampanti con il plugin klipper-phase-correction. Mostra se la
+correzione è attiva e su quanti motori. **Attiva** e **Spegni** chiedono conferma e sono bloccati durante una stampa. Un
+motore spento mostra accanto a sé il motivo dato dal plugin. Senza una calibrazione salvata la scheda lo dice e non ha
+interruttore. Legge il plugin quando si apre e dopo il riavvio di Klipper.
+
 ### Finecorsa e sonda
 
 *Telefono: Controllo. Computer: Calibrazione.* Lo stato di ogni finecorsa e della sonda Z. Si leggono solo quando premi

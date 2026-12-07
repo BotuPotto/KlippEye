@@ -222,6 +222,14 @@ that sends only that file. The same works for the configuration files in **Confi
 
 <p align="center"><img src="images/files-en.jpg" alt="The Files page on a computer, with the Upload button" width="640"></p>
 
+### Phase correction
+
+If your printer uses the klipper-phase-correction plugin, **Control** (on a computer, **Calibration**) has a Phase correction card.
+It says whether the correction is on and for how many motors. A motor that is off shows the plugin's reason next to it. **Turn
+on** and **Turn off** ask you first, and they are locked while a print or a measurement runs. Until a calibration is saved the
+card says so and has no switch. If the panel's page is found, a button opens it; that is where you calibrate. The card reads
+the plugin when it opens and after Klipper restarts. A guest can look but not switch it.
+
 ## 4. The camera
 
 If your printer already shows a camera in another interface, KlippEye uses it: **Settings → Camera → Import from the

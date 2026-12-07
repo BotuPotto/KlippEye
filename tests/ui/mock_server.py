@@ -124,6 +124,7 @@ def default_state():
         "console_extra": [],
         "config_warnings": None,    # 1.165.0: configfile.warnings (None: Moonraker's answer has none, as an older Klipper's)
         "plugin_pages": [],         # 1.176.0: GET /api/plugin_pages
+        "phase_correction": None,   # 1.177.0: the plugin's status object (None: not installed, no section, no object)
         "announcements": [],        # 1.166.0: Moonraker's announcement entries (None: 404, as an older Moonraker's)
         "heater_control": {"extruder": "pid", "heater_bed": "pid"},   # 1.169.0: configfile.settings.<heater>.control ("watermark", "mpc"; a missing key: not listed)
         "pid_delay": 0.6, "pid_error": "",   # 1.169.0: seconds PID_CALIBRATE takes; non-empty: it fails with this message
@@ -277,6 +278,8 @@ def settings_now():
     else:
         out["printer"]["minimum_cruise_ratio"] = 0.5
     out["extruder"] = dict(out["extruder"], pressure_advance=0.05, pressure_advance_smooth_time=0.04)
+    if S["phase_correction"] is not None or S.get("phase_silent"):   # phase_silent: the section is there, the object does not answer
+        out["phase_correction"] = {}
     if S.get("shaper_files"):
         out["input_shaper"] = {"shaper_type_x": "mzv", "shaper_freq_x": 52.4, "shaper_type_y": "ei", "shaper_freq_y": 55.0}
     out["resonance_tester"] = {"accel_chip": "adxl345", "probe_points": "150, 150, 20", "max_freq": 120.0}
@@ -349,6 +352,9 @@ def status_for(keys, fields=None):
                 st[k]["minimum_cruise_ratio"] = t["mcr"]
         elif k == "gcode_move":
             st[k] = {"gcode_position": [120.5, 80.2, 15.3, 0], "homing_origin": [0, 0, S["z_offset"], 0], "speed_factor": S["speed_factor"], "extrude_factor": S["extrude_factor"], "speed": 6000.0}
+        elif k == "phase_correction":
+            if S["phase_correction"] is not None:
+                st[k] = S["phase_correction"]
         elif k == "firmware_retraction":
             if S["has_retraction"]:
                 t = S["tune"]
@@ -678,6 +684,10 @@ def gcode_script():
     cmd = words[0].upper() if words else ""
     if cmd == "M84":
         S["homed"] = ""
+    elif cmd in ("PHASE_CORRECTION_ENABLE", "PHASE_CORRECTION_DISABLE") and S["phase_correction"] is not None:   # 1.177.0
+        pc = S["phase_correction"]
+        pc["enabled"] = cmd.endswith("ENABLE")
+        pc["active"] = {name: pc["enabled"] for name in pc["active"]}
     elif cmd in ("SET_HEATER_TEMPERATURE", "SET_TEMPERATURE_FAN_TARGET"):   # 1.43: the targets of the other heaters
         args = {w.split("=")[0].upper(): w.split("=", 1)[1] for w in words[1:] if "=" in w}
         name = ("heater_generic " + args.get("HEATER", "")) if cmd == "SET_HEATER_TEMPERATURE" else ("temperature_fan " + args.get("TEMPERATURE_FAN", ""))

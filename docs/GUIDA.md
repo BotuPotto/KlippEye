@@ -232,6 +232,14 @@ pulsante **Riprova** che rimanda solo quel file. Lo stesso vale per i file di co
 
 <p align="center"><img src="images/files-it.jpg" alt="La pagina File sul computer, con il pulsante Carica" width="640"></p>
 
+### Correzione di fase
+
+Se la tua stampante usa il plugin klipper-phase-correction, **Controllo** (sul computer, **Calibrazione**) ha una card Correzione
+di fase. Dice se la correzione è attiva e su quanti motori. Un motore spento mostra accanto a sé il motivo dato dal plugin.
+**Attiva** e **Spegni** chiedono conferma e sono bloccati durante una stampa o una misura. Finché non c'è una calibrazione
+salvata la card lo dice e non ha interruttore. Se la pagina del pannello viene trovata, un pulsante la apre: lì si calibra. La
+card legge il plugin quando si apre e dopo il riavvio di Klipper. Un ospite può guardare ma non cambiare.
+
 ## 4. La telecamera
 
 Se la stampante mostra già una telecamera in un'altra interfaccia, KlippEye la usa: **Impostazioni → Telecamera → Importa

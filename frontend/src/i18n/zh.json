@@ -3069,5 +3069,15 @@
  "The service does not answer (last seen {when}): restart it from Settings → Updates, or check with  klippeye --instance {name} status": "服务没有响应（最后在线 {when}）：在 设置 → 更新 中重启它，或用  klippeye --instance {name} status  检查",
  "Plugin pages": "插件页面",
  "Phase correction panel": "相位校正面板",
- "Wobblescope": "Wobblescope"
+ "Wobblescope": "Wobblescope",
+ "Phase correction": "相位校正",
+ "On · {on} of {total} motors": "已开启 · {total} 个电机中的 {on} 个",
+ "Not calibrated yet": "尚未校准",
+ "The plugin reports a fault with the correction.": "插件报告校正出现故障。",
+ "Turn on the phase correction?": "开启相位校正？",
+ "Turn off the phase correction?": "关闭相位校正？",
+ "The motors follow the profile saved by the last calibration from now on, until you turn it off.": "从现在起，电机会按上次校准保存的配置运行，直到你关闭它。",
+ "The motors go back to their normal steps. The saved profile is kept.": "电机恢复正常步进。已保存的配置会保留。",
+ "A measurement is running": "正在测量",
+ "The phase correction plugin does not answer.": "相位校正插件没有响应。"
 }

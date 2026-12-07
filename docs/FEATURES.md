@@ -206,6 +206,13 @@ drawn as a chart of the vibrations at each frequency, with what is left after th
 that matter for your prints. A table compares the shapers (frequency, vibrations left, smoothing, highest acceleration).
 **Save** writes the chosen shaper into the configuration and applies it at once.
 
+### Phase correction
+
+*Phone: Control. Computer: Calibration.* Only on printers with the klipper-phase-correction plugin. Shows whether the
+correction is on and for how many motors. **Turn on** and **Turn off** ask first and are locked during a print. A motor that
+is off shows the plugin's reason next to it. Without a saved calibration the card says so and has no switch. It reads the
+plugin when it opens and after Klipper restarts.
+
 ### Endstops and probe
 
 *Phone: Control. Computer: Calibration.* The state of each endstop and of the Z probe. They are read only when you press
