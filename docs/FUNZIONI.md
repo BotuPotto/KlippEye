@@ -369,6 +369,9 @@ sezioni, chiavi, pin, valori, commenti, G-code e il Jinja2 delle macro.
   sicurezza), ciascuno con **Leggi** (la sua pagina, in una nuova scheda) e **Ignora**. Uno importante mette un puntino
   sulla scheda Sistema. Gli ospiti possono leggerli, non ignorarli. Senza annunci, o con un Moonraker che non li ha, la
   card non c'è.
+- **Pagine dei plugin**: pulsanti che aprono, in una nuova scheda, le pagine dei plugin installati sulla stampante: il
+  pannello della correzione di fase e Wobblescope. KlippEye trova i loro indirizzi nei siti del server web, quindi non
+  serve scrivere nulla. La card è in fondo alla pagina e non c'è se non trova nessuna pagina di plugin.
 - **Il Raspberry**: carico del processore e memoria.
 - **Firmware**: le versioni delle schede (MCU).
 - **Aggiornamenti dei programmi della stampante**: Klipper, Moonraker e gli altri gestiti da Moonraker, con conferma,

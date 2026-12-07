@@ -3066,5 +3066,8 @@
  "The KlippEye service does not answer: on the Raspberry run  klippeye --instance {name} restart .": "KlippEye hizmeti yanıt vermiyor: Raspberry'de  klippeye --instance {name} restart  çalıştır.",
  "The first printer's dashboard updates KlippEye for this printer too. After an update this one restarts by itself when no print is running.": "İlk yazıcının paneli bu yazıcının KlippEye'ını da günceller. Bir güncellemeden sonra bu yazıcı, baskı yapılmadığında kendiliğinden yeniden başlar.",
  "The same as  klippeye --instance {name} diagnose  on the Raspberry": "Raspberry'de  klippeye --instance {name} diagnose  ile aynı",
- "The service does not answer (last seen {when}): restart it from Settings → Updates, or check with  klippeye --instance {name} status": "Hizmet yanıt vermiyor (son görülme {when}): Ayarlar → Güncellemeler'den yeniden başlat ya da  klippeye --instance {name} status  ile kontrol et"
+ "The service does not answer (last seen {when}): restart it from Settings → Updates, or check with  klippeye --instance {name} status": "Hizmet yanıt vermiyor (son görülme {when}): Ayarlar → Güncellemeler'den yeniden başlat ya da  klippeye --instance {name} status  ile kontrol et",
+ "Plugin pages": "Eklenti sayfaları",
+ "Phase correction panel": "Faz düzeltme paneli",
+ "Wobblescope": "Wobblescope"
 }

@@ -252,7 +252,7 @@ def token_role(settings, token, now=None):
 GUEST_GET_EXACT = {
     "/", "/api/auth/status", "/api/health", "/api/status", "/api/printer", "/api/version", "/api/app/version", "/api/logos",
     "/api/print/detector/status", "/api/print/last_analysis", "/api/print/alerts/history", "/api/print/snapshot",
-    "/api/camera/snapshot", "/api/schedule", "/api/printers/self", "/api/macros/list",
+    "/api/camera/snapshot", "/api/schedule", "/api/plugin_pages", "/api/printers/self", "/api/macros/list",
     "/printer/info", "/printer/gcode/help", "/printer/query_endstops/status",
     "/server/info", "/server/files/list", "/server/files/metadata", "/server/files/directory", "/server/files/content",
     "/server/history/list", "/server/history/totals", "/server/history/job", "/server/job_queue/status",

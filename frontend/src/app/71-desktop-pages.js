@@ -400,6 +400,7 @@ function DesktopSystemPage({ controller, aiMonitor, onEditFile }) {
             h(McuCard, { data }),
             h(PeripheralsCard),
             h(UpdatesCard, { data, controller, onCheck: checkForUpdates }),
+            h(PluginPagesCard),
           )
         : h(LoadingCard, { label: tx("System"), text: tx("Loading...") }),
     ),

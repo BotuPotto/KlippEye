@@ -519,6 +519,8 @@ The app shows the dashboard full screen, receives the notifications, downloads f
 - Updates: when a new app is available, **Settings → Updates → Android app → Update the app**. Android always asks
   you to confirm.
 - The phone's back button closes the open window or goes back one page. Links to other websites open in the browser.
+- A plugin's page on another port of the same Raspberry (Wobblescope on `:7140`, for example) opens in the app's own
+  window, not in the browser; the back button brings you back to the dashboard.
 
 If Android refuses to install an update, allow *Install unknown apps* for KlippEye. On Samsung phones, *Auto Blocker* must
 be off (Settings → Security and privacy → Auto Blocker).

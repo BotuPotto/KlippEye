@@ -362,6 +362,9 @@ pins, values, comments, G-code and the Jinja2 of macros.
 - **Announcements**: what Moonraker publishes (a Klipper change that needs a step from you, a security note), each with
   **Read** (its page, in a new tab) and **Dismiss**. An important one puts a dot on the System tab. Guests can read them,
   not dismiss them. Without announcements, or with a Moonraker that has none, the card is not there.
+- **Plugin pages**: buttons that open the pages of the plugins installed on the printer, in a new tab: the phase
+  correction panel and Wobblescope. KlippEye finds their addresses in the web server's sites, so nothing has to be typed.
+  The card is at the end of the page, and it is not there when no plugin page is found.
 - **The Raspberry**: processor load and memory.
 - **Firmware**: the versions of the boards (MCU).
 - **Updates of the printer's programs**: Klipper, Moonraker and the others Moonraker manages, with a confirmation, the

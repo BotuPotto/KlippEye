@@ -58,7 +58,7 @@ In the task's own commit set its row to `done (<version>, branch <name>)`.
 
 | # | Task | Owner's item | Status |
 |---|---|---|---|
-| 1 | Plugins' pages: find them and open them | 9 | todo |
+| 1 | Plugins' pages: find them and open them | 9 | done (1.176.0, branch plugin-pages) |
 | 2 | Phase correction card: state and switch | 1 | todo |
 | 3 | Phase correction: calibrate and verify with settings | 2 | todo |
 | 4 | Phase correction: the reports | 4 | todo |

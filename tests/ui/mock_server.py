@@ -123,6 +123,7 @@ def default_state():
         "z_offset": 0.0,
         "console_extra": [],
         "config_warnings": None,    # 1.165.0: configfile.warnings (None: Moonraker's answer has none, as an older Klipper's)
+        "plugin_pages": [],         # 1.176.0: GET /api/plugin_pages
         "announcements": [],        # 1.166.0: Moonraker's announcement entries (None: 404, as an older Moonraker's)
         "heater_control": {"extruder": "pid", "heater_bed": "pid"},   # 1.169.0: configfile.settings.<heater>.control ("watermark", "mpc"; a missing key: not listed)
         "pid_delay": 0.6, "pid_error": "",   # 1.169.0: seconds PID_CALIBRATE takes; non-empty: it fails with this message
@@ -1249,6 +1250,9 @@ def sysinfo():
     return jsonify(result={"system_info": {"cpu_info": {"model": "Raspberry Pi 4 Model B"}, "distribution": {"name": "Debian GNU/Linux 12"},
                                            "available_services": list(S["services"].keys()),
                                            "service_state": {k: {"active_state": v[0], "sub_state": v[1]} for k, v in S["services"].items()}}})
+@app.route("/api/plugin_pages")
+def plugin_pages():
+    return jsonify(pages=S["plugin_pages"])
 @app.route("/server/announcements/list")
 def announcements_list():
     if S.get("announcements_status"): return jsonify(error="mock"), S["announcements_status"]

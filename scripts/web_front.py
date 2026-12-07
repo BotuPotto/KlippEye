@@ -225,6 +225,36 @@ def status():
             "https": bool(ours and "listen 443 ssl" in read(available)), "moved": moved, "sites": others}
 
 
+PANEL_PATHS = ("/server/phase-correction/", "/phase-correction/")  # the newer address first
+
+
+def plugin_pages():
+    """1.176.0: where the plugins' pages are served, read from the nginx sites (no root needed): KlippEye's own site first,
+    then the previous page (moved to another port). Phase correction: its `location`; Wobblescope: an `include` of a
+    file named after it. [{"id", "path", "port"}], [] without nginx."""
+    available = paths()[0]
+    sites = ([available] if os.path.exists(available) and MARK in read(available) else []) + enabled_files()
+    found = {}
+    for path in sites:
+        try:
+            text = read(path)
+        except OSError:
+            continue
+        ports = sorted(ports_in(text))
+        if not ports:
+            continue
+        blocks = kept_locations(text)
+        located = {m.group(1).split()[-1] for b in blocks for m in [LOCATION_RE.match(b)] if m}
+        if "phase_correction" not in found:
+            for panel in PANEL_PATHS:
+                if panel in located:
+                    found["phase_correction"] = {"id": "phase_correction", "path": panel, "port": ports[0]}
+                    break
+        if "wobblescope" not in found and any(re.search(r"include\s+[^;]*wobblescope[^;]*;", b) for b in blocks):
+            found["wobblescope"] = {"id": "wobblescope", "path": "/wobblescope/", "port": ports[0]}
+    return list(found.values())
+
+
 def move_ports(path, text, from_port, used, start):
     """`text` with its listen lines on `from_port` moved to a free port from `start`; (text, new port or None)."""
     if from_port not in ports_in(text):
@@ -322,6 +352,9 @@ if __name__ == "__main__":
     if command == "status":
         print(json.dumps(status()))
         sys.exit(0)
+    if command == "pages":
+        print(json.dumps(plugin_pages()))
+        sys.exit(0)
     if command == "main":
         https = None
         if "--https" in sys.argv:
@@ -331,7 +364,7 @@ if __name__ == "__main__":
     elif command == "restore":
         done, text = restore()
     else:
-        print("usage: web_front.py status | main [--https CERT KEY] | restore")
+        print("usage: web_front.py status | pages | main [--https CERT KEY] | restore")
         sys.exit(2)
     print(text)
     sys.exit(0 if done else 1)

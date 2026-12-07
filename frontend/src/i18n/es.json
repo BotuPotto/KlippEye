@@ -3066,5 +3066,8 @@
  "The KlippEye service does not answer: on the Raspberry run  klippeye --instance {name} restart .": "El servicio KlippEye no responde: en la Raspberry ejecuta  klippeye --instance {name} restart .",
  "The first printer's dashboard updates KlippEye for this printer too. After an update this one restarts by itself when no print is running.": "El panel de la primera impresora también actualiza KlippEye para esta. Tras una actualización, esta se reinicia sola cuando no hay ninguna impresión en curso.",
  "The same as  klippeye --instance {name} diagnose  on the Raspberry": "Lo mismo que  klippeye --instance {name} diagnose  en la Raspberry",
- "The service does not answer (last seen {when}): restart it from Settings → Updates, or check with  klippeye --instance {name} status": "El servicio no responde (visto por última vez {when}): reinícialo desde Ajustes → Actualizaciones, o compruébalo con  klippeye --instance {name} status"
+ "The service does not answer (last seen {when}): restart it from Settings → Updates, or check with  klippeye --instance {name} status": "El servicio no responde (visto por última vez {when}): reinícialo desde Ajustes → Actualizaciones, o compruébalo con  klippeye --instance {name} status",
+ "Plugin pages": "Páginas de plugins",
+ "Phase correction panel": "Panel de corrección de fase",
+ "Wobblescope": "Wobblescope"
 }

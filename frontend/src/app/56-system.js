@@ -809,6 +809,22 @@ function useSystemData() {
   return { data, reload, checkForUpdates };
 }
 
+/** 1.176.0: the pages of the plugins found on the web server (13b-plugin-pages.js); no card when there is none. */
+function PluginPagesCard() {
+  const pages = usePluginPages();
+  if (!pages.phase_correction && !pages.wobblescope) return null;
+  return h(
+    SystemCard,
+    { label: tx("Plugin pages"), sublabel: tx("Open in a new tab") },
+    h(
+      "div",
+      { className: "oui-btn-row" },
+      h(PluginPageButton, { id: "phase_correction", label: tx("Phase correction panel") }),
+      h(PluginPageButton, { id: "wobblescope", label: tx("Wobblescope") }),
+    ),
+  );
+}
+
 function SystemPage({ controller, onEditFile }) {
   const { data, reload, checkForUpdates } = useSystemData();
 
@@ -822,6 +838,7 @@ function SystemPage({ controller, onEditFile }) {
         h(PeripheralsCard),
         h(UpdatesCard, { data, controller, onCheck: checkForUpdates }),
         h(LogsCard, { onEditFile }), // 1.113: the logs are system things (they were on the Config page)
+        h(PluginPagesCard),
       )
     : h(LoadingCard, { label: tx("System"), text: tx("Loading...") });
 }
