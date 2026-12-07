@@ -3069,5 +3069,13 @@
  "The service does not answer (last seen {when}): restart it from Settings → Updates, or check with  klippeye --instance {name} status": "サービスが応答しません(最後に確認:{when})。設定 → 更新から再起動するか、  klippeye --instance {name} status  で確認してください",
  "Plugin pages": "プラグインのページ",
  "Phase correction panel": "位相補正パネル",
- "Wobblescope": "Wobblescope"
+ "Wobblescope": "Wobblescope",
+ "Phase correction": "位相補正",
+ "On · {on} of {total} motors": "オン · {total} 個中 {on} 個のモーター",
+ "Not calibrated yet": "まだキャリブレーションされていません",
+ "The plugin reports a fault with the correction.": "プラグインが補正の不具合を報告しています。",
+ "Turn on the phase correction?": "位相補正をオンにしますか？",
+ "Turn off the phase correction?": "位相補正をオフにしますか？",
+ "The motors follow the profile saved by the last calibration from now on, until you turn it off.": "これ以降、オフにするまで、モーターは前回のキャリブレーションで保存したプロファイルに従います。",
+ "The motors go back to their normal steps. The saved profile is kept.": "モーターは通常のステップに戻ります。保存したプロファイルは残ります。"
 }

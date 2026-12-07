@@ -1,0 +1,8 @@
+/* Phase correction card (markup: app/44c-phase-correction.js) */
+.phase-card .oui-tile { margin-bottom: 12px; }
+.phase-empty { margin-bottom: 12px; }
+.phase-motor { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; }
+.phase-motor__name { font-weight: 600; }
+.phase-motor__off { color: var(--oui-warn); }
+.phase-actions { margin-top: 12px; flex-wrap: wrap; }
+.phase-card > .oui-caption { margin-top: 8px; }

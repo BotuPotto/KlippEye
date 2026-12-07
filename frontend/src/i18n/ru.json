@@ -3069,5 +3069,13 @@
  "The service does not answer (last seen {when}): restart it from Settings → Updates, or check with  klippeye --instance {name} status": "Служба не отвечает (последний раз {when}): перезапустите её в Настройки → Обновления или проверьте командой  klippeye --instance {name} status",
  "Plugin pages": "Страницы плагинов",
  "Phase correction panel": "Панель коррекции фазы",
- "Wobblescope": "Wobblescope"
+ "Wobblescope": "Wobblescope",
+ "Phase correction": "Коррекция фазы",
+ "On · {on} of {total} motors": "Включена · {on} из {total} моторов",
+ "Not calibrated yet": "Ещё не откалибрована",
+ "The plugin reports a fault with the correction.": "Плагин сообщает о неисправности коррекции.",
+ "Turn on the phase correction?": "Включить коррекцию фазы?",
+ "Turn off the phase correction?": "Выключить коррекцию фазы?",
+ "The motors follow the profile saved by the last calibration from now on, until you turn it off.": "Теперь моторы работают по профилю, сохранённому при последней калибровке, пока ты её не выключишь.",
+ "The motors go back to their normal steps. The saved profile is kept.": "Моторы возвращаются к обычным шагам. Сохранённый профиль остаётся."
 }

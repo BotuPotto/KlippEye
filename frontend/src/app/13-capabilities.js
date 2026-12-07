@@ -193,6 +193,7 @@ function deriveCapabilities(configfile, commands) {
     // 1.32: the leveling tools of the "Calibrate" menu, and the printer.cfg values of the Tune card
     quadGantry: hasSection("quad_gantry_level") && registered("QUAD_GANTRY_LEVEL"),
     zTilt: (hasSection("z_tilt") || hasSection("z_tilt_ng")) && registered("Z_TILT_ADJUST"),
+    phaseCorrection: hasSection("phase_correction"), // 1.177.0: the klipper-phase-correction plugin
     bedScrews: hasSection("bed_screws") && registered("BED_SCREWS_ADJUST"),
     bedScrewLayout: screwLayoutOf(settings.bed_screws),
     tune: tuneDefaultsFrom(settings),

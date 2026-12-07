@@ -1,5 +1,14 @@
 # Changelog (Cosa cambia in ogni release)
 
+## 1.177.0
+
+Printers that use the klipper-phase-correction plugin get a new card on the Control page (on the computer, on Calibration).
+It shows whether the correction is on and for how many motors, and a button turns it on or off after asking you first. If a
+motor is off, the card says so next to that motor and gives the plugin's reason, for example a changed microstep setting. A
+printer with no calibration saved yet says «Not calibrated yet» and has no switch, and the switch is locked while a print
+runs. The card reads the plugin once when it opens and again after Klipper restarts, never in between. Guests see the state
+and cannot switch it. When the panel's page is found, a button opens it.
+
 ## 1.176.0
 
 The System page has a new card, Plugin pages, with a button for the phase correction panel and one for Wobblescope. Their
