@@ -211,7 +211,11 @@ that matter for your prints. A table compares the shapers (frequency, vibrations
 *Phone: Control. Computer: Calibration.* Only on printers with the klipper-phase-correction plugin. Shows whether the
 correction is on and for how many motors. **Turn on** and **Turn off** ask first and are locked during a print. A motor that
 is off shows the plugin's reason next to it. Without a saved calibration the card says so and has no switch. It reads the
-plugin when it opens and after Klipper restarts.
+plugin when it opens and after Klipper restarts. **Calibrate** and **Verify** open a dialog: motor, speed points (6, 12 or
+15), lowest motor speed, toolhead speed limit, Z height, acceleration, accelerometer, model, «Verify afterwards», repeats and
+the fine sweep. Only changed settings are sent. It shows the estimated time, asks before it starts and homes first when the
+printer is not homed. A run shows point, speed and time left, polled every 2 s while it goes, and can be stopped after the
+current point.
 
 ### Endstops and probe
 

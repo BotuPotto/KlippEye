@@ -6,3 +6,6 @@
 .phase-motor__off { color: var(--oui-warn); }
 .phase-actions { margin-top: 12px; flex-wrap: wrap; }
 .phase-card > .oui-caption { margin-top: 8px; }
+.phase-run { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; margin-bottom: 12px; }
+.phase-form { display: flex; flex-direction: column; gap: 12px; margin-bottom: 16px; }
+.phase-check { gap: 12px; justify-content: flex-start; }

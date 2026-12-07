@@ -230,6 +230,16 @@ on** and **Turn off** ask you first, and they are locked while a print or a meas
 card says so and has no switch. If the panel's page is found, a button opens it; that is where you calibrate. The card reads
 the plugin when it opens and after Klipper restarts. A guest can look but not switch it.
 
+**Calibrate** and **Verify** open a dialog with the settings, filled with the printer's own values; only what you change is
+sent. *Motor* is all or one. *Speed points* is quick (6), standard (12) or fine (15). *Lowest motor speed* matters if you
+never print slowly: raise it and the run is shorter. These are motor speeds, a motor runs slower than the toolhead in
+accelerations and diagonal moves, and below the lowest point the correction keeps the lowest measured values. *Toolhead
+speed limit* caps the top speed. Calibrate also has the Z height, the acceleration, the accelerometer (when there are two or
+more) and the model; **Verify afterwards** runs the verification after a good calibration. Verify has the repeats and the
+fine sweep, which has its own range. The dialog shows the estimated time. **Start** asks first, because the whole bed must
+be clear, and homes the printer if it is not homed. While it runs the card shows the point, the speed and the time left,
+and **Stop after this point** ends it. Nothing starts during a print.
+
 ## 4. The camera
 
 If your printer already shows a camera in another interface, KlippEye uses it: **Settings → Camera → Import from the
