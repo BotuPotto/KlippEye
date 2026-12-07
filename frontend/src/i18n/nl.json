@@ -3131,5 +3131,14 @@
  "Phase correction finished": "Fasecorrectie klaar",
  "Phase correction: calibration finished": "Fasecorrectie: kalibratie klaar",
  "Phase correction switched off": "Fasecorrectie uitgeschakeld",
- "Phase correction switched off for {message}": "Fasecorrectie uitgeschakeld voor {message}"
+ "Phase correction switched off for {message}": "Fasecorrectie uitgeschakeld voor {message}",
+ "Measuring height (Z)": "Meethoogte (Z)",
+ "default": "standaard",
+ "A measurement is running: wait for its result.": "Er loopt een meting: wacht op het resultaat.",
+ "No Shake&Tune result for this axis yet: measure it below. Its numbers are read from Klipper's console and kept here.": "Nog geen Shake&Tune-resultaat voor deze as: meet hem hieronder. De getallen worden uit de console van Klipper gelezen en hier bewaard.",
+ "Shake&Tune graph for {axis}": "Shake&Tune-grafiek voor {axis}",
+ "Shaper to save": "Op te slaan shaper",
+ "Empty: Shake&Tune's own default.": "Leeg: de standaardwaarde van Shake&Tune.",
+ "The damping ratio ({value}) is saved with it.": "De dempingsratio ({value}) wordt mee opgeslagen.",
+ "Tool that measures": "Meetgereedschap"
 }

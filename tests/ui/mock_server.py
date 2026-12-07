@@ -84,6 +84,8 @@ def default_state():
         # 1.32: the Tune card and the leveling tools
         "speed_factor": 1.1, "extrude_factor": 0.95,
         "tune": {"pa": 0.04, "smooth": 0.04, "vel": 300.0, "accel": 3000.0, "scv": 5.0, "mcr": 0.5, "rl": 0.8, "rs": 35.0, "ue": 0.0, "us": 30.0},
+        "shaketune": False,     # 1.181.0: [shaketune] in the config and its macros registered
+        "tune_pngs": {},        # 1.181.0: the graphs in ShakeTune_results (kind: [names], e.g. "shaper": ["shaper_calibration_x_20261207_101500.png"])
         "shaper_files": True,   # 1.80: SHAPER_CALIBRATE left its files in /tmp (x and y)
         "has_retraction": True, "old_limits": False,    # old_limits: Klipper before 2024 (max_accel_to_decel, no minimum cruise ratio)
         "has_bed_screws": False, "has_level": False,    # [bed_screws]; [z_tilt] / [quad_gantry_level] (by z_kind)
@@ -283,6 +285,8 @@ def settings_now():
         out["phase_correction"] = {}
     if S.get("shaper_files"):
         out["input_shaper"] = {"shaper_type_x": "mzv", "shaper_freq_x": 52.4, "shaper_type_y": "ei", "shaper_freq_y": 55.0}
+    if S.get("shaketune"):
+        out["shaketune"] = {"result_folder": "~/printer_data/config/ShakeTune_results"}
     out["resonance_tester"] = {"accel_chip": "adxl345", "probe_points": "150, 150, 20", "max_freq": 120.0}
     if S["has_retraction"]:
         out["firmware_retraction"] = {"retract_length": 0.8, "retract_speed": 35.0, "unretract_extra_length": 0.0, "unretract_speed": 30.0}
@@ -317,6 +321,8 @@ def commands_now():
         names.append("CARTOGRAPHER_AXIS_TWIST_COMPENSATION")
     elif S["has_twist_section"]:
         names.append("AXIS_TWIST_COMPENSATION_CALIBRATE")
+    if S.get("shaketune"):
+        names += ["AXES_SHAPER_CALIBRATION", "COMPARE_BELTS_RESPONSES", "CREATE_VIBRATIONS_PROFILE"]
     names += ["M220", "M221", "SET_PRESSURE_ADVANCE", "SET_VELOCITY_LIMIT"] + (["SET_RETRACTION"] if S["has_retraction"] else [])
     if S["has_level"]:
         names.append("Z_TILT_ADJUST" if S.get("z_kind", "bed") == "bed" else "QUAD_GANTRY_LEVEL")
@@ -1155,6 +1161,8 @@ def cfg_file(p):
     files = S["cfg"]["files"]
     if p in S["phase_reports"]:
         return send_file(png(120, 80), mimetype="image/png") if p.endswith(".png") else Response(S["phase_reports"][p], mimetype="application/json")
+    if p.startswith("ShakeTune_results/") and p.endswith(".png"):   # 1.181.0: Shake&Tune's graphs (their names: S["tune_pngs"])
+        return send_file(png(120, 80), mimetype="image/png")
     if request.method == "DELETE":
         bad = cfg_guard()
         if bad: return bad
@@ -2148,6 +2156,24 @@ def api_shaper_data():
                                         sources=[lambda: [entry["message"] for entry in S["console_extra"]]]))
     except shaper_data.ShaperError as error:
         return jsonify(error=str(error)), 404 if str(error) == "file not found" else 400
+
+# 1.181.0: Shake&Tune's results, read from the console lines by the real backend/tune_results.py
+import tune_results  # noqa: E402
+
+@app.route("/api/tune/results")
+def api_tune_results():
+    base = os.path.join("/tmp", "klippeye-mock-tune-%d-%d-%d" % (PORT, os.getpid(), EPOCH[0]))
+    found = tune_results.parse([entry["message"] for entry in S["console_extra"]])
+    results = tune_results.Store(base).merge(found)
+    for kind, names in S["tune_pngs"].items():
+        folder = os.path.join(base, "pictures", tune_results.SUBFOLDERS[kind])
+        os.makedirs(folder, exist_ok=True)
+        for index, name in enumerate(names):   # the first is the newest
+            path = os.path.join(folder, name)
+            open(path, "w").close()
+            os.utime(path, (NOW - index * 60, NOW - index * 60))
+    kind = request.args.get("kind")
+    return jsonify(results=[one for one in results if not kind or one.get("kind") == kind], pngs=tune_results.pictures(os.path.join(base, "pictures")), folder="ShakeTune_results")
 
 # 1.81: the earlier versions of the config files, kept by the real backend/config_versions.py (a fresh folder at each reset)
 import config_versions  # noqa: E402

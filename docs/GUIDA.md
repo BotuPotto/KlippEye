@@ -232,6 +232,23 @@ pulsante **Riprova** che rimanda solo quel file. Lo stesso vale per i file di co
 
 <p align="center"><img src="images/files-it.jpg" alt="La pagina File sul computer, con il pulsante Carica" width="640"></p>
 
+### Input shaper
+
+**Controllo** (sul computer, **Calibrazione**) ha una card Input shaper per le stampanti con un accelerometro. **Misura X** e
+**Misura Y** lanciano il test delle risonanze di Klipper e disegnano le vibrazioni a ogni frequenza. Scegli uno shaper nella
+tabella e **Salva** lo scrive in `printer.cfg` e lo applica subito: il tipo, la frequenza e il rapporto di smorzamento, tutti
+nella stessa sezione `[input_shaper]`. Lo smorzamento salvato è quello con cui gli shaper sono stati calcolati: 0,1 per il
+risultato di Klipper, oppure quello misurato sulla curva.
+
+Se Shake&Tune è installato, un selettore in cima alla card ti fa scegliere lo strumento che misura: **Klipper** o
+**Shake&Tune**. La scelta resta su questo dispositivo. La freccia accanto a **Misura X** apre le impostazioni dello
+strumento (per Shake&Tune: frequenza iniziale e finale, velocità di scansione, accelerazione per Hz, velocità negli angoli,
+smussatura massima e altezza di misura); quello che lasci vuoto è il valore predefinito dello strumento. Dopo una prova con
+Shake&Tune la card mostra il suo grafico per l'asse e i suoi consigli come scelte (per poche vibrazioni, per le prestazioni).
+Shake&Tune dice i suoi numeri solo nella console di Klipper, quindi KlippEye li conserva: un risultato resta qui anche dopo
+il riavvio di Klipper. Una misura viene rifiutata durante una stampa o una pausa e mentre ne gira un'altra. Un ospite può
+guardare ma non misurare né salvare.
+
 ### Correzione di fase
 
 Se la tua stampante usa il plugin klipper-phase-correction, **Controllo** (sul computer, **Calibrazione**) ha una card Correzione

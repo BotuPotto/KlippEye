@@ -3131,5 +3131,14 @@
  "Phase correction finished": "位相補正が完了",
  "Phase correction: calibration finished": "位相補正：キャリブレーション完了",
  "Phase correction switched off": "位相補正をオフにしました",
- "Phase correction switched off for {message}": "位相補正をオフにしました：{message}"
+ "Phase correction switched off for {message}": "位相補正をオフにしました：{message}",
+ "Measuring height (Z)": "測定の高さ (Z)",
+ "default": "既定",
+ "A measurement is running: wait for its result.": "測定中です。結果が出るまでお待ちください。",
+ "No Shake&Tune result for this axis yet: measure it below. Its numbers are read from Klipper's console and kept here.": "この軸の Shake&Tune の結果はまだありません。下で測定してください。数値は Klipper のコンソールから読み取り、ここに保存されます。",
+ "Shake&Tune graph for {axis}": "{axis} 軸の Shake&Tune グラフ",
+ "Shaper to save": "保存するシェーパー",
+ "Empty: Shake&Tune's own default.": "空欄: Shake&Tune 自身の既定値。",
+ "The damping ratio ({value}) is saved with it.": "減衰比 ({value}) も一緒に保存されます。",
+ "Tool that measures": "測定ツール"
 }

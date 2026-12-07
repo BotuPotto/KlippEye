@@ -1,5 +1,19 @@
 # Changelog (Cosa cambia in ogni release)
 
+## 1.181.0
+
+The input shaper card now saves the damping ratio. «Save» writes `damping_ratio_x` (or `_y`) next to the shaper type and
+frequency, in the same `[input_shaper]` section, and applies all three at once. For Klipper's own result it is 0.1, the value
+the shapers were fitted with; for the «Measured» choice it is the one measured on the curve.
+
+If Shake&Tune is installed, a switch at the top of the card picks the tool that measures, Klipper or Shake&Tune, and
+remembers it on this device. Shake&Tune has its own settings (start and end frequency, sweep speed, acceleration per Hz,
+square corner velocity, max smoothing, measuring height); a field left empty uses the plugin's default. After a run the card
+shows the plugin's graph for the axis and its recommendations as choices, for example the shaper for low vibrations and the
+one for performance, and saves the one you pick with its damping. The plugin prints its numbers only in Klipper's console,
+so KlippEye keeps them: a result is still there after Klipper restarts. A measurement is refused during a print or a pause
+and while another one runs. A guest can look but not measure or save.
+
 ## 1.180.0
 
 Your phone now hears from the phase correction plugin. When a calibration or a verification ends you get one message:

@@ -201,6 +201,7 @@ function deriveCapabilities(configfile, commands) {
     shaper: {
       canMeasure: hasSection("resonance_tester") && registered("SHAPER_CALIBRATE"),
       current: shaperInUse(settings.input_shaper),
+      shaketune: hasSection("shaketune") || registered("AXES_SHAPER_CALIBRATION"), // 1.181.0: the Shake&Tune plugin
       defaults: shaperMeasureDefaults(settings.resonance_tester), // 1.89: what a measurement uses without settings
     },
   };

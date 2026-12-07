@@ -1521,6 +1521,40 @@ def api_shaper_files():
     return jsonify({"files": shaper_data.list_files()})
 
 
+# === SHAKE&TUNE RESULTS (1.181.0) ===
+import tune_results  # noqa: E402
+
+
+def _shaketune_folder():
+    """1.181.0: Shake&Tune's results folder: [shaketune] result_folder when printer.cfg sets one, else ShakeTune_results in config."""
+    config = _config_dir()
+    try:
+        settings = requests.get(MOONRAKER_URL + "/printer/objects/query?configfile=settings", timeout=3).json()["result"]["status"]["configfile"]["settings"]
+        custom = (settings.get("shaketune") or {}).get("result_folder")
+    except Exception:  # noqa: BLE001 - a help only
+        custom = None
+    return os.path.expanduser(str(custom)) if custom else os.path.join(config, "ShakeTune_results")
+
+
+@app.route("/api/tune/results", methods=["GET"])
+def api_tune_results():
+    """1.181.0: Shake&Tune's results (read from the console and klippy.log, kept in tune_results.json) and its graphs' names."""
+    found = []
+    for source in (_shaper_console_lines, _shaper_log_lines):  # the log only when the console says nothing
+        try:
+            found = tune_results.parse(source())
+        except Exception:  # noqa: BLE001 - a help only
+            found = []
+        if found:
+            break
+    results = tune_results.Store(DATA_DIR).merge(found)
+    kind = request.args.get("kind")
+    folder = _shaketune_folder()
+    inside = os.path.relpath(folder, _config_dir())  # the dashboard shows a graph through Moonraker's config root
+    return jsonify({"results": [one for one in results if not kind or one.get("kind") == kind], "pngs": tune_results.pictures(folder),
+                    "folder": None if inside.startswith("..") else inside.replace(os.sep, "/")})
+
+
 @app.route("/api/shaper/data", methods=["GET"])
 def api_shaper_data():
     try:

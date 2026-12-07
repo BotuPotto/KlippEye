@@ -3131,5 +3131,14 @@
  "Phase correction finished": "Faz düzeltme bitti",
  "Phase correction: calibration finished": "Faz düzeltme: kalibrasyon bitti",
  "Phase correction switched off": "Faz düzeltme kapatıldı",
- "Phase correction switched off for {message}": "Faz düzeltme kapatıldı: {message}"
+ "Phase correction switched off for {message}": "Faz düzeltme kapatıldı: {message}",
+ "Measuring height (Z)": "Ölçüm yüksekliği (Z)",
+ "default": "varsayılan",
+ "A measurement is running: wait for its result.": "Bir ölçüm sürüyor: sonucunu bekle.",
+ "No Shake&Tune result for this axis yet: measure it below. Its numbers are read from Klipper's console and kept here.": "Bu eksen için henüz Shake&Tune sonucu yok: aşağıdan ölç. Sayılar Klipper'ın konsolundan okunur ve burada saklanır.",
+ "Shake&Tune graph for {axis}": "{axis} ekseni için Shake&Tune grafiği",
+ "Shaper to save": "Kaydedilecek shaper",
+ "Empty: Shake&Tune's own default.": "Boş: Shake&Tune'un kendi varsayılanı.",
+ "The damping ratio ({value}) is saved with it.": "Sönüm oranı ({value}) onunla birlikte kaydedilir.",
+ "Tool that measures": "Ölçüm aracı"
 }

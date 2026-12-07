@@ -208,7 +208,12 @@ profili di `printer.cfg`. Queste modifiche le scrive `SAVE_CONFIG` (il pulsante 
 risonanze di Klipper (`SHAPER_CALIBRATE`). Il risultato è un grafico delle vibrazioni a ogni frequenza, con quello che resta
 dopo lo shaper consigliato da Klipper e le fasce che contano per le tue stampe. Una tabella confronta gli shaper (frequenza,
 vibrazioni rimaste, smussatura, accelerazione massima). **Salva** scrive lo shaper scelto nella configurazione e lo applica
-subito.
+subito, con il rapporto di smorzamento nella stessa sezione `[input_shaper]` (0,1 per il risultato di Klipper, altrimenti
+quello misurato). Con Shake&Tune installato, un selettore in cima sceglie lo strumento che misura (la scelta resta su questo
+dispositivo). Shake&Tune ha le sue impostazioni (`FREQ_START`, `FREQ_END`, `HZ_PER_SEC`, `ACCEL_PER_HZ`, `SCV`,
+`MAX_SMOOTHING`, `Z_HEIGHT`; vuoto vuol dire il suo valore predefinito), mostra l'ultimo grafico dell'asse e i suoi consigli
+come scelte. I suoi numeri si leggono dalla console e restano in `tune_results.json`. Misurare e salvare sono rifiutati
+durante una stampa o una pausa e mentre una misura è in corso; un ospite può solo guardare.
 
 ### Correzione di fase
 

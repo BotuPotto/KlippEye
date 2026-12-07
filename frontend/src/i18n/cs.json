@@ -3131,5 +3131,14 @@
  "Phase correction finished": "Korekce fáze dokončena",
  "Phase correction: calibration finished": "Korekce fáze: kalibrace dokončena",
  "Phase correction switched off": "Korekce fáze vypnuta",
- "Phase correction switched off for {message}": "Korekce fáze vypnuta pro {message}"
+ "Phase correction switched off for {message}": "Korekce fáze vypnuta pro {message}",
+ "Measuring height (Z)": "Výška měření (Z)",
+ "default": "výchozí",
+ "A measurement is running: wait for its result.": "Probíhá měření: počkej na výsledek.",
+ "No Shake&Tune result for this axis yet: measure it below. Its numbers are read from Klipper's console and kept here.": "Pro tuto osu zatím není výsledek Shake&Tune: změř ji níže. Čísla se čtou z konzole Klipperu a ukládají se sem.",
+ "Shake&Tune graph for {axis}": "Graf Shake&Tune pro osu {axis}",
+ "Shaper to save": "Shaper k uložení",
+ "Empty: Shake&Tune's own default.": "Prázdné: výchozí hodnota Shake&Tune.",
+ "The damping ratio ({value}) is saved with it.": "Spolu s ním se uloží i poměr tlumení ({value}).",
+ "Tool that measures": "Nástroj měření"
 }
