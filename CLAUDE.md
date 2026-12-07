@@ -389,8 +389,10 @@ Status only. The history of every change is in `CHANGELOG.md` and in the plans; 
   (pad labels at 320 px, last hand colours, Klipper config warnings, Moonraker announcements, «finished» moment on Home,
   web manifest, PID button, all cameras at once, more notification services, other Moonraker address / several
   printers, installs without apt, more languages, 3D G-code) and three optional ones for later (tap count, power off
-  after a print, bed slingers). Tasks 1 to 9 and 11 to 13 are done (1.164.2 to 1.174.0); task 10 (other address /
-  several printers, 1.175.0) waits for the owner's yes (PR #239); O1 to O3 start only when he names them.
+  after a print, bed slingers). All 13 tasks are done (1.164.2 to 1.175.0; task 10, other address / several printers,
+  merged in 1.175.0 with the owner's yes). Left from task 10: with Moonraker on another machine, the config editor,
+  logs, shaper files and macros need the printer's files on this Raspberry (they would have to go through Moonraker's
+  file API). O1 to O3 start only when he names them.
 - **Look and notes of 1 Dec** (`2026-12-01-look-and-notes.md`): done in 1.158.0 to 1.163.3, plus 1.164.0 (the local
   model judges alone when the online AI is out of quota).
 - **Full audit of 24 Nov** (`docs/audits/2026-11-24-full-audit.md`, fixes `2026-11-24-audit-fixes.md`): every Must and
@@ -479,4 +481,4 @@ Status only. The history of every change is in `CHANGELOG.md` and in the plans; 
 
 ### Open PRs
 Check with `gh api "repos/BotuPotto/KlippEye/pulls?state=open" --jq '.[]|"\(.number) \(.head.ref) \(.title)"'`; a
-stacked PR says «Built on #N» on its first line. Update this line in any PR that opens or closes others. At the time of writing: #239 (task 10 of the missing-features plan, several printers on one Raspberry; waits for the owner's yes, and its release number must be raised before merging) and the PR that updates this line.
+stacked PR says «Built on #N» on its first line. Update this line in any PR that opens or closes others. At the time of writing: only the PR that updates this line.
