@@ -3060,5 +3060,11 @@
  "Saved (write here to change it)": "Salvo (escreva aqui para mudar)",
  "Saving…": "Salvando…",
  "Send a test": "Enviar um teste",
- "Without encryption the password and the messages travel in the clear: only for a mail server in your home network.": "Sem criptografia, a senha e as mensagens viajam às claras: só para um servidor de e-mail na sua rede de casa."
+ "Without encryption the password and the messages travel in the clear: only for a mail server in your home network.": "Sem criptografia, a senha e as mensagens viajam às claras: só para um servidor de e-mail na sua rede de casa.",
+ "If nothing changes, on the Raspberry run  klippeye repair  and then  klippeye --instance {name} restart .": "Se nada mudar, no Raspberry execute  klippeye repair  e depois  klippeye --instance {name} restart .",
+ "The KlippEye service did not come back within two and a half minutes. On the Raspberry:  klippeye --instance {name} restart  (and  klippeye --instance {name} log  to see why).": "O serviço KlippEye não voltou em dois minutos e meio. No Raspberry:  klippeye --instance {name} restart  (e  klippeye --instance {name} log  para ver o motivo).",
+ "The KlippEye service does not answer: on the Raspberry run  klippeye --instance {name} restart .": "O serviço KlippEye não responde: no Raspberry execute  klippeye --instance {name} restart .",
+ "The first printer's dashboard updates KlippEye for this printer too. After an update this one restarts by itself when no print is running.": "O painel da primeira impressora também atualiza o KlippEye desta. Depois de uma atualização, esta reinicia sozinha quando não há nenhuma impressão em curso.",
+ "The same as  klippeye --instance {name} diagnose  on the Raspberry": "O mesmo que  klippeye --instance {name} diagnose  no Raspberry",
+ "The service does not answer (last seen {when}): restart it from Settings → Updates, or check with  klippeye --instance {name} status": "O serviço não responde (visto por último {when}): reinicie-o em Configurações → Atualizações, ou verifique com  klippeye --instance {name} status"
 }

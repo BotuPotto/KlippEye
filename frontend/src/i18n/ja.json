@@ -3060,5 +3060,11 @@
  "— choose —": "— 選択 —",
  "…and in printer.cfg:": "…そして printer.cfg に:",
  "…and {count} more: type more letters": "…ほか {count} 件:もう少し文字を入力してください",
- "◀ Alarm": "◀ アラーム"
+ "◀ Alarm": "◀ アラーム",
+ "If nothing changes, on the Raspberry run  klippeye repair  and then  klippeye --instance {name} restart .": "変わらない場合は、Raspberry で  klippeye repair  を実行してから  klippeye --instance {name} restart  を実行してください。",
+ "The KlippEye service did not come back within two and a half minutes. On the Raspberry:  klippeye --instance {name} restart  (and  klippeye --instance {name} log  to see why).": "KlippEye サービスが2分30秒以内に戻りませんでした。Raspberry で  klippeye --instance {name} restart  を実行してください(理由は  klippeye --instance {name} log  で確認できます)。",
+ "The KlippEye service does not answer: on the Raspberry run  klippeye --instance {name} restart .": "KlippEye サービスが応答しません。Raspberry で  klippeye --instance {name} restart  を実行してください。",
+ "The first printer's dashboard updates KlippEye for this printer too. After an update this one restarts by itself when no print is running.": "最初のプリンターのダッシュボードが、このプリンターの KlippEye も更新します。更新後は、印刷中でないときに自動で再起動します。",
+ "The same as  klippeye --instance {name} diagnose  on the Raspberry": "Raspberry の  klippeye --instance {name} diagnose  と同じ",
+ "The service does not answer (last seen {when}): restart it from Settings → Updates, or check with  klippeye --instance {name} status": "サービスが応答しません(最後に確認:{when})。設定 → 更新から再起動するか、  klippeye --instance {name} status  で確認してください"
 }

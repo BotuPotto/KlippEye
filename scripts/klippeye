@@ -4,13 +4,26 @@
 # The Italian command names of releases before 1.3.0 still work (stato, versione, riavvia, ripara, aggiorna, notifiche, annulla).
 
 REPO="$(cd "$(dirname "$(readlink -f "$0")")/.." && pwd)"
-if [ -n "${KLIPPEYE_DATA:-}" ]; then DATA="$KLIPPEYE_DATA"
-elif [ -d "$HOME/printer_data" ]; then DATA="$HOME/printer_data/klippeye"
-else DATA="$HOME/klippeye_data"; fi
-SVC=klippeye; NSVC=klippeye-notifier
-BACKEND_URL="${KLIPPEYE_BACKEND_URL:-${KLIPPEYE_BRAIN_URL:-http://127.0.0.1:8085}}"   # KLIPPEYE_BRAIN_URL: its name before 1.118
 SUDO="${KLIPPEYE_SUDO-sudo}"
 SYSTEMCTL="${KLIPPEYE_SYSTEMCTL:-systemctl}"
+INSTANCE=""
+if [ "${1:-}" = --instance ]; then   # 1.175.0: klippeye --instance NAME <command>: another printer's KlippEye (install.sh --instance)
+  INSTANCE="${2:-}"; shift 2 2>/dev/null || shift
+  unit="${KLIPPEYE_SYSTEMD_DIR:-/etc/systemd/system}/klippeye-$INSTANCE.service"
+  DATA="$(sed -n 's/^Environment=KLIPPEYE_DATA=//p' "$unit" 2>/dev/null | head -n 1)"
+  [ -n "$INSTANCE" ] && [ -n "$DATA" ] || { echo "No KlippEye named '$INSTANCE' on this Raspberry ($unit not found)."; exit 2; }
+  SVC="klippeye-$INSTANCE"; NSVC="klippeye-notifier-$INSTANCE"
+else
+  if [ -n "${KLIPPEYE_DATA:-}" ]; then DATA="$KLIPPEYE_DATA"
+  elif [ -d "$HOME/printer_data" ]; then DATA="$HOME/printer_data/klippeye"
+  else DATA="$HOME/klippeye_data"; fi
+  SVC=klippeye; NSVC=klippeye-notifier
+fi
+# 1.175.0: the port and Moonraker's address of this KlippEye (server.json, written by install.sh), else 8085 and this Raspberry
+server_value() { python3 -c 'import json,sys; v=json.load(open(sys.argv[1])).get(sys.argv[2]); print("" if v is None else v)' "$DATA/server.json" "$1" 2>/dev/null; }
+PORT="$(server_value port)"
+MOONRAKER_URL="$(server_value moonraker_url)"; MOONRAKER_URL="${MOONRAKER_URL:-http://127.0.0.1:7125}"
+BACKEND_URL="${KLIPPEYE_BACKEND_URL:-${KLIPPEYE_BRAIN_URL:-http://127.0.0.1:${PORT:-8085}}}"   # KLIPPEYE_BRAIN_URL: its name before 1.118
 
 # Italian names of releases before 1.3.0 -> English
 english() {
@@ -44,7 +57,7 @@ case "$CMD" in
   status)
     echo "KlippEye $(release)   (program folder: $REPO)"
     echo "Data and settings:   $DATA"
-    for s in $SVC $NSVC moonraker; do
+    for s in $SVC $NSVC $([ -z "$INSTANCE" ] && echo moonraker); do
       printf '  %-16s %s\n' "$s" "$($SYSTEMCTL is-active "$s" 2>/dev/null || echo 'not found')"
     done
     if [ -e "$DATA/no-repair" ] || [ -e "$DATA/non-riparare" ]; then echo "  Self-repair        OFF (the file $DATA/no-repair exists)"
@@ -110,7 +123,7 @@ PY
       exit 0
     fi
     bash "$REPO/scripts/repair.sh" && { [ -f "$DATA/repair.json" ] && echo "Last restore: $(cat "$DATA/repair.json")"; }
-    echo "If files were restored: klippeye restart"
+    echo "If files were restored: klippeye ${INSTANCE:+--instance $INSTANCE }restart"
     ;;
   password)
     [ "$(id -u)" = 0 ] && { echo "Run it without sudo: the password file must stay owned by the service user."; exit 1; }
@@ -129,9 +142,9 @@ PY
     # a report to share when asking for help (no keys, password or tokens in it); --save also writes it to a file
     if [ "$ARG2" = "--save" ]; then
       out="$HOME/klippeye-diagnose-$(date +%Y%m%d-%H%M).txt"
-      python3 "$REPO/scripts/diagnose.py" --repo "$REPO" --data "$DATA" --backend "$BACKEND_URL" > "$out" && echo "Saved: $out"
+      python3 "$REPO/scripts/diagnose.py" --repo "$REPO" --data "$DATA" --backend "$BACKEND_URL" --moonraker "$MOONRAKER_URL" --service "$SVC" > "$out" && echo "Saved: $out"
     else
-      exec python3 "$REPO/scripts/diagnose.py" --repo "$REPO" --data "$DATA" --backend "$BACKEND_URL"
+      exec python3 "$REPO/scripts/diagnose.py" --repo "$REPO" --data "$DATA" --backend "$BACKEND_URL" --moonraker "$MOONRAKER_URL" --service "$SVC"
     fi
     ;;
   benchmark)
@@ -144,6 +157,7 @@ PY
     ;;
   web)
     # 1.94: KlippEye at the Raspberry's own address (port 80 of nginx; the previous page moves to the next free port)
+    [ -z "$INSTANCE" ] || { echo "Port 80 is for the first printer's KlippEye: this one stays at port $PORT."; exit 2; }
     case "${2:-status}" in
       main)
         https=()
@@ -159,10 +173,10 @@ PY
     ;;
   uninstall)  # 1.137.0: everything off, folders included (install.sh asks before deleting them)
     shift
-    exec bash "$REPO/scripts/install.sh" --uninstall "$@"
+    exec bash "$REPO/scripts/install.sh" --uninstall ${INSTANCE:+--instance "$INSTANCE"} "$@"
     ;;
   undo-install)  # services, commands and update manager entry only; kept for older guides, out of the help
-    exec bash "$REPO/scripts/install.sh" --undo
+    exec bash "$REPO/scripts/install.sh" --undo ${INSTANCE:+--instance "$INSTANCE"}
     ;;
   *)
     cat <<'HELP'
@@ -182,6 +196,7 @@ klippeye replay [--current] [--set KEY=VALUE]   measure the AI monitor on the re
 klippeye web main            KlippEye at the Raspberry's own address (http://IP, no port); the previous page moves to port 81
 klippeye web restore         give the Raspberry's own address back to the previous page   (also: status)
 klippeye uninstall [--keep-data]   take KlippEye off this Raspberry, its folders included
+klippeye --instance NAME COMMAND   the same commands for another printer's KlippEye (install.sh --instance NAME)
 The Italian names of older releases still work (stato, riavvia, aggiorna...).
 HELP
     ;;

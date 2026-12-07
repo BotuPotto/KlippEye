@@ -3060,5 +3060,11 @@
  "Saved (write here to change it)": "Збережено (напишіть тут, щоб змінити)",
  "Saving…": "Збереження…",
  "Send a test": "Надіслати тест",
- "Without encryption the password and the messages travel in the clear: only for a mail server in your home network.": "Без шифрування пароль і повідомлення передаються відкритим текстом: лише для поштового сервера у вашій домашній мережі."
+ "Without encryption the password and the messages travel in the clear: only for a mail server in your home network.": "Без шифрування пароль і повідомлення передаються відкритим текстом: лише для поштового сервера у вашій домашній мережі.",
+ "If nothing changes, on the Raspberry run  klippeye repair  and then  klippeye --instance {name} restart .": "Якщо нічого не змінюється, на Raspberry виконайте  klippeye repair , а потім  klippeye --instance {name} restart .",
+ "The KlippEye service did not come back within two and a half minutes. On the Raspberry:  klippeye --instance {name} restart  (and  klippeye --instance {name} log  to see why).": "Служба KlippEye не повернулася за дві з половиною хвилини. На Raspberry:  klippeye --instance {name} restart  (і  klippeye --instance {name} log , щоб дізнатися причину).",
+ "The KlippEye service does not answer: on the Raspberry run  klippeye --instance {name} restart .": "Служба KlippEye не відповідає: на Raspberry виконайте  klippeye --instance {name} restart .",
+ "The first printer's dashboard updates KlippEye for this printer too. After an update this one restarts by itself when no print is running.": "Панель першого принтера оновлює KlippEye і для цього принтера. Після оновлення він перезапускається сам, коли не триває друк.",
+ "The same as  klippeye --instance {name} diagnose  on the Raspberry": "Те саме, що  klippeye --instance {name} diagnose  на Raspberry",
+ "The service does not answer (last seen {when}): restart it from Settings → Updates, or check with  klippeye --instance {name} status": "Служба не відповідає (востаннє {when}): перезапустіть її в Налаштування → Оновлення або перевірте командою  klippeye --instance {name} status"
 }

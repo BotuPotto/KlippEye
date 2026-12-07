@@ -29,6 +29,7 @@ import math
 import os
 import re
 import shutil
+import signal
 import socket
 import subprocess
 import sys
@@ -53,7 +54,7 @@ app = Flask(__name__)
 
 MOONRAKER_URL = "http://127.0.0.1:7125"
 CAMERA_NGINX_URL = "http://127.0.0.1/webcam"
-PORT = int(os.environ.get("KLIPPEYE_PORT") or 8085)  # always 8085 (the variable is for the tests only)
+PORT = int(os.environ.get("KLIPPEYE_PORT") or 8085)  # 8085; a second printer's instance takes its own from server.json (1.175.0)
 
 # === BASE: release, data folder, saved settings ===========================================
 BACKEND_DIR = os.path.dirname(os.path.abspath(__file__))
@@ -102,6 +103,31 @@ def _default_data_dir():
 
 
 DATA_DIR = _default_data_dir()
+
+
+def _read_server_file():
+    """1.175.0: server.json in the data folder, written by install.sh --moonraker / --instance --port: where Moonraker
+    answers and the backend's port. Read once at start; no file (the usual case) keeps Moonraker and 8085."""
+    try:
+        with open(os.path.join(DATA_DIR, "server.json"), encoding="utf-8") as f:
+            given = json.load(f)
+    except FileNotFoundError:
+        return {}
+    except (OSError, ValueError) as error:
+        print("[DATA] server.json not used: %s" % error)
+        return {}
+    return given if isinstance(given, dict) else {}
+
+
+_SERVER = _read_server_file()
+if re.fullmatch(r"https?://[^/\s]+", str(_SERVER.get("moonraker_url") or "")):
+    MOONRAKER_URL = _SERVER["moonraker_url"]
+    # the camera sits behind the nginx of the machine Moonraker runs on (port 80 there)
+    _host = urllib.parse.urlsplit(MOONRAKER_URL).hostname or "127.0.0.1"
+    CAMERA_NGINX_URL = "http://%s/webcam" % ("[%s]" % _host if ":" in _host else _host)
+SERVICE_NAME = _SERVER["service"] if re.fullmatch(r"klippeye-[a-z0-9][a-z0-9-]{0,19}", str(_SERVER.get("service") or "")) else "klippeye"
+if not os.environ.get("KLIPPEYE_PORT") and type(_SERVER.get("port")) is int and 1024 <= _SERVER["port"] <= 65535:
+    PORT = _SERVER["port"]
 
 
 def _migrate_data_names():
@@ -1093,7 +1119,8 @@ def emergency_page():
         "lang": lang,
         "title": bt("KlippEye is putting its files back in order", lang),
         "lead": bt("After a sudden power loss the dashboard page is damaged. It is being restored by itself: this page reloads every few seconds.", lang),
-        "hint": bt("If nothing changes, on the Raspberry run  klippeye repair  and then  klippeye restart .", lang),
+        "hint": bt("If nothing changes, on the Raspberry run  klippeye repair  and then  klippeye restart .", lang) if SERVICE_NAME == "klippeye"
+        else bt("If nothing changes, on the Raspberry run  klippeye repair  and then  klippeye --instance {name} restart .", lang, name=SERVICE_NAME[len("klippeye-"):]),
     }
 
 # 1.92: one live connection to Moonraker (backend/moonraker_live.py): the printer's state the dashboards ask for is kept
@@ -1422,17 +1449,17 @@ import printer_paths  # noqa: E402
 
 
 def _config_dir():
-    return printer_paths.config_dir(MOONRAKER_URL, requests)
+    return printer_paths.config_dir(MOONRAKER_URL, requests, DATA_DIR)
 
 
 def _logs_dir():
-    return printer_paths.logs_dir(MOONRAKER_URL, requests)
+    return printer_paths.logs_dir(MOONRAKER_URL, requests, DATA_DIR)
 
 
 @app.route("/api/macros/list", methods=["GET"])
 def api_macros_list():
     try:
-        macros = macro_catalog.catalog(MOONRAKER_URL, requests, _config_dir(), printer_paths.shaketune_dirs(MOONRAKER_URL, requests))
+        macros = macro_catalog.catalog(MOONRAKER_URL, requests, _config_dir(), printer_paths.shaketune_dirs(MOONRAKER_URL, requests, DATA_DIR))
     except OSError as error:
         return jsonify({"ok": False, "error": str(error)}), 500
     return jsonify({"ok": True, "count": len(macros), "macros": macros})
@@ -3450,6 +3477,47 @@ def _read_moonraker_conf():
     return r.text
 
 
+def _print_state():
+    """Klipper's print_stats state. 1.142.0: an error answer (Klipper not ready) or no Moonraker means nothing prints: "";
+    a slow or unreadable answer is "unknown" (it may be printing)."""
+    try:
+        got = requests.get(MOONRAKER_URL + "/printer/objects/query?print_stats=state", timeout=4)
+        if got.ok:
+            return got.json()["result"]["status"]["print_stats"]["state"]
+    except requests.exceptions.Timeout:
+        return "unknown"
+    except requests.exceptions.ConnectionError:
+        pass
+    except Exception:  # noqa: BLE001
+        return "unknown"
+    return ""
+
+
+VERSION_CHECK_S = 60  # 1.175.0: how often the VERSION file is read (lightness on the Pi)
+
+
+def new_release_to_run():
+    """1.175.0: the release in the VERSION file when it is not the one running and Klipper says no print runs, else None. Another printer's KlippEye has no update entry of its own: an update made from the
+    first printer's dashboard reaches it this way."""
+    # shortcut: a new release is seen by VERSION only; a dev commit without a bump leaves another printer's KlippEye on the
+    # old code until the next bump. Watch the git commit too if the dev channel ever ships commits without a bump.
+    found = _read_release()
+    if found in (RELEASE, "sviluppo"):
+        return None
+    # only a state Klipper gave says nothing prints: no answer, Klipper not ready, slow or unreadable all wait
+    return found if _print_state() not in ("", "printing", "paused", "unknown") else None
+
+
+def _restart_on_new_release():
+    while True:
+        time.sleep(VERSION_CHECK_S)
+        found = new_release_to_run()
+        if found:
+            print(f"[UPDATE] KlippEye {found} is on disk, this is {RELEASE}: stopping, systemd starts the new one")
+            os.kill(os.getpid(), signal.SIGTERM)  # what `systemctl restart` sends; Restart=always starts it again
+            return
+
+
 @app.route("/api/update/channel", methods=["GET"])
 def api_update_channel():
     try:
@@ -3465,19 +3533,7 @@ def api_update_channel_set():
     channel = str((request.get_json(silent=True) or {}).get("channel", "")).lower()
     if channel not in UPDATE_CHANNELS:
         return jsonify({"ok": False, "error": bt("Unknown update channel.", lang)}), 400
-    # 1.142.0: an error answer (Klipper not ready) or no Moonraker means nothing prints; a slow or unreadable answer is
-    # unknown, and unknown counts as printing: Moonraker restarts here
-    state = ""
-    try:
-        got = requests.get(MOONRAKER_URL + "/printer/objects/query?print_stats=state", timeout=4)
-        if got.ok:
-            state = got.json()["result"]["status"]["print_stats"]["state"]
-    except requests.exceptions.Timeout:
-        state = "unknown"
-    except requests.exceptions.ConnectionError:
-        pass
-    except Exception:  # noqa: BLE001
-        state = "unknown"
+    state = _print_state()  # unknown counts as printing: Moonraker restarts here
     if state in ("printing", "paused"):
         return jsonify({"ok": False, "error": bt("The printer is printing: change the update channel when the print ends (Moonraker restarts).", lang)}), 409
     if state == "unknown":
@@ -3514,7 +3570,7 @@ def api_diagnose():
     if not os.path.isfile(DIAGNOSE_SCRIPT):
         return jsonify({"ok": False, "error": bt("scripts/diagnose.py is missing: update KlippEye.", _lang())}), 404
     try:
-        r = subprocess.run([sys.executable, DIAGNOSE_SCRIPT, "--repo", REPO_DIR, "--data", DATA_DIR,
+        r = subprocess.run([sys.executable, DIAGNOSE_SCRIPT, "--repo", REPO_DIR, "--data", DATA_DIR, "--service", SERVICE_NAME,
                             "--backend", "http://127.0.0.1:%d" % PORT, "--moonraker", MOONRAKER_URL],
                            capture_output=True, text=True, timeout=120, stdin=subprocess.DEVNULL)
         text = r.stdout or r.stderr
@@ -3540,6 +3596,7 @@ def api_version():
         "has_cv2": HAS_CV2,
         "server": SERVER_NAME,
         "data_dir": DATA_DIR,
+        "service": SERVICE_NAME,  # 1.175.0: klippeye-NAME for a second printer's KlippEye (install.sh --instance)
         "frontend": find_frontend(),
         "repair": read_repair_mark(),  # the last self-repair of the files (after a power loss), if any
     })
@@ -5069,6 +5126,9 @@ import https_relay  # noqa: E402
 
 HTTPS_FILE = os.path.join(DATA_DIR, "https.json")
 HTTPS_DEFAULT_PORT = 8443
+# 1.175.0: another printer's KlippEye gets its own default from install.sh --instance (8443 + its port - 8085)
+if type(_SERVER.get("https_port")) is int and 1024 <= _SERVER["https_port"] <= 65535 and _SERVER["https_port"] != PORT:
+    HTTPS_DEFAULT_PORT = _SERVER["https_port"]
 _HTTPS = {"relay": None, "error": None}
 
 
@@ -5332,6 +5392,8 @@ def _mqtt_apply(settings, remove_discovery=False):
             old.stop(remove_discovery=remove_discovery)
         if settings.get("enabled") and settings.get("host"):
             bridge = mqtt_bridge.Bridge(settings, _mqtt_read_status, _mqtt_read_ai, _mqtt_read_lights, _mqtt_print_action, _mqtt_gcode, _mqtt_device,
+                                        # 1.175.0: a second printer on this Raspberry gets topics and a client id of its own
+                                        node=None if PORT == 8085 else "%s_%d" % (mqtt_bridge.node_id(), PORT),
                                         say=lambda text: bt(text, shared_language()))
             bridge.start()
             _MQTT["bridge"] = bridge
@@ -5439,6 +5501,7 @@ if __name__ == "__main__":
     lower_priority()
     threading.Thread(target=_repair_at_startup, name="repair", daemon=True).start()
     threading.Thread(target=_schedule_loop, name="schedule", daemon=True).start()
+    threading.Thread(target=_restart_on_new_release, name="new-release", daemon=True).start()
     threading.Thread(target=refresh_false_alarms, name="false-alarms", daemon=True).start()   # 1.125: a new base model came with an update
     if personal_stale():
         train_personal_later("new base model or view")   # 1.130: what this printer learned, taught again from its examples

@@ -26,7 +26,11 @@ function programEntry(versionInfo) {
 }
 
 /** The name of the notification service among the services Moonraker manages ("" when there is none). */
-const notifierService = (services) => (Array.isArray(services) ? (services.includes(NOTIFIER_SERVICE) ? NOTIFIER_SERVICE : "") : "");
+// 1.175.0: klippeye-notifier-NAME for another printer's KlippEye (install.sh --instance)
+const notifierService = (services) => {
+  const name = NOTIFIER_SERVICE + (backendInstance ? "-" + backendInstance : "");
+  return Array.isArray(services) && services.includes(name) ? name : "";
+};
 
 /** "3 min", "2 h 10 min", "1 g 4 h": how long the backend has been running. */
 function formatUptime(seconds) {
@@ -197,6 +201,10 @@ function UpdateBlock({ update, remoteRelease, backendRelease, printing, menu, up
   const { phase, raw } = update;
   if (phase === "loading") return h("div", { className: "set-status" }, h("span", { className: "set-status__dot" }), tx("Asking Moonraker whether there is something new…"));
   if (phase === "down") return h("div", { className: "set-status set-status--warn" }, h("span", { className: "set-status__dot" }), tx("Moonraker does not answer: cannot know whether there are updates."));
+  if (phase === "missing" && backendInstance) {
+    // 1.175.0: another printer's KlippEye has no update entry: the first printer's updates the shared program folder
+    return h("div", { className: "set-status" }, h("span", { className: "set-status__dot" }), tx("The first printer's dashboard updates KlippEye for this printer too. After an update this one restarts by itself when no print is running."));
+  }
   if (phase === "missing") {
     return h(
       "div",
@@ -294,7 +302,9 @@ function SoftwarePage({ active, menu, updates, printing, actions }) {
         h("span", { className: "set-status__dot" }),
         version.state === "old"
           ? h("span", null, tx("The KlippEye service on the Raspberry is older than 1.0: it cannot update itself from the dashboard. Install KlippEye 1.0 once with"), " ", h("code", null, INSTALL_COMMAND), " (", tx("guide:"), " ", h("code", null, tx("docs/GUIDE.md")), ").")
-          : tx("The KlippEye service does not answer: on the Raspberry run  klippeye restart ."),
+          : backendInstance
+            ? tx("The KlippEye service does not answer: on the Raspberry run  klippeye --instance {name} restart .", { name: backendInstance })
+            : tx("The KlippEye service does not answer: on the Raspberry run  klippeye restart ."),
       ),
       h(InfoLine, { label: tx("Dashboard (this page)"), value: dashboardRelease() }),
     );
@@ -325,7 +335,7 @@ function SoftwarePage({ active, menu, updates, printing, actions }) {
           "div",
           { className: "set-status set-status--warn", "data-server": "flask" },
           h("span", { className: "set-status__dot" }),
-          h("span", null, tx("The KlippEye service runs on a simple web server. For the one made to run for months, on the Raspberry run"), " ", h("code", null, "sudo apt install -y python3-waitress && klippeye restart"), "."),
+          h("span", null, tx("The KlippEye service runs on a simple web server. For the one made to run for months, on the Raspberry run"), " ", h("code", null, "sudo apt install -y python3-waitress && klippeye " + (backendInstance ? "--instance " + backendInstance + " " : "") + "restart"), "."),
         ),
       differs &&
         h(
@@ -340,12 +350,13 @@ function SoftwarePage({ active, menu, updates, printing, actions }) {
       SettingsGroup,
       { title: txc("noun", "Update") },
       h(UpdateBlock, { update, remoteRelease, backendRelease: info.release, printing, menu, updates }),
-      h(
-        "button",
-        { type: "button", className: "oui-btn oui-btn--block", disabled: update.checking || update.phase === "down", onClick: update.check },
-        h(Icons.Refresh, { size: 18 }),
-        update.checking ? tx("Checking on GitHub…") : tx("Check for a new release"),
-      ),
+      !(backendInstance && update.phase === "missing") &&
+        h(
+          "button",
+          { type: "button", className: "oui-btn oui-btn--block", disabled: update.checking || update.phase === "down", onClick: update.check },
+          h(Icons.Refresh, { size: 18 }),
+          update.checking ? tx("Checking on GitHub…") : tx("Check for a new release"),
+        ),
       update.phase === "ok" &&
         update.raw.rollback_version &&
         update.raw.rollback_version !== update.raw.version &&
@@ -376,7 +387,7 @@ function SoftwarePage({ active, menu, updates, printing, actions }) {
       h(
         "div",
         { className: "oui-list" },
-        h(FileActionRow, { icon: h(Icons.RotateCw), title: tx("Restart the KlippEye service"), subtitle: tx("Dashboard, AI monitor and link to Moonraker"), onClick: () => actions.restartService(PROGRAM_COMPONENT) }),
+        h(FileActionRow, { icon: h(Icons.RotateCw), title: tx("Restart the KlippEye service"), subtitle: tx("Dashboard, AI monitor and link to Moonraker"), onClick: () => actions.restartService(info.service || PROGRAM_COMPONENT) }),
         notifier && h(FileActionRow, { icon: h(Icons.Bell), title: tx("Restart the notifications"), subtitle: tx("The service that sends the alerts to the phone"), onClick: () => actions.restartService(notifier) }),
       ),
     ),
@@ -389,7 +400,7 @@ function SoftwarePage({ active, menu, updates, printing, actions }) {
         h(FileActionRow, {
           icon: h(Icons.Download),
           title: tx("Download a diagnostic report"),
-          subtitle: tx("The same as  klippeye diagnose  on the Raspberry"),
+          subtitle: backendInstance ? tx("The same as  klippeye --instance {name} diagnose  on the Raspberry", { name: backendInstance }) : tx("The same as  klippeye diagnose  on the Raspberry"),
           onClick: () => downloadFile("/api/diagnose", "klippeye-diagnose.txt"),
         }),
       ),

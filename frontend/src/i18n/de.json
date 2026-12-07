@@ -3060,5 +3060,11 @@
  "Saved (write here to change it)": "Gespeichert (hier schreiben, um es zu ändern)",
  "Saving…": "Speichern…",
  "Send a test": "Test senden",
- "Without encryption the password and the messages travel in the clear: only for a mail server in your home network.": "Ohne Verschlüsselung gehen Passwort und Nachrichten im Klartext übers Netz: nur für einen Mailserver in deinem Heimnetz."
+ "Without encryption the password and the messages travel in the clear: only for a mail server in your home network.": "Ohne Verschlüsselung gehen Passwort und Nachrichten im Klartext übers Netz: nur für einen Mailserver in deinem Heimnetz.",
+ "If nothing changes, on the Raspberry run  klippeye repair  and then  klippeye --instance {name} restart .": "Wenn sich nichts ändert, führe auf dem Raspberry  klippeye repair  und dann  klippeye --instance {name} restart  aus.",
+ "The KlippEye service did not come back within two and a half minutes. On the Raspberry:  klippeye --instance {name} restart  (and  klippeye --instance {name} log  to see why).": "Der KlippEye-Dienst ist nicht innerhalb von zweieinhalb Minuten zurückgekommen. Auf dem Raspberry:  klippeye --instance {name} restart  (und  klippeye --instance {name} log , um den Grund zu sehen).",
+ "The KlippEye service does not answer: on the Raspberry run  klippeye --instance {name} restart .": "Der KlippEye-Dienst antwortet nicht: führe auf dem Raspberry  klippeye --instance {name} restart  aus.",
+ "The first printer's dashboard updates KlippEye for this printer too. After an update this one restarts by itself when no print is running.": "Das Dashboard des ersten Druckers aktualisiert KlippEye auch für diesen Drucker. Nach einem Update startet dieser sich von selbst neu, sobald kein Druck läuft.",
+ "The same as  klippeye --instance {name} diagnose  on the Raspberry": "Dasselbe wie  klippeye --instance {name} diagnose  auf dem Raspberry",
+ "The service does not answer (last seen {when}): restart it from Settings → Updates, or check with  klippeye --instance {name} status": "Der Dienst antwortet nicht (zuletzt gesehen {when}): starte ihn über Einstellungen → Updates neu oder prüfe mit  klippeye --instance {name} status"
 }

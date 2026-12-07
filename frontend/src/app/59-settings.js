@@ -234,11 +234,11 @@ function ServiceLine({ status, installCommand }) {
         { "data-service": "missing" },
         tx("The notification service has not shown up yet. Run once on the Raspberry"),
         " ",
-        h("code", null, installCommand || "bash ~/klippeye/scripts/install.sh"),
+        h("code", null, (installCommand || "bash ~/klippeye/scripts/install.sh") + (backendInstance ? " --instance " + backendInstance : "")),
         " ",
         tx("(it installs it), then check with"),
         " ",
-        h("code", null, "klippeye status"),
+        h("code", null, "klippeye " + (backendInstance ? "--instance " + backendInstance + " " : "") + "status"),
         ". ",
         tx("Without it these choices have no effect."),
       ),
@@ -251,7 +251,11 @@ function ServiceLine({ status, installCommand }) {
     "div",
     { className: cx("set-status", alive ? "set-status--ok" : "set-status--warn") },
     h("span", { className: "set-status__dot" }),
-    alive ? tx("Service running • version {version} • seen {when}", { version: status.version || "?", when }) : tx("The service does not answer (last seen {when}): restart it from Settings → Updates, or check with  klippeye status", { when }),
+    alive
+      ? tx("Service running • version {version} • seen {when}", { version: status.version || "?", when })
+      : backendInstance
+        ? tx("The service does not answer (last seen {when}): restart it from Settings → Updates, or check with  klippeye --instance {name} status", { when, name: backendInstance })
+        : tx("The service does not answer (last seen {when}): restart it from Settings → Updates, or check with  klippeye status", { when }),
   );
 }
 

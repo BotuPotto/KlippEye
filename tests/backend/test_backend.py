@@ -2264,6 +2264,12 @@ _old_home = os.environ.get("HOME")
 os.environ["HOME"] = _home
 check("Moonraker not answering: the usual places in the user's home (also the old ~/klipper_config)", _pp.config_dir() == os.path.join(_home, "klipper_config")
       and _pp.logs_dir() == os.path.join(_home, "printer_data", "logs"))
+_pdb = os.path.join(tmp(), "pd-b")
+os.makedirs(os.path.join(_pdb, "config"))
+os.makedirs(os.path.join(_home, "printer_data", "config"))
+check("1.175.0: Moonraker not answering: a second printer's KlippEye takes the config and logs next to its own data folder, never the first printer's",
+      _pp.config_dir(data_dir=os.path.join(_pdb, "klippeye")) == os.path.join(_pdb, "config") and _pp.logs_dir(data_dir=os.path.join(_pdb, "klippeye")) == os.path.join(_pdb, "logs")
+      and _pp.config_dir(data_dir=os.path.join(_home, "printer_data", "klippeye")) == os.path.join(_home, "printer_data", "config"), _pp.config_dir(data_dir=os.path.join(_pdb, "klippeye")))
 if _old_home is not None:
     os.environ["HOME"] = _old_home
 _pp.forget()
@@ -3563,6 +3569,71 @@ check("1.152.0: a monitor.json with «Sure from» below «In doubt from»: both 
       (_mcfg.values["local_doubt"], _mcfg.values["local_sure"]) == (35, 80), _mcfg.values)
 json.dump({"values": {"local_doubt": 40, "local_sure": 90}}, open(_mp, "w"))
 check("... a good pair in the file is kept", (_lb.MonitorConfig(_mp).values["local_doubt"], _lb.MonitorConfig(_mp).values["local_sure"]) == (40, 90))
+
+print("== 1.175.0: Moonraker on another address, a second printer on another port (server.json)")
+_mr_got = []
+class _Mr(_BH):
+    def log_message(self, *a): pass
+    def do_GET(self):
+        _mr_got.append(self.path)
+        self.send_response(200); self.send_header("Content-Type", "application/json"); self.end_headers(); self.wfile.write(b'{"result": {"state": "ready"}}')
+import threading as _thr
+_ms = _TS(("127.0.0.1", 7999), _Mr); _thr.Thread(target=_ms.serve_forever, daemon=True).start()
+_dsj = tmp()
+json.dump({"moonraker_url": "http://127.0.0.1:7999", "port": 8086, "service": "klippeye-b", "https_port": 8444}, open(os.path.join(_dsj, "server.json"), "w"))
+_saved_port = os.environ.pop("KLIPPEYE_PORT", None)
+_bj = load_brain(NEW_BRAIN, _dsj, brain_json={"values": {"enabled": False}})
+r = _bj.app.test_client().get("/printer/info")
+check("1.175.0: server.json's moonraker_url is where the backend asks Moonraker", r.status_code == 200 and "/printer/info" in _mr_got and _bj.MOONRAKER_URL == "http://127.0.0.1:7999", (r.status_code, _mr_got))
+check("... its port is the backend's port", _bj.PORT == 8086, _bj.PORT)
+check("... /api/version names its service (the dashboard restarts that one)",
+      _bj.app.test_client().get("/api/version").get_json().get("service") == "klippeye-b", _bj.SERVICE_NAME)
+check("... the camera is asked on the same machine", _bj.CAMERA_NGINX_URL == "http://127.0.0.1/webcam", _bj.CAMERA_NGINX_URL)
+_dsr = tmp()
+json.dump({"moonraker_url": "http://192.168.1.50:7125"}, open(os.path.join(_dsr, "server.json"), "w"))
+_br = load_brain(NEW_BRAIN, _dsr, brain_json={"values": {"enabled": False}})
+check("... a Moonraker on another machine: the camera and its photo come from that machine too, the port stays 8085",
+      _br.CAMERA_NGINX_URL == "http://192.168.1.50/webcam" and _br.snapshot_url().startswith("http://192.168.1.50/webcam") and _br.PORT == 8085, (_br.CAMERA_NGINX_URL, _br.PORT))
+_dsn = tmp()
+_bn = load_brain(NEW_BRAIN, _dsn, brain_json={"values": {"enabled": False}})
+check("... no server.json: Moonraker, camera, port and service as always", (_bn.MOONRAKER_URL, _bn.CAMERA_NGINX_URL, _bn.PORT, _bn.SERVICE_NAME) == ("http://127.0.0.1:7125", "http://127.0.0.1/webcam", 8085, "klippeye"))
+open(os.path.join(_dsn, "server.json"), "w").write('{"moonraker_url": "ftp://x", "port": "80"}')
+_bn = load_brain(NEW_BRAIN, _dsn, brain_json={"values": {"enabled": False}})
+check("... a server.json with a wrong address or port is not used", (_bn.MOONRAKER_URL, _bn.PORT) == ("http://127.0.0.1:7125", 8085))
+check("1.175.0: the HTTPS entrance's default port comes from server.json (8444 for port 8086); 8443 without it",
+      _bj._https_settings()["port"] == 8444 and _bn._https_settings()["port"] == 8443, (_bj.HTTPS_DEFAULT_PORT, _bn.HTTPS_DEFAULT_PORT))
+with _bj.app.test_request_context("/"):
+    _hint_b = _bj.emergency_page()
+with _bn.app.test_request_context("/"):
+    _hint_a = _bn.emergency_page()
+check("... the repair page names this printer's command (klippeye --instance b restart); the first printer's is unchanged",
+      "klippeye --instance b restart" in _hint_b and "klippeye restart" in _hint_a and "--instance" not in _hint_a)
+_spec = _iu.spec_from_file_location("diagnose_b", os.path.join(ROOT, "scripts", "diagnose.py")); _dgb = _iu.module_from_spec(_spec); _spec.loader.exec_module(_dgb)
+_dm_ran = []
+_dgb.run = lambda args, timeout=10, cwd=None: _dm_ran.append(args) or "active"
+_dgb.services("klippeye-b"); _dgb.logs("klippeye-b")
+check("... diagnose --service klippeye-b reports that printer's two services and their logs",
+      [a[2] for a in _dm_ran if a[0] == "systemctl"][:2] == ["klippeye-b", "klippeye-notifier-b"] and [a[2] for a in _dm_ran if a[0] == "journalctl"] == ["klippeye-b", "klippeye-notifier-b"], _dm_ran)
+_dv = tmp()
+open(os.path.join(_dv, "VERSION"), "w").write(_bj.RELEASE + "\n")
+_real_print_state = _bj._print_state
+_bj.REPO_DIR, _bj._print_state = _dv, lambda: "standby"
+check("1.175.0: the same release in VERSION: the backend keeps running", _bj.new_release_to_run() is None)
+open(os.path.join(_dv, "VERSION"), "w").write("9.9.9\n")
+_seen = {}
+for _state in ("printing", "paused", "unknown", "standby", "complete", ""):
+    _bj._print_state = lambda _state=_state: _state
+    _seen[_state] = _bj.new_release_to_run()
+check("... a new release in VERSION: it restarts only when Klipper says no print runs (printing, paused, slow or no answer waits)",
+      _seen == {"printing": None, "paused": None, "unknown": None, "standby": "9.9.9", "complete": "9.9.9", "": None}, _seen)
+_bj.MOONRAKER_URL = "http://127.0.0.1:9"
+_bj._print_state = _real_print_state
+check("... Moonraker not answering at all: it waits", _bj._print_state() == "" and _bj.new_release_to_run() is None)
+os.remove(os.path.join(_dv, "VERSION"))
+check("... VERSION missing for a moment (git replacing it): no restart", _bj.new_release_to_run() is None)
+if _saved_port is not None:
+    os.environ["KLIPPEYE_PORT"] = _saved_port
+_ms.shutdown(); _ms.server_close()
 
 stop_all()
 fake.close()

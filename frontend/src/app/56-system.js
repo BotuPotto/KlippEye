@@ -440,7 +440,9 @@ function useUpdateDialog() {
   const showDone = (info) => patch({ mode: "progress-done", info, cancel: null, confirm: { text: tx("Reload") } });
   const backendLost = () =>
     showFailure(
-      tx("The KlippEye service did not come back within two and a half minutes. On the Raspberry:  klippeye restart  (and  klippeye log  to see why)."),
+      backendInstance
+        ? tx("The KlippEye service did not come back within two and a half minutes. On the Raspberry:  klippeye --instance {name} restart  (and  klippeye --instance {name} log  to see why).", { name: backendInstance })
+        : tx("The KlippEye service did not come back within two and a half minutes. On the Raspberry:  klippeye restart  (and  klippeye log  to see why)."),
     );
   function showFailure(message) {
     patch({ cancel: { text: tx("Close") }, confirm: null, info: h(ResultBox, { tone: "error", title: tx("Failed"), text: message }) });
@@ -482,7 +484,8 @@ function useUpdateDialog() {
       log(tx("The KlippEye service did not restart by itself: restarting it."));
       const again = await readBackendVersion();
       try {
-        await moonraker.serviceAction("restart", PROGRAM_COMPONENT);
+        // 1.175.0: a second printer's KlippEye runs as klippeye-NAME (install.sh --instance)
+        await moonraker.serviceAction("restart", (again.state === "ok" && again.info.service) || PROGRAM_COMPONENT);
       } catch (error) {} // the connection is cut as the backend goes down: expected
       result = await waitForBackend(again, (seconds) => progress(Math.min(95, 60 + seconds), tx("Waiting for the KlippEye service... ") + seconds + " s"));
     }

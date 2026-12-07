@@ -3060,5 +3060,11 @@
  "Saved (write here to change it)": "Guardado (escribe aquí para cambiarlo)",
  "Saving…": "Guardando…",
  "Send a test": "Enviar una prueba",
- "Without encryption the password and the messages travel in the clear: only for a mail server in your home network.": "Sin cifrado, la contraseña y los mensajes viajan en claro: solo para un servidor de correo de tu red doméstica."
+ "Without encryption the password and the messages travel in the clear: only for a mail server in your home network.": "Sin cifrado, la contraseña y los mensajes viajan en claro: solo para un servidor de correo de tu red doméstica.",
+ "If nothing changes, on the Raspberry run  klippeye repair  and then  klippeye --instance {name} restart .": "Si nada cambia, en la Raspberry ejecuta  klippeye repair  y luego  klippeye --instance {name} restart .",
+ "The KlippEye service did not come back within two and a half minutes. On the Raspberry:  klippeye --instance {name} restart  (and  klippeye --instance {name} log  to see why).": "El servicio KlippEye no ha vuelto en dos minutos y medio. En la Raspberry:  klippeye --instance {name} restart  (y  klippeye --instance {name} log  para ver por qué).",
+ "The KlippEye service does not answer: on the Raspberry run  klippeye --instance {name} restart .": "El servicio KlippEye no responde: en la Raspberry ejecuta  klippeye --instance {name} restart .",
+ "The first printer's dashboard updates KlippEye for this printer too. After an update this one restarts by itself when no print is running.": "El panel de la primera impresora también actualiza KlippEye para esta. Tras una actualización, esta se reinicia sola cuando no hay ninguna impresión en curso.",
+ "The same as  klippeye --instance {name} diagnose  on the Raspberry": "Lo mismo que  klippeye --instance {name} diagnose  en la Raspberry",
+ "The service does not answer (last seen {when}): restart it from Settings → Updates, or check with  klippeye --instance {name} status": "El servicio no responde (visto por última vez {when}): reinícialo desde Ajustes → Actualizaciones, o compruébalo con  klippeye --instance {name} status"
 }

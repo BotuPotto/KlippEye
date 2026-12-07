@@ -1,5 +1,28 @@
 # Changelog (Cosa cambia in ogni release)
 
+## 1.175.0
+
+KlippEye can now watch a printer whose Moonraker runs somewhere else. Install it with
+`--moonraker http://HOST:PORT`: the dashboard, the notifications and the camera all use that address. The configuration
+editor, the logs, the input shaper files and the printer functions' macros still need the printer's files on this
+Raspberry. The address is kept in `server.json` in the data folder, so a later run or an update keeps it.
+
+A second printer on the same Raspberry can have its own KlippEye. `install.sh --instance b --data ~/printer_2_data
+--port 8086 --moonraker http://127.0.0.1:7126` adds the services `klippeye-b` and `klippeye-notifier-b`, with their own
+data folder, their own port and their own HTTPS port (8444 here, next to the first printer's 8443). The installer refuses
+a data folder or a port that another KlippEye already uses. The terminal commands take `--instance b` first:
+`klippeye --instance b diagnose` reports that printer's services, and `klippeye --instance b uninstall` removes only that
+one and leaves the program folder for the other. The hints in its dashboard name the same commands. The first printer's
+install keeps the names, port, update entry and behaviour it had. The guide (chapter 2) shows the steps.
+
+The program folder is shared, so only the first printer's dashboard updates it; the second printer's update page says
+so. The backend and the notifications service now read the release in the program folder once a minute. When it changed,
+they restart by themselves to run it, but only once Klipper says that no print is running: while a print runs, or while
+Moonraker or Klipper does not answer, they wait. In the meantime the second printer's dashboard may say that the page is
+newer than the service, until the print ends. This is how the second printer gets an update. On the first printer the
+update restarts the backend itself, so it may restart a second time a minute later, and the notifications service
+restarts once per release.
+
 ## 1.174.1
 
 With **All cameras** switched on, the **Small window** entry in the camera's menu did nothing on the phone. It now opens

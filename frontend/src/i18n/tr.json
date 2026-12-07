@@ -3060,5 +3060,11 @@
  "— choose —": "— seç —",
  "…and in printer.cfg:": "…ve printer.cfg içinde:",
  "…and {count} more: type more letters": "…ve {count} tane daha: daha fazla harf yaz",
- "◀ Alarm": "◀ Alarm"
+ "◀ Alarm": "◀ Alarm",
+ "If nothing changes, on the Raspberry run  klippeye repair  and then  klippeye --instance {name} restart .": "Hiçbir şey değişmezse Raspberry'de  klippeye repair  sonra  klippeye --instance {name} restart  çalıştır.",
+ "The KlippEye service did not come back within two and a half minutes. On the Raspberry:  klippeye --instance {name} restart  (and  klippeye --instance {name} log  to see why).": "KlippEye hizmeti iki buçuk dakika içinde geri gelmedi. Raspberry'de:  klippeye --instance {name} restart  (nedenini görmek için  klippeye --instance {name} log ).",
+ "The KlippEye service does not answer: on the Raspberry run  klippeye --instance {name} restart .": "KlippEye hizmeti yanıt vermiyor: Raspberry'de  klippeye --instance {name} restart  çalıştır.",
+ "The first printer's dashboard updates KlippEye for this printer too. After an update this one restarts by itself when no print is running.": "İlk yazıcının paneli bu yazıcının KlippEye'ını da günceller. Bir güncellemeden sonra bu yazıcı, baskı yapılmadığında kendiliğinden yeniden başlar.",
+ "The same as  klippeye --instance {name} diagnose  on the Raspberry": "Raspberry'de  klippeye --instance {name} diagnose  ile aynı",
+ "The service does not answer (last seen {when}): restart it from Settings → Updates, or check with  klippeye --instance {name} status": "Hizmet yanıt vermiyor (son görülme {when}): Ayarlar → Güncellemeler'den yeniden başlat ya da  klippeye --instance {name} status  ile kontrol et"
 }
