@@ -124,9 +124,9 @@ check("1.147.0: a guest may ask for the camera through the check (their own requ
       and device(admin).get("/api/auth/check", headers=dict(H, **upload)).status_code == 204
       and kb.app.test_client().get("/api/auth/check", headers=dict(H, **cam)).status_code == 401)
 site = web_front.site_text([])
-cams = web_front.camera_locations("server {\n    location /webcam/ {\n        proxy_pass http://m1/;\n    }\n    location /webcam2/ {\n        proxy_pass http://m2/;\n    }\n}\n")
+cams = web_front.kept_locations("server {\n    location /webcam/ {\n        proxy_pass http://m1/;\n    }\n    location /webcam2/ {\n        proxy_pass http://m2/;\n    }\n}\n")
 site2 = web_front.site_text(cams)
-blocks = [b for b in cams] + [site.split("# the camera, as the previous page had it")[1].split("# everything else")[0]]
+blocks = [b for b in cams] + [site.split("# the camera and the plugins' pages, as the previous page had them")[1].split("# everything else")[0]]
 check("1.147.0: nginx asks KlippEye before every camera block (the one made here and the copied ones), with the real method and address",
       site2.count("auth_request /_klippeye_auth;") == 5 and "location /webcam2/ {\n        auth_request /_klippeye_auth;" in site2 and "auth_request /_klippeye_auth;" in blocks[-1]
       and "proxy_set_header X-Original-Method $request_method;" in site and "proxy_set_header X-Original-URI $request_uri;" in site, site2[:900])
@@ -137,10 +137,54 @@ def auth_counts(text):
     return [block.count("auth_request") for block in re.findall(r"location [^{]*\{(.*?)\n    \}", text, re.S) if "proxy_pass" in block or "auth_request" in block]
 
 
-again = web_front.site_text(web_front.camera_locations(site2))
-again_https = web_front.site_text(web_front.camera_locations(web_front.site_text(cams, ("c.pem", "k.pem"))), ("c.pem", "k.pem"))
+again = web_front.site_text(web_front.kept_locations(site2))
+again_https = web_front.site_text(web_front.kept_locations(web_front.site_text(cams, ("c.pem", "k.pem"))), ("c.pem", "k.pem"))
 check("1.147.0: the site made again from its own text (run again, port 80 and HTTPS): no location holds two auth_request lines",
       max(auth_counts(again) + auth_counts(again_https)) == 1 and again.count("auth_request /_klippeye_auth;") == 5 and "listen 443 ssl" in again_https, auth_counts(again))
+
+# 1.175.1: a plugin's page added to the site that had port 80 (a static panel under /server/…, an include of a snippet
+# with its markers) is kept on KlippEye's site; the old page's own locations are not
+old_page = """server {
+    listen 81;
+    root /home/pi/webui;
+    # BEGIN wobblescope
+    include /etc/nginx/snippets/wobblescope.conf;
+    # END wobblescope
+    location / {
+        try_files $uri $uri/ /index.html;
+    }
+    location = /index.html {
+        add_header Cache-Control "no-store";
+    }
+    location ~* \\.(?:css|js)$ {
+        expires 30d;
+    }
+    location /websocket {
+        proxy_pass http://apiserver/websocket;
+    }
+    location ~ ^/(printer|api|access|machine|server)/ {
+        proxy_pass http://apiserver$request_uri;
+    }
+    # phase_correction panel begin
+    location ^~ /server/phase-correction/ {
+        alias /home/pi/klipper-phase-correction/web/;
+        index index.html;
+    }
+    location = /server/phase-correction {
+        absolute_redirect off;
+        return 301 /server/phase-correction/;
+    }
+    # phase_correction panel end
+}
+"""
+plug = web_front.site_text(web_front.merged(site2, old_page))
+check("1.175.1: KlippEye's site keeps a plugin's panel and include from the previous page (with the password check), not its own page, cache or Moonraker rules",
+      "location ^~ /server/phase-correction/ {\n        auth_request /_klippeye_auth;\n        alias /home/pi/klipper-phase-correction/web/;" in plug
+      and "return 301 /server/phase-correction/;" in plug
+      and "    # BEGIN wobblescope\n    include /etc/nginx/snippets/wobblescope.conf;\n    # END wobblescope" in plug
+      and "try_files" not in plug and "expires" not in plug and "apiserver" not in plug and "location = /index.html" not in plug
+      and plug.count("location /webcam/") == 1 and plug.count("location /websocket") == 1
+      and web_front.site_text(web_front.merged(plug, old_page)) == plug, plug)
 
 # --- 10: an unknown /webcamN path on port 80 does not call itself ---------------------------------------------------------
 kb.ACCESS.save(access.clear_password(kb.ACCESS.load()))

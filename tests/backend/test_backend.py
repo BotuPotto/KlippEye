@@ -2857,6 +2857,14 @@ if _nginx:  # the real nginx checks the certificate files: a real one
     _r2 = _web("main", "--https", _hc_cert, _hc_key)
 _ks = open(_kpath).read() if os.path.exists(_kpath) else ""
 check("1.94: with HTTPS: KlippEye also on 443 with the certificate; run again, nothing moves twice", _r2.returncode == 0 and "listen 443 ssl default_server;" in _ks and "listen 82 default_server;" in open(os.path.join(_ng, "sites-available", "webui")).read(), _r2.stdout + _r2.stderr)
+# 1.175.1: a plugin installed after the move adds its panel to the moved page's site file: run again, it is on port 80 too
+_wsite = os.path.join(_ng, "sites-available", "webui")
+_wtext = open(_wsite).read()  # read before opening for writing: "w" empties the file at once
+open(_wsite, "w").write(_wtext.replace("    location / {", "    location ^~ /server/phase-correction/ {\n        alias %s/;\n    }\n    location / {" % _ng, 1))
+_r5 = _web("main")
+_ks = open(_kpath).read() if os.path.exists(_kpath) else ""
+check("1.175.1: a panel added later to the page that had port 80 is on KlippEye's site after «main» again (nginx accepts it)",
+      _r5.returncode == 0 and "location ^~ /server/phase-correction/ {\n        auth_request /_klippeye_auth;\n        alias %s/;" % _ng in _ks and _ks.count("location /webcam/") == 1, _r5.stdout + _r5.stderr + _ks)
 _r3 = _web("restore")
 check("1.94: «restore»: the previous page back on port 80, KlippEye's site and the copies gone",
       _r3.returncode == 0 and "listen 80 default_server;" in open(os.path.join(_ng, "sites-available", "webui")).read() and not os.path.exists(os.path.join(_ng, "sites-available", "klippeye"))

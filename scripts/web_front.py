@@ -8,7 +8,8 @@ interface installed with Klipper usually sits there. `main` puts KlippEye there 
   there, untouched otherwise; a copy of each file is kept first in <nginx>/klippeye-backup;
 - a site "klippeye" listens on 80 (and, with --https, on 443 with KlippEye's certificate) and hands everything to the
   KlippEye service (127.0.0.1:8085), except what goes straight to Moonraker (its WebSocket, the uploads of files, the
-  slicers' upload through Moonraker's compatible API) and the camera, whose locations are copied from the site that had port 80;
+  slicers' upload through Moonraker's compatible API), the camera and the pages plugins add (a panel under /server/…), whose
+  locations are copied from the site that had port 80;
 - nginx checks the new configuration (nginx -t) before reloading; on an error everything goes back as it was.
 
 `restore` puts the copies back and removes the site. `status` says what is in place (JSON).
@@ -74,21 +75,59 @@ def ports_in(text):
     return {int(match.group(3)) for match in LISTEN_RE.finditer(text)}
 
 
-def camera_locations(text):
-    """The `location /webcam…{ … }` blocks of a site, as they are (the camera keeps working at the same path)."""
-    blocks = []
-    for match in re.finditer(r"^[ \t]*location\s+[^{]*?/webcam[^{]*\{", text, re.MULTILINE):
-        depth, index = 0, match.end() - 1
-        while index < len(text):
-            if text[index] == "{":
-                depth += 1
-            elif text[index] == "}":
-                depth -= 1
-                if depth == 0:
-                    blocks.append(text[match.start():index + 1].rstrip())
-                    break
-            index += 1
+# 1.175.1: what KlippEye's own site does itself; any other location of the previous page is copied (plugins' pages)
+OURS = {"/", "/index.html", "/websocket", "/_klippeye_auth", "/server/files/upload", "/api/files/"}
+LOCATION_RE = re.compile(r"^[ \t]*location\s+([^{]*?)\s*\{", re.MULTILINE)
+SOURCE_RE = re.compile(r"^\s*(alias|root|proxy_pass|return)\s", re.MULTILINE)
+INCLUDES_RE = re.compile(r"(?:^[ \t]*(?:#[^\n]*|include\s+[^;\n]+;)[ \t]*\n)+", re.MULTILINE)
+
+
+def _block_end(text, brace):
+    depth = 0
+    for index in range(brace, len(text)):
+        if text[index] == "{":
+            depth += 1
+        elif text[index] == "}":
+            depth -= 1
+            if depth == 0:
+                return index + 1
+    return None
+
+
+def kept_locations(text):
+    """What a site serves besides the page and Moonraker, as it is: the camera and the pages plugins add (their
+    `location` blocks, and `include` lines with the comments around them, 1.175.1). A location without its own source
+    (alias, root, proxy_pass, return), like a cache rule or the page's try_files, belongs to the old page: left out."""
+    blocks, spans, end = [], [], 0
+    for match in LOCATION_RE.finditer(text):
+        if match.start() < end:  # inside a block already looked at
+            continue
+        close = _block_end(text, match.end() - 1)
+        if close is None:
+            break
+        spans.append((match.start(), close))
+        end = close
+        args = match.group(1).split() or [""]
+        path, body = args[-1], text[match.end():close]
+        if path in OURS or (args[0] in ("~", "~*") and "printer" in path and "api" in path) or not SOURCE_RE.search(body):
+            continue
+        blocks.append(text[match.start():close].rstrip())
+    for match in INCLUDES_RE.finditer(text):
+        if "include" in match.group(0) and not any(a <= match.start() < b for a, b in spans):
+            blocks.append(match.group(0).rstrip())
     return blocks
+
+
+def merged(*sites):
+    """The kept blocks of several sites, the first of each location (or include) only."""
+    out, seen = [], set()
+    for text in sites:
+        for block in kept_locations(text):
+            key = " ".join(block.split("{", 1)[0].split()) if block.lstrip().startswith("location") else " ".join(re.findall(r"include\s+[^;]+;", block))
+            if key not in seen:
+                seen.add(key)
+                out.append(block)
+    return out
 
 
 def site_text(cameras, https=None):
@@ -100,8 +139,10 @@ def site_text(cameras, https=None):
                "    ssl_session_cache shared:klippeye:1m;\n    ssl_session_timeout 1d;\n") % https
     # 1.147.0: the camera is behind the password too (a copied block had no check of its own; one copied from an earlier
     # KlippEye site already has it and keeps its one)
-    cameras = cameras or ["    location /webcam/ {\n        proxy_pass http://127.0.0.1:8080/;\n    }"]
-    camera = "\n\n".join(block if "auth_request" in block else re.sub(r"\{", "{\n        auth_request /_klippeye_auth;", block, count=1) for block in cameras)
+    if not any(LOCATION_RE.match(block) and "/webcam" in block.split("{", 1)[0] for block in cameras):
+        cameras = ["    location /webcam/ {\n        proxy_pass http://127.0.0.1:8080/;\n    }"] + cameras
+    camera = "\n\n".join(block if "auth_request" in block or not LOCATION_RE.match(block)
+                          else re.sub(r"\{", "{\n        auth_request /_klippeye_auth;", block, count=1) for block in cameras)
     # 1.133.1: these go past the KlippEye service, so nginx asks it first (password, guests look only, other sites)
     to_moonraker = ("        auth_request /_klippeye_auth;\n"
                     "        proxy_pass http://%s;\n        proxy_http_version 1.1;\n        proxy_set_header Host $http_host;\n"
@@ -148,7 +189,7 @@ server {
         proxy_read_timeout 600;
     }
 
-    # the camera, as the previous page had it
+    # the camera and the plugins' pages, as the previous page had them
 %s
 
     # everything else: the KlippEye service (the dashboard, its API, Moonraker's API through it)
@@ -210,14 +251,18 @@ def main(https=None):
     for path in files:
         used |= ports_in(read(path))
     used |= {80, 443, 8085, 7125}
-    cameras, changed, report = [], [], []
+    changed, report = [], []
     available, enabled = paths()
-    if os.path.exists(available) and MARK in read(available):  # already ours: keep the camera blocks it has
-        cameras = camera_locations(read(available))
+    # 1.175.1: our own site (a plugin may have added to it), then the page that had port 80, even when it moved before:
+    # a plugin installed later adds its page to that site file (shortcut: a block stays after its plugin is removed
+    # until `klippeye web restore`)
+    sites = [read(available)] if os.path.exists(available) and MARK in read(available) else []
+    folder = backup_dir()
+    moved = {read(os.path.join(folder, name)).strip() for name in os.listdir(folder) if name.endswith(".path")}
     for path in files:
         text = read(path)
-        if not cameras and 80 in ports_in(text):
-            cameras = camera_locations(text)
+        if 80 in ports_in(text) or path in moved:
+            sites.append(text)
         new = text
         moved = []
         for port, start in ((80, 81), (443, 8444)) if https else ((80, 81),):
@@ -233,7 +278,7 @@ def main(https=None):
             write(path, new)
             changed.append(path)
             report.append("%s: %s" % (os.path.basename(path), ", ".join(moved)))
-    write(available, site_text(cameras, https))
+    write(available, site_text(merged(*sites), https))
     if enabled and not os.path.lexists(enabled):
         os.symlink(available, enabled)
     ok, message = run(TEST)

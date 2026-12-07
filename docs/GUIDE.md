@@ -95,6 +95,10 @@ Nothing is installed on your phone or computer: a browser is enough.
    is at port **8085** (`http://192.168.1.20:8085`), which always works. To change your mind later, run `klippeye web main`
    (main page) or `klippeye web restore` (second page), or run the installer again with `--web` or `--no-web`.
 
+   Some Klipper plugins add their own page to the web server, for example a panel at `http://192.168.1.20/server/...`.
+   KlippEye keeps those pages at the main address. If you install such a plugin after KlippEye became the main page, run
+   `klippeye web main` once more so its page shows there too.
+
 The installer installs what is missing and creates the folder of your data (`~/printer_data/klippeye`), which updates never
 touch. It sets up two services that start with the Raspberry, `klippeye` (the dashboard) and `klippeye-notifier` (the
 notifications), and adds the `klippeye` command to the terminal. It also adds an `[update_manager klippeye]` section to

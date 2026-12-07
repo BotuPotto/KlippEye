@@ -98,6 +98,11 @@ più recente. Sul telefono e sul computer non si installa niente: basta il brows
    dopo, scrivi `klippeye web main` (pagina principale) o `klippeye web restore` (seconda pagina), oppure rilancia
    l'installatore con `--web` o `--no-web`.
 
+   Alcuni plugin di Klipper aggiungono una loro pagina al server web, per esempio un pannello su
+   `http://192.168.1.20/server/...`. KlippEye tiene quelle pagine all'indirizzo principale. Se installi un plugin così
+   dopo che KlippEye è diventato la pagina principale, scrivi di nuovo `klippeye web main` perché la sua pagina compaia
+   anche lì.
+
 L'installatore installa quello che manca e crea la cartella dei tuoi dati (`~/printer_data/klippeye`), che gli
 aggiornamenti non toccano mai. Prepara due servizi che partono insieme al Raspberry, `klippeye` (la dashboard) e
 `klippeye-notifier` (le notifiche), e aggiunge il comando `klippeye` al terminale. Aggiunge anche una sezione
