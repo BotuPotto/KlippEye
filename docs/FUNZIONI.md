@@ -220,6 +220,11 @@ finestra: motore, punti di velocità (6, 12 o 15), velocità minima del motore, 
 accelerazione, accelerometro, modello, «Verifica alla fine», ripetizioni e scansione fine. Viene inviato solo ciò che è
 cambiato. Mostra il tempo stimato, chiede conferma prima di partire e fa prima l'homing se la stampante non lo ha fatto.
 Mentre va mostra punto, velocità e tempo rimasto, letti ogni 2 s, e si può fermare dopo il punto in corso.
+Rapporti: per motore l'ultima verifica (variazione della vibrazione del motore con il suo intervallo, di tutte le vibrazioni,
+la velocità più debole), un grafico di spenta e accesa per velocità (asse logaritmico, l'intervallo come fascia) e l'immagine
+del plugin nel visualizzatore. Un rapporto fatto con tabelle diverse da quelle caricate dice «tabelle precedenti»; una
+calibrazione più recente di ogni verifica dice «stima, non verificata». Letti quando la card si apre e quando una misura
+finisce, mai a intervalli.
 
 ### Finecorsa e sonda
 

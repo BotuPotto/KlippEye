@@ -3114,5 +3114,17 @@
  "The measurement was stopped.": "Ölçüm durduruldu.",
  "The measurement finished.": "Ölçüm tamamlandı.",
  "The measurement failed.": "Ölçüm başarısız oldu.",
- "Verify": "Doğrula"
+ "Verify": "Doğrula",
+ "Vibration of {motor} by speed, correction off and on": "{motor} titreşimi hıza göre, düzeltme kapalı ve açık",
+ "Correction off": "Düzeltme kapalı",
+ "Correction on": "Düzeltme açık",
+ "µm by motor speed (mm/s)": "Motor hızına göre µm (mm/s)",
+ "Motor vibration {change} ({low} to {high})": "Motor titreşimi {change} ({low} ile {high} arası)",
+ "Motor vibration {change}": "Motor titreşimi {change}",
+ "older tables": "eski tablolar",
+ "All vibration {change}": "Tüm titreşimler {change}",
+ "Weakest speed: {speed} mm/s ({change})": "En zayıf hız: {speed} mm/s ({change})",
+ "Open the picture": "Resmi aç",
+ "No report yet": "Henüz rapor yok",
+ "Calibration of {date}: estimate, not verified": "{date} kalibrasyonu: tahmin, doğrulanmadı"
 }

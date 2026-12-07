@@ -251,6 +251,14 @@ chiede conferma, perché tutto il piatto deve essere libero, e fa l'homing se la
 mostra il punto, la velocità e il tempo rimasto, e **Ferma dopo questo punto** la interrompe. Durante una stampa non parte
 nulla.
 
+**Rapporti.** Sotto i pulsanti la card mostra cosa ha trovato l'ultima verifica del plugin per ogni motore: la variazione
+della vibrazione del motore con il suo intervallo, per esempio «Vibrazione del motore −84 % (da −88 a −80)», la variazione di
+tutte le vibrazioni e la velocità a cui la correzione ha aiutato meno. Un grafico disegna la vibrazione a ogni velocità con la
+correzione spenta e accesa; la fascia colorata è l'intervallo del risultato. **Apri l'immagine** mostra il grafico del plugin.
+«Tabelle precedenti» vuol dire che la correzione è stata calibrata di nuovo dopo quel rapporto, che descrive quindi tabelle non
+più caricate. Una calibrazione più recente di ogni verifica dice «stima, non verificata»: esegui Verifica per misurarla. I
+rapporti si leggono quando la card si apre e quando una misura finisce.
+
 ## 4. La telecamera
 
 Se la stampante mostra già una telecamera in un'altra interfaccia, KlippEye la usa: **Impostazioni → Telecamera → Importa

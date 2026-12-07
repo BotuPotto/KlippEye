@@ -3114,5 +3114,17 @@
  "The measurement was stopped.": "Измерение остановлено.",
  "The measurement finished.": "Измерение завершено.",
  "The measurement failed.": "Измерение не удалось.",
- "Verify": "Проверить"
+ "Verify": "Проверить",
+ "Vibration of {motor} by speed, correction off and on": "Вибрация {motor} по скорости, коррекция выключена и включена",
+ "Correction off": "Коррекция выключена",
+ "Correction on": "Коррекция включена",
+ "µm by motor speed (mm/s)": "мкм по скорости мотора (мм/с)",
+ "Motor vibration {change} ({low} to {high})": "Вибрация мотора {change} (от {low} до {high})",
+ "Motor vibration {change}": "Вибрация мотора {change}",
+ "older tables": "старые таблицы",
+ "All vibration {change}": "Все вибрации {change}",
+ "Weakest speed: {speed} mm/s ({change})": "Самая слабая скорость: {speed} мм/с ({change})",
+ "Open the picture": "Открыть изображение",
+ "No report yet": "Отчётов пока нет",
+ "Calibration of {date}: estimate, not verified": "Калибровка от {date}: оценка, не проверена"
 }

@@ -2,7 +2,7 @@
 1.177.0: the phase correction card on the Control page (Calibration on the computer): its state from the plugin's status
 object, the switch (behind a dialog), the reasons next to the motor that is off, and one read at rest.
 Usage: phase_correction_test.py <html> <outdir> <port>"""
-import sys, os, copy
+import sys, os, copy, json
 from playwright.sync_api import sync_playwright
 from lib import *
 
@@ -20,6 +20,12 @@ STATUS = {"enabled": True, "active": {"stepper_x": True, "stepper_y": True}, "pr
                      "defaults": {"stepper_x": {"un": 0.7071}, "stepper_y": {"un": 0.7071}}},
           "settings": {"values": {}, "accel_chips": ["adxl345"]}}
 PAGES = [{"id": "phase_correction", "path": "/server/phase-correction/", "port": 80}]
+FIXTURES = os.path.join(os.path.dirname(os.path.abspath(__file__)), "fixtures")
+def fixture(name): return open(os.path.join(FIXTURES, name)).read()
+OLD, NEW = "verify-20261205-210649", "verify-20261206-090000"   # both motors / stepper_x only (tests/ui/fixtures/build_phase_reports.py)
+REPORTS = {"phase_correction/" + OLD + ".json": fixture(OLD + ".json"), "phase_correction/" + OLD + ".png": "png",
+           "phase_correction/" + NEW + ".json": fixture(NEW + ".json"), "phase_correction/calibration-20261204-100000.json": "{}"}
+TABLES = {k: v for k, v in json.loads(fixture(OLD + ".json"))["tables_id"].items()}
 def status(**kw):
     s = copy.deepcopy(STATUS); s.update(kw); return s
 def start(b, width, **kw):
@@ -191,6 +197,48 @@ with sync_playwright() as p:
 
         P = start(b, width, phase_correction=status(saved=None, enabled=False, active={"stepper_x": False, "stepper_y": False}))
         ok("1.178.0: " + tag + "not calibrated: Calibrate yes, Verify no", P.pg.locator("[data-phase-calibrate]").count() == 1 and P.pg.locator("[data-phase-verify]").count() == 0)
+        P.close()
+
+        P = start(b, width, phase_correction=status(results_root="config", results_path="phase_correction", tables_id=TABLES), phase_reports=REPORTS)
+        ok("1.179.0: " + tag + "one read of the results folder when the card opens", len([r for r in P.reqs if r["u"].startswith("/server/files/list?root=config")]) == 1)
+        x, y = P.pg.locator("[data-phase-report-motor=stepper_x]"), P.pg.locator("[data-phase-report-motor=stepper_y]")
+        ok("1.179.0: " + tag + "each motor shows its newest verification", x.get_attribute("data-phase-report") == NEW + ".json" and y.get_attribute("data-phase-report") == OLD + ".json", [x.get_attribute("data-phase-report"), y.get_attribute("data-phase-report")])
+        want = json.loads(fixture(NEW + ".json"))["by_arm"]["on"]["stepper_x"]
+        pct = lambda v: ("\u2212" if v < 0 else "+") + str(abs(round(v * 100)))
+        tot = want["disp_harm"]["total"]
+        line = x.locator("[data-phase-total]").inner_text()
+        ok("1.179.0: " + tag + "motor vibration with its interval", line.endswith("%s %% (da %s a %s)" % (pct(tot["change"]), pct(tot["ci"][0]), pct(tot["ci"][1]))), line)
+        ok("1.179.0: " + tag + "all vibration", x.locator("[data-phase-band-total]").inner_text().endswith(pct(want["disp_band"]["total"]["change"]) + " %"), x.locator("[data-phase-band-total]").inner_text())
+        worst = x.locator("[data-phase-worst]").inner_text()
+        ok("1.179.0: " + tag + "the weakest speed", "20 mm/s (%s %%)" % pct(want["disp_harm"]["worst"]["change"]) in worst, worst)
+        ok("1.179.0: " + tag + "the chart has an off line, an on line and the interval band", x.locator("[data-phase-line=off]").count() == 1 and x.locator("[data-phase-line=on]").count() == 1 and x.locator("[data-phase-band]").count() == 1)
+        box = x.locator(".phase-chart__svg").bounding_box(); card = P.pg.locator(".phase-card").bounding_box()
+        ok("1.179.0: " + tag + "the chart fits the card", box and box["width"] > 150 and box["x"] + box["width"] <= card["x"] + card["width"] + 1, [box, card])
+        ok("1.179.0: " + tag + "tables that match are not marked", x.locator("[data-phase-older]").count() == 0 and y.locator("[data-phase-older]").count() == 0)
+        ok("1.179.0: " + tag + "a calibration older than the verification is not an estimate", P.pg.locator("[data-phase-estimate-only]").count() == 0)
+        y.locator("[data-phase-picture]").click(); P.pg.wait_for_timeout(900)
+        ok("1.179.0: " + tag + "the picture opens in the photo viewer", P.pg.locator(".photo-viewer img, .photo-viewer__img").count() > 0 or P.pg.locator("img[src*='" + OLD + ".png']").count() > 0)
+        P.pg.keyboard.press("Escape"); P.pg.wait_for_timeout(500)
+        ok("1.179.0: " + tag + "a report without a picture has no button", x.locator("[data-phase-picture]").count() == 0)
+        P.shot(f"{out}/phase_reports_{width}.png")
+        P.reqs.clear(); P.pg.wait_for_timeout(8000)
+        ok("1.179.0: " + tag + "at rest the folder is not read again", len([r for r in P.reqs if r["u"].startswith("/server/files/list")]) == 0)
+        ov = P.pg.evaluate("() => document.documentElement.scrollWidth - document.documentElement.clientWidth")
+        ok("1.179.0: " + tag + "no horizontal overflow with the reports", ov <= 0, ov)
+        P.close()
+
+        bad = dict(TABLES, stepper_y="ffffffffff")
+        P = start(b, width, phase_correction=status(results_root="config", results_path="phase_correction", tables_id=bad), phase_reports=REPORTS)
+        ok("1.179.0: " + tag + "a report made with other tables is marked", P.pg.locator("[data-phase-report-motor=stepper_y] [data-phase-older]").count() == 1 and P.pg.locator("[data-phase-report-motor=stepper_x] [data-phase-older]").count() == 0)
+        P.close()
+
+        newer = dict(REPORTS, **{"phase_correction/calibration-20261207-100000.json": "{}"})
+        P = start(b, width, phase_correction=status(results_root="config", results_path="phase_correction", tables_id=TABLES), phase_reports=newer)
+        ok("1.179.0: " + tag + "a calibration newer than every verification is an estimate, not verified", P.pg.locator("[data-phase-estimate-only]").count() == 1, text(P))
+        P.close()
+
+        P = start(b, width, phase_correction=status(results_root="config", results_path="phase_correction", tables_id=TABLES))
+        ok("1.179.0: " + tag + "no reports: the card says so", P.pg.locator("[data-phase-no-report]").count() == 1 and P.pg.locator("[data-phase-report]").count() == 0)
         P.close()
     b.close()
 print("%d failed" % len(FAILS)); sys.exit(1 if FAILS else 0)

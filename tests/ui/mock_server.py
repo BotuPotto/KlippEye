@@ -124,6 +124,7 @@ def default_state():
         "console_extra": [],
         "config_warnings": None,    # 1.165.0: configfile.warnings (None: Moonraker's answer has none, as an older Klipper's)
         "plugin_pages": [],         # 1.176.0: GET /api/plugin_pages
+        "phase_reports": {},        # 1.179.0: the plugin's report files in the config root: path -> text (a .png path: any text)
         "phase_correction": None,   # 1.177.0: the plugin's status object (None: not installed, no section, no object)
         "announcements": [],        # 1.166.0: Moonraker's announcement entries (None: 404, as an older Moonraker's)
         "heater_control": {"extruder": "pid", "heater_bed": "pid"},   # 1.169.0: configfile.settings.<heater>.control ("watermark", "mpc"; a missing key: not listed)
@@ -987,7 +988,8 @@ def files_list():
     if root == "gcodes":
         return jsonify(result=[{"path": p, "modified": m, "size": s, "permissions": "rw"} for p, m, s in GCODES if p not in S.get("deleted", [])])
     files = S["cfg"]["files"]
-    return jsonify(result=[{"path": p, "modified": f["modified"], "size": f["size"], "permissions": "rw"} for p, f in files.items()])
+    reports = [{"path": p, "modified": NOW, "size": len(t), "permissions": "rw"} for p, t in S["phase_reports"].items()]
+    return jsonify(result=reports + [{"path": p, "modified": f["modified"], "size": f["size"], "permissions": "rw"} for p, f in files.items()])
 @app.route("/server/files/metadata")
 def files_meta():
     fn = request.args.get("filename", "")
@@ -1152,6 +1154,8 @@ def attachment_header(name):
 @app.route("/server/files/config/<path:p>", methods=["GET", "DELETE"])
 def cfg_file(p):
     files = S["cfg"]["files"]
+    if p in S["phase_reports"]:
+        return send_file(png(120, 80), mimetype="image/png") if p.endswith(".png") else Response(S["phase_reports"][p], mimetype="application/json")
     if request.method == "DELETE":
         bad = cfg_guard()
         if bad: return bad

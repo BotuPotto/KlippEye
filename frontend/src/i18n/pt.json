@@ -3114,5 +3114,17 @@
  "The measurement was stopped.": "A medição foi parada.",
  "The measurement finished.": "A medição terminou.",
  "The measurement failed.": "A medição falhou.",
- "Verify": "Verificar"
+ "Verify": "Verificar",
+ "Vibration of {motor} by speed, correction off and on": "Vibração de {motor} por velocidade, correção desligada e ligada",
+ "Correction off": "Correção desligada",
+ "Correction on": "Correção ligada",
+ "µm by motor speed (mm/s)": "µm por velocidade do motor (mm/s)",
+ "Motor vibration {change} ({low} to {high})": "Vibração do motor {change} ({low} a {high})",
+ "Motor vibration {change}": "Vibração do motor {change}",
+ "older tables": "tabelas anteriores",
+ "All vibration {change}": "Todas as vibrações {change}",
+ "Weakest speed: {speed} mm/s ({change})": "Velocidade mais fraca: {speed} mm/s ({change})",
+ "Open the picture": "Abrir a imagem",
+ "No report yet": "Ainda não há relatório",
+ "Calibration of {date}: estimate, not verified": "Calibração de {date}: estimativa, não verificada"
 }

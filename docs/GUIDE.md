@@ -240,6 +240,14 @@ fine sweep, which has its own range. The dialog shows the estimated time. **Star
 be clear, and homes the printer if it is not homed. While it runs the card shows the point, the speed and the time left,
 and **Stop after this point** ends it. Nothing starts during a print.
 
+**Reports.** Under the buttons the card shows what the plugin's newest verification found for each motor: the change in
+motor vibration with its range, for example «Motor vibration −84 % (−88 to −80)», the change in all vibration, and the speed
+where the correction helped least. A chart draws the vibration at each speed with the correction off and on; the shaded band
+is the range of the result. **Open the picture** shows the plugin's own graph. «Older tables» means the correction has been
+calibrated again since that report, so it describes tables that are no longer loaded. A calibration newer than every
+verification says «estimate, not verified»: run Verify to measure it. The reports are read when the card opens and when a run
+ends.
+
 ## 4. The camera
 
 If your printer already shows a camera in another interface, KlippEye uses it: **Settings → Camera → Import from the

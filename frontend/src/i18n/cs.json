@@ -3114,5 +3114,17 @@
  "The measurement was stopped.": "Měření bylo zastaveno.",
  "The measurement finished.": "Měření skončilo.",
  "The measurement failed.": "Měření se nezdařilo.",
- "Verify": "Ověřit"
+ "Verify": "Ověřit",
+ "Vibration of {motor} by speed, correction off and on": "Vibrace {motor} podle rychlosti, korekce vypnutá a zapnutá",
+ "Correction off": "Korekce vypnutá",
+ "Correction on": "Korekce zapnutá",
+ "µm by motor speed (mm/s)": "µm podle rychlosti motoru (mm/s)",
+ "Motor vibration {change} ({low} to {high})": "Vibrace motoru {change} ({low} až {high})",
+ "Motor vibration {change}": "Vibrace motoru {change}",
+ "older tables": "starší tabulky",
+ "All vibration {change}": "Všechny vibrace {change}",
+ "Weakest speed: {speed} mm/s ({change})": "Nejslabší rychlost: {speed} mm/s ({change})",
+ "Open the picture": "Otevřít obrázek",
+ "No report yet": "Zatím žádná zpráva",
+ "Calibration of {date}: estimate, not verified": "Kalibrace z {date}: odhad, neověřeno"
 }
