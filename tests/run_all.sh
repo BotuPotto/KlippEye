@@ -3,6 +3,7 @@
 #   backend   tests/backend/test_backend.py   (Flask test client, real OpenCV on synthetic pictures, fake Moonraker)
 #             tests/backend/test_ai_services.py (the AI services, keys and models; no network)
 #             tests/backend/test_tune_results.py (Shake&Tune results kept; no network)
+#             tests/backend/test_wobblescope.py (the Wobblescope proxy and its results; a fake service)
 #   notifier  tests/notifier/                 (pure logic + integration with a fake Moonraker and a fake Google; the other services against fake servers)
 #   app CI    tests/app/app_ci_test.py        (the steps of the Android build workflow, with fake Android tools)
 #   frontend  rebuilds frontend/klippeye_frontend.html from frontend/src and checks it is the committed one
@@ -43,6 +44,7 @@ step "backend: access and network" python3 "$HERE/backend/test_access_network.py
 step "backend: the monitor loop" python3 "$HERE/backend/test_monitor_loop.py"
 step "backend: scheduled prints" python3 "$HERE/backend/test_print_schedule.py"
 step "backend: Shake&Tune results" python3 "$HERE/backend/test_tune_results.py"
+step "backend: Wobblescope" python3 "$HERE/backend/test_wobblescope.py"
 step "backend: the local model's personal layer" python3 "$HERE/backend/test_personal_layer.py"
 step "backend: the macro catalogue" python3 "$HERE/backend/test_macro_catalog.py"
 step "backend: calibration found by itself" python3 "$HERE/backend/test_calibration_auto.py"

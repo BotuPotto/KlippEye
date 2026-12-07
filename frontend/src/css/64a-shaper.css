@@ -108,3 +108,8 @@
 .shaper-tune__graph { width: 100%; margin: 4px 0 10px; }
 .shaper-tune__graph img { height: auto; object-fit: contain; }
 .shaper-tune__choices { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 6px; }
+
+/* 1.182.0: Wobblescope: the running or ended test, the chips and the mode */
+.shaper-wobble__bar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 12px; margin-bottom: 10px; padding: 12px 14px; color: var(--oui-text-2); }
+.shaper-wobble__setup { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; margin-top: 12px; }
+.shaper-wobble__row { display: flex; flex-wrap: wrap; gap: 6px; }

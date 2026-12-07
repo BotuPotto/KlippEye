@@ -210,6 +210,13 @@ the top picks the tool that measures (kept on this device). Shake&Tune has its o
 `HZ_PER_SEC`, `ACCEL_PER_HZ`, `SCV`, `MAX_SMOOTHING`, `Z_HEIGHT`; empty means its default), shows its newest graph for the
 axis and its recommendations as choices. Its numbers are read from the console and kept in `tune_results.json`. Measuring and
 saving are refused during a print or pause and while a measurement runs, and a guest can only look.
+With Wobblescope installed (its page found), the switch has a third tool. Chips (all ticked by default), mode (sweep or pulse)
+and four overrides (`freq_start`, `freq_end`, `hz_per_sec`, `accel_per_hz`) are sent to it as one test (`POST /api/wobblescope/tests`);
+the card follows the session every 3 s while it runs, shows an emergency stop behind a confirm, and offers «Analyse in
+Wobblescope» when the session is sealed (the analysis runs in Wobblescope's page). Its saved results are listed, drawn with
+the same chart (one dataset per chip and axis) and saved like the other tools, damping included. The backend forwards only
+`GET status`, `chips`, `results`, `results/<id>`, `sessions/<id>` and `POST tests`, `tests/<id>/emergency-stop`; a guest's
+POST is refused. A plugin that does not answer, or answers 401 or 403, gets one plain line.
 
 
 ### Phase correction
