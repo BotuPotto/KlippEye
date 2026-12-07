@@ -51,6 +51,8 @@ const NOTIFICATION_KINDS = [
   { id: "runout", title: tx("Filament run out"), text: txn("Filament run out, change the spool!") },
   { id: "ai_pause", title: tx("AI: defects found"), text: txn("Print defects found, check and pause the print!") },
   { id: "ai_cancel", title: tx("AI: serious defects"), text: txn("Serious print defects found, check and cancel the print") },
+  { id: "phase_done", title: tx("Phase correction finished"), text: txn("Phase correction: calibration finished") },
+  { id: "phase_off", title: tx("Phase correction switched off"), text: txn("Phase correction switched off for {message}") },
 ];
 
 /**

@@ -3127,5 +3127,9 @@
  "Open the picture": "Abrir a imagem",
  "No report yet": "Ainda não há relatório",
  "Calibration of {date}: estimate, not verified": "Calibração de {date}: estimativa, não verificada",
- "The reports could not be read.": "Não foi possível ler os relatórios."
+ "The reports could not be read.": "Não foi possível ler os relatórios.",
+ "Phase correction finished": "Correção de fase concluída",
+ "Phase correction: calibration finished": "Correção de fase: calibração concluída",
+ "Phase correction switched off": "Correção de fase desligada",
+ "Phase correction switched off for {message}": "Correção de fase desligada para {message}"
 }

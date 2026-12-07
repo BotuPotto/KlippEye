@@ -490,7 +490,7 @@ monitor su quelle stampe e ti dice quanti allarmi all'ora avresti, quanti erano 
 ## 6. Le notifiche sul telefono
 
 KlippEye avvisa il telefono quando una stampa finisce, si ferma per un errore, va in pausa, resta senza
-filamento, quando l'IA vede un problema o quando il monitor IA non riesce a vedere la stampa per 3 minuti (la camera o
+filamento, quando l'IA vede un problema, quando finisce una prova della correzione di fase o il plugin spegne un motore, o quando il monitor IA non riesce a vedere la stampa per 3 minuti (la camera o
 Moonraker non risponde). Le notifiche viaggiano con [ntfy](https://ntfy.sh), un servizio gratuito
 senza account e senza chiavi: KlippEye crea un indirizzo privato che conoscono solo i tuoi telefoni. Possono arrivare
 anche su Telegram, Discord, e-mail, Pushover o Gotify.

@@ -3127,5 +3127,9 @@
  "Open the picture": "打开图片",
  "No report yet": "暂无报告",
  "Calibration of {date}: estimate, not verified": "{date} 的校准：估算值，未验证",
- "The reports could not be read.": "无法读取报告。"
+ "The reports could not be read.": "无法读取报告。",
+ "Phase correction finished": "相位校正已完成",
+ "Phase correction: calibration finished": "相位校正：校准完成",
+ "Phase correction switched off": "相位校正已关闭",
+ "Phase correction switched off for {message}": "相位校正已关闭：{message}"
 }

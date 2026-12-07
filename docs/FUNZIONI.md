@@ -492,7 +492,7 @@ senza calibrazione. Un numero che con la tua configurazione non fa niente non vi
 
 Dove arrivano (questo telefono con l'app, altri telefoni con ntfy, e Telegram, Discord, e-mail, Pushover o Gotify dietro
 *Altri servizi*), quali, in che lingua, i loro testi e le tue notifiche in
-più. Una notifica non ha interruttore qui: quando il monitor IA non vede la stampa per 3 minuti ricevi un messaggio, e un
+più. Altre due riguardano il plugin della correzione di fase: una quando finisce una calibrazione o una verifica (con la variazione di vibrazione del motore), una quando spegne la correzione di un motore o segnala un guasto. Una notifica non ha interruttore qui: quando il monitor IA non vede la stampa per 3 minuti ricevi un messaggio, e un
 altro quando torna a vedere. Vedi la [guida, capitolo 6](GUIDA.md#6-le-notifiche-sul-telefono).
 
 ### Aspetto

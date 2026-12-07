@@ -3127,5 +3127,9 @@
  "Open the picture": "Открыть изображение",
  "No report yet": "Отчётов пока нет",
  "Calibration of {date}: estimate, not verified": "Калибровка от {date}: оценка, не проверена",
- "The reports could not be read.": "Не удалось прочитать отчёты."
+ "The reports could not be read.": "Не удалось прочитать отчёты.",
+ "Phase correction finished": "Коррекция фазы завершена",
+ "Phase correction: calibration finished": "Коррекция фазы: калибровка завершена",
+ "Phase correction switched off": "Коррекция фазы отключена",
+ "Phase correction switched off for {message}": "Коррекция фазы отключена для {message}"
 }

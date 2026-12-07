@@ -50,7 +50,7 @@ import re as _re
 _root = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..")
 _dash = dict(_re.findall(r'id: "(\w+)", title: [^}]*?text: txn\("([^"]+)"\)', open(os.path.join(_root, "frontend", "src", "app", "16-settings.js"), encoding="utf-8").read()))
 _it = json.load(open(os.path.join(_root, "frontend", "src", "i18n", "it.json"), encoding="utf-8"))
-ok("the dashboard shows the same English texts the service sends", len(_dash) == 7 and all(vn.MESSAGES["en"][k] == v for k, v in _dash.items()), _dash)
+ok("the dashboard shows the same English texts the service sends", len(_dash) == 9 and all(vn.MESSAGES["en"][k] == v for k, v in _dash.items()), _dash)
 ok("... and the same Italian ones", all(_it.get(v) == vn.MESSAGES["it"][k] for k, v in _dash.items()), {k: _it.get(v) for k, v in _dash.items()})
 _rules = dict(_re.findall(r'id: "(\w+)", title: [^}]*?defaultText: txn\("([^"]+)"\)', open(os.path.join(_root, "frontend", "src", "app", "16-settings.js"), encoding="utf-8").read()))
 ok("1.7: the dashboard's defaults of your own notifications are the service's (English)", sorted(_rules) == sorted(vn.RULE_KINDS) and all(vn.MESSAGES["en"]["rule_" + k] == v for k, v in _rules.items()), _rules)
@@ -217,7 +217,7 @@ msg = vn.build_message(cfg(topic="klippeye-abc"), vn.Notice("runout", USER_TEXTS
 ok("message: topic, title and body", msg["topic"] == "klippeye-abc" and msg["notification"] == {"title": "KlippEye", "body": USER_TEXTS["runout"]}, msg)
 ok("message: high priority, channel 'allarmi', tag and collapse key = kind, ttl 6 h", msg["android"]["priority"] == "HIGH" and msg["android"]["notification"]["channel_id"] == "allarmi" and msg["android"]["notification"]["tag"] == "runout" and msg["android"]["collapse_key"] == "runout" and msg["android"]["ttl"] == "21600s", msg["android"])
 ok("message: channels by kind", {k: vn.build_message(cfg(topic="t"), vn.Notice(k, "x"))["message"]["android"]["notification"]["channel_id"] for k in vn.KIND_CHANNEL} == vn.KIND_CHANNEL)
-AUTO_ONLY = {"ai_pause_auto", "ai_cancel_auto", "error_detail"} | {"rule_" + k for k in vn.RULE_KINDS}
+AUTO_ONLY = {"ai_pause_auto", "ai_cancel_auto", "error_detail", "phase_done_change", "phase_failed", "phase_stopped", "phase_broken"} | {"rule_" + k for k in vn.RULE_KINDS}
 ok("every kind has a channel (the 'automatically' texts belong to the AI kinds, the 1.7 texts to error and to your own)", set(vn.DEFAULT_MESSAGES) - AUTO_ONLY == set(vn.KIND_CHANNEL) - {"custom", "custom_high"} and AUTO_ONLY <= set(vn.DEFAULT_MESSAGES))
 
 # --------------------------------------------------------------------------------------------------- config
@@ -678,6 +678,36 @@ try:
     ok("... None when the backend does not answer", vn.PrinterReader(vn.DEFAULT_CONFIG)._read_blind() is None)
 finally:
     vn.http_json = _real
+
+# ---- 1.180.0: the phase correction plugin: a run ends, a profile stops fitting, the plugin breaks
+def phase(finished=None, **kw):
+    status = {"last_run": {"mode": "calibrate", "finished": finished, "ok": True} if finished else None, "profile_ok": True, "profile_problems": {}, "broken": None}
+    status.update(kw)
+    return status
+def phase_step(s, status, change=None):
+    s.t += 2.0
+    out = s.w.step(vn.Snapshot(klippy="ready", print_state="standby", phase=status, phase_change=change, settings=s.settings), s.t)
+    s.log += [(s.t, n.kind, n.text) for n in out]
+    return [n.kind for n in out]
+s = Sim()
+ok("1.180.0: the first reading, with a run already finished, sends nothing", phase_step(s, phase(100.0)) == [] and phase_step(s, phase(100.0)) == [])
+run = {"mode": "verify", "finished": 200.0, "ok": True, "report": "verify-1.json"}
+ok("... a new 'finished' sends one phase_done with the figure", phase_step(s, phase(last_run=run), "\u221284 %") == ["phase_done"] and s.log[-1][2] == "Phase correction: calibration finished, motor vibration \u221284 %", s.log)
+ok("... the same run again sends nothing", phase_step(s, phase(last_run=run), "\u221284 %") == [])
+ok("... a calibration with no verify report: the plain text", phase_step(s, phase(last_run={"mode": "calibrate", "finished": 300.0, "ok": True})) == ["phase_done"] and s.log[-1][2] == vn.MESSAGES["en"]["phase_done"], s.log)
+ok("... a failed run says why", phase_step(s, phase(last_run={"finished": 400.0, "ok": False, "error": "no accelerometer"})) == ["phase_done"] and s.log[-1][2] == "Phase correction: calibration failed: no accelerometer", s.log)
+ok("... a stopped run says so", phase_step(s, phase(last_run={"finished": 500.0, "ok": False, "stopped": True})) == ["phase_done"] and s.log[-1][2] == vn.MESSAGES["en"]["phase_stopped"], s.log)
+ok("... profile_ok true to false: one phase_off with the motor and the problem", phase_step(s, phase(last_run={"finished": 500.0, "stopped": True}, profile_ok=False, profile_problems={"stepper_y": ["mres 2->3"]})) == ["phase_off"] and s.log[-1][2] == "Phase correction switched off for stepper_y: mres 2->3", s.log)
+ok("... and only once", phase_step(s, phase(last_run={"finished": 500.0, "stopped": True}, profile_ok=False, profile_problems={"stepper_y": ["mres 2->3"]})) == [])
+ok("... broken from null to a text: one phase_off", phase_step(s, phase(last_run={"finished": 500.0, "stopped": True}, profile_ok=False, broken="stepper table missing")) == ["phase_off"] and s.log[-1][2] == "Phase correction switched off: stepper table missing", s.log)
+n = len(s.log)
+ok("... an answer without phase_correction sends nothing and keeps what it knew", phase_step(s, None) == [] and phase_step(s, phase(last_run={"finished": 500.0, "stopped": True}, profile_ok=False, broken="stepper table missing")) == [] and len(s.log) == n)
+s = Sim(events={"phase_done": False})
+phase_step(s, phase(1.0))
+ok("... both events have a switch, on by default: phase_done off says nothing, phase_off still goes", phase_step(s, phase(2.0, profile_ok=False)) == ["phase_off"] and vn.DEFAULT_CONFIG["events"]["phase_done"] is True and vn.DEFAULT_CONFIG["events"]["phase_off"] is True)
+_report = json.load(open(os.path.join(_root, "tests", "ui", "fixtures", "verify-20261205-210649.json")))
+ok("... the figure is read from the verify report, each motor named when there are several", vn.phase_change_text(_report).startswith("stepper_x \u221286 %, stepper_y") and vn.phase_change_text({"by_arm": {"on": {"stepper_x": {"disp_harm": {"total": {"change": -0.84}}}}}}) == "\u221284 %" and vn.phase_change_text({}) is None)
+ok("... the texts exist in every language", all(vn.MESSAGES[l].get(k) for l in vn.MESSAGES for k in ("phase_done", "phase_done_change", "phase_failed", "phase_stopped", "phase_off", "phase_broken")))
 
 # 1.175.0: server.json next to notifier.json (install.sh --moonraker / --instance --port) gives the default addresses
 import tempfile as _tf

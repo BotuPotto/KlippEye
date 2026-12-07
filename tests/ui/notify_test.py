@@ -56,7 +56,7 @@ with sync_playwright() as p:
     P.settle(800)
 
     row = pg.locator('[data-notify-kind="complete"]')
-    ok("each notification has 'Cambia il testo'", pg.locator(".notify-kind__edit").count() == 7)
+    ok("each notification has 'Cambia il testo'", pg.locator(".notify-kind__edit").count() == 9)
     row.locator(".notify-kind__edit").click()
     field = row.locator("textarea")
     ok("... the usual text shown in grey (in the language of the notifications)", field.get_attribute("placeholder") == "Stampa completata!", field.get_attribute("placeholder"))
