@@ -3126,5 +3126,6 @@
  "Weakest speed: {speed} mm/s ({change})": "Nejslabší rychlost: {speed} mm/s ({change})",
  "Open the picture": "Otevřít obrázek",
  "No report yet": "Zatím žádná zpráva",
- "Calibration of {date}: estimate, not verified": "Kalibrace z {date}: odhad, neověřeno"
+ "Calibration of {date}: estimate, not verified": "Kalibrace z {date}: odhad, neověřeno",
+ "The reports could not be read.": "Zprávy se nepodařilo přečíst."
 }

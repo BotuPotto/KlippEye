@@ -3126,5 +3126,6 @@
  "Weakest speed: {speed} mm/s ({change})": "最も弱い速度：{speed} mm/s（{change}）",
  "Open the picture": "画像を開く",
  "No report yet": "レポートはまだありません",
- "Calibration of {date}: estimate, not verified": "{date} のキャリブレーション：推定値、未検証"
+ "Calibration of {date}: estimate, not verified": "{date} のキャリブレーション：推定値、未検証",
+ "The reports could not be read.": "レポートを読み込めませんでした。"
 }

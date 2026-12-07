@@ -3126,5 +3126,6 @@
  "Weakest speed: {speed} mm/s ({change})": "最弱速度：{speed} mm/s（{change}）",
  "Open the picture": "打开图片",
  "No report yet": "暂无报告",
- "Calibration of {date}: estimate, not verified": "{date} 的校准：估算值，未验证"
+ "Calibration of {date}: estimate, not verified": "{date} 的校准：估算值，未验证",
+ "The reports could not be read.": "无法读取报告。"
 }

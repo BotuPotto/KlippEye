@@ -3126,5 +3126,6 @@
  "Weakest speed: {speed} mm/s ({change})": "Velocità più debole: {speed} mm/s ({change})",
  "Open the picture": "Apri l'immagine",
  "No report yet": "Nessun rapporto per ora",
- "Calibration of {date}: estimate, not verified": "Calibrazione del {date}: stima, non verificata"
+ "Calibration of {date}: estimate, not verified": "Calibrazione del {date}: stima, non verificata",
+ "The reports could not be read.": "Non riesco a leggere i rapporti."
 }

@@ -988,8 +988,7 @@ def files_list():
     if root == "gcodes":
         return jsonify(result=[{"path": p, "modified": m, "size": s, "permissions": "rw"} for p, m, s in GCODES if p not in S.get("deleted", [])])
     files = S["cfg"]["files"]
-    reports = [{"path": p, "modified": NOW, "size": len(t), "permissions": "rw"} for p, t in S["phase_reports"].items()]
-    return jsonify(result=reports + [{"path": p, "modified": f["modified"], "size": f["size"], "permissions": "rw"} for p, f in files.items()])
+    return jsonify(result=[{"path": p, "modified": f["modified"], "size": f["size"], "permissions": "rw"} for p, f in files.items()])
 @app.route("/server/files/metadata")
 def files_meta():
     fn = request.args.get("filename", "")
@@ -1182,6 +1181,9 @@ def cfg_directory():
     tree = S["cfg"]
     if request.method == "GET":
         rel = cfg_rel(request.args.get("path", "config"))
+        if S.get("phase_list_status") and rel == "phase_correction": return cfg_error(S["phase_list_status"], "Moonraker does not answer")   # 1.179.0
+        mine = [q for q in S["phase_reports"] if rel and q.startswith(rel + "/") and "/" not in q[len(rel) + 1:]]
+        if mine: return jsonify(result={"dirs": [], "files": [{"filename": q.split("/")[-1], "modified": NOW, "size": len(S["phase_reports"][q]), "permissions": "rw"} for q in mine]})
         if rel is None or not cfg_is_dir(rel): return cfg_error(404, "Directory does not exist (%s)" % request.args.get("path"))
         dirs = [{"dirname": d.split("/")[-1], "modified": m, "size": 4096, "permissions": "rw"} for d, m in tree["dirs"].items() if cfg_parent(d) == rel]
         files = [{"filename": f.split("/")[-1], "modified": v["modified"], "size": v["size"], "permissions": "rw"} for f, v in tree["files"].items() if cfg_parent(f) == rel]

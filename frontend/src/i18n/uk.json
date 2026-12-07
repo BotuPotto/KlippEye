@@ -3126,5 +3126,6 @@
  "Weakest speed: {speed} mm/s ({change})": "Найслабша швидкість: {speed} мм/с ({change})",
  "Open the picture": "Відкрити зображення",
  "No report yet": "Звітів поки немає",
- "Calibration of {date}: estimate, not verified": "Калібрування від {date}: оцінка, не перевірена"
+ "Calibration of {date}: estimate, not verified": "Калібрування від {date}: оцінка, не перевірена",
+ "The reports could not be read.": "Не вдалося прочитати звіти."
 }

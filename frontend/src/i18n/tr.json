@@ -3126,5 +3126,6 @@
  "Weakest speed: {speed} mm/s ({change})": "En zayıf hız: {speed} mm/s ({change})",
  "Open the picture": "Resmi aç",
  "No report yet": "Henüz rapor yok",
- "Calibration of {date}: estimate, not verified": "{date} kalibrasyonu: tahmin, doğrulanmadı"
+ "Calibration of {date}: estimate, not verified": "{date} kalibrasyonu: tahmin, doğrulanmadı",
+ "The reports could not be read.": "Raporlar okunamadı."
 }

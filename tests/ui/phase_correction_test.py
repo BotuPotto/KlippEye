@@ -200,7 +200,7 @@ with sync_playwright() as p:
         P.close()
 
         P = start(b, width, phase_correction=status(results_root="config", results_path="phase_correction", tables_id=TABLES), phase_reports=REPORTS)
-        ok("1.179.0: " + tag + "one read of the results folder when the card opens", len([r for r in P.reqs if r["u"].startswith("/server/files/list?root=config")]) == 1)
+        ok("1.179.0: " + tag + "one read of the results folder when the card opens", len([r for r in P.reqs if r["u"].startswith("/server/files/directory?path=config/phase_correction")]) == 1)
         x, y = P.pg.locator("[data-phase-report-motor=stepper_x]"), P.pg.locator("[data-phase-report-motor=stepper_y]")
         ok("1.179.0: " + tag + "each motor shows its newest verification", x.get_attribute("data-phase-report") == NEW + ".json" and y.get_attribute("data-phase-report") == OLD + ".json", [x.get_attribute("data-phase-report"), y.get_attribute("data-phase-report")])
         want = json.loads(fixture(NEW + ".json"))["by_arm"]["on"]["stepper_x"]
@@ -217,12 +217,12 @@ with sync_playwright() as p:
         ok("1.179.0: " + tag + "tables that match are not marked", x.locator("[data-phase-older]").count() == 0 and y.locator("[data-phase-older]").count() == 0)
         ok("1.179.0: " + tag + "a calibration older than the verification is not an estimate", P.pg.locator("[data-phase-estimate-only]").count() == 0)
         y.locator("[data-phase-picture]").click(); P.pg.wait_for_timeout(900)
-        ok("1.179.0: " + tag + "the picture opens in the photo viewer", P.pg.locator(".photo-viewer img, .photo-viewer__img").count() > 0 or P.pg.locator("img[src*='" + OLD + ".png']").count() > 0)
+        ok("1.179.0: " + tag + "the picture opens in the photo viewer", P.pg.locator(".photo-viewer img[src*='" + OLD + ".png']").count() == 1)
         P.pg.keyboard.press("Escape"); P.pg.wait_for_timeout(500)
         ok("1.179.0: " + tag + "a report without a picture has no button", x.locator("[data-phase-picture]").count() == 0)
         P.shot(f"{out}/phase_reports_{width}.png")
         P.reqs.clear(); P.pg.wait_for_timeout(8000)
-        ok("1.179.0: " + tag + "at rest the folder is not read again", len([r for r in P.reqs if r["u"].startswith("/server/files/list")]) == 0)
+        ok("1.179.0: " + tag + "at rest the folder is not read again", len([r for r in P.reqs if r["u"].startswith("/server/files/directory")]) == 0)
         ov = P.pg.evaluate("() => document.documentElement.scrollWidth - document.documentElement.clientWidth")
         ok("1.179.0: " + tag + "no horizontal overflow with the reports", ov <= 0, ov)
         P.close()
@@ -235,6 +235,10 @@ with sync_playwright() as p:
         newer = dict(REPORTS, **{"phase_correction/calibration-20261207-100000.json": "{}"})
         P = start(b, width, phase_correction=status(results_root="config", results_path="phase_correction", tables_id=TABLES), phase_reports=newer)
         ok("1.179.0: " + tag + "a calibration newer than every verification is an estimate, not verified", P.pg.locator("[data-phase-estimate-only]").count() == 1, text(P))
+        P.close()
+
+        P = start(b, width, phase_correction=status(results_root="config", results_path="phase_correction", tables_id=TABLES), phase_reports=REPORTS, phase_list_status=503)
+        ok("1.179.0: " + tag + "a folder read that fails says so, not «no report yet»", P.pg.locator("[data-phase-failed]").count() == 1 and P.pg.locator("[data-phase-no-report]").count() == 0)
         P.close()
 
         P = start(b, width, phase_correction=status(results_root="config", results_path="phase_correction", tables_id=TABLES))

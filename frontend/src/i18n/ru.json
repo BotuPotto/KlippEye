@@ -3126,5 +3126,6 @@
  "Weakest speed: {speed} mm/s ({change})": "Самая слабая скорость: {speed} мм/с ({change})",
  "Open the picture": "Открыть изображение",
  "No report yet": "Отчётов пока нет",
- "Calibration of {date}: estimate, not verified": "Калибровка от {date}: оценка, не проверена"
+ "Calibration of {date}: estimate, not verified": "Калибровка от {date}: оценка, не проверена",
+ "The reports could not be read.": "Не удалось прочитать отчёты."
 }

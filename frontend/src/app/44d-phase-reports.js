@@ -21,10 +21,11 @@ function usePhaseReports(root, path, finished) {
   useEffect(() => {
     let live = true;
     (async () => {
-      const prefix = path ? path + "/" : "";
-      const listed = await fetchJson("/server/files/list?root=" + encodeURIComponent(root)).then((json) => json.result || [], () => []);
-      const files = listed.map((file) => file.path).filter((name) => name.startsWith(prefix) && !name.slice(prefix.length).includes("/"));
-      const names = new Set(files.map((name) => name.slice(prefix.length)));
+      // one folder, not the whole root; a missing folder (404) is «no report yet», any other failure is not
+      const response = await fetchFresh("/server/files/directory?path=" + [root, ...path.split("/")].filter(Boolean).map(encodeURIComponent).join("/")).catch(() => null);
+      if (!response || (!response.ok && response.status !== 404)) return live && setState({ failed: true, reports: [], verified: [] });
+      const listed = response.ok ? ((await response.json().catch(() => ({}))).result || {}).files || [] : [];
+      const names = new Set(listed.map((file) => file.filename));
       const reports = [...names]
         .map((name) => ({ name, match: PHASE_REPORT_FILE.exec(name) }))
         .filter((one) => one.match)
@@ -58,9 +59,11 @@ function PhaseChart({ cells, motor }) {
   const top = Math.max(0.01, ...usable.map((cell) => Math.max(cell.off_um, cell.on_um, cell.ci && cell.ci[1] != null ? cell.off_um * (1 + cell.ci[1]) : 0)));
   const y = (um) => pad.top + plotH - (um / top) * plotH;
   const line = (key) => usable.map((cell, i) => (i ? "L" : "M") + x(cell.speed).toFixed(1) + " " + y(cell[key]).toFixed(1)).join("");
+  // the interval is of the change on/off - 1, so it is drawn around the «on» line as off * (1 + interval)
   const banded = usable.filter((cell) => cell.ci && cell.ci[0] != null && cell.ci[1] != null);
   const band = banded.length > 1 ? "M" + banded.map((cell) => x(cell.speed).toFixed(1) + " " + y(cell.off_um * (1 + cell.ci[1])).toFixed(1)).join("L") + "L" + banded.slice().reverse().map((cell) => x(cell.speed).toFixed(1) + " " + y(cell.off_um * (1 + cell.ci[0])).toFixed(1)).join("L") + "Z" : "";
   const speedTicks = PHASE_SPEED_TICKS.filter((speed) => usable.length > 1 && speed >= usable[0].speed && speed <= usable[usable.length - 1].speed);
+  if (usable.length < 2) return null; // fewer than two points make no line
   const yTicks = [0, 1, 2, 3].map((i) => (top * i) / 3);
   return h(
     "div",
@@ -69,7 +72,6 @@ function PhaseChart({ cells, motor }) {
       "div",
       { className: "phase-chart__plot", ref: boxRef },
       width > 0 &&
-        usable.length > 1 &&
         h(
           "svg",
           { className: "phase-chart__svg", width, height: pad.height, role: "img", "aria-label": tx("Vibration of {motor} by speed, correction off and on", { motor: phaseMotorName(motor) }) },
@@ -122,9 +124,11 @@ function PhaseReports({ status }) {
   const path = status.results_path === undefined ? "phase_correction" : status.results_path;
   const state = usePhaseReports(root, path, status.last_run ? String(status.last_run.finished) : "");
   if (!state) return null;
+  if (state.failed) return h("div", { className: "oui-well phase-empty", "data-phase-failed": "1" }, tx("The reports could not be read."));
   const motors = Object.keys(status.active || {});
   const newestVerify = state.reports.find((one) => one.kind === "verify");
   const newestCalibration = state.reports.find((one) => one.kind === "calibration");
+  // shortcut: the calibration file is never opened, so «estimate» shows its date only; read it when the in-run figure is wanted
   const estimate = newestCalibration && (!newestVerify || newestCalibration.session > newestVerify.session);
   const shown = motors.map((motor) => ({ motor, report: state.verified.find((one) => one.data && one.data.by_arm && one.data.by_arm.on && one.data.by_arm.on[motor]) })).filter((one) => one.report);
   return h(
