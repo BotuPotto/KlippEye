@@ -2,7 +2,8 @@
    44c · PHASE CORRECTION CARD (1.177.0)
    The klipper-phase-correction plugin's state (its `phase_correction` status object) and the switch that turns the
    correction on or off. Read once when the card opens and again when the printer's capabilities are read anew (Klipper
-   restarted); never polled. The measurement and the other tools come with later releases.
+   restarted); every 2 s only while a measurement runs (`progress`) or just after Start. 1.178.0: Calibrate and Verify with their
+   settings, the progress strip and the stop. The reports and the other tools come with later releases.
    ========================================================================== */
 
 /** The plugin's status object, or null while not read or when it does not answer. `again` changes when Klipper restarts. */
@@ -24,25 +25,208 @@ function usePhaseCorrection(active, again) {
   return { status, reload, read };
 }
 
+
+/* ---- 1.178.0: the G-code of a run. Every setting is an optional parameter of the plugin's command: only what the person
+   changed from the printer's default is sent. ---- */
+const PHASE_POINTS = { calibrate: { quick: 6, standard: 12, fine: 15 }, verify: { quick: 6, standard: 10, fine: 15 } };
+const PHASE_LOWEST = 20; // the plugin's lowest motor speed (mm/s)
+const PHASE_TOP_CAP = 280; // the highest motor speed the plugin measures (mm/s)
+const PHASE_REPEATS = 3;
+const phaseNumber = (n) => String(Number(n.toFixed(1))); // 157, not 157.0
+const phaseMotors = (status, stepper) => (stepper && stepper !== "all" ? [stepper] : Object.keys((status && status.active) || {}));
+
+/** The default of each field, from the status (the printer's own values; nothing assumed when it does not give one). */
+function phaseDefaults(status) {
+  const speeds = (status && status.speeds) || {};
+  const values = (status && status.settings && status.settings.values) || {};
+  return { limit: speeds.max_speed, zHeight: values.z_height, accel: values.accel, chip: values.accel_chip, model: values.model || "table" };
+}
+
+/** The highest motor speed: the toolhead limit divided by the motor's `un`, never above the plugin's cap (the lowest for several motors). */
+function phaseTop(status, choice) {
+  const limit = Number(choice.limit) || phaseDefaults(status).limit;
+  const defaults = (status && status.speeds && status.speeds.defaults) || {};
+  const tops = phaseMotors(status, choice.stepper).map((name) => limit / ((defaults[name] && defaults[name].un) || 1));
+  return Math.min(PHASE_TOP_CAP, ...tops);
+}
+
+/** `PHASE_CORRECTION_CALIBRATE ...` or `..._VERIFY ...` (with a second line for «Verify afterwards»). Throws the reason when the speeds cannot be. */
+function phaseCommand(kind, choice, status) {
+  const set = (name) => (choice[name] === undefined || choice[name] === "" || choice[name] === null ? undefined : choice[name]);
+  const differs = (name, standard) => set(name) !== undefined && String(set(name)) !== String(standard);
+  const defaults = phaseDefaults(status);
+  const parts = [];
+  if (set("stepper") && choice.stepper !== "all") parts.push("STEPPER=" + choice.stepper);
+  const table = PHASE_POINTS[kind];
+  const sweep = kind === "verify" && choice.sweep;
+  if (!sweep && (differs("points", "standard") || differs("lowest", PHASE_LOWEST))) {
+    const count = table[choice.points || "standard"];
+    const low = Number(set("lowest") === undefined ? PHASE_LOWEST : choice.lowest);
+    const top = phaseTop(status, choice);
+    if (!(low >= 2 && low < top)) throw new Error(tx("The lowest speed must be at least 2 and below {top} mm/s.", { top: phaseNumber(top) }));
+    const list = Array.from({ length: count }, (_, i) => phaseNumber(i === count - 1 ? top : low * Math.pow(top / low, i / (count - 1))));
+    parts.push("SPEEDS=" + list.join(","));
+  }
+  if (kind === "verify") {
+    if (differs("repeats", PHASE_REPEATS)) parts.push("REPEATS=" + choice.repeats);
+    if (sweep) parts.push("SWEEP=1");
+  }
+  if (differs("limit", defaults.limit)) parts.push("MAX_SPEED=" + choice.limit);
+  if (kind === "calibrate") {
+    if (differs("zHeight", defaults.zHeight)) parts.push("Z_HEIGHT=" + choice.zHeight);
+    if (differs("accel", defaults.accel)) parts.push("ACCEL=" + choice.accel);
+    if (differs("chip", defaults.chip)) parts.push("ACCEL_CHIP=" + choice.chip);
+    if (differs("model", defaults.model)) parts.push("MODEL=" + choice.model);
+  }
+  const line = "PHASE_CORRECTION_" + kind.toUpperCase() + (parts.length ? " " + parts.join(" ") : "");
+  if (kind === "calibrate" && choice.verifyAfter) return line + "\n" + phaseCommand("verify", { stepper: choice.stepper, limit: choice.limit }, status);
+  return line;
+}
+
+/** Seconds a run takes, from the plugin's own seconds per speed point; null when it cannot be told (the fine sweep has its own range). */
+function phaseEstimate(kind, choice, status) {
+  const per = (status && status.speeds && status.speeds.sec_per_speed) || {};
+  const motors = phaseMotors(status, choice.stepper).length;
+  const repeats = Number(choice.repeats) || PHASE_REPEATS;
+  const verify = (points) => points * motors * (per.verify || 0) * repeats;
+  if (kind === "verify") return per.verify && !choice.sweep ? verify(PHASE_POINTS.verify[choice.points || "standard"]) : null;
+  if (!per.calibration) return null;
+  return PHASE_POINTS.calibrate[choice.points || "standard"] * motors * per.calibration + (choice.verifyAfter ? verify(PHASE_POINTS.verify.standard) : 0);
+}
+window.phaseCommand = phaseCommand; // the browser tests call it from the page
+const phaseMinutes = (seconds) => Math.max(1, Math.round(seconds / 60));
+
+const PHASE_WAIT_MS = 90000; // how long after Start the card looks for the run's progress
 const phaseMotorName = (stepper) => String(stepper).replace(/^stepper_/, "").toUpperCase();
 
-function PhaseCorrectionCard({ capabilities, lockReason }) {
+const phaseStartChoice = (status) => ({ stepper: "all", points: "standard", lowest: String(PHASE_LOWEST), limit: String(phaseDefaults(status).limit || ""), zHeight: String(phaseDefaults(status).zHeight || ""), accel: String(phaseDefaults(status).accel || ""), chip: phaseDefaults(status).chip || "", model: phaseDefaults(status).model, repeats: String(PHASE_REPEATS), sweep: false, verifyAfter: false });
+
+/** A labelled field of the run dialog. */
+const PhaseField = ({ label, hint, children }) => h("div", { className: "set-field" }, h("span", { className: "set-field__label" }, label), children, hint && h("span", { className: "set-field__hint" }, hint));
+
+/** The dialog of one run: `kind` calibrate | verify, `status` the plugin's, `reason` why it cannot start now, `onStart(command)`. */
+function PhaseRunDialog({ kind, status, reason, homed, onStart, onCancel }) {
+  const [choice, setChoice] = useState(() => phaseStartChoice(status));
+  const [asking, setAsking] = useState(false);
+  useBackHandler(() => (onCancel(), true), !asking);
+  const set = (patch) => setChoice((now) => ({ ...now, ...patch }));
+  const calibrate = kind === "calibrate";
+  let command = "";
+  let problem = "";
+  try {
+    command = phaseCommand(kind, choice, status);
+  } catch (e) {
+    problem = e.message;
+  }
+  const seconds = problem ? null : phaseEstimate(kind, choice, status);
+  const motors = Object.keys(status.active || {});
+  const chips = (status.settings && status.settings.accel_chips) || [];
+  const counts = PHASE_POINTS[kind];
+  const pointOptions = [
+    { id: "quick", label: tx("Quick ({n} points)", { n: counts.quick }) },
+    { id: "standard", label: tx("Standard ({n} points)", { n: counts.standard }) },
+    { id: "fine", label: tx("Fine ({n} points)", { n: counts.fine }) },
+  ];
+  const number = (name, data, props) => h("input", { type: "number", inputMode: "decimal", className: "oui-field set-field__input", value: choice[name], [data]: "1", onChange: (e) => set({ [name]: e.target.value }), ...props });
+  const toggle = (name, label, data) => h("label", { className: "oui-list__row phase-check" }, h("input", { type: "checkbox", className: "oui-check", checked: choice[name], [data]: "1", onChange: (e) => set({ [name]: e.target.checked }) }), h("span", null, label));
+  const sweep = !calibrate && choice.sweep;
+  const speed = Number(choice.limit) || phaseDefaults(status).limit;
+  return h(
+    React.Fragment,
+    null,
+    h(
+      "div",
+      { className: "modal", "data-phase-dialog": "1", onClick: (e) => e.target === e.currentTarget && onCancel() },
+        h(
+          "div",
+          { className: "modal-card", onClick: (e) => e.stopPropagation() },
+          h("div", { className: "flex items-center justify-between mb-5" }, h("span", { className: "dialog-title" }, calibrate ? tx("Calibrate the phase correction") : tx("Verify the phase correction")), h("button", { className: "dialog-close", onClick: onCancel, "aria-label": tx("Close") }, "✕")),
+          h(
+            "div",
+            { className: "phase-form" },
+            h(PhaseField, { label: tx("Motor") }, h(DropdownSelect, { value: choice.stepper, onChange: (stepper) => set({ stepper }), label: tx("Motor"), options: [{ id: "all", label: tx("All motors") }, ...motors.map((name) => ({ id: name, label: phaseMotorName(name) }))] })),
+            !calibrate && toggle("sweep", tx("Fine sweep"), "data-phase-sweep"),
+            !sweep && h(PhaseField, { label: tx("Speed points") }, h(DropdownSelect, { value: choice.points, onChange: (points) => set({ points }), label: tx("Speed points"), options: pointOptions })),
+            !sweep && h(PhaseField, { label: tx("Lowest motor speed (mm/s)"), hint: tx("These are motor speeds. A motor runs slower than the toolhead in accelerations and diagonal moves. Below the lowest point the correction keeps the lowest measured values.") }, number("lowest", "data-phase-lowest", { min: 2 })),
+            h(PhaseField, { label: tx("Toolhead speed limit (mm/s)") }, number("limit", "data-phase-limit", { min: 1 })),
+            !calibrate && h(PhaseField, { label: tx("Repeats") }, number("repeats", "data-phase-repeats", { min: 2, max: 10 })),
+            calibrate && h(PhaseField, { label: tx("Z height (mm)") }, number("zHeight", "data-phase-z", { min: 0 })),
+            calibrate && h(PhaseField, { label: tx("Acceleration (mm/s²)") }, number("accel", "data-phase-accel", { min: 1 })),
+            calibrate && chips.length >= 2 && h(PhaseField, { label: tx("Accelerometer") }, h(DropdownSelect, { value: choice.chip, onChange: (chip) => set({ chip }), label: tx("Accelerometer"), options: chips.map((id) => ({ id, label: id })) })),
+            calibrate && h(PhaseField, { label: tx("Model") }, h(DropdownSelect, { value: choice.model, onChange: (model) => set({ model }), label: tx("Model"), options: [{ id: "table", label: tx("Table") }, { id: "static", label: tx("Static") }] })),
+            calibrate && toggle("verifyAfter", tx("Verify afterwards"), "data-phase-after"),
+          ),
+          problem && h("div", { className: "set-field__error", "data-phase-problem": "1" }, problem),
+          seconds !== null && h("p", { className: "dialog-text", "data-phase-estimate": "1" }, tx("Estimated time: about {n} min", { n: phaseMinutes(seconds) })),
+          reason && h("div", { className: "oui-caption", "data-phase-lock": "1" }, reason),
+          h("div", { className: "oui-btn-row" }, h("button", { className: "oui-btn", onClick: onCancel }, tx("Cancel")), h("button", { className: "oui-btn oui-btn--primary", "data-phase-start": "1", disabled: Boolean(reason || problem), onClick: () => setAsking(true) }, tx("Start"))),
+        ),
+    ),
+    h(ConfirmDialog, {
+      open: asking,
+      icon: h(Icons.Refresh, { size: 22 }),
+      title: calibrate ? tx("Start the calibration?") : tx("Start the verification?"),
+      subtitle: tx("Phase correction"),
+      message: tx("The whole bed must be clear. The toolhead moves at speeds up to {n} mm/s. Stay near the printer.", { n: phaseNumber(speed) }) + (homed ? "" : " " + tx("The printer homes first.")),
+      confirmLabel: tx("Start"),
+      onConfirm: () => onStart((homed ? "" : "G28\n") + command),
+      onCancel: () => setAsking(false),
+    }),
+  );
+}
+
+function PhaseCorrectionCard({ capabilities, lockReason, homedAxes }) {
   const present = Boolean(capabilities && capabilities.phaseCorrection);
   const { status, reload, read } = usePhaseCorrection(present, capabilities);
   const guest = useAccessRole() === "guest";
   const [asking, setAsking] = useState(false);
+  const [run, setRun] = useState(null); // "calibrate" | "verify" while the run dialog is open
+  const [stopping, setStopping] = useState(false);
+  const [waiting, setWaiting] = useState(false); // a run was just sent: look for its progress for a while
+  const seen = useRef(null); // the last run the card knew when it first read: only a newer one is news
+  const running = Boolean(status && status.progress);
+  useEffect(() => {
+    if (!(running || waiting)) return undefined;
+    const timer = window.setInterval(reload, 2000);
+    return () => window.clearInterval(timer);
+  }, [running, waiting]);
+  useEffect(() => {
+    if (running) setWaiting(false);
+  }, [running]);
+  useEffect(() => {
+    if (!waiting) return undefined;
+    const timer = window.setTimeout(() => setWaiting(false), PHASE_WAIT_MS); // homing comes first: the plugin may need a while
+    return () => window.clearTimeout(timer);
+  }, [waiting]);
   if (!present) return null;
   const motors = status ? Object.keys(status.active || {}) : [];
   const on = motors.filter((name) => status.active[name]).length;
   const problems = (status && status.profile_problems) || {};
   const turnOn = status && !status.enabled;
-  const reason = lockReason || (status && status.progress ? tx("A measurement is running") : null);
+  const reason = lockReason || (running ? tx("A measurement is running") : null);
+  const homed = ["x", "y", "z"].every((axis) => (homedAxes || "").includes(axis));
+  const lastKey = status && status.last_run ? String(status.last_run.started) : "";
+  if (status && seen.current === null) seen.current = lastKey;
+  const news = status && status.last_run && lastKey !== seen.current ? status.last_run : null;
   const send = () => {
     setAsking(false);
     if (reason) return toast.notice(reason);
     fireGcode(turnOn ? "PHASE_CORRECTION_ENABLE" : "PHASE_CORRECTION_DISABLE");
     window.setTimeout(reload, 1000);
   };
+  const start = (script) => {
+    setRun(null);
+    if (reason) return toast.notice(reason);
+    fireGcode(script); // the answer can time out while Klipper keeps going: the card follows `progress`
+    setWaiting(true);
+    window.setTimeout(reload, 1500);
+  };
+  const stop = () => {
+    setStopping(false);
+    fetch("/printer/phase_correction/stop", { method: "POST" }).catch(noop);
+    window.setTimeout(reload, 1000);
+  };
+  const progress = status && status.progress;
   return h(
     Card,
     { cardId: "phase", className: "phase-card" },
@@ -54,6 +238,14 @@ function PhaseCorrectionCard({ capabilities, lockReason }) {
     read && !status && h("div", { className: "oui-well phase-empty", "data-phase-silent": "1" }, tx("The phase correction plugin does not answer.")),
     status && status.broken && h("div", { className: "oui-tile oui-tile--danger", "data-phase-broken": "1" }, tx("The plugin reports a fault with the correction."), typeof status.broken === "string" ? " " + status.broken : ""),
     status && !status.saved && h("div", { className: "oui-well phase-empty", "data-phase-uncalibrated": "1" }, tx("Not calibrated yet")),
+    progress &&
+      h(
+        "div",
+        { className: "oui-tile phase-run", "data-phase-run": "1" },
+        h("span", null, [tx("Point {index} of {total}", { index: progress.index, total: progress.total }), progress.speed != null && phaseNumber(Number(progress.speed)) + " mm/s", progress.eta > 0 && tx("about {n} min left", { n: phaseMinutes(progress.eta) })].filter(Boolean).join(" · ")),
+        !guest && h("button", { type: "button", className: "oui-btn oui-btn--sm", "data-phase-stop": "1", onClick: () => setStopping(true) }, tx("Stop after this point")),
+      ),
+    news && !progress && h("div", { className: cx("oui-tile", !news.ok && !news.stopped && "oui-tile--danger"), "data-phase-result": "1" }, news.stopped ? tx("The measurement was stopped.") : news.ok ? tx("The measurement finished.") : tx("The measurement failed.") + (news.error ? " " + news.error : "")),
     status &&
       status.saved &&
       h(
@@ -72,10 +264,23 @@ function PhaseCorrectionCard({ capabilities, lockReason }) {
       h(
         "div",
         { className: "oui-btn-row phase-actions" },
+        !guest && h("button", { type: "button", className: cx("oui-btn", !status.saved && "oui-btn--primary"), disabled: Boolean(reason), "data-phase-calibrate": "1", onClick: () => setRun("calibrate") }, tx("Calibrate")),
+        status.saved && !guest && h("button", { type: "button", className: "oui-btn", disabled: Boolean(reason), "data-phase-verify": "1", onClick: () => setRun("verify") }, tx("Verify")),
         status.saved && !guest && h("button", { type: "button", className: cx("oui-btn", turnOn && "oui-btn--primary"), disabled: Boolean(reason), "data-phase-switch": "1", onClick: () => setAsking(true) }, turnOn ? tx("Turn on") : tx("Turn off")),
         h(PluginPageButton, { id: "phase_correction", label: tx("Phase correction panel") }),
       ),
-    status && status.saved && !guest && reason && h("div", { className: "oui-caption", "data-phase-lock": "1" }, reason),
+    status && !guest && reason && h("div", { className: "oui-caption", "data-phase-lock": "1" }, reason),
+    h(Presence, null, run && status && h(PhaseRunDialog, { key: run, kind: run, status, reason, homed, onStart: start, onCancel: () => setRun(null) })),
+    h(ConfirmDialog, {
+      open: stopping,
+      icon: h(Icons.Refresh, { size: 22 }),
+      title: tx("Stop the measurement?"),
+      subtitle: tx("Phase correction"),
+      message: tx("Klipper finishes the point it is on, then the measurement ends."),
+      confirmLabel: tx("Stop after this point"),
+      onConfirm: stop,
+      onCancel: () => setStopping(false),
+    }),
     h(ConfirmDialog, {
       open: asking,
       icon: h(Icons.Refresh, { size: 22 }),

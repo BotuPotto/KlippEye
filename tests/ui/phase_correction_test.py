@@ -1,4 +1,5 @@
-"""1.177.0: the phase correction card on the Control page (Calibration on the computer): its state from the plugin's status
+"""1.178.0: calibrate and verify from the dashboard (the G-code, the dialog, the progress strip).
+1.177.0: the phase correction card on the Control page (Calibration on the computer): its state from the plugin's status
 object, the switch (behind a dialog), the reasons next to the motor that is off, and one read at rest.
 Usage: phase_correction_test.py <html> <outdir> <port>"""
 import sys, os, copy
@@ -14,7 +15,10 @@ def ok(name, cond, extra=""):
     print(("PASS " if cond else "FAIL ") + name + ((" :: " + str(extra)[:600]) if (extra != "" and not cond) else ""), flush=True)
 
 STATUS = {"enabled": True, "active": {"stepper_x": True, "stepper_y": True}, "profile_ok": True, "profile_problems": {}, "profile_error": None,
-          "broken": False, "saved": 1796000000.0, "progress": None, "last_run": None}
+          "broken": False, "saved": 1796000000.0, "progress": None, "last_run": None,
+          "speeds": {"max_speed": 300, "sec_per_speed": {"calibration": 10, "verify": 6},
+                     "defaults": {"stepper_x": {"un": 0.7071}, "stepper_y": {"un": 0.7071}}},
+          "settings": {"values": {}, "accel_chips": ["adxl345"]}}
 PAGES = [{"id": "phase_correction", "path": "/server/phase-correction/", "port": 80}]
 def status(**kw):
     s = copy.deepcopy(STATUS); s.update(kw); return s
@@ -103,6 +107,87 @@ with sync_playwright() as p:
 
         P = start(b, width, phase_correction=status(), role="guest")
         ok("1.177.0: " + tag + "a guest sees the state, no switch", P.pg.locator("[data-phase-badge]").count() == 1 and P.pg.locator("[data-phase-switch]").count() == 0)
+        P.close()
+
+    # 1.178.0: the G-code of a run (pure), exposed as window.phaseCommand
+    P = start(b, 390, phase_correction=status())
+    def cmd(kind, choice, st=None): return P.pg.evaluate("([k, c, s]) => { try { return window.phaseCommand(k, c, s); } catch (e) { return 'ERR ' + e.message; } }", [kind, choice, st or STATUS])
+    ok("1.178.0: nothing changed sends the bare command", cmd("calibrate", {}) == "PHASE_CORRECTION_CALIBRATE", cmd("calibrate", {}))
+    ok("1.178.0: one motor, quick, limit 150", cmd("calibrate", {"stepper": "stepper_y", "points": "quick", "limit": "150"}) == "PHASE_CORRECTION_CALIBRATE STEPPER=stepper_y SPEEDS=20,32.1,51.4,82.5,132.3,212.1 MAX_SPEED=150", cmd("calibrate", {"stepper": "stepper_y", "points": "quick", "limit": "150"}))
+    ok("1.178.0: lowest 100", cmd("calibrate", {"stepper": "stepper_y", "points": "quick", "limit": "150", "lowest": "100"}) == "PHASE_CORRECTION_CALIBRATE STEPPER=stepper_y SPEEDS=100,116.2,135.1,157,182.5,212.1 MAX_SPEED=150", cmd("calibrate", {"stepper": "stepper_y", "points": "quick", "limit": "150", "lowest": "100"}))
+    r = cmd("calibrate", {"stepper": "stepper_y", "points": "quick", "limit": "150", "lowest": "250"})
+    ok("1.178.0: a lowest speed above the top is refused with the reason", r.startswith("ERR ") and "212.1" in r, r)
+    capped = cmd("calibrate", {"points": "quick", "limit": "250"}, status(speeds={"max_speed": 300, "defaults": {"stepper_x": {"un": 0.5}, "stepper_y": {"un": 0.5}}}))
+    want = "PHASE_CORRECTION_CALIBRATE SPEEDS=" + ",".join(('%.1f' % (20 * 14 ** (i / 5))).rstrip('0').rstrip('.') for i in range(6)) + " MAX_SPEED=250"
+    ok("1.178.0: the top motor speed is capped at 280", capped == want, (capped, want))
+    ok("1.178.0: verify with repeats 5 and the sweep", cmd("verify", {"repeats": "5", "sweep": True}) == "PHASE_CORRECTION_VERIFY REPEATS=5 SWEEP=1", cmd("verify", {"repeats": "5", "sweep": True}))
+    ok("1.178.0: verify afterwards is a second line", cmd("calibrate", {"verifyAfter": True, "model": "static"}) == "PHASE_CORRECTION_CALIBRATE MODEL=static\nPHASE_CORRECTION_VERIFY", cmd("calibrate", {"verifyAfter": True, "model": "static"}))
+    P.close()
+
+    for width in (390, 1280):
+        tag = f"[{width}] "
+        P = start(b, width, phase_correction=status())
+        ok("1.178.0: " + tag + "Calibrate and Verify buttons", P.pg.locator("[data-phase-calibrate]").count() == 1 and P.pg.locator("[data-phase-verify]").count() == 1)
+        P.pg.locator("[data-phase-calibrate]").click(); P.pg.wait_for_timeout(700)
+        d = P.pg.locator("[data-phase-dialog]")
+        ok("1.178.0: " + tag + "the dialog opens with the estimate (12 points x 2 motors x 10 s = about 4 min)", d.count() == 1 and "circa 4 min" in d.inner_text(), d.inner_text() if d.count() else "")
+        P.shot(f"{out}/phase_dialog_{width}.png")
+        ok("1.178.0: " + tag + "the lowest speed starts at 20, the limit at the printer's 300", P.pg.locator("[data-phase-lowest]").input_value() == "20" and P.pg.locator("[data-phase-limit]").input_value() == "300")
+        P.pg.locator("[data-phase-lowest]").fill("100"); P.pg.wait_for_timeout(200)
+        P.pg.locator("[data-phase-lowest]").fill("300"); P.pg.wait_for_timeout(200)
+        ok("1.178.0: " + tag + "a lowest speed above the top shows the reason and blocks Start", P.pg.locator("[data-phase-problem]").count() == 1 and P.pg.locator("[data-phase-start]").is_disabled(), P.pg.locator("[data-phase-dialog]").inner_text())
+        P.pg.locator("[data-phase-lowest]").fill("20")
+        P.pg.locator("[data-phase-start]").click(); P.pg.wait_for_timeout(600)
+        ok("1.178.0: " + tag + "Start asks first, sends nothing yet, says what moves", P.pg.locator(".confirm-card").count() == 1 and "300 mm/s" in P.pg.locator(".confirm-card").inner_text() and sent() == [], P.pg.locator(".confirm-card").inner_text() if P.pg.locator(".confirm-card").count() else "")
+        P.pg.locator(".confirm-card .oui-btn--primary").click(); P.pg.wait_for_timeout(800)
+        ok("1.178.0: " + tag + "homed: the script is the bare command", mock.gcode()[-1:] == ["PHASE_CORRECTION_CALIBRATE"], mock.gcode()[-3:])
+        P.close()
+
+        P = start(b, width, phase_correction=status(), homed="")
+        P.pg.locator("[data-phase-verify]").click(); P.pg.wait_for_timeout(700)
+        P.pg.locator("[data-phase-start]").click(); P.pg.wait_for_timeout(600)
+        P.pg.locator(".confirm-card .oui-btn--primary").click(); P.pg.wait_for_timeout(800)
+        ok("1.178.0: " + tag + "not homed: the script starts with G28", mock.gcode()[-1:] == ["G28\nPHASE_CORRECTION_VERIFY"], mock.gcode()[-3:])
+        P.close()
+
+        P = start(b, width, phase_correction=status())
+        P.pg.locator("[data-phase-calibrate]").click(); P.pg.wait_for_timeout(700)
+        mock.set(printing=True); P.pg.wait_for_timeout(5000)
+        ok("1.178.0: " + tag + "a print starts while the dialog is open: Start is refused with the reason", P.pg.locator("[data-phase-start]").is_disabled() and "durante una stampa" in P.pg.locator("[data-phase-dialog]").inner_text(), P.pg.locator("[data-phase-dialog]").inner_text())
+        P.pg.evaluate("() => window.klippeyeBack()"); P.pg.wait_for_timeout(700)
+        ok("1.178.0: " + tag + "back closes the dialog", P.pg.locator("[data-phase-dialog]").count() == 0)
+        P.close()
+
+        P = start(b, width, phase_correction=status(progress={"mode": "calibration", "stepper": "stepper_x", "index": 6, "total": 24, "speed": 40, "eta": 480}))
+        run = P.pg.locator("[data-phase-run]")
+        ok("1.178.0: " + tag + "the strip shows point, speed and time left", run.count() == 1 and "Punto 6 di 24" in run.inner_text() and "40 mm/s" in run.inner_text() and "circa 8 min" in run.inner_text(), run.inner_text() if run.count() else "")
+        ok("1.178.0: " + tag + "while it runs Calibrate and Verify are disabled", P.pg.locator("[data-phase-calibrate]").is_disabled())
+        P.reqs.clear(); P.pg.wait_for_timeout(5300)
+        reads = [r for r in P.reqs if r["u"].startswith("/printer/objects/query?phase_correction")]
+        ok("1.178.0: " + tag + "it polls every 2 s while progress is set", 2 <= len(reads) <= 4, len(reads))
+        P.pg.locator("[data-phase-stop]").click(); P.pg.wait_for_timeout(600)
+        ok("1.178.0: " + tag + "Stop asks first", P.pg.locator(".confirm-card").count() == 1 and not [r for r in P.reqs if r["u"] == "/printer/phase_correction/stop"])
+        P.pg.locator(".confirm-card .oui-btn--primary").click(); P.pg.wait_for_timeout(600)
+        ok("1.178.0: " + tag + "Stop posts to the plugin's stop endpoint", [r for r in P.reqs if r["u"] == "/printer/phase_correction/stop" and r["m"] == "POST"] != [], [r["u"] for r in P.reqs][-5:])
+        mock.set(phase_correction=status(progress=None, last_run={"mode": "calibration", "started": 1796000100, "finished": 1796000900, "ok": False, "error": "boom", "stopped": True}))
+        P.pg.wait_for_timeout(2600)
+        ok("1.178.0: " + tag + "the run ends: the strip says it was stopped", "fermata" in text(P) and P.pg.locator("[data-phase-run]").count() == 0, text(P))
+        P.reqs.clear(); P.pg.wait_for_timeout(5000)
+        reads = [r for r in P.reqs if r["u"].startswith("/printer/objects/query?phase_correction")]
+        ok("1.178.0: " + tag + "polling stops when progress is null", len(reads) == 0, len(reads))
+        mock.set(phase_correction=status(progress=None, last_run={"mode": "verify", "started": 1796001000, "finished": 1796001500, "ok": False, "error": "boom", "stopped": False}))
+        P.pg.evaluate("() => 0"); P.close()
+
+        P = start(b, width, phase_correction=status(last_run={"mode": "verify", "started": 5, "ok": True, "stopped": False}))
+        ok("1.178.0: " + tag + "an old last_run is not shown as news", P.pg.locator("[data-phase-result]").count() == 0)
+        P.close()
+
+        P = start(b, width, phase_correction=status(), role="guest")
+        ok("1.178.0: " + tag + "a guest has no start button", P.pg.locator("[data-phase-calibrate], [data-phase-verify]").count() == 0)
+        P.close()
+
+        P = start(b, width, phase_correction=status(saved=None, enabled=False, active={"stepper_x": False, "stepper_y": False}))
+        ok("1.178.0: " + tag + "not calibrated: Calibrate yes, Verify no", P.pg.locator("[data-phase-calibrate]").count() == 1 and P.pg.locator("[data-phase-verify]").count() == 0)
         P.close()
     b.close()
 print("%d failed" % len(FAILS)); sys.exit(1 if FAILS else 0)

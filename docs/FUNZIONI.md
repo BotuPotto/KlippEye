@@ -215,7 +215,11 @@ subito.
 *Telefono: Controllo. Computer: Calibrazione.* Solo sulle stampanti con il plugin klipper-phase-correction. Mostra se la
 correzione è attiva e su quanti motori. **Attiva** e **Spegni** chiedono conferma e sono bloccati durante una stampa. Un
 motore spento mostra accanto a sé il motivo dato dal plugin. Senza una calibrazione salvata la scheda lo dice e non ha
-interruttore. Legge il plugin quando si apre e dopo il riavvio di Klipper.
+interruttore. Legge il plugin quando si apre e dopo il riavvio di Klipper. **Calibra** e **Verifica** aprono una
+finestra: motore, punti di velocità (6, 12 o 15), velocità minima del motore, limite di velocità della testa, altezza Z,
+accelerazione, accelerometro, modello, «Verifica alla fine», ripetizioni e scansione fine. Viene inviato solo ciò che è
+cambiato. Mostra il tempo stimato, chiede conferma prima di partire e fa prima l'homing se la stampante non lo ha fatto.
+Mentre va mostra punto, velocità e tempo rimasto, letti ogni 2 s, e si può fermare dopo il punto in corso.
 
 ### Finecorsa e sonda
 

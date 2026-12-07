@@ -240,6 +240,17 @@ di fase. Dice se la correzione è attiva e su quanti motori. Un motore spento mo
 salvata la card lo dice e non ha interruttore. Se la pagina del pannello viene trovata, un pulsante la apre: lì si calibra. La
 card legge il plugin quando si apre e dopo il riavvio di Klipper. Un ospite può guardare ma non cambiare.
 
+**Calibra** e **Verifica** aprono una finestra con le impostazioni, già riempite con i valori della stampante: viene inviato
+solo ciò che cambi. *Motore* è tutti o uno. *Punti di velocità* è rapida (6), standard (12) o fine (15). *Velocità minima del
+motore* serve se non stampi mai piano: alzala e la prova dura meno. Sono velocità del motore, in accelerazione e nei
+movimenti in diagonale un motore va più piano della testa, e sotto il punto più basso la correzione mantiene i valori più
+bassi misurati. *Limite di velocità della testa* limita la velocità massima. Calibra ha anche l'altezza Z, l'accelerazione,
+l'accelerometro (se sono due o più) e il modello; **Verifica alla fine** esegue la verifica dopo una buona calibrazione.
+Verifica ha le ripetizioni e la scansione fine, che ha un intervallo suo. La finestra mostra il tempo stimato. **Avvia**
+chiede conferma, perché tutto il piatto deve essere libero, e fa l'homing se la stampante non lo ha fatto. Mentre va, la card
+mostra il punto, la velocità e il tempo rimasto, e **Ferma dopo questo punto** la interrompe. Durante una stampa non parte
+nulla.
+
 ## 4. La telecamera
 
 Se la stampante mostra già una telecamera in un'altra interfaccia, KlippEye la usa: **Impostazioni → Telecamera → Importa

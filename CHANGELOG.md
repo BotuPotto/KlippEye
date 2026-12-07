@@ -1,5 +1,19 @@
 # Changelog (Cosa cambia in ogni release)
 
+## 1.178.0
+
+The phase correction card can now run the measurements. Calibrate and Verify open a dialog with the settings that matter,
+already filled with the printer's own values, and only what you change is sent to the plugin. You can pick the motor, how
+many speed points to measure (quick, standard or fine), the lowest motor speed, the toolhead speed limit, the Z height,
+the acceleration, the accelerometer when there are two or more, and the model. Verify has the number of repeats and the fine sweep.
+If you never print slowly, raise the lowest speed to save time: the dialog says these are motor speeds and what happens
+below the lowest point. «Verify afterwards» runs the verification once a good calibration has finished. The dialog shows
+the estimated time. Start asks first, says that the whole bed must be clear and how fast the toolhead goes, and homes the
+printer if it is not homed. It is refused during a print or another measurement. While a run goes on, the card shows
+«Point 6 of 24, 40 mm/s, about 8 min left», reads the plugin every 2 seconds and stops reading when the run is over. A
+button stops the run after the point it is on. When the run ends, the card says whether it finished, was stopped or failed,
+with the plugin's reason. Guests see the progress and cannot start or stop anything.
+
 ## 1.177.0
 
 Printers that use the klipper-phase-correction plugin get a new card on the Control page (on the computer, on Calibration).
