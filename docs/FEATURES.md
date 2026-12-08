@@ -464,6 +464,11 @@ How the macro cards show: see [Macros](#macros).
 
 What Z moves (the bed or the toolhead), the steps of the moves (50 and 100 mm can be added) and those of the Z-offset card.
 
+With Shake&Tune installed, *Speeds with the least vibration* lists the speed ranges of its last vibrations profile, best
+first, with the symmetry and the graph. They are advice for the slicer: nothing is written to the printer. **Make a new
+profile** (`CREATE_VIBRATIONS_PROFILE`, with the settings you fill in; empty ones use Shake&Tune's own) asks first, homes the
+printer and moves it for several minutes. It is off during a print and while another measurement runs.
+
 ### Materials
 
 The materials offered in the temperature window: a tap sets nozzle and bed together. They are yours to change, add and

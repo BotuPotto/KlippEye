@@ -3176,5 +3176,18 @@
  "Shake&Tune's belt result could not be read.": "Shake&Tune のベルト結果を読み込めませんでした。",
  "No belt result yet: measure the belts.": "ベルトの結果はまだありません。測定してください。",
  "Measuring the belts: the printer shakes for a minute or two, then the result appears here.": "ベルトを測定中：プリンターが1〜2分間振動し、その後ここに結果が表示されます。",
- "The toolhead moves and the printer shakes loudly for a minute or two: keep the bed clear.": "ヘッドが動き、プリンターが1〜2分間大きく振動します。ベッドの上を空けてください。"
+ "The toolhead moves and the printer shakes loudly for a minute or two: keep the bed clear.": "ヘッドが動き、プリンターが1〜2分間大きく振動します。ベッドの上を空けてください。",
+ "Highest speed": "最高速度",
+ "Speed step": "速度の刻み",
+ "Size of the figure": "図形のサイズ",
+ "Speeds with the least vibration": "振動が最も少ない速度",
+ "Advice for the slicer: nothing is written to the printer. Empty fields use Shake&Tune's own values.": "スライサー向けのヒントです。プリンターには何も書き込まれません。空欄は Shake&Tune 自身の値を使います。",
+ "Shake&Tune's vibrations profile could not be read.": "Shake&Tune の振動プロファイルを読み込めませんでした。",
+ "Symmetry: {percent} %": "対称性：{percent} %",
+ "Shake&Tune vibrations graph": "Shake&Tune の振動グラフ",
+ "Make a new profile": "新しいプロファイルを作成",
+ "Make a vibrations profile?": "振動プロファイルを作成しますか？",
+ "Make": "作成",
+ "Making the profile: the printer moves for several minutes, then the result appears here.": "プロファイルを作成中：プリンターが数分間動き、その後ここに結果が表示されます。",
+ "The toolhead moves over its whole speed range and the printer shakes loudly for several minutes: keep the bed clear.": "ツールヘッドが全速度範囲を動き、プリンターが数分間大きく振動します。ベッドの上を空けてください。"
 }

@@ -3176,5 +3176,18 @@
  "Shake&Tune's belt result could not be read.": "No se pudo leer el resultado de las correas de Shake&Tune.",
  "No belt result yet: measure the belts.": "Aún no hay resultado de las correas: mídelas.",
  "Measuring the belts: the printer shakes for a minute or two, then the result appears here.": "Midiendo las correas: la impresora vibra uno o dos minutos y luego el resultado aparece aquí.",
- "The toolhead moves and the printer shakes loudly for a minute or two: keep the bed clear.": "El cabezal se mueve y la impresora vibra fuerte durante uno o dos minutos: deja libre la cama."
+ "The toolhead moves and the printer shakes loudly for a minute or two: keep the bed clear.": "El cabezal se mueve y la impresora vibra fuerte durante uno o dos minutos: deja libre la cama.",
+ "Highest speed": "Velocidad máxima",
+ "Speed step": "Paso de velocidad",
+ "Size of the figure": "Tamaño de la figura",
+ "Speeds with the least vibration": "Velocidades con menos vibración",
+ "Advice for the slicer: nothing is written to the printer. Empty fields use Shake&Tune's own values.": "Un consejo para el slicer: no se escribe nada en la impresora. Los campos vacíos usan los valores de Shake&Tune.",
+ "Shake&Tune's vibrations profile could not be read.": "No se pudo leer el perfil de vibraciones de Shake&Tune.",
+ "Symmetry: {percent} %": "Simetría: {percent} %",
+ "Shake&Tune vibrations graph": "Gráfico de vibraciones de Shake&Tune",
+ "Make a new profile": "Crear un perfil nuevo",
+ "Make a vibrations profile?": "¿Crear un perfil de vibraciones?",
+ "Make": "Crear",
+ "Making the profile: the printer moves for several minutes, then the result appears here.": "Creando el perfil: la impresora se mueve varios minutos y luego el resultado aparece aquí.",
+ "The toolhead moves over its whole speed range and the printer shakes loudly for several minutes: keep the bed clear.": "El cabezal recorre todo el rango de velocidades y la impresora vibra fuerte durante varios minutos: deja la cama libre."
 }

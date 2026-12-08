@@ -1,5 +1,14 @@
 # Changelog (Cosa cambia in ogni release)
 
+## 1.184.0
+
+Settings → Motion has a new group, **Speeds with the least vibration**, when Shake&Tune is installed. It lists the speed
+ranges of the last vibrations profile, best first, with the symmetry and the graph. They are advice for your slicer: nothing
+is written to the printer. **Make a new profile** runs `CREATE_VIBRATIONS_PROFILE` with the settings you fill in (highest
+speed, step, size, height, acceleration; empty ones use Shake&Tune's own). It asks first, says that the printer homes and
+shakes for several minutes, and is off during a print and while another measurement runs. Without a profile yet, only the
+button shows.
+
 ## 1.183.0
 
 The maintenance card, under History, has a **Belts** line when Shake&Tune is installed. It shows the last belt result:

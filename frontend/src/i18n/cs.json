@@ -3176,5 +3176,18 @@
  "Shake&Tune's belt result could not be read.": "Výsledek řemenů ze Shake&Tune se nepodařilo přečíst.",
  "No belt result yet: measure the belts.": "Zatím žádný výsledek řemenů: změřte je.",
  "Measuring the belts: the printer shakes for a minute or two, then the result appears here.": "Měření řemenů: tiskárna se minutu nebo dvě třese, pak se tu objeví výsledek.",
- "The toolhead moves and the printer shakes loudly for a minute or two: keep the bed clear.": "Hlava se pohybuje a tiskárna minutu nebo dvě hlasitě vibruje: nechte podložku volnou."
+ "The toolhead moves and the printer shakes loudly for a minute or two: keep the bed clear.": "Hlava se pohybuje a tiskárna minutu nebo dvě hlasitě vibruje: nechte podložku volnou.",
+ "Highest speed": "Nejvyšší rychlost",
+ "Speed step": "Krok rychlosti",
+ "Size of the figure": "Velikost obrazce",
+ "Speeds with the least vibration": "Rychlosti s nejmenšími vibracemi",
+ "Advice for the slicer: nothing is written to the printer. Empty fields use Shake&Tune's own values.": "Rada pro slicer: do tiskárny se nic nezapisuje. Prázdná pole používají vlastní hodnoty Shake&Tune.",
+ "Shake&Tune's vibrations profile could not be read.": "Profil vibrací ze Shake&Tune se nepodařilo přečíst.",
+ "Symmetry: {percent} %": "Symetrie: {percent} %",
+ "Shake&Tune vibrations graph": "Graf vibrací Shake&Tune",
+ "Make a new profile": "Vytvořit nový profil",
+ "Make a vibrations profile?": "Vytvořit profil vibrací?",
+ "Make": "Vytvořit",
+ "Making the profile: the printer moves for several minutes, then the result appears here.": "Vytvářím profil: tiskárna se několik minut pohybuje, potom se tu objeví výsledek.",
+ "The toolhead moves over its whole speed range and the printer shakes loudly for several minutes: keep the bed clear.": "Hlava projede celý rozsah rychlostí a tiskárna několik minut hlasitě vibruje: nechte podložku volnou."
 }

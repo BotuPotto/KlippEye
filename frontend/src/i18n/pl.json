@@ -3176,5 +3176,18 @@
  "Shake&Tune's belt result could not be read.": "Nie udało się odczytać wyniku pasków z Shake&Tune.",
  "No belt result yet: measure the belts.": "Brak jeszcze wyniku pasków: zmierz je.",
  "Measuring the belts: the printer shakes for a minute or two, then the result appears here.": "Pomiar pasków: drukarka drży minutę lub dwie, potem wynik pojawi się tutaj.",
- "The toolhead moves and the printer shakes loudly for a minute or two: keep the bed clear.": "Głowica się porusza, a drukarka głośno drży przez minutę lub dwie: zostaw wolny stół."
+ "The toolhead moves and the printer shakes loudly for a minute or two: keep the bed clear.": "Głowica się porusza, a drukarka głośno drży przez minutę lub dwie: zostaw wolny stół.",
+ "Highest speed": "Maksymalna prędkość",
+ "Speed step": "Krok prędkości",
+ "Size of the figure": "Rozmiar figury",
+ "Speeds with the least vibration": "Prędkości z najmniejszymi wibracjami",
+ "Advice for the slicer: nothing is written to the printer. Empty fields use Shake&Tune's own values.": "Wskazówka dla slicera: nic nie jest zapisywane w drukarce. Puste pola używają własnych wartości Shake&Tune.",
+ "Shake&Tune's vibrations profile could not be read.": "Nie udało się odczytać profilu wibracji z Shake&Tune.",
+ "Symmetry: {percent} %": "Symetria: {percent} %",
+ "Shake&Tune vibrations graph": "Wykres wibracji Shake&Tune",
+ "Make a new profile": "Utwórz nowy profil",
+ "Make a vibrations profile?": "Utworzyć profil wibracji?",
+ "Make": "Utwórz",
+ "Making the profile: the printer moves for several minutes, then the result appears here.": "Tworzenie profilu: drukarka porusza się przez kilka minut, potem wynik pojawi się tutaj.",
+ "The toolhead moves over its whole speed range and the printer shakes loudly for several minutes: keep the bed clear.": "Głowica przejeżdża cały zakres prędkości, a drukarka głośno wibruje przez kilka minut: zostaw stół wolny."
 }

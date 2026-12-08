@@ -3176,5 +3176,18 @@
  "Shake&Tune's belt result could not be read.": "无法读取 Shake&Tune 的皮带结果。",
  "No belt result yet: measure the belts.": "还没有皮带结果：请测量皮带。",
  "Measuring the belts: the printer shakes for a minute or two, then the result appears here.": "正在测量皮带：打印机会振动一两分钟，然后结果会显示在这里。",
- "The toolhead moves and the printer shakes loudly for a minute or two: keep the bed clear.": "打印头会移动，打印机会大声振动一两分钟：请保持热床上没有东西。"
+ "The toolhead moves and the printer shakes loudly for a minute or two: keep the bed clear.": "打印头会移动，打印机会大声振动一两分钟：请保持热床上没有东西。",
+ "Highest speed": "最高速度",
+ "Speed step": "速度步进",
+ "Size of the figure": "图形尺寸",
+ "Speeds with the least vibration": "振动最小的速度",
+ "Advice for the slicer: nothing is written to the printer. Empty fields use Shake&Tune's own values.": "给切片软件的建议：不会向打印机写入任何内容。留空的栏位使用 Shake&Tune 自己的值。",
+ "Shake&Tune's vibrations profile could not be read.": "无法读取 Shake&Tune 的振动配置文件。",
+ "Symmetry: {percent} %": "对称性：{percent} %",
+ "Shake&Tune vibrations graph": "Shake&Tune 振动图",
+ "Make a new profile": "创建新的配置文件",
+ "Make a vibrations profile?": "创建振动配置文件？",
+ "Make": "创建",
+ "Making the profile: the printer moves for several minutes, then the result appears here.": "正在创建配置文件：打印机会移动几分钟，然后结果会显示在这里。",
+ "The toolhead moves over its whole speed range and the printer shakes loudly for several minutes: keep the bed clear.": "工具头会走遍整个速度范围，打印机会大声振动几分钟：请清空热床。"
 }

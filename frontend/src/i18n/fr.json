@@ -3176,5 +3176,18 @@
  "Shake&Tune's belt result could not be read.": "Le résultat des courroies de Shake&Tune n'a pas pu être lu.",
  "No belt result yet: measure the belts.": "Pas encore de résultat pour les courroies : mesurez-les.",
  "Measuring the belts: the printer shakes for a minute or two, then the result appears here.": "Mesure des courroies : l'imprimante vibre une minute ou deux, puis le résultat apparaît ici.",
- "The toolhead moves and the printer shakes loudly for a minute or two: keep the bed clear.": "La tête se déplace et l'imprimante vibre fort pendant une minute ou deux : gardez le plateau dégagé."
+ "The toolhead moves and the printer shakes loudly for a minute or two: keep the bed clear.": "La tête se déplace et l'imprimante vibre fort pendant une minute ou deux : gardez le plateau dégagé.",
+ "Highest speed": "Vitesse maximale",
+ "Speed step": "Pas de vitesse",
+ "Size of the figure": "Taille de la figure",
+ "Speeds with the least vibration": "Vitesses avec le moins de vibrations",
+ "Advice for the slicer: nothing is written to the printer. Empty fields use Shake&Tune's own values.": "Un conseil pour le slicer : rien n'est écrit dans l'imprimante. Les champs vides utilisent les valeurs de Shake&Tune.",
+ "Shake&Tune's vibrations profile could not be read.": "Le profil de vibrations de Shake&Tune n'a pas pu être lu.",
+ "Symmetry: {percent} %": "Symétrie : {percent} %",
+ "Shake&Tune vibrations graph": "Graphique des vibrations de Shake&Tune",
+ "Make a new profile": "Créer un nouveau profil",
+ "Make a vibrations profile?": "Créer un profil de vibrations ?",
+ "Make": "Créer",
+ "Making the profile: the printer moves for several minutes, then the result appears here.": "Création du profil : l'imprimante bouge pendant plusieurs minutes, puis le résultat apparaît ici.",
+ "The toolhead moves over its whole speed range and the printer shakes loudly for several minutes: keep the bed clear.": "La tête parcourt toute la plage de vitesses et l'imprimante vibre fort pendant plusieurs minutes : gardez le plateau dégagé."
 }
