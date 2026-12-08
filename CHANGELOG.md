@@ -1,5 +1,17 @@
 # Changelog (Cosa cambia in ogni release)
 
+## 1.186.0
+
+Phase correction runs: choose the number of points and the top test speed.
+
+- **The speeds are yours to set.** The run dialog of Calibrate and Verify asks for the number of points (2 to 15), the
+  lowest and the highest motor speed, instead of Quick, Standard and Fine. A line under the fields lists the speeds the
+  run will measure, and the estimate uses the real count. The highest speed cannot be above what the toolhead speed limit
+  allows; the dialog says what that is.
+- **The fine sweep follows a lowered limit.** Verify's fine sweep takes a range (16 to 120 mm/s by default) and keeps to
+  the speed limit you set, so the refusal added in 1.184.1 is gone. Verify now starts at 10 mm/s by default, as the
+  plugin does.
+
 ## 1.185.0
 
 The phase correction and input shaper cards follow the printer live.
