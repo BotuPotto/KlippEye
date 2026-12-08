@@ -3164,5 +3164,17 @@
  "Wobblescope is not reachable": "Wobblescope není dostupný",
  "Wobblescope refused the request: Moonraker must trust this Raspberry (trusted_clients)": "Wobblescope požadavek odmítl: Moonraker musí tomuto Raspberry důvěřovat (trusted_clients)",
  "Wobblescope did not answer in time. The test may have started: look at Wobblescope's page before you start another.": "Wobblescope neodpověděl včas. Test mohl začít: podívejte se na stránku Wobblescope, než spustíte další.",
- "It did not start": "Nezačal"
+ "It did not start": "Nezačal",
+ "Belts": "Řemeny",
+ "{percent} % alike": "Shoda {percent} %",
+ "Mechanical health: {health}": "Mechanický stav: {health}",
+ "Measure the belts": "Změřit řemeny",
+ "Measure the belts?": "Změřit řemeny?",
+ "Add a reminder": "Přidat připomínku",
+ "Open Wobblescope's page": "Otevřít stránku Wobblescope",
+ "Shake&Tune belts graph": "Graf řemenů ze Shake&Tune",
+ "Shake&Tune's belt result could not be read.": "Výsledek řemenů ze Shake&Tune se nepodařilo přečíst.",
+ "No belt result yet: measure the belts.": "Zatím žádný výsledek řemenů: změřte je.",
+ "Measuring the belts: the printer shakes for a minute or two, then the result appears here.": "Měření řemenů: tiskárna se minutu nebo dvě třese, pak se tu objeví výsledek.",
+ "The toolhead moves and the printer shakes loudly for a minute or two: keep the bed clear.": "Hlava se pohybuje a tiskárna minutu nebo dvě hlasitě vibruje: nechte podložku volnou."
 }

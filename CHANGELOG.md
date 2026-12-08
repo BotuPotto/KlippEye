@@ -1,5 +1,16 @@
 # Changelog (Cosa cambia in ogni release)
 
+## 1.183.0
+
+The maintenance card, under History, has a **Belts** line when Shake&Tune is installed. It shows the last belt result:
+how alike the two belts are, the mechanical health Shake&Tune reports, the date, and the graph. **Measure the belts** runs
+`COMPARE_BELTS_RESPONSES` after a question that says the toolhead moves and the printer shakes. The printer homes first
+only when it is not homed. It is off during a print or a pause, and while the input shaper card has a measurement running;
+a belts run locks that card in the same way, so no shaper test starts during it.
+
+**Add a reminder** adds "Check the belts" every 200 printing hours, once. When a newer belt result arrives, that reminder is
+marked done. With Wobblescope alone the line only links to its page, because it keeps no belt numbers.
+
 ## 1.182.0
 
 The input shaper card can measure with Wobblescope, when its page is found. The switch at the top gets a third tool. You

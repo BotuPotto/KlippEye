@@ -338,6 +338,11 @@ Under History, reminders such as "grease the rails every 200 printing hours" or 
 filament". Each counts printing hours, metres of filament or days since the last time you did it. When one is due, a message
 says so once a day; **Done** starts it again.
 
+With Shake&Tune installed, a **Belts** line shows the last belt result (how alike the belts are, mechanical health, date,
+graph) and **Measure the belts** (`COMPARE_BELTS_RESPONSES`, behind a question, not during a print or another
+measurement). **Add a reminder** adds "Check the belts" every 200 printing hours; a new belt result marks it done. With
+Wobblescope alone the line links to its page.
+
 ### Timelapse
 
 With moonraker-timelapse installed, Files has a **Timelapse** part:

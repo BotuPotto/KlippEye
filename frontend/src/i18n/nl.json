@@ -3164,5 +3164,17 @@
  "Wobblescope is not reachable": "Wobblescope is niet bereikbaar",
  "Wobblescope refused the request: Moonraker must trust this Raspberry (trusted_clients)": "Wobblescope weigerde het verzoek: Moonraker moet deze Raspberry vertrouwen (trusted_clients)",
  "Wobblescope did not answer in time. The test may have started: look at Wobblescope's page before you start another.": "Wobblescope antwoordde niet op tijd. De test kan gestart zijn: kijk op de pagina van Wobblescope voordat je een nieuwe start.",
- "It did not start": "Hij is niet gestart"
+ "It did not start": "Hij is niet gestart",
+ "Belts": "Banden",
+ "{percent} % alike": "{percent} % gelijk",
+ "Mechanical health: {health}": "Mechanische gezondheid: {health}",
+ "Measure the belts": "Banden meten",
+ "Measure the belts?": "Banden meten?",
+ "Add a reminder": "Herinnering toevoegen",
+ "Open Wobblescope's page": "Pagina van Wobblescope openen",
+ "Shake&Tune belts graph": "Bandengrafiek van Shake&Tune",
+ "Shake&Tune's belt result could not be read.": "Het bandenresultaat van Shake&Tune kon niet worden gelezen.",
+ "No belt result yet: measure the belts.": "Nog geen bandenresultaat: meet de banden.",
+ "Measuring the belts: the printer shakes for a minute or two, then the result appears here.": "Banden meten: de printer trilt een à twee minuten, daarna verschijnt het resultaat hier.",
+ "The toolhead moves and the printer shakes loudly for a minute or two: keep the bed clear.": "De printkop beweegt en de printer trilt een à twee minuten luid: houd het bed vrij."
 }

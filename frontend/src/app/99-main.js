@@ -181,6 +181,7 @@ function App() {
       : h(ControlPage, { entries: consoleFeed.entries, status, capabilities, lockReason, printState: printStatus.state, onGcode: runFromConsole, onEditTemperature: temperature.edit, onMacroSettings: openMacroSettings }),
     files: h(FilesPage, {
       desktop,
+      belts: { lockReason, homedAxes: status.homedAxes },
       files: { onPrint: setPrintJob, content: desktop ? h(DesktopFilesPage, { list: files, onPrint: setPrintJob, fileActions }) : h(FilesCard, { list: files, onPrint: setPrintJob, onMenu: fileActions.openMenu }) },
     }),
     config: desktop

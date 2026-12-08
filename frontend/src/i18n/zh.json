@@ -3164,5 +3164,17 @@
  "Wobblescope is not reachable": "无法连接到 Wobblescope",
  "Wobblescope refused the request: Moonraker must trust this Raspberry (trusted_clients)": "Wobblescope 拒绝了请求：Moonraker 必须信任这台 Raspberry（trusted_clients）",
  "Wobblescope did not answer in time. The test may have started: look at Wobblescope's page before you start another.": "Wobblescope 没有及时响应。测试可能已经开始：请先查看 Wobblescope 的页面，再启动新的测试。",
- "It did not start": "没有开始"
+ "It did not start": "没有开始",
+ "Belts": "皮带",
+ "{percent} % alike": "相似度 {percent} %",
+ "Mechanical health: {health}": "机械状态：{health}",
+ "Measure the belts": "测量皮带",
+ "Measure the belts?": "测量皮带？",
+ "Add a reminder": "添加提醒",
+ "Open Wobblescope's page": "打开 Wobblescope 页面",
+ "Shake&Tune belts graph": "Shake&Tune 皮带图",
+ "Shake&Tune's belt result could not be read.": "无法读取 Shake&Tune 的皮带结果。",
+ "No belt result yet: measure the belts.": "还没有皮带结果：请测量皮带。",
+ "Measuring the belts: the printer shakes for a minute or two, then the result appears here.": "正在测量皮带：打印机会振动一两分钟，然后结果会显示在这里。",
+ "The toolhead moves and the printer shakes loudly for a minute or two: keep the bed clear.": "打印头会移动，打印机会大声振动一两分钟：请保持热床上没有东西。"
 }

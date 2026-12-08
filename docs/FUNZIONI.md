@@ -345,6 +345,11 @@ Sotto la cronologia, promemoria come «ingrassa le guide ogni 200 ore di stampa�
 filamento». Ognuno conta ore di stampa, metri di filamento o giorni dall'ultima volta che l'hai fatto. Quando uno scade, un
 messaggio lo dice una volta al giorno; **Fatto** lo fa ripartire.
 
+Con Shake&Tune installato, una riga **Cinghie** mostra l'ultimo risultato (quanto sono simili le cinghie, salute
+meccanica, data, grafico) e **Misura le cinghie** (`COMPARE_BELTS_RESPONSES`, dopo una domanda, non durante una stampa o
+un'altra misura). **Aggiungi un promemoria** aggiunge «Check the belts» ogni 200 ore di stampa; un nuovo risultato lo segna
+come fatto. Con il solo Wobblescope la riga rimanda alla sua pagina.
+
 ### Timelapse
 
 Con moonraker-timelapse installato, File ha una parte **Timelapse**:

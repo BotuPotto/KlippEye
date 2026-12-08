@@ -3164,5 +3164,17 @@
  "Wobblescope is not reachable": "Wobblescope est injoignable",
  "Wobblescope refused the request: Moonraker must trust this Raspberry (trusted_clients)": "Wobblescope a refusé la requête : Moonraker doit faire confiance à ce Raspberry (trusted_clients)",
  "Wobblescope did not answer in time. The test may have started: look at Wobblescope's page before you start another.": "Wobblescope n'a pas répondu à temps. Le test a peut-être démarré : regardez la page de Wobblescope avant d'en lancer un autre.",
- "It did not start": "Il n'a pas démarré"
+ "It did not start": "Il n'a pas démarré",
+ "Belts": "Courroies",
+ "{percent} % alike": "{percent} % de similitude",
+ "Mechanical health: {health}": "Santé mécanique : {health}",
+ "Measure the belts": "Mesurer les courroies",
+ "Measure the belts?": "Mesurer les courroies ?",
+ "Add a reminder": "Ajouter un rappel",
+ "Open Wobblescope's page": "Ouvrir la page de Wobblescope",
+ "Shake&Tune belts graph": "Graphique des courroies de Shake&Tune",
+ "Shake&Tune's belt result could not be read.": "Le résultat des courroies de Shake&Tune n'a pas pu être lu.",
+ "No belt result yet: measure the belts.": "Pas encore de résultat pour les courroies : mesurez-les.",
+ "Measuring the belts: the printer shakes for a minute or two, then the result appears here.": "Mesure des courroies : l'imprimante vibre une minute ou deux, puis le résultat apparaît ici.",
+ "The toolhead moves and the printer shakes loudly for a minute or two: keep the bed clear.": "La tête se déplace et l'imprimante vibre fort pendant une minute ou deux : gardez le plateau dégagé."
 }

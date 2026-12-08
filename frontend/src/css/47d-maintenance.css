@@ -25,3 +25,6 @@
 @media (max-width: 380px) {
   .maintenance-dialog__every { grid-template-columns: 1fr; }
 }
+
+/* 1.183.0: the belts line above the reminders */
+.maintenance-belts { display: flex; flex-direction: column; align-items: flex-start; gap: 8px; margin-bottom: 8px; padding: 10px 14px; border-radius: var(--oui-r-row); background: var(--oui-surface-2); }
