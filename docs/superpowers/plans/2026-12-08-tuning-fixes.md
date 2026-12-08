@@ -126,7 +126,7 @@ The plugin's own documentation (`docs/calibration.md` of github.com/tetsu97/klip
 
 | # | Task | Owner's item | Status |
 |---|---|---|---|
-| 1 | The cards follow the live printer read | 2 | todo |
+| 1 | The cards follow the live printer read | 2 | done (1.185.0, branch cards-live) |
 | 2 | Phase runs: number of points and top test speed | 1 | todo |
 | 3 | The phase panel on KlippEye's address | 3, 4 | todo |
 | 4 | Design pass over the tuning cards | 5 | todo |

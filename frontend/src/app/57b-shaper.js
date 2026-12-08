@@ -33,7 +33,6 @@ const SHAPER_TOOL_KEY = "ke_shaper_tool"; // 1.181.0: the tool that measures, ke
 const SHAKETUNE_PARAMS_KEY = "ke_shaketune_params";
 const SHAKETUNE_WAIT_MS = 3600000; // 1.184.1: a Shake&Tune run's numbers are looked for this long (they come in the console when it ends); the lock is Klipper's own state, not this timer
 const WOBBLESCOPE_WAIT_MS = 1800000; // 1.182.0: a Wobblescope test is followed until its session is sealed (or this long); its emergency stop stays there meanwhile
-const SHAKETUNE_RELOAD_MS = 60000;
 const SHAPER_WAIT_KEY = "ke_shaper_wait"; // { since, known }: a run was sent, its result is looked for; locks only a Wobblescope test (its run is a separate process, not a Klipper command)
 const SHAPER_CONFIG_FILE = "printer.cfg";
 const SHAPER_AUTOSAVE_MARK = /^#\*#\s*<-+\s*SAVE_CONFIG\s*-+>/;
@@ -509,8 +508,9 @@ function ShaperMeasureButtons({ fields, params, defaults, openParams, onToggle, 
 }
 
 /** Klipper's own measurement: its files, the chart and the table (the card's body until 1.181.0). */
-function ShaperKlipperBody({ capabilities, lockReason, homedAxes, onGcode, guest, saved, setSaved }) {
+function ShaperKlipperBody({ capabilities, lockReason, homedAxes, onGcode, guest, saved, setSaved, busy }) {
   const { files, error: listError, reload } = useShaperFiles();
+  useBusyEnded(busy, reload); // 1.185.0: the measurement's file is there when Klipper stops being busy
   const axes = files ? Array.from(new Set(files.map((file) => file.axis))).sort() : [];
   const [axis, setAxis] = useState(null);
   const [fileName, setFileName] = useState(null);
@@ -562,7 +562,6 @@ function ShaperKlipperBody({ capabilities, lockReason, homedAxes, onGcode, guest
     if (await refusedBusy()) return;
     onGcode((homed ? "" : "G28\n") + shaperMeasureCommand(which, params[which], defaults));
     toast.notice(tx("Measuring the {axis} axis: the printer shakes for a minute or two, then the graph appears here.", { axis: which.toUpperCase() }), 8000);
-    window.setTimeout(reload, 60000);
   };
   const save = async () => {
     setAsking(false);
@@ -809,7 +808,7 @@ function ShaperSaveDialog({ open, chosen, axis, onConfirm, onCancel }) {
 }
 
 /** Shake&Tune measures (AXES_SHAPER_CALIBRATION with its own settings); its graph and recommendations are shown, a choice is saved with its damping. */
-function ShakeTuneBody({ lockReason, homedAxes, onGcode, guest, setSaved, wait, setWait }) {
+function ShakeTuneBody({ lockReason, homedAxes, onGcode, guest, setSaved, wait, setWait, busy }) {
   const { state, reload } = useTuneResults();
   const [axis, setAxis] = useState("x");
   const [params, setParams] = useState(() => storage.getJson(SHAKETUNE_PARAMS_KEY) || {});
@@ -830,12 +829,7 @@ function ShakeTuneBody({ lockReason, homedAxes, onGcode, guest, setSaved, wait, 
     (one.damping ? " · ζ " + shaperNumber(one.damping, 3) : "");
 
   useEffect(() => setPick(null), [axis]);
-  useEffect(() => {
-    if (!wait) return undefined;
-    // its numbers come in the console when the run ends: look a few times
-    const timer = window.setInterval(reload, SHAKETUNE_RELOAD_MS);
-    return () => window.clearInterval(timer);
-  }, [Boolean(wait)]);
+  useBusyEnded(busy, reload); // its numbers come in the console when the run ends
   useEffect(() => {
     if (wait && state && !state.failed && wait.known !== undefined && newestTuneTime(state.results) !== wait.known) setWait(null); // a newer result arrived
   }, [state]);
@@ -934,7 +928,7 @@ function ShakeTuneBody({ lockReason, homedAxes, onGcode, guest, setSaved, wait, 
 }
 
 /** The input shaper card: the tool that measures (a switch, only when there is a choice) and its body. A third tool is one more entry of `tools`. */
-function ShaperCard({ capabilities, lockReason, homedAxes, onGcode }) {
+function ShaperCard({ capabilities, lockReason, homedAxes, onGcode, busy }) {
   const guest = useAccessRole() === "guest";
   const shaper = (capabilities && capabilities.shaper) || { canMeasure: true, current: null };
   const pageUrl = usePluginPages().wobblescope; // 1.182.0: where Wobblescope's page is served; none: not installed
@@ -1007,6 +1001,6 @@ function ShaperCard({ capabilities, lockReason, homedAxes, onGcode }) {
           ),
         ),
       ),
-    h(tool.body, { key: tool.id, capabilities, lockReason: tool.id === "klipper" ? lockReason || shaperWaitReason(wait) : lockReason, homedAxes, onGcode, guest, saved, setSaved, wait, setWait, pageUrl, sealed, setSealed }),
+    h(tool.body, { key: tool.id, capabilities, lockReason: tool.id === "klipper" ? lockReason || shaperWaitReason(wait) : lockReason, homedAxes, onGcode, guest, saved, setSaved, wait, setWait, pageUrl, sealed, setSealed, busy }),
   );
 }

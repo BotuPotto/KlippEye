@@ -83,8 +83,8 @@ function ControlPage({ entries, status, capabilities, lockReason, printState, on
       tune: h(TuneCard, { capabilities, onGcode }),
       endstops: h(EndstopsCard, { capabilities, lockReason }),
       bedmesh: h(BedMeshCard, { onGcode, lockReason, homedAxes: status.homedAxes }),
-      shaper: h(ShaperCard, { capabilities, lockReason, homedAxes: status.homedAxes, onGcode }),
-      phase: h(PhaseCorrectionCard, { capabilities, lockReason, homedAxes: status.homedAxes }),
+      shaper: h(ShaperCard, { capabilities, lockReason, homedAxes: status.homedAxes, onGcode, busy: status.busy }),
+      phase: h(PhaseCorrectionCard, { capabilities, lockReason, homedAxes: status.homedAxes, phaseLive: status.phaseLive, busy: status.busy }),
     }),
   );
 }
@@ -177,11 +177,11 @@ function App() {
       ? h(DesktopDevicePage, { printStatus, printControls, status, capabilities, motion, bedTools, zOffset, lockReason, aiMonitor, onEditTemperature: temperature.edit, onGcode: runFromConsole, onNavigate: selectTab, onPrint: setPrintJob })
       : h(HomePage, { printStatus, printControls, status, capabilities, motion, bedTools, zOffset, lockReason, onEditTemperature: temperature.edit, onGcode: runFromConsole, onPrint: setPrintJob, aiMonitor }),
     controllo: desktop
-      ? h(DesktopCalibrationPage, { capabilities, lockReason, homedAxes: status.homedAxes, printState: printStatus.state, onGcode: runFromConsole, onMacroSettings: openMacroSettings })
+      ? h(DesktopCalibrationPage, { capabilities, lockReason, homedAxes: status.homedAxes, phaseLive: status.phaseLive, busy: status.busy, printState: printStatus.state, onGcode: runFromConsole, onMacroSettings: openMacroSettings })
       : h(ControlPage, { entries: consoleFeed.entries, status, capabilities, lockReason, printState: printStatus.state, onGcode: runFromConsole, onEditTemperature: temperature.edit, onMacroSettings: openMacroSettings }),
     files: h(FilesPage, {
       desktop,
-      belts: { lockReason, homedAxes: status.homedAxes },
+      belts: { lockReason, homedAxes: status.homedAxes, busy: status.busy },
       files: { onPrint: setPrintJob, content: desktop ? h(DesktopFilesPage, { list: files, onPrint: setPrintJob, fileActions }) : h(FilesCard, { list: files, onPrint: setPrintJob, onMenu: fileActions.openMenu }) },
     }),
     config: desktop
@@ -224,7 +224,7 @@ function App() {
           pages[tab],
         ),
     h(PowerMenuDialogs, { menu: power, klipper }),
-    h(SettingsMenuLayer, { menu: settingsMenu, updates, printing: printStatus.printing, lockReason, homedAxes: status.homedAxes, actions: { restartService } }),
+    h(SettingsMenuLayer, { menu: settingsMenu, updates, printing: printStatus.printing, lockReason, homedAxes: status.homedAxes, busy: status.busy, actions: { restartService } }),
     h(NotifyInvite, { onOpen: () => settingsMenu.openPage("notifications") }),
     h(PrinterArrivalInvite),
     h(PrintersOverviewLayer),

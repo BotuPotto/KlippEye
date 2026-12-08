@@ -335,6 +335,18 @@ with sync_playwright() as p:
     pg, card = P.pg, P.pg.locator(".shaper-card")
     card.locator('[data-shaper-tool="shaketune"]').click()
     wait_until(lambda: card.locator('[data-shaketune-advice="x"]').count() == 1)
+    mock.set(level_busy_until=time.time() + 3)
+    pg.wait_for_timeout(1500)
+    P.reqs.clear()
+    pg.wait_for_timeout(3500)
+    reads = [r for r in P.reqs if r["u"].startswith("/api/tune/results?kind=shaper")]
+    ok("1.185.0: the shaper card reloads its results when Klipper stops being busy", len(reads) == 1, len(reads))
+    P.close()
+
+    P = open_page(b, 390, 844, mode="none", shaketune=True, tune_pngs=TUNE_PNGS, console_extra=TUNE_CONSOLE)
+    pg, card = P.pg, P.pg.locator(".shaper-card")
+    card.locator('[data-shaper-tool="shaketune"]').click()
+    wait_until(lambda: card.locator('[data-shaketune-advice="x"]').count() == 1)
     card.locator("[data-shaketune-save]").click()
     dialog = pg.locator(".confirm-card")
     ok("1.181.0: «Save» asks first and says the damping goes with it", wait_until(lambda: dialog.count() == 1 and "Salvare MZV a 54,2 Hz per X?" in dialog.inner_text() and "0,080" in dialog.inner_text()), dialog.inner_text() if dialog.count() else "")

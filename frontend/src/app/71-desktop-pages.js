@@ -270,14 +270,14 @@ function DesktopDevicePage({ printStatus, printControls, status, capabilities, m
 /* ---------------------------------------------------------------------------
    Calibrazione
    ------------------------------------------------------------------------- */
-function DesktopCalibrationPage({ capabilities, lockReason, homedAxes, printState, onGcode, onMacroSettings }) {
+function DesktopCalibrationPage({ capabilities, lockReason, homedAxes, phaseLive, busy, printState, onGcode, onMacroSettings }) {
   useLayout(); // 1.66: the computer's own layout
   const cards = {
     bedmesh: h(BedMeshCard, { onGcode, lockReason, homedAxes }),
     macros: h(MacroCards, { printState, onGcode, onSettings: onMacroSettings }),
     endstops: h(EndstopsCard, { capabilities, lockReason }),
-    shaper: h(ShaperCard, { capabilities, lockReason, homedAxes, onGcode }),
-    phase: h(PhaseCorrectionCard, { capabilities, lockReason, homedAxes }),
+    shaper: h(ShaperCard, { capabilities, lockReason, homedAxes, onGcode, busy }),
+    phase: h(PhaseCorrectionCard, { capabilities, lockReason, homedAxes, phaseLive, busy }),
   };
   return h("div", { className: "desk-split" }, h("div", { className: "desk-col" }, arrangeCards("control", cards, "left")), h("div", { className: "desk-col" }, arrangeCards("control", cards, "right")));
 }

@@ -46,6 +46,8 @@ function usePrinterStatus() {
     position: null, // { x, y, z } once the printer has reported one
     homedAxes: undefined, // e.g. "xyz" or "xy" once known
     zOffset: 0, // the live G-code Z offset (baby stepping), mm
+    phaseLive: null, // 1.185.0: the phase correction plugin's progress and state from the same read, null without the plugin
+    busy: undefined, // 1.185.0: true while Klipper's idle_timeout says Printing; undefined while unknown
   });
   const pollRef = useRef(noop);
 
@@ -64,6 +66,8 @@ function usePrinterStatus() {
           position: position || previous.position,
           homedAxes: typeof toolhead.homed_axes === "string" ? toolhead.homed_axes.toLowerCase() : previous.homedAxes,
           zOffset: zOffsetFromSnapshot(snapshot, previous.zOffset),
+          phaseLive: (snapshot.raw && snapshot.raw.phase_correction) || null, // 1.185.0: the phase card follows it
+          busy: snapshot.raw && snapshot.raw.idle_timeout ? snapshot.raw.idle_timeout.state === "Printing" : previous.busy, // Klipper runs a command: a measurement, a print
         }));
         printerRead(true);
       } catch (e) {

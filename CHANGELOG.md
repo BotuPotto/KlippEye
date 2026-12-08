@@ -1,5 +1,15 @@
 # Changelog (Cosa cambia in ogni release)
 
+## 1.185.0
+
+The phase correction and input shaper cards follow the printer live.
+
+- **A run started elsewhere shows up within a second.** If you start a phase measurement from the console or from the
+  plugin's own page, the card shows its progress and locks its buttons, and shows the result when it ends. The card no
+  longer asks the printer every 2 seconds while a run goes: it follows the read the dashboard already makes each second.
+- **Results appear when the printer stops being busy.** The input shaper card, the belts line and the speeds to avoid
+  read their results when Klipper finishes a command, instead of every 60 seconds.
+
 ## 1.184.1
 
 Fixes from the review of the tuning tools (phase correction, Shake&Tune, Wobblescope, belts, speeds).

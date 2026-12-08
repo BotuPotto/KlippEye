@@ -296,5 +296,5 @@ const moonraker = {
    ------------------------------------------------------------------------- */
 const backendApi = {
   /** Aggregated printer snapshot { heater_bed, extruder, raw: {...} }. */
-  printer: () => fetchJson("/api/printer"),
+  printer: () => fetchJson("/api/printer?with=" + ["idle_timeout"].concat(capabilitiesStore.get().phaseCorrection ? ["phase_correction"] : []).join(",")), // 1.185.0: what the tuning cards follow
 };
