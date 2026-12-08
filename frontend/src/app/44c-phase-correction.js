@@ -67,11 +67,14 @@ const askFree = (open) => async (...args) => {
 
 /* ---- 1.178.0: the G-code of a run. Every setting is an optional parameter of the plugin's command: only what the person
    changed from the printer's default is sent. ---- */
-const PHASE_POINTS = { calibrate: { quick: 6, standard: 12, fine: 15 }, verify: { quick: 6, standard: 10, fine: 15 } };
-const PHASE_LOWEST = 20; // the plugin's lowest motor speed (mm/s)
+const PHASE_POINTS = { calibrate: 12, verify: 10 }; // the plugin's defaults; it takes 2 to 15
+const PHASE_POINTS_MAX = 15;
+const PHASE_LOWEST = { calibrate: 20, verify: 10 }; // the plugin's lowest motor speed (mm/s): its calibrate list starts at 20, its verify list at 10
+const PHASE_SWEEP = { from: 16, to: 120, step: 2 }; // the plugin's SWEEP=1, in motor mm/s (its limit of 200 speeds is out of reach below the 280 cap)
 const PHASE_TOP_CAP = 280; // the highest motor speed the plugin measures (mm/s)
 const PHASE_REPEATS = 3;
 const phaseNumber = (n) => String(Number(n.toFixed(1))); // 157, not 157.0
+const phaseFloor = (n) => String(Math.floor(n * 10 + 1e-6) / 10); // the top speed rounds down, never past what the limit allows
 const phaseMotors = (status, stepper) => (stepper && stepper !== "all" ? [stepper] : Object.keys((status && status.active) || {}));
 
 /** The default of each field, from the status (the printer's own values; nothing assumed when it does not give one). */
@@ -86,7 +89,29 @@ function phaseTop(status, choice) {
   const limit = Number(choice.limit) || phaseDefaults(status).limit;
   const defaults = (status && status.speeds && status.speeds.defaults) || {};
   const tops = phaseMotors(status, choice.stepper).map((name) => limit / ((defaults[name] && defaults[name].un) || 1));
-  return Math.min(PHASE_TOP_CAP, ...tops);
+  return Math.min(PHASE_TOP_CAP, ...tops.filter(Number.isFinite)); // no limit known: the plugin's cap
+}
+
+/** 1.186.0: the speeds of a run, from the point count, the lowest and the highest motor speed (an empty field is the default).
+ *  `sweep` is the fine sweep (a range, every PHASE_SWEEP.step). Throws the reason when they cannot be. */
+function phaseRange(kind, choice, status) {
+  const sweep = kind === "verify" && Boolean(choice.sweep);
+  const set = (name) => (choice[name] === undefined || choice[name] === "" || choice[name] === null ? undefined : Number(choice[name]));
+  const cap = phaseTop(status, choice);
+  const low = set("lowest") === undefined ? (sweep ? PHASE_SWEEP.from : PHASE_LOWEST[kind]) : set("lowest");
+  const high = set("highest") === undefined ? (sweep ? Math.min(PHASE_SWEEP.to, cap) : cap) : set("highest");
+  const count = sweep ? Math.floor((high - low) / PHASE_SWEEP.step) + 1 : set("points") === undefined ? PHASE_POINTS[kind] : set("points");
+  if (!sweep && !(Number.isInteger(count) && count >= 2 && count <= PHASE_POINTS_MAX)) throw new Error(tx("The number of points must be from 2 to {n}.", { n: PHASE_POINTS_MAX }));
+  if (high > cap + 1e-9) throw new Error(tx("The highest speed is above what the toolhead limit allows ({top} mm/s).", { top: phaseNumber(cap) }));
+  if (!(low >= 2 && low < high)) throw new Error(tx("The lowest speed must be at least 2 and below {top} mm/s.", { top: phaseNumber(high) }));
+  return { sweep, low, high, count, cap };
+}
+
+/** The motor speeds a run measures (what the dialog lists and `SPEEDS=` sends; the sweep's are every 2 mm/s). */
+function phaseSpeeds(kind, choice, status) {
+  const { sweep, low, high, count } = phaseRange(kind, choice, status);
+  if (sweep) return Array.from({ length: count }, (_, i) => low + i * PHASE_SWEEP.step);
+  return Array.from({ length: count }, (_, i) => Number(i === count - 1 ? phaseFloor(high) : phaseNumber(low * Math.pow(high / low, i / (count - 1)))));
 }
 
 /** `PHASE_CORRECTION_CALIBRATE ...` or `..._VERIFY ...` (with a second line for «Verify afterwards»). Throws the reason when the speeds cannot be. */
@@ -96,23 +121,16 @@ function phaseCommand(kind, choice, status) {
   const defaults = phaseDefaults(status);
   const parts = [];
   if (set("stepper") && choice.stepper !== "all") parts.push("STEPPER=" + choice.stepper);
-  const table = PHASE_POINTS[kind];
-  const sweep = kind === "verify" && choice.sweep;
-  // 1.184.1: the plugin's docs (docs/calibration.md, github.com/tetsu97/klipper-phase-correction) say MAX_SPEED skips calibration points, and give the sweep a fixed motor-speed range with no word of the limit: not trusted, so no sweep under a lowered limit
-  if (sweep && Number(choice.limit) > 0 && Number(choice.limit) < defaults.limit) throw new Error(tx("The fine sweep does not follow a lowered speed limit: use the speed points instead."));
-  if (!sweep && (differs("points", "standard") || differs("lowest", PHASE_LOWEST) || differs("limit", defaults.limit))) { // a lowered limit must never be exceeded: the list is built here, not left to the plugin
-    const count = table[choice.points || "standard"];
-    const low = Number(set("lowest") === undefined ? PHASE_LOWEST : choice.lowest);
-    const top = phaseTop(status, choice);
-    if (!(low >= 2 && low < top)) throw new Error(tx("The lowest speed must be at least 2 and below {top} mm/s.", { top: phaseNumber(top) }));
-    const list = Array.from({ length: count }, (_, i) => phaseNumber(i === count - 1 ? top : low * Math.pow(top / low, i / (count - 1))));
-    parts.push("SPEEDS=" + list.join(","));
-  }
-  if (kind === "verify") {
-    if (differs("repeats", PHASE_REPEATS)) parts.push("REPEATS=" + choice.repeats);
-    if (sweep) parts.push("SWEEP=1");
-  }
-  if (differs("limit", defaults.limit)) parts.push("MAX_SPEED=" + choice.limit);
+  const { sweep, low, high, count } = phaseRange(kind, choice, status);
+  const lowered = differs("limit", defaults.limit);
+  const topNow = phaseTop(status, { stepper: choice.stepper }); // the highest with the printer's own limit
+  // a lowered limit must never be exceeded: the list is built here, not left to the plugin
+  if (sweep) {
+    if (low !== PHASE_SWEEP.from || high !== PHASE_SWEEP.to || lowered) parts.push("SWEEP=" + [phaseNumber(low), phaseFloor(high), PHASE_SWEEP.step].join(":"));
+  } else if (count !== PHASE_POINTS[kind] || low !== PHASE_LOWEST[kind] || Math.abs(high - topNow) > 1e-9 || lowered) parts.push("SPEEDS=" + phaseSpeeds(kind, choice, status).join(","));
+  if (kind === "verify" && differs("repeats", PHASE_REPEATS)) parts.push("REPEATS=" + choice.repeats);
+  if (sweep && parts.every((part) => !part.startsWith("SWEEP="))) parts.push("SWEEP=1");
+  if (lowered) parts.push("MAX_SPEED=" + choice.limit);
   if (kind === "calibrate") {
     if (differs("zHeight", defaults.zHeight)) parts.push("Z_HEIGHT=" + choice.zHeight);
     if (differs("accel", defaults.accel)) parts.push("ACCEL=" + choice.accel);
@@ -124,15 +142,16 @@ function phaseCommand(kind, choice, status) {
   return line;
 }
 
-/** Seconds a run takes, from the plugin's own seconds per speed point; null when it cannot be told (the fine sweep has its own range). */
+/** Seconds a run takes, from the plugin's own seconds per speed point; null when it cannot be told. */
 function phaseEstimate(kind, choice, status) {
   const per = (status && status.speeds && status.speeds.sec_per_speed) || {};
   const motors = phaseMotors(status, choice.stepper).length;
   const repeats = Number(choice.repeats) || PHASE_REPEATS;
   const verify = (points) => points * motors * (per.verify || 0) * repeats;
-  if (kind === "verify") return per.verify && !choice.sweep ? verify(PHASE_POINTS.verify[choice.points || "standard"]) : null;
+  const count = phaseRange(kind, choice, status).count;
+  if (kind === "verify") return per.verify && !choice.sweep ? verify(count) : null; // the sweep has its own repeats
   if (!per.calibration) return null;
-  return PHASE_POINTS.calibrate[choice.points || "standard"] * motors * per.calibration + (choice.verifyAfter ? verify(PHASE_POINTS.verify.standard) : 0);
+  return count * motors * per.calibration + (choice.verifyAfter ? verify(PHASE_POINTS.verify) : 0);
 }
 window.phaseCommand = phaseCommand; // the browser tests call it from the page
 const phaseMinutes = (seconds) => Math.max(1, Math.round(seconds / 60));
@@ -140,7 +159,7 @@ const phaseMinutes = (seconds) => Math.max(1, Math.round(seconds / 60));
 const PHASE_WAIT_MS = 90000; // how long after Start the card looks for the run's progress
 const phaseMotorName = (stepper) => String(stepper).replace(/^stepper_/, "").toUpperCase();
 
-const phaseStartChoice = (status) => ({ stepper: "all", points: "standard", lowest: String(PHASE_LOWEST), limit: String(phaseDefaults(status).limit || ""), zHeight: String(phaseDefaults(status).zHeight || ""), accel: String(phaseDefaults(status).accel || ""), chip: phaseDefaults(status).chip || "", model: phaseDefaults(status).model, repeats: String(PHASE_REPEATS), sweep: false, verifyAfter: false });
+const phaseStartChoice = (status) => ({ stepper: "all", points: "", lowest: "", highest: "", limit: String(phaseDefaults(status).limit || ""), zHeight: String(phaseDefaults(status).zHeight || ""), accel: String(phaseDefaults(status).accel || ""), chip: phaseDefaults(status).chip || "", model: phaseDefaults(status).model, repeats: String(PHASE_REPEATS), sweep: false, verifyAfter: false });
 
 /** A labelled field of the run dialog. */
 const PhaseField = ({ label, hint, children }) => h("div", { className: "set-field" }, h("span", { className: "set-field__label" }, label), children, hint && h("span", { className: "set-field__hint" }, hint));
@@ -160,14 +179,17 @@ function PhaseRunDialog({ kind, status, reason, homed, onStart, onCancel }) {
     problem = e.message;
   }
   const seconds = problem ? null : phaseEstimate(kind, choice, status);
+  let range = null;
+  let speeds = [];
+  try {
+    range = phaseRange(kind, choice, status);
+    speeds = phaseSpeeds(kind, choice, status);
+  } catch (e) {
+    range = null; // the problem line says why
+  }
+  const cap = phaseTop(status, choice);
   const motors = Object.keys(status.active || {});
   const chips = (status.settings && status.settings.accel_chips) || [];
-  const counts = PHASE_POINTS[kind];
-  const pointOptions = [
-    { id: "quick", label: tx("Quick ({n} points)", { n: counts.quick }) },
-    { id: "standard", label: tx("Standard ({n} points)", { n: counts.standard }) },
-    { id: "fine", label: tx("Fine ({n} points)", { n: counts.fine }) },
-  ];
   const number = (name, data, props) => h("input", { type: "number", inputMode: "decimal", className: "oui-field set-field__input", value: choice[name], [data]: "1", onChange: (e) => set({ [name]: e.target.value }), ...props });
   const toggle = (name, label, data) => h("label", { className: "oui-list__row phase-check" }, h("input", { type: "checkbox", className: "oui-check", checked: choice[name], [data]: "1", onChange: (e) => set({ [name]: e.target.checked }) }), h("span", null, label));
   const sweep = !calibrate && choice.sweep;
@@ -187,8 +209,10 @@ function PhaseRunDialog({ kind, status, reason, homed, onStart, onCancel }) {
             { className: "phase-form" },
             h(PhaseField, { label: tx("Motor") }, h(DropdownSelect, { value: choice.stepper, onChange: (stepper) => set({ stepper }), label: tx("Motor"), options: [{ id: "all", label: tx("All motors") }, ...motors.map((name) => ({ id: name, label: phaseMotorName(name) }))] })),
             !calibrate && toggle("sweep", tx("Fine sweep"), "data-phase-sweep"),
-            !sweep && h(PhaseField, { label: tx("Speed points") }, h(DropdownSelect, { value: choice.points, onChange: (points) => set({ points }), label: tx("Speed points"), options: pointOptions })),
-            !sweep && h(PhaseField, { label: tx("Lowest motor speed (mm/s)"), hint: tx("These are motor speeds. A motor runs slower than the toolhead in accelerations and diagonal moves. Below the lowest point the correction keeps the lowest measured values.") }, number("lowest", "data-phase-lowest", { min: 2 })),
+            !sweep && h(PhaseField, { label: tx("Number of points"), hint: tx("From 2 to {n}.", { n: PHASE_POINTS_MAX }) }, number("points", "data-phase-points", { min: 2, max: PHASE_POINTS_MAX, step: 1, placeholder: String(PHASE_POINTS[kind]) })),
+            h(PhaseField, { label: tx("Lowest motor speed (mm/s)"), hint: tx("These are motor speeds. A motor runs slower than the toolhead in accelerations and diagonal moves. Below the lowest point the correction keeps the lowest measured values.") }, number("lowest", "data-phase-lowest", { min: 2, placeholder: String(range ? range.low : sweep ? PHASE_SWEEP.from : PHASE_LOWEST[kind]) })),
+            h(PhaseField, { label: tx("Highest test speed (mm/s)"), hint: tx("The highest the toolhead limit allows is {n} mm/s.", { n: phaseNumber(cap) }) }, number("highest", "data-phase-highest", { min: 2, placeholder: String(range ? range.high : phaseNumber(cap)) })),
+            range && h("div", { className: "oui-caption oui-num", "data-phase-speeds": "1" }, sweep ? tx("From {from} to {to} mm/s, every {step} mm/s, {n} speeds", { from: phaseNumber(range.low), to: phaseNumber(range.high), step: PHASE_SWEEP.step, n: range.count }) : tx("Speeds: {list} mm/s", { list: speeds.map(phaseNumber).join(" · ") })),
             h(PhaseField, { label: tx("Toolhead speed limit (mm/s)") }, number("limit", "data-phase-limit", { min: 1 })),
             !calibrate && h(PhaseField, { label: tx("Repeats") }, number("repeats", "data-phase-repeats", { min: 2, max: 10 })),
             calibrate && h(PhaseField, { label: tx("Z height (mm)") }, number("zHeight", "data-phase-z", { min: 0 })),
