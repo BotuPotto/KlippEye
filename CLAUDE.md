@@ -391,8 +391,10 @@ Status only. The history of every change is in `CHANGELOG.md` and in the plans; 
   (pad labels at 320 px, last hand colours, Klipper config warnings, Moonraker announcements, «finished» moment on Home,
   web manifest, PID button, all cameras at once, more notification services, other Moonraker address / several
   printers, installs without apt, more languages, 3D G-code) and three optional ones for later (tap count, power off
-  after a print, bed slingers). Tasks 1 to 9 and 11 to 13 are done (1.164.2 to 1.174.0); task 10 (other address /
-  several printers, 1.175.0) waits for the owner's yes (PR #239); O1 to O3 start only when he names them.
+  after a print, bed slingers). All 13 tasks are done (1.164.2 to 1.175.0; task 10, other address / several printers,
+  merged in 1.175.0 with the owner's yes). Left from task 10: with Moonraker on another machine, the config editor,
+  logs, shaper files and macros need the printer's files on this Raspberry (they would have to go through Moonraker's
+  file API). O1 to O3 start only when he names them.
 - **Tuning plugins** (`docs/superpowers/plans/2026-12-07-tuning-plugins.md`, the owner's items of 7 Dec): all 9 tasks done
   (1.176.0 to 1.184.0, final-review fixes 1.184.1). Not checked on a real printer: Shake&Tune's console wording and graph
   names, Wobblescope's replies, the phase-correction plugin's verify sweep under a lowered speed limit (refused for now).
@@ -471,6 +473,10 @@ Status only. The history of every change is in `CHANGELOG.md` and in the plans; 
 
 ### Waiting for the owner
 - About 10 more judged prints with the new camera (then the motion-layer fix and the per-printer candidates above).
+- Not tried on real hardware (missing-features plan): after the first update, check that KlippEye restarts by itself
+  with the printer idle (1.175.0); real Telegram, Discord, Pushover, Gotify and encrypted e-mail (STARTTLS/SSL) sends
+  (tested only against fakes); the 3D G-code view with a large file on a phone; install on a real Arch or Fedora system.
+- The nl, cs, ja and tr translations (1.173.0) are machine-made: a native reader should check the tone.
 - After updating: run the camera check from the calibration page once (an old «moved» state switches masks and zones off
   until a good look); on port 80, run `klippeye web main` once.
 - On GitHub (Claude can push, open and merge PRs, but cannot delete branches or read or set secrets: the proxy blocks it): delete the secret `VZBOT_CHIAVE_PASSWORD`, decide where the app's
@@ -484,4 +490,4 @@ Status only. The history of every change is in `CHANGELOG.md` and in the plans; 
 
 ### Open PRs
 Check with `gh api "repos/BotuPotto/KlippEye/pulls?state=open" --jq '.[]|"\(.number) \(.head.ref) \(.title)"'`; a
-stacked PR says «Built on #N» on its first line. Update this line in any PR that opens or closes others. At the time of writing: #239 (task 10 of the missing-features plan, several printers on one Raspberry; waits for the owner's yes, and its release number must be raised before merging) and the PR that updates this line (tuning-plugins final-review fixes).
+stacked PR says «Built on #N» on its first line. Update this line in any PR that opens or closes others. At the time of writing: only the PR that updates this line (tuning-plugins final-review fixes).
