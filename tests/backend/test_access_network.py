@@ -200,14 +200,42 @@ ours_first = web_front.plugin_pages()
 open(os.path.join(nginx_dir, "conf.d", "klippeye.conf"), "w").write(plug.replace("/server/phase-correction", "/phase-correction"))
 older = web_front.plugin_pages()
 check("1.176.0: plugin pages found in the nginx sites: the moved site's port, KlippEye's port 80 when its site has it, /server/ before the older path, Wobblescope from the include",
-      only_moved == [{"id": "phase_correction", "path": "/phase-correction/", "port": 81}]
-      and {"id": "phase_correction", "path": "/server/phase-correction/", "port": 80} in ours_first
+      only_moved == [{"id": "phase_correction", "path": "/phase-correction/", "port": 81, "dir": "/home/pi/pc/web/"}]
+      and {"id": "phase_correction", "path": "/server/phase-correction/", "port": 80, "dir": "/home/pi/klipper-phase-correction/web/"} in ours_first
       and {"id": "wobblescope", "path": "/wobblescope/", "port": 80} in ours_first
-      and {"id": "phase_correction", "path": "/phase-correction/", "port": 80} in older, (only_moved, ours_first, older))
+      and {"id": "phase_correction", "path": "/phase-correction/", "port": 80, "dir": "/home/pi/klipper-phase-correction/web/"} in older, (only_moved, ours_first, older))
 open(os.path.join(nginx_dir, "conf.d", "klippeye.conf"), "w").write(plug)
 guest_pages = device(admin).get("/api/plugin_pages", headers=H)
 check("1.176.0: ... the route answers them, and a guest may read it", guest_pages.status_code == 200 and len(guest_pages.get_json()["pages"]) == 2
       and access.guest_may("GET", "/api/plugin_pages") and not access.guest_may("POST", "/api/plugin_pages"), guest_pages.get_data())
+
+# --- 1.187.0: the phase panel on KlippEye's own address ------------------------------------------------------------------
+panel_dir = tempfile.mkdtemp(prefix="panel_")
+open(os.path.join(panel_dir, "index.html"), "w").write("<a href='/'>Printer</a>")
+open(os.path.join(panel_dir, "app.js"), "w").write("1")
+open(os.path.join(os.path.dirname(panel_dir), "secret.txt"), "w").write("no")
+moved = "server {\n    listen 81;\n    location ^~ /server/phase-correction/ {\n        alias %s/;\n    }\n}\n" % panel_dir
+open(os.path.join(nginx_dir, "conf.d", "old.conf"), "w").write(moved)
+open(os.path.join(nginx_dir, "conf.d", "klippeye.conf"), "w").write(web_front.site_text([]))
+kb._PLUGIN_PAGES["pages"] = None
+panel = device(admin).get("/server/phase-correction/", headers=H)
+check("1.187.0: the panel's index.html is served at /server/phase-correction/ (and the folder's files, and the older path)",
+      panel.status_code == 200 and b"Printer" in panel.get_data() and device(admin).get("/phase-correction/app.js", headers=H).status_code == 200
+      and device(admin).get("/server/phase-correction", headers=H).status_code in (301, 308), panel.status_code)
+escape = device(admin).get("/server/phase-correction/%2e%2e/secret.txt", headers=H)
+check("1.187.0: ../ outside the panel's folder is refused", escape.status_code in (400, 404) and b"no" != escape.get_data(), escape.status_code)
+check("1.187.0: a guest may read the panel's files", access.guest_may("GET", "/server/phase-correction/app.js") and not access.guest_may("POST", "/server/phase-correction/app.js"))
+phase = [p for p in device(admin).get("/api/plugin_pages", headers=H).get_json()["pages"] if p["id"] == "phase_correction"]
+check("1.187.0: with KlippEye on port 80 the panel button points to port 80", phase == [{"id": "phase_correction", "path": "/server/phase-correction/", "port": 80}], phase)
+os.remove(os.path.join(nginx_dir, "conf.d", "klippeye.conf"))
+kb._PLUGIN_PAGES["pages"] = None
+phase = [p for p in device(admin).get("/api/plugin_pages", headers=H).get_json()["pages"] if p["id"] == "phase_correction"]
+check("1.187.0: without KlippEye's site the button keeps the moved site's port", phase and phase[0]["port"] == 81, phase)
+os.remove(os.path.join(nginx_dir, "conf.d", "old.conf"))
+kb._PLUGIN_PAGES["pages"] = None
+_no = device(admin).get("/server/phase-correction/", headers=H)
+check("1.187.0: no panel installed: 404", _no.status_code == 404, (_no.status_code, _no.headers.get("Location")))
+open(os.path.join(nginx_dir, "conf.d", "klippeye.conf"), "w").write(plug)
 
 # --- 10: an unknown /webcamN path on port 80 does not call itself ---------------------------------------------------------
 kb.ACCESS.save(access.clear_password(kb.ACCESS.load()))

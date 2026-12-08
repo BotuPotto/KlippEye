@@ -5346,16 +5346,21 @@ def api_web():
 _PLUGIN_PAGES = {"pages": None, "at": 0.0}
 
 
-@app.route("/api/plugin_pages", methods=["GET"])
-def api_plugin_pages():
-    """1.176.0: where the phase correction panel and Wobblescope's page are served (read from nginx's sites)."""
+def plugin_pages():
+    """1.176.0: where the phase correction panel and Wobblescope's page are served (read from nginx's sites).
+    1.187.0: with KlippEye's site on port 80 the panel is served by KlippEye itself (`panel_file`), so it sits on port 80 too
+    and its «Printer» link lands here. The panel's folder stays in "dir" (not sent to the page)."""
     if _PLUGIN_PAGES["pages"] is not None and time.monotonic() - _PLUGIN_PAGES["at"] < 60:  # 1.184.1: each read starts a process; a guest may ask
-        return jsonify({"pages": _PLUGIN_PAGES["pages"]})
+        return _PLUGIN_PAGES["pages"]
     try:
         out = subprocess.run([sys.executable, WEB_FRONT, "pages"], capture_output=True, text=True, timeout=10).stdout
         pages = json.loads(out)
     except Exception:  # noqa: BLE001 - a help only
         pages = []
+    if any(page.get("dir") for page in pages) and web_status().get("main"):
+        for page in pages:
+            if page["id"] == "phase_correction" and page.get("dir"):
+                page.update(path="/server/phase-correction/", port=80)
     if not any(page["id"] == "wobblescope" for page in pages):  # its own server, reached by the port
         try:
             if requests.get("http://127.0.0.1:7140/api/status", timeout=1).ok:
@@ -5363,7 +5368,29 @@ def api_plugin_pages():
         except Exception:  # noqa: BLE001
             pass
     _PLUGIN_PAGES.update(pages=pages, at=time.monotonic())
-    return jsonify({"pages": pages})
+    return pages
+
+
+@app.route("/api/plugin_pages", methods=["GET"])
+def api_plugin_pages():
+    return jsonify({"pages": [{k: v for k, v in page.items() if k != "dir"} for page in plugin_pages()]})
+
+
+@app.route("/server/phase-correction/", defaults={"name": ""})
+@app.route("/server/phase-correction/<path:name>")
+def panel_file(name):
+    """1.187.0: the phase correction panel's files from the folder its nginx `location` names, so the panel opens on
+    KlippEye's address (its «Printer» link is `/`). More specific than the Moonraker proxy's /server/<path>."""
+    folder = next((p.get("dir") for p in plugin_pages() if p["id"] == "phase_correction"), "")
+    if not folder or not os.path.isdir(folder):
+        return Response("No phase correction panel is installed.", status=404)
+    return send_from_directory(folder, name or "index.html", max_age=0)
+
+
+@app.route("/phase-correction/", defaults={"name": ""})
+@app.route("/phase-correction/<path:name>")
+def panel_file_older(name):  # the older address (a separate endpoint: Flask redirects a duplicated one to the last rule)
+    return panel_file(name)
 
 
 @app.route("/api/web", methods=["POST"])
