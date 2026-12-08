@@ -205,6 +205,9 @@ check("1.176.0: plugin pages found in the nginx sites: the moved site's port, Kl
       and {"id": "wobblescope", "path": "/wobblescope/", "port": 80} in ours_first
       and {"id": "phase_correction", "path": "/phase-correction/", "port": 80, "dir": "/home/pi/klipper-phase-correction/web/"} in older, (only_moved, ours_first, older))
 open(os.path.join(nginx_dir, "conf.d", "klippeye.conf"), "w").write(plug)
+open(os.path.join(nginx_dir, "conf.d", "klippeye.conf"), "w").write(plug.replace("alias /home/pi/klipper-phase-correction/web/;", 'alias "/home/pi/klipper-phase-correction/web/";'))
+check("1.187.1: a quoted alias path is read without its quotes", {"id": "phase_correction", "path": "/server/phase-correction/", "port": 80, "dir": "/home/pi/klipper-phase-correction/web/"} in web_front.plugin_pages(), web_front.plugin_pages())
+open(os.path.join(nginx_dir, "conf.d", "klippeye.conf"), "w").write(plug)
 guest_pages = device(admin).get("/api/plugin_pages", headers=H)
 check("1.176.0: ... the route answers them, and a guest may read it", guest_pages.status_code == 200 and len(guest_pages.get_json()["pages"]) == 2
       and access.guest_may("GET", "/api/plugin_pages") and not access.guest_may("POST", "/api/plugin_pages"), guest_pages.get_data())

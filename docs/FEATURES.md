@@ -224,15 +224,17 @@ POST is refused. A plugin that does not answer, or answers 401 or 403, gets one 
 *Phone: Control. Computer: Calibration.* Only on printers with the klipper-phase-correction plugin. Shows whether the
 correction is on and for how many motors. **Turn on** and **Turn off** ask first and are locked during a print. A motor that
 is off shows the plugin's reason next to it. Without a saved calibration the card says so and has no switch. It reads the
-plugin when it opens and after Klipper restarts. **Calibrate** and **Verify** open a dialog: motor, speed points (6, 12 or
-15), lowest motor speed, toolhead speed limit, Z height, acceleration, accelerometer, model, «Verify afterwards», repeats and
-the fine sweep. Only changed settings are sent. It shows the estimated time, asks before it starts and homes first when the
-printer is not homed. A run shows point, speed and time left, polled every 2 s while it goes, and can be stopped after the
-current point.
+plugin when it opens and after Klipper restarts, then follows it live: no timer of its own. **Calibrate** and **Verify** open
+a dialog: motor, number of points (2 to 15), lowest motor speed, highest test speed (never above what the toolhead limit
+allows), toolhead speed limit, Z height, acceleration, accelerometer, model, «Verify afterwards», repeats and the fine
+sweep. Left empty, the speed fields show the plugin's own default speeds; a line under them lists the speeds the run will
+measure. Only changed settings are sent. It shows the estimated time, asks before it starts and homes first when the
+printer is not homed. A run, also one started from the console or the plugin's panel, shows point, speed and time left
+within about a second and locks the buttons while Klipper is busy. It can be stopped after the current point.
 Reports: per motor the newest verification (change in motor vibration with its range, in all vibration, the weakest speed),
 a chart of off and on per speed (log axis, the range as a band) and the plugin's picture in the photo viewer. A report made
 with other tables than the loaded ones says «older tables»; a calibration newer than every verification says «estimate, not
-verified». Read when the card opens and when a run ends, never polled.
+verified». Read when the card opens and when a run ends, never polled. The panel button opens the plugin's own page, which KlippEye serves at `/server/phase-correction/` on its own address.
 
 ### Endstops and probe
 

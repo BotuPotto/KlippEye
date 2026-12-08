@@ -7,12 +7,14 @@
 
 let pluginPagesLoad = { at: 0, promise: null }; // the card and its buttons mount one after the other: one request
 
-function pluginPageUrl(page) {
+function pluginPageUrl(page, where = location) {
   const port = Number(page.port);
-  const standard = location.protocol === "https:" ? 443 : 80;
-  const protocol = port === 7140 ? "http:" : location.protocol; // 1.184.1: Wobblescope's own server speaks plain http, also when the dashboard is on https
-  return protocol + "//" + location.hostname + (port && port !== standard ? ":" + port : "") + page.path;
+  const standard = where.protocol === "https:" ? 443 : 80;
+  const protocol = port === 7140 ? "http:" : where.protocol; // 1.184.1: Wobblescope's own server speaks plain http, also when the dashboard is on https
+  if (port === 80 && where.protocol === "https:") return where.origin + page.path; // 1.187.1: KlippEye's own site, on the https address the dashboard is on (never https://host:80)
+  return protocol + "//" + where.hostname + (port && port !== standard ? ":" + port : "") + page.path;
 }
+window.pluginPageUrl = pluginPageUrl; // the browser tests call it with a made-up location
 
 function loadPluginPages() {
   if (!pluginPagesLoad.promise || Date.now() - pluginPagesLoad.at > 3000)
@@ -39,7 +41,7 @@ function usePluginPages() {
   return { phase_correction: urls.phase_correction || null, wobblescope: urls.wobblescope || null };
 }
 
-function PluginPageButton({ id, label }) {
+function PluginPageButton({ id, label, className = "oui-btn oui-btn--sm" }) {
   const url = usePluginPages()[id];
-  return url ? h("a", { className: "oui-btn oui-btn--sm", href: url, target: "_blank", rel: "noopener", "data-plugin-page": id }, label) : null;
+  return url ? h("a", { className, href: url, target: "_blank", rel: "noopener", "data-plugin-page": id }, label) : null;
 }

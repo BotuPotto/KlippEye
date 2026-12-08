@@ -1,5 +1,24 @@
 # Changelog (Cosa cambia in ogni release)
 
+## 1.187.1
+
+The tuning cards follow the dashboard's look more closely.
+
+- **The phase correction card.** The «No report yet» and «Not calibrated yet» lines sit in a padded well, like the input
+  shaper's empty line. The panel button is as tall as the buttons beside it and keeps its label on one line. In the run
+  dialog the «Verify afterwards» and «Fine sweep» ticks no longer sit on top of their words, the close button is a drawn
+  icon and keeps its distance from the title.
+- **Speeds with the least vibration.** When a label takes two lines, the field beside it no longer sits higher than its
+  neighbour: the fields of a row line up.
+- **The speeds the dialog lists are the plugin's own.** With the point count, the lowest and the highest speed left empty,
+  the line under the fields and the placeholders show the default speeds of the plugin (or the list in its config), cut
+  by the toolhead limit, and not a made-up list. The bare fine sweep shows the range of the motor's own electrical period.
+  What you type works as before. The hint and the refusal for the top speed name the same rounded-down value.
+- **The panel button on an https dashboard** opens the panel on the dashboard's own address and no longer on `https://host:80`.
+- **«The printer is busy».** When Klipper is busy but no phase run is going (a jog, a homing typed in the console) the
+  buttons say so, instead of «A measurement is running».
+- **Panel folders in quotes.** KlippEye reads the panel's folder from the nginx entry also when its path is in quotes.
+
 ## 1.187.0
 
 The phase correction panel opens on KlippEye's own address.

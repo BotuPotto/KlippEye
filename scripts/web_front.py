@@ -249,7 +249,7 @@ def plugin_pages():
             for panel in PANEL_PATHS:
                 if panel in located:
                     block = next(b for b in blocks if LOCATION_RE.match(b) and LOCATION_RE.match(b).group(1).split()[-1] == panel)
-                    alias = re.search(r"\balias\s+([^;\s]+)\s*;", block)
+                    alias = re.search(r"\balias\s+[\"']?([^;\s\"']+)[\"']?\s*;", block)
                     found["phase_correction"] = {"id": "phase_correction", "path": panel, "port": ports[0], "dir": alias.group(1) if alias else ""}
                     break
         # shortcut: the path is assumed from the include's name, not read from the included file; read it if an install serves another path.

@@ -2,7 +2,7 @@
 1.177.0: the phase correction card on the Control page (Calibration on the computer): its state from the plugin's status
 object, the switch (behind a dialog), the reasons next to the motor that is off, and one read at rest.
 Usage: phase_correction_test.py <html> <outdir> <port>"""
-import sys, os, copy, json, urllib.request
+import sys, os, copy, json, time, urllib.request
 from playwright.sync_api import sync_playwright
 from lib import *
 
@@ -46,6 +46,8 @@ with sync_playwright() as p:
         t = text(P)
         ok("1.177.0: " + tag + "badge says on, 2 of 2 motors", P.pg.locator("[data-phase-badge]").inner_text() == "Attiva · 2 di 2 motori", P.pg.locator("[data-phase-badge]").inner_text())
         ok("1.177.0: " + tag + "the panel button shows when its page exists", P.pg.locator(".phase-card [data-plugin-page=phase_correction]").count() == 1)
+        sizes = P.pg.evaluate("() => { const h = (s) => document.querySelector(s).getBoundingClientRect().height; return [h('.phase-card [data-plugin-page]'), h('[data-phase-calibrate]')]; }")
+        ok("1.187.1: " + tag + "the panel button is as tall as the buttons beside it, its label on one line", abs(sizes[0] - sizes[1]) <= 1, sizes)
         ov = P.pg.evaluate("() => document.documentElement.scrollWidth - document.documentElement.clientWidth")
         ok("1.177.0: " + tag + "no horizontal overflow", ov <= 0, ov)
         P.shot(f"{out}/phase_{width}.png")
@@ -169,6 +171,10 @@ with sync_playwright() as p:
         d = P.pg.locator("[data-phase-dialog]")
         ok("1.178.0: " + tag + "the dialog opens with the estimate (12 points x 2 motors x 10 s = about 4 min)", d.count() == 1 and "circa 4 min" in d.inner_text(), d.inner_text() if d.count() else "")
         P.shot(f"{out}/phase_dialog_{width}.png")
+        box = P.pg.evaluate("""() => { const r = (el) => el.getBoundingClientRect(); const tick = document.querySelector('[data-phase-after]'); const label = tick.parentElement.querySelector('span'); const title = document.querySelector('[data-phase-dialog] .dialog-title'); const close = document.querySelector('[data-phase-dialog] .dialog-close');
+          return { gap: r(label).left - r(tick).right, mid: Math.abs((r(tick).top + r(tick).bottom) / 2 - (r(label).top + r(label).bottom) / 2), apart: r(close).left - r(title).right, glyph: close.querySelector('svg') !== null }; }""")
+        ok("1.187.1: " + tag + "the tick of «Verify afterwards» has a gap to its label and sits on its line", box["gap"] >= 8 and box["mid"] <= 4, box)
+        ok("1.187.1: " + tag + "the close button is a drawn icon, apart from the title", box["glyph"] and box["apart"] >= 8, box)
         ok("1.186.0: " + tag + "the fields show the defaults: 12 points, lowest 20, highest 280, the limit at the printer's 300", [P.pg.locator(f"[data-phase-{n}]").get_attribute("placeholder") for n in ("points", "lowest", "highest")] == ["12", "20", "280"] and P.pg.locator("[data-phase-limit]").input_value() == "300")
         sp = P.pg.locator("[data-phase-speeds]").inner_text()
         ok("1.186.0: " + tag + "the dialog lists the speeds it will measure (12, 20 first, 280 last)", sp.count("·") == 11 and "20 ·" in sp and "280" in sp, sp)
@@ -304,6 +310,46 @@ with sync_playwright() as p:
 
         P = start(b, width, phase_correction=status(results_root="config", results_path="phase_correction", tables_id=TABLES))
         ok("1.179.0: " + tag + "no reports: the card says so", P.pg.locator("[data-phase-no-report]").count() == 1 and P.pg.locator("[data-phase-report]").count() == 0)
+        pad = P.pg.evaluate("() => parseFloat(getComputedStyle(document.querySelector('[data-phase-no-report]')).paddingTop)")
+        ok("1.187.1: " + tag + "the «No report yet» well is padded like the input shaper's empty line", pad >= 12, pad)
         P.close()
+
+    # 1.187.1: with the speed fields empty the dialog shows the plugin's own lists (its status), not a geometric one
+    CAL09 = [10, 15, 20, 26, 32, 40, 50, 60, 75, 90, 110, 140]
+    LISTS = {"max_speed": 300, "calibration": None, "verify": None, "sec_per_speed": {"calibration": 10, "verify": 6},
+             "defaults": {"stepper_x": {"un": 0.7071, "period_mm": 0.4, "calibration": CAL09, "verify": [5, 10, 20]}, "stepper_y": {"un": 0.7071, "period_mm": 0.4, "calibration": CAL09, "verify": [5, 10, 20]}}}
+    P = start(b, 390, phase_correction=status(speeds=LISTS))
+    P.pg.locator("[data-phase-calibrate]").click(); P.pg.wait_for_timeout(700)
+    sp = P.pg.locator("[data-phase-speeds]").inner_text()
+    ph = [P.pg.locator(f"[data-phase-{n}]").get_attribute("placeholder") for n in ("points", "lowest", "highest")]
+    ok("1.187.1: nothing typed lists the plugin's own default speeds and takes the placeholders from them", sp == "Velocità: " + " · ".join(str(v) for v in CAL09) + " mm/s" or sp.endswith(" · ".join(str(v) for v in CAL09) + " mm/s"), sp)
+    ok("1.187.1: the placeholders follow the plugin's list (12 points, 10 to 140)", ph == ["12", "10", "140"], ph)
+    ok("1.187.1: and the command stays bare", P.pg.evaluate("([s]) => window.phaseCommand('calibrate', {}, s)", [status(speeds=LISTS)]) == "PHASE_CORRECTION_CALIBRATE")
+    P.pg.locator("[data-phase-points]").fill("4"); P.pg.wait_for_timeout(200)
+    ok("1.187.1: a typed value keeps today's behaviour (4 geometric points)", P.pg.locator("[data-phase-speeds]").inner_text().count("·") == 3 and "10 · 15" not in P.pg.locator("[data-phase-speeds]").inner_text())
+    r = P.pg.evaluate("([s]) => { try { return window.phaseCommand('calibrate', {limit: '150', highest: '212.2'}, s); } catch (e) { return e.message; } }", [status(speeds={"max_speed": 300, "defaults": {"stepper_x": {"un": 0.707}, "stepper_y": {"un": 0.707}}})])
+    ok("1.187.1: the refusal names the top speed rounded down (212.16 allows 212.1, not 212.2)", "212.1 " in r and "212.2" not in r, r)
+    ok("1.187.1: a page on https opens the panel on the dashboard's own origin, never host:80; http keeps no port; another port stays", P.pg.evaluate("() => [pluginPageUrl({port: 80, path: '/p/'}, {protocol: 'https:', hostname: 'h', origin: 'https://h:8443'}), pluginPageUrl({port: 80, path: '/p/'}, {protocol: 'http:', hostname: 'h', origin: 'http://h:8085'}), pluginPageUrl({port: 7140, path: '/'}, {protocol: 'https:', hostname: 'h', origin: 'https://h'})]") == ["https://h:8443/p/", "http://h/p/", "http://h:7140/"])
+    ok("1.187.1: Verify with the fine sweep and nothing typed still sends SWEEP=1 when the plugin's lists are known", P.pg.evaluate("([s]) => window.phaseCommand('verify', {sweep: true}, s)", [status(speeds=LISTS)]) == "PHASE_CORRECTION_VERIFY SWEEP=1")
+    P.close()
+    cfg = status(speeds=dict(LISTS, calibration=[30, 60, 400, 500]))
+    P = start(b, 390, phase_correction=cfg)
+    P.pg.locator("[data-phase-calibrate]").click(); P.pg.wait_for_timeout(700)
+    sp = P.pg.locator("[data-phase-speeds]").inner_text()
+    ok("1.187.1: the config list, cut by the limit, is 30 · 60 · 400 (the 500 is dropped)", sp.endswith("30 · 60 · 400 mm/s"), sp)
+    P.close()
+    P = start(b, 390, phase_correction=status(speeds=LISTS))
+    P.pg.locator("[data-phase-verify]").click(); P.pg.wait_for_timeout(700)
+    P.pg.locator("[data-phase-sweep]").check(); P.pg.wait_for_timeout(300)
+    sp = P.pg.locator("[data-phase-speeds]").inner_text()
+    ok("1.187.1: the bare sweep follows the motor's period (0.4 mm: 8 to 60, every 1 mm/s, 53 speeds)", "8" in sp and "60" in sp and "53" in sp and "16" not in sp, sp)
+    P.close()
+
+    # 1.187.1: Klipper busy with no run: the lock says the printer is busy; the hint names the top speed that is allowed
+    P = start(b, 390, phase_correction=status(), level_busy_until=time.time() + 3600)
+    P.pg.wait_for_timeout(2500)
+    lock = P.pg.locator("[data-phase-lock]")
+    ok("1.187.1: busy without a phase run says the printer is busy", lock.count() == 1 and "occupata" in lock.inner_text(), lock.inner_text() if lock.count() else text(P))
+    P.close()
     b.close()
 print("%d failed" % len(FAILS)); sys.exit(1 if FAILS else 0)

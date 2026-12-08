@@ -99,9 +99,9 @@ più recente. Sul telefono e sul computer non si installa niente: basta il brows
    l'installatore con `--web` o `--no-web`.
 
    Alcuni plugin di Klipper aggiungono una loro pagina al server web, per esempio un pannello su
-   `http://192.168.1.20/server/...`. KlippEye tiene quelle pagine all'indirizzo principale. Se installi un plugin così
-   dopo che KlippEye è diventato la pagina principale, scrivi di nuovo `klippeye web main` perché la sua pagina compaia
-   anche lì.
+   `http://192.168.1.20/server/...`. KlippEye tiene quelle pagine all'indirizzo principale e serve da sé il pannello di un
+   plugin: se lo installi più tardi non serve rilanciare `klippeye web main`, il suo pulsante nella dashboard punta subito
+   all'indirizzo principale.
 
 L'installatore installa quello che manca e crea la cartella dei tuoi dati (`~/printer_data/klippeye`), che gli
 aggiornamenti non toccano mai. Prepara due servizi che partono insieme al Raspberry, `klippeye` (la dashboard) e
@@ -269,14 +269,17 @@ salvata la card lo dice e non ha interruttore. Se la pagina del pannello viene t
 card legge il plugin quando si apre e dopo il riavvio di Klipper. Un ospite può guardare ma non cambiare.
 
 **Calibra** e **Verifica** aprono una finestra con le impostazioni, già riempite con i valori della stampante: viene inviato
-solo ciò che cambi. *Motore* è tutti o uno. *Punti di velocità* è rapida (6), standard (12) o fine (15). *Velocità minima del
-motore* serve se non stampi mai piano: alzala e la prova dura meno. Sono velocità del motore, in accelerazione e nei
+solo ciò che cambi. *Motore* è tutti o uno. *Numero di punti* va da 2 a 15. *Velocità minima del
+motore* serve se non stampi mai piano: alzala e la prova dura meno. *Velocità massima di prova* non può superare ciò che il
+limite della testa permette: il suggerimento sotto il campo dice quanto. Se lasci vuoti i tre campi il plugin usa le sue
+velocità predefinite, elencate sotto i campi. Sono velocità del motore, in accelerazione e nei
 movimenti in diagonale un motore va più piano della testa, e sotto il punto più basso la correzione mantiene i valori più
 bassi misurati. *Limite di velocità della testa* limita la velocità massima. Calibra ha anche l'altezza Z, l'accelerazione,
 l'accelerometro (se sono due o più) e il modello; **Verifica alla fine** esegue la verifica dopo una buona calibrazione.
 Verifica ha le ripetizioni e la scansione fine, che ha un intervallo suo. La finestra mostra il tempo stimato. **Avvia**
 chiede conferma, perché tutto il piatto deve essere libero, e fa l'homing se la stampante non lo ha fatto. Mentre va, la card
-mostra il punto, la velocità e il tempo rimasto, e **Ferma dopo questo punto** la interrompe. Durante una stampa non parte
+mostra il punto, la velocità e il tempo rimasto, entro circa un secondo anche se la prova è partita dalla console o dal
+pannello del plugin, e **Ferma dopo questo punto** la interrompe. Durante una stampa non parte
 nulla.
 
 **Rapporti.** Sotto i pulsanti la card mostra cosa ha trovato l'ultima verifica del plugin per ogni motore: la variazione

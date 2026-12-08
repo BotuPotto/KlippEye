@@ -1,6 +1,6 @@
 /* Phase correction card (markup: app/44c-phase-correction.js) */
 .phase-card .oui-tile { margin-bottom: 12px; }
-.phase-empty { margin-bottom: 12px; }
+.phase-empty { margin-bottom: 12px; padding: 18px 14px; color: var(--oui-text-2); text-align: center; } /* 1.187.1: the same well as the input shaper's empty line */
 .phase-motor { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; }
 .phase-motor__name { font-weight: 600; }
 .phase-motor__off { color: var(--oui-warn); }
@@ -8,7 +8,8 @@
 .phase-card > .oui-caption { margin-top: 8px; }
 .phase-run { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; margin-bottom: 12px; }
 .phase-form { display: flex; flex-direction: column; gap: 12px; margin-bottom: 16px; }
-.phase-check { gap: 12px; justify-content: flex-start; }
+.phase-check { display: flex; align-items: center; gap: 12px; padding: 4px 6px; } /* 1.187.1: outside an .oui-list the row had no flex: the tick sat on the label */
+.phase-actions > [data-plugin-page] { flex: 1 1 100%; } /* 1.187.1: the panel link has the row under the buttons, its label whole */
 /* 1.179.0: the reports (markup: app/44d-phase-reports.js) */
 .phase-reports { display: flex; flex-direction: column; gap: 12px; margin-top: 12px; }
 .phase-reports .oui-tile, .phase-reports .phase-empty { margin-bottom: 0; }
@@ -27,3 +28,4 @@
 .phase-chart__key::before { content: ""; display: inline-block; width: 12px; height: 3px; margin-right: 6px; vertical-align: middle; background: var(--key); border-radius: 3px; }
 .phase-chart__key.is-off { --key: var(--oui-chart-4); }
 .phase-chart__key.is-on { --key: var(--oui-chart-3); }
+[data-phase-speeds] { white-space: pre-line; } /* 1.187.1: one line per motor when the plugin's own lists differ */

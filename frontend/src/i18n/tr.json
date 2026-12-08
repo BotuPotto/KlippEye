@@ -3195,5 +3195,6 @@
  "Highest test speed (mm/s)": "En yüksek test hızı (mm/s)",
  "The highest the toolhead limit allows is {n} mm/s.": "Takım başı sınırı en fazla {n} mm/s'ye izin verir.",
  "From {from} to {to} mm/s, every {step} mm/s, {n} speeds": "{from} ile {to} mm/s arası, her {step} mm/s, {n} hız",
- "Speeds: {list} mm/s": "Hızlar: {list} mm/s"
+ "Speeds: {list} mm/s": "Hızlar: {list} mm/s",
+ "The printer is busy": "Yazıcı meşgul"
 }

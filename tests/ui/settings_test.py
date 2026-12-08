@@ -731,6 +731,8 @@ with sync_playwright() as p:
     P = fresh(b, wait=1000, shaketune=True, console_extra=SPEEDS, tune_pngs={"vibrations": ["vibrations_profile_20261207_101500.png"]})
     open_menu(P); go(P, "motion")
     ok("1.184.0: the ranges show, best first, with the graph", wait_until(lambda: P.pg.locator("[data-speeds] .oui-list__row").count() == 2) and P.pg.locator("[data-speeds] .oui-list__row").first.inner_text() == "92–118 mm/s" and P.pg.locator("[data-speeds-graph]").count() == 1, P.pg.locator(".drawer").inner_text())
+    tops = P.pg.evaluate("() => ['SIZE', 'Z_HEIGHT'].map((k) => document.querySelector('[data-speeds-field=' + k + ']').getBoundingClientRect().top)")
+    ok("1.187.1: two fields of a row line up whatever their labels take", abs(tops[0] - tops[1]) <= 1, tops)
     type_into(P.pg.locator('[data-speeds-field="MAX_SPEED"]'), "200")
     P.pg.locator("[data-speeds-make]").click()
     wait_until(lambda: P.pg.locator(".confirm-card").count() == 1)

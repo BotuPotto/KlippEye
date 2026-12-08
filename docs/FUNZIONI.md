@@ -228,16 +228,19 @@ risponde, o risponde 401 o 403, ottiene una riga semplice.
 *Telefono: Controllo. Computer: Calibrazione.* Solo sulle stampanti con il plugin klipper-phase-correction. Mostra se la
 correzione è attiva e su quanti motori. **Attiva** e **Spegni** chiedono conferma e sono bloccati durante una stampa. Un
 motore spento mostra accanto a sé il motivo dato dal plugin. Senza una calibrazione salvata la scheda lo dice e non ha
-interruttore. Legge il plugin quando si apre e dopo il riavvio di Klipper. **Calibra** e **Verifica** aprono una
-finestra: motore, punti di velocità (6, 12 o 15), velocità minima del motore, limite di velocità della testa, altezza Z,
-accelerazione, accelerometro, modello, «Verifica alla fine», ripetizioni e scansione fine. Viene inviato solo ciò che è
-cambiato. Mostra il tempo stimato, chiede conferma prima di partire e fa prima l'homing se la stampante non lo ha fatto.
-Mentre va mostra punto, velocità e tempo rimasto, letti ogni 2 s, e si può fermare dopo il punto in corso.
+interruttore. Legge il plugin quando si apre e dopo il riavvio di Klipper, poi lo segue in diretta: nessun timer proprio. **Calibra** e **Verifica** aprono una
+finestra: motore, numero di punti (da 2 a 15), velocità minima del motore, velocità massima di prova (mai sopra ciò che il
+limite della testa permette), limite di velocità della testa, altezza Z, accelerazione, accelerometro, modello, «Verifica
+alla fine», ripetizioni e scansione fine. Lasciati vuoti, i campi di velocità mostrano le velocità predefinite del plugin e
+una riga sotto elenca quelle che la prova misurerà. Viene inviato solo ciò che è cambiato. Mostra il tempo stimato, chiede
+conferma prima di partire e fa prima l'homing se la stampante non lo ha fatto. Una prova, anche se avviata dalla console o
+dal pannello del plugin, mostra punto, velocità e tempo rimasto entro circa un secondo e blocca i pulsanti finché Klipper è
+occupato. Si può fermare dopo il punto in corso.
 Rapporti: per motore l'ultima verifica (variazione della vibrazione del motore con il suo intervallo, di tutte le vibrazioni,
 la velocità più debole), un grafico di spenta e accesa per velocità (asse logaritmico, l'intervallo come fascia) e l'immagine
 del plugin nel visualizzatore. Un rapporto fatto con tabelle diverse da quelle caricate dice «tabelle precedenti»; una
 calibrazione più recente di ogni verifica dice «stima, non verificata». Letti quando la card si apre e quando una misura
-finisce, mai a intervalli.
+finisce, mai a intervalli. Il pulsante del pannello apre la pagina del plugin, che KlippEye serve da sé a `/server/phase-correction/` sul proprio indirizzo.
 
 ### Finecorsa e sonda
 
