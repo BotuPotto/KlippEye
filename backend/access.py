@@ -261,7 +261,7 @@ GUEST_GET_EXACT = {
     "/machine/system_info", "/machine/proc_stats", "/machine/update/status", "/machine/device_power/devices",
     "/machine/timelapse/lastframeinfo",
 }
-GUEST_GET_PREFIXES = ("/logos/", "/api/print/alerts/image/", "/api/shaper/", "/api/tune/", "/printer/objects/", "/server/files/gcodes/",
+GUEST_GET_PREFIXES = ("/logos/", "/api/print/alerts/image/", "/api/shaper/", "/api/tune/", "/api/wobblescope", "/printer/objects/", "/server/files/gcodes/",
                       "/webcam")
 GUEST_POST = {"/api/auth/logout"}
 GUEST_FILE_ROOTS = ("gcodes", "timelapse")   # the folders a guest may list or read (never config: it holds keys)

@@ -85,6 +85,9 @@ def default_state():
         "speed_factor": 1.1, "extrude_factor": 0.95,
         "tune": {"pa": 0.04, "smooth": 0.04, "vel": 300.0, "accel": 3000.0, "scv": 5.0, "mcr": 0.5, "rl": 0.8, "rs": 35.0, "ue": 0.0, "us": 30.0},
         "shaketune": False,     # 1.181.0: [shaketune] in the config and its macros registered
+        "wobble_down": False, "wobble_slow_start": False,   # 1.182.0: Wobblescope does not answer (the backend's 502); the plugin itself is on when plugin_pages has "wobblescope"
+        "wobble_chips": ["adxl345", "adxl345 bed"], "wobble_results": [],   # its chips; its saved results: [{id, label, created_at}] (the fixture's record answers for each)
+        "wobble_posts": [], "wobble_stops": [], "wobble_runs": {}, "wobble_run_seconds": 2.0,   # the bodies of POST tests, the stopped tests, id -> when it ends, how long a test takes
         "tune_pngs": {},        # 1.181.0: the graphs in ShakeTune_results (kind: [names], e.g. "shaper": ["shaper_calibration_x_20261207_101500.png"])
         "shaper_files": True,   # 1.80: SHAPER_CALIBRATE left its files in /tmp (x and y)
         "has_retraction": True, "old_limits": False,    # old_limits: Klipper before 2024 (max_accel_to_decel, no minimum cruise ratio)
@@ -448,7 +451,7 @@ def mock_reset():
     S.clear(); S.update(default_state()); return jsonify(ok=True)
 @app.route("/__mock/state")
 def mock_state():
-    return jsonify({k: v for k, v in S.items() if k in ("light", "light_cmds", "light_reads", "actions", "webhooks", "webhooks_msg", "disconnected", "moonraker_down", "host_off", "services", "update_log", "brain_cfg_log", "backend_release", "brain_started", "klippeye_info", "pending_release", "logos", "app_apk_hits", "app_apk_downloads", "update_channel", "channel_posts", "rec_posts", "measure_starts", "measure_bodies", "ai_cfg", "ai_posts", "ai_model_reads", "excluded", "strip", "caselight", "mesh_profiles", "mesh_active", "mp", "mp_points", "tune", "speed_factor", "extrude_factor", "bs", "level_applied", "recordings", "alerts", "pm_macros", "pm_wraps", "pm_posts", "gcode_log", "ntfy", "ntfy_posts", "ntfy_tests", "notify_services", "service_posts", "service_tests", "ntfy_app_reads", "ai_answers", "ai_answer", "history_log", "queue", "queue_state", "queue_log", "power_devices", "power_log", "pins", "sensors", "timelapse_settings", "timelapse_log", "timelapse_conf_reads", "cfg", "timelapse_files", "spool_id", "spool_log", "webcams", "webcam_log", "peek_log", "schedule", "schedule_log", "metascan_log", "versions_log", "web", "web_log", "review", "review_answers", "personal_posts", "local_model", "local_tests", "false_alarms_forgotten", "printer_reads")})
+    return jsonify({k: v for k, v in S.items() if k in ("light", "light_cmds", "light_reads", "actions", "webhooks", "webhooks_msg", "disconnected", "moonraker_down", "host_off", "services", "update_log", "brain_cfg_log", "backend_release", "brain_started", "klippeye_info", "pending_release", "logos", "app_apk_hits", "app_apk_downloads", "update_channel", "channel_posts", "rec_posts", "measure_starts", "measure_bodies", "ai_cfg", "ai_posts", "ai_model_reads", "excluded", "strip", "caselight", "mesh_profiles", "mesh_active", "mp", "mp_points", "tune", "speed_factor", "extrude_factor", "bs", "level_applied", "recordings", "alerts", "pm_macros", "pm_wraps", "pm_posts", "gcode_log", "ntfy", "ntfy_posts", "ntfy_tests", "notify_services", "service_posts", "service_tests", "ntfy_app_reads", "ai_answers", "ai_answer", "history_log", "queue", "queue_state", "queue_log", "power_devices", "power_log", "pins", "sensors", "timelapse_settings", "timelapse_log", "timelapse_conf_reads", "cfg", "timelapse_files", "spool_id", "spool_log", "webcams", "webcam_log", "peek_log", "schedule", "schedule_log", "metascan_log", "versions_log", "web", "web_log", "review", "review_answers", "personal_posts", "local_model", "local_tests", "false_alarms_forgotten", "printer_reads", "wobble_posts", "wobble_stops")})
 @app.route("/__mock/print_actions")
 def mock_print_actions():
     return jsonify(S.get("print_actions", []))
@@ -2174,6 +2177,51 @@ def api_tune_results():
             os.utime(path, (NOW - index * 60, NOW - index * 60))
     kind = request.args.get("kind")
     return jsonify(results=[one for one in results if not kind or one.get("kind") == kind], pngs=tune_results.pictures(os.path.join(base, "pictures")), folder="ShakeTune_results")
+
+# 1.182.0: Wobblescope, answered as the real backend's proxy does (backend/wobblescope.py turns a saved result into the chart's lists)
+import wobblescope  # noqa: E402
+with open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "backend", "fixtures", "wobblescope_result.json"), encoding="utf-8") as _handle:
+    WOBBLE_DETAIL = json.load(_handle)
+
+@app.route("/api/wobblescope/<path:path>", methods=["GET", "POST", "PUT", "PATCH", "DELETE"])
+def api_wobblescope(path):
+    if not wobblescope.allowed(request.method, path):
+        return jsonify(error="not found"), 404
+    if S["wobble_down"]:
+        return jsonify(error="Wobblescope is not reachable"), 502
+    if path == "status":
+        return jsonify(version="0.4.1")
+    if path == "chips":
+        return jsonify(chips=[{"section": name} for name in S["wobble_chips"]])
+    if path == "results":
+        return jsonify(results=S["wobble_results"])
+    if path.startswith("sessions/"):
+        ends = S["wobble_runs"].get(path[9:])
+        if ends is None or time.time() < ends:
+            return jsonify(error="no such session"), 404
+        return jsonify(summary={"id": path[9:], "outcome": S.get("wobble_outcome", "Complete")}, meta={})
+    if path == "tests":
+        body = request.get_json(silent=True) or {}
+        S["wobble_posts"].append(body)
+        if S.get("wobble_slow_start"):  # the backend's answer for a start that timed out
+            return jsonify(error="Wobblescope did not answer in time. The test may have started: look at Wobblescope's page before you start another.", maybe_started=True), 504
+        ident = "inputshaper-%d" % len(S["wobble_posts"])
+        S["wobble_runs"][ident] = time.time() + S["wobble_run_seconds"]
+        return jsonify(id=ident), 202
+    S["wobble_stops"].append(path.split("/")[1])   # POST tests/<id>/emergency-stop
+    S["wobble_runs"][path.split("/")[1]] = 0
+    return jsonify(dispatched=True)
+
+@app.route("/api/wobblescope_result/<rid>")
+def api_wobblescope_result(rid):
+    if S["wobble_down"]:
+        return jsonify(error="Wobblescope is not reachable"), 502
+    record = WOBBLE_DETAIL["record"]
+    layout = wobblescope.layout(record)
+    try:
+        return jsonify(layout=layout, data=wobblescope.to_shaper_data(record, request.args.get("axis") or next(iter(layout)), int(request.args.get("chip", 0))))
+    except ValueError:
+        return jsonify(error="no such axis or chip in this result"), 400
 
 # 1.81: the earlier versions of the config files, kept by the real backend/config_versions.py (a fresh folder at each reset)
 import config_versions  # noqa: E402

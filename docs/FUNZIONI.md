@@ -214,6 +214,14 @@ dispositivo). Shake&Tune ha le sue impostazioni (`FREQ_START`, `FREQ_END`, `HZ_P
 `MAX_SMOOTHING`, `Z_HEIGHT`; vuoto vuol dire il suo valore predefinito), mostra l'ultimo grafico dell'asse e i suoi consigli
 come scelte. I suoi numeri si leggono dalla console e restano in `tune_results.json`. Misurare e salvare sono rifiutati
 durante una stampa o una pausa e mentre una misura è in corso; un ospite può solo guardare.
+Con Wobblescope installato (la sua pagina trovata), il selettore ha un terzo strumento. Chip (tutti spuntati di base), modo
+(scansione o impulso) e quattro valori da cambiare (`freq_start`, `freq_end`, `hz_per_sec`, `accel_per_hz`) gli arrivano come
+un'unica prova (`POST /api/wobblescope/tests`); la card segue la sessione ogni 3 s finché gira, mostra un arresto di
+emergenza dietro una conferma e offre «Analizza in Wobblescope» quando la sessione è chiusa (l'analisi si fa nella pagina di
+Wobblescope). I suoi risultati salvati sono elencati, disegnati con lo stesso grafico (un insieme di dati per chip e asse) e
+salvati come con gli altri strumenti, smorzamento compreso. Il backend inoltra solo `GET status`, `chips`, `results`,
+`results/<id>`, `sessions/<id>` e `POST tests`, `tests/<id>/emergency-stop`; il POST di un ospite è rifiutato. Un plugin che non
+risponde, o risponde 401 o 403, ottiene una riga semplice.
 
 ### Correzione di fase
 

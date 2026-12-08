@@ -17,6 +17,7 @@
    1.181.0: a switch above chooses the tool that measures: Klipper's SHAPER_CALIBRATE (everything above) or, when it is
    installed, Shake&Tune (its macro with its own settings; its graph and its recommendations read from the console and
    kept by the backend, /api/tune/results). «Save» writes type, frequency and damping ratio in the same place.
+   1.182.0: and Wobblescope (57c-wobblescope.js), when its page is found: the same switch, the same wait and save.
    ========================================================================== */
 
 const SHAPER_CHART_HEIGHT = 260;
@@ -31,6 +32,7 @@ const SHAPER_MODE_KEY = "ke_shaper_mode"; // 1.90: Klipper's result or the shape
 const SHAPER_TOOL_KEY = "ke_shaper_tool"; // 1.181.0: the tool that measures, kept on this device
 const SHAKETUNE_PARAMS_KEY = "ke_shaketune_params";
 const SHAKETUNE_WAIT_MS = 300000; // a Shake&Tune run is waited for this long (its numbers come in the console when it ends)
+const WOBBLESCOPE_WAIT_MS = 1800000; // 1.182.0: a Wobblescope test is followed until its session is sealed (or this long); its emergency stop stays there meanwhile
 const SHAKETUNE_RELOADS_MS = [60000, 150000, SHAKETUNE_WAIT_MS];
 const SHAPER_WAIT_KEY = "ke_shaper_wait"; // { since, known }: a Shake&Tune run was sent; kept so a reload or the other tool still refuses a second measurement
 const SHAPER_CONFIG_FILE = "printer.cfg";
@@ -783,7 +785,27 @@ function shakeTuneGraph(names, axis) {
 }
 
 const newestTuneTime = (results) => Math.max(0, ...results.map((one) => one.time || 0));
+const shaperWaitMs = (wait) => (wait.tool === "wobblescope" ? WOBBLESCOPE_WAIT_MS : SHAKETUNE_WAIT_MS);
 const shaperWaitReason = (wait) => (wait ? tx("A measurement is running: wait for its result.") : null);
+
+/** 1.182.0: the question before «Save»: where the choice is written and, when its damping ratio is known, that it goes with it. */
+function ShaperSaveDialog({ open, chosen, axis, onConfirm, onCancel }) {
+  return createPortal(
+    h(ConfirmDialog, {
+      open,
+      icon: h(Icons.Save),
+      title: chosen ? tx("Save {shaper} at {freq} for {axis}?", { shaper: shaperName(chosen.type), freq: formatHz(chosen.freq), axis: axis.toUpperCase() }) : "",
+      subtitle: tx("Input shaper"),
+      message:
+        tx("KlippEye writes it in [input_shaper] where Klipper reads it (printer.cfg, or the file it includes with that section), keeping a copy of the file first. It is applied at once: no restart needed.") +
+        (chosen && chosen.damping ? " " + tx("The damping ratio ({value}) is saved with it.", { value: shaperNumber(chosen.damping, 3) }) : ""),
+      confirmLabel: tx("Save"),
+      onConfirm,
+      onCancel,
+    }),
+    document.body,
+  );
+}
 
 /** Shake&Tune measures (AXES_SHAPER_CALIBRATION with its own settings); its graph and recommendations are shown, a choice is saved with its damping. */
 function ShakeTuneBody({ lockReason, homedAxes, onGcode, guest, setSaved, wait, setWait }) {
@@ -905,21 +927,7 @@ function ShakeTuneBody({ lockReason, homedAxes, onGcode, guest, setSaved, wait, 
       }),
       document.body,
     ),
-    createPortal(
-      h(ConfirmDialog, {
-        open: asking && Boolean(chosen),
-        icon: h(Icons.Save),
-        title: chosen ? tx("Save {shaper} at {freq} for {axis}?", { shaper: shaperName(chosen.type), freq: formatHz(chosen.freq), axis: axis.toUpperCase() }) : "",
-        subtitle: tx("Input shaper"),
-        message:
-          tx("KlippEye writes it in [input_shaper] where Klipper reads it (printer.cfg, or the file it includes with that section), keeping a copy of the file first. It is applied at once: no restart needed.") +
-          (chosen && chosen.damping ? " " + tx("The damping ratio ({value}) is saved with it.", { value: shaperNumber(chosen.damping, 3) }) : ""),
-        confirmLabel: tx("Save"),
-        onConfirm: save,
-        onCancel: () => setAsking(false),
-      }),
-      document.body,
-    ),
+    h(ShaperSaveDialog, { open: asking && Boolean(chosen), chosen, axis, onConfirm: save, onCancel: () => setAsking(false) }),
   );
 }
 
@@ -927,19 +935,34 @@ function ShakeTuneBody({ lockReason, homedAxes, onGcode, guest, setSaved, wait, 
 function ShaperCard({ capabilities, lockReason, homedAxes, onGcode }) {
   const guest = useAccessRole() === "guest";
   const shaper = (capabilities && capabilities.shaper) || { canMeasure: true, current: null };
-  const tools = [{ id: "klipper", label: "Klipper", body: ShaperKlipperBody }].concat(shaper.shaketune ? [{ id: "shaketune", label: "Shake&Tune", body: ShakeTuneBody }] : []);
+  const pageUrl = usePluginPages().wobblescope; // 1.182.0: where Wobblescope's page is served; none: not installed
+  const tools = [{ id: "klipper", label: "Klipper", body: ShaperKlipperBody }]
+    .concat(shaper.shaketune ? [{ id: "shaketune", label: "Shake&Tune", body: ShakeTuneBody }] : [])
+    .concat(pageUrl ? [{ id: "wobblescope", label: "Wobblescope", body: WobblescopeBody }] : []);
   const [toolId, setToolId] = useState(() => storage.get(SHAPER_TOOL_KEY));
   const tool = tools.find((one) => one.id === toolId) || tools[0];
   const [saved, setSaved] = useState({}); // what this page wrote, until Klipper restarts and says it
   // 1.181.0: a Shake&Tune run in progress locks both tools, across a tool switch and a reload, until its result or SHAKETUNE_WAIT_MS
   const [wait, setWaitState] = useState(() => {
     const kept = storage.getJson(SHAPER_WAIT_KEY);
-    return kept && Date.now() - kept.since < SHAKETUNE_WAIT_MS ? kept : null;
+    return kept && Date.now() - kept.since < shaperWaitMs(kept) ? kept : null;
   });
   const setWait = (next) => (storage.set(SHAPER_WAIT_KEY, JSON.stringify(next)), setWaitState(next));
+  // 1.182.0: the end of a Wobblescope test is watched here, not in its body, so the lock goes whichever tool is open
+  const [sealed, setSealed] = useState(null); // the summary of the Wobblescope session that just ended
+  const followed = wait && wait.tool === "wobblescope" ? wait.id : null;
+  useEffect(() => {
+    if (!followed) return undefined;
+    return startPolling(async () => {
+      const response = await fetchFresh("/api/wobblescope/sessions/" + encodeURIComponent(followed));
+      if (!response.ok) return; // 404: not sealed yet, the test still runs; any other answer: look again at the next tick
+      setSealed((await response.json()).summary || {});
+      setWait(null);
+    }, WOBBLE_POLL_MS);
+  }, [followed]);
   useEffect(() => {
     if (!wait) return undefined;
-    const timer = window.setTimeout(() => setWait(null), Math.max(0, SHAKETUNE_WAIT_MS - (Date.now() - wait.since)));
+    const timer = window.setTimeout(() => setWait(null), Math.max(0, shaperWaitMs(wait) - (Date.now() - wait.since)));
     return () => window.clearTimeout(timer);
   }, [wait]);
   return h(
@@ -982,6 +1005,6 @@ function ShaperCard({ capabilities, lockReason, homedAxes, onGcode }) {
           ),
         ),
       ),
-    h(tool.body, { key: tool.id, capabilities, lockReason: tool.id === "klipper" ? lockReason || shaperWaitReason(wait) : lockReason, homedAxes, onGcode, guest, saved, setSaved, wait, setWait }),
+    h(tool.body, { key: tool.id, capabilities, lockReason: tool.id === "klipper" ? lockReason || shaperWaitReason(wait) : lockReason, homedAxes, onGcode, guest, saved, setSaved, wait, setWait, pageUrl, sealed, setSealed }),
   );
 }

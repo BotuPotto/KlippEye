@@ -1,5 +1,20 @@
 # Changelog (Cosa cambia in ogni release)
 
+## 1.182.0
+
+The input shaper card can measure with Wobblescope, when its page is found. The switch at the top gets a third tool. You
+tick the chips that record (all by default), pick sweep or pulse, and may change the start and end frequency, the sweep
+speed and the acceleration per Hz; a field left empty keeps the value Wobblescope reads from `printer.cfg`. The dialog says
+the toolhead moves and the printer shakes. The printer has to be homed first, and nothing starts during a print or a pause,
+or while another measurement runs.
+
+While the test runs the card shows it, with an emergency stop behind a confirmation that says Klipper goes into shutdown.
+KlippEye cannot analyse a test, because Wobblescope does that in its own page, so when the test ends the card offers
+**Analyse in Wobblescope**. Save the result there and it appears in the card's list of saved results, drawn with the same
+chart as the other tools, with its recommendations as choices. **Save** writes the type, frequency and damping ratio like
+the others. If Wobblescope does not answer, or refuses KlippEye, the card says so in one line and the other tools keep
+working. A guest can look but not measure, stop or save.
+
 ## 1.181.0
 
 The input shaper card now saves the damping ratio. «Save» writes `damping_ratio_x` (or `_y`) next to the shaper type and

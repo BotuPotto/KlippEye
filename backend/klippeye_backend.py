@@ -1555,6 +1555,45 @@ def api_tune_results():
                     "folder": None if inside.startswith("..") else inside.replace(os.sep, "/")})
 
 
+# === WOBBLESCOPE (1.182.0) ===
+# Wobblescope's service on port 7140 through a narrow proxy (backend/wobblescope.py); a guest may read, the guard refuses its POST.
+import wobblescope  # noqa: E402
+
+
+def _wobblescope_down(status, payload):
+    """The 502 for a service that does not answer (status 0) or refuses KlippEye (401, 403); None when it answered."""
+    if status == 0 and (payload or {}).get("timeout") and request.method == "POST":  # slow, not gone: the start may have gone through
+        return jsonify({"error": bt(btn("Wobblescope did not answer in time. The test may have started: look at Wobblescope's page before you start another."), _lang()), "maybe_started": True}), 504
+    if status == 0:
+        return jsonify({"error": bt(btn("Wobblescope is not reachable"), _lang())}), 502
+    if status in (401, 403):
+        return jsonify({"error": bt(btn("Wobblescope refused the request: Moonraker must trust this Raspberry (trusted_clients)"), _lang())}), 502
+    return None
+
+
+@app.route("/api/wobblescope/<path:path>", methods=["GET", "POST", "PUT", "PATCH", "DELETE"])
+def api_wobblescope(path):
+    if not wobblescope.allowed(request.method, path):
+        return jsonify({"error": "not found"}), 404
+    status, payload = wobblescope.call(request.method, path, request.get_data() if request.method == "POST" else None)
+    return _wobblescope_down(status, payload) or ((jsonify({"error": (payload or {}).get("message") or "HTTP %d" % status}), status) if status >= 400 else (jsonify(payload), status))
+
+
+@app.route("/api/wobblescope_result/<rid>", methods=["GET"])
+def api_wobblescope_result(rid):
+    """A saved result as the chart reads it: {layout: {axis: [chips]}, data}; axis and chip (index) default to the first."""
+    status, payload = wobblescope.call("GET", "results/" + rid) if wobblescope.allowed("GET", "results/" + rid) else (404, {})
+    if status != 200:
+        return _wobblescope_down(status, payload) or (jsonify({"error": (payload or {}).get("message") or "HTTP %d" % status}), status)
+    record = (payload or {}).get("record") or {}
+    layout = wobblescope.layout(record)
+    try:
+        axis = request.args.get("axis") or next(iter(layout), "")
+        return jsonify({"layout": layout, "data": wobblescope.to_shaper_data(record, axis, int(request.args.get("chip", 0)))})
+    except (ValueError, KeyError, TypeError):
+        return jsonify({"error": "no such axis or chip in this result"}), 400
+
+
 @app.route("/api/shaper/data", methods=["GET"])
 def api_shaper_data():
     try:

@@ -238,6 +238,17 @@ axis and its recommendations as choices (for low vibrations, for performance). S
 Klipper's console, so KlippEye keeps them: a result stays here after Klipper restarts. A measurement is refused during a
 print or a pause, and while another one runs. A guest can look but not measure or save.
 
+If Wobblescope is installed and its page is found, the switch has a third tool, **Wobblescope**. It records the test with
+one or more accelerometers at once. Under the switch you tick the chips that record (all by default), pick **Sweep** or
+**Pulse**, and the arrow next to **Measure X** opens the start and end frequency, the sweep speed and the acceleration per
+Hz. The dialog says that the toolhead moves and the printer shakes; the printer must be homed first. While the test runs the
+card shows it and an **Emergency stop** (it stops Klipper like the emergency stop button, so the firmware needs a restart
+afterwards). KlippEye cannot analyse a test: that happens in Wobblescope's page. When the test ends, **Analyse in
+Wobblescope** opens that page; analyse the test and save the result there. The result then appears in the **Saved result**
+list, drawn with the same chart, with its recommendations as choices (for low vibrations, for performance) and **Save**,
+which writes type, frequency and damping ratio like the other tools. If Wobblescope does not answer, the card says so in
+one line and the other tools keep working.
+
 ### Phase correction
 
 If your printer uses the klipper-phase-correction plugin, **Control** (on a computer, **Calibration**) has a Phase correction card.

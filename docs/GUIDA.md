@@ -249,6 +249,17 @@ Shake&Tune dice i suoi numeri solo nella console di Klipper, quindi KlippEye li 
 il riavvio di Klipper. Una misura viene rifiutata durante una stampa o una pausa e mentre ne gira un'altra. Un ospite può
 guardare ma non misurare né salvare.
 
+Se Wobblescope è installato e la sua pagina viene trovata, il selettore ha un terzo strumento, **Wobblescope**. Registra la
+prova con uno o più accelerometri insieme. Sotto il selettore spunti i chip che registrano (tutti, di base), scegli
+**Scansione** o **Impulso**, e la freccia accanto a **Misura X** apre frequenza iniziale e finale, velocità di scansione e
+accelerazione per Hz. La finestra dice che la testa si muove e la stampante vibra; la stampante deve avere già fatto
+l'homing. Mentre la prova gira la card la mostra con un **Arresto di emergenza** (ferma Klipper come il pulsante di arresto
+di emergenza, quindi dopo serve riavviare il firmware). KlippEye non sa analizzare una prova: l'analisi si fa nella pagina di
+Wobblescope. Quando la prova finisce, **Analizza in Wobblescope** apre quella pagina; analizza la prova e salva lì il
+risultato. Il risultato compare poi nell'elenco **Risultato salvato**, disegnato con lo stesso grafico, con i suoi consigli
+come scelte (per poche vibrazioni, per le prestazioni) e **Salva**, che scrive tipo, frequenza e smorzamento come gli altri
+strumenti. Se Wobblescope non risponde, la card lo dice in una riga e gli altri strumenti continuano a funzionare.
+
 ### Correzione di fase
 
 Se la tua stampante usa il plugin klipper-phase-correction, **Controllo** (sul computer, **Calibrazione**) ha una card Correzione
