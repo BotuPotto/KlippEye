@@ -18017,6 +18017,7 @@ const PHASE_SWEEP = { from: 16, to: 120, step: 2 }; // the plugin's SWEEP=1, in 
 const PHASE_TOP_CAP = 280; // the highest motor speed the plugin measures (mm/s)
 const PHASE_REPEATS = 3;
 const phaseNumber = (n) => String(Number(n.toFixed(1))); // 157, not 157.0
+const phaseFloor = (n) => String(Math.floor(n * 10 + 1e-6) / 10); // the top speed rounds down, never past what the limit allows
 const phaseMotors = (status, stepper) => (stepper && stepper !== "all" ? [stepper] : Object.keys((status && status.active) || {}));
 
 /** The default of each field, from the status (the printer's own values; nothing assumed when it does not give one). */
@@ -18031,7 +18032,7 @@ function phaseTop(status, choice) {
   const limit = Number(choice.limit) || phaseDefaults(status).limit;
   const defaults = (status && status.speeds && status.speeds.defaults) || {};
   const tops = phaseMotors(status, choice.stepper).map((name) => limit / ((defaults[name] && defaults[name].un) || 1));
-  return Math.min(PHASE_TOP_CAP, ...tops);
+  return Math.min(PHASE_TOP_CAP, ...tops.filter(Number.isFinite)); // no limit known: the plugin's cap
 }
 
 /** 1.186.0: the speeds of a run, from the point count, the lowest and the highest motor speed (an empty field is the default).
@@ -18053,7 +18054,7 @@ function phaseRange(kind, choice, status) {
 function phaseSpeeds(kind, choice, status) {
   const { sweep, low, high, count } = phaseRange(kind, choice, status);
   if (sweep) return Array.from({ length: count }, (_, i) => low + i * PHASE_SWEEP.step);
-  return Array.from({ length: count }, (_, i) => Number(phaseNumber(i === count - 1 ? high : low * Math.pow(high / low, i / (count - 1)))));
+  return Array.from({ length: count }, (_, i) => Number(i === count - 1 ? phaseFloor(high) : phaseNumber(low * Math.pow(high / low, i / (count - 1)))));
 }
 
 /** `PHASE_CORRECTION_CALIBRATE ...` or `..._VERIFY ...` (with a second line for «Verify afterwards»). Throws the reason when the speeds cannot be. */
@@ -18068,7 +18069,7 @@ function phaseCommand(kind, choice, status) {
   const topNow = phaseTop(status, { stepper: choice.stepper }); // the highest with the printer's own limit
   // a lowered limit must never be exceeded: the list is built here, not left to the plugin
   if (sweep) {
-    if (low !== PHASE_SWEEP.from || high !== PHASE_SWEEP.to || lowered) parts.push("SWEEP=" + [phaseNumber(low), phaseNumber(high), PHASE_SWEEP.step].join(":"));
+    if (low !== PHASE_SWEEP.from || high !== PHASE_SWEEP.to || lowered) parts.push("SWEEP=" + [phaseNumber(low), phaseFloor(high), PHASE_SWEEP.step].join(":"));
   } else if (count !== PHASE_POINTS[kind] || low !== PHASE_LOWEST[kind] || Math.abs(high - topNow) > 1e-9 || lowered) parts.push("SPEEDS=" + phaseSpeeds(kind, choice, status).join(","));
   if (kind === "verify" && differs("repeats", PHASE_REPEATS)) parts.push("REPEATS=" + choice.repeats);
   if (sweep && parts.every((part) => !part.startsWith("SWEEP="))) parts.push("SWEEP=1");
