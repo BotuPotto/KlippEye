@@ -474,6 +474,12 @@ Come si vedono le card delle macro: vedi [Macro](#macro).
 Cosa muove Z (il piatto o la testina), i passi dei movimenti (si possono aggiungere 50 e 100 mm) e quelli della card dello
 Z-offset.
 
+Con Shake&Tune installato, *Velocità con meno vibrazioni* elenca gli intervalli di velocità dell'ultimo profilo delle
+vibrazioni, dal migliore, con la simmetria e il grafico. Sono un consiglio per lo slicer: nella stampante non viene scritto
+nulla. **Crea un nuovo profilo** (`CREATE_VIBRATIONS_PROFILE`, con le impostazioni che compili; quelle vuote usano i valori
+di Shake&Tune) chiede conferma, porta la stampante a casa e la muove per diversi minuti. Resta spento durante una stampa e
+mentre un'altra misura è in corso.
+
 ### Materiali
 
 I materiali offerti nella finestra della temperatura: un tocco imposta ugello e piatto insieme. Li cambi, li aggiungi e li

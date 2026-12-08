@@ -3176,5 +3176,18 @@
  "Shake&Tune's belt result could not be read.": "Не удалось прочитать результат по ремням от Shake&Tune.",
  "No belt result yet: measure the belts.": "Результата по ремням пока нет: измерьте их.",
  "Measuring the belts: the printer shakes for a minute or two, then the result appears here.": "Измерение ремней: принтер вибрирует минуту-две, затем результат появится здесь.",
- "The toolhead moves and the printer shakes loudly for a minute or two: keep the bed clear.": "Головка движется, а принтер громко вибрирует минуту-две: освободите стол."
+ "The toolhead moves and the printer shakes loudly for a minute or two: keep the bed clear.": "Головка движется, а принтер громко вибрирует минуту-две: освободите стол.",
+ "Highest speed": "Максимальная скорость",
+ "Speed step": "Шаг скорости",
+ "Size of the figure": "Размер фигуры",
+ "Speeds with the least vibration": "Скорости с наименьшей вибрацией",
+ "Advice for the slicer: nothing is written to the printer. Empty fields use Shake&Tune's own values.": "Подсказка для слайсера: в принтер ничего не записывается. Пустые поля берут значения самого Shake&Tune.",
+ "Shake&Tune's vibrations profile could not be read.": "Не удалось прочитать профиль вибраций Shake&Tune.",
+ "Symmetry: {percent} %": "Симметрия: {percent} %",
+ "Shake&Tune vibrations graph": "График вибраций Shake&Tune",
+ "Make a new profile": "Создать новый профиль",
+ "Make a vibrations profile?": "Создать профиль вибраций?",
+ "The printer first homes its axes. Then the toolhead moves over its whole speed range and the printer shakes loudly for several minutes: keep the bed clear.": "Сначала принтер выполняет homing осей. Затем головка проходит весь диапазон скоростей, и принтер громко вибрирует несколько минут: освободите стол.",
+ "Make": "Создать",
+ "Making the profile: the printer moves for several minutes, then the result appears here.": "Создаю профиль: принтер двигается несколько минут, затем результат появится здесь."
 }

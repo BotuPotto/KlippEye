@@ -3176,5 +3176,18 @@
  "Shake&Tune's belt result could not be read.": "Shake&Tune kayış sonucu okunamadı.",
  "No belt result yet: measure the belts.": "Henüz kayış sonucu yok: kayışları ölçün.",
  "Measuring the belts: the printer shakes for a minute or two, then the result appears here.": "Kayışlar ölçülüyor: yazıcı bir iki dakika titreyecek, sonra sonuç burada görünecek.",
- "The toolhead moves and the printer shakes loudly for a minute or two: keep the bed clear.": "Kafa hareket eder ve yazıcı bir iki dakika yüksek sesle titrer: yatağı boş tutun."
+ "The toolhead moves and the printer shakes loudly for a minute or two: keep the bed clear.": "Kafa hareket eder ve yazıcı bir iki dakika yüksek sesle titrer: yatağı boş tutun.",
+ "Highest speed": "En yüksek hız",
+ "Speed step": "Hız adımı",
+ "Size of the figure": "Şeklin boyutu",
+ "Speeds with the least vibration": "En az titreşimli hızlar",
+ "Advice for the slicer: nothing is written to the printer. Empty fields use Shake&Tune's own values.": "Dilimleyici için bir öneri: yazıcıya hiçbir şey yazılmaz. Boş alanlar Shake&Tune'un kendi değerlerini kullanır.",
+ "Shake&Tune's vibrations profile could not be read.": "Shake&Tune'un titreşim profili okunamadı.",
+ "Symmetry: {percent} %": "Simetri: %{percent}",
+ "Shake&Tune vibrations graph": "Shake&Tune titreşim grafiği",
+ "Make a new profile": "Yeni profil oluştur",
+ "Make a vibrations profile?": "Titreşim profili oluşturulsun mu?",
+ "The printer first homes its axes. Then the toolhead moves over its whole speed range and the printer shakes loudly for several minutes: keep the bed clear.": "Yazıcı önce eksenlerini home'lar. Sonra kafa tüm hız aralığını dolaşır ve yazıcı birkaç dakika yüksek sesle titrer: tablayı boş bırakın.",
+ "Make": "Oluştur",
+ "Making the profile: the printer moves for several minutes, then the result appears here.": "Profil oluşturuluyor: yazıcı birkaç dakika hareket eder, sonra sonuç burada görünür."
 }

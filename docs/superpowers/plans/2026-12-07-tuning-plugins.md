@@ -66,7 +66,7 @@ In the task's own commit set its row to `done (<version>, branch <name>)`.
 | 6 | Input shaper card: choose the tool, Shake&Tune, save the damping | 6 | done (1.181.0, branch shaper-tools) |
 | 7 | Input shaper card: Wobblescope | 6 | done (1.182.0, branch wobblescope) |
 | 8 | Belts in maintenance | 7 | done (1.183.0, branch belts-maintenance) |
-| 9 | Speeds to avoid in motion settings | 8 | todo |
+| 9 | Speeds to avoid in motion settings | 8 | done (1.184.0, branch speeds-to-avoid) |
 
 ## Global Constraints
 

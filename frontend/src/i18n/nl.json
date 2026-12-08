@@ -3176,5 +3176,18 @@
  "Shake&Tune's belt result could not be read.": "Het bandenresultaat van Shake&Tune kon niet worden gelezen.",
  "No belt result yet: measure the belts.": "Nog geen bandenresultaat: meet de banden.",
  "Measuring the belts: the printer shakes for a minute or two, then the result appears here.": "Banden meten: de printer trilt een à twee minuten, daarna verschijnt het resultaat hier.",
- "The toolhead moves and the printer shakes loudly for a minute or two: keep the bed clear.": "De printkop beweegt en de printer trilt een à twee minuten luid: houd het bed vrij."
+ "The toolhead moves and the printer shakes loudly for a minute or two: keep the bed clear.": "De printkop beweegt en de printer trilt een à twee minuten luid: houd het bed vrij.",
+ "Highest speed": "Hoogste snelheid",
+ "Speed step": "Snelheidsstap",
+ "Size of the figure": "Grootte van de figuur",
+ "Speeds with the least vibration": "Snelheden met de minste trillingen",
+ "Advice for the slicer: nothing is written to the printer. Empty fields use Shake&Tune's own values.": "Een tip voor de slicer: er wordt niets in de printer geschreven. Lege velden gebruiken de eigen waarden van Shake&Tune.",
+ "Shake&Tune's vibrations profile could not be read.": "Het trillingsprofiel van Shake&Tune kon niet worden gelezen.",
+ "Symmetry: {percent} %": "Symmetrie: {percent} %",
+ "Shake&Tune vibrations graph": "Trillingsgrafiek van Shake&Tune",
+ "Make a new profile": "Nieuw profiel maken",
+ "Make a vibrations profile?": "Een trillingsprofiel maken?",
+ "The printer first homes its axes. Then the toolhead moves over its whole speed range and the printer shakes loudly for several minutes: keep the bed clear.": "De printer homet eerst zijn assen. Daarna doorloopt de printkop het hele snelheidsbereik en trilt de printer enkele minuten luid: houd het bed vrij.",
+ "Make": "Maken",
+ "Making the profile: the printer moves for several minutes, then the result appears here.": "Profiel maken: de printer beweegt enkele minuten, daarna verschijnt het resultaat hier."
 }

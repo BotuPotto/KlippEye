@@ -3176,5 +3176,18 @@
  "Shake&Tune's belt result could not be read.": "Não foi possível ler o resultado das correias do Shake&Tune.",
  "No belt result yet: measure the belts.": "Ainda não há resultado das correias: meça-as.",
  "Measuring the belts: the printer shakes for a minute or two, then the result appears here.": "A medir as correias: a impressora vibra um ou dois minutos e depois o resultado aparece aqui.",
- "The toolhead moves and the printer shakes loudly for a minute or two: keep the bed clear.": "A cabeça move-se e a impressora vibra forte durante um ou dois minutos: deixe a mesa livre."
+ "The toolhead moves and the printer shakes loudly for a minute or two: keep the bed clear.": "A cabeça move-se e a impressora vibra forte durante um ou dois minutos: deixe a mesa livre.",
+ "Highest speed": "Velocidade máxima",
+ "Speed step": "Passo de velocidade",
+ "Size of the figure": "Tamanho da figura",
+ "Speeds with the least vibration": "Velocidades com menos vibração",
+ "Advice for the slicer: nothing is written to the printer. Empty fields use Shake&Tune's own values.": "Uma dica para o slicer: nada é escrito na impressora. Os campos vazios usam os valores do Shake&Tune.",
+ "Shake&Tune's vibrations profile could not be read.": "Não foi possível ler o perfil de vibrações do Shake&Tune.",
+ "Symmetry: {percent} %": "Simetria: {percent} %",
+ "Shake&Tune vibrations graph": "Gráfico de vibrações do Shake&Tune",
+ "Make a new profile": "Criar um novo perfil",
+ "Make a vibrations profile?": "Criar um perfil de vibrações?",
+ "The printer first homes its axes. Then the toolhead moves over its whole speed range and the printer shakes loudly for several minutes: keep the bed clear.": "A impressora primeiro faz home dos eixos. Depois o cabeçote percorre toda a faixa de velocidades e a impressora vibra alto por vários minutos: deixe a mesa livre.",
+ "Make": "Criar",
+ "Making the profile: the printer moves for several minutes, then the result appears here.": "Criando o perfil: a impressora se move por vários minutos e depois o resultado aparece aqui."
 }

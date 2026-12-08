@@ -3176,5 +3176,18 @@
  "Shake&Tune's belt result could not be read.": "Non riesco a leggere il risultato delle cinghie di Shake&Tune.",
  "No belt result yet: measure the belts.": "Ancora nessun risultato per le cinghie: misurale.",
  "Measuring the belts: the printer shakes for a minute or two, then the result appears here.": "Misuro le cinghie: la stampante vibra per un minuto o due, poi il risultato compare qui.",
- "The toolhead moves and the printer shakes loudly for a minute or two: keep the bed clear.": "La testa si muove e la stampante vibra forte per un minuto o due: tieni libero il piatto."
+ "The toolhead moves and the printer shakes loudly for a minute or two: keep the bed clear.": "La testa si muove e la stampante vibra forte per un minuto o due: tieni libero il piatto.",
+ "Highest speed": "Velocità massima",
+ "Speed step": "Passo di velocità",
+ "Size of the figure": "Dimensione della figura",
+ "Speeds with the least vibration": "Velocità con meno vibrazioni",
+ "Advice for the slicer: nothing is written to the printer. Empty fields use Shake&Tune's own values.": "Un consiglio per lo slicer: nella stampante non viene scritto nulla. I campi vuoti usano i valori di Shake&Tune.",
+ "Shake&Tune's vibrations profile could not be read.": "Non riesco a leggere il profilo delle vibrazioni di Shake&Tune.",
+ "Symmetry: {percent} %": "Simmetria: {percent} %",
+ "Shake&Tune vibrations graph": "Grafico delle vibrazioni di Shake&Tune",
+ "Make a new profile": "Crea un nuovo profilo",
+ "Make a vibrations profile?": "Creare un profilo delle vibrazioni?",
+ "The printer first homes its axes. Then the toolhead moves over its whole speed range and the printer shakes loudly for several minutes: keep the bed clear.": "La stampante prima porta gli assi a casa. Poi la testa si muove su tutto l'intervallo di velocità e la stampante vibra forte per diversi minuti: tieni libero il piatto.",
+ "Make": "Crea",
+ "Making the profile: the printer moves for several minutes, then the result appears here.": "Creo il profilo: la stampante si muove per diversi minuti, poi il risultato compare qui."
 }
