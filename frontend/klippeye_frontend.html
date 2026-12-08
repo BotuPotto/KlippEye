@@ -22243,7 +22243,7 @@ function BeltsLine({ maintenance, belts }) {
         "div",
         { className: "oui-btn-row" },
         h("button", { type: "button", className: "oui-btn oui-btn--sm", "data-belts-measure": "1", disabled: Boolean(reason), onClick: () => setAsking(true) }, tx("Measure the belts")),
-        !reminder && state && !state.failed && h("button", { type: "button", className: "oui-btn oui-btn--sm", "data-belts-remind": "1", disabled: busy, onClick: remind }, h(Icons.Plus, { size: 16 }), tx("Add a reminder")),
+        !reminder && state && !state.failed && maintenance.loaded && !maintenance.error && h("button", { type: "button", className: "oui-btn oui-btn--sm", "data-belts-remind": "1", disabled: busy, onClick: remind }, h(Icons.Plus, { size: 16 }), tx("Add a reminder")),
       ),
     tune && !guest && reason && h("div", { className: "oui-caption" }, reason),
     createPortal(
