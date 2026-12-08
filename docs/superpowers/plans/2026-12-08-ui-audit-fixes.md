@@ -36,7 +36,7 @@ photo; also redundancies, logic and working errors. The order of the cards often
 | 3 | The monitor's status lines all translated | 3 | todo |
 | 4 | One way to write numbers and durations | 4, 5 | todo |
 | 5 | Texts: services, Calibrate menu, shaper axes | 6, 7, 8 | todo |
-| 6 | Narrow screens and small looks | 10 to 16 | todo |
+| 6 | Narrow screens and small looks | 10 to 17 | todo |
 
 ## Task 1: pad step numbers (finding 1)
 
@@ -107,7 +107,7 @@ Files: `frontend/src/app/11-utils.js`, `45-print-progress.js`, `20b-uploads.js`,
   skipped when it would touch the next one. Test: the audit's overlap check finds nothing in `.shaper-chart` at 320 and
   390.
 
-## Task 6: narrow screens and small looks (findings 10 to 16)
+## Task 6: narrow screens and small looks (findings 10 to 17)
 
 - [ ] Next prints: under 360 px the «Print» button is icon-only (`aria-label` kept). Test at 320: the name box is at
   least 150 px.
@@ -117,3 +117,4 @@ Files: `frontend/src/app/11-utils.js`, `45-print-progress.js`, `20b-uploads.js`,
 - [ ] `oui-btn--primary:disabled` faded like the other disabled buttons.
 - [ ] History statistics: no value cut at 320 px (two columns under 360 px).
 - [ ] The editor's search panel (`.cm-search`) styled with the dashboard's tokens, labels 13 px; `a11y_test.py` opens it.
+- [ ] Notes inside the «AI for the logs» panel at 4.5:1 or more (`--oui-text-2` on a nested surface).
