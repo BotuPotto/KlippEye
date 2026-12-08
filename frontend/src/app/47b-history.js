@@ -580,7 +580,7 @@ function HistoryJobSheet({ job, history, onClose, onPrint }) {
    The page
    ------------------------------------------------------------------------- */
 /** The history part of the Files page: on a phone the cards one under the other, on a computer side by side. */
-function HistoryPage({ desktop, onPrint }) {
+function HistoryPage({ desktop, onPrint, belts }) {
   const history = useHistory(true);
   const [openId, setOpenId] = useState(null);
   const [confirmingReset, setConfirmingReset] = useState(false);
@@ -600,7 +600,7 @@ function HistoryPage({ desktop, onPrint }) {
   return h(
     React.Fragment,
     null,
-    desktop ? h("div", { className: "desk-split desk-split--history" }, h("div", { className: "desk-col" }, stats, h(MaintenanceCard)), h("div", { className: "desk-col" }, list)) : h("div", { className: "history-page" }, stats, h(MaintenanceCard), list),
+    desktop ? h("div", { className: "desk-split desk-split--history" }, h("div", { className: "desk-col" }, stats, h(MaintenanceCard, { belts })), h("div", { className: "desk-col" }, list)) : h("div", { className: "history-page" }, stats, h(MaintenanceCard, { belts }), list),
     h(Presence, null, open && h(HistoryJobSheet, { job: open, history, onClose: () => setOpenId(null), onPrint })),
     h(ConfirmDialog, {
       open: confirmingReset,
@@ -617,11 +617,11 @@ function HistoryPage({ desktop, onPrint }) {
 }
 
 /** The Files page: the switch, then the print files or the history. */
-function FilesPage({ desktop, files }) {
+function FilesPage({ desktop, files, belts }) {
   const section = useFilesSection();
   const timelapse = useHasTimelapse();
   let content;
-  if (section === "history") content = h(HistoryPage, { desktop, onPrint: files.onPrint });
+  if (section === "history") content = h(HistoryPage, { desktop, onPrint: files.onPrint, belts });
   else if (section === "timelapse") content = timelapse === null ? h("div", { className: "oui-caption files-notice" }, tx("Loading...")) : timelapse ? h(TimelapsePage, { desktop }) : h(TimelapseMissingCard);
   else content = h(React.Fragment, null, h(ScheduleCard), h(QueueCard), files.content);
   return h(React.Fragment, null, h("div", { className: "files-section-bar" }, h(FilesSectionSwitch, { section })), content);

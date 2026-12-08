@@ -3164,5 +3164,17 @@
  "Wobblescope is not reachable": "Wobblescope недоступен",
  "Wobblescope refused the request: Moonraker must trust this Raspberry (trusted_clients)": "Wobblescope отклонил запрос: Moonraker должен доверять этому Raspberry (trusted_clients)",
  "Wobblescope did not answer in time. The test may have started: look at Wobblescope's page before you start another.": "Wobblescope не ответил вовремя. Тест мог начаться: посмотрите страницу Wobblescope, прежде чем запускать другой.",
- "It did not start": "Он не начался"
+ "It did not start": "Он не начался",
+ "Belts": "Ремни",
+ "{percent} % alike": "Сходство {percent} %",
+ "Mechanical health: {health}": "Механическое состояние: {health}",
+ "Measure the belts": "Измерить ремни",
+ "Measure the belts?": "Измерить ремни?",
+ "Add a reminder": "Добавить напоминание",
+ "Open Wobblescope's page": "Открыть страницу Wobblescope",
+ "Shake&Tune belts graph": "График ремней от Shake&Tune",
+ "Shake&Tune's belt result could not be read.": "Не удалось прочитать результат по ремням от Shake&Tune.",
+ "No belt result yet: measure the belts.": "Результата по ремням пока нет: измерьте их.",
+ "Measuring the belts: the printer shakes for a minute or two, then the result appears here.": "Измерение ремней: принтер вибрирует минуту-две, затем результат появится здесь.",
+ "The toolhead moves and the printer shakes loudly for a minute or two: keep the bed clear.": "Головка движется, а принтер громко вибрирует минуту-две: освободите стол."
 }

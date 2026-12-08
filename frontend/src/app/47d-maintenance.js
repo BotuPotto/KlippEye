@@ -17,6 +17,8 @@ const MAINTENANCE_WATCH_MS = 30 * 60 * 1000;
 const MAINTENANCE_ANNOUNCED_KEY = "klippeye.maintenance.announced"; // the day the message was last shown on this device
 const MAINTENANCE_NAME_MAX = 60;
 const MAINTENANCE_NOTE_MAX = 300;
+const BELTS_REMINDER = "Check the belts"; // 1.183.0: the reminder the belts line suggests
+const BELTS_REMINDER_HOURS = 200;
 
 function cleanMaintenanceItem(item) {
   if (!isPlainObject(item) || !item.id) return null;
@@ -206,8 +208,112 @@ function MaintenanceRow({ item, totals, onDone, onEdit }) {
   );
 }
 
+/** 1.183.0: the belts line: Shake&Tune's last belt result, «Measure the belts», the suggested reminder (Wobblescope alone: a link to its page). */
+function BeltsLine({ maintenance, belts }) {
+  const guest = useAccessRole() === "guest";
+  const caps = usePrinterCapabilities();
+  const pageUrl = usePluginPages().wobblescope;
+  const tune = Boolean(caps.shaper && caps.shaper.shaketune);
+  const [state, setState] = useState(null); // null: not read; { failed } or { results, pngs, folder }
+  const [asking, setAsking] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const [wait, setWaitState] = useState(() => {
+    const kept = storage.getJson(SHAPER_WAIT_KEY); // the input shaper card's lock: a belts run is a measurement too
+    return kept && Date.now() - kept.since < shaperWaitMs(kept) ? kept : null;
+  });
+  const setWait = (next) => (storage.set(SHAPER_WAIT_KEY, JSON.stringify(next)), setWaitState(next));
+  const load = async () => {
+    try {
+      const response = await fetchFresh("/api/tune/results?kind=belts");
+      if (!response.ok) throw new Error(await responseError(response));
+      setState(await response.json());
+    } catch (problem) {
+      setState((was) => was || { failed: true });
+    }
+  };
+  useEffect(() => {
+    if (tune) load();
+  }, [tune]);
+  const result = state && state.results ? state.results.filter((one) => one.kind === "belts").pop() : null;
+  const reminder = maintenance.items.find((item) => item.name === BELTS_REMINDER); // shortcut: found by its English name, a renamed one is not followed
+  const time = result ? result.time : 0;
+  useEffect(() => {
+    if (!wait) return undefined;
+    const timers = SHAKETUNE_RELOADS_MS.map((ms) => window.setTimeout(load, ms));
+    timers.push(window.setTimeout(() => setWait(null), Math.max(0, shaperWaitMs(wait) - (Date.now() - wait.since))));
+    return () => timers.forEach((timer) => window.clearTimeout(timer));
+  }, [Boolean(wait)]);
+  useEffect(() => {
+    if (wait && wait.beltsKnown !== undefined && time !== wait.beltsKnown) setWait(null); // a newer belt result arrived
+  }, [time]);
+  const doneFor = useRef(0);
+  useEffect(() => {
+    if (guest || !reminder || !time || time <= reminder.last.at || doneFor.current === time) return;
+    doneFor.current = time;
+    maintenance.done(reminder.id).catch(noop); // a new result is the check done
+  }, [time, reminder && reminder.id, reminder && reminder.last.at]);
+  if (!tune && !pageUrl) return null;
+  const homed = ["x", "y", "z"].every((name) => (belts.homedAxes || "").includes(name));
+  const reason = belts.lockReason || (wait ? tx("A measurement is running: wait for its result.") : null);
+  const measure = () => {
+    setAsking(false);
+    if (reason) return;
+    fireGcode((homed ? "" : "G28\n") + "COMPARE_BELTS_RESPONSES");
+    setWait({ since: Date.now(), beltsKnown: time });
+    toast.notice(tx("Measuring the belts: the printer shakes for a minute or two, then the result appears here."), 8000);
+  };
+  const remind = async () => {
+    setBusy(true);
+    try {
+      await maintenance.save({ id: Date.now().toString(36) + Math.random().toString(36).slice(2, 6), name: BELTS_REMINDER, note: "", every: { hours: BELTS_REMINDER_HOURS, metres: 0, days: 0 }, last: maintenanceNow(maintenance.totals) });
+    } catch (error) {
+      toast.action(tx("Error: ") + (error.message || error));
+    }
+    setBusy(false);
+  };
+  const graph = result && state.folder !== null && state.folder !== undefined ? ((state.pngs || {}).belts || [])[0] : null;
+  const graphUrl = graph ? phaseFileUrl("config", [state.folder, "belts"].filter((part) => part && part !== ".").join("/"), graph) : null;
+  return h(
+    "div",
+    { className: "maintenance-belts", "data-belts": tune ? "shaketune" : "wobblescope" },
+    h("div", { className: "maintenance-belts__head" }, h("span", { className: "maintenance-row__name" }, tx("Belts"))),
+    tune && state && state.failed && h("div", { className: "oui-caption" }, tx("Shake&Tune's belt result could not be read.")),
+    tune && state && !state.failed && !result && h("div", { className: "oui-caption" }, tx("No belt result yet: measure the belts.")),
+    result &&
+      h(
+        "div",
+        { className: "maintenance-row__meta", "data-belts-result": "1" },
+        [tx("{percent} % alike", { percent: result.similarity.toLocaleString(LOCALE) }), result.health && tx("Mechanical health: {health}", { health: result.health }), new Date(result.time * 1000).toLocaleDateString(LOCALE, { day: "numeric", month: "short", year: "numeric" })].filter(Boolean).join(" · "),
+      ),
+    graphUrl && h("button", { type: "button", className: "oui-btn oui-btn--sm", "data-belts-graph": "1", onClick: () => openPhoto(graphUrl, tx("Shake&Tune belts graph")) }, tx("Open the picture")),
+    !tune && h("a", { className: "oui-btn oui-btn--sm", href: pageUrl, target: "_blank", rel: "noopener" }, tx("Open Wobblescope's page")),
+    tune &&
+      !guest &&
+      h(
+        "div",
+        { className: "oui-btn-row" },
+        h("button", { type: "button", className: "oui-btn oui-btn--sm", "data-belts-measure": "1", disabled: Boolean(reason), onClick: () => setAsking(true) }, tx("Measure the belts")),
+        !reminder && state && !state.failed && maintenance.loaded && !maintenance.error && h("button", { type: "button", className: "oui-btn oui-btn--sm", "data-belts-remind": "1", disabled: busy, onClick: remind }, h(Icons.Plus, { size: 16 }), tx("Add a reminder")),
+      ),
+    tune && !guest && reason && h("div", { className: "oui-caption" }, reason),
+    createPortal(
+      h(ConfirmDialog, {
+        open: asking,
+        icon: h(Icons.Refresh),
+        title: tx("Measure the belts?"),
+        subtitle: tx("Resonance measurement"),
+        message: (homed ? "" : tx("The printer first homes its axes. ")) + tx("The toolhead moves and the printer shakes loudly for a minute or two: keep the bed clear."),
+        confirmLabel: tx("Measure"),
+        onConfirm: measure,
+        onCancel: () => setAsking(false),
+      }),
+      document.body,
+    ),
+  );
+}
+
 /** On the History page: the reminders, «Add», «Done». */
-function MaintenanceCard() {
+function MaintenanceCard({ belts = {} }) {
   const maintenance = useMaintenance(true);
   const [editing, setEditing] = useState(null); // null | "new" | item
   const done = async (item) => {
@@ -226,6 +332,7 @@ function MaintenanceCard() {
     h(CardHeader, { title: tx("Maintenance") }, h("button", { type: "button", className: "oui-btn oui-btn--sm", "data-maintenance-add": "1", onClick: () => setEditing("new") }, h(Icons.Plus, { size: 16 }), tx("Add"))),
     maintenance.error && h("div", { className: "set-group__note set-group__note--warn" }, maintenance.error),
     maintenance.loaded && !items.length && !maintenance.error && h("div", { className: "oui-caption maintenance-empty" }, tx("No reminders yet: «Add» one, for example greasing the rails every 200 printing hours.")),
+    h(BeltsLine, { maintenance, belts }),
     h("div", { className: "maintenance-list" }, items.map((item) => h(MaintenanceRow, { key: item.id, item, totals: maintenance.totals, onDone: done, onEdit: setEditing }))),
     // on the page's body: inside the card (glass) the dialog would be drawn in it
     createPortal(h(Presence, null, editing && h(MaintenanceDialog, { item: editing === "new" ? null : editing, onSave: maintenance.save, onRemove: maintenance.remove, onClose: () => setEditing(null) })), document.body),

@@ -3164,5 +3164,17 @@
  "Wobblescope is not reachable": "Wobblescope に接続できません",
  "Wobblescope refused the request: Moonraker must trust this Raspberry (trusted_clients)": "Wobblescope がリクエストを拒否しました：Moonraker はこの Raspberry を信頼する必要があります（trusted_clients）",
  "Wobblescope did not answer in time. The test may have started: look at Wobblescope's page before you start another.": "Wobblescope が時間内に応答しませんでした。テストが開始された可能性があります。別のテストを始める前に Wobblescope のページを確認してください。",
- "It did not start": "開始されていません"
+ "It did not start": "開始されていません",
+ "Belts": "ベルト",
+ "{percent} % alike": "類似度 {percent} %",
+ "Mechanical health: {health}": "機械的な状態：{health}",
+ "Measure the belts": "ベルトを測定",
+ "Measure the belts?": "ベルトを測定しますか？",
+ "Add a reminder": "リマインダーを追加",
+ "Open Wobblescope's page": "Wobblescope のページを開く",
+ "Shake&Tune belts graph": "Shake&Tune のベルトグラフ",
+ "Shake&Tune's belt result could not be read.": "Shake&Tune のベルト結果を読み込めませんでした。",
+ "No belt result yet: measure the belts.": "ベルトの結果はまだありません。測定してください。",
+ "Measuring the belts: the printer shakes for a minute or two, then the result appears here.": "ベルトを測定中：プリンターが1〜2分間振動し、その後ここに結果が表示されます。",
+ "The toolhead moves and the printer shakes loudly for a minute or two: keep the bed clear.": "ヘッドが動き、プリンターが1〜2分間大きく振動します。ベッドの上を空けてください。"
 }

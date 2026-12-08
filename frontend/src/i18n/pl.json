@@ -3164,5 +3164,17 @@
  "Wobblescope is not reachable": "Wobblescope jest nieosiągalny",
  "Wobblescope refused the request: Moonraker must trust this Raspberry (trusted_clients)": "Wobblescope odrzucił żądanie: Moonraker musi ufać temu Raspberry (trusted_clients)",
  "Wobblescope did not answer in time. The test may have started: look at Wobblescope's page before you start another.": "Wobblescope nie odpowiedział na czas. Test mógł się rozpocząć: sprawdź stronę Wobblescope, zanim uruchomisz kolejny.",
- "It did not start": "Nie ruszył"
+ "It did not start": "Nie ruszył",
+ "Belts": "Paski",
+ "{percent} % alike": "{percent} % podobieństwa",
+ "Mechanical health: {health}": "Stan mechaniczny: {health}",
+ "Measure the belts": "Zmierz paski",
+ "Measure the belts?": "Zmierzyć paski?",
+ "Add a reminder": "Dodaj przypomnienie",
+ "Open Wobblescope's page": "Otwórz stronę Wobblescope",
+ "Shake&Tune belts graph": "Wykres pasków z Shake&Tune",
+ "Shake&Tune's belt result could not be read.": "Nie udało się odczytać wyniku pasków z Shake&Tune.",
+ "No belt result yet: measure the belts.": "Brak jeszcze wyniku pasków: zmierz je.",
+ "Measuring the belts: the printer shakes for a minute or two, then the result appears here.": "Pomiar pasków: drukarka drży minutę lub dwie, potem wynik pojawi się tutaj.",
+ "The toolhead moves and the printer shakes loudly for a minute or two: keep the bed clear.": "Głowica się porusza, a drukarka głośno drży przez minutę lub dwie: zostaw wolny stół."
 }

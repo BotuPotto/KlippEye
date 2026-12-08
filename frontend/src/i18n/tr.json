@@ -3164,5 +3164,17 @@
  "Wobblescope is not reachable": "Wobblescope'a ulaşılamıyor",
  "Wobblescope refused the request: Moonraker must trust this Raspberry (trusted_clients)": "Wobblescope isteği reddetti: Moonraker bu Raspberry'ye güvenmelidir (trusted_clients)",
  "Wobblescope did not answer in time. The test may have started: look at Wobblescope's page before you start another.": "Wobblescope zamanında yanıt vermedi. Test başlamış olabilir: başka bir test başlatmadan önce Wobblescope'un sayfasına bakın.",
- "It did not start": "Başlamadı"
+ "It did not start": "Başlamadı",
+ "Belts": "Kayışlar",
+ "{percent} % alike": "% {percent} benzer",
+ "Mechanical health: {health}": "Mekanik durum: {health}",
+ "Measure the belts": "Kayışları ölç",
+ "Measure the belts?": "Kayışlar ölçülsün mü?",
+ "Add a reminder": "Hatırlatıcı ekle",
+ "Open Wobblescope's page": "Wobblescope sayfasını aç",
+ "Shake&Tune belts graph": "Shake&Tune kayış grafiği",
+ "Shake&Tune's belt result could not be read.": "Shake&Tune kayış sonucu okunamadı.",
+ "No belt result yet: measure the belts.": "Henüz kayış sonucu yok: kayışları ölçün.",
+ "Measuring the belts: the printer shakes for a minute or two, then the result appears here.": "Kayışlar ölçülüyor: yazıcı bir iki dakika titreyecek, sonra sonuç burada görünecek.",
+ "The toolhead moves and the printer shakes loudly for a minute or two: keep the bed clear.": "Kafa hareket eder ve yazıcı bir iki dakika yüksek sesle titrer: yatağı boş tutun."
 }
