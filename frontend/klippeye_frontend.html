@@ -2462,7 +2462,7 @@ body.is-pulling { overscroll-behavior-y: none; }
 .phase-chart__key::before { content: ""; display: inline-block; width: 12px; height: 3px; margin-right: 6px; vertical-align: middle; background: var(--key); border-radius: 3px; }
 .phase-chart__key.is-off { --key: var(--oui-chart-4); }
 .phase-chart__key.is-on { --key: var(--oui-chart-3); }
-[data-phase-speeds] { white-space: pre-line; } /* 1.187.2: one line per motor when the plugin's own lists differ */
+[data-phase-speeds] { white-space: pre-line; } /* 1.187.1: one line per motor when the plugin's own lists differ */
 
 /* ============================================================================
    Print progress card (Home, while a job runs)
@@ -9262,7 +9262,7 @@ function pluginPageUrl(page, where = location) {
   const port = Number(page.port);
   const standard = where.protocol === "https:" ? 443 : 80;
   const protocol = port === 7140 ? "http:" : where.protocol; // 1.184.1: Wobblescope's own server speaks plain http, also when the dashboard is on https
-  if (port === 80 && where.protocol === "https:") return where.origin + page.path; // 1.187.2: KlippEye's own site, on the https address the dashboard is on (never https://host:80)
+  if (port === 80 && where.protocol === "https:") return where.origin + page.path; // 1.187.1: KlippEye's own site, on the https address the dashboard is on (never https://host:80)
   return protocol + "//" + where.hostname + (port && port !== standard ? ":" + port : "") + page.path;
 }
 window.pluginPageUrl = pluginPageUrl; // the browser tests call it with a made-up location
@@ -18040,7 +18040,7 @@ function phaseTop(status, choice) {
   return Math.min(PHASE_TOP_CAP, ...tops.filter(Number.isFinite)); // no limit known: the plugin's cap
 }
 
-/** 1.187.2: with the three speed fields empty and the limit not lowered the plugin picks the speeds itself: its config's list, else its own default list
+/** 1.187.1: with the three speed fields empty and the limit not lowered the plugin picks the speeds itself: its config's list, else its own default list
  *  per motor (both in its status, in motor mm/s), without what the limit forbids; the sweep's default range comes from the motor's electrical period
  *  (20 to 150 Hz every 2.5 Hz). Null when the status does not give them (then the dialog's own list is shown and sent). */
 function phasePlain(kind, choice, status) {

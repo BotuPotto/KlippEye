@@ -28,4 +28,4 @@
 .phase-chart__key::before { content: ""; display: inline-block; width: 12px; height: 3px; margin-right: 6px; vertical-align: middle; background: var(--key); border-radius: 3px; }
 .phase-chart__key.is-off { --key: var(--oui-chart-4); }
 .phase-chart__key.is-on { --key: var(--oui-chart-3); }
-[data-phase-speeds] { white-space: pre-line; } /* 1.187.2: one line per motor when the plugin's own lists differ */
+[data-phase-speeds] { white-space: pre-line; } /* 1.187.1: one line per motor when the plugin's own lists differ */

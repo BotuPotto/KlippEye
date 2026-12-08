@@ -92,7 +92,7 @@ function phaseTop(status, choice) {
   return Math.min(PHASE_TOP_CAP, ...tops.filter(Number.isFinite)); // no limit known: the plugin's cap
 }
 
-/** 1.187.2: with the three speed fields empty and the limit not lowered the plugin picks the speeds itself: its config's list, else its own default list
+/** 1.187.1: with the three speed fields empty and the limit not lowered the plugin picks the speeds itself: its config's list, else its own default list
  *  per motor (both in its status, in motor mm/s), without what the limit forbids; the sweep's default range comes from the motor's electrical period
  *  (20 to 150 Hz every 2.5 Hz). Null when the status does not give them (then the dialog's own list is shown and sent). */
 function phasePlain(kind, choice, status) {

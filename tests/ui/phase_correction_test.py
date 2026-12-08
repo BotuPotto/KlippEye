@@ -314,7 +314,7 @@ with sync_playwright() as p:
         ok("1.187.1: " + tag + "the «No report yet» well is padded like the input shaper's empty line", pad >= 12, pad)
         P.close()
 
-    # 1.187.2: with the speed fields empty the dialog shows the plugin's own lists (its status), not a geometric one
+    # 1.187.1: with the speed fields empty the dialog shows the plugin's own lists (its status), not a geometric one
     CAL09 = [10, 15, 20, 26, 32, 40, 50, 60, 75, 90, 110, 140]
     LISTS = {"max_speed": 300, "calibration": None, "verify": None, "sec_per_speed": {"calibration": 10, "verify": 6},
              "defaults": {"stepper_x": {"un": 0.7071, "period_mm": 0.4, "calibration": CAL09, "verify": [5, 10, 20]}, "stepper_y": {"un": 0.7071, "period_mm": 0.4, "calibration": CAL09, "verify": [5, 10, 20]}}}
@@ -345,7 +345,7 @@ with sync_playwright() as p:
     ok("1.187.1: the bare sweep follows the motor's period (0.4 mm: 8 to 60, every 1 mm/s, 53 speeds)", "8" in sp and "60" in sp and "53" in sp and "16" not in sp, sp)
     P.close()
 
-    # 1.187.2: Klipper busy with no run: the lock says the printer is busy; the hint names the top speed that is allowed
+    # 1.187.1: Klipper busy with no run: the lock says the printer is busy; the hint names the top speed that is allowed
     P = start(b, 390, phase_correction=status(), level_busy_until=time.time() + 3600)
     P.pg.wait_for_timeout(2500)
     lock = P.pg.locator("[data-phase-lock]")
