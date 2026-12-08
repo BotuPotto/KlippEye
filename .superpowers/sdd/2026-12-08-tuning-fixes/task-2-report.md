@@ -1,6 +1,0 @@
-Task 2 (1.186.0, branch phase-points): done. Dialog: Number of points (2-15, hidden for the sweep), Lowest, Highest test speed (hint: what the limit allows), then the limit; a data-phase-speeds line lists the speeds (or "From A to B, every 2 mm/s, N speeds"). Empty field = default, shown as placeholder. phaseRange/phaseSpeeds added; phaseCommand sends SPEEDS when count/lowest/highest/limit differ, SWEEP=FROM:TO:2 when range or limit differ (else SWEEP=1). Sweep highest default is min(120, limit's allowance). Verify default lowest = 10 (plugin's verify list starts at 10; calibrate 20). 1.184.1 refusal removed; 9 texts added in 13 languages, 5 removed.
-Tests: phase_correction_test 155 pass, 0 failed; i18n check ok; ruff ok.
-Notes: the plugin's 200-speed sweep limit cannot be reached below the 280 cap with step 2, so no check for it. Verify source shows no MAX_SPEED use in sweep, so we cap the range ourselves and still send MAX_SPEED.
-
-## Fix round 1
-Minor 1: phaseTop ignores non-finite tops, so a status without speeds.max_speed falls back to 280 and the bare command works. Minor 2: the last SPEEDS value and the SWEEP end are rounded down (phaseFloor). Two new checks; phase_correction_test 157 pass, 0 failed; ruff ok.
