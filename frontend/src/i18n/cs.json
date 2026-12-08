@@ -3187,7 +3187,7 @@
  "Shake&Tune vibrations graph": "Graf vibrací Shake&Tune",
  "Make a new profile": "Vytvořit nový profil",
  "Make a vibrations profile?": "Vytvořit profil vibrací?",
- "The printer first homes its axes. Then the toolhead moves over its whole speed range and the printer shakes loudly for several minutes: keep the bed clear.": "Tiskárna nejdřív najede na home všemi osami. Potom hlava projede celý rozsah rychlostí a tiskárna několik minut hlasitě vibruje: nechte podložku volnou.",
  "Make": "Vytvořit",
- "Making the profile: the printer moves for several minutes, then the result appears here.": "Vytvářím profil: tiskárna se několik minut pohybuje, potom se tu objeví výsledek."
+ "Making the profile: the printer moves for several minutes, then the result appears here.": "Vytvářím profil: tiskárna se několik minut pohybuje, potom se tu objeví výsledek.",
+ "The toolhead moves over its whole speed range and the printer shakes loudly for several minutes: keep the bed clear.": "Hlava projede celý rozsah rychlostí a tiskárna několik minut hlasitě vibruje: nechte podložku volnou."
 }

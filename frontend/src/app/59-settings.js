@@ -631,7 +631,7 @@ const VIBRATIONS_FIELDS = [
   { key: "ACCEL", label: () => tx("Acceleration"), unit: "mm/s²" },
 ];
 
-function SpeedsToAvoid({ printing }) {
+function SpeedsToAvoid({ printing, homedAxes }) {
   const guest = useAccessRole() === "guest";
   const caps = usePrinterCapabilities();
   const tune = Boolean(caps.shaper && caps.shaper.shaketune);
@@ -669,12 +669,12 @@ function SpeedsToAvoid({ printing }) {
   if (!tune) return null;
   const values = VIBRATIONS_FIELDS.map((field) => [field.key, shaperParamValue(params, field.key, {})]);
   const invalid = values.some(([, value]) => value === false);
-  const reason = printing ? tx("Not available during a print") : wait ? tx("A measurement is running: wait for its result.") : null;
+  const homed = ["x", "y", "z"].every((name) => (homedAxes || "").includes(name));
+  const reason = printing ? tx("Not available during a print") : wait ? tx("A measurement is running: wait for its result.") : !state ? tx("Waiting for the printer status") : null; // the lock needs the result known at the tap
   const make = () => {
     setAsking(false);
     if (reason || invalid) return;
-    // shortcut: always homes first (harmless when already homed), the motion page has no homed state
-    fireGcode("G28\nCREATE_VIBRATIONS_PROFILE" + values.filter(([, value]) => typeof value === "number").map(([key, value]) => " " + key + "=" + value).join(""));
+    fireGcode((homed ? "" : "G28\n") + "CREATE_VIBRATIONS_PROFILE" + values.filter(([, value]) => typeof value === "number").map(([key, value]) => " " + key + "=" + value).join(""));
     setWait({ since: Date.now(), vibrationsKnown: time });
     toast.notice(tx("Making the profile: the printer moves for several minutes, then the result appears here."), 8000);
   };
@@ -724,7 +724,7 @@ function SpeedsToAvoid({ printing }) {
         icon: h(Icons.Refresh),
         title: tx("Make a vibrations profile?"),
         subtitle: tx("Resonance measurement"),
-        message: tx("The printer first homes its axes. Then the toolhead moves over its whole speed range and the printer shakes loudly for several minutes: keep the bed clear."),
+        message: (homed ? "" : tx("The printer first homes its axes. ")) + tx("The toolhead moves over its whole speed range and the printer shakes loudly for several minutes: keep the bed clear."),
         confirmLabel: tx("Make"),
         onConfirm: make,
         onCancel: () => setAsking(false),
@@ -735,7 +735,7 @@ function SpeedsToAvoid({ printing }) {
 }
 
 /** 1.31: the Motion card: which way the Z arrows go, and the steps of the pad and of the Z buttons. */
-function MotionPage({ printing }) {
+function MotionPage({ printing, homedAxes }) {
   const { settings, update } = useSettings();
   const capabilities = usePrinterCapabilities();
   const motion = settings.motion;
@@ -778,7 +778,7 @@ function MotionPage({ printing }) {
     ),
     steps("xyExtra", tx("Steps of the X / Y pad"), tx("One ring of the pad for each step, the smallest inside: at most four.")),
     steps("zExtra", tx("Steps of the Z buttons"), tx("An ↑ and a ↓ button for each step.")),
-    h(SpeedsToAvoid, { printing }),
+    h(SpeedsToAvoid, { printing, homedAxes }),
   );
 }
 
@@ -1151,7 +1151,7 @@ function SettingsHome({ menu }) {
   );
 }
 
-function SettingsDrawer({ menu, updates, printing, actions }) {
+function SettingsDrawer({ menu, updates, printing, homedAxes, actions }) {
   useBodyScrollLock(true);
   const { settings } = useSettings();
   const { page } = menu;
@@ -1179,7 +1179,7 @@ function SettingsDrawer({ menu, updates, printing, actions }) {
   else if (page && page.startsWith(WEBCAM_PAGE_PREFIX)) body = h(WebcamPage, { key: page, uid: page.slice(WEBCAM_PAGE_PREFIX.length), menu });
   else if (page === "network") body = h(NetworkPage);
   else if (page === "zoffset") body = h(ZOffsetPage);
-  else if (page === "motion") body = h(React.Fragment, null, h(MotionPage, { printing }), h("h3", { className: "fn-section", "data-section": "zoffset" }, h(Icons.Layers, { size: 18 }), "Z-offset"), h(ZOffsetPage));
+  else if (page === "motion") body = h(React.Fragment, null, h(MotionPage, { printing, homedAxes }), h("h3", { className: "fn-section", "data-section": "zoffset" }, h(Icons.Layers, { size: 18 }), "Z-offset"), h(ZOffsetPage));
   else if (page === "macros") body = h(MacrosPage);
   else if (page === "materials") body = h(MaterialsPage);
   else if (page === "notifications") body = h(NotificationsPage, { active: true });
@@ -1252,12 +1252,12 @@ function SettingsDrawer({ menu, updates, printing, actions }) {
 }
 
 /** The menu and its two questions (kept outside the menu: a layer inside it would be cut by its blur). */
-function SettingsMenuLayer({ menu, updates, printing, actions }) {
+function SettingsMenuLayer({ menu, updates, printing, homedAxes, actions }) {
   const { update, reset } = useSettings();
   return h(
     React.Fragment,
     null,
-    h(Presence, null, menu.open && h(SettingsDrawer, { menu, updates, printing, actions })),
+    h(Presence, null, menu.open && h(SettingsDrawer, { menu, updates, printing, homedAxes, actions })),
     h(ConfirmDialog, {
       open: menu.question === "reset",
       tone: "danger",

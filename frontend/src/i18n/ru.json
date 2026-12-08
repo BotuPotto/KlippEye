@@ -3187,7 +3187,7 @@
  "Shake&Tune vibrations graph": "График вибраций Shake&Tune",
  "Make a new profile": "Создать новый профиль",
  "Make a vibrations profile?": "Создать профиль вибраций?",
- "The printer first homes its axes. Then the toolhead moves over its whole speed range and the printer shakes loudly for several minutes: keep the bed clear.": "Сначала принтер выполняет homing осей. Затем головка проходит весь диапазон скоростей, и принтер громко вибрирует несколько минут: освободите стол.",
  "Make": "Создать",
- "Making the profile: the printer moves for several minutes, then the result appears here.": "Создаю профиль: принтер двигается несколько минут, затем результат появится здесь."
+ "Making the profile: the printer moves for several minutes, then the result appears here.": "Создаю профиль: принтер двигается несколько минут, затем результат появится здесь.",
+ "The toolhead moves over its whole speed range and the printer shakes loudly for several minutes: keep the bed clear.": "Головка проходит весь диапазон скоростей, и принтер громко вибрирует несколько минут: освободите стол."
 }

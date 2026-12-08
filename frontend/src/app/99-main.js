@@ -224,7 +224,7 @@ function App() {
           pages[tab],
         ),
     h(PowerMenuDialogs, { menu: power, klipper }),
-    h(SettingsMenuLayer, { menu: settingsMenu, updates, printing: printStatus.printing, actions: { restartService } }),
+    h(SettingsMenuLayer, { menu: settingsMenu, updates, printing: printStatus.printing, homedAxes: status.homedAxes, actions: { restartService } }),
     h(NotifyInvite, { onOpen: () => settingsMenu.openPage("notifications") }),
     h(PrinterArrivalInvite),
     h(PrintersOverviewLayer),

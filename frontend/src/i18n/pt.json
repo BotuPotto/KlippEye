@@ -3187,7 +3187,7 @@
  "Shake&Tune vibrations graph": "Gráfico de vibrações do Shake&Tune",
  "Make a new profile": "Criar um novo perfil",
  "Make a vibrations profile?": "Criar um perfil de vibrações?",
- "The printer first homes its axes. Then the toolhead moves over its whole speed range and the printer shakes loudly for several minutes: keep the bed clear.": "A impressora primeiro faz home dos eixos. Depois o cabeçote percorre toda a faixa de velocidades e a impressora vibra alto por vários minutos: deixe a mesa livre.",
  "Make": "Criar",
- "Making the profile: the printer moves for several minutes, then the result appears here.": "Criando o perfil: a impressora se move por vários minutos e depois o resultado aparece aqui."
+ "Making the profile: the printer moves for several minutes, then the result appears here.": "Criando o perfil: a impressora se move por vários minutos e depois o resultado aparece aqui.",
+ "The toolhead moves over its whole speed range and the printer shakes loudly for several minutes: keep the bed clear.": "O cabeçote percorre toda a faixa de velocidades e a impressora vibra alto por vários minutos: deixe a mesa livre."
 }

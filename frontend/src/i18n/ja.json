@@ -3187,7 +3187,7 @@
  "Shake&Tune vibrations graph": "Shake&Tune の振動グラフ",
  "Make a new profile": "新しいプロファイルを作成",
  "Make a vibrations profile?": "振動プロファイルを作成しますか？",
- "The printer first homes its axes. Then the toolhead moves over its whole speed range and the printer shakes loudly for several minutes: keep the bed clear.": "プリンターはまず各軸をホーミングします。その後ツールヘッドが全速度範囲を動き、プリンターが数分間大きく振動します。ベッドの上を空けてください。",
  "Make": "作成",
- "Making the profile: the printer moves for several minutes, then the result appears here.": "プロファイルを作成中：プリンターが数分間動き、その後ここに結果が表示されます。"
+ "Making the profile: the printer moves for several minutes, then the result appears here.": "プロファイルを作成中：プリンターが数分間動き、その後ここに結果が表示されます。",
+ "The toolhead moves over its whole speed range and the printer shakes loudly for several minutes: keep the bed clear.": "ツールヘッドが全速度範囲を動き、プリンターが数分間大きく振動します。ベッドの上を空けてください。"
 }
