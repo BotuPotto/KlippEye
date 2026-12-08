@@ -765,6 +765,7 @@ function NotificationsPage({ active }) {
   const { settings, update } = useSettings();
   const status = useNotifierStatus(active);
   const channels = useNotifyChannels(active);
+  usePrinterCapabilities(); // 1.180.0: shownNotificationKinds() reads it
   return h(
     React.Fragment,
     null,
@@ -774,7 +775,7 @@ function NotificationsPage({ active }) {
     h(
       SettingsGroup,
       { title: tx("Which notifications to receive"), help: ["notifications", "which"], note: tx("They apply to every phone with the app. Under each one, its text: change it if you like.") },
-      h("div", { className: "oui-list" }, NOTIFICATION_KINDS.map((kind) => h(NotifyKindRow, { key: kind.id, kind, settings, update }))),
+      h("div", { className: "oui-list" }, shownNotificationKinds().map((kind) => h(NotifyKindRow, { key: kind.id, kind, settings, update }))),
     ),
     h(NotifyRules, { settings, update }),
     h(
@@ -843,7 +844,7 @@ function settingsSummary(page, settings, backendState) {
     case "appearance":
       return [printerBrand(settings.printer.brand).label + (settings.printer.name ? " " + settings.printer.name : ""), appearanceSummary()].filter(Boolean).join(" • ");
     case "notifications":
-      return tx("{count} of {total} on", { count: NOTIFICATION_KINDS.filter((kind) => notifications[kind.id]).length, total: NOTIFICATION_KINDS.length });
+      return tx("{count} of {total} on", { count: shownNotificationKinds().filter((kind) => notifications[kind.id]).length, total: shownNotificationKinds().length });
     default:
       return aiMonitorSummary(settings, backendState);
   }
