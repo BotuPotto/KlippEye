@@ -2,7 +2,7 @@
 1.177.0: the phase correction card on the Control page (Calibration on the computer): its state from the plugin's status
 object, the switch (behind a dialog), the reasons next to the motor that is off, and one read at rest.
 Usage: phase_correction_test.py <html> <outdir> <port>"""
-import sys, os, copy, json, urllib.request
+import sys, os, copy, json, time, urllib.request
 from playwright.sync_api import sync_playwright
 from lib import *
 
@@ -313,5 +313,42 @@ with sync_playwright() as p:
         pad = P.pg.evaluate("() => parseFloat(getComputedStyle(document.querySelector('[data-phase-no-report]')).paddingTop)")
         ok("1.187.1: " + tag + "the «No report yet» well is padded like the input shaper's empty line", pad >= 12, pad)
         P.close()
+
+    # 1.187.2: with the speed fields empty the dialog shows the plugin's own lists (its status), not a geometric one
+    CAL09 = [10, 15, 20, 26, 32, 40, 50, 60, 75, 90, 110, 140]
+    LISTS = {"max_speed": 300, "calibration": None, "verify": None, "sec_per_speed": {"calibration": 10, "verify": 6},
+             "defaults": {"stepper_x": {"un": 0.7071, "period_mm": 0.4, "calibration": CAL09, "verify": [5, 10, 20]}, "stepper_y": {"un": 0.7071, "period_mm": 0.4, "calibration": CAL09, "verify": [5, 10, 20]}}}
+    P = start(b, 390, phase_correction=status(speeds=LISTS))
+    P.pg.locator("[data-phase-calibrate]").click(); P.pg.wait_for_timeout(700)
+    sp = P.pg.locator("[data-phase-speeds]").inner_text()
+    ph = [P.pg.locator(f"[data-phase-{n}]").get_attribute("placeholder") for n in ("points", "lowest", "highest")]
+    ok("1.187.2: nothing typed lists the plugin's own default speeds and takes the placeholders from them", sp == "Velocità: " + " · ".join(str(v) for v in CAL09) + " mm/s" or sp.endswith(" · ".join(str(v) for v in CAL09) + " mm/s"), sp)
+    ok("1.187.2: the placeholders follow the plugin's list (12 points, 10 to 140)", ph == ["12", "10", "140"], ph)
+    ok("1.187.2: and the command stays bare", P.pg.evaluate("([s]) => window.phaseCommand('calibrate', {}, s)", [status(speeds=LISTS)]) == "PHASE_CORRECTION_CALIBRATE")
+    P.pg.locator("[data-phase-points]").fill("4"); P.pg.wait_for_timeout(200)
+    ok("1.187.2: a typed value keeps today's behaviour (4 geometric points)", P.pg.locator("[data-phase-speeds]").inner_text().count("·") == 3 and "10 · 15" not in P.pg.locator("[data-phase-speeds]").inner_text())
+    r = P.pg.evaluate("([s]) => { try { return window.phaseCommand('calibrate', {limit: '150', highest: '212.2'}, s); } catch (e) { return e.message; } }", [status(speeds={"max_speed": 300, "defaults": {"stepper_x": {"un": 0.707}, "stepper_y": {"un": 0.707}}})])
+    ok("1.187.2: the refusal names the top speed rounded down (212.16 allows 212.1, not 212.2)", "212.1 " in r and "212.2" not in r, r)
+    ok("1.187.2: a page on https opens the panel on the dashboard's own origin, never host:80; http keeps no port; another port stays", P.pg.evaluate("() => [pluginPageUrl({port: 80, path: '/p/'}, {protocol: 'https:', hostname: 'h', origin: 'https://h:8443'}), pluginPageUrl({port: 80, path: '/p/'}, {protocol: 'http:', hostname: 'h', origin: 'http://h:8085'}), pluginPageUrl({port: 7140, path: '/'}, {protocol: 'https:', hostname: 'h', origin: 'https://h'})]") == ["https://h:8443/p/", "http://h/p/", "http://h:7140/"])
+    P.close()
+    cfg = status(speeds=dict(LISTS, calibration=[30, 60, 400, 500]))
+    P = start(b, 390, phase_correction=cfg)
+    P.pg.locator("[data-phase-calibrate]").click(); P.pg.wait_for_timeout(700)
+    sp = P.pg.locator("[data-phase-speeds]").inner_text()
+    ok("1.187.2: the config list, cut by the limit, is 30 · 60 · 400 (the 500 is dropped)", sp.endswith("30 · 60 · 400 mm/s"), sp)
+    P.close()
+    P = start(b, 390, phase_correction=status(speeds=LISTS))
+    P.pg.locator("[data-phase-verify]").click(); P.pg.wait_for_timeout(700)
+    P.pg.locator("[data-phase-sweep]").check(); P.pg.wait_for_timeout(300)
+    sp = P.pg.locator("[data-phase-speeds]").inner_text()
+    ok("1.187.2: the bare sweep follows the motor's period (0.4 mm: 8 to 60, every 1 mm/s, 53 speeds)", "8" in sp and "60" in sp and "53" in sp and "16" not in sp, sp)
+    P.close()
+
+    # 1.187.2: Klipper busy with no run: the lock says the printer is busy; the hint names the top speed that is allowed
+    P = start(b, 390, phase_correction=status(), level_busy_until=time.time() + 3600)
+    P.pg.wait_for_timeout(2500)
+    lock = P.pg.locator("[data-phase-lock]")
+    ok("1.187.2: busy without a phase run says the printer is busy", lock.count() == 1 and "occupata" in lock.inner_text(), lock.inner_text() if lock.count() else text(P))
+    P.close()
     b.close()
 print("%d failed" % len(FAILS)); sys.exit(1 if FAILS else 0)

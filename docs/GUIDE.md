@@ -96,8 +96,8 @@ Nothing is installed on your phone or computer: a browser is enough.
    (main page) or `klippeye web restore` (second page), or run the installer again with `--web` or `--no-web`.
 
    Some Klipper plugins add their own page to the web server, for example a panel at `http://192.168.1.20/server/...`.
-   KlippEye keeps those pages at the main address. If you install such a plugin after KlippEye became the main page, run
-   `klippeye web main` once more so its page shows there too.
+   KlippEye keeps those pages at the main address, and serves a plugin's panel itself, so a panel installed later needs
+   no new `klippeye web main`: its button in the dashboard points to the main address at once.
 
 The installer installs what is missing and creates the folder of your data (`~/printer_data/klippeye`), which updates never
 touch. It sets up two services that start with the Raspberry, `klippeye` (the dashboard) and `klippeye-notifier` (the
@@ -258,14 +258,17 @@ card says so and has no switch. If the panel's page is found, a button opens it;
 the plugin when it opens and after Klipper restarts. A guest can look but not switch it.
 
 **Calibrate** and **Verify** open a dialog with the settings, filled with the printer's own values; only what you change is
-sent. *Motor* is all or one. *Speed points* is quick (6), standard (12) or fine (15). *Lowest motor speed* matters if you
-never print slowly: raise it and the run is shorter. These are motor speeds, a motor runs slower than the toolhead in
+sent. *Motor* is all or one. *Number of points* is from 2 to 15. *Lowest motor speed* matters if you
+never print slowly: raise it and the run is shorter. *Highest test speed* cannot go above what the toolhead limit allows;
+the hint under it says how much that is. Leave the three empty and the plugin uses its own default speeds, listed under
+the fields. These are motor speeds, a motor runs slower than the toolhead in
 accelerations and diagonal moves, and below the lowest point the correction keeps the lowest measured values. *Toolhead
 speed limit* caps the top speed. Calibrate also has the Z height, the acceleration, the accelerometer (when there are two or
 more) and the model; **Verify afterwards** runs the verification after a good calibration. Verify has the repeats and the
 fine sweep, which has its own range. The dialog shows the estimated time. **Start** asks first, because the whole bed must
 be clear, and homes the printer if it is not homed. While it runs the card shows the point, the speed and the time left,
-and **Stop after this point** ends it. Nothing starts during a print.
+within about a second even when the run was started from the console or the plugin's panel, and **Stop after this point**
+ends it. Nothing starts during a print.
 
 **Reports.** Under the buttons the card shows what the plugin's newest verification found for each motor: the change in
 motor vibration with its range, for example «Motor vibration −84 % (−88 to −80)», the change in all vibration, and the speed

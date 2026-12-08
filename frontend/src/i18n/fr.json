@@ -3195,5 +3195,6 @@
  "Highest test speed (mm/s)": "Vitesse d'essai maximale (mm/s)",
  "The highest the toolhead limit allows is {n} mm/s.": "La limite de la tête permet au plus {n} mm/s.",
  "From {from} to {to} mm/s, every {step} mm/s, {n} speeds": "De {from} à {to} mm/s, tous les {step} mm/s, {n} vitesses",
- "Speeds: {list} mm/s": "Vitesses : {list} mm/s"
+ "Speeds: {list} mm/s": "Vitesses : {list} mm/s",
+ "The printer is busy": "L'imprimante est occupée"
 }
