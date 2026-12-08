@@ -3,7 +3,7 @@
    The klipper-phase-correction plugin's state (its `phase_correction` status object) and the switch that turns the
    correction on or off. Read once when the card opens and again when the printer's capabilities are read anew (Klipper
    restarted); every 2 s only while a measurement runs (`progress`) or just after Start. 1.178.0: Calibrate and Verify with their
-   settings, the progress strip and the stop. The reports and the other tools come with later releases.
+   settings, the progress strip and the stop. 1.179.0: the reports (44d-phase-reports.js). The other tools come with later releases.
    ========================================================================== */
 
 /** The plugin's status object, or null while not read or when it does not answer. `again` changes when Klipper restarts. */
@@ -260,6 +260,7 @@ function PhaseCorrectionCard({ capabilities, lockReason, homedAxes }) {
           ),
         ),
       ),
+    status && h(PhaseReports, { status }),
     status &&
       h(
         "div",

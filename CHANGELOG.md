@@ -1,5 +1,15 @@
 # Changelog (Cosa cambia in ogni release)
 
+## 1.179.0
+
+The phase correction card now shows what the plugin's verifications found. For each motor you see the newest report: how
+much the motor vibration changed with the range it could be in («Motor vibration −84 % (−88 to −80)»), the change in all
+vibration, and the speed where the correction helped least. A chart draws the vibration at each speed with the correction
+off and on, and the range of the result as a band. **Open the picture** shows the plugin's own graph. A report made with
+other tables than the ones loaded now says «older tables». A calibration newer than every verification says «estimate, not
+verified», so a figure that was never measured is not taken for one. With no report the card says «No report yet». The
+card reads the reports' folder when it opens and when a run ends, never in between.
+
 ## 1.178.0
 
 The phase correction card can now run the measurements. Calibrate and Verify open a dialog with the settings that matter,

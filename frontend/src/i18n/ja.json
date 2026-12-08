@@ -3114,5 +3114,18 @@
  "The measurement was stopped.": "測定は停止されました。",
  "The measurement finished.": "測定が完了しました。",
  "The measurement failed.": "測定に失敗しました。",
- "Verify": "検証"
+ "Verify": "検証",
+ "Vibration of {motor} by speed, correction off and on": "{motor} の速度別の振動（補正オフとオン）",
+ "Correction off": "補正オフ",
+ "Correction on": "補正オン",
+ "µm by motor speed (mm/s)": "モーター速度別の µm（mm/s）",
+ "Motor vibration {change} ({low} to {high})": "モーターの振動 {change}（{low} から {high}）",
+ "Motor vibration {change}": "モーターの振動 {change}",
+ "older tables": "古いテーブル",
+ "All vibration {change}": "全体の振動 {change}",
+ "Weakest speed: {speed} mm/s ({change})": "最も弱い速度：{speed} mm/s（{change}）",
+ "Open the picture": "画像を開く",
+ "No report yet": "レポートはまだありません",
+ "Calibration of {date}: estimate, not verified": "{date} のキャリブレーション：推定値、未検証",
+ "The reports could not be read.": "レポートを読み込めませんでした。"
 }

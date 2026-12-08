@@ -216,6 +216,10 @@ plugin when it opens and after Klipper restarts. **Calibrate** and **Verify** op
 the fine sweep. Only changed settings are sent. It shows the estimated time, asks before it starts and homes first when the
 printer is not homed. A run shows point, speed and time left, polled every 2 s while it goes, and can be stopped after the
 current point.
+Reports: per motor the newest verification (change in motor vibration with its range, in all vibration, the weakest speed),
+a chart of off and on per speed (log axis, the range as a band) and the plugin's picture in the photo viewer. A report made
+with other tables than the loaded ones says «older tables»; a calibration newer than every verification says «estimate, not
+verified». Read when the card opens and when a run ends, never polled.
 
 ### Endstops and probe
 

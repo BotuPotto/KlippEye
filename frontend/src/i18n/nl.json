@@ -3114,5 +3114,18 @@
  "The measurement was stopped.": "De meting is gestopt.",
  "The measurement finished.": "De meting is klaar.",
  "The measurement failed.": "De meting is mislukt.",
- "Verify": "Controleren"
+ "Verify": "Controleren",
+ "Vibration of {motor} by speed, correction off and on": "Trilling van {motor} per snelheid, correctie uit en aan",
+ "Correction off": "Correctie uit",
+ "Correction on": "Correctie aan",
+ "µm by motor speed (mm/s)": "µm per motorsnelheid (mm/s)",
+ "Motor vibration {change} ({low} to {high})": "Motortrilling {change} ({low} tot {high})",
+ "Motor vibration {change}": "Motortrilling {change}",
+ "older tables": "oudere tabellen",
+ "All vibration {change}": "Alle trillingen {change}",
+ "Weakest speed: {speed} mm/s ({change})": "Zwakste snelheid: {speed} mm/s ({change})",
+ "Open the picture": "Afbeelding openen",
+ "No report yet": "Nog geen rapport",
+ "Calibration of {date}: estimate, not verified": "Kalibratie van {date}: schatting, niet geverifieerd",
+ "The reports could not be read.": "De rapporten konden niet worden gelezen."
 }

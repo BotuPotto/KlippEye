@@ -3114,5 +3114,18 @@
  "The measurement was stopped.": "测量已停止。",
  "The measurement finished.": "测量已完成。",
  "The measurement failed.": "测量失败。",
- "Verify": "验证"
+ "Verify": "验证",
+ "Vibration of {motor} by speed, correction off and on": "{motor} 按速度的振动，校正关闭与开启",
+ "Correction off": "校正关闭",
+ "Correction on": "校正开启",
+ "µm by motor speed (mm/s)": "按电机速度的 µm（mm/s）",
+ "Motor vibration {change} ({low} to {high})": "电机振动 {change}（{low} 至 {high}）",
+ "Motor vibration {change}": "电机振动 {change}",
+ "older tables": "较旧的表",
+ "All vibration {change}": "全部振动 {change}",
+ "Weakest speed: {speed} mm/s ({change})": "最弱速度：{speed} mm/s（{change}）",
+ "Open the picture": "打开图片",
+ "No report yet": "暂无报告",
+ "Calibration of {date}: estimate, not verified": "{date} 的校准：估算值，未验证",
+ "The reports could not be read.": "无法读取报告。"
 }

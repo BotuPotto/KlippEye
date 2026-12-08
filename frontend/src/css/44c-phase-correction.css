@@ -9,3 +9,21 @@
 .phase-run { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; margin-bottom: 12px; }
 .phase-form { display: flex; flex-direction: column; gap: 12px; margin-bottom: 16px; }
 .phase-check { gap: 12px; justify-content: flex-start; }
+/* 1.179.0: the reports (markup: app/44d-phase-reports.js) */
+.phase-reports { display: flex; flex-direction: column; gap: 12px; margin-top: 12px; }
+.phase-reports .oui-tile, .phase-reports .phase-empty { margin-bottom: 0; }
+.phase-report { display: flex; flex-direction: column; gap: 6px; align-items: flex-start; }
+.phase-report__head { display: flex; align-items: baseline; gap: 12px; flex-wrap: wrap; }
+.phase-chart { width: 100%; }
+.phase-chart__plot { width: 100%; height: 190px; contain: layout paint; }
+.phase-chart__svg { display: block; overflow: hidden; }
+.phase-chart__grid { stroke: var(--oui-stroke); stroke-width: 1; }
+.phase-chart__tick { fill: var(--oui-text-3); font-family: var(--oui-font); font-size: 12px; font-variant-numeric: tabular-nums; }
+.phase-chart__line { fill: none; stroke-width: 2; stroke-linejoin: round; }
+.phase-chart__line.is-off { stroke: var(--oui-chart-4); }
+.phase-chart__line.is-on { stroke: var(--oui-chart-3); }
+.phase-chart__band { fill: var(--oui-chart-3); opacity: 0.2; }
+.phase-chart__legend { display: flex; flex-wrap: wrap; gap: 4px 12px; margin-top: 6px; }
+.phase-chart__key::before { content: ""; display: inline-block; width: 12px; height: 3px; margin-right: 6px; vertical-align: middle; background: var(--key); border-radius: 3px; }
+.phase-chart__key.is-off { --key: var(--oui-chart-4); }
+.phase-chart__key.is-on { --key: var(--oui-chart-3); }

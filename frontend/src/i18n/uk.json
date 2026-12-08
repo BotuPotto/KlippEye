@@ -3114,5 +3114,18 @@
  "The measurement was stopped.": "Вимірювання зупинено.",
  "The measurement finished.": "Вимірювання завершено.",
  "The measurement failed.": "Вимірювання не вдалося.",
- "Verify": "Перевірити"
+ "Verify": "Перевірити",
+ "Vibration of {motor} by speed, correction off and on": "Вібрація {motor} за швидкістю, корекція вимкнена і ввімкнена",
+ "Correction off": "Корекція вимкнена",
+ "Correction on": "Корекція ввімкнена",
+ "µm by motor speed (mm/s)": "мкм за швидкістю мотора (мм/с)",
+ "Motor vibration {change} ({low} to {high})": "Вібрація мотора {change} (від {low} до {high})",
+ "Motor vibration {change}": "Вібрація мотора {change}",
+ "older tables": "старіші таблиці",
+ "All vibration {change}": "Усі вібрації {change}",
+ "Weakest speed: {speed} mm/s ({change})": "Найслабша швидкість: {speed} мм/с ({change})",
+ "Open the picture": "Відкрити зображення",
+ "No report yet": "Звітів поки немає",
+ "Calibration of {date}: estimate, not verified": "Калібрування від {date}: оцінка, не перевірена",
+ "The reports could not be read.": "Не вдалося прочитати звіти."
 }
