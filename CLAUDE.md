@@ -67,6 +67,7 @@ Home Assistant / MQTT, updates, guided set-up. A help button (`HelpButton`) next
 | `config_versions.py` | earlier versions of the config files |
 | `print_schedule.py` | prints that start at a chosen time |
 | `shaper_data.py`, `shaper_fit.py` | input shaper results and fitting |
+| `tune_results.py` | Shake&Tune's results read from the console and kept in `tune_results.json`, and the names of its graphs |
 | `notify_channels.py` | the notification channels (ntfy topic, …) |
 | `mqtt_bridge.py`, `mqtt_client.py` | Home Assistant / MQTT (standard-library client) |
 | `https_relay.py` | the optional HTTPS entrance |

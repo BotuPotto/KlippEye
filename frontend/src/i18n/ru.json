@@ -3131,5 +3131,14 @@
  "Phase correction finished": "Коррекция фазы завершена",
  "Phase correction: calibration finished": "Коррекция фазы: калибровка завершена",
  "Phase correction switched off": "Коррекция фазы отключена",
- "Phase correction switched off for {message}": "Коррекция фазы отключена для {message}"
+ "Phase correction switched off for {message}": "Коррекция фазы отключена для {message}",
+ "Measuring height (Z)": "Высота измерения (Z)",
+ "default": "по умолчанию",
+ "A measurement is running: wait for its result.": "Идёт измерение: дождитесь результата.",
+ "No Shake&Tune result for this axis yet: measure it below. Its numbers are read from Klipper's console and kept here.": "Для этой оси ещё нет результата Shake&Tune: измерьте её ниже. Числа читаются из консоли Klipper и хранятся здесь.",
+ "Shake&Tune graph for {axis}": "График Shake&Tune для {axis}",
+ "Shaper to save": "Шейпер для сохранения",
+ "Empty: Shake&Tune's own default.": "Пусто: значение Shake&Tune по умолчанию.",
+ "The damping ratio ({value}) is saved with it.": "Коэффициент демпфирования ({value}) сохраняется вместе с ним.",
+ "Tool that measures": "Чем измерять"
 }

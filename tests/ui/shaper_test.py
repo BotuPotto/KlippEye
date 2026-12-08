@@ -115,6 +115,14 @@ KLIPPER_X = [
 ]
 CONSOLE = [{"message": m, "time": 1700000000 + i, "type": "command" if i == 0 else "response"} for i, m in enumerate(KLIPPER_X)]
 
+# Shake&Tune's lines in the console: X has one recommendation, Y two (low vibrations is its choice)
+TUNE_LINES = [
+    "AXES_SHAPER_CALIBRATION AXIS=X", "X axis frequency profile generation...", "    -> Best shaper: MZV @ 54.2 Hz (with a damping ratio of 0.080)",
+    "Y axis frequency profile generation...", "    -> For performance: MZV @ 50.0 Hz (with a damping ratio of 0.070)", "    -> For low vibrations: EI @ 61.4 Hz (with a damping ratio of 0.090)",
+]
+TUNE_CONSOLE = CONSOLE + [{"message": m, "time": 1700000100 + i, "type": "response"} for i, m in enumerate(TUNE_LINES)]
+TUNE_PNGS = {"shaper": ["shaper_calibration_y_20261207_101700.png", "shaper_calibration_x_20261207_101500.png"]}
+
 AUTOSAVE = """[printer]
 kinematics: corexy
 
@@ -188,7 +196,7 @@ with sync_playwright() as p:
             pg.screenshot(path=out + "/phone_save.png")
             dialog.locator(".oui-btn--primary").click()
             ok("saved: a new [input_shaper] in printer.cfg, the rest kept", wait_until(lambda: "[input_shaper]\nshaper_type_x: zv\nshaper_freq_x: 58.2" in (cfg_text("printer.cfg") or "") and "[gcode_macro PARK]" in cfg_text("printer.cfg"), 8), (cfg_text("printer.cfg") or "")[-200:])
-            ok("saved: the version before kept, then SET_INPUT_SHAPER", "printer.cfg" in state().get("versions_log", []) and wait_until(lambda: any(g == "SET_INPUT_SHAPER SHAPER_TYPE_X=zv SHAPER_FREQ_X=58.2" for g in gcodes())), [state().get("versions_log"), gcodes()[-3:]])
+            ok("saved: the version before kept, then SET_INPUT_SHAPER", "printer.cfg" in state().get("versions_log", []) and wait_until(lambda: any(g == "SET_INPUT_SHAPER SHAPER_TYPE_X=zv SHAPER_FREQ_X=58.2 DAMPING_RATIO_X=0.100" for g in gcodes())), [state().get("versions_log"), gcodes()[-3:]])
             ok("saved: the card says ZV is in use for X", wait_until(lambda: "X ZV 58,2 Hz" in card.locator("[data-shaper-current]").inner_text() and "in uso" in card.locator('[data-shaper-row="zv"]').inner_text()))
             # the Y axis
             card.locator('[data-shaper-axis="y"]').click()
@@ -234,6 +242,15 @@ with sync_playwright() as p:
             card.locator(".shaper-chart").screenshot(path=out + "/desktop_chart.png")
         P.close()
 
+    # 1.181.0: the damping measured on the curve is saved with a «Measured» choice
+    P = open_page(b, 390, 844, mode="measured")
+    card = P.pg.locator(".shaper-card")
+    wait_until(lambda: card.locator('[data-shaper-source="computed"]').count() == 1 and card.locator('[data-shaper-row="mzv"]').count() == 1, 20)
+    save(card, P.pg, "mzv")
+    import re
+    ok("1.181.0: «Measured»: the measured damping ratio saved next to type and frequency, and applied", wait_until(lambda: re.search(r"shaper_freq_x: [\d.]+\ndamping_ratio_x: 0\.\d{3}\n", cfg_text("printer.cfg") or "") is not None, 8) and any(re.fullmatch(r"SET_INPUT_SHAPER SHAPER_TYPE_X=mzv SHAPER_FREQ_X=[\d.]+ DAMPING_RATIO_X=0\.\d{3}", g) for g in gcodes()), [cfg_text("printer.cfg"), gcodes()[-2:]])
+    P.close()
+
     # Klipper's own block has [input_shaper]: the value is changed there, nothing added above
     P = open_page(b, 390, 844, files={"printer.cfg": AUTOSAVE})
     card = P.pg.locator(".shaper-card")
@@ -256,8 +273,122 @@ with sync_playwright() as p:
     P = open_page(b, 390, 844, files={"printer.cfg": "[include hardware/*.cfg]\n[printer]\nkinematics: corexy\n", "hardware/shaper.cfg": "[input_shaper]\nshaper_type_x: mzv\nshaper_freq_x: 52.4\n", "hardware/probe.cfg": "[probe]\npin: PA1\n"}, )
     card = P.pg.locator(".shaper-card")
     save(card, P.pg, "zv")
-    ok("include: the included file with [input_shaper] written", wait_until(lambda: cfg_text("hardware/shaper.cfg") == "[input_shaper]\nshaper_type_x: zv\nshaper_freq_x: 58.2\n", 8), [cfg_text("hardware/shaper.cfg"), state().get("versions_log")])
+    ok("include: the included file with [input_shaper] written", wait_until(lambda: cfg_text("hardware/shaper.cfg") == "[input_shaper]\nshaper_type_x: zv\nshaper_freq_x: 58.2\ndamping_ratio_x: 0.100\n", 8), [cfg_text("hardware/shaper.cfg"), state().get("versions_log")])
     ok("include: printer.cfg and the other file left alone", cfg_text("printer.cfg") == "[include hardware/*.cfg]\n[printer]\nkinematics: corexy\n" and cfg_text("hardware/probe.cfg") == "[probe]\npin: PA1\n" and not errs(P), [cfg_text("printer.cfg"), errs(P)[:2]])
+    P.close()
+
+    # 1.181.0: without Shake&Tune the card has no switch
+    P = open_page(b, 390, 844)
+    ok("1.181.0: no Shake&Tune: no tool switch", P.pg.locator(".shaper-card").count() == 1 and P.pg.locator("[data-shaper-tool]").count() == 0)
+    P.close()
+
+    # 1.181.0: Shake&Tune: the switch, its settings, its graph and recommendations, saving with the damping
+    for w, hh in ((390, 844), (1440, 900)):
+        P = open_page(b, w, hh, mode="none", shaketune=True, tune_pngs=TUNE_PNGS, console_extra=TUNE_CONSOLE)
+        pg, card = P.pg, P.pg.locator(".shaper-card")
+        ok("1.181.0: %d: the switch shows Klipper and Shake&Tune, Klipper chosen" % w, wait_until(lambda: card.locator("[data-shaper-tool]").count() == 2 and card.locator('[data-shaper-tool="klipper"]').get_attribute("aria-pressed") == "true"), card.locator(".shaper-tool").inner_text() if card.locator(".shaper-tool").count() else "")
+        card.locator('[data-shaper-tool="shaketune"]').click()
+        advice = card.locator('[data-shaketune-advice="x"]')
+        ok("1.181.0: %d: Shake&Tune's X result: one choice, MZV at 54.2 Hz with its damping" % w, wait_until(lambda: advice.count() == 1 and card.locator("[data-shaketune-choice]").count() == 1 and "MZV a 54,2 Hz" in advice.inner_text() and "0,080" in advice.inner_text()), advice.inner_text() if advice.count() else card.inner_text())
+        ok("1.181.0: %d: the newest graph of X, not Y's" % w, wait_until(lambda: card.locator(".zoom-photo").count() == 1 and "shaper_calibration_x_20261207_101500.png" in card.locator(".zoom-photo").get_attribute("data-zoom")) and not card.locator(".shaper-chart").count(), card.locator(".zoom-photo").get_attribute("data-zoom") if card.locator(".zoom-photo").count() else "")
+        card.locator('[data-shaper-params="x"]').click()
+        panel = card.locator('[data-shaper-params-panel="x"]')
+        ok("1.181.0: %d: Shake&Tune's settings, empty means its default" % w, wait_until(lambda: panel.count() == 1 and panel.locator("[data-shaper-param]").evaluate_all("l => l.map(e => e.dataset.shaperParam)") == ["FREQ_START", "FREQ_END", "HZ_PER_SEC", "ACCEL_PER_HZ", "SCV", "MAX_SMOOTHING", "Z_HEIGHT"] and panel.locator('[data-shaper-param="SCV"]').input_value() == ""), panel.inner_text() if panel.count() else "")
+        panel.locator('[data-shaper-param="FREQ_START"]').fill("10")
+        panel.locator('[data-shaper-param="Z_HEIGHT"]').fill("abc")
+        card.locator('[data-shaper-measure="x"]').click()
+        dialog = pg.locator(".confirm-card")
+        wait_until(lambda: dialog.count() == 1)
+        dialog.locator(".oui-btn--primary").click()
+        ok("1.181.0: %d: «Measure X»: AXES_SHAPER_CALIBRATION with the valid settings only" % w, wait_until(lambda: "AXES_SHAPER_CALIBRATION AXIS=X FREQ_START=10" in gcodes()), gcodes()[-3:])
+        ok("1.181.0: %d: while it runs another measurement is refused, with the reason" % w, wait_until(lambda: card.locator('[data-shaper-measure="y"]').is_disabled() and "misura è in corso" in card.locator("[data-shaketune-lock]").inner_text()), card.locator(".shaper-actions").inner_text())
+        card.locator('[data-shaper-tool="klipper"]').click()
+        ok("1.181.0: %d: Klipper's tool is locked too while the Shake&Tune run is waited for" % w, wait_until(lambda: card.locator('[data-shaper-measure="x"]').count() == 1 and card.locator('[data-shaper-measure="x"]').is_disabled() and "misura è in corso" in (card.locator('[data-shaper-measure="x"]').get_attribute("title") or "")), card.locator(".shaper-actions").inner_text())
+        pg.reload()
+        pg.wait_for_timeout(2600)
+        card = pg.locator(".shaper-card")
+        wait_until(lambda: card.locator('[data-shaper-measure="x"]').count() == 1, 12)
+        ok("1.181.0: %d: after a reload the lock holds, for both tools" % w, card.locator('[data-shaper-measure="x"]').is_disabled())
+        card.locator('[data-shaper-tool="shaketune"]').click()
+        ok("1.181.0: %d: ... and Shake&Tune says why" % w, wait_until(lambda: card.locator('[data-shaper-measure="x"]').is_disabled() and card.locator("[data-shaketune-lock]").count() == 1))
+        mock.set(console_extra=TUNE_CONSOLE + [{"message": m, "time": 1700000200 + i, "type": "response"} for i, m in enumerate(["X axis frequency profile generation...", "-> Best shaper: ZV @ 58.0 Hz (with a damping ratio of 0.100)"])])
+        pg.reload()
+        pg.wait_for_timeout(2600)
+        card = pg.locator(".shaper-card")
+        ok("1.181.0: %d: a new result ends the wait and is the newest" % w, wait_until(lambda: card.locator('[data-shaper-measure="x"]').count() == 1 and not card.locator('[data-shaper-measure="x"]').is_disabled() and "ZV a 58,0 Hz" in card.locator('[data-shaketune-advice="x"]').inner_text(), 12), card.locator(".shaper-actions").inner_text())
+        P.close()
+
+    P = open_page(b, 390, 844, mode="none", shaketune=True, tune_pngs=TUNE_PNGS, console_extra=TUNE_CONSOLE)
+    pg, card = P.pg, P.pg.locator(".shaper-card")
+    card.locator('[data-shaper-tool="shaketune"]').click()
+    wait_until(lambda: card.locator('[data-shaketune-advice="x"]').count() == 1)
+    card.locator('[data-shaper-params="x"]').click()
+    card.locator('[data-shaper-measure="x"]').click()
+    pg.locator(".confirm-card .oui-btn--primary").click()
+    ok("1.181.0: «Measure X» with no settings: the macro alone", wait_until(lambda: gcodes()[-1] == "AXES_SHAPER_CALIBRATION AXIS=X"), gcodes()[-3:])
+    P.close()
+    P = open_page(b, 390, 844, mode="none", shaketune=True, tune_pngs=TUNE_PNGS, console_extra=TUNE_CONSOLE)
+    pg, card = P.pg, P.pg.locator(".shaper-card")
+    card.locator('[data-shaper-tool="shaketune"]').click()
+    wait_until(lambda: card.locator('[data-shaketune-advice="x"]').count() == 1)
+    card.locator("[data-shaketune-save]").click()
+    dialog = pg.locator(".confirm-card")
+    ok("1.181.0: «Save» asks first and says the damping goes with it", wait_until(lambda: dialog.count() == 1 and "Salvare MZV a 54,2 Hz per X?" in dialog.inner_text() and "0,080" in dialog.inner_text()), dialog.inner_text() if dialog.count() else "")
+    dialog.locator(".oui-btn--primary").click()
+    ok("1.181.0: saved in a new [input_shaper]: type, frequency and damping together", wait_until(lambda: "[input_shaper]\nshaper_type_x: mzv\nshaper_freq_x: 54.2\ndamping_ratio_x: 0.080" in (cfg_text("printer.cfg") or ""), 8), (cfg_text("printer.cfg") or "")[-200:])
+    ok("1.181.0: and applied with the damping", wait_until(lambda: "SET_INPUT_SHAPER SHAPER_TYPE_X=mzv SHAPER_FREQ_X=54.2 DAMPING_RATIO_X=0.080" in gcodes()), gcodes()[-3:])
+    ok("1.181.0: the card says MZV is in use for X", wait_until(lambda: "X MZV 54,2 Hz" in card.locator("[data-shaper-current]").inner_text()))
+    card.locator('[data-shaketune-axis="y"]').click()
+    ok("1.181.0: Y has two choices, low vibrations first and chosen", wait_until(lambda: card.locator("[data-shaketune-choice]").count() == 2 and "Per meno vibrazioni: EI a 61,4 Hz" in card.locator('[data-shaketune-choice="best"]').inner_text() and card.locator('[data-shaketune-choice="best"]').get_attribute("aria-pressed") == "true"), card.locator(".shaper-advice").inner_text() if card.locator(".shaper-advice").count() else "")
+    card.locator('[data-shaketune-choice="performance"]').click()
+    card.locator("[data-shaketune-save]").click()
+    wait_until(lambda: dialog.count() == 1)
+    dialog.locator(".oui-btn--primary").click()
+    ok("1.181.0: the performance choice saved with its own damping, in the same section", wait_until(lambda: "shaper_type_y: mzv\nshaper_freq_y: 50.0\ndamping_ratio_y: 0.070" in (cfg_text("printer.cfg") or "") and (cfg_text("printer.cfg") or "").count("[input_shaper]") == 1, 8), cfg_text("printer.cfg"))
+    # the console forgets (Klipper restarted): the result seen before is still there, from tune_results.json
+    mock.set(console_extra=CONSOLE)
+    pg.reload()
+    pg.wait_for_timeout(2600)
+    card = pg.locator(".shaper-card")
+    wait_until(lambda: card.locator('[data-shaper-tool="shaketune"]').count() == 1, 12)
+    ok("1.181.0: the tool chosen is kept on the device", wait_until(lambda: card.locator('[data-shaper-tool="shaketune"]').get_attribute("aria-pressed") == "true"))
+    ok("1.181.0: the console no longer has the lines: the result is still shown", wait_until(lambda: card.locator('[data-shaketune-advice="x"]').count() == 1 and "MZV a 54,2 Hz" in card.locator('[data-shaketune-advice="x"]').inner_text()), card.inner_text())
+    ok("1.181.0: no page errors (the settings read of a first load answers 404 in the mock)", not [e for e in errs(P) if "404" not in e], errs(P)[:2])
+    P.close()
+
+    # Shake&Tune with Klipper's own block (SAVE_CONFIG) and with an included file: the damping goes where type and frequency go
+    P = open_page(b, 390, 844, files={"printer.cfg": AUTOSAVE}, mode="none", shaketune=True, tune_pngs=TUNE_PNGS, console_extra=TUNE_CONSOLE)
+    card = P.pg.locator(".shaper-card")
+    card.locator('[data-shaper-tool="shaketune"]').click()
+    wait_until(lambda: card.locator('[data-shaketune-advice="x"]').count() == 1)
+    card.locator("[data-shaketune-save]").click()
+    wait_until(lambda: P.pg.locator(".confirm-card").count() == 1)
+    P.pg.locator(".confirm-card .oui-btn--primary").click()
+    ok("1.181.0: autosave: type, frequency and damping in Klipper's block, no second section", wait_until(lambda: "#*# shaper_type_x = mzv\n#*# shaper_freq_x = 54.2\n#*# shaper_type_y = ei\n#*# shaper_freq_y = 55.0\n#*# damping_ratio_x = 0.080\n" in text() and "\n[input_shaper]" not in text() and text().count("[input_shaper]") == 1, 8), text())
+    P.close()
+    P = open_page(b, 390, 844, files={"printer.cfg": "[include hardware/*.cfg]\n[printer]\nkinematics: corexy\n", "hardware/shaper.cfg": "[input_shaper]\nshaper_type_x: mzv\nshaper_freq_x: 52.4\n"}, mode="none", shaketune=True, tune_pngs=TUNE_PNGS, console_extra=TUNE_CONSOLE)
+    card = P.pg.locator(".shaper-card")
+    card.locator('[data-shaper-tool="shaketune"]').click()
+    wait_until(lambda: card.locator('[data-shaketune-advice="x"]').count() == 1)
+    card.locator("[data-shaketune-save]").click()
+    wait_until(lambda: P.pg.locator(".confirm-card").count() == 1)
+    P.pg.locator(".confirm-card .oui-btn--primary").click()
+    ok("1.181.0: include: the damping in the included file, printer.cfg untouched", wait_until(lambda: cfg_text("hardware/shaper.cfg") == "[input_shaper]\nshaper_type_x: mzv\nshaper_freq_x: 54.2\ndamping_ratio_x: 0.080\n", 8) and cfg_text("printer.cfg") == "[include hardware/*.cfg]\n[printer]\nkinematics: corexy\n", [cfg_text("hardware/shaper.cfg"), cfg_text("printer.cfg")])
+    P.close()
+
+    # during a print nothing is measured or saved
+    P = open_page(b, 390, 844, mode="none", shaketune=True, tune_pngs=TUNE_PNGS, console_extra=TUNE_CONSOLE, printing=True)
+    card = P.pg.locator(".shaper-card")
+    card.locator('[data-shaper-tool="shaketune"]').click()
+    wait_until(lambda: card.locator('[data-shaketune-advice="x"]').count() == 1)
+    ok("1.181.0: during a print: «Measure» and «Save» are off", card.locator('[data-shaper-measure="x"]').is_disabled() and card.locator("[data-shaketune-save]").is_disabled())
+    P.close()
+
+    # Shake&Tune has said nothing yet: said in words, the buttons there
+    P = open_page(b, 390, 844, mode="none", shaketune=True)
+    card = P.pg.locator(".shaper-card")
+    card.locator('[data-shaper-tool="shaketune"]').click()
+    ok("1.181.0: no result yet: said in words, «Measure X» there, no «Save»", wait_until(lambda: card.locator("[data-shaketune-empty]").count() == 1 and card.locator('[data-shaper-measure="x"]').count() == 1 and card.locator("[data-shaketune-save]").count() == 0), card.inner_text())
     P.close()
 
     # not homed: the measurement homes first

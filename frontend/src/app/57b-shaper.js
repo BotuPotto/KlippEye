@@ -14,6 +14,9 @@
    the chosen shaper in the printer's config and applies it at once.
    The files are the ones Klipper leaves in /tmp: they go away when the
    Raspberry restarts.
+   1.181.0: a switch above chooses the tool that measures: Klipper's SHAPER_CALIBRATE (everything above) or, when it is
+   installed, Shake&Tune (its macro with its own settings; its graph and its recommendations read from the console and
+   kept by the backend, /api/tune/results). «Save» writes type, frequency and damping ratio in the same place.
    ========================================================================== */
 
 const SHAPER_CHART_HEIGHT = 260;
@@ -25,6 +28,11 @@ const SHAPER_AFTER_COLORS = ["var(--oui-cool)", "var(--oui-ok)", "var(--oui-warn
 const SHAPER_NAMES = { zv: "ZV", mzv: "MZV", zvd: "ZVD", ei: "EI", "2hump_ei": "2HUMP_EI", "3hump_ei": "3HUMP_EI" };
 const SHAPER_PARAMS_KEY = "ke_shaper_params";
 const SHAPER_MODE_KEY = "ke_shaper_mode"; // 1.90: Klipper's result or the shapers fitted with the measured damping
+const SHAPER_TOOL_KEY = "ke_shaper_tool"; // 1.181.0: the tool that measures, kept on this device
+const SHAKETUNE_PARAMS_KEY = "ke_shaketune_params";
+const SHAKETUNE_WAIT_MS = 300000; // a Shake&Tune run is waited for this long (its numbers come in the console when it ends)
+const SHAKETUNE_RELOADS_MS = [60000, 150000, SHAKETUNE_WAIT_MS];
+const SHAPER_WAIT_KEY = "ke_shaper_wait"; // { since, known }: a Shake&Tune run was sent; kept so a reload or the other tool still refuses a second measurement
 const SHAPER_CONFIG_FILE = "printer.cfg";
 const SHAPER_AUTOSAVE_MARK = /^#\*#\s*<-+\s*SAVE_CONFIG\s*-+>/;
 
@@ -44,6 +52,17 @@ const SHAPER_MEASURE_FIELDS = [
   { key: "MAX_SMOOTHING", label: () => tx("Max smoothing"), unit: "", fallback: (d) => d.max_smoothing },
 ];
 
+/** 1.181.0: Shake&Tune's settings, its macro's names; empty ones are not sent (the macro has its own defaults). */
+const SHAKETUNE_FIELDS = [
+  { key: "FREQ_START", label: () => tx("Start frequency"), unit: "Hz" },
+  { key: "FREQ_END", label: () => tx("End frequency"), unit: "Hz" },
+  { key: "HZ_PER_SEC", label: () => tx("Sweep speed"), unit: "Hz/s" },
+  { key: "ACCEL_PER_HZ", label: () => tx("Acceleration per Hz"), unit: "mm/s²/Hz" },
+  { key: "SCV", label: () => tx("Square corner velocity"), unit: "mm/s" },
+  { key: "MAX_SMOOTHING", label: () => tx("Max smoothing"), unit: "" },
+  { key: "Z_HEIGHT", label: () => tx("Measuring height (Z)"), unit: "mm" },
+];
+
 /** A setting's value as typed: a number above zero, the end above the start; null when empty, false when not valid. */
 function shaperParamValue(params, key, defaults) {
   const raw = String((params || {})[key] || "")
@@ -61,11 +80,11 @@ function shaperParamValue(params, key, defaults) {
 }
 
 /** The command for a measurement of `axis` with the settings typed (the valid ones). */
-function shaperMeasureCommand(axis, params, defaults) {
-  const extra = SHAPER_MEASURE_FIELDS.map((field) => [field.key, shaperParamValue(params, field.key, defaults)])
+function shaperMeasureCommand(axis, params, defaults, macro, fields) {
+  const extra = (fields || SHAPER_MEASURE_FIELDS).map((field) => [field.key, shaperParamValue(params, field.key, defaults)])
     .filter(([, value]) => typeof value === "number")
     .map(([key, value]) => key + "=" + value);
-  return ["SHAPER_CALIBRATE AXIS=" + axis.toUpperCase()].concat(extra).join(" ");
+  return [(macro || "SHAPER_CALIBRATE") + " AXIS=" + axis.toUpperCase()].concat(extra).join(" ");
 }
 
 /** The measurement files, newest first; null while not read yet. */
@@ -200,13 +219,14 @@ async function findIncludedShaper(lines, folder, values, seen, depth) {
 }
 
 /**
- * 1.89: writes the shaper of `axis` (type and frequency) where Klipper reads it, so it does not refuse to start over a
+ * 1.89: writes the shaper of `axis` (type and frequency; 1.181.0 the damping ratio too, when known) where Klipper reads it, so it does not refuse to start over a
  * clash: Klipper's own block at the end of printer.cfg when it has an [input_shaper] (SAVE_CONFIG wrote it); else the
  * [input_shaper] of printer.cfg; else the included file that has one; else a new [input_shaper] in printer.cfg, before
  * Klipper's block. The file's version before is kept (Config › versions). Resolves to the file written.
  */
-async function saveShaperSetting(axis, type, freq) {
+async function saveShaperSetting(axis, type, freq, damping) {
   const values = { ["shaper_type_" + axis]: type, ["shaper_freq_" + axis]: Number(freq).toFixed(1) };
+  if (damping > 0) values["damping_ratio_" + axis] = Number(damping).toFixed(3); // the same section as the type: never a second one
   const write = async (path, before, next) => {
     if (next !== before) {
       await configVersionsApi.keep(path, before);
@@ -227,6 +247,14 @@ async function saveShaperSetting(axis, type, freq) {
   const section = ["[input_shaper]"].concat(Object.keys(values).map((key) => key + ": " + values[key]));
   const tail = found >= 0 ? [""].concat(lines.slice(mark)) : [""];
   return write(SHAPER_CONFIG_FILE, text, (head.length ? head.concat([""]) : []).concat(section, tail).join("\n"));
+}
+
+/** 1.181.0: writes the choice in the config and applies it at once; resolves to the file written. */
+async function saveAndApplyShaper(axis, type, freq, damping, onGcode) {
+  const path = await saveShaperSetting(axis, type, freq, damping);
+  const name = axis.toUpperCase();
+  onGcode("SET_INPUT_SHAPER SHAPER_TYPE_" + name + "=" + type + " SHAPER_FREQ_" + name + "=" + Number(freq).toFixed(1) + (damping > 0 ? " DAMPING_RATIO_" + name + "=" + Number(damping).toFixed(3) : ""));
+  return path;
 }
 
 /* ---- the chart ------------------------------------------------------------------------------------------------- */
@@ -405,7 +433,7 @@ function ShaperChart({ data, selected, onSelect }) {
 
 /* ---- the card -------------------------------------------------------------------------------------------------- */
 
-function ShaperParams({ axis, params, defaults, onChange }) {
+function ShaperParams({ axis, params, defaults, onChange, fields, note }) {
   const values = params || {};
   return h(
     "div",
@@ -414,8 +442,8 @@ function ShaperParams({ axis, params, defaults, onChange }) {
     h(
       "div",
       { className: "shaper-params__grid" },
-      SHAPER_MEASURE_FIELDS.map((field) => {
-        const fallback = field.fallback(defaults);
+      (fields || SHAPER_MEASURE_FIELDS).map((field) => {
+        const fallback = field.fallback ? field.fallback(defaults) : null;
         const value = shaperParamValue(values, field.key, defaults);
         const id = "shaper-" + axis + "-" + field.key.toLowerCase();
         return h(
@@ -429,7 +457,7 @@ function ShaperParams({ axis, params, defaults, onChange }) {
             inputMode: "decimal",
             autoComplete: "off",
             value: values[field.key] || "",
-            placeholder: fallback === null || fallback === undefined ? tx("none") : String(fallback),
+            placeholder: fallback === null || fallback === undefined ? (fields ? tx("default") : tx("none")) : String(fallback),
             "aria-invalid": value === false ? "true" : undefined,
             "data-shaper-param": field.key,
             onChange: (event) => onChange({ ...values, [field.key]: event.target.value }),
@@ -441,13 +469,45 @@ function ShaperParams({ axis, params, defaults, onChange }) {
     h(
       "div",
       { className: "shaper-params__foot" },
-      h("span", { className: "oui-caption" }, tx("Empty: Klipper's default (shown in grey).")),
+      h("span", { className: "oui-caption" }, note || tx("Empty: Klipper's default (shown in grey).")),
       h("button", { type: "button", className: "oui-btn oui-btn--sm", "data-shaper-params-reset": axis, disabled: !Object.values(values).some((one) => String(one || "").trim()), onClick: () => onChange({}) }, tx("Defaults")),
     ),
   );
 }
 
-function ShaperCard({ capabilities, lockReason, homedAxes, onGcode }) {
+/** «Measure X» / «Measure Y» each with the button that opens their settings (a dot when one is changed). */
+function ShaperMeasureButtons({ fields, params, defaults, openParams, onToggle, onMeasure, disabledReason }) {
+  return ["x", "y"].map((name) => {
+    const custom = fields.some((field) => typeof shaperParamValue(params[name], field.key, defaults) === "number");
+    return h(
+      "div",
+      { key: name, className: "shaper-measure" },
+      h(
+        "button",
+        { type: "button", className: "oui-btn oui-btn--sm shaper-measure__main", "data-shaper-measure": name, disabled: Boolean(disabledReason), title: disabledReason || undefined, onClick: () => onMeasure(name) },
+        h(Icons.Refresh, { size: 16 }),
+        tx("Measure {axis}", { axis: name.toUpperCase() }),
+        custom && h("span", { className: "shaper-measure__dot", "aria-hidden": "true" }),
+      ),
+      h(
+        "button",
+        {
+          type: "button",
+          className: cx("oui-btn oui-btn--sm shaper-measure__more", openParams === name && "is-open"),
+          "aria-expanded": openParams === name,
+          "aria-controls": "shaper-params-" + name,
+          "aria-label": tx("Measurement settings for {axis}", { axis: name.toUpperCase() }) + (custom ? " · " + tx("changed") : ""),
+          "data-shaper-params": name,
+          onClick: () => onToggle(name),
+        },
+        h(Icons.Chevron, { size: 16 }),
+      ),
+    );
+  });
+}
+
+/** Klipper's own measurement: its files, the chart and the table (the card's body until 1.181.0). */
+function ShaperKlipperBody({ capabilities, lockReason, homedAxes, onGcode, guest, saved, setSaved }) {
   const { files, error: listError, reload } = useShaperFiles();
   const axes = files ? Array.from(new Set(files.map((file) => file.axis))).sort() : [];
   const [axis, setAxis] = useState(null);
@@ -456,7 +516,6 @@ function ShaperCard({ capabilities, lockReason, homedAxes, onGcode }) {
   const [confirm, setConfirm] = useState(null); // the axis to measure, while asking
   const [asking, setAsking] = useState(false); // «Save»: asking first
   const [saving, setSaving] = useState(false);
-  const [saved, setSaved] = useState({}); // what this page wrote, until Klipper restarts and says it
   const [openParams, setOpenParams] = useState(null);
   const [params, setParams] = useState(() => storage.getJson(SHAPER_PARAMS_KEY) || {});
   const shownAxis = axis && axes.includes(axis) ? axis : axes[0] || null;
@@ -508,9 +567,10 @@ function ShaperCard({ capabilities, lockReason, homedAxes, onGcode }) {
     if (lockReason) return toast.notice(lockReason);
     setSaving(true);
     try {
-      const path = await saveShaperSetting(shownAxis, chosen.name, chosen.freq);
+      // 1.181.0: the damping the shapers were fitted with: SHAPER_CALIBRATE's 0.1, or the one measured on the curve
+      const damping = analysis.mode === "measured" ? analysis.damping : 0.1;
+      const path = await saveAndApplyShaper(shownAxis, chosen.name, chosen.freq, damping, onGcode);
       const name = shownAxis.toUpperCase();
-      onGcode("SET_INPUT_SHAPER SHAPER_TYPE_" + name + "=" + chosen.name + " SHAPER_FREQ_" + name + "=" + Number(chosen.freq).toFixed(1));
       setSaved((was) => ({ ...was, [shownAxis]: { type: chosen.name, freq: chosen.freq } }));
       toast.notice(tx("{shaper} at {freq} for {axis} saved in {file}, and in use already.", { shaper: shaperName(chosen.name), freq: formatHz(chosen.freq), axis: name, file: path }), 6000);
     } catch (problem) {
@@ -522,22 +582,8 @@ function ShaperCard({ capabilities, lockReason, homedAxes, onGcode }) {
   const confirmParams = confirm ? shaperMeasureCommand(confirm, params[confirm], defaults).split(" ").slice(2).join(" ") : "";
 
   return h(
-    Card,
-    { cardId: "shaper", className: "shaper-card" },
-    h(
-      CardHeader,
-      { title: tx("Input shaper") },
-      (shaper.current || Object.keys(saved).length > 0) &&
-        h(
-          "span",
-          { className: "oui-badge shaper-current", "data-shaper-current": "1" },
-          ["x", "y"]
-            .map((name) => [name, saved[name] || (shaper.current ? shaper.current[name] : null)])
-            .filter(([, one]) => one)
-            .map(([name, one]) => name.toUpperCase() + " " + shaperName(one.type) + " " + formatHz(one.freq))
-            .join(" · "),
-        ),
-    ),
+    React.Fragment,
+    null,
     axes.length > 0 &&
       h(
         "div",
@@ -664,34 +710,10 @@ function ShaperCard({ capabilities, lockReason, homedAxes, onGcode }) {
       "div",
       { className: "shaper-actions" },
       shaper.canMeasure &&
-        ["x", "y"].map((name) => {
-          const custom = SHAPER_MEASURE_FIELDS.some((field) => typeof shaperParamValue(params[name], field.key, defaults) === "number");
-          return h(
-            "div",
-            { key: name, className: "shaper-measure" },
-            h(
-              "button",
-              { type: "button", className: "oui-btn oui-btn--sm shaper-measure__main", "data-shaper-measure": name, disabled: Boolean(lockReason), title: lockReason || undefined, onClick: () => setConfirm(name) },
-              h(Icons.Refresh, { size: 16 }),
-              tx("Measure {axis}", { axis: name.toUpperCase() }),
-              custom && h("span", { className: "shaper-measure__dot", "aria-hidden": "true" }),
-            ),
-            h(
-              "button",
-              {
-                type: "button",
-                className: cx("oui-btn oui-btn--sm shaper-measure__more", openParams === name && "is-open"),
-                "aria-expanded": openParams === name,
-                "aria-controls": "shaper-params-" + name,
-                "aria-label": tx("Measurement settings for {axis}", { axis: name.toUpperCase() }) + (custom ? " · " + tx("changed") : ""),
-                "data-shaper-params": name,
-                onClick: () => setOpenParams((was) => (was === name ? null : name)),
-              },
-              h(Icons.Chevron, { size: 16 }),
-            ),
-          );
-        }),
+        !guest &&
+        h(ShaperMeasureButtons, { fields: SHAPER_MEASURE_FIELDS, params, defaults, openParams, onToggle: (name) => setOpenParams((was) => (was === name ? null : name)), onMeasure: setConfirm, disabledReason: lockReason }),
       chosen &&
+        !guest &&
         h(
           "button",
           { type: "button", className: "oui-btn oui-btn--sm oui-btn--primary", "data-shaper-save": chosen.name, disabled: Boolean(lockReason) || saving || !shownAxis, title: lockReason || undefined, onClick: () => setAsking(true) },
@@ -699,7 +721,7 @@ function ShaperCard({ capabilities, lockReason, homedAxes, onGcode }) {
           tx("Save {shaper} at {freq} in printer.cfg", { shaper: shaperName(chosen.name), freq: formatHz(chosen.freq) }),
         ),
     ),
-    openParams && shaper.canMeasure && h(ShaperParams, { axis: openParams, params: params[openParams], defaults, onChange: (values) => changeParams(openParams, values) }),
+    openParams && shaper.canMeasure && !guest && h(ShaperParams, { axis: openParams, params: params[openParams], defaults, onChange: (values) => changeParams(openParams, values) }),
     createPortal(
       h(ConfirmDialog, {
         open: Boolean(confirm),
@@ -729,5 +751,237 @@ function ShaperCard({ capabilities, lockReason, homedAxes, onGcode }) {
       }),
       document.body,
     ),
+  );
+}
+
+/* ---- Shake&Tune (1.181.0) --------------------------------------------------------------------------------------- */
+
+/** Shake&Tune's results and graph names from the backend: null while not read, {failed} when it does not answer. Read once, again by `reload`. */
+function useTuneResults() {
+  const [state, setState] = useState(null);
+  const load = async () => {
+    try {
+      const response = await fetchFresh("/api/tune/results?kind=shaper");
+      if (!response.ok) throw new Error(await responseError(response));
+      const next = await response.json();
+      setState((was) => (JSON.stringify(was) === JSON.stringify(next) ? was : next));
+    } catch (problem) {
+      setState((was) => was || { failed: problem.message || String(problem), results: [], pngs: {}, folder: null });
+    }
+  };
+  useEffect(() => {
+    load();
+  }, []);
+  return { state, reload: load };
+}
+
+/** The newest graph of `axis` in Shake&Tune's file names (an axis letter between separators); any newest one when no name says an axis. */
+function shakeTuneGraph(names, axis) {
+  const says = (name, letter) => new RegExp("(^|[_\\-.])" + letter + "([_\\-.]|$)", "i").test(name);
+  const own = names.find((name) => says(name, axis));
+  return own || (names.some((name) => says(name, "x") || says(name, "y")) ? null : names[0] || null);
+}
+
+const newestTuneTime = (results) => Math.max(0, ...results.map((one) => one.time || 0));
+const shaperWaitReason = (wait) => (wait ? tx("A measurement is running: wait for its result.") : null);
+
+/** Shake&Tune measures (AXES_SHAPER_CALIBRATION with its own settings); its graph and recommendations are shown, a choice is saved with its damping. */
+function ShakeTuneBody({ lockReason, homedAxes, onGcode, guest, setSaved, wait, setWait }) {
+  const { state, reload } = useTuneResults();
+  const [axis, setAxis] = useState("x");
+  const [params, setParams] = useState(() => storage.getJson(SHAKETUNE_PARAMS_KEY) || {});
+  const [openParams, setOpenParams] = useState(null);
+  const [confirm, setConfirm] = useState(null);
+  const [asking, setAsking] = useState(false);
+  const [saving, setSaving] = useState(false);
+  const [pick, setPick] = useState(null); // "best" | "performance"
+  const homed = ["x", "y", "z"].every((name) => (homedAxes || "").includes(name));
+  const latest = state ? state.results.filter((one) => one.kind === "shaper" && one.axis === axis).pop() : null;
+  const choices = latest ? [{ id: "best", ...latest.best, damping: latest.damping }].concat(latest.performance ? [{ id: "performance", ...latest.performance }] : []) : [];
+  const chosen = choices.find((one) => one.id === pick) || choices[0] || null;
+  const graph = state && state.folder !== null && state.folder !== undefined ? shakeTuneGraph((state.pngs || {}).shaper || [], axis) : null;
+  const graphUrl = graph ? phaseFileUrl("config", [state.folder, "input_shaper"].filter((part) => part && part !== ".").join("/"), graph) : null;
+  const reason = lockReason || shaperWaitReason(wait);
+  const choiceLabel = (one) =>
+    (one.id === "performance" ? tx("For performance: {shaper} at {freq}", { shaper: shaperName(one.type), freq: formatHz(one.freq) }) : latest.performance ? tx("For low vibrations: {shaper} at {freq}", { shaper: shaperName(one.type), freq: formatHz(one.freq) }) : tx("Best shaper: {shaper} at {freq}", { shaper: shaperName(one.type), freq: formatHz(one.freq) })) +
+    (one.damping ? " · ζ " + shaperNumber(one.damping, 3) : "");
+
+  useEffect(() => setPick(null), [axis]);
+  useEffect(() => {
+    if (!wait) return undefined;
+    // its numbers come in the console when the run ends: look a few times
+    const timers = SHAKETUNE_RELOADS_MS.map((ms) => window.setTimeout(reload, ms));
+    return () => timers.forEach((timer) => window.clearTimeout(timer));
+  }, [Boolean(wait)]);
+  useEffect(() => {
+    if (wait && state && !state.failed && wait.known !== undefined && newestTuneTime(state.results) !== wait.known) setWait(null); // a newer result arrived
+  }, [state]);
+
+  const changeParams = (which, values) =>
+    setParams((was) => {
+      const next = { ...was, [which]: values };
+      storage.set(SHAKETUNE_PARAMS_KEY, JSON.stringify(next));
+      return next;
+    });
+  const measure = (which) => {
+    setConfirm(null);
+    setOpenParams(null);
+    if (reason) return toast.notice(reason);
+    onGcode((homed ? "" : "G28\n") + shaperMeasureCommand(which, params[which], {}, "AXES_SHAPER_CALIBRATION", SHAKETUNE_FIELDS));
+    setWait({ since: Date.now(), known: state && !state.failed ? newestTuneTime(state.results) : undefined });
+    toast.notice(tx("Measuring the {axis} axis: the printer shakes for a minute or two, then the graph appears here.", { axis: which.toUpperCase() }), 8000);
+  };
+  const save = async () => {
+    setAsking(false);
+    if (!chosen || lockReason) return lockReason && toast.notice(lockReason);
+    setSaving(true);
+    try {
+      const path = await saveAndApplyShaper(axis, chosen.type, chosen.freq, chosen.damping, onGcode);
+      setSaved((was) => ({ ...was, [axis]: { type: chosen.type, freq: chosen.freq } }));
+      toast.notice(tx("{shaper} at {freq} for {axis} saved in {file}, and in use already.", { shaper: shaperName(chosen.type), freq: formatHz(chosen.freq), axis: axis.toUpperCase(), file: path }), 6000);
+    } catch (problem) {
+      toast.notice(tx("Could not save: ") + (problem.message || String(problem)), 6000);
+    } finally {
+      setSaving(false);
+    }
+  };
+  const confirmParams = confirm ? shaperMeasureCommand(confirm, params[confirm], {}, "AXES_SHAPER_CALIBRATION", SHAKETUNE_FIELDS).split(" ").slice(2).join(" ") : "";
+
+  return h(
+    React.Fragment,
+    null,
+    h(
+      "div",
+      { className: "shaper-toolbar" },
+      h(
+        "div",
+        { className: "oui-segmented oui-segmented--sm", role: "group", "aria-label": tx("Axis") },
+        ["x", "y"].map((name) => h("button", { key: name, type: "button", className: cx(axis === name && "is-selected"), "aria-pressed": axis === name, "data-shaketune-axis": name, onClick: () => setAxis(name) }, name.toUpperCase())),
+      ),
+    ),
+    state === null && h("div", { className: "oui-well shaper-empty" }, tx("Loading...")),
+    state && state.failed && h("div", { className: "oui-well shaper-empty", "data-shaketune-failed": "1" }, state.failed),
+    state && !state.failed && !latest && h("div", { className: "oui-well shaper-empty", "data-shaketune-empty": "1" }, tx("No Shake&Tune result for this axis yet: measure it below. Its numbers are read from Klipper's console and kept here.")),
+    graphUrl && h(ZoomablePhoto, { src: graphUrl, title: tx("Shake&Tune graph for {axis}", { axis: axis.toUpperCase() }), className: "shaper-tune__graph" }),
+    latest &&
+      h(
+        "div",
+        { className: "shaper-advice", "data-shaketune-advice": axis },
+        h("div", { className: "shaper-advice__title" }, tx("Recommended filters")),
+        h(
+          "div",
+          { className: "shaper-tune__choices", role: "group", "aria-label": tx("Shaper to save") },
+          choices.map((one) => h("button", { key: one.id, type: "button", className: cx("oui-chip", chosen && chosen.id === one.id && "is-selected"), "aria-pressed": Boolean(chosen && chosen.id === one.id), "data-shaketune-choice": one.id, onClick: () => setPick(one.id) }, choiceLabel(one))),
+        ),
+      ),
+    h(
+      "div",
+      { className: "shaper-actions" },
+      !guest && h(ShaperMeasureButtons, { fields: SHAKETUNE_FIELDS, params, defaults: {}, openParams, onToggle: (name) => setOpenParams((was) => (was === name ? null : name)), onMeasure: setConfirm, disabledReason: reason }),
+      chosen &&
+        !guest &&
+        h(
+          "button",
+          { type: "button", className: "oui-btn oui-btn--sm oui-btn--primary", "data-shaketune-save": chosen.id, disabled: Boolean(lockReason) || saving, title: lockReason || undefined, onClick: () => setAsking(true) },
+          h(Icons.Save, { size: 16 }),
+          tx("Save {shaper} at {freq} in printer.cfg", { shaper: shaperName(chosen.type), freq: formatHz(chosen.freq) }),
+        ),
+    ),
+    !guest && reason && h("div", { className: "oui-caption", "data-shaketune-lock": "1" }, reason),
+    openParams && !guest && h(ShaperParams, { axis: openParams, params: params[openParams], defaults: {}, fields: SHAKETUNE_FIELDS, note: tx("Empty: Shake&Tune's own default."), onChange: (values) => changeParams(openParams, values) }),
+    createPortal(
+      h(ConfirmDialog, {
+        open: Boolean(confirm),
+        icon: h(Icons.Refresh),
+        title: confirm ? tx("Measure the {axis} axis?", { axis: confirm.toUpperCase() }) : "",
+        subtitle: tx("Resonance measurement"),
+        message:
+          (homed ? "" : tx("The printer first homes its axes. ")) +
+          tx("The toolhead goes to the middle of the bed and the printer shakes loudly for a minute or two: keep the bed clear. Then choose a shaper below and save it.") +
+          (confirmParams ? " " + tx("With: {settings}", { settings: confirmParams }) : ""),
+        confirmLabel: tx("Measure"),
+        onConfirm: () => measure(confirm),
+        onCancel: () => setConfirm(null),
+      }),
+      document.body,
+    ),
+    createPortal(
+      h(ConfirmDialog, {
+        open: asking && Boolean(chosen),
+        icon: h(Icons.Save),
+        title: chosen ? tx("Save {shaper} at {freq} for {axis}?", { shaper: shaperName(chosen.type), freq: formatHz(chosen.freq), axis: axis.toUpperCase() }) : "",
+        subtitle: tx("Input shaper"),
+        message:
+          tx("KlippEye writes it in [input_shaper] where Klipper reads it (printer.cfg, or the file it includes with that section), keeping a copy of the file first. It is applied at once: no restart needed.") +
+          (chosen && chosen.damping ? " " + tx("The damping ratio ({value}) is saved with it.", { value: shaperNumber(chosen.damping, 3) }) : ""),
+        confirmLabel: tx("Save"),
+        onConfirm: save,
+        onCancel: () => setAsking(false),
+      }),
+      document.body,
+    ),
+  );
+}
+
+/** The input shaper card: the tool that measures (a switch, only when there is a choice) and its body. A third tool is one more entry of `tools`. */
+function ShaperCard({ capabilities, lockReason, homedAxes, onGcode }) {
+  const guest = useAccessRole() === "guest";
+  const shaper = (capabilities && capabilities.shaper) || { canMeasure: true, current: null };
+  const tools = [{ id: "klipper", label: "Klipper", body: ShaperKlipperBody }].concat(shaper.shaketune ? [{ id: "shaketune", label: "Shake&Tune", body: ShakeTuneBody }] : []);
+  const [toolId, setToolId] = useState(() => storage.get(SHAPER_TOOL_KEY));
+  const tool = tools.find((one) => one.id === toolId) || tools[0];
+  const [saved, setSaved] = useState({}); // what this page wrote, until Klipper restarts and says it
+  // 1.181.0: a Shake&Tune run in progress locks both tools, across a tool switch and a reload, until its result or SHAKETUNE_WAIT_MS
+  const [wait, setWaitState] = useState(() => {
+    const kept = storage.getJson(SHAPER_WAIT_KEY);
+    return kept && Date.now() - kept.since < SHAKETUNE_WAIT_MS ? kept : null;
+  });
+  const setWait = (next) => (storage.set(SHAPER_WAIT_KEY, JSON.stringify(next)), setWaitState(next));
+  useEffect(() => {
+    if (!wait) return undefined;
+    const timer = window.setTimeout(() => setWait(null), Math.max(0, SHAKETUNE_WAIT_MS - (Date.now() - wait.since)));
+    return () => window.clearTimeout(timer);
+  }, [wait]);
+  return h(
+    Card,
+    { cardId: "shaper", className: "shaper-card" },
+    h(
+      CardHeader,
+      { title: tx("Input shaper") },
+      (shaper.current || Object.keys(saved).length > 0) &&
+        h(
+          "span",
+          { className: "oui-badge shaper-current", "data-shaper-current": "1" },
+          ["x", "y"]
+            .map((name) => [name, saved[name] || (shaper.current ? shaper.current[name] : null)])
+            .filter(([, one]) => one)
+            .map(([name, one]) => name.toUpperCase() + " " + shaperName(one.type) + " " + formatHz(one.freq))
+            .join(" · "),
+        ),
+    ),
+    tools.length > 1 &&
+      h(
+        "div",
+        { className: "shaper-tool" },
+        h(
+          "div",
+          { className: "oui-segmented oui-segmented--sm", role: "group", "aria-label": tx("Tool that measures") },
+          tools.map((one) =>
+            h(
+              "button",
+              {
+                key: one.id,
+                type: "button",
+                className: cx(tool.id === one.id && "is-selected"),
+                "aria-pressed": tool.id === one.id,
+                "data-shaper-tool": one.id,
+                onClick: () => (storage.set(SHAPER_TOOL_KEY, one.id), setToolId(one.id)),
+              },
+              one.label,
+            ),
+          ),
+        ),
+      ),
+    h(tool.body, { key: tool.id, capabilities, lockReason: tool.id === "klipper" ? lockReason || shaperWaitReason(wait) : lockReason, homedAxes, onGcode, guest, saved, setSaved, wait, setWait }),
   );
 }

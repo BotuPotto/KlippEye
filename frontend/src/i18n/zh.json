@@ -3131,5 +3131,14 @@
  "Phase correction finished": "相位校正已完成",
  "Phase correction: calibration finished": "相位校正：校准完成",
  "Phase correction switched off": "相位校正已关闭",
- "Phase correction switched off for {message}": "相位校正已关闭：{message}"
+ "Phase correction switched off for {message}": "相位校正已关闭：{message}",
+ "Measuring height (Z)": "测量高度 (Z)",
+ "default": "默认",
+ "A measurement is running: wait for its result.": "正在测量:请等待结果。",
+ "No Shake&Tune result for this axis yet: measure it below. Its numbers are read from Klipper's console and kept here.": "这个轴还没有 Shake&Tune 的结果:请在下方测量。数字从 Klipper 的控制台读取并保存在这里。",
+ "Shake&Tune graph for {axis}": "{axis} 轴的 Shake&Tune 图表",
+ "Shaper to save": "要保存的整形器",
+ "Empty: Shake&Tune's own default.": "留空:使用 Shake&Tune 自己的默认值。",
+ "The damping ratio ({value}) is saved with it.": "阻尼比 ({value}) 会一并保存。",
+ "Tool that measures": "测量工具"
 }

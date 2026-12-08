@@ -204,7 +204,13 @@ keeps the mesh in use as a profile, **Clear** stops using it. Under Profiles: lo
 *Phone: Control. Computer: Calibration.* With an accelerometer, **Measure X** and **Measure Y** run Klipper's resonance test (`SHAPER_CALIBRATE`). The result is
 drawn as a chart of the vibrations at each frequency, with what is left after the shaper Klipper recommends and the bands
 that matter for your prints. A table compares the shapers (frequency, vibrations left, smoothing, highest acceleration).
-**Save** writes the chosen shaper into the configuration and applies it at once.
+**Save** writes the chosen shaper into the configuration and applies it at once, with its damping ratio in the same
+`[input_shaper]` section (0.1 for Klipper's own result, the measured one otherwise). With Shake&Tune installed, a switch at
+the top picks the tool that measures (kept on this device). Shake&Tune has its own settings (`FREQ_START`, `FREQ_END`,
+`HZ_PER_SEC`, `ACCEL_PER_HZ`, `SCV`, `MAX_SMOOTHING`, `Z_HEIGHT`; empty means its default), shows its newest graph for the
+axis and its recommendations as choices. Its numbers are read from the console and kept in `tune_results.json`. Measuring and
+saving are refused during a print or pause and while a measurement runs, and a guest can only look.
+
 
 ### Phase correction
 

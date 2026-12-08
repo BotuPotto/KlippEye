@@ -102,3 +102,9 @@
   .shaper-row__tag { display: flex; width: fit-content; min-height: 20px; margin: 0 0 4px 13px; padding: 0 8px; font-size: 12px; }
   .shaper-row__pick { min-height: 28px; gap: 4px; }
 }
+
+/* 1.181.0: Shake&Tune's graph and its recommendations */
+.shaper-tool { margin-bottom: 10px; }
+.shaper-tune__graph { width: 100%; margin: 4px 0 10px; }
+.shaper-tune__graph img { height: auto; object-fit: contain; }
+.shaper-tune__choices { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 6px; }

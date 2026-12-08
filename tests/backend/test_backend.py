@@ -2635,6 +2635,23 @@ check("1.80: a file without rows: 400", _ca.get("/api/shaper/data?name=calibrati
 check("1.80: a name outside the list, or with a folder: refused", all(_ca.get("/api/shaper/data?name=" + n).status_code == 400 for n in ("..%2Fetc%2Fpasswd", "printer.cfg", "adxl345-x.csv", "")) and _ca.get("/api/shaper/data?name=calibration_data_z_20261109_000000.csv").status_code == 404)
 os.environ.pop("KLIPPEYE_SHAPER_DIRS")
 
+# 1.181.0: Shake&Tune's results: read from the console, kept in tune_results.json, still there when the console is empty
+_tune_cfg = tmp()
+os.makedirs(os.path.join(_tune_cfg, "ShakeTune_results", "input_shaper"))
+open(os.path.join(_tune_cfg, "ShakeTune_results", "input_shaper", "shaper_calibration_x_20261207_101500.png"), "w").write("x")
+_tune_saved = (_ba._shaper_console_lines, _ba._shaper_log_lines, _ba._config_dir)
+_ba._config_dir = lambda: _tune_cfg
+_ba._shaper_log_lines = lambda: []
+_ba._shaper_console_lines = lambda: ["X axis frequency profile generation...", "-> Best shaper: MZV @ 54.2 Hz (with a damping ratio of 0.080)"]
+j = _ca.get("/api/tune/results?kind=shaper").get_json()
+check("1.181.0: /api/tune/results: the result read from the console, the graph names, the folder", len(j["results"]) == 1 and j["results"][0]["best"] == {"type": "mzv", "freq": 54.2} and j["pngs"]["shaper"] == ["shaper_calibration_x_20261207_101500.png"] and j["folder"] == "ShakeTune_results", j)
+_ba._shaper_console_lines = lambda: []
+j = _ca.get("/api/tune/results").get_json()
+check("1.181.0: the console empty (Klipper restarted): the stored result is still returned", len(j["results"]) == 1 and j["results"][0]["damping"] == 0.08, j)
+check("1.181.0: a guest may read the results", _ba.access.guest_may("GET", "/api/tune/results"))
+_ba._shaper_console_lines, _ba._shaper_log_lines, _ba._config_dir = _tune_saved
+os.remove(os.path.join(_ba.DATA_DIR, "tune_results.json"))
+
 # 1.81: the earlier versions of the config files (backend/config_versions.py)
 r = _ca.post("/api/config/versions", json={"path": "printer.cfg", "content": "[printer]\nkinematics: corexy\n"})
 _v1 = r.get_json()["version"]

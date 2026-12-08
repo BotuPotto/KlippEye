@@ -3131,5 +3131,14 @@
  "Phase correction finished": "Correction de phase terminée",
  "Phase correction: calibration finished": "Correction de phase : calibration terminée",
  "Phase correction switched off": "Correction de phase désactivée",
- "Phase correction switched off for {message}": "Correction de phase désactivée pour {message}"
+ "Phase correction switched off for {message}": "Correction de phase désactivée pour {message}",
+ "Measuring height (Z)": "Hauteur de mesure (Z)",
+ "default": "par défaut",
+ "A measurement is running: wait for its result.": "Une mesure est en cours : attends son résultat.",
+ "No Shake&Tune result for this axis yet: measure it below. Its numbers are read from Klipper's console and kept here.": "Pas encore de résultat Shake&Tune pour cet axe : mesure-le ci-dessous. Les chiffres sont lus dans la console de Klipper et gardés ici.",
+ "Shake&Tune graph for {axis}": "Graphique Shake&Tune pour {axis}",
+ "Shaper to save": "Shaper à enregistrer",
+ "Empty: Shake&Tune's own default.": "Vide : la valeur par défaut de Shake&Tune.",
+ "The damping ratio ({value}) is saved with it.": "Le rapport d'amortissement ({value}) est enregistré avec.",
+ "Tool that measures": "Outil de mesure"
 }

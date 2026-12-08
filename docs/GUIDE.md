@@ -222,6 +222,22 @@ that sends only that file. The same works for the configuration files in **Confi
 
 <p align="center"><img src="images/files-en.jpg" alt="The Files page on a computer, with the Upload button" width="640"></p>
 
+### Input shaper
+
+**Control** (on a computer, **Calibration**) has an Input shaper card for printers with an accelerometer. **Measure X** and
+**Measure Y** run Klipper's resonance test and draw the vibrations at each frequency. Pick a shaper in the table and **Save**
+writes it in `printer.cfg` and applies it at once: the type, the frequency and the damping ratio, all in the same
+`[input_shaper]` section. The damping saved is the one the shapers were fitted with, 0.1 for Klipper's own result or the
+one measured on the curve.
+
+If Shake&Tune is installed, a switch at the top of the card lets you choose the tool that measures: **Klipper** or
+**Shake&Tune**. The choice is kept on this device. The arrow next to **Measure X** opens the settings of the tool (for
+Shake&Tune: start and end frequency, sweep speed, acceleration per Hz, square corner velocity, max smoothing and the
+measuring height); what you leave empty is the tool's own default. After a Shake&Tune run the card shows its graph for the
+axis and its recommendations as choices (for low vibrations, for performance). Shake&Tune says its numbers only in
+Klipper's console, so KlippEye keeps them: a result stays here after Klipper restarts. A measurement is refused during a
+print or a pause, and while another one runs. A guest can look but not measure or save.
+
 ### Phase correction
 
 If your printer uses the klipper-phase-correction plugin, **Control** (on a computer, **Calibration**) has a Phase correction card.

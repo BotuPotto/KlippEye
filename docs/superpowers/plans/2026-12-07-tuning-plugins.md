@@ -63,7 +63,7 @@ In the task's own commit set its row to `done (<version>, branch <name>)`.
 | 3 | Phase correction: calibrate and verify with settings | 2 | done (1.178.0, branch phase-run) |
 | 4 | Phase correction: the reports | 4 | done (1.179.0, branch phase-reports) |
 | 5 | Phase correction: notifications | 5 | done (1.180.0, branch phase-notify) |
-| 6 | Input shaper card: choose the tool, Shake&Tune, save the damping | 6 | todo |
+| 6 | Input shaper card: choose the tool, Shake&Tune, save the damping | 6 | done (1.181.0, branch shaper-tools) |
 | 7 | Input shaper card: Wobblescope | 6 | todo |
 | 8 | Belts in maintenance | 7 | todo |
 | 9 | Speeds to avoid in motion settings | 8 | todo |
