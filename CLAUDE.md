@@ -67,6 +67,7 @@ Home Assistant / MQTT, updates, guided set-up. A help button (`HelpButton`) next
 | `config_versions.py` | earlier versions of the config files |
 | `print_schedule.py` | prints that start at a chosen time |
 | `shaper_data.py`, `shaper_fit.py` | input shaper results and fitting |
+| `wobblescope.py` | the proxy to the Wobblescope plugin's local server (fixed host, whitelisted paths, no guest POST) |
 | `tune_results.py` | Shake&Tune's results read from the console and kept in `tune_results.json`, and the names of its graphs |
 | `notify_channels.py` | the notification channels (ntfy topic, …) |
 | `mqtt_bridge.py`, `mqtt_client.py` | Home Assistant / MQTT (standard-library client) |
@@ -392,6 +393,9 @@ Status only. The history of every change is in `CHANGELOG.md` and in the plans; 
   printers, installs without apt, more languages, 3D G-code) and three optional ones for later (tap count, power off
   after a print, bed slingers). Tasks 1 to 9 and 11 to 13 are done (1.164.2 to 1.174.0); task 10 (other address /
   several printers, 1.175.0) waits for the owner's yes (PR #239); O1 to O3 start only when he names them.
+- **Tuning plugins** (`docs/superpowers/plans/2026-12-07-tuning-plugins.md`, the owner's items of 7 Dec): all 9 tasks done
+  (1.176.0 to 1.184.0, final-review fixes 1.184.1). Not checked on a real printer: Shake&Tune's console wording and graph
+  names, Wobblescope's replies, the phase-correction plugin's verify sweep under a lowered speed limit (refused for now).
 - **Look and notes of 1 Dec** (`2026-12-01-look-and-notes.md`): done in 1.158.0 to 1.163.3, plus 1.164.0 (the local
   model judges alone when the online AI is out of quota).
 - **Full audit of 24 Nov** (`docs/audits/2026-11-24-full-audit.md`, fixes `2026-11-24-audit-fixes.md`): every Must and
@@ -480,4 +484,4 @@ Status only. The history of every change is in `CHANGELOG.md` and in the plans; 
 
 ### Open PRs
 Check with `gh api "repos/BotuPotto/KlippEye/pulls?state=open" --jq '.[]|"\(.number) \(.head.ref) \(.title)"'`; a
-stacked PR says «Built on #N» on its first line. Update this line in any PR that opens or closes others. At the time of writing: #239 (task 10 of the missing-features plan, several printers on one Raspberry; waits for the owner's yes, and its release number must be raised before merging) and the PR that updates this line.
+stacked PR says «Built on #N» on its first line. Update this line in any PR that opens or closes others. At the time of writing: #239 (task 10 of the missing-features plan, several printers on one Raspberry; waits for the owner's yes, and its release number must be raised before merging), #250 to #254 (tuning-plugins tasks 5 to 9, stacked, merged in order when green) and the PR that updates this line (tuning-plugins final-review fixes, built on #254).
