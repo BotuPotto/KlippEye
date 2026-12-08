@@ -26,15 +26,27 @@ function usePhaseCorrection(active, again) {
 }
 
 
-/** 1.185.0: `callback` once each time `busy` goes from true to false (Klipper ended a command: a measurement's result is there). */
-function useBusyEnded(busy, callback) {
+const BUSY_MIN_MS = 5000; // a shorter busy spell is a jog or a homing, not a measurement
+const BUSY_RETRY_MS = [10000, 30000]; // the numbers can come after Klipper is ready: look again, while `again` says a result is awaited
+
+/** 1.185.0: `callback` once each time `busy` goes from true to false after at least BUSY_MIN_MS (Klipper ended a command: a measurement's result is there),
+ *  and twice more, 10 s and 30 s later, while `again` is true at that moment. */
+function useBusyEnded(busy, callback, again) {
   const was = useRef(busy);
-  const latest = useRef(callback);
-  latest.current = callback;
+  const since = useRef(0);
+  const latest = useRef({ callback, again });
+  latest.current = { callback, again };
+  const timers = useRef([]);
   useEffect(() => {
-    if (was.current === true && busy === false) latest.current();
+    if (busy === true && was.current !== true) since.current = Date.now();
+    if (was.current === true && busy === false && Date.now() - since.current >= BUSY_MIN_MS) {
+      latest.current.callback();
+      timers.current.forEach(window.clearTimeout);
+      timers.current = BUSY_RETRY_MS.map((ms) => window.setTimeout(() => latest.current.again && latest.current.callback(), ms));
+    }
     was.current = busy;
   }, [busy]);
+  useEffect(() => () => timers.current.forEach(window.clearTimeout), []);
 }
 
 
@@ -216,7 +228,7 @@ function PhaseCorrectionCard({ capabilities, lockReason, homedAxes, phaseLive, b
   const progress = phaseLive && phaseLive.progress;
   const running = Boolean(progress);
   // 1.185.0: the full status (the reports need it) is read again when the live one says the plugin's state or last run changed
-  const liveKey = phaseLive ? [phaseLive.enabled, phaseLive.saved, phaseLive.broken, phaseLive.last_run && phaseLive.last_run.started].join("|") : "";
+  const liveKey = phaseLive ? [phaseLive.enabled, phaseLive.saved, phaseLive.broken, Boolean(progress)].concat(phaseLive.last_run ? [phaseLive.last_run.started, phaseLive.last_run.finished, phaseLive.last_run.ok, phaseLive.last_run.stopped] : []).join("|") : "";
   const keyWas = useRef(liveKey);
   useEffect(() => {
     if (keyWas.current && liveKey !== keyWas.current) reload();

@@ -655,7 +655,7 @@ function SpeedsToAvoid({ lockReason, homedAxes, busy }) {
   useEffect(() => {
     if (tune) load();
   }, [tune]);
-  useBusyEnded(busy, load); // 1.185.0
+  useBusyEnded(busy, load, Boolean(wait)); // 1.185.0
   const result = state && state.results ? state.results.filter((one) => one.kind === "vibrations").pop() : null;
   const time = result ? result.time : 0;
   useEffect(() => {

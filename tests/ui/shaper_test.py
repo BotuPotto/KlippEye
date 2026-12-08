@@ -340,7 +340,27 @@ with sync_playwright() as p:
     P.reqs.clear()
     pg.wait_for_timeout(3500)
     reads = [r for r in P.reqs if r["u"].startswith("/api/tune/results?kind=shaper")]
+    ok("1.185.0: a busy spell under 5 s (a jog) reloads nothing", len(reads) == 0, len(reads))
+    mock.set(level_busy_until=time.time() + 7)
+    pg.wait_for_timeout(1500)
+    P.reqs.clear()
+    pg.wait_for_timeout(8500)
+    reads = [r for r in P.reqs if r["u"].startswith("/api/tune/results?kind=shaper")]
     ok("1.185.0: the shaper card reloads its results when Klipper stops being busy", len(reads) == 1, len(reads))
+    P.close()
+
+    P = open_page(b, 390, 844, mode="none", shaketune=True, tune_pngs=TUNE_PNGS)
+    pg, card = P.pg, P.pg.locator(".shaper-card")
+    pg.evaluate("() => localStorage.setItem('ke_shaper_wait', JSON.stringify({ since: Date.now(), known: 0, tool: 'shaketune' }))")
+    pg.reload(); pg.wait_for_timeout(2500)
+    card.locator('[data-shaper-tool="shaketune"]').click()
+    mock.set(level_busy_until=time.time() + 6)
+    pg.wait_for_timeout(8000)
+    mock.set(console_extra=TUNE_CONSOLE)
+    pg.wait_for_timeout(1500)
+    early = card.locator('[data-shaketune-advice="x"]').count()
+    pg.wait_for_timeout(9000)
+    ok("1.185.0: a result that comes after Klipper is ready is read by the retry 10 s later", early == 0 and wait_until(lambda: card.locator('[data-shaketune-advice="x"]').count() == 1, 3), (early, card.inner_text()))
     P.close()
 
     P = open_page(b, 390, 844, mode="none", shaketune=True, tune_pngs=TUNE_PNGS, console_extra=TUNE_CONSOLE)

@@ -236,7 +236,7 @@ function BeltsLine({ maintenance, belts }) {
   useEffect(() => {
     if (tune) load();
   }, [tune]);
-  useBusyEnded(belts.busy, load); // 1.185.0: the result is there when Klipper stops being busy
+  useBusyEnded(belts.busy, load, Boolean(wait)); // 1.185.0: the result is there when Klipper stops being busy
   const result = state && state.results ? state.results.filter((one) => one.kind === "belts").pop() : null;
   const reminder = maintenance.items.find((item) => item.kind === BELTS_KIND);
   const time = result ? result.time : 0;

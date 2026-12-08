@@ -829,7 +829,7 @@ function ShakeTuneBody({ lockReason, homedAxes, onGcode, guest, setSaved, wait, 
     (one.damping ? " · ζ " + shaperNumber(one.damping, 3) : "");
 
   useEffect(() => setPick(null), [axis]);
-  useBusyEnded(busy, reload); // its numbers come in the console when the run ends
+  useBusyEnded(busy, reload, Boolean(wait)); // its numbers come in the console when the run ends
   useEffect(() => {
     if (wait && state && !state.failed && wait.known !== undefined && newestTuneTime(state.results) !== wait.known) setWait(null); // a newer result arrived
   }, [state]);

@@ -203,6 +203,14 @@ with sync_playwright() as p:
         ok("1.185.0: " + tag + "the card reloads and shows the result", P.pg.locator("[data-phase-run]").count() == 0 and P.pg.locator("[data-phase-result]").count() == 1 and not P.pg.locator("[data-phase-calibrate]").is_disabled(), text(P))
         P.close()
 
+        P = start(b, width, phase_correction=status())
+        mock.set(phase_correction=status(progress={"mode": "calibration", "stepper": "stepper_x", "index": 2, "total": 12}, last_run={"mode": "calibration", "started": 1796003000}))
+        P.pg.wait_for_timeout(2200)
+        mock.set(phase_correction=status(progress=None, last_run={"mode": "calibration", "started": 1796003000, "finished": 1796003500, "ok": True, "stopped": False}))
+        P.pg.wait_for_timeout(2600)
+        ok("1.185.0: " + tag + "a run whose last_run starts with it shows the result once finished", P.pg.locator("[data-phase-run]").count() == 0 and P.pg.locator("[data-phase-result]").count() == 1, text(P))
+        P.close()
+
         P = start(b, width)
         asked = json.loads(urllib.request.urlopen(mock.base + "/__mock/state").read())["printer_with"]
         ok("1.185.0: " + tag + "no phase_correction is asked when the plugin is missing", asked and all("phase_correction" not in w for w in asked) and "idle_timeout" in asked[-1], asked[-3:])
