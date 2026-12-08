@@ -8954,7 +8954,7 @@ const moonraker = {
    ------------------------------------------------------------------------- */
 const backendApi = {
   /** Aggregated printer snapshot { heater_bed, extruder, raw: {...} }. */
-  printer: () => fetchJson("/api/printer"),
+  printer: () => fetchJson("/api/printer?with=" + ["idle_timeout"].concat(capabilitiesStore.get().phaseCorrection ? ["phase_correction"] : []).join(",")), // 1.185.0: what the tuning cards follow
 };
 
 /* ============================================================================
@@ -10761,7 +10761,7 @@ function usePrinterFunctions() {
    ========================================================================== */
 
 /** Written by build.py from the VERSION file of the release; stays as it is when the page is built by hand. */
-const DASHBOARD_RELEASE = "1.184.1";
+const DASHBOARD_RELEASE = "1.185.0";
 const dashboardRelease = () => (DASHBOARD_RELEASE.startsWith("__") ? "sviluppo" : DASHBOARD_RELEASE);
 
 /** The interface level this page needs from the backend (the backend says its own in /api/version). */
@@ -13956,6 +13956,8 @@ function usePrinterStatus() {
     position: null, // { x, y, z } once the printer has reported one
     homedAxes: undefined, // e.g. "xyz" or "xy" once known
     zOffset: 0, // the live G-code Z offset (baby stepping), mm
+    phaseLive: null, // 1.185.0: the phase correction plugin's progress and state from the same read, null without the plugin
+    busy: undefined, // 1.185.0: true while Klipper's idle_timeout says Printing; undefined while unknown
   });
   const pollRef = useRef(noop);
 
@@ -13974,6 +13976,8 @@ function usePrinterStatus() {
           position: position || previous.position,
           homedAxes: typeof toolhead.homed_axes === "string" ? toolhead.homed_axes.toLowerCase() : previous.homedAxes,
           zOffset: zOffsetFromSnapshot(snapshot, previous.zOffset),
+          phaseLive: (snapshot.raw && snapshot.raw.phase_correction) || null, // 1.185.0: the phase card follows it
+          busy: snapshot.raw && snapshot.raw.idle_timeout ? snapshot.raw.idle_timeout.state === "Printing" : previous.busy, // Klipper runs a command: a measurement, a print
         }));
         printerRead(true);
       } catch (e) {
@@ -17941,7 +17945,7 @@ function ZOffsetDialogs({ controller }) {
    44c · PHASE CORRECTION CARD (1.177.0)
    The klipper-phase-correction plugin's state (its `phase_correction` status object) and the switch that turns the
    correction on or off. Read once when the card opens and again when the printer's capabilities are read anew (Klipper
-   restarted); every 2 s only while a measurement runs (`progress`) or just after Start. 1.178.0: Calibrate and Verify with their
+   restarted) or when the 1 s printer read says it changed (1.185.0: `phaseLive`, no timer of its own). 1.178.0: Calibrate and Verify with their
    settings, the progress strip and the stop. 1.179.0: the reports (44d-phase-reports.js). The other tools come with later releases.
    ========================================================================== */
 
@@ -17962,6 +17966,30 @@ function usePhaseCorrection(active, again) {
     if (active) reload();
   }, [active, again]);
   return { status, reload, read };
+}
+
+
+const BUSY_MIN_MS = 5000; // a shorter busy spell is a jog or a homing, not a measurement
+const BUSY_RETRY_MS = [10000, 30000]; // the numbers can come after Klipper is ready: look again, while `again` says a result is awaited
+
+/** 1.185.0: `callback` once each time `busy` goes from true to false after at least BUSY_MIN_MS (Klipper ended a command: a measurement's result is there),
+ *  and twice more, 10 s and 30 s later, while `again` is true at that moment. */
+function useBusyEnded(busy, callback, again) {
+  const was = useRef(busy);
+  const since = useRef(0);
+  const latest = useRef({ callback, again });
+  latest.current = { callback, again };
+  const timers = useRef([]);
+  useEffect(() => {
+    if (busy === true && was.current !== true) since.current = Date.now();
+    if (was.current === true && busy === false && Date.now() - since.current >= BUSY_MIN_MS) {
+      latest.current.callback();
+      timers.current.forEach(window.clearTimeout);
+      timers.current = BUSY_RETRY_MS.map((ms) => window.setTimeout(() => latest.current.again && latest.current.callback(), ms));
+    }
+    was.current = busy;
+  }, [busy]);
+  useEffect(() => () => timers.current.forEach(window.clearTimeout), []);
 }
 
 
@@ -18131,7 +18159,7 @@ function PhaseRunDialog({ kind, status, reason, homed, onStart, onCancel }) {
   );
 }
 
-function PhaseCorrectionCard({ capabilities, lockReason, homedAxes }) {
+function PhaseCorrectionCard({ capabilities, lockReason, homedAxes, phaseLive, busy }) {
   const present = Boolean(capabilities && capabilities.phaseCorrection);
   const { status, reload, read } = usePhaseCorrection(present, capabilities);
   const guest = useAccessRole() === "guest";
@@ -18140,12 +18168,15 @@ function PhaseCorrectionCard({ capabilities, lockReason, homedAxes }) {
   const [stopping, setStopping] = useState(false);
   const [waiting, setWaiting] = useState(false); // a run was just sent: look for its progress for a while
   const seen = useRef(null); // the last run the card knew when it first read: only a newer one is news
-  const running = Boolean(status && status.progress);
+  const progress = phaseLive && phaseLive.progress;
+  const running = Boolean(progress);
+  // 1.185.0: the full status (the reports need it) is read again when the live one says the plugin's state or last run changed
+  const liveKey = phaseLive ? [phaseLive.enabled, phaseLive.saved, phaseLive.broken, Boolean(progress)].concat(phaseLive.last_run ? [phaseLive.last_run.started, phaseLive.last_run.finished, phaseLive.last_run.ok, phaseLive.last_run.stopped] : []).join("|") : "";
+  const keyWas = useRef(liveKey);
   useEffect(() => {
-    if (!(running || waiting)) return undefined;
-    const timer = window.setInterval(reload, 2000);
-    return () => window.clearInterval(timer);
-  }, [running, waiting]);
+    if (keyWas.current && liveKey !== keyWas.current) reload();
+    keyWas.current = liveKey;
+  }, [liveKey]);
   useEffect(() => {
     if (running) setWaiting(false);
   }, [running]);
@@ -18159,7 +18190,7 @@ function PhaseCorrectionCard({ capabilities, lockReason, homedAxes }) {
   const on = motors.filter((name) => status.active[name]).length;
   const problems = (status && status.profile_problems) || {};
   const turnOn = status && !status.enabled;
-  const reason = lockReason || (running || waiting ? tx("A measurement is running") : null); // 1.184.1: also between Start and the first progress (homing comes first)
+  const reason = lockReason || (running || waiting || busy ? tx("A measurement is running") : null); // 1.184.1: also between Start and the first progress (homing comes first); 1.185.0: and while Klipper is busy with anything
   const homed = ["x", "y", "z"].every((axis) => (homedAxes || "").includes(axis));
   const lastKey = status && status.last_run ? String(status.last_run.started) : "";
   if (status && seen.current === null) seen.current = lastKey;
@@ -18168,7 +18199,6 @@ function PhaseCorrectionCard({ capabilities, lockReason, homedAxes }) {
     setAsking(false);
     if (reason) return toast.notice(reason);
     fireGcode(turnOn ? "PHASE_CORRECTION_ENABLE" : "PHASE_CORRECTION_DISABLE");
-    window.setTimeout(reload, 1000);
   };
   const open = async (kind) => {
     if (!(await refusedBusy())) setRun(kind);
@@ -18179,16 +18209,13 @@ function PhaseCorrectionCard({ capabilities, lockReason, homedAxes }) {
     if (await refusedBusy()) return;
     fireGcode(script); // the answer can time out while Klipper keeps going: the card follows `progress`
     setWaiting(true);
-    window.setTimeout(reload, 1500);
   };
   const stop = () => {
     setStopping(false);
     fetch("/printer/phase_correction/stop", { method: "POST" })
       .then((response) => response.ok || Promise.reject(new Error("HTTP " + response.status)))
       .catch((problem) => toast.notice(tx("Could not stop the measurement: ") + (problem.message || String(problem)), 6000));
-    window.setTimeout(reload, 1000);
   };
-  const progress = status && status.progress;
   return h(
     Card,
     { cardId: "phase", className: "phase-card" },
@@ -22217,13 +22244,14 @@ function BeltsLine({ maintenance, belts }) {
   useEffect(() => {
     if (tune) load();
   }, [tune]);
+  useBusyEnded(belts.busy, load, Boolean(wait)); // 1.185.0: the result is there when Klipper stops being busy
   const result = state && state.results ? state.results.filter((one) => one.kind === "belts").pop() : null;
   const reminder = maintenance.items.find((item) => item.kind === BELTS_KIND);
   const time = result ? result.time : 0;
   useEffect(() => {
     if (!wait) return undefined;
-    const timers = [window.setInterval(load, SHAKETUNE_RELOAD_MS), window.setTimeout(() => setWait(null), Math.max(0, shaperWaitMs(wait) - (Date.now() - wait.since)))];
-    return () => (window.clearInterval(timers[0]), window.clearTimeout(timers[1]));
+    const timer = window.setTimeout(() => setWait(null), Math.max(0, shaperWaitMs(wait) - (Date.now() - wait.since)));
+    return () => window.clearTimeout(timer);
   }, [Boolean(wait)]);
   useEffect(() => {
     if (wait && wait.beltsKnown !== undefined && time !== wait.beltsKnown) setWait(null); // a newer belt result arrived
@@ -30078,7 +30106,6 @@ const SHAPER_TOOL_KEY = "ke_shaper_tool"; // 1.181.0: the tool that measures, ke
 const SHAKETUNE_PARAMS_KEY = "ke_shaketune_params";
 const SHAKETUNE_WAIT_MS = 3600000; // 1.184.1: a Shake&Tune run's numbers are looked for this long (they come in the console when it ends); the lock is Klipper's own state, not this timer
 const WOBBLESCOPE_WAIT_MS = 1800000; // 1.182.0: a Wobblescope test is followed until its session is sealed (or this long); its emergency stop stays there meanwhile
-const SHAKETUNE_RELOAD_MS = 60000;
 const SHAPER_WAIT_KEY = "ke_shaper_wait"; // { since, known }: a run was sent, its result is looked for; locks only a Wobblescope test (its run is a separate process, not a Klipper command)
 const SHAPER_CONFIG_FILE = "printer.cfg";
 const SHAPER_AUTOSAVE_MARK = /^#\*#\s*<-+\s*SAVE_CONFIG\s*-+>/;
@@ -30554,8 +30581,9 @@ function ShaperMeasureButtons({ fields, params, defaults, openParams, onToggle, 
 }
 
 /** Klipper's own measurement: its files, the chart and the table (the card's body until 1.181.0). */
-function ShaperKlipperBody({ capabilities, lockReason, homedAxes, onGcode, guest, saved, setSaved }) {
+function ShaperKlipperBody({ capabilities, lockReason, homedAxes, onGcode, guest, saved, setSaved, busy }) {
   const { files, error: listError, reload } = useShaperFiles();
+  useBusyEnded(busy, reload); // 1.185.0: the measurement's file is there when Klipper stops being busy
   const axes = files ? Array.from(new Set(files.map((file) => file.axis))).sort() : [];
   const [axis, setAxis] = useState(null);
   const [fileName, setFileName] = useState(null);
@@ -30607,7 +30635,6 @@ function ShaperKlipperBody({ capabilities, lockReason, homedAxes, onGcode, guest
     if (await refusedBusy()) return;
     onGcode((homed ? "" : "G28\n") + shaperMeasureCommand(which, params[which], defaults));
     toast.notice(tx("Measuring the {axis} axis: the printer shakes for a minute or two, then the graph appears here.", { axis: which.toUpperCase() }), 8000);
-    window.setTimeout(reload, 60000);
   };
   const save = async () => {
     setAsking(false);
@@ -30854,7 +30881,7 @@ function ShaperSaveDialog({ open, chosen, axis, onConfirm, onCancel }) {
 }
 
 /** Shake&Tune measures (AXES_SHAPER_CALIBRATION with its own settings); its graph and recommendations are shown, a choice is saved with its damping. */
-function ShakeTuneBody({ lockReason, homedAxes, onGcode, guest, setSaved, wait, setWait }) {
+function ShakeTuneBody({ lockReason, homedAxes, onGcode, guest, setSaved, wait, setWait, busy }) {
   const { state, reload } = useTuneResults();
   const [axis, setAxis] = useState("x");
   const [params, setParams] = useState(() => storage.getJson(SHAKETUNE_PARAMS_KEY) || {});
@@ -30875,12 +30902,7 @@ function ShakeTuneBody({ lockReason, homedAxes, onGcode, guest, setSaved, wait, 
     (one.damping ? " · ζ " + shaperNumber(one.damping, 3) : "");
 
   useEffect(() => setPick(null), [axis]);
-  useEffect(() => {
-    if (!wait) return undefined;
-    // its numbers come in the console when the run ends: look a few times
-    const timer = window.setInterval(reload, SHAKETUNE_RELOAD_MS);
-    return () => window.clearInterval(timer);
-  }, [Boolean(wait)]);
+  useBusyEnded(busy, reload, Boolean(wait)); // its numbers come in the console when the run ends
   useEffect(() => {
     if (wait && state && !state.failed && wait.known !== undefined && newestTuneTime(state.results) !== wait.known) setWait(null); // a newer result arrived
   }, [state]);
@@ -30979,7 +31001,7 @@ function ShakeTuneBody({ lockReason, homedAxes, onGcode, guest, setSaved, wait, 
 }
 
 /** The input shaper card: the tool that measures (a switch, only when there is a choice) and its body. A third tool is one more entry of `tools`. */
-function ShaperCard({ capabilities, lockReason, homedAxes, onGcode }) {
+function ShaperCard({ capabilities, lockReason, homedAxes, onGcode, busy }) {
   const guest = useAccessRole() === "guest";
   const shaper = (capabilities && capabilities.shaper) || { canMeasure: true, current: null };
   const pageUrl = usePluginPages().wobblescope; // 1.182.0: where Wobblescope's page is served; none: not installed
@@ -31052,7 +31074,7 @@ function ShaperCard({ capabilities, lockReason, homedAxes, onGcode }) {
           ),
         ),
       ),
-    h(tool.body, { key: tool.id, capabilities, lockReason: tool.id === "klipper" ? lockReason || shaperWaitReason(wait) : lockReason, homedAxes, onGcode, guest, saved, setSaved, wait, setWait, pageUrl, sealed, setSealed }),
+    h(tool.body, { key: tool.id, capabilities, lockReason: tool.id === "klipper" ? lockReason || shaperWaitReason(wait) : lockReason, homedAxes, onGcode, guest, saved, setSaved, wait, setWait, pageUrl, sealed, setSealed, busy }),
   );
 }
 
@@ -32636,7 +32658,7 @@ const VIBRATIONS_FIELDS = [
   { key: "ACCEL", label: () => tx("Acceleration"), unit: "mm/s²" },
 ];
 
-function SpeedsToAvoid({ lockReason, homedAxes }) {
+function SpeedsToAvoid({ lockReason, homedAxes, busy }) {
   const guest = useAccessRole() === "guest";
   const caps = usePrinterCapabilities();
   const tune = Boolean(caps.shaper && caps.shaper.shaketune);
@@ -32660,12 +32682,13 @@ function SpeedsToAvoid({ lockReason, homedAxes }) {
   useEffect(() => {
     if (tune) load();
   }, [tune]);
+  useBusyEnded(busy, load, Boolean(wait)); // 1.185.0
   const result = state && state.results ? state.results.filter((one) => one.kind === "vibrations").pop() : null;
   const time = result ? result.time : 0;
   useEffect(() => {
     if (!wait) return undefined;
-    const timers = [window.setInterval(load, SHAKETUNE_RELOAD_MS), window.setTimeout(() => setWait(null), Math.max(0, shaperWaitMs(wait) - (Date.now() - wait.since)))];
-    return () => (window.clearInterval(timers[0]), window.clearTimeout(timers[1]));
+    const timer = window.setTimeout(() => setWait(null), Math.max(0, shaperWaitMs(wait) - (Date.now() - wait.since)));
+    return () => window.clearTimeout(timer);
   }, [Boolean(wait)]);
   useEffect(() => {
     if (wait && wait.vibrationsKnown !== undefined && time !== wait.vibrationsKnown) setWait(null); // a newer profile arrived
@@ -32739,7 +32762,7 @@ function SpeedsToAvoid({ lockReason, homedAxes }) {
 }
 
 /** 1.31: the Motion card: which way the Z arrows go, and the steps of the pad and of the Z buttons. */
-function MotionPage({ lockReason, homedAxes }) {
+function MotionPage({ lockReason, homedAxes, busy }) {
   const { settings, update } = useSettings();
   const capabilities = usePrinterCapabilities();
   const motion = settings.motion;
@@ -32782,7 +32805,7 @@ function MotionPage({ lockReason, homedAxes }) {
     ),
     steps("xyExtra", tx("Steps of the X / Y pad"), tx("One ring of the pad for each step, the smallest inside: at most four.")),
     steps("zExtra", tx("Steps of the Z buttons"), tx("An ↑ and a ↓ button for each step.")),
-    h(SpeedsToAvoid, { lockReason, homedAxes }),
+    h(SpeedsToAvoid, { lockReason, homedAxes, busy }),
   );
 }
 
@@ -33155,7 +33178,7 @@ function SettingsHome({ menu }) {
   );
 }
 
-function SettingsDrawer({ menu, updates, printing, lockReason, homedAxes, actions }) {
+function SettingsDrawer({ menu, updates, printing, lockReason, homedAxes, busy, actions }) {
   useBodyScrollLock(true);
   const { settings } = useSettings();
   const { page } = menu;
@@ -33183,7 +33206,7 @@ function SettingsDrawer({ menu, updates, printing, lockReason, homedAxes, action
   else if (page && page.startsWith(WEBCAM_PAGE_PREFIX)) body = h(WebcamPage, { key: page, uid: page.slice(WEBCAM_PAGE_PREFIX.length), menu });
   else if (page === "network") body = h(NetworkPage);
   else if (page === "zoffset") body = h(ZOffsetPage);
-  else if (page === "motion") body = h(React.Fragment, null, h(MotionPage, { lockReason, homedAxes }), h("h3", { className: "fn-section", "data-section": "zoffset" }, h(Icons.Layers, { size: 18 }), "Z-offset"), h(ZOffsetPage));
+  else if (page === "motion") body = h(React.Fragment, null, h(MotionPage, { lockReason, homedAxes, busy }), h("h3", { className: "fn-section", "data-section": "zoffset" }, h(Icons.Layers, { size: 18 }), "Z-offset"), h(ZOffsetPage));
   else if (page === "macros") body = h(MacrosPage);
   else if (page === "materials") body = h(MaterialsPage);
   else if (page === "notifications") body = h(NotificationsPage, { active: true });
@@ -33256,12 +33279,12 @@ function SettingsDrawer({ menu, updates, printing, lockReason, homedAxes, action
 }
 
 /** The menu and its two questions (kept outside the menu: a layer inside it would be cut by its blur). */
-function SettingsMenuLayer({ menu, updates, printing, lockReason, homedAxes, actions }) {
+function SettingsMenuLayer({ menu, updates, printing, lockReason, homedAxes, busy, actions }) {
   const { update, reset } = useSettings();
   return h(
     React.Fragment,
     null,
-    h(Presence, null, menu.open && h(SettingsDrawer, { menu, updates, printing, lockReason, homedAxes, actions })),
+    h(Presence, null, menu.open && h(SettingsDrawer, { menu, updates, printing, lockReason, homedAxes, busy, actions })),
     h(ConfirmDialog, {
       open: menu.question === "reset",
       tone: "danger",
@@ -41161,14 +41184,14 @@ function DesktopDevicePage({ printStatus, printControls, status, capabilities, m
 /* ---------------------------------------------------------------------------
    Calibrazione
    ------------------------------------------------------------------------- */
-function DesktopCalibrationPage({ capabilities, lockReason, homedAxes, printState, onGcode, onMacroSettings }) {
+function DesktopCalibrationPage({ capabilities, lockReason, homedAxes, phaseLive, busy, printState, onGcode, onMacroSettings }) {
   useLayout(); // 1.66: the computer's own layout
   const cards = {
     bedmesh: h(BedMeshCard, { onGcode, lockReason, homedAxes }),
     macros: h(MacroCards, { printState, onGcode, onSettings: onMacroSettings }),
     endstops: h(EndstopsCard, { capabilities, lockReason }),
-    shaper: h(ShaperCard, { capabilities, lockReason, homedAxes, onGcode }),
-    phase: h(PhaseCorrectionCard, { capabilities, lockReason, homedAxes }),
+    shaper: h(ShaperCard, { capabilities, lockReason, homedAxes, onGcode, busy }),
+    phase: h(PhaseCorrectionCard, { capabilities, lockReason, homedAxes, phaseLive, busy }),
   };
   return h("div", { className: "desk-split" }, h("div", { className: "desk-col" }, arrangeCards("control", cards, "left")), h("div", { className: "desk-col" }, arrangeCards("control", cards, "right")));
 }
@@ -41385,8 +41408,8 @@ function ControlPage({ entries, status, capabilities, lockReason, printState, on
       tune: h(TuneCard, { capabilities, onGcode }),
       endstops: h(EndstopsCard, { capabilities, lockReason }),
       bedmesh: h(BedMeshCard, { onGcode, lockReason, homedAxes: status.homedAxes }),
-      shaper: h(ShaperCard, { capabilities, lockReason, homedAxes: status.homedAxes, onGcode }),
-      phase: h(PhaseCorrectionCard, { capabilities, lockReason, homedAxes: status.homedAxes }),
+      shaper: h(ShaperCard, { capabilities, lockReason, homedAxes: status.homedAxes, onGcode, busy: status.busy }),
+      phase: h(PhaseCorrectionCard, { capabilities, lockReason, homedAxes: status.homedAxes, phaseLive: status.phaseLive, busy: status.busy }),
     }),
   );
 }
@@ -41479,11 +41502,11 @@ function App() {
       ? h(DesktopDevicePage, { printStatus, printControls, status, capabilities, motion, bedTools, zOffset, lockReason, aiMonitor, onEditTemperature: temperature.edit, onGcode: runFromConsole, onNavigate: selectTab, onPrint: setPrintJob })
       : h(HomePage, { printStatus, printControls, status, capabilities, motion, bedTools, zOffset, lockReason, onEditTemperature: temperature.edit, onGcode: runFromConsole, onPrint: setPrintJob, aiMonitor }),
     controllo: desktop
-      ? h(DesktopCalibrationPage, { capabilities, lockReason, homedAxes: status.homedAxes, printState: printStatus.state, onGcode: runFromConsole, onMacroSettings: openMacroSettings })
+      ? h(DesktopCalibrationPage, { capabilities, lockReason, homedAxes: status.homedAxes, phaseLive: status.phaseLive, busy: status.busy, printState: printStatus.state, onGcode: runFromConsole, onMacroSettings: openMacroSettings })
       : h(ControlPage, { entries: consoleFeed.entries, status, capabilities, lockReason, printState: printStatus.state, onGcode: runFromConsole, onEditTemperature: temperature.edit, onMacroSettings: openMacroSettings }),
     files: h(FilesPage, {
       desktop,
-      belts: { lockReason, homedAxes: status.homedAxes },
+      belts: { lockReason, homedAxes: status.homedAxes, busy: status.busy },
       files: { onPrint: setPrintJob, content: desktop ? h(DesktopFilesPage, { list: files, onPrint: setPrintJob, fileActions }) : h(FilesCard, { list: files, onPrint: setPrintJob, onMenu: fileActions.openMenu }) },
     }),
     config: desktop
@@ -41526,7 +41549,7 @@ function App() {
           pages[tab],
         ),
     h(PowerMenuDialogs, { menu: power, klipper }),
-    h(SettingsMenuLayer, { menu: settingsMenu, updates, printing: printStatus.printing, lockReason, homedAxes: status.homedAxes, actions: { restartService } }),
+    h(SettingsMenuLayer, { menu: settingsMenu, updates, printing: printStatus.printing, lockReason, homedAxes: status.homedAxes, busy: status.busy, actions: { restartService } }),
     h(NotifyInvite, { onOpen: () => settingsMenu.openPage("notifications") }),
     h(PrinterArrivalInvite),
     h(PrintersOverviewLayer),

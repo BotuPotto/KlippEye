@@ -631,7 +631,7 @@ const VIBRATIONS_FIELDS = [
   { key: "ACCEL", label: () => tx("Acceleration"), unit: "mm/s²" },
 ];
 
-function SpeedsToAvoid({ lockReason, homedAxes }) {
+function SpeedsToAvoid({ lockReason, homedAxes, busy }) {
   const guest = useAccessRole() === "guest";
   const caps = usePrinterCapabilities();
   const tune = Boolean(caps.shaper && caps.shaper.shaketune);
@@ -655,12 +655,13 @@ function SpeedsToAvoid({ lockReason, homedAxes }) {
   useEffect(() => {
     if (tune) load();
   }, [tune]);
+  useBusyEnded(busy, load, Boolean(wait)); // 1.185.0
   const result = state && state.results ? state.results.filter((one) => one.kind === "vibrations").pop() : null;
   const time = result ? result.time : 0;
   useEffect(() => {
     if (!wait) return undefined;
-    const timers = [window.setInterval(load, SHAKETUNE_RELOAD_MS), window.setTimeout(() => setWait(null), Math.max(0, shaperWaitMs(wait) - (Date.now() - wait.since)))];
-    return () => (window.clearInterval(timers[0]), window.clearTimeout(timers[1]));
+    const timer = window.setTimeout(() => setWait(null), Math.max(0, shaperWaitMs(wait) - (Date.now() - wait.since)));
+    return () => window.clearTimeout(timer);
   }, [Boolean(wait)]);
   useEffect(() => {
     if (wait && wait.vibrationsKnown !== undefined && time !== wait.vibrationsKnown) setWait(null); // a newer profile arrived
@@ -734,7 +735,7 @@ function SpeedsToAvoid({ lockReason, homedAxes }) {
 }
 
 /** 1.31: the Motion card: which way the Z arrows go, and the steps of the pad and of the Z buttons. */
-function MotionPage({ lockReason, homedAxes }) {
+function MotionPage({ lockReason, homedAxes, busy }) {
   const { settings, update } = useSettings();
   const capabilities = usePrinterCapabilities();
   const motion = settings.motion;
@@ -777,7 +778,7 @@ function MotionPage({ lockReason, homedAxes }) {
     ),
     steps("xyExtra", tx("Steps of the X / Y pad"), tx("One ring of the pad for each step, the smallest inside: at most four.")),
     steps("zExtra", tx("Steps of the Z buttons"), tx("An ↑ and a ↓ button for each step.")),
-    h(SpeedsToAvoid, { lockReason, homedAxes }),
+    h(SpeedsToAvoid, { lockReason, homedAxes, busy }),
   );
 }
 
@@ -1150,7 +1151,7 @@ function SettingsHome({ menu }) {
   );
 }
 
-function SettingsDrawer({ menu, updates, printing, lockReason, homedAxes, actions }) {
+function SettingsDrawer({ menu, updates, printing, lockReason, homedAxes, busy, actions }) {
   useBodyScrollLock(true);
   const { settings } = useSettings();
   const { page } = menu;
@@ -1178,7 +1179,7 @@ function SettingsDrawer({ menu, updates, printing, lockReason, homedAxes, action
   else if (page && page.startsWith(WEBCAM_PAGE_PREFIX)) body = h(WebcamPage, { key: page, uid: page.slice(WEBCAM_PAGE_PREFIX.length), menu });
   else if (page === "network") body = h(NetworkPage);
   else if (page === "zoffset") body = h(ZOffsetPage);
-  else if (page === "motion") body = h(React.Fragment, null, h(MotionPage, { lockReason, homedAxes }), h("h3", { className: "fn-section", "data-section": "zoffset" }, h(Icons.Layers, { size: 18 }), "Z-offset"), h(ZOffsetPage));
+  else if (page === "motion") body = h(React.Fragment, null, h(MotionPage, { lockReason, homedAxes, busy }), h("h3", { className: "fn-section", "data-section": "zoffset" }, h(Icons.Layers, { size: 18 }), "Z-offset"), h(ZOffsetPage));
   else if (page === "macros") body = h(MacrosPage);
   else if (page === "materials") body = h(MaterialsPage);
   else if (page === "notifications") body = h(NotificationsPage, { active: true });
@@ -1251,12 +1252,12 @@ function SettingsDrawer({ menu, updates, printing, lockReason, homedAxes, action
 }
 
 /** The menu and its two questions (kept outside the menu: a layer inside it would be cut by its blur). */
-function SettingsMenuLayer({ menu, updates, printing, lockReason, homedAxes, actions }) {
+function SettingsMenuLayer({ menu, updates, printing, lockReason, homedAxes, busy, actions }) {
   const { update, reset } = useSettings();
   return h(
     React.Fragment,
     null,
-    h(Presence, null, menu.open && h(SettingsDrawer, { menu, updates, printing, lockReason, homedAxes, actions })),
+    h(Presence, null, menu.open && h(SettingsDrawer, { menu, updates, printing, lockReason, homedAxes, busy, actions })),
     h(ConfirmDialog, {
       open: menu.question === "reset",
       tone: "danger",

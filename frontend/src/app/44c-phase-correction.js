@@ -2,7 +2,7 @@
    44c · PHASE CORRECTION CARD (1.177.0)
    The klipper-phase-correction plugin's state (its `phase_correction` status object) and the switch that turns the
    correction on or off. Read once when the card opens and again when the printer's capabilities are read anew (Klipper
-   restarted); every 2 s only while a measurement runs (`progress`) or just after Start. 1.178.0: Calibrate and Verify with their
+   restarted) or when the 1 s printer read says it changed (1.185.0: `phaseLive`, no timer of its own). 1.178.0: Calibrate and Verify with their
    settings, the progress strip and the stop. 1.179.0: the reports (44d-phase-reports.js). The other tools come with later releases.
    ========================================================================== */
 
@@ -23,6 +23,30 @@ function usePhaseCorrection(active, again) {
     if (active) reload();
   }, [active, again]);
   return { status, reload, read };
+}
+
+
+const BUSY_MIN_MS = 5000; // a shorter busy spell is a jog or a homing, not a measurement
+const BUSY_RETRY_MS = [10000, 30000]; // the numbers can come after Klipper is ready: look again, while `again` says a result is awaited
+
+/** 1.185.0: `callback` once each time `busy` goes from true to false after at least BUSY_MIN_MS (Klipper ended a command: a measurement's result is there),
+ *  and twice more, 10 s and 30 s later, while `again` is true at that moment. */
+function useBusyEnded(busy, callback, again) {
+  const was = useRef(busy);
+  const since = useRef(0);
+  const latest = useRef({ callback, again });
+  latest.current = { callback, again };
+  const timers = useRef([]);
+  useEffect(() => {
+    if (busy === true && was.current !== true) since.current = Date.now();
+    if (was.current === true && busy === false && Date.now() - since.current >= BUSY_MIN_MS) {
+      latest.current.callback();
+      timers.current.forEach(window.clearTimeout);
+      timers.current = BUSY_RETRY_MS.map((ms) => window.setTimeout(() => latest.current.again && latest.current.callback(), ms));
+    }
+    was.current = busy;
+  }, [busy]);
+  useEffect(() => () => timers.current.forEach(window.clearTimeout), []);
 }
 
 
@@ -192,7 +216,7 @@ function PhaseRunDialog({ kind, status, reason, homed, onStart, onCancel }) {
   );
 }
 
-function PhaseCorrectionCard({ capabilities, lockReason, homedAxes }) {
+function PhaseCorrectionCard({ capabilities, lockReason, homedAxes, phaseLive, busy }) {
   const present = Boolean(capabilities && capabilities.phaseCorrection);
   const { status, reload, read } = usePhaseCorrection(present, capabilities);
   const guest = useAccessRole() === "guest";
@@ -201,12 +225,15 @@ function PhaseCorrectionCard({ capabilities, lockReason, homedAxes }) {
   const [stopping, setStopping] = useState(false);
   const [waiting, setWaiting] = useState(false); // a run was just sent: look for its progress for a while
   const seen = useRef(null); // the last run the card knew when it first read: only a newer one is news
-  const running = Boolean(status && status.progress);
+  const progress = phaseLive && phaseLive.progress;
+  const running = Boolean(progress);
+  // 1.185.0: the full status (the reports need it) is read again when the live one says the plugin's state or last run changed
+  const liveKey = phaseLive ? [phaseLive.enabled, phaseLive.saved, phaseLive.broken, Boolean(progress)].concat(phaseLive.last_run ? [phaseLive.last_run.started, phaseLive.last_run.finished, phaseLive.last_run.ok, phaseLive.last_run.stopped] : []).join("|") : "";
+  const keyWas = useRef(liveKey);
   useEffect(() => {
-    if (!(running || waiting)) return undefined;
-    const timer = window.setInterval(reload, 2000);
-    return () => window.clearInterval(timer);
-  }, [running, waiting]);
+    if (keyWas.current && liveKey !== keyWas.current) reload();
+    keyWas.current = liveKey;
+  }, [liveKey]);
   useEffect(() => {
     if (running) setWaiting(false);
   }, [running]);
@@ -220,7 +247,7 @@ function PhaseCorrectionCard({ capabilities, lockReason, homedAxes }) {
   const on = motors.filter((name) => status.active[name]).length;
   const problems = (status && status.profile_problems) || {};
   const turnOn = status && !status.enabled;
-  const reason = lockReason || (running || waiting ? tx("A measurement is running") : null); // 1.184.1: also between Start and the first progress (homing comes first)
+  const reason = lockReason || (running || waiting || busy ? tx("A measurement is running") : null); // 1.184.1: also between Start and the first progress (homing comes first); 1.185.0: and while Klipper is busy with anything
   const homed = ["x", "y", "z"].every((axis) => (homedAxes || "").includes(axis));
   const lastKey = status && status.last_run ? String(status.last_run.started) : "";
   if (status && seen.current === null) seen.current = lastKey;
@@ -229,7 +256,6 @@ function PhaseCorrectionCard({ capabilities, lockReason, homedAxes }) {
     setAsking(false);
     if (reason) return toast.notice(reason);
     fireGcode(turnOn ? "PHASE_CORRECTION_ENABLE" : "PHASE_CORRECTION_DISABLE");
-    window.setTimeout(reload, 1000);
   };
   const open = async (kind) => {
     if (!(await refusedBusy())) setRun(kind);
@@ -240,16 +266,13 @@ function PhaseCorrectionCard({ capabilities, lockReason, homedAxes }) {
     if (await refusedBusy()) return;
     fireGcode(script); // the answer can time out while Klipper keeps going: the card follows `progress`
     setWaiting(true);
-    window.setTimeout(reload, 1500);
   };
   const stop = () => {
     setStopping(false);
     fetch("/printer/phase_correction/stop", { method: "POST" })
       .then((response) => response.ok || Promise.reject(new Error("HTTP " + response.status)))
       .catch((problem) => toast.notice(tx("Could not stop the measurement: ") + (problem.message || String(problem)), 6000));
-    window.setTimeout(reload, 1000);
   };
-  const progress = status && status.progress;
   return h(
     Card,
     { cardId: "phase", className: "phase-card" },

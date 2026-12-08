@@ -236,13 +236,14 @@ function BeltsLine({ maintenance, belts }) {
   useEffect(() => {
     if (tune) load();
   }, [tune]);
+  useBusyEnded(belts.busy, load, Boolean(wait)); // 1.185.0: the result is there when Klipper stops being busy
   const result = state && state.results ? state.results.filter((one) => one.kind === "belts").pop() : null;
   const reminder = maintenance.items.find((item) => item.kind === BELTS_KIND);
   const time = result ? result.time : 0;
   useEffect(() => {
     if (!wait) return undefined;
-    const timers = [window.setInterval(load, SHAKETUNE_RELOAD_MS), window.setTimeout(() => setWait(null), Math.max(0, shaperWaitMs(wait) - (Date.now() - wait.since)))];
-    return () => (window.clearInterval(timers[0]), window.clearTimeout(timers[1]));
+    const timer = window.setTimeout(() => setWait(null), Math.max(0, shaperWaitMs(wait) - (Date.now() - wait.since)));
+    return () => window.clearTimeout(timer);
   }, [Boolean(wait)]);
   useEffect(() => {
     if (wait && wait.beltsKnown !== undefined && time !== wait.beltsKnown) setWait(null); // a newer belt result arrived

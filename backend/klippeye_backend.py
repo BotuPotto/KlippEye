@@ -1325,6 +1325,10 @@ def health():
     return jsonify({"live": live.info() if live else "off", "moonraker": probe(MOONRAKER_URL + "/printer/info"), "camera_snapshot": probe(snapshot_url())})
 
 
+# 1.185.0: objects the dashboard may ask for with ?with= (the cards that follow the 1 s read), and the fields it needs
+PRINTER_EXTRAS = {"phase_correction": ["enabled", "saved", "broken", "progress", "last_run"], "idle_timeout": ["state"]}
+
+
 @app.route("/api/printer")
 @app.route("/api/status")
 def api_printer():
@@ -1332,11 +1336,13 @@ def api_printer():
         return proxy_moonraker("api/printer")
     try:
         objects = {name: None for name in ("heater_bed", "extruder", "print_stats", "heater_fan", "toolhead", "gcode_move", "virtual_sdcard", "display_status", "webhooks")}
+        extras = [name for name in request.args.get("with", "").split(",") if name in PRINTER_EXTRAS]
+        objects.update({name: PRINTER_EXTRAS[name] for name in extras})
         status = live_query(objects)
         if status is not None:  # 1.92: from the live copy (webhooks.state is what /printer/info says)
             state = (status.pop("webhooks", {}) or {}).get("state", "ready")
         else:
-            url = f"{MOONRAKER_URL}/printer/objects/query?heater_bed&extruder&print_stats&heater_fan&toolhead&gcode_move&virtual_sdcard&display_status&extruder&heater_bed"
+            url = f"{MOONRAKER_URL}/printer/objects/query?heater_bed&extruder&print_stats&heater_fan&toolhead&gcode_move&virtual_sdcard&display_status&extruder&heater_bed" + "".join("&%s=%s" % (name, ",".join(PRINTER_EXTRAS[name])) for name in extras)
             r = requests.get(url, timeout=3)
             data = r.json()
             status = data.get("result", {}).get("status", {})

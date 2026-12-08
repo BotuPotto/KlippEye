@@ -2742,6 +2742,12 @@ check("1.92: Moonraker's notifications keep it up to date", wait_for(lambda: _lc
 _lc.get("/api/printer")
 check("1.92: /api/printer from the live copy too (state from webhooks), once its objects are subscribed",
       wait_for(lambda: _lc.get("/api/printer").get_json().get("state") == "ready" and _lb._LIVE["live"].query({"webhooks": None, "toolhead": None}) is not None, 5) and _lc.get("/api/printer").get_json()["extruder"]["temperature"] == 210.0, _lc.get("/api/printer").get_json())
+_fws.update({"phase_correction": {"enabled": True, "saved": True, "broken": False, "progress": {"index": 2, "total": 6}, "last_run": {"started": 5}, "settings": {"x": 1}}, "idle_timeout": {"state": "Printing", "printing_time": 3}})
+_lc.get("/api/printer?with=phase_correction,idle_timeout,nothere")
+_raw = lambda query: _lc.get("/api/printer" + query).get_json().get("raw", {})
+check("1.185.0: /api/printer?with=phase_correction,idle_timeout returns both objects", wait_for(lambda: "idle_timeout" in _raw("?with=phase_correction,idle_timeout"), 5) and _raw("?with=phase_correction,idle_timeout")["phase_correction"] == {"enabled": True, "saved": True, "broken": False, "progress": {"index": 2, "total": 6}, "last_run": {"started": 5}} and _raw("?with=phase_correction,idle_timeout")["idle_timeout"] == {"state": "Printing"}, _raw("?with=phase_correction,idle_timeout"))
+check("1.185.0: an unknown name in with is ignored", _lc.get("/api/printer?with=gcode_move,nothere").status_code == 200 and "gcode_move" in _raw("") and "nothere" not in _raw("?with=nothere"))
+check("1.185.0: without with the answer has no phase_correction", "phase_correction" not in _raw("") and "idle_timeout" not in _raw(""), _raw(""))
 check("1.92: the monitor's own questions too", _lb.moonraker_status("print_stats=state&extruder") == {"print_stats": {"state": "standby"}, "extruder": {"temperature": 210.0, "target": 210.0, "power": 0.0}})
 check("1.92: configfile is never kept live", _lb._LIVE["live"].query({"configfile": None}) is None and "configfile" not in _lb._LIVE["live"].wanted)
 _fws.broadcast({"jsonrpc": "2.0", "method": "notify_klippy_disconnected", "params": []})

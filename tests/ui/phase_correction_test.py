@@ -2,7 +2,7 @@
 1.177.0: the phase correction card on the Control page (Calibration on the computer): its state from the plugin's status
 object, the switch (behind a dialog), the reasons next to the motor that is off, and one read at rest.
 Usage: phase_correction_test.py <html> <outdir> <port>"""
-import sys, os, copy, json
+import sys, os, copy, json, urllib.request
 from playwright.sync_api import sync_playwright
 from lib import *
 
@@ -176,7 +176,7 @@ with sync_playwright() as p:
         ok("1.178.0: " + tag + "while it runs Calibrate and Verify are disabled", P.pg.locator("[data-phase-calibrate]").is_disabled())
         P.reqs.clear(); P.pg.wait_for_timeout(5300)
         reads = [r for r in P.reqs if r["u"].startswith("/printer/objects/query?phase_correction")]
-        ok("1.178.0: " + tag + "it polls every 2 s while progress is set", 2 <= len(reads) <= 4, len(reads))
+        ok("1.185.0: " + tag + "it follows the 1 s printer read: no timer of its own while progress is set", len(reads) == 0, len(reads))
         P.pg.locator("[data-phase-stop]").click(); P.pg.wait_for_timeout(600)
         ok("1.178.0: " + tag + "Stop asks first", P.pg.locator(".confirm-card").count() == 1 and not [r for r in P.reqs if r["u"] == "/printer/phase_correction/stop"])
         P.pg.locator(".confirm-card .oui-btn--primary").click(); P.pg.wait_for_timeout(600)
@@ -192,6 +192,28 @@ with sync_playwright() as p:
 
         P = start(b, width, phase_correction=status(last_run={"mode": "verify", "started": 5, "ok": True, "stopped": False}))
         ok("1.178.0: " + tag + "an old last_run is not shown as news", P.pg.locator("[data-phase-result]").count() == 0)
+        P.close()
+
+        P = start(b, width, phase_correction=status())
+        mock.set(phase_correction=status(progress={"mode": "calibration", "stepper": "stepper_x", "index": 2, "total": 12, "speed": 30, "eta": 300}))
+        P.pg.wait_for_timeout(2200)
+        ok("1.185.0: " + tag + "a run started elsewhere shows its progress and locks the buttons", P.pg.locator("[data-phase-run]").count() == 1 and "Punto 2 di 12" in P.pg.locator("[data-phase-run]").inner_text() and P.pg.locator("[data-phase-calibrate]").is_disabled(), text(P))
+        mock.set(phase_correction=status(progress=None, last_run={"mode": "calibration", "started": 1796002000, "finished": 1796002500, "ok": True, "stopped": False}))
+        P.pg.wait_for_timeout(2600)
+        ok("1.185.0: " + tag + "the card reloads and shows the result", P.pg.locator("[data-phase-run]").count() == 0 and P.pg.locator("[data-phase-result]").count() == 1 and not P.pg.locator("[data-phase-calibrate]").is_disabled(), text(P))
+        P.close()
+
+        P = start(b, width, phase_correction=status())
+        mock.set(phase_correction=status(progress={"mode": "calibration", "stepper": "stepper_x", "index": 2, "total": 12}, last_run={"mode": "calibration", "started": 1796003000}))
+        P.pg.wait_for_timeout(2200)
+        mock.set(phase_correction=status(progress=None, last_run={"mode": "calibration", "started": 1796003000, "finished": 1796003500, "ok": True, "stopped": False}))
+        P.pg.wait_for_timeout(2600)
+        ok("1.185.0: " + tag + "a run whose last_run starts with it shows the result once finished", P.pg.locator("[data-phase-run]").count() == 0 and P.pg.locator("[data-phase-result]").count() == 1, text(P))
+        P.close()
+
+        P = start(b, width)
+        asked = json.loads(urllib.request.urlopen(mock.base + "/__mock/state").read())["printer_with"]
+        ok("1.185.0: " + tag + "no phase_correction is asked when the plugin is missing", asked and all("phase_correction" not in w for w in asked) and "idle_timeout" in asked[-1], asked[-3:])
         P.close()
 
         P = start(b, width, phase_correction=status(), role="guest")
