@@ -484,4 +484,4 @@ Status only. The history of every change is in `CHANGELOG.md` and in the plans; 
 
 ### Open PRs
 Check with `gh api "repos/BotuPotto/KlippEye/pulls?state=open" --jq '.[]|"\(.number) \(.head.ref) \(.title)"'`; a
-stacked PR says «Built on #N» on its first line. Update this line in any PR that opens or closes others. At the time of writing: #239 (task 10 of the missing-features plan, several printers on one Raspberry; waits for the owner's yes, and its release number must be raised before merging), #250 to #254 (tuning-plugins tasks 5 to 9, stacked, merged in order when green) and the PR that updates this line (tuning-plugins final-review fixes, built on #254).
+stacked PR says «Built on #N» on its first line. Update this line in any PR that opens or closes others. At the time of writing: #239 (task 10 of the missing-features plan, several printers on one Raspberry; waits for the owner's yes, and its release number must be raised before merging) and the PR that updates this line (tuning-plugins final-review fixes).
