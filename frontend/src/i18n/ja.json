@@ -3127,5 +3127,9 @@
  "Open the picture": "画像を開く",
  "No report yet": "レポートはまだありません",
  "Calibration of {date}: estimate, not verified": "{date} のキャリブレーション：推定値、未検証",
- "The reports could not be read.": "レポートを読み込めませんでした。"
+ "The reports could not be read.": "レポートを読み込めませんでした。",
+ "Phase correction finished": "位相補正が完了",
+ "Phase correction: calibration finished": "位相補正：キャリブレーション完了",
+ "Phase correction switched off": "位相補正をオフにしました",
+ "Phase correction switched off for {message}": "位相補正をオフにしました：{message}"
 }

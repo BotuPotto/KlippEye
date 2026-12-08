@@ -476,6 +476,11 @@ with sync_playwright() as p:
     P.close()
 
     # ============================================================================================ notifications
+    P = fresh(b, phase_correction={})
+    pg = P.pg
+    open_menu(P); go(P, "notifications")
+    ok("1.180.0: with the phase correction plugin installed, its two notifications appear", pg.locator(".set-switch").count() == 9, pg.locator(".set-switch").count())
+    P.close()
     P = fresh(b)
     pg = P.pg
     open_menu(P); go(P, "notifications")

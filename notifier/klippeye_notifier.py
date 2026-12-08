@@ -23,6 +23,8 @@ The events:
                due to filament runout!")
     ai_pause   the AI print monitor recommends a pause (verdict PAUSE)
     ai_cancel  the AI print monitor recommends cancelling (verdict CANCEL)
+    phase_done the phase correction plugin finished a run (1.180.0): calibration, verification, failed or stopped
+    phase_off  the plugin switched a motor's correction off (its profile no longer fits) or reports a fault (1.180.0)
 
 From version 1.7 (KlippEye 1.38.0) the dashboard (Settings -> Notifications) also sets:
     · the text of each notification, with placeholders filled in when it goes out ({file}, {progress}, {layer},
@@ -104,6 +106,17 @@ MESSAGES = {
         "test": "Test notification: everything works!",
         "monitor_blind": "The AI monitor cannot see the print (no picture from the camera). Check the camera.",
         "monitor_back": "The AI monitor sees the print again.",
+        # 1.180.0: the phase correction plugin
+        "phase_done": "Phase correction: calibration finished",
+        "phase_done_change": "Phase correction: calibration finished, motor vibration {message}",
+        "phase_failed": "Phase correction: calibration failed: {message}",
+        "phase_stopped": "Phase correction: calibration stopped",
+        "phase_off": "Phase correction switched off for {message}",
+        "phase_broken": "Phase correction switched off: {message}",
+        "phase_verify_done": "Phase correction: verification finished",
+        "phase_verify_change": "Phase correction: verification finished, motor vibration {message}",
+        "phase_verify_failed": "Phase correction: verification failed: {message}",
+        "phase_verify_stopped": "Phase correction: verification stopped",
         # 1.7: the error with Klipper's own message; the defaults of the notifications of your own
         "error_detail": "Printer error: {message}",
         "rule_started": "Print started: {file}",
@@ -126,6 +139,17 @@ MESSAGES = {
         "test": "Notifica di prova: tutto funziona!",
         "monitor_blind": "Il monitor AI non vede la stampa (nessuna immagine dalla camera). Controlla la camera.",
         "monitor_back": "Il monitor AI vede di nuovo la stampa.",
+        # 1.180.0: the phase correction plugin
+        "phase_done": "Correzione di fase: calibrazione finita",
+        "phase_done_change": "Correzione di fase: calibrazione finita, vibrazione del motore {message}",
+        "phase_failed": "Correzione di fase: calibrazione fallita: {message}",
+        "phase_stopped": "Correzione di fase: calibrazione fermata",
+        "phase_off": "Correzione di fase spenta per {message}",
+        "phase_broken": "Correzione di fase spenta: {message}",
+        "phase_verify_done": "Correzione di fase: verifica finita",
+        "phase_verify_change": "Correzione di fase: verifica finita, vibrazione del motore {message}",
+        "phase_verify_failed": "Correzione di fase: verifica fallita: {message}",
+        "phase_verify_stopped": "Correzione di fase: verifica fermata",
         "error_detail": "Stampante in errore: {message}",
         "rule_started": "Stampa avviata: {file}",
         "rule_progress": "{file}: {progress}% completato",
@@ -147,6 +171,17 @@ MESSAGES = {
         "test": "Notificación de prueba: ¡todo funciona!",
         "monitor_blind": "El monitor de IA no ve la impresión (sin imagen de la cámara). Revisa la cámara.",
         "monitor_back": "El monitor de IA vuelve a ver la impresión.",
+        # 1.180.0: the phase correction plugin
+        "phase_done": "Corrección de fase: calibración terminada",
+        "phase_done_change": "Corrección de fase: calibración terminada, vibración del motor {message}",
+        "phase_failed": "Corrección de fase: la calibración falló: {message}",
+        "phase_stopped": "Corrección de fase: calibración detenida",
+        "phase_off": "Corrección de fase desactivada para {message}",
+        "phase_broken": "Corrección de fase desactivada: {message}",
+        "phase_verify_done": "Corrección de fase: verificación terminada",
+        "phase_verify_change": "Corrección de fase: verificación terminada, vibración del motor {message}",
+        "phase_verify_failed": "Corrección de fase: la verificación falló: {message}",
+        "phase_verify_stopped": "Corrección de fase: verificación detenida",
         "error_detail": "Impresora en error: {message}",
         "rule_started": "Impresión iniciada: {file}",
         "rule_progress": "{file}: {progress}% hecho",
@@ -168,6 +203,17 @@ MESSAGES = {
         "test": "Testbenachrichtigung: alles funktioniert!",
         "monitor_blind": "Der KI-Monitor sieht den Druck nicht (kein Bild von der Kamera). Prüfe die Kamera.",
         "monitor_back": "Der KI-Monitor sieht den Druck wieder.",
+        # 1.180.0: the phase correction plugin
+        "phase_done": "Phasenkorrektur: Kalibrierung beendet",
+        "phase_done_change": "Phasenkorrektur: Kalibrierung beendet, Motorvibration {message}",
+        "phase_failed": "Phasenkorrektur: Kalibrierung fehlgeschlagen: {message}",
+        "phase_stopped": "Phasenkorrektur: Kalibrierung gestoppt",
+        "phase_off": "Phasenkorrektur ausgeschaltet für {message}",
+        "phase_broken": "Phasenkorrektur ausgeschaltet: {message}",
+        "phase_verify_done": "Phasenkorrektur: Überprüfung beendet",
+        "phase_verify_change": "Phasenkorrektur: Überprüfung beendet, Motorvibration {message}",
+        "phase_verify_failed": "Phasenkorrektur: Überprüfung fehlgeschlagen: {message}",
+        "phase_verify_stopped": "Phasenkorrektur: Überprüfung gestoppt",
         "error_detail": "Druckerfehler: {message}",
         "rule_started": "Druck gestartet: {file}",
         "rule_progress": "{file}: {progress}% fertig",
@@ -189,6 +235,17 @@ MESSAGES = {
         "test": "Notification de test : tout fonctionne !",
         "monitor_blind": "Le moniteur IA ne voit plus l'impression (pas d'image de la caméra). Vérifie la caméra.",
         "monitor_back": "Le moniteur IA voit de nouveau l'impression.",
+        # 1.180.0: the phase correction plugin
+        "phase_done": "Correction de phase : calibration terminée",
+        "phase_done_change": "Correction de phase : calibration terminée, vibration du moteur {message}",
+        "phase_failed": "Correction de phase : échec de la calibration : {message}",
+        "phase_stopped": "Correction de phase : calibration arrêtée",
+        "phase_off": "Correction de phase désactivée pour {message}",
+        "phase_broken": "Correction de phase désactivée : {message}",
+        "phase_verify_done": "Correction de phase : vérification terminée",
+        "phase_verify_change": "Correction de phase : vérification terminée, vibration du moteur {message}",
+        "phase_verify_failed": "Correction de phase : échec de la vérification : {message}",
+        "phase_verify_stopped": "Correction de phase : vérification arrêtée",
         "error_detail": "Imprimante en erreur : {message}",
         "rule_started": "Impression lancée : {file}",
         "rule_progress": "{file} : {progress}% fait",
@@ -210,6 +267,17 @@ MESSAGES = {
         "test": "Notificação de teste: tudo funciona!",
         "monitor_blind": "O monitor de IA não vê a impressão (sem imagem da câmera). Verifique a câmera.",
         "monitor_back": "O monitor de IA voltou a ver a impressão.",
+        # 1.180.0: the phase correction plugin
+        "phase_done": "Correção de fase: calibração concluída",
+        "phase_done_change": "Correção de fase: calibração concluída, vibração do motor {message}",
+        "phase_failed": "Correção de fase: a calibração falhou: {message}",
+        "phase_stopped": "Correção de fase: calibração interrompida",
+        "phase_off": "Correção de fase desligada para {message}",
+        "phase_broken": "Correção de fase desligada: {message}",
+        "phase_verify_done": "Correção de fase: verificação concluída",
+        "phase_verify_change": "Correção de fase: verificação concluída, vibração do motor {message}",
+        "phase_verify_failed": "Correção de fase: a verificação falhou: {message}",
+        "phase_verify_stopped": "Correção de fase: verificação interrompida",
         "error_detail": "Erro da impressora: {message}",
         "rule_started": "Impressão iniciada: {file}",
         "rule_progress": "{file}: {progress}% concluído",
@@ -231,6 +299,17 @@ MESSAGES = {
         "test": "Powiadomienie testowe: wszystko działa!",
         "monitor_blind": "Monitor AI nie widzi wydruku (brak obrazu z kamery). Sprawdź kamerę.",
         "monitor_back": "Monitor AI znów widzi wydruk.",
+        # 1.180.0: the phase correction plugin
+        "phase_done": "Korekcja fazy: kalibracja zakończona",
+        "phase_done_change": "Korekcja fazy: kalibracja zakończona, wibracje silnika {message}",
+        "phase_failed": "Korekcja fazy: kalibracja nie powiodła się: {message}",
+        "phase_stopped": "Korekcja fazy: kalibracja zatrzymana",
+        "phase_off": "Korekcja fazy wyłączona dla {message}",
+        "phase_broken": "Korekcja fazy wyłączona: {message}",
+        "phase_verify_done": "Korekcja fazy: weryfikacja zakończona",
+        "phase_verify_change": "Korekcja fazy: weryfikacja zakończona, wibracje silnika {message}",
+        "phase_verify_failed": "Korekcja fazy: weryfikacja nie powiodła się: {message}",
+        "phase_verify_stopped": "Korekcja fazy: weryfikacja zatrzymana",
         "error_detail": "Błąd drukarki: {message}",
         "rule_started": "Wydruk rozpoczęty: {file}",
         "rule_progress": "{file}: ukończono {progress}%",
@@ -252,6 +331,17 @@ MESSAGES = {
         "test": "测试通知：一切正常！",
         "monitor_blind": "AI 监控看不到打印（摄像头没有画面）。请检查摄像头。",
         "monitor_back": "AI 监控又能看到打印了。",
+        # 1.180.0: the phase correction plugin
+        "phase_done": "相位校正：校准完成",
+        "phase_done_change": "相位校正：校准完成，电机振动 {message}",
+        "phase_failed": "相位校正：校准失败：{message}",
+        "phase_stopped": "相位校正：校准已停止",
+        "phase_off": "相位校正已关闭：{message}",
+        "phase_broken": "相位校正已关闭：{message}",
+        "phase_verify_done": "相位校正：验证完成",
+        "phase_verify_change": "相位校正：验证完成，电机振动 {message}",
+        "phase_verify_failed": "相位校正：验证失败：{message}",
+        "phase_verify_stopped": "相位校正：验证已停止",
         "error_detail": "打印机错误：{message}",
         "rule_started": "打印已开始：{file}",
         "rule_progress": "{file}：已完成 {progress}%",
@@ -273,6 +363,17 @@ MESSAGES = {
         "test": "Тестовое уведомление: всё работает!",
         "monitor_blind": "ИИ-монитор не видит печать (нет изображения с камеры). Проверьте камеру.",
         "monitor_back": "ИИ-монитор снова видит печать.",
+        # 1.180.0: the phase correction plugin
+        "phase_done": "Коррекция фазы: калибровка завершена",
+        "phase_done_change": "Коррекция фазы: калибровка завершена, вибрация мотора {message}",
+        "phase_failed": "Коррекция фазы: калибровка не удалась: {message}",
+        "phase_stopped": "Коррекция фазы: калибровка остановлена",
+        "phase_off": "Коррекция фазы отключена для {message}",
+        "phase_broken": "Коррекция фазы отключена: {message}",
+        "phase_verify_done": "Коррекция фазы: проверка завершена",
+        "phase_verify_change": "Коррекция фазы: проверка завершена, вибрация мотора {message}",
+        "phase_verify_failed": "Коррекция фазы: проверка не удалась: {message}",
+        "phase_verify_stopped": "Коррекция фазы: проверка остановлена",
         "error_detail": "Ошибка принтера: {message}",
         "rule_started": "Печать начата: {file}",
         "rule_progress": "{file}: выполнено {progress}%",
@@ -294,6 +395,17 @@ MESSAGES = {
         "test": "Тестове сповіщення: усе працює!",
         "monitor_blind": "ШІ-монітор не бачить друк (немає зображення з камери). Перевірте камеру.",
         "monitor_back": "ШІ-монітор знову бачить друк.",
+        # 1.180.0: the phase correction plugin
+        "phase_done": "Корекція фази: калібрування завершено",
+        "phase_done_change": "Корекція фази: калібрування завершено, вібрація мотора {message}",
+        "phase_failed": "Корекція фази: калібрування не вдалося: {message}",
+        "phase_stopped": "Корекція фази: калібрування зупинено",
+        "phase_off": "Корекція фази вимкнена для {message}",
+        "phase_broken": "Корекція фази вимкнена: {message}",
+        "phase_verify_done": "Корекція фази: перевірку завершено",
+        "phase_verify_change": "Корекція фази: перевірку завершено, вібрація мотора {message}",
+        "phase_verify_failed": "Корекція фази: перевірка не вдалася: {message}",
+        "phase_verify_stopped": "Корекція фази: перевірку зупинено",
         "error_detail": "Помилка принтера: {message}",
         "rule_started": "Друк розпочато: {file}",
         "rule_progress": "{file}: виконано {progress}%",
@@ -360,7 +472,7 @@ DEFAULT_CONFIG: Dict[str, Any] = {
     "topic": "",
     "title": "KlippEye",
     # which notifications are on
-    "events": {key: True for key in ("error", "complete", "cancelled", "paused", "runout", "ai_pause", "ai_cancel")},
+    "events": {key: True for key in ("error", "complete", "cancelled", "paused", "runout", "ai_pause", "ai_cancel", "phase_done", "phase_off")},
     "messages": {},  # your own texts, e.g. {"complete": "Done!"}: they win over the language's
     "language": "",  # "en", "it", "es", "de", "fr", "pt", "pl", "zh", "ru", "uk", "nl", "cs", "ja", "tr": used until the dashboard's choice is known
     # timing (seconds)
@@ -404,6 +516,8 @@ KIND_CHANNEL = {
     "test": "stampa",
     "monitor_blind": "avvisi",  # 1.157.0
     "monitor_back": "stampa",
+    "phase_done": "stampa",  # 1.180.0
+    "phase_off": "avvisi",
 }
 
 
@@ -421,6 +535,8 @@ KIND_NTFY = {
     "test": (3, "bell"),
     "monitor_blind": (4, "see_no_evil"),  # 1.157.0
     "monitor_back": (3, "eyes"),
+    "phase_done": (3, "white_check_mark"),  # 1.180.0
+    "phase_off": (4, "warning"),
 }
 NTFY_TOPIC = re.compile(r"^[-_A-Za-z0-9]{1,64}$")
 
@@ -523,6 +639,8 @@ class Snapshot:
     print_state: Optional[str] = None  # "standby" "printing" "paused" "complete" "cancelled" "error" (None: unknown)
     lines: List[Tuple[float, str]] = field(default_factory=list)  # recent console lines: (time, text)
     monitor_blind: Optional[bool] = None  # 1.157.0: the AI monitor cannot see the print (no camera picture / Moonraker silent); None: not known
+    phase: Optional[Dict[str, Any]] = None  # 1.180.0: Klipper's "phase_correction" status (last_run, profile_ok, profile_problems, broken); None: no such object
+    phase_change: Optional[str] = None  # 1.180.0: the motor vibration change of the verify report of phase["last_run"], as text ("−84 %"); None: no report
     ai: Optional[AiVerdict] = None  # None: backend not reachable or nothing to say
     settings: Optional[Dict[str, Any]] = None  # the dashboard's settings document; {} = nothing stored yet; None = not known (keep the last)
     sensors: Optional[Dict[str, bool]] = None  # filament sensors: {name: filament detected} (enabled ones only); None = not read
@@ -542,7 +660,7 @@ FILAMENT_TAG = "KlippEye: filament change"  # written by the wrappers of backend
 
 # ---- the dashboard's settings (Moonraker database, namespace "klippeye", key "settings")
 DASH_NAMESPACE = "klippeye"
-DASH_EVENTS = ("error", "complete", "cancelled", "paused", "runout", "ai_pause", "ai_cancel")
+DASH_EVENTS = ("error", "complete", "cancelled", "paused", "runout", "ai_pause", "ai_cancel", "phase_done", "phase_off")
 DASH_DEFECTS = ("spaghetti", "empty_bed", "layer_shift", "warping")
 AI_CONFIRMATIONS = (1, 2, 3)
 
@@ -626,6 +744,19 @@ def filament_settings(given: Dict[str, Any]) -> Dict[str, Any]:
     return {"sensor": given.get("sensor") is not False, "phrases": phrases}
 
 
+def phase_change_text(report: Any) -> Optional[str]:
+    """1.180.0: "−84 %" from a verify report (by_arm.on.<motor>.disp_harm.total.change); several motors: "stepper_x −84 %, stepper_y −80 %"; None without a figure."""
+    motors = _dict(_dict(_dict(report).get("by_arm")).get("on"))
+    found = []
+    for name, arm in motors.items():
+        change = _dict(_dict(_dict(arm).get("disp_harm")).get("total")).get("change")
+        if isinstance(change, (int, float)) and not isinstance(change, bool):
+            found.append((name, "%s%d %%" % ("+" if round(change * 100) > 0 else "\u2212" if round(change * 100) < 0 else "", abs(round(change * 100)))))
+    if not found:
+        return None
+    return found[0][1] if len(found) == 1 else ", ".join("%s %s" % one for one in found)
+
+
 class Watcher:
     """
     Compares each snapshot with the previous one. Nothing is notified for what is already true when it starts (a print
@@ -660,6 +791,7 @@ class Watcher:
         self.last_error_line = ""
         self.blind_since: Optional[float] = None  # 1.157.0: since when the monitor has been blind in this print
         self.blind_told = False
+        self.phase: Optional[Dict[str, Any]] = None  # 1.180.0: the last phase_correction status; None until the first one (that one is only remembered)
         self._actions: List[Action] = []
         self._results: List[Tuple[str, bool]] = []
         self._lock = threading.Lock()
@@ -747,6 +879,7 @@ class Watcher:
         self._pause(snap, now, out)
         self._ai(snap, now, out)
         self._blind(snap, now, out)
+        self._phase(snap, now, out)
         self._rules(snap, now, out)
         return out
 
@@ -945,6 +1078,36 @@ class Watcher:
                 self.blind_told = False
                 self._emit("monitor_back", now, out)
 
+    def _phase(self, snap: Snapshot, now: float, out: List[Notice]) -> None:
+        """1.180.0: a run of the phase correction plugin ends (its last_run gets a new "finished"), a motor's profile stops fitting, or the plugin breaks."""
+        new = snap.phase
+        if new is None:
+            return  # no plugin, or Klipper not ready: what was last read stays
+        old, self.phase = self.phase, new
+        if old is None:
+            return  # the first reading only records
+        run, before = _dict(new.get("last_run")), _dict(old.get("last_run"))
+        if run.get("finished") is not None and run.get("finished") != before.get("finished"):
+            message = str(run.get("error") or "").strip()[:200]
+            verify = str(run.get("mode") or "").startswith("verif")  # the texts say «verification» for a verification
+            text = lambda calibration, verification: verification if verify else calibration
+            if run.get("stopped"):
+                self._emit("phase_done", now, out, text("phase_stopped", "phase_verify_stopped"))
+            elif run.get("ok") is False or message:
+                self._emit("phase_done", now, out, text("phase_failed", "phase_verify_failed"), {"message": message})  # fill() drops the colon of an empty message
+            elif snap.phase_change:
+                self._emit("phase_done", now, out, text("phase_done_change", "phase_verify_change"), {"message": snap.phase_change})
+            else:
+                self._emit("phase_done", now, out, text("phase_done", "phase_verify_done"))
+        if old.get("profile_ok") is True and new.get("profile_ok") is False:
+            problems = {name: [str(one) for one in found] for name, found in _dict(new.get("profile_problems")).items() if isinstance(found, list) and found}
+            if problems:
+                self._emit("phase_off", now, out, "phase_off", {"message": "; ".join("%s: %s" % (name, ", ".join(found)) for name, found in problems.items())})
+            else:
+                self._emit("phase_off", now, out, "phase_broken")  # the plugin named no motor: the text without a reason
+        if new.get("broken") and not old.get("broken"):
+            self._emit("phase_off", now, out, "phase_broken", {"message": new["broken"] if isinstance(new["broken"], str) else ""})
+
     def _level(self, verdict: AiVerdict) -> int:
         """0 nothing, 1 pause, 2 cancel: what the verdict recommends once the dashboard's filters have been applied."""
         action = verdict.action.upper()
@@ -1138,6 +1301,8 @@ class PrinterReader:
         self._monitor_blind: Optional[bool] = None
         self._reachable: Dict[str, bool] = {}
         self._sensors_known: Optional[List[str]] = None
+        self._phase_run: Any = False  # 1.180.0: the "finished" of the last run seen, and its report's change (False: nothing read yet)
+        self._phase_change: Optional[str] = None
 
     def _sensor_names(self) -> List[str]:
         """Klipper's filament sensors (asked once after every start of Klipper)."""
@@ -1178,12 +1343,14 @@ class PrinterReader:
         if snap.klippy == "ready":
             sensors = self._sensor_names()
             try:
-                query = "print_stats&virtual_sdcard=progress&extruder=temperature,target&heater_bed=temperature,target" + "".join("&" + urllib.parse.quote(name) for name in sensors)
+                query = "print_stats&virtual_sdcard=progress&extruder=temperature,target&heater_bed=temperature,target&phase_correction=last_run,profile_ok,profile_problems,broken,results_root,results_path" + "".join("&" + urllib.parse.quote(name) for name in sensors)
                 status, stats = http_json(self.moonraker + "/printer/objects/query?" + query)
                 if status == 200 and isinstance(stats, dict):
                     found = (stats.get("result") or {}).get("status") or {}
                     snap.print_state = found.get("print_stats", {}).get("state") or None
                     snap.info.update(printer_info(found))
+                    snap.phase = found.get("phase_correction") if isinstance(found.get("phase_correction"), dict) else None
+                    snap.phase_change = self._read_phase_change(snap.phase)
                     snap.sensors = {name: bool(found[name].get("filament_detected")) for name in sensors
                                     if isinstance(found.get(name), dict) and found[name].get("enabled", True) is not False}
             except OSError:
@@ -1212,6 +1379,26 @@ class PrinterReader:
                 self._settings = fresh
         snap.settings = self._settings
         return snap
+
+    def _read_phase_change(self, phase: Optional[Dict[str, Any]]) -> Optional[str]:
+        """1.180.0: the report of a run that has just finished is read once (the file is in Moonraker's config root); the first status read only remembers."""
+        run = _dict(_dict(phase).get("last_run"))
+        finished = run.get("finished")
+        if phase is None or finished == self._phase_run:
+            return self._phase_change
+        # shortcut: the report is read once, when "finished" appears; if the plugin writes it after that, the plain text goes out and it is not retried (unchecked: the plugin's source was not reachable)
+        first, self._phase_run, self._phase_change = self._phase_run is False, finished, None
+        name = os.path.basename(str(run.get("report") or ""))
+        if first or finished is None or not name.startswith("verify-") or not name.endswith(".json"):
+            return None
+        path = phase.get("results_path") if "results_path" in phase else "phase_correction"
+        url = "%s/server/files/%s" % (self.moonraker, "/".join(urllib.parse.quote(part) for part in [phase.get("results_root") or "config", *str(path or "").split("/"), name] if part))
+        try:
+            status, report = http_json(url)
+        except OSError:
+            return None
+        self._phase_change = phase_change_text(report) if status == 200 else None
+        return self._phase_change
 
     def _database_url(self, key: str, namespace: str = DASH_NAMESPACE) -> str:
         return "%s/server/database/item?namespace=%s&key=%s" % (self.moonraker, namespace, key)

@@ -1,5 +1,14 @@
 # Changelog (Cosa cambia in ogni release)
 
+## 1.180.0
+
+Your phone now hears from the phase correction plugin. When a calibration or a verification ends you get one message:
+how much the motor vibration changed («Phase correction: calibration finished, motor vibration −84 %», each motor named
+when there are several), the plugin's reason when the run failed, or «stopped». When the plugin switches a motor's
+correction off because its profile no longer fits, or reports a fault, you get a second message that names the motor and
+the problem. Both have a switch and an editable text in Settings → Notifications, and both are on by default. A text you write for the first replaces only the plain message; the figure, failed and stopped messages keep their own words. Nothing
+is sent for what was already true when the notification service starts.
+
 ## 1.179.0
 
 The phase correction card now shows what the plugin's verifications found. For each motor you see the newest report: how

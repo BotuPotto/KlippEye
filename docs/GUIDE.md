@@ -473,7 +473,7 @@ prints and tells you how many alarms per hour you'd get, how many were false and
 ## 6. Notifications on your phone
 
 KlippEye tells your phone when a print finishes, stops with an error, pauses, runs out of filament,
-when the AI sees a problem or when the AI monitor cannot see the print for 3 minutes (the camera or Moonraker does not
+when the AI sees a problem, when a phase correction run ends or the plugin switches a motor off, or when the AI monitor cannot see the print for 3 minutes (the camera or Moonraker does not
 answer). The notifications travel through [ntfy](https://ntfy.sh), a free service with no account and
 no key: KlippEye creates a private address that only your phones know. They can also go to Telegram, Discord, e-mail,
 Pushover or Gotify.

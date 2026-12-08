@@ -3127,5 +3127,9 @@
  "Open the picture": "Afbeelding openen",
  "No report yet": "Nog geen rapport",
  "Calibration of {date}: estimate, not verified": "Kalibratie van {date}: schatting, niet geverifieerd",
- "The reports could not be read.": "De rapporten konden niet worden gelezen."
+ "The reports could not be read.": "De rapporten konden niet worden gelezen.",
+ "Phase correction finished": "Fasecorrectie klaar",
+ "Phase correction: calibration finished": "Fasecorrectie: kalibratie klaar",
+ "Phase correction switched off": "Fasecorrectie uitgeschakeld",
+ "Phase correction switched off for {message}": "Fasecorrectie uitgeschakeld voor {message}"
 }

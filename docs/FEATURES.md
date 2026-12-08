@@ -480,7 +480,7 @@ calibration. A number that does nothing with your setup is not shown.
 
 Where they arrive (this phone with the app, other phones with ntfy, and Telegram, Discord, e-mail, Pushover or Gotify behind
 *More services*), which ones, in which language, their texts and your own
-extra notifications. One more notification has no switch here: when the AI monitor cannot see the print for 3 minutes you
+extra notifications. Two more are about the phase correction plugin: one when a calibration or verification ends (with the motor vibration change), one when it switches a motor's correction off or reports a fault. One more notification has no switch here: when the AI monitor cannot see the print for 3 minutes you
 get one message, and one when it sees again. See the [guide, chapter 6](GUIDE.md#6-notifications-on-your-phone).
 
 ### Appearance

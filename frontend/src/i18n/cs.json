@@ -3127,5 +3127,9 @@
  "Open the picture": "Otevřít obrázek",
  "No report yet": "Zatím žádná zpráva",
  "Calibration of {date}: estimate, not verified": "Kalibrace z {date}: odhad, neověřeno",
- "The reports could not be read.": "Zprávy se nepodařilo přečíst."
+ "The reports could not be read.": "Zprávy se nepodařilo přečíst.",
+ "Phase correction finished": "Korekce fáze dokončena",
+ "Phase correction: calibration finished": "Korekce fáze: kalibrace dokončena",
+ "Phase correction switched off": "Korekce fáze vypnuta",
+ "Phase correction switched off for {message}": "Korekce fáze vypnuta pro {message}"
 }
