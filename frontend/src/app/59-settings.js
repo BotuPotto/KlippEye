@@ -631,7 +631,7 @@ const VIBRATIONS_FIELDS = [
   { key: "ACCEL", label: () => tx("Acceleration"), unit: "mm/s²" },
 ];
 
-function SpeedsToAvoid({ printing, homedAxes }) {
+function SpeedsToAvoid({ lockReason, homedAxes }) {
   const guest = useAccessRole() === "guest";
   const caps = usePrinterCapabilities();
   const tune = Boolean(caps.shaper && caps.shaper.shaketune);
@@ -659,9 +659,8 @@ function SpeedsToAvoid({ printing, homedAxes }) {
   const time = result ? result.time : 0;
   useEffect(() => {
     if (!wait) return undefined;
-    const timers = SHAKETUNE_RELOADS_MS.map((ms) => window.setTimeout(load, ms));
-    timers.push(window.setTimeout(() => setWait(null), Math.max(0, shaperWaitMs(wait) - (Date.now() - wait.since))));
-    return () => timers.forEach((timer) => window.clearTimeout(timer));
+    const timers = [window.setInterval(load, SHAKETUNE_RELOAD_MS), window.setTimeout(() => setWait(null), Math.max(0, shaperWaitMs(wait) - (Date.now() - wait.since)))];
+    return () => (window.clearInterval(timers[0]), window.clearTimeout(timers[1]));
   }, [Boolean(wait)]);
   useEffect(() => {
     if (wait && wait.vibrationsKnown !== undefined && time !== wait.vibrationsKnown) setWait(null); // a newer profile arrived
@@ -670,10 +669,10 @@ function SpeedsToAvoid({ printing, homedAxes }) {
   const values = VIBRATIONS_FIELDS.map((field) => [field.key, shaperParamValue(params, field.key, {})]);
   const invalid = values.some(([, value]) => value === false);
   const homed = ["x", "y", "z"].every((name) => (homedAxes || "").includes(name));
-  const reason = printing ? tx("Not available during a print") : wait ? tx("A measurement is running: wait for its result.") : !state ? tx("Waiting for the printer status") : null; // the lock needs the result known at the tap
-  const make = () => {
+  const reason = lockReason || (!state ? tx("Waiting for the printer status") : null); // the lock needs the result known at the tap
+  const make = async () => {
     setAsking(false);
-    if (reason || invalid) return;
+    if (reason || invalid || (await refusedBusy())) return;
     fireGcode((homed ? "" : "G28\n") + "CREATE_VIBRATIONS_PROFILE" + values.filter(([, value]) => typeof value === "number").map(([key, value]) => " " + key + "=" + value).join(""));
     setWait({ since: Date.now(), vibrationsKnown: time });
     toast.notice(tx("Making the profile: the printer moves for several minutes, then the result appears here."), 8000);
@@ -715,7 +714,7 @@ function SpeedsToAvoid({ printing, homedAxes }) {
             ),
           ),
         ),
-        h("div", { className: "oui-btn-row" }, h("button", { type: "button", className: "oui-btn oui-btn--sm", "data-speeds-make": "1", disabled: Boolean(reason) || invalid, onClick: () => setAsking(true) }, tx("Make a new profile"))),
+        h("div", { className: "oui-btn-row" }, h("button", { type: "button", className: "oui-btn oui-btn--sm", "data-speeds-make": "1", disabled: Boolean(reason) || invalid, onClick: askFree(() => setAsking(true)) }, tx("Make a new profile"))),
         reason && h("div", { className: "oui-caption" }, reason),
       ),
     createPortal(
@@ -735,7 +734,7 @@ function SpeedsToAvoid({ printing, homedAxes }) {
 }
 
 /** 1.31: the Motion card: which way the Z arrows go, and the steps of the pad and of the Z buttons. */
-function MotionPage({ printing, homedAxes }) {
+function MotionPage({ lockReason, homedAxes }) {
   const { settings, update } = useSettings();
   const capabilities = usePrinterCapabilities();
   const motion = settings.motion;
@@ -778,7 +777,7 @@ function MotionPage({ printing, homedAxes }) {
     ),
     steps("xyExtra", tx("Steps of the X / Y pad"), tx("One ring of the pad for each step, the smallest inside: at most four.")),
     steps("zExtra", tx("Steps of the Z buttons"), tx("An ↑ and a ↓ button for each step.")),
-    h(SpeedsToAvoid, { printing, homedAxes }),
+    h(SpeedsToAvoid, { lockReason, homedAxes }),
   );
 }
 
@@ -1151,7 +1150,7 @@ function SettingsHome({ menu }) {
   );
 }
 
-function SettingsDrawer({ menu, updates, printing, homedAxes, actions }) {
+function SettingsDrawer({ menu, updates, printing, lockReason, homedAxes, actions }) {
   useBodyScrollLock(true);
   const { settings } = useSettings();
   const { page } = menu;
@@ -1179,7 +1178,7 @@ function SettingsDrawer({ menu, updates, printing, homedAxes, actions }) {
   else if (page && page.startsWith(WEBCAM_PAGE_PREFIX)) body = h(WebcamPage, { key: page, uid: page.slice(WEBCAM_PAGE_PREFIX.length), menu });
   else if (page === "network") body = h(NetworkPage);
   else if (page === "zoffset") body = h(ZOffsetPage);
-  else if (page === "motion") body = h(React.Fragment, null, h(MotionPage, { printing, homedAxes }), h("h3", { className: "fn-section", "data-section": "zoffset" }, h(Icons.Layers, { size: 18 }), "Z-offset"), h(ZOffsetPage));
+  else if (page === "motion") body = h(React.Fragment, null, h(MotionPage, { lockReason, homedAxes }), h("h3", { className: "fn-section", "data-section": "zoffset" }, h(Icons.Layers, { size: 18 }), "Z-offset"), h(ZOffsetPage));
   else if (page === "macros") body = h(MacrosPage);
   else if (page === "materials") body = h(MaterialsPage);
   else if (page === "notifications") body = h(NotificationsPage, { active: true });
@@ -1252,12 +1251,12 @@ function SettingsDrawer({ menu, updates, printing, homedAxes, actions }) {
 }
 
 /** The menu and its two questions (kept outside the menu: a layer inside it would be cut by its blur). */
-function SettingsMenuLayer({ menu, updates, printing, homedAxes, actions }) {
+function SettingsMenuLayer({ menu, updates, printing, lockReason, homedAxes, actions }) {
   const { update, reset } = useSettings();
   return h(
     React.Fragment,
     null,
-    h(Presence, null, menu.open && h(SettingsDrawer, { menu, updates, printing, homedAxes, actions })),
+    h(Presence, null, menu.open && h(SettingsDrawer, { menu, updates, printing, lockReason, homedAxes, actions })),
     h(ConfirmDialog, {
       open: menu.question === "reset",
       tone: "danger",

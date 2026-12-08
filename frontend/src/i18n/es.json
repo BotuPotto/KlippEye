@@ -3189,5 +3189,8 @@
  "Make a vibrations profile?": "¿Crear un perfil de vibraciones?",
  "Make": "Crear",
  "Making the profile: the printer moves for several minutes, then the result appears here.": "Creando el perfil: la impresora se mueve varios minutos y luego el resultado aparece aquí.",
- "The toolhead moves over its whole speed range and the printer shakes loudly for several minutes: keep the bed clear.": "El cabezal recorre todo el rango de velocidades y la impresora vibra fuerte durante varios minutos: deja la cama libre."
+ "The toolhead moves over its whole speed range and the printer shakes loudly for several minutes: keep the bed clear.": "El cabezal recorre todo el rango de velocidades y la impresora vibra fuerte durante varios minutos: deja la cama libre.",
+ "Could not stop the measurement: ": "No se pudo detener la medición: ",
+ "Check the belts": "Revisar las correas",
+ "The fine sweep does not follow a lowered speed limit: use the speed points instead.": "El barrido fino no respeta un límite de velocidad reducido: usa los puntos de velocidad."
 }

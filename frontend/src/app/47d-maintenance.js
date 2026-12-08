@@ -17,7 +17,7 @@ const MAINTENANCE_WATCH_MS = 30 * 60 * 1000;
 const MAINTENANCE_ANNOUNCED_KEY = "klippeye.maintenance.announced"; // the day the message was last shown on this device
 const MAINTENANCE_NAME_MAX = 60;
 const MAINTENANCE_NOTE_MAX = 300;
-const BELTS_REMINDER = "Check the belts"; // 1.183.0: the reminder the belts line suggests
+const BELTS_KIND = "belts"; // 1.183.0: the reminder the belts line suggests; 1.184.1: found by this marker, so its name can be in the person's language or changed
 const BELTS_REMINDER_HOURS = 200;
 
 function cleanMaintenanceItem(item) {
@@ -27,6 +27,7 @@ function cleanMaintenanceItem(item) {
   const positive = (value) => (Number(value) > 0 ? Number(value) : 0);
   return {
     id: String(item.id),
+    ...(item.kind === BELTS_KIND ? { kind: BELTS_KIND } : {}),
     name: String(item.name || "").slice(0, MAINTENANCE_NAME_MAX) || "?",
     note: String(item.note || "").slice(0, MAINTENANCE_NOTE_MAX),
     every: { hours: positive(every.hours), metres: positive(every.metres), days: positive(every.days) },
@@ -149,6 +150,7 @@ function MaintenanceDialog({ item, onSave, onRemove, onClose }) {
       const totals = item ? null : await historyApi.totals().catch(() => null);
       await onSave({
         id: item ? item.id : Date.now().toString(36) + Math.random().toString(36).slice(2, 6),
+        ...(item && item.kind ? { kind: item.kind } : {}),
         name: name.trim().slice(0, MAINTENANCE_NAME_MAX),
         note: note.trim().slice(0, MAINTENANCE_NOTE_MAX),
         every: numbers,
@@ -235,13 +237,12 @@ function BeltsLine({ maintenance, belts }) {
     if (tune) load();
   }, [tune]);
   const result = state && state.results ? state.results.filter((one) => one.kind === "belts").pop() : null;
-  const reminder = maintenance.items.find((item) => item.name === BELTS_REMINDER); // shortcut: found by its English name, a renamed one is not followed
+  const reminder = maintenance.items.find((item) => item.kind === BELTS_KIND);
   const time = result ? result.time : 0;
   useEffect(() => {
     if (!wait) return undefined;
-    const timers = SHAKETUNE_RELOADS_MS.map((ms) => window.setTimeout(load, ms));
-    timers.push(window.setTimeout(() => setWait(null), Math.max(0, shaperWaitMs(wait) - (Date.now() - wait.since))));
-    return () => timers.forEach((timer) => window.clearTimeout(timer));
+    const timers = [window.setInterval(load, SHAKETUNE_RELOAD_MS), window.setTimeout(() => setWait(null), Math.max(0, shaperWaitMs(wait) - (Date.now() - wait.since)))];
+    return () => (window.clearInterval(timers[0]), window.clearTimeout(timers[1]));
   }, [Boolean(wait)]);
   useEffect(() => {
     if (wait && wait.beltsKnown !== undefined && time !== wait.beltsKnown) setWait(null); // a newer belt result arrived
@@ -254,10 +255,10 @@ function BeltsLine({ maintenance, belts }) {
   }, [time, reminder && reminder.id, reminder && reminder.last.at]);
   if (!tune && !pageUrl) return null;
   const homed = ["x", "y", "z"].every((name) => (belts.homedAxes || "").includes(name));
-  const reason = belts.lockReason || (wait ? tx("A measurement is running: wait for its result.") : null);
-  const measure = () => {
+  const reason = belts.lockReason;
+  const measure = async () => {
     setAsking(false);
-    if (reason) return;
+    if (reason || (await refusedBusy())) return;
     fireGcode((homed ? "" : "G28\n") + "COMPARE_BELTS_RESPONSES");
     setWait({ since: Date.now(), beltsKnown: time });
     toast.notice(tx("Measuring the belts: the printer shakes for a minute or two, then the result appears here."), 8000);
@@ -265,7 +266,7 @@ function BeltsLine({ maintenance, belts }) {
   const remind = async () => {
     setBusy(true);
     try {
-      await maintenance.save({ id: Date.now().toString(36) + Math.random().toString(36).slice(2, 6), name: BELTS_REMINDER, note: "", every: { hours: BELTS_REMINDER_HOURS, metres: 0, days: 0 }, last: maintenanceNow(maintenance.totals) });
+      await maintenance.save({ id: Date.now().toString(36) + Math.random().toString(36).slice(2, 6), kind: BELTS_KIND, name: tx("Check the belts"), note: "", every: { hours: BELTS_REMINDER_HOURS, metres: 0, days: 0 }, last: maintenanceNow(maintenance.totals) });
     } catch (error) {
       toast.action(tx("Error: ") + (error.message || error));
     }
@@ -292,7 +293,7 @@ function BeltsLine({ maintenance, belts }) {
       h(
         "div",
         { className: "oui-btn-row" },
-        h("button", { type: "button", className: "oui-btn oui-btn--sm", "data-belts-measure": "1", disabled: Boolean(reason), onClick: () => setAsking(true) }, tx("Measure the belts")),
+        h("button", { type: "button", className: "oui-btn oui-btn--sm", "data-belts-measure": "1", disabled: Boolean(reason), onClick: askFree(() => setAsking(true)) }, tx("Measure the belts")),
         !reminder && state && !state.failed && maintenance.loaded && !maintenance.error && h("button", { type: "button", className: "oui-btn oui-btn--sm", "data-belts-remind": "1", disabled: busy, onClick: remind }, h(Icons.Plus, { size: 16 }), tx("Add a reminder")),
       ),
     tune && !guest && reason && h("div", { className: "oui-caption" }, reason),

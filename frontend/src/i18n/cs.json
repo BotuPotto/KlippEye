@@ -3189,5 +3189,8 @@
  "Make a vibrations profile?": "Vytvořit profil vibrací?",
  "Make": "Vytvořit",
  "Making the profile: the printer moves for several minutes, then the result appears here.": "Vytvářím profil: tiskárna se několik minut pohybuje, potom se tu objeví výsledek.",
- "The toolhead moves over its whole speed range and the printer shakes loudly for several minutes: keep the bed clear.": "Hlava projede celý rozsah rychlostí a tiskárna několik minut hlasitě vibruje: nechte podložku volnou."
+ "The toolhead moves over its whole speed range and the printer shakes loudly for several minutes: keep the bed clear.": "Hlava projede celý rozsah rychlostí a tiskárna několik minut hlasitě vibruje: nechte podložku volnou.",
+ "Could not stop the measurement: ": "Měření se nepodařilo zastavit: ",
+ "Check the belts": "Zkontrolovat řemeny",
+ "The fine sweep does not follow a lowered speed limit: use the speed points instead.": "Jemný průchod se nedrží snížené rychlostní meze: použijte rychlostní body."
 }

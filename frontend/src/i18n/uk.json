@@ -3189,5 +3189,8 @@
  "Make a vibrations profile?": "Створити профіль вібрацій?",
  "Make": "Створити",
  "Making the profile: the printer moves for several minutes, then the result appears here.": "Створюю профіль: принтер рухається кілька хвилин, потім результат з'явиться тут.",
- "The toolhead moves over its whole speed range and the printer shakes loudly for several minutes: keep the bed clear.": "Головка проходить увесь діапазон швидкостей, і принтер гучно вібрує кілька хвилин: звільніть стіл."
+ "The toolhead moves over its whole speed range and the printer shakes loudly for several minutes: keep the bed clear.": "Головка проходить увесь діапазон швидкостей, і принтер гучно вібрує кілька хвилин: звільніть стіл.",
+ "Could not stop the measurement: ": "Не вдалося зупинити вимірювання: ",
+ "Check the belts": "Перевірити ремені",
+ "The fine sweep does not follow a lowered speed limit: use the speed points instead.": "Тонка розгортка не враховує знижену межу швидкості: використайте точки швидкості."
 }

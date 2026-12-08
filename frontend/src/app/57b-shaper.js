@@ -31,10 +31,10 @@ const SHAPER_PARAMS_KEY = "ke_shaper_params";
 const SHAPER_MODE_KEY = "ke_shaper_mode"; // 1.90: Klipper's result or the shapers fitted with the measured damping
 const SHAPER_TOOL_KEY = "ke_shaper_tool"; // 1.181.0: the tool that measures, kept on this device
 const SHAKETUNE_PARAMS_KEY = "ke_shaketune_params";
-const SHAKETUNE_WAIT_MS = 300000; // a Shake&Tune run is waited for this long (its numbers come in the console when it ends)
+const SHAKETUNE_WAIT_MS = 3600000; // 1.184.1: a Shake&Tune run's numbers are looked for this long (they come in the console when it ends); the lock is Klipper's own state, not this timer
 const WOBBLESCOPE_WAIT_MS = 1800000; // 1.182.0: a Wobblescope test is followed until its session is sealed (or this long); its emergency stop stays there meanwhile
-const SHAKETUNE_RELOADS_MS = [60000, 150000, SHAKETUNE_WAIT_MS];
-const SHAPER_WAIT_KEY = "ke_shaper_wait"; // { since, known }: a Shake&Tune run was sent; kept so a reload or the other tool still refuses a second measurement
+const SHAKETUNE_RELOAD_MS = 60000;
+const SHAPER_WAIT_KEY = "ke_shaper_wait"; // { since, known }: a run was sent, its result is looked for; locks only a Wobblescope test (its run is a separate process, not a Klipper command)
 const SHAPER_CONFIG_FILE = "printer.cfg";
 const SHAPER_AUTOSAVE_MARK = /^#\*#\s*<-+\s*SAVE_CONFIG\s*-+>/;
 
@@ -555,10 +555,11 @@ function ShaperKlipperBody({ capabilities, lockReason, homedAxes, onGcode, guest
       storage.set(SHAPER_PARAMS_KEY, JSON.stringify(next));
       return next;
     });
-  const measure = (which) => {
+  const measure = async (which) => {
     setConfirm(null);
     setOpenParams(null);
     if (lockReason) return toast.notice(lockReason); // 1.138.0: a print may have started since the dialog opened
+    if (await refusedBusy()) return;
     onGcode((homed ? "" : "G28\n") + shaperMeasureCommand(which, params[which], defaults));
     toast.notice(tx("Measuring the {axis} axis: the printer shakes for a minute or two, then the graph appears here.", { axis: which.toUpperCase() }), 8000);
     window.setTimeout(reload, 60000);
@@ -713,7 +714,7 @@ function ShaperKlipperBody({ capabilities, lockReason, homedAxes, onGcode, guest
       { className: "shaper-actions" },
       shaper.canMeasure &&
         !guest &&
-        h(ShaperMeasureButtons, { fields: SHAPER_MEASURE_FIELDS, params, defaults, openParams, onToggle: (name) => setOpenParams((was) => (was === name ? null : name)), onMeasure: setConfirm, disabledReason: lockReason }),
+        h(ShaperMeasureButtons, { fields: SHAPER_MEASURE_FIELDS, params, defaults, openParams, onToggle: (name) => setOpenParams((was) => (was === name ? null : name)), onMeasure: askFree(setConfirm), disabledReason: lockReason }),
       chosen &&
         !guest &&
         h(
@@ -786,7 +787,7 @@ function shakeTuneGraph(names, axis) {
 
 const newestTuneTime = (results) => Math.max(0, ...results.map((one) => one.time || 0));
 const shaperWaitMs = (wait) => (wait.tool === "wobblescope" ? WOBBLESCOPE_WAIT_MS : SHAKETUNE_WAIT_MS);
-const shaperWaitReason = (wait) => (wait ? tx("A measurement is running: wait for its result.") : null);
+const shaperWaitReason = (wait) => (wait && wait.tool === "wobblescope" ? tx("A measurement is running: wait for its result.") : null);
 
 /** 1.182.0: the question before «Save»: where the choice is written and, when its damping ratio is known, that it goes with it. */
 function ShaperSaveDialog({ open, chosen, axis, onConfirm, onCancel }) {
@@ -832,8 +833,8 @@ function ShakeTuneBody({ lockReason, homedAxes, onGcode, guest, setSaved, wait, 
   useEffect(() => {
     if (!wait) return undefined;
     // its numbers come in the console when the run ends: look a few times
-    const timers = SHAKETUNE_RELOADS_MS.map((ms) => window.setTimeout(reload, ms));
-    return () => timers.forEach((timer) => window.clearTimeout(timer));
+    const timer = window.setInterval(reload, SHAKETUNE_RELOAD_MS);
+    return () => window.clearInterval(timer);
   }, [Boolean(wait)]);
   useEffect(() => {
     if (wait && state && !state.failed && wait.known !== undefined && newestTuneTime(state.results) !== wait.known) setWait(null); // a newer result arrived
@@ -845,10 +846,11 @@ function ShakeTuneBody({ lockReason, homedAxes, onGcode, guest, setSaved, wait, 
       storage.set(SHAKETUNE_PARAMS_KEY, JSON.stringify(next));
       return next;
     });
-  const measure = (which) => {
+  const measure = async (which) => {
     setConfirm(null);
     setOpenParams(null);
     if (reason) return toast.notice(reason);
+    if (await refusedBusy()) return;
     onGcode((homed ? "" : "G28\n") + shaperMeasureCommand(which, params[which], {}, "AXES_SHAPER_CALIBRATION", SHAKETUNE_FIELDS));
     setWait({ since: Date.now(), known: state && !state.failed ? newestTuneTime(state.results) : undefined });
     toast.notice(tx("Measuring the {axis} axis: the printer shakes for a minute or two, then the graph appears here.", { axis: which.toUpperCase() }), 8000);
@@ -899,7 +901,7 @@ function ShakeTuneBody({ lockReason, homedAxes, onGcode, guest, setSaved, wait, 
     h(
       "div",
       { className: "shaper-actions" },
-      !guest && h(ShaperMeasureButtons, { fields: SHAKETUNE_FIELDS, params, defaults: {}, openParams, onToggle: (name) => setOpenParams((was) => (was === name ? null : name)), onMeasure: setConfirm, disabledReason: reason }),
+      !guest && h(ShaperMeasureButtons, { fields: SHAKETUNE_FIELDS, params, defaults: {}, openParams, onToggle: (name) => setOpenParams((was) => (was === name ? null : name)), onMeasure: askFree(setConfirm), disabledReason: reason }),
       chosen &&
         !guest &&
         h(

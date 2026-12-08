@@ -14,9 +14,9 @@ function usePhaseCorrection(active, again) {
     moonraker
       .queryObjects("phase_correction")
       .then((all) => all.phase_correction || null)
-      .catch(() => null)
+      .catch(() => undefined) // 1.184.1: a failed read mid-run keeps what the card knew (the Stop button stays)
       .then((found) => {
-        setStatus(found);
+        setStatus((was) => (found === undefined ? was : found));
         setRead(true);
       });
   useEffect(() => {
@@ -25,6 +25,21 @@ function usePhaseCorrection(active, again) {
   return { status, reload, read };
 }
 
+
+/** 1.184.1: true (and a notice) while Klipper runs a command, a measurement of any tool or device included: `idle_timeout` says Printing, as the bed tools read it.
+ *  Read at the tap that opens a measuring dialog and at its confirm, never polled. A read that fails does not block (a print is locked by `lockReason`). */
+async function refusedBusy() {
+  const status = await moonraker.queryObjects("idle_timeout=state").catch(() => ({}));
+  const busy = String((status.idle_timeout || {}).state || "") === "Printing";
+  if (busy) toast.notice(tx("A measurement is running"));
+  return busy;
+}
+
+
+/** `open(...)` after `refusedBusy()` said no: the tap of a measuring button. */
+const askFree = (open) => async (...args) => {
+  if (!(await refusedBusy())) open(...args);
+};
 
 /* ---- 1.178.0: the G-code of a run. Every setting is an optional parameter of the plugin's command: only what the person
    changed from the printer's default is sent. ---- */
@@ -59,6 +74,8 @@ function phaseCommand(kind, choice, status) {
   if (set("stepper") && choice.stepper !== "all") parts.push("STEPPER=" + choice.stepper);
   const table = PHASE_POINTS[kind];
   const sweep = kind === "verify" && choice.sweep;
+  // 1.184.1: the plugin's docs (docs/calibration.md, github.com/tetsu97/klipper-phase-correction) say MAX_SPEED skips calibration points, and give the sweep a fixed motor-speed range with no word of the limit: not trusted, so no sweep under a lowered limit
+  if (sweep && Number(choice.limit) > 0 && Number(choice.limit) < defaults.limit) throw new Error(tx("The fine sweep does not follow a lowered speed limit: use the speed points instead."));
   if (!sweep && (differs("points", "standard") || differs("lowest", PHASE_LOWEST) || differs("limit", defaults.limit))) { // a lowered limit must never be exceeded: the list is built here, not left to the plugin
     const count = table[choice.points || "standard"];
     const low = Number(set("lowest") === undefined ? PHASE_LOWEST : choice.lowest);
@@ -203,7 +220,7 @@ function PhaseCorrectionCard({ capabilities, lockReason, homedAxes }) {
   const on = motors.filter((name) => status.active[name]).length;
   const problems = (status && status.profile_problems) || {};
   const turnOn = status && !status.enabled;
-  const reason = lockReason || (running ? tx("A measurement is running") : null);
+  const reason = lockReason || (running || waiting ? tx("A measurement is running") : null); // 1.184.1: also between Start and the first progress (homing comes first)
   const homed = ["x", "y", "z"].every((axis) => (homedAxes || "").includes(axis));
   const lastKey = status && status.last_run ? String(status.last_run.started) : "";
   if (status && seen.current === null) seen.current = lastKey;
@@ -214,16 +231,22 @@ function PhaseCorrectionCard({ capabilities, lockReason, homedAxes }) {
     fireGcode(turnOn ? "PHASE_CORRECTION_ENABLE" : "PHASE_CORRECTION_DISABLE");
     window.setTimeout(reload, 1000);
   };
-  const start = (script) => {
+  const open = async (kind) => {
+    if (!(await refusedBusy())) setRun(kind);
+  };
+  const start = async (script) => {
     setRun(null);
     if (reason) return toast.notice(reason);
+    if (await refusedBusy()) return;
     fireGcode(script); // the answer can time out while Klipper keeps going: the card follows `progress`
     setWaiting(true);
     window.setTimeout(reload, 1500);
   };
   const stop = () => {
     setStopping(false);
-    fetch("/printer/phase_correction/stop", { method: "POST" }).catch(noop);
+    fetch("/printer/phase_correction/stop", { method: "POST" })
+      .then((response) => response.ok || Promise.reject(new Error("HTTP " + response.status)))
+      .catch((problem) => toast.notice(tx("Could not stop the measurement: ") + (problem.message || String(problem)), 6000));
     window.setTimeout(reload, 1000);
   };
   const progress = status && status.progress;
@@ -245,6 +268,7 @@ function PhaseCorrectionCard({ capabilities, lockReason, homedAxes }) {
         h("span", null, [tx("Point {index} of {total}", { index: progress.index, total: progress.total }), progress.speed != null && phaseNumber(Number(progress.speed)) + " mm/s", progress.eta > 0 && tx("about {n} min left", { n: phaseMinutes(progress.eta) })].filter(Boolean).join(" · ")),
         !guest && h("button", { type: "button", className: "oui-btn oui-btn--sm", "data-phase-stop": "1", onClick: () => setStopping(true) }, tx("Stop after this point")),
       ),
+    waiting && !progress && h("div", { className: "oui-tile", "data-phase-starting": "1" }, tx("Starting...")),
     news && !progress && h("div", { className: cx("oui-tile", !news.ok && !news.stopped && "oui-tile--danger"), "data-phase-result": "1" }, news.stopped ? tx("The measurement was stopped.") : news.ok ? tx("The measurement finished.") : tx("The measurement failed.") + (news.error ? " " + news.error : "")),
     status &&
       status.saved &&
@@ -265,8 +289,8 @@ function PhaseCorrectionCard({ capabilities, lockReason, homedAxes }) {
       h(
         "div",
         { className: "oui-btn-row phase-actions" },
-        !guest && h("button", { type: "button", className: cx("oui-btn", !status.saved && "oui-btn--primary"), disabled: Boolean(reason), "data-phase-calibrate": "1", onClick: () => setRun("calibrate") }, tx("Calibrate")),
-        status.saved && !guest && h("button", { type: "button", className: "oui-btn", disabled: Boolean(reason), "data-phase-verify": "1", onClick: () => setRun("verify") }, tx("Verify")),
+        !guest && h("button", { type: "button", className: cx("oui-btn", !status.saved && "oui-btn--primary"), disabled: Boolean(reason), "data-phase-calibrate": "1", onClick: () => open("calibrate") }, tx("Calibrate")),
+        status.saved && !guest && h("button", { type: "button", className: "oui-btn", disabled: Boolean(reason), "data-phase-verify": "1", onClick: () => open("verify") }, tx("Verify")),
         status.saved && !guest && h("button", { type: "button", className: cx("oui-btn", turnOn && "oui-btn--primary"), disabled: Boolean(reason), "data-phase-switch": "1", onClick: () => setAsking(true) }, turnOn ? tx("Turn on") : tx("Turn off")),
         h(PluginPageButton, { id: "phase_correction", label: tx("Phase correction panel") }),
       ),

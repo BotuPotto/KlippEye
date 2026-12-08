@@ -124,6 +124,7 @@ function WobblescopeBody({ lockReason, homedAxes, onGcode, guest, setSaved, wait
     setConfirm(null);
     setOpenParams(null);
     if (reason) return toast.notice(reason);
+    if (await refusedBusy()) return;
     const overrides = {};
     WOBBLE_FIELDS.forEach((field) => {
       const value = shaperParamValue(params[which], field.key, {});

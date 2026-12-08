@@ -1562,7 +1562,7 @@ import wobblescope  # noqa: E402
 
 def _wobblescope_down(status, payload):
     """The 502 for a service that does not answer (status 0) or refuses KlippEye (401, 403); None when it answered."""
-    if status == 0 and (payload or {}).get("timeout") and request.method == "POST":  # slow, not gone: the start may have gone through
+    if status == 0 and (payload or {}).get("timeout") and request.method == "POST" and request.path.rstrip("/").endswith("/tests"):  # slow, not gone: the start may have gone through
         return jsonify({"error": bt(btn("Wobblescope did not answer in time. The test may have started: look at Wobblescope's page before you start another."), _lang()), "maybe_started": True}), 504
     if status == 0:
         return jsonify({"error": bt(btn("Wobblescope is not reachable"), _lang())}), 502
@@ -5337,9 +5337,14 @@ def api_web():
     return jsonify({"ok": True, **web_status(), "port": PORT})
 
 
+_PLUGIN_PAGES = {"pages": None, "at": 0.0}
+
+
 @app.route("/api/plugin_pages", methods=["GET"])
 def api_plugin_pages():
     """1.176.0: where the phase correction panel and Wobblescope's page are served (read from nginx's sites)."""
+    if _PLUGIN_PAGES["pages"] is not None and time.monotonic() - _PLUGIN_PAGES["at"] < 60:  # 1.184.1: each read starts a process; a guest may ask
+        return jsonify({"pages": _PLUGIN_PAGES["pages"]})
     try:
         out = subprocess.run([sys.executable, WEB_FRONT, "pages"], capture_output=True, text=True, timeout=10).stdout
         pages = json.loads(out)
@@ -5351,6 +5356,7 @@ def api_plugin_pages():
                 pages.append({"id": "wobblescope", "path": "/", "port": 7140})
         except Exception:  # noqa: BLE001
             pass
+    _PLUGIN_PAGES.update(pages=pages, at=time.monotonic())
     return jsonify({"pages": pages})
 
 
