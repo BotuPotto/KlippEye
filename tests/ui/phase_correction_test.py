@@ -330,6 +330,7 @@ with sync_playwright() as p:
     r = P.pg.evaluate("([s]) => { try { return window.phaseCommand('calibrate', {limit: '150', highest: '212.2'}, s); } catch (e) { return e.message; } }", [status(speeds={"max_speed": 300, "defaults": {"stepper_x": {"un": 0.707}, "stepper_y": {"un": 0.707}}})])
     ok("1.187.2: the refusal names the top speed rounded down (212.16 allows 212.1, not 212.2)", "212.1 " in r and "212.2" not in r, r)
     ok("1.187.2: a page on https opens the panel on the dashboard's own origin, never host:80; http keeps no port; another port stays", P.pg.evaluate("() => [pluginPageUrl({port: 80, path: '/p/'}, {protocol: 'https:', hostname: 'h', origin: 'https://h:8443'}), pluginPageUrl({port: 80, path: '/p/'}, {protocol: 'http:', hostname: 'h', origin: 'http://h:8085'}), pluginPageUrl({port: 7140, path: '/'}, {protocol: 'https:', hostname: 'h', origin: 'https://h'})]") == ["https://h:8443/p/", "http://h/p/", "http://h:7140/"])
+    ok("1.187.2: Verify with the fine sweep and nothing typed still sends SWEEP=1 when the plugin's lists are known", P.pg.evaluate("([s]) => window.phaseCommand('verify', {sweep: true}, s)", [status(speeds=LISTS)]) == "PHASE_CORRECTION_VERIFY SWEEP=1")
     P.close()
     cfg = status(speeds=dict(LISTS, calibration=[30, 60, 400, 500]))
     P = start(b, 390, phase_correction=cfg)

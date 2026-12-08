@@ -18125,7 +18125,7 @@ function phaseCommand(kind, choice, status) {
     if (low !== PHASE_SWEEP.from || high !== PHASE_SWEEP.to || lowered) parts.push("SWEEP=" + [phaseNumber(low), phaseFloor(high), PHASE_SWEEP.step].join(":"));
   } else if (count !== PHASE_POINTS[kind] || low !== PHASE_LOWEST[kind] || Math.abs(high - topNow) > 1e-9 || lowered) parts.push("SPEEDS=" + phaseSpeeds(kind, choice, status).join(","));
   if (kind === "verify" && differs("repeats", PHASE_REPEATS)) parts.push("REPEATS=" + choice.repeats);
-  if (sweep && !plain && parts.every((part) => !part.startsWith("SWEEP="))) parts.push("SWEEP=1");
+  if (sweep && parts.every((part) => !part.startsWith("SWEEP="))) parts.push("SWEEP=1");
   if (lowered) parts.push("MAX_SPEED=" + choice.limit);
   if (kind === "calibrate") {
     if (differs("zHeight", defaults.zHeight)) parts.push("Z_HEIGHT=" + choice.zHeight);
