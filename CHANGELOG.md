@@ -1,5 +1,16 @@
 # Changelog (Cosa cambia in ogni release)
 
+## 1.187.0
+
+The phase correction panel opens on KlippEye's own address.
+
+- **The «Printer» link of the panel lands on KlippEye.** KlippEye now serves the plugin's web panel itself, from the folder
+  the plugin's nginx entry names, at `/server/phase-correction/` (and the older `/phase-correction/`). Its link back to `/`
+  therefore opens KlippEye and no longer the page that moved to another port. Guests can read the panel's files; the
+  panel's own commands go through the same password check as everything else.
+- **No need to run `klippeye web main` again** after installing the plugin. When KlippEye's site is on port 80, the panel
+  button in the dashboard points to port 80 at once. Without KlippEye's site it keeps the address it had.
+
 ## 1.186.0
 
 Phase correction runs: choose the number of points and the top test speed.

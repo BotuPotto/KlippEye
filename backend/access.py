@@ -262,7 +262,7 @@ GUEST_GET_EXACT = {
     "/machine/timelapse/lastframeinfo",
 }
 GUEST_GET_PREFIXES = ("/logos/", "/api/print/alerts/image/", "/api/shaper/", "/api/tune/", "/api/wobblescope", "/printer/objects/", "/server/files/gcodes/",
-                      "/webcam")
+                      "/webcam", "/server/phase-correction/", "/phase-correction/")  # 1.187.0: the panel's files are read-only
 GUEST_POST = {"/api/auth/logout"}
 GUEST_FILE_ROOTS = ("gcodes", "timelapse")   # the folders a guest may list or read (never config: it holds keys)
 

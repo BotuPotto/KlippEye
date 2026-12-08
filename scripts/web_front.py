@@ -231,7 +231,7 @@ PANEL_PATHS = ("/server/phase-correction/", "/phase-correction/")  # the newer a
 def plugin_pages():
     """1.176.0: where the plugins' pages are served, read from the nginx sites (no root needed): KlippEye's own site first,
     then the previous page (moved to another port). Phase correction: its `location`; Wobblescope: an `include` of a
-    file named after it. [{"id", "path", "port"}], [] without nginx."""
+    file named after it. [{"id", "path", "port"}], [] without nginx. 1.187.0: the panel also has "dir", the folder its `alias` names (KlippEye serves it itself)."""
     available = paths()[0]
     sites = ([available] if os.path.exists(available) and MARK in read(available) else []) + enabled_files()
     found = {}
@@ -248,7 +248,9 @@ def plugin_pages():
         if "phase_correction" not in found:
             for panel in PANEL_PATHS:
                 if panel in located:
-                    found["phase_correction"] = {"id": "phase_correction", "path": panel, "port": ports[0]}
+                    block = next(b for b in blocks if LOCATION_RE.match(b) and LOCATION_RE.match(b).group(1).split()[-1] == panel)
+                    alias = re.search(r"\balias\s+([^;\s]+)\s*;", block)
+                    found["phase_correction"] = {"id": "phase_correction", "path": panel, "port": ports[0], "dir": alias.group(1) if alias else ""}
                     break
         # shortcut: the path is assumed from the include's name, not read from the included file; read it if an install serves another path.
         if "wobblescope" not in found and any(re.search(r"include\s+[^;]*wobblescope[^;]*;", b) for b in blocks):
