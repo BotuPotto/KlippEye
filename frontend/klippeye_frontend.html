@@ -9741,9 +9741,15 @@ const NOTIFICATION_KINDS = [
   { id: "runout", title: tx("Filament run out"), text: txn("Filament run out, change the spool!") },
   { id: "ai_pause", title: tx("AI: defects found"), text: txn("Print defects found, check and pause the print!") },
   { id: "ai_cancel", title: tx("AI: serious defects"), text: txn("Serious print defects found, check and cancel the print") },
-  { id: "phase_done", title: tx("Phase correction finished"), text: txn("Phase correction: calibration finished") },
-  { id: "phase_off", title: tx("Phase correction switched off"), text: txn("Phase correction switched off for {message}") },
+  { id: "phase_done", plugin: "phaseCorrection", title: tx("Phase correction finished"), text: txn("Phase correction: calibration finished") },
+  { id: "phase_off", plugin: "phaseCorrection", title: tx("Phase correction switched off"), text: txn("Phase correction switched off for {message}") },
 ];
+
+/** 1.180.0: the notifications to show now: those of a plugin only when the plugin is installed. */
+function shownNotificationKinds() {
+  const capabilities = capabilitiesStore.get();
+  return NOTIFICATION_KINDS.filter((kind) => !kind.plugin || (capabilities && capabilities[kind.plugin]));
+}
 
 /**
  * 1.38: notifications of your own (read by the notification service, notifier/klippeye_notifier.py "rules"). `defaultText`
@@ -32307,6 +32313,7 @@ function NotificationsPage({ active }) {
   const { settings, update } = useSettings();
   const status = useNotifierStatus(active);
   const channels = useNotifyChannels(active);
+  usePrinterCapabilities(); // 1.180.0: shownNotificationKinds() reads it
   return h(
     React.Fragment,
     null,
@@ -32316,7 +32323,7 @@ function NotificationsPage({ active }) {
     h(
       SettingsGroup,
       { title: tx("Which notifications to receive"), help: ["notifications", "which"], note: tx("They apply to every phone with the app. Under each one, its text: change it if you like.") },
-      h("div", { className: "oui-list" }, NOTIFICATION_KINDS.map((kind) => h(NotifyKindRow, { key: kind.id, kind, settings, update }))),
+      h("div", { className: "oui-list" }, shownNotificationKinds().map((kind) => h(NotifyKindRow, { key: kind.id, kind, settings, update }))),
     ),
     h(NotifyRules, { settings, update }),
     h(
@@ -32385,7 +32392,7 @@ function settingsSummary(page, settings, backendState) {
     case "appearance":
       return [printerBrand(settings.printer.brand).label + (settings.printer.name ? " " + settings.printer.name : ""), appearanceSummary()].filter(Boolean).join(" • ");
     case "notifications":
-      return tx("{count} of {total} on", { count: NOTIFICATION_KINDS.filter((kind) => notifications[kind.id]).length, total: NOTIFICATION_KINDS.length });
+      return tx("{count} of {total} on", { count: shownNotificationKinds().filter((kind) => notifications[kind.id]).length, total: shownNotificationKinds().length });
     default:
       return aiMonitorSummary(settings, backendState);
   }
