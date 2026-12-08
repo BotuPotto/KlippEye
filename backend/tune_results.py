@@ -106,6 +106,7 @@ class Store:
         for kind in dict.fromkeys(one.get("kind") for one in found):  # per kind: what the console says again is not new, a repeat after others is
             have = [_key(one) for one in stored if one.get("kind") == kind]
             new = [one for one in found if one.get("kind") == kind]
+            new = new[-KEEP:]  # 1.184.1: more than the store keeps would never match what it holds, and be added again at every read
             keys = [_key(one) for one in new]
             if any(have[i : i + len(keys)] == keys for i in range(len(have) - len(keys) + 1)):
                 continue

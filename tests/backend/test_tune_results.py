@@ -45,6 +45,8 @@ with tempfile.TemporaryDirectory() as folder:
     many = [{"tool": "shaketune", "kind": "belts", "similarity": float(n), "health": "", "time": 1.0} for n in range(30)]
     kept = store.merge(many)
     check("1.181.0: the last 20 of each kind", [r["kind"] for r in kept].count("belts") == 20 and kept[-1]["similarity"] == 29.0 and [r["kind"] for r in kept].count("shaper") == 4, len(kept))
+    again = store.merge([dict(one, time=2.0) for one in many])
+    check("1.184.1: more results of one kind than are kept, read again: nothing is added and the times stay", again == kept and tr.Store(folder).read() == kept, [(r["similarity"], r["time"]) for r in again if r["kind"] == "belts"][:3])
     open(os.path.join(folder, tr.FILE), "w").write("not json")
     check("1.181.0: a damaged file reads as no results", tr.Store(folder).read() == [])
     os.makedirs(os.path.join(folder, "input_shaper"))

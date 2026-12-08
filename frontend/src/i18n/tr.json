@@ -3189,5 +3189,8 @@
  "Make a vibrations profile?": "Titreşim profili oluşturulsun mu?",
  "Make": "Oluştur",
  "Making the profile: the printer moves for several minutes, then the result appears here.": "Profil oluşturuluyor: yazıcı birkaç dakika hareket eder, sonra sonuç burada görünür.",
- "The toolhead moves over its whole speed range and the printer shakes loudly for several minutes: keep the bed clear.": "Kafa tüm hız aralığını dolaşır ve yazıcı birkaç dakika yüksek sesle titrer: tablayı boş bırakın."
+ "The toolhead moves over its whole speed range and the printer shakes loudly for several minutes: keep the bed clear.": "Kafa tüm hız aralığını dolaşır ve yazıcı birkaç dakika yüksek sesle titrer: tablayı boş bırakın.",
+ "Could not stop the measurement: ": "Ölçüm durdurulamadı: ",
+ "Check the belts": "Kayışları kontrol et",
+ "The fine sweep does not follow a lowered speed limit: use the speed points instead.": "İnce tarama düşürülmüş hız sınırına uymaz: bunun yerine hız noktalarını kullanın."
 }

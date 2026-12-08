@@ -3189,5 +3189,8 @@
  "Make a vibrations profile?": "Een trillingsprofiel maken?",
  "Make": "Maken",
  "Making the profile: the printer moves for several minutes, then the result appears here.": "Profiel maken: de printer beweegt enkele minuten, daarna verschijnt het resultaat hier.",
- "The toolhead moves over its whole speed range and the printer shakes loudly for several minutes: keep the bed clear.": "De printkop doorloopt het hele snelheidsbereik en de printer trilt enkele minuten luid: houd het bed vrij."
+ "The toolhead moves over its whole speed range and the printer shakes loudly for several minutes: keep the bed clear.": "De printkop doorloopt het hele snelheidsbereik en de printer trilt enkele minuten luid: houd het bed vrij.",
+ "Could not stop the measurement: ": "De meting kon niet worden gestopt: ",
+ "Check the belts": "Riemen controleren",
+ "The fine sweep does not follow a lowered speed limit: use the speed points instead.": "De fijne sweep volgt een verlaagde snelheidslimiet niet: gebruik de snelheidspunten."
 }

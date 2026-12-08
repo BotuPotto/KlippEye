@@ -1,5 +1,25 @@
 # Changelog (Cosa cambia in ogni release)
 
+## 1.184.1
+
+Fixes from the review of the tuning tools (phase correction, Shake&Tune, Wobblescope, belts, speeds).
+
+- **One measurement at a time, on every device.** The measuring buttons now ask Klipper whether it is running a command,
+  when you tap them and again when you confirm. A phase calibration, Klipper's own shaper test, a Shake&Tune run, the belts
+  test and a vibrations profile all count, whatever device started them and however long they last. Before, a run longer
+  than five minutes, or one started from another phone, did not lock the others, and a second shake queued up behind the
+  first. Only a Wobblescope test still locks until it ends, because it runs in its own service.
+- **Phase correction.** Between Start and the first progress (the printer homes first) the card says "Starting..." and
+  locks, so a second tap cannot queue a second calibration. A failed status read in the middle of a run no longer hides
+  the Stop button, and a Stop that fails now says so. The fine sweep of Verify is refused when you lowered the speed limit,
+  because the plugin's documentation does not say the sweep keeps to it.
+- **Shake&Tune results.** With more than 20 results of one kind in the console, every read added them again with a new date
+  and rewrote the file. They are now added once, and the belts reminder no longer resets by itself.
+- **Smaller ones.** The speeds group follows the same lock as the other cards, also before the first status read. The
+  "Check the belts" reminder is found by a marker, so it can be in your language or renamed. The Wobblescope link on port
+  7140 always uses http, which is what it serves. The list of plugin pages is kept for a minute on the Raspberry. A slow
+  emergency stop no longer says that a test may have started.
+
 ## 1.184.0
 
 Settings → Motion has a new group, **Speeds with the least vibration**, when Shake&Tune is installed. It lists the speed

@@ -130,6 +130,8 @@ with sync_playwright() as p:
     want = "PHASE_CORRECTION_CALIBRATE SPEEDS=" + ",".join(('%.1f' % (20 * (212.13 / 20) ** (i / 11))).rstrip('0').rstrip('.') for i in range(12)) + " MAX_SPEED=150"
     ok("1.178.0: a limit change alone sends SPEEDS up to the computed top (212.1) and MAX_SPEED", r == want and "212.1 MAX_SPEED=150" in r, (r, want))
     ok("1.178.0: verify with repeats 5 and the sweep", cmd("verify", {"repeats": "5", "sweep": True}) == "PHASE_CORRECTION_VERIFY REPEATS=5 SWEEP=1", cmd("verify", {"repeats": "5", "sweep": True}))
+    r = cmd("verify", {"limit": "150", "sweep": True})
+    ok("1.184.1: the fine sweep is refused under a lowered limit (the plugin's docs do not say it follows MAX_SPEED)", r.startswith("ERR ") and "sweep" in r.lower(), r)
     ok("1.178.0: verify afterwards is a second line", cmd("calibrate", {"verifyAfter": True, "model": "static"}) == "PHASE_CORRECTION_CALIBRATE MODEL=static\nPHASE_CORRECTION_VERIFY", cmd("calibrate", {"verifyAfter": True, "model": "static"}))
     P.close()
 
@@ -150,6 +152,7 @@ with sync_playwright() as p:
         ok("1.178.0: " + tag + "Start asks first, sends nothing yet, says what moves", P.pg.locator(".confirm-card").count() == 1 and "300 mm/s" in P.pg.locator(".confirm-card").inner_text() and sent() == [], P.pg.locator(".confirm-card").inner_text() if P.pg.locator(".confirm-card").count() else "")
         P.pg.locator(".confirm-card .oui-btn--primary").click(); P.pg.wait_for_timeout(800)
         ok("1.178.0: " + tag + "homed: the script is the bare command", mock.gcode()[-1:] == ["PHASE_CORRECTION_CALIBRATE"], mock.gcode()[-3:])
+        ok("1.184.1: " + tag + "before the first progress the card says it is starting and Calibrate is locked", P.pg.locator("[data-phase-starting]").count() == 1 and P.pg.locator("[data-phase-calibrate]").is_disabled(), text(P))
         P.close()
 
         P = start(b, width, phase_correction=status(), homed="")

@@ -3189,5 +3189,8 @@
  "Make a vibrations profile?": "振動プロファイルを作成しますか？",
  "Make": "作成",
  "Making the profile: the printer moves for several minutes, then the result appears here.": "プロファイルを作成中：プリンターが数分間動き、その後ここに結果が表示されます。",
- "The toolhead moves over its whole speed range and the printer shakes loudly for several minutes: keep the bed clear.": "ツールヘッドが全速度範囲を動き、プリンターが数分間大きく振動します。ベッドの上を空けてください。"
+ "The toolhead moves over its whole speed range and the printer shakes loudly for several minutes: keep the bed clear.": "ツールヘッドが全速度範囲を動き、プリンターが数分間大きく振動します。ベッドの上を空けてください。",
+ "Could not stop the measurement: ": "測定を止められませんでした: ",
+ "Check the belts": "ベルトを点検",
+ "The fine sweep does not follow a lowered speed limit: use the speed points instead.": "細かいスイープは下げた速度上限に従いません。代わりに速度ポイントを使ってください。"
 }

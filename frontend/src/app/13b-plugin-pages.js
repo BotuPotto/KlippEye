@@ -10,7 +10,8 @@ let pluginPagesLoad = { at: 0, promise: null }; // the card and its buttons moun
 function pluginPageUrl(page) {
   const port = Number(page.port);
   const standard = location.protocol === "https:" ? 443 : 80;
-  return location.protocol + "//" + location.hostname + (port && port !== standard ? ":" + port : "") + page.path;
+  const protocol = port === 7140 ? "http:" : location.protocol; // 1.184.1: Wobblescope's own server speaks plain http, also when the dashboard is on https
+  return protocol + "//" + location.hostname + (port && port !== standard ? ":" + port : "") + page.path;
 }
 
 function loadPluginPages() {
