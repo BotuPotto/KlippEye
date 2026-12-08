@@ -39,7 +39,7 @@ function usePluginPages() {
   return { phase_correction: urls.phase_correction || null, wobblescope: urls.wobblescope || null };
 }
 
-function PluginPageButton({ id, label }) {
+function PluginPageButton({ id, label, className = "oui-btn oui-btn--sm" }) {
   const url = usePluginPages()[id];
-  return url ? h("a", { className: "oui-btn oui-btn--sm", href: url, target: "_blank", rel: "noopener", "data-plugin-page": id }, label) : null;
+  return url ? h("a", { className, href: url, target: "_blank", rel: "noopener", "data-plugin-page": id }, label) : null;
 }

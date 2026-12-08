@@ -203,7 +203,7 @@ function PhaseRunDialog({ kind, status, reason, homed, onStart, onCancel }) {
         h(
           "div",
           { className: "modal-card", onClick: (e) => e.stopPropagation() },
-          h("div", { className: "flex items-center justify-between mb-5" }, h("span", { className: "dialog-title" }, calibrate ? tx("Calibrate the phase correction") : tx("Verify the phase correction")), h("button", { className: "dialog-close", onClick: onCancel, "aria-label": tx("Close") }, "✕")),
+          h("div", { className: "flex items-center justify-between gap-3 mb-5" }, h("span", { className: "dialog-title" }, calibrate ? tx("Calibrate the phase correction") : tx("Verify the phase correction")), h("button", { className: "dialog-close", onClick: onCancel, "aria-label": tx("Close") }, h(Icons.Close, { size: 16 }))),
           h(
             "div",
             { className: "phase-form" },
@@ -339,7 +339,7 @@ function PhaseCorrectionCard({ capabilities, lockReason, homedAxes, phaseLive, b
         !guest && h("button", { type: "button", className: cx("oui-btn", !status.saved && "oui-btn--primary"), disabled: Boolean(reason), "data-phase-calibrate": "1", onClick: () => open("calibrate") }, tx("Calibrate")),
         status.saved && !guest && h("button", { type: "button", className: "oui-btn", disabled: Boolean(reason), "data-phase-verify": "1", onClick: () => open("verify") }, tx("Verify")),
         status.saved && !guest && h("button", { type: "button", className: cx("oui-btn", turnOn && "oui-btn--primary"), disabled: Boolean(reason), "data-phase-switch": "1", onClick: () => setAsking(true) }, turnOn ? tx("Turn on") : tx("Turn off")),
-        h(PluginPageButton, { id: "phase_correction", label: tx("Phase correction panel") }),
+        h(PluginPageButton, { id: "phase_correction", label: tx("Phase correction panel"), className: "oui-btn" }),
       ),
     status && !guest && reason && h("div", { className: "oui-caption", "data-phase-lock": "1" }, reason),
     h(Presence, null, run && status && h(PhaseRunDialog, { key: run, kind: run, status, reason, homed, onStart: start, onCancel: () => setRun(null) })),

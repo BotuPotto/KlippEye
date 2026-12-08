@@ -2434,7 +2434,7 @@ body.is-pulling { overscroll-behavior-y: none; }
 
 /* Phase correction card (markup: app/44c-phase-correction.js) */
 .phase-card .oui-tile { margin-bottom: 12px; }
-.phase-empty { margin-bottom: 12px; }
+.phase-empty { margin-bottom: 12px; padding: 18px 14px; color: var(--oui-text-2); text-align: center; } /* 1.187.1: the same well as the input shaper's empty line */
 .phase-motor { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; }
 .phase-motor__name { font-weight: 600; }
 .phase-motor__off { color: var(--oui-warn); }
@@ -2442,7 +2442,8 @@ body.is-pulling { overscroll-behavior-y: none; }
 .phase-card > .oui-caption { margin-top: 8px; }
 .phase-run { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; margin-bottom: 12px; }
 .phase-form { display: flex; flex-direction: column; gap: 12px; margin-bottom: 16px; }
-.phase-check { gap: 12px; justify-content: flex-start; }
+.phase-check { display: flex; align-items: center; gap: 12px; padding: 4px 6px; } /* 1.187.1: outside an .oui-list the row had no flex: the tick sat on the label */
+.phase-actions > [data-plugin-page] { flex: 1 1 100%; } /* 1.187.1: the panel link has the row under the buttons, its label whole */
 /* 1.179.0: the reports (markup: app/44d-phase-reports.js) */
 .phase-reports { display: flex; flex-direction: column; gap: 12px; margin-top: 12px; }
 .phase-reports .oui-tile, .phase-reports .phase-empty { margin-bottom: 0; }
@@ -4810,6 +4811,7 @@ button.ai-header-badge { cursor: pointer; font: inherit; color: inherit; }
 .set-field__hint { color: var(--oui-text-3); }
 .set-field__error { color: var(--oui-danger); }
 .set-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+.set-grid > .set-field { justify-content: flex-end; } /* 1.187.1: a label of two lines no longer lifts its field above its neighbour's */
 .set-chips,
 .set-preview { display: flex; flex-wrap: wrap; gap: 8px; }
 
@@ -9287,9 +9289,9 @@ function usePluginPages() {
   return { phase_correction: urls.phase_correction || null, wobblescope: urls.wobblescope || null };
 }
 
-function PluginPageButton({ id, label }) {
+function PluginPageButton({ id, label, className = "oui-btn oui-btn--sm" }) {
   const url = usePluginPages()[id];
-  return url ? h("a", { className: "oui-btn oui-btn--sm", href: url, target: "_blank", rel: "noopener", "data-plugin-page": id }, label) : null;
+  return url ? h("a", { className, href: url, target: "_blank", rel: "noopener", "data-plugin-page": id }, label) : null;
 }
 
 /* ============================================================================
@@ -10761,7 +10763,7 @@ function usePrinterFunctions() {
    ========================================================================== */
 
 /** Written by build.py from the VERSION file of the release; stays as it is when the page is built by hand. */
-const DASHBOARD_RELEASE = "1.187.0";
+const DASHBOARD_RELEASE = "1.187.1";
 const dashboardRelease = () => (DASHBOARD_RELEASE.startsWith("__") ? "sviluppo" : DASHBOARD_RELEASE);
 
 /** The interface level this page needs from the backend (the backend says its own in /api/version). */
@@ -18146,7 +18148,7 @@ function PhaseRunDialog({ kind, status, reason, homed, onStart, onCancel }) {
         h(
           "div",
           { className: "modal-card", onClick: (e) => e.stopPropagation() },
-          h("div", { className: "flex items-center justify-between mb-5" }, h("span", { className: "dialog-title" }, calibrate ? tx("Calibrate the phase correction") : tx("Verify the phase correction")), h("button", { className: "dialog-close", onClick: onCancel, "aria-label": tx("Close") }, "✕")),
+          h("div", { className: "flex items-center justify-between gap-3 mb-5" }, h("span", { className: "dialog-title" }, calibrate ? tx("Calibrate the phase correction") : tx("Verify the phase correction")), h("button", { className: "dialog-close", onClick: onCancel, "aria-label": tx("Close") }, h(Icons.Close, { size: 16 }))),
           h(
             "div",
             { className: "phase-form" },
@@ -18282,7 +18284,7 @@ function PhaseCorrectionCard({ capabilities, lockReason, homedAxes, phaseLive, b
         !guest && h("button", { type: "button", className: cx("oui-btn", !status.saved && "oui-btn--primary"), disabled: Boolean(reason), "data-phase-calibrate": "1", onClick: () => open("calibrate") }, tx("Calibrate")),
         status.saved && !guest && h("button", { type: "button", className: "oui-btn", disabled: Boolean(reason), "data-phase-verify": "1", onClick: () => open("verify") }, tx("Verify")),
         status.saved && !guest && h("button", { type: "button", className: cx("oui-btn", turnOn && "oui-btn--primary"), disabled: Boolean(reason), "data-phase-switch": "1", onClick: () => setAsking(true) }, turnOn ? tx("Turn on") : tx("Turn off")),
-        h(PluginPageButton, { id: "phase_correction", label: tx("Phase correction panel") }),
+        h(PluginPageButton, { id: "phase_correction", label: tx("Phase correction panel"), className: "oui-btn" }),
       ),
     status && !guest && reason && h("div", { className: "oui-caption", "data-phase-lock": "1" }, reason),
     h(Presence, null, run && status && h(PhaseRunDialog, { key: run, kind: run, status, reason, homed, onStart: start, onCancel: () => setRun(null) })),

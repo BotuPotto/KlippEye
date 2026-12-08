@@ -46,6 +46,8 @@ with sync_playwright() as p:
         t = text(P)
         ok("1.177.0: " + tag + "badge says on, 2 of 2 motors", P.pg.locator("[data-phase-badge]").inner_text() == "Attiva · 2 di 2 motori", P.pg.locator("[data-phase-badge]").inner_text())
         ok("1.177.0: " + tag + "the panel button shows when its page exists", P.pg.locator(".phase-card [data-plugin-page=phase_correction]").count() == 1)
+        sizes = P.pg.evaluate("() => { const h = (s) => document.querySelector(s).getBoundingClientRect().height; return [h('.phase-card [data-plugin-page]'), h('[data-phase-calibrate]')]; }")
+        ok("1.187.1: " + tag + "the panel button is as tall as the buttons beside it, its label on one line", abs(sizes[0] - sizes[1]) <= 1, sizes)
         ov = P.pg.evaluate("() => document.documentElement.scrollWidth - document.documentElement.clientWidth")
         ok("1.177.0: " + tag + "no horizontal overflow", ov <= 0, ov)
         P.shot(f"{out}/phase_{width}.png")
@@ -169,6 +171,10 @@ with sync_playwright() as p:
         d = P.pg.locator("[data-phase-dialog]")
         ok("1.178.0: " + tag + "the dialog opens with the estimate (12 points x 2 motors x 10 s = about 4 min)", d.count() == 1 and "circa 4 min" in d.inner_text(), d.inner_text() if d.count() else "")
         P.shot(f"{out}/phase_dialog_{width}.png")
+        box = P.pg.evaluate("""() => { const r = (el) => el.getBoundingClientRect(); const tick = document.querySelector('[data-phase-after]'); const label = tick.parentElement.querySelector('span'); const title = document.querySelector('[data-phase-dialog] .dialog-title'); const close = document.querySelector('[data-phase-dialog] .dialog-close');
+          return { gap: r(label).left - r(tick).right, mid: Math.abs((r(tick).top + r(tick).bottom) / 2 - (r(label).top + r(label).bottom) / 2), apart: r(close).left - r(title).right, glyph: close.querySelector('svg') !== null }; }""")
+        ok("1.187.1: " + tag + "the tick of «Verify afterwards» has a gap to its label and sits on its line", box["gap"] >= 8 and box["mid"] <= 4, box)
+        ok("1.187.1: " + tag + "the close button is a drawn icon, apart from the title", box["glyph"] and box["apart"] >= 8, box)
         ok("1.186.0: " + tag + "the fields show the defaults: 12 points, lowest 20, highest 280, the limit at the printer's 300", [P.pg.locator(f"[data-phase-{n}]").get_attribute("placeholder") for n in ("points", "lowest", "highest")] == ["12", "20", "280"] and P.pg.locator("[data-phase-limit]").input_value() == "300")
         sp = P.pg.locator("[data-phase-speeds]").inner_text()
         ok("1.186.0: " + tag + "the dialog lists the speeds it will measure (12, 20 first, 280 last)", sp.count("·") == 11 and "20 ·" in sp and "280" in sp, sp)
@@ -304,6 +310,8 @@ with sync_playwright() as p:
 
         P = start(b, width, phase_correction=status(results_root="config", results_path="phase_correction", tables_id=TABLES))
         ok("1.179.0: " + tag + "no reports: the card says so", P.pg.locator("[data-phase-no-report]").count() == 1 and P.pg.locator("[data-phase-report]").count() == 0)
+        pad = P.pg.evaluate("() => parseFloat(getComputedStyle(document.querySelector('[data-phase-no-report]')).paddingTop)")
+        ok("1.187.1: " + tag + "the «No report yet» well is padded like the input shaper's empty line", pad >= 12, pad)
         P.close()
     b.close()
 print("%d failed" % len(FAILS)); sys.exit(1 if FAILS else 0)
