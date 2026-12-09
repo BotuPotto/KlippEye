@@ -1,5 +1,16 @@
 # Changelog (Cosa cambia in ogni release)
 
+## 1.190.0
+
+A wrong password is easy to see.
+
+- In Settings, Access, a wrong current or main password makes that field shake and turn red. A new password that is too
+  short or does not match shakes the new password field. The message stays where it was.
+- The button to change or turn on a password (and the guest one) shows a spinner while it works, then a check and
+  "Done" for two seconds.
+- The sign-in page shakes the form once after a wrong password and outlines the field. With reduced motion it does not move.
+- The camera light button uses the same shake when the light does not follow.
+
 ## 1.189.0
 
 Cancel print is held, not tapped.

@@ -15,7 +15,7 @@
 | Task | What | Status |
 |---|---|---|
 | 1 | Hold to cancel a print | done (1.189.0, branch ccr-5164b1a8-lhxk4f) |
-| 2 | Shake on a wrong password, spinner then check | todo |
+| 2 | Shake on a wrong password, spinner then check | done (1.190.0, branch ccr-5164b1a8-lhxk4f) |
 | 3 | Swipe between the phone's pages | todo |
 
 ## Global Constraints

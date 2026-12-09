@@ -108,27 +108,52 @@ function useAccessStatus(active = true) {
   return [state, reload];
 }
 
-/** POST a JSON body; resolves { ok, message }. */
+/** POST a JSON body; resolves { ok, message, error } (error: the backend's code, "password" for a wrong one). */
 async function accessPost(url, body) {
   try {
     const response = await fetch(url, { method: "POST", headers: JSON_HEADERS, body: JSON.stringify(body || {}) });
     const json = await response.json().catch(() => ({}));
     const weak = json && json.error === "weak";
-    return { ok: response.ok && json.ok !== false, message: weak ? tx("The password must have 6 to 256 characters") : (json && json.message) || (response.ok ? "" : tx("Error {status}", { status: response.status })) };
+    return { ok: response.ok && json.ok !== false, error: (json && json.error) || "", message: weak ? tx("The password must have 6 to 256 characters") : (json && json.message) || (response.ok ? "" : tx("Error {status}", { status: response.status })) };
   } catch (error) {
     return { ok: false, message: tx("The KlippEye service does not answer") };
   }
 }
 
-function PasswordField({ label, value, onChange, autoComplete, id }) {
+/** 1.190: what the password button and fields show: a spinner while saving, «Done» for 2 s after, a shake on the field that is wrong. */
+function useFormFeedback() {
+  const [saving, setSaving] = useState(false);
+  const [done, setDone] = useState(false);
+  const [wrong, setWrong] = useState(null); // { field, n }: n flips the shake's attribute on every refusal
+  const timer = useRef(0);
+  useEffect(() => () => clearTimeout(timer.current), []);
+  const refuse = (field) => setWrong((old) => ({ field, n: old ? old.n + 1 : 1 }));
+  // currentField: the field a wrong password (error "password") points at
+  const calm = () => setWrong((old) => (old ? { field: "", n: old.n } : old)); // no red field, the counter stays so the next shake replays
+  const track = async (pending, currentField) => {
+    calm();
+    setSaving(true);
+    const outcome = await pending;
+    setSaving(false);
+    if (outcome.ok) {
+      calm();
+      setDone(true);
+      clearTimeout(timer.current);
+      timer.current = setTimeout(() => setDone(false), 2000);
+    } else if (outcome.error === "password") refuse(currentField);
+  };
+  return { saving, done, refuse, track, shakeOf: (field) => (wrong && wrong.field === field ? wrong : null) };
+}
+
+function PasswordField({ label, value, onChange, autoComplete, id, shake }) {
   return h(
     "label",
-    { className: "set-field" },
+    { className: cx("set-field", "oui-shake"), "data-shake": shake ? (shake.n % 2 ? "odd" : "even") : undefined }, // flips on every refusal, so the shake plays again
     h("span", { className: "set-field__label" }, label),
     h("input", {
       id,
       type: "password",
-      className: "oui-field set-field__input",
+      className: cx("oui-field set-field__input", shake && "is-invalid"),
       value,
       autoComplete,
       autoCapitalize: "off",
@@ -158,6 +183,7 @@ function AccessPage({ active }) {
   const [second, setSecond] = useState("");
   const [busy, setBusy] = useState(false);
   const [result, setResult] = useState(null);
+  const feedback = useFormFeedback();
   const [webVersion, setWebVersion] = useState(0); // 1.94: the address changed: HTTPS reads its state again
   const info = status.info || {};
   const min = Number(info.min_length) || 6;
@@ -175,11 +201,15 @@ function AccessPage({ active }) {
       if (after) after();
       reload();
     }
+    return outcome;
   };
   const setPassword = () => {
     const problem = newPasswordProblem(first, second, min);
-    if (problem) return setResult({ ok: false, message: problem });
-    run("/api/auth/password", info.enabled ? { current, new: first } : { new: first }, info.enabled ? tx("Password changed. The other devices will have to log in again.") : tx("Password turned on. This device stays logged in; the others will have to log in."));
+    if (problem) {
+      feedback.refuse("new");
+      return setResult({ ok: false, message: problem });
+    }
+    feedback.track(run("/api/auth/password", info.enabled ? { current, new: first } : { new: first }, info.enabled ? tx("Password changed. The other devices will have to log in again.") : tx("Password turned on. This device stays logged in; the others will have to log in.")), "current");
   };
 
   if (status.phase === "loading") return h("div", { className: "set-status" }, h("span", { className: "set-status__dot" }), tx("Reading the access settings…"));
@@ -213,10 +243,10 @@ function AccessPage({ active }) {
           : tx("Optional. Without a password anyone who reaches the dashboard from your network (or the VPN) can control the printer. With a password every device asks for it once, then remembers it for 6 months."),
       },
       h("div", { className: cx("set-status", info.enabled ? "set-status--ok" : "set-status--warn") }, h("span", { className: "set-status__dot" }), info.enabled ? tx("Password on") : tx("Password off")),
-      info.enabled && h(PasswordField, { label: tx("Current password"), value: current, onChange: setCurrent, autoComplete: "current-password", id: "access-current" }),
-      h(PasswordField, { label: info.enabled ? tx("New password") : tx("Password (at least {min} characters)", { min }), value: first, onChange: setFirst, autoComplete: "new-password", id: "access-new" }),
+      info.enabled && h(PasswordField, { label: tx("Current password"), value: current, onChange: setCurrent, autoComplete: "current-password", id: "access-current", shake: feedback.shakeOf("current") }),
+      h(PasswordField, { label: info.enabled ? tx("New password") : tx("Password (at least {min} characters)", { min }), value: first, onChange: setFirst, autoComplete: "new-password", id: "access-new", shake: feedback.shakeOf("new") }),
       h(PasswordField, { label: tx("Repeat the password"), value: second, onChange: setSecond, autoComplete: "new-password", id: "access-repeat" }),
-      h("button", { type: "button", className: "oui-btn oui-btn--primary oui-btn--block", disabled: busy || !first, onClick: setPassword }, info.enabled ? tx("Change the password") : tx("Turn on the password")),
+      h(MorphButton, { className: "oui-btn oui-btn--primary oui-btn--block", "data-access-set": "1", disabled: busy || (!first && !feedback.done), onClick: setPassword, busy: feedback.saving, done: feedback.done, doneIcon: h(Icons.Check, { size: 14 }), label: info.enabled ? tx("Change the password") : tx("Turn on the password"), doneLabel: tx("Done") }),
       h(AccessMessage, { result }),
     ),
     info.enabled && h(GuestPasswordGroup, { info, min, onChanged: reload }),
@@ -250,6 +280,7 @@ function AccessPage({ active }) {
 
 /** 1.82: the guest password: who logs in with it looks at the printer, never commands it. Set with the main password. */
 function GuestPasswordGroup({ info, min, onChanged }) {
+  const feedback = useFormFeedback();
   const [current, setCurrent] = useState("");
   const [first, setFirst] = useState("");
   const [second, setSecond] = useState("");
@@ -267,11 +298,15 @@ function GuestPasswordGroup({ info, min, onChanged }) {
       setSecond("");
       onChanged();
     }
+    return outcome;
   };
   const set = () => {
     const problem = newPasswordProblem(first, second, min);
-    if (problem) return setResult({ ok: false, message: problem });
-    run("/api/auth/guest", { current, new: first }, info.guest_enabled ? tx("Guest password changed: guests will have to log in again.") : tx("Guest password on: who logs in with it can look, not command."));
+    if (problem) {
+      feedback.refuse("new");
+      return setResult({ ok: false, message: problem });
+    }
+    feedback.track(run("/api/auth/guest", { current, new: first }, info.guest_enabled ? tx("Guest password changed: guests will have to log in again.") : tx("Guest password on: who logs in with it can look, not command.")), "current");
   };
   return h(
     "div",
@@ -283,10 +318,10 @@ function GuestPasswordGroup({ info, min, onChanged }) {
         note: tx("A second password, for who should only look: the printer's state, the camera, the files and the history. Guests cannot send commands, start or stop prints, or read the configuration and the settings."),
       },
       h("div", { className: cx("set-status", info.guest_enabled ? "set-status--ok" : "set-status--warn") }, h("span", { className: "set-status__dot" }), info.guest_enabled ? tx("Guest password on") : tx("Guest password off")),
-      h(PasswordField, { label: tx("Main password"), value: current, onChange: setCurrent, autoComplete: "current-password", id: "guest-current" }),
-      h(PasswordField, { label: info.guest_enabled ? tx("New guest password") : tx("Guest password (at least {min} characters)", { min }), value: first, onChange: setFirst, autoComplete: "new-password", id: "guest-new" }),
+      h(PasswordField, { label: tx("Main password"), value: current, onChange: setCurrent, autoComplete: "current-password", id: "guest-current", shake: feedback.shakeOf("current") }),
+      h(PasswordField, { label: info.guest_enabled ? tx("New guest password") : tx("Guest password (at least {min} characters)", { min }), value: first, onChange: setFirst, autoComplete: "new-password", id: "guest-new", shake: feedback.shakeOf("new") }),
       h(PasswordField, { label: tx("Repeat the password"), value: second, onChange: setSecond, autoComplete: "new-password", id: "guest-repeat" }),
-      h("button", { type: "button", className: "oui-btn oui-btn--primary oui-btn--block", "data-guest-set": "1", disabled: busy || !first || !current, onClick: set }, info.guest_enabled ? tx("Change the guest password") : tx("Turn on the guest password")),
+      h(MorphButton, { className: "oui-btn oui-btn--primary oui-btn--block", "data-guest-set": "1", disabled: busy || ((!first || !current) && !feedback.done), onClick: set, busy: feedback.saving, done: feedback.done, doneIcon: h(Icons.Check, { size: 14 }), label: info.guest_enabled ? tx("Change the guest password") : tx("Turn on the guest password"), doneLabel: tx("Done") }),
       info.guest_enabled && h("button", { type: "button", className: "oui-btn oui-btn--danger-soft oui-btn--block", "data-guest-remove": "1", disabled: busy || !current, onClick: () => run("/api/auth/guest/remove", { current }, tx("Guest password removed: guests are logged out.")) }, tx("Remove the guest password")),
       h(AccessMessage, { result }),
     ),

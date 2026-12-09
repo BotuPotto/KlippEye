@@ -580,7 +580,7 @@ ZeroTier**, sei passi con i comandi da copiare. Vedi la [guida, capitolo 8](GUID
 
 ### Accesso
 
-La password facoltativa e la password ospiti. Vedi la [guida, capitolo 10](GUIDA.md#10-password-sicurezza-e-privacy).
+La password facoltativa e la password ospiti. Il pulsante mostra un cerchio che gira mentre salva e una spunta per 2 secondi dopo; una password sbagliata fa tremare il campo sbagliato, in questa pagina e in quella di accesso. Vedi la [guida, capitolo 10](GUIDA.md#10-password-sicurezza-e-privacy).
 
 ### Home Assistant / MQTT
 

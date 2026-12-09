@@ -163,6 +163,7 @@
 .oui-morph { display: inline-flex; align-items: center; justify-content: center; overflow: hidden; white-space: nowrap; }
 .oui-morph__swap { display: inline-flex; align-items: center; gap: 6px; }
 .oui-morph__icon { display: inline-flex; }
+.oui-morph__spin { display: inline-flex; }
 .oui-morph__icon:empty { display: none; }
 .oui-morph[data-morphed] .oui-morph__swap { animation: oui-fade var(--oui-dur-base) linear, oui-swap-in var(--oui-dur-spring) var(--oui-spring); }
 .oui-morph[data-morphed] .oui-morph__icon { animation: oui-icon-pop var(--oui-dur-spring) var(--oui-spring); }
@@ -182,3 +183,9 @@
 .oui-hold__hint { position: absolute; top: calc(100% + 8px); right: 0; z-index: 2; width: max-content; max-width: 80vw; font-size: 13px; font-weight: 400; color: var(--oui-text-2); text-align: right; pointer-events: none; }
 /* the hold is timed in code; with reduced motion the fill just follows without the slow sweep */
 @media (prefers-reduced-motion: reduce) { .oui-hold.is-holding .oui-hold__fill { transition-duration: var(--oui-dur-exit); } }
+
+/* ---- 1.190.0: a refusal shakes the thing that is wrong (odd / even alternate so the animation can play again; no attribute = still) ---- */
+.oui-shake[data-shake="odd"] { animation: oui-shake-a var(--oui-dur-slow) var(--oui-ease); }
+.oui-shake[data-shake="even"] { animation: oui-shake-b var(--oui-dur-slow) var(--oui-ease); }
+@keyframes oui-shake-a { 20% { transform: translateX(-4px); } 45% { transform: translateX(3px); } 70% { transform: translateX(-2px); } }
+@keyframes oui-shake-b { 20% { transform: translateX(-4px); } 45% { transform: translateX(3px); } 70% { transform: translateX(-2px); } }
