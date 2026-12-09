@@ -242,6 +242,7 @@
 .desk-detail { display: flex; flex-direction: column; gap: 14px; }
 .desk-detail__preview { width: 100%; height: 240px; border-radius: 16px; }
 .desk-detail__name { font-size: 17px; font-weight: 600; line-height: 1.3; letter-spacing: -0.01em; overflow-wrap: anywhere; }
+@media (max-height: 860px) { .desk-detail__preview { height: 120px; } } /* 1.188.4: on a short window every action stays in view */
 .desk-detail__chips { display: flex; flex-wrap: wrap; gap: 6px; }
 .desk-detail__facts { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
 .desk-fact { padding: 10px 14px; border-radius: 16px; }

@@ -112,6 +112,12 @@
 .home-next { display: flex; flex-direction: column; gap: 6px; }
 .home-next + .home-next { margin-top: 14px; }
 .home-next__row, .home-recent__row { display: flex; align-items: center; gap: 12px; min-width: 0; }
+@media (max-width: 359px) {
+  .home-next__btn-label { display: none; }
+  .home-next__row, .home-recent__row { gap: 8px; }
+  .home-recent__row .home-recent__thumb { display: none; }
+  .home-next__row .oui-btn, .home-recent__row .oui-btn { width: 44px; padding: 0; }
+} /* 1.188.4: the name keeps the room; the button has its aria-label */
 .home-next__name { flex: 1; min-width: 0; overflow: hidden; font-size: 15px; font-weight: 600; text-overflow: ellipsis; white-space: nowrap; }
 .home-recent { display: flex; flex-direction: column; gap: 8px; }
 .home-recent__thumb { flex: none; width: 48px; height: 48px; border-radius: 12px; }
