@@ -76,6 +76,8 @@ with sync_playwright() as p:
     button.click()
     pg.wait_for_timeout(600)
     ok("1.190.0: a good one shows a check and «Fatto»", "Fatto" in button.inner_text() and button.locator(".oui-morph__icon svg").count() == 1, button.inner_text())
+    ok("... a good password after a wrong one clears the red outline", "is-invalid" not in (pg.get_attribute("#access-current", "class") or "") and "is-invalid" not in (pg.get_attribute("#access-new", "class") or ""))
+    ok("... and the button is not faded while the check shows", button.is_enabled(), button.evaluate("e => e.outerHTML.slice(0, 200)"))
     pg.wait_for_timeout(2400)
     ok("... which goes back after 2 s", "Fatto" not in button.inner_text(), button.inner_text())
     ok("no page errors", not [e for e in P.errors if "pageerror" in e or ("console.error" in e and "401" not in e)], P.errors[:2])

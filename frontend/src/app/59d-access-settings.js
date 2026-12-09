@@ -129,11 +129,14 @@ function useFormFeedback() {
   useEffect(() => () => clearTimeout(timer.current), []);
   const refuse = (field) => setWrong((old) => ({ field, n: old ? old.n + 1 : 1 }));
   // currentField: the field a wrong password (error "password") points at
+  const calm = () => setWrong((old) => (old ? { field: "", n: old.n } : old)); // no red field, the counter stays so the next shake replays
   const track = async (pending, currentField) => {
+    calm();
     setSaving(true);
     const outcome = await pending;
     setSaving(false);
     if (outcome.ok) {
+      calm();
       setDone(true);
       clearTimeout(timer.current);
       timer.current = setTimeout(() => setDone(false), 2000);
@@ -243,7 +246,7 @@ function AccessPage({ active }) {
       info.enabled && h(PasswordField, { label: tx("Current password"), value: current, onChange: setCurrent, autoComplete: "current-password", id: "access-current", shake: feedback.shakeOf("current") }),
       h(PasswordField, { label: info.enabled ? tx("New password") : tx("Password (at least {min} characters)", { min }), value: first, onChange: setFirst, autoComplete: "new-password", id: "access-new", shake: feedback.shakeOf("new") }),
       h(PasswordField, { label: tx("Repeat the password"), value: second, onChange: setSecond, autoComplete: "new-password", id: "access-repeat" }),
-      h(MorphButton, { className: "oui-btn oui-btn--primary oui-btn--block", "data-access-set": "1", disabled: busy || !first, onClick: setPassword, busy: feedback.saving, done: feedback.done, doneIcon: h(Icons.Check, { size: 14 }), label: info.enabled ? tx("Change the password") : tx("Turn on the password"), doneLabel: tx("Done") }),
+      h(MorphButton, { className: "oui-btn oui-btn--primary oui-btn--block", "data-access-set": "1", disabled: busy || (!first && !feedback.done), onClick: setPassword, busy: feedback.saving, done: feedback.done, doneIcon: h(Icons.Check, { size: 14 }), label: info.enabled ? tx("Change the password") : tx("Turn on the password"), doneLabel: tx("Done") }),
       h(AccessMessage, { result }),
     ),
     info.enabled && h(GuestPasswordGroup, { info, min, onChanged: reload }),
@@ -318,7 +321,7 @@ function GuestPasswordGroup({ info, min, onChanged }) {
       h(PasswordField, { label: tx("Main password"), value: current, onChange: setCurrent, autoComplete: "current-password", id: "guest-current", shake: feedback.shakeOf("current") }),
       h(PasswordField, { label: info.guest_enabled ? tx("New guest password") : tx("Guest password (at least {min} characters)", { min }), value: first, onChange: setFirst, autoComplete: "new-password", id: "guest-new", shake: feedback.shakeOf("new") }),
       h(PasswordField, { label: tx("Repeat the password"), value: second, onChange: setSecond, autoComplete: "new-password", id: "guest-repeat" }),
-      h(MorphButton, { className: "oui-btn oui-btn--primary oui-btn--block", "data-guest-set": "1", disabled: busy || !first || !current, onClick: set, busy: feedback.saving, done: feedback.done, doneIcon: h(Icons.Check, { size: 14 }), label: info.guest_enabled ? tx("Change the guest password") : tx("Turn on the guest password"), doneLabel: tx("Done") }),
+      h(MorphButton, { className: "oui-btn oui-btn--primary oui-btn--block", "data-guest-set": "1", disabled: busy || ((!first || !current) && !feedback.done), onClick: set, busy: feedback.saving, done: feedback.done, doneIcon: h(Icons.Check, { size: 14 }), label: info.guest_enabled ? tx("Change the guest password") : tx("Turn on the guest password"), doneLabel: tx("Done") }),
       info.guest_enabled && h("button", { type: "button", className: "oui-btn oui-btn--danger-soft oui-btn--block", "data-guest-remove": "1", disabled: busy || !current, onClick: () => run("/api/auth/guest/remove", { current }, tx("Guest password removed: guests are logged out.")) }, tx("Remove the guest password")),
       h(AccessMessage, { result }),
     ),
