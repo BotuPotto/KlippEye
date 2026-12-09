@@ -109,6 +109,12 @@ with sync_playwright() as p:
     ok("the pad has four rings now (16 parts), the Z column six buttons, smaller", pg.locator("[data-jog]").count() == 16 and pg.locator("[data-z]").count() == 6 and pg.locator(".z-btn--compact").count() == 6)
     labels = pg.evaluate("() => [...document.querySelectorAll('.jog-pad .jog-ring-num')].map(t => t.textContent)")
     ok("... each ring has its step written on it, + up-right and − down-left (1.191.1)", sorted(labels) == sorted(["+1", "+10", "+50", "+100", "\u22121", "\u221210", "\u221250", "\u2212100"]), labels)
+    # 1.191.2: a phone keeps :hover on the last segment tapped (it then had the colour of the next ring): a mouse only
+    loose = pg.evaluate("""() => { const out = []; const walk = (rules, hover) => { for (const r of rules) {
+      if (r.cssRules && r.media) walk(r.cssRules, hover || r.media.mediaText.includes('hover: hover'));
+      else if (r.selectorText && /jog-ring-(inner|outer):hover/.test(r.selectorText) && !hover) out.push(r.selectorText); } };
+      for (const sh of document.styleSheets) { try { walk(sh.cssRules, false); } catch (e) {} } return out; }""")
+    ok("1.191.2: the ring segments light up under a mouse only, never stay lit after a tap", not loose, loose)
     pg.locator('[data-jog="X+100"]').dispatch_event("click")
     ok("the outer ring moves 100 mm", wait_until(lambda: last_move().startswith("G1 X+100")), last_move())
     pg.locator('[data-jog="Y-50"]').dispatch_event("click")

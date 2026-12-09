@@ -2294,10 +2294,10 @@ body.is-pulling { overscroll-behavior-y: none; }
 
 /* ---- jog pad: ring segments (SVG), glass fills that turn violet under the finger ---- */
 .jog-ring-outer { fill: rgba(var(--oui-ink-rgb), 0.075); transition: fill var(--oui-dur-fast) var(--oui-ease); }
-.jog-ring-outer:hover { fill: rgba(var(--oui-ink-rgb), 0.12); }
 .jog-ring-outer:active { fill: rgba(var(--oui-accent-rgb), 0.35); }
 .jog-ring-inner { fill: rgba(var(--oui-ink-rgb), 0.115); transition: fill var(--oui-dur-fast) var(--oui-ease); }
-.jog-ring-inner:hover { fill: rgba(var(--oui-ink-rgb), 0.17); }
+/* 1.191.2: a phone keeps :hover on the last segment tapped, which then looks like the next ring: only with a mouse */
+@media (hover: hover) { .jog-ring-outer:hover { fill: rgba(var(--oui-ink-rgb), 0.12); } .jog-ring-inner:hover { fill: rgba(var(--oui-ink-rgb), 0.17); } }
 .jog-ring-inner:active { fill: rgba(var(--oui-accent-rgb), 0.45); }
 /* 1.115: the steps are written in the gaps between the quadrants, over the card itself: the text colour of the page */
 .jog-ring-num { font-weight: 650; fill: var(--oui-text-2); pointer-events: none; user-select: none; font-variant-numeric: tabular-nums; }
@@ -10830,7 +10830,7 @@ function usePrinterFunctions() {
    ========================================================================== */
 
 /** Written by build.py from the VERSION file of the release; stays as it is when the page is built by hand. */
-const DASHBOARD_RELEASE = "1.191.1";
+const DASHBOARD_RELEASE = "1.191.2";
 const dashboardRelease = () => (DASHBOARD_RELEASE.startsWith("__") ? "sviluppo" : DASHBOARD_RELEASE);
 
 /** The interface level this page needs from the backend (the backend says its own in /api/version). */
