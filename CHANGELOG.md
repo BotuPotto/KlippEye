@@ -1,5 +1,13 @@
 # Changelog (Cosa cambia in ogni release)
 
+## 1.187.2
+
+The numbers on the movement pad no longer overlap when you add the 50 and 100 mm steps.
+
+- **Movement pad.** Each number is the step alone, without a sign: the sign is already in the direction of the gap. With
+  three or four rings every ring writes its number once, the even rings on the up-right gap and the odd rings on the
+  down-left one, so two numbers on the same gap are two rings apart and stay readable on a 320 px phone.
+
 ## 1.187.1
 
 The tuning cards follow the dashboard's look more closely.

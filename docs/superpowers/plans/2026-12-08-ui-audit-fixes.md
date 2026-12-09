@@ -31,7 +31,7 @@ photo; also redundancies, logic and working errors. The order of the cards often
 
 | # | Task | Findings | Status |
 |---|---|---|---|
-| 1 | Pad step numbers that do not overlap | 1 | todo |
+| 1 | Pad step numbers that do not overlap | 1 | done (1.187.2, branch claude/klippeye-interface-audit-mdsagn) |
 | 2 | The card layout kept on the Raspberry; no «tablet» kind | 2, 9 | todo |
 | 3 | The monitor's status lines all translated | 3 | todo |
 | 4 | One way to write numbers and durations | 4, 5 | todo |

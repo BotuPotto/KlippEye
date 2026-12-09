@@ -108,7 +108,7 @@ with sync_playwright() as p:
     ok("chosen by hand: the bed (even if Klipper says toolhead)", wait_until(lambda: zc.get_attribute("data-z-moves") == "bed"))
     ok("the pad has four rings now (16 parts), the Z column six buttons, smaller", pg.locator("[data-jog]").count() == 16 and pg.locator("[data-z]").count() == 6 and pg.locator(".z-btn--compact").count() == 6)
     labels = pg.evaluate("() => [...document.querySelectorAll('.jog-pad .jog-ring-num')].map(t => t.textContent)")
-    ok("... each ring has its step written on it", sorted(labels) == sorted(["+1", "-1", "+10", "-10", "+50", "-50", "+100", "-100"]), labels)
+    ok("... each ring has its step written on it", sorted(labels) == sorted(["1", "10", "50", "100"]), labels)
     pg.locator('[data-jog="X+100"]').dispatch_event("click")
     ok("the outer ring moves 100 mm", wait_until(lambda: last_move().startswith("G1 X+100")), last_move())
     pg.locator('[data-jog="Y-50"]').dispatch_event("click")
@@ -125,6 +125,27 @@ with sync_playwright() as p:
     P.pg.evaluate("""async () => { const r = await fetch('/server/database/item?namespace=klippeye&key=settings'); }""")
     ok("360 px: no horizontal scrolling with the usual pad", P.pg.evaluate("() => document.documentElement.scrollWidth - document.documentElement.clientWidth") <= 0)
     P.ctx.close()
+
+    # 1.187.2: the numbers on the pad never touch each other, with one, two or three extra rings
+    for width in (320, 390, 1280):
+        for extra in ([], [50], [50, 100]):
+            mock.reset()
+            P = Page(b, mock, width, 844)
+            CUR[0] = P
+            stored = json.dumps({"t": 9999999999999, "dirty": False, "settings": {"motion": {"zMoves": "auto", "xyExtra": extra, "zExtra": []}}})
+            P.ctx.add_init_script("try { localStorage.setItem('ke_settings', %s); } catch (e) {}" % json.dumps(stored))
+            P.goto("home", 2000)
+            # the numbers are turned 45 degrees: compare their own (unturned) boxes after turning the centres back
+            boxes = P.pg.evaluate("""() => [...document.querySelectorAll('.jog-pad .jog-ring-num')].map(t => {
+              const r = t.getBoundingClientRect(), b = t.getBBox(), k = t.getScreenCTM().a;
+              const cx = (r.left + r.right) / 2, cy = (r.top + r.bottom) / 2, c = Math.SQRT1_2;
+              return [t.textContent, c * (cx - cy), c * (cx + cy), b.width * k, b.height * k];
+            })""")
+            clash = [(a[0], c[0]) for i, a in enumerate(boxes) for c in boxes[i + 1:] if abs(a[1] - c[1]) < (a[3] + c[3]) / 2 + 4 and abs(a[2] - c[2]) < (a[4] + c[4]) / 2]
+            ok("1.187.2: %d px, steps 1/10%s: %d rings, no two numbers overlap or touch" % (width, "".join("/%d" % e for e in extra), 2 + len(extra)), len(boxes) >= 2 + len(extra) and not clash, (boxes, clash))
+            if extra == [50, 100] and width in (390, 1280):
+                P.pg.locator(".jog-pad").screenshot(path=os.path.join(out, "pad-%d.png" % width))
+            P.ctx.close()
     b.close()
 
 print("FAILS:", FAILS if FAILS else "none")
