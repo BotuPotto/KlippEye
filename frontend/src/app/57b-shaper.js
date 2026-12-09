@@ -260,7 +260,7 @@ async function saveAndApplyShaper(axis, type, freq, damping, onGcode) {
 
 /* ---- the chart ------------------------------------------------------------------------------------------------- */
 
-const SHAPER_LAST_TICK_W = 52; // the last label «50 Hz» is end-aligned: a tick closer than this would touch it
+const SHAPER_LAST_TICK_W = 56; // the last label «50 Hz» is end-aligned: a tick closer than this would touch it
 
 /** Round steps for the vibrations' scale: { ticks, exponent } (the numbers shown are the ticks / 10^exponent). */
 function psdTicks(top) {
@@ -317,6 +317,7 @@ function ShaperChart({ data, selected, onSelect }) {
   const freqTicks = [];
   const tickStep = plotW / (fMax / 25) < 44 ? 50 : 25;
   for (let f = 0; f <= fMax; f += tickStep) freqTicks.push(f);
+  if (freqTicks[freqTicks.length - 1] !== fMax) freqTicks.push(fMax); // the «… Hz» end label is always there
   const move = (event) => {
     const rect = event.currentTarget.getBoundingClientRect();
     const f = ((event.clientX - rect.left - SHAPER_PAD.left) / plotW) * fMax;

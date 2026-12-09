@@ -20,10 +20,10 @@ const capitalize = (text) => (text ? text.charAt(0).toUpperCase() + text.slice(1
 const SERVICE_LABELS = { klippeye: tx("KlippEye service"), "klippeye-notifier": tx("KlippEye notifications") };
 const serviceLabel = (name) => SERVICE_LABELS[name] || capitalize(name);
 const isCameraService = (name) => /crowsnest|webcam|camera|streamer|mjpg/i.test(name);
-const SERVICE_STATE_TEXT = { active: txc("service", "running"), inactive: txc("service", "stopped"), failed: txc("service", "failed"), activating: txc("service", "starting"), deactivating: txc("service", "stopping") };
+const SERVICE_STATE_TEXT = { active: txc("service", "running"), inactive: txc("service", "stopped"), failed: txc("service", "failed"), activating: txc("service", "starting"), deactivating: txc("service", "stopping"), reloading: txc("service", "reloading") };
 
-/** The detail systemd adds to a state, shown only when it says more than the state (running, dead, failed, start, stop repeat it). */
-const SERVICE_SUB_TEXT = { exited: txc("service", "exited"), "auto-restart": txc("service", "restarting"), "start-pre": txc("service", "starting"), "start-post": txc("service", "starting"), reload: txc("service", "reloading"), "stop-sigterm": txc("service", "stopping"), "stop-sigkill": txc("service", "stopping") };
+/** The detail systemd adds to a state, shown only when it says more than the state (running, dead, failed, start, stop repeat it; the start and stop steps say the same as the state). */
+const SERVICE_SUB_TEXT = { exited: txc("service", "exited"), "auto-restart": txc("service", "restarting"), reload: txc("service", "reloading") };
 
 /** The services Moonraker manages, as [{ name, state, sub }] sorted by name (klipper_mcu is Klipper's own helper: not offered). */
 async function loadServices() {
@@ -127,7 +127,8 @@ function ServiceRow({ service, menu }) {
   const label = serviceLabel(name);
   const stopped = state === "inactive";
   const tone = state === "active" ? "on" : state === "failed" ? "bad" : "off";
-  const stateText = (SERVICE_STATE_TEXT[state] || state || tx("unknown state")) + (SERVICE_SUB_TEXT[sub] ? " • " + SERVICE_SUB_TEXT[sub] : "");
+  const main = SERVICE_STATE_TEXT[state] || state || tx("unknown state");
+  const stateText = main + (SERVICE_SUB_TEXT[sub] && SERVICE_SUB_TEXT[sub] !== main ? " • " + SERVICE_SUB_TEXT[sub] : "");
   return h(
     "div",
     { className: "svc-row" },

@@ -244,6 +244,14 @@ with sync_playwright() as p:
             card.locator(".shaper-chart").screenshot(path=out + "/desktop_chart.png")
         P.close()
 
+    # 1.188.3: a highest frequency that is not a tick (125 Hz) still gets its «Hz» end label, and nothing touches it
+    P = open_page(b, 320, 640, mode="measured", shaper_top=125)
+    chart = P.pg.locator(".shaper-card .shaper-chart[data-axis=x]")
+    labels = chart.locator("svg text.shaper-chart__tick").evaluate_all("l => l.map(e => e.textContent)") if wait_until(lambda: chart.count() == 1, 8) else []
+    ok("1.188.3: 320 px, 125 Hz at most: the «125 Hz» end label is there", "125 Hz" in labels, labels)
+    ok("1.188.3: ... and no two labels touch", chart.evaluate("""e => { const t = [...e.querySelectorAll('svg text.shaper-chart__tick')].map(n => n.getBoundingClientRect()); for (let i = 0; i < t.length; i++) for (let j = i + 1; j < t.length; j++) if (t[i].left < t[j].right - 0.5 && t[j].left < t[i].right - 0.5 && t[i].top < t[j].bottom - 0.5 && t[j].top < t[i].bottom - 0.5) return false; return true; }"""))
+    P.close()
+
     # 1.181.0: the damping measured on the curve is saved with a «Measured» choice
     P = open_page(b, 390, 844, mode="measured")
     card = P.pg.locator(".shaper-card")
