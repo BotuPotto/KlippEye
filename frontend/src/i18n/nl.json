@@ -3198,5 +3198,15 @@
  "The highest the toolhead limit allows is {n} mm/s.": "De limiet van de printkop staat hooguit {n} mm/s toe.",
  "From {from} to {to} mm/s, every {step} mm/s, {n} speeds": "Van {from} tot {to} mm/s, om de {step} mm/s, {n} snelheden",
  "Speeds: {list} mm/s": "Snelheden: {list} mm/s",
- "The printer is busy": "De printer is bezig"
+ "The printer is busy": "De printer is bezig",
+ "stopped": "gestopt",
+ "cooldown {seconds}s": "wachttijd van {seconds}s",
+ "idle (state={state})": "inactief (status={state})",
+ "triggered, score {score}%": "geactiveerd, score {score}%",
+ "local model: pause proposed ({percent}%)": "lokaal model: pauze voorgesteld ({percent}%)",
+ "no online AI": "geen online AI",
+ "AI: the service's limit is used up, back at {time}": "AI: de limiet van de dienst is op, weer beschikbaar om {time}",
+ "AI: the answer could not be read": "AI: het antwoord kon niet worden gelezen",
+ "AI: a problem is being checked again": "AI: een probleem wordt opnieuw gecontroleerd",
+ "AI: {action} - {summary}": "AI: {action} - {summary}"
 }

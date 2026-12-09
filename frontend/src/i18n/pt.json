@@ -3198,5 +3198,15 @@
  "The highest the toolhead limit allows is {n} mm/s.": "O limite do cabeçote permite no máximo {n} mm/s.",
  "From {from} to {to} mm/s, every {step} mm/s, {n} speeds": "De {from} a {to} mm/s, a cada {step} mm/s, {n} velocidades",
  "Speeds: {list} mm/s": "Velocidades: {list} mm/s",
- "The printer is busy": "A impressora está ocupada"
+ "The printer is busy": "A impressora está ocupada",
+ "stopped": "parado",
+ "cooldown {seconds}s": "espera de {seconds}s",
+ "idle (state={state})": "inativo (estado={state})",
+ "triggered, score {score}%": "disparado, pontuação {score}%",
+ "local model: pause proposed ({percent}%)": "modelo local: pausa proposta ({percent}%)",
+ "no online AI": "sem IA online",
+ "AI: the service's limit is used up, back at {time}": "IA: o limite do serviço esgotou, volta às {time}",
+ "AI: the answer could not be read": "IA: não foi possível ler a resposta",
+ "AI: a problem is being checked again": "IA: um problema está a ser verificado de novo",
+ "AI: {action} - {summary}": "IA: {action} - {summary}"
 }

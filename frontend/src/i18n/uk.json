@@ -3198,5 +3198,15 @@
  "The highest the toolhead limit allows is {n} mm/s.": "Ліміт голівки дозволяє щонайбільше {n} мм/с.",
  "From {from} to {to} mm/s, every {step} mm/s, {n} speeds": "Від {from} до {to} мм/с, кожні {step} мм/с, швидкостей: {n}",
  "Speeds: {list} mm/s": "Швидкості: {list} мм/с",
- "The printer is busy": "Принтер зайнятий"
+ "The printer is busy": "Принтер зайнятий",
+ "stopped": "зупинено",
+ "cooldown {seconds}s": "очікування {seconds} с",
+ "idle (state={state})": "простоює (стан={state})",
+ "triggered, score {score}%": "спрацювало, оцінка {score}%",
+ "local model: pause proposed ({percent}%)": "локальна модель: запропоновано паузу ({percent}%)",
+ "no online AI": "без онлайн-ШІ",
+ "AI: the service's limit is used up, back at {time}": "ШІ: ліміт сервісу вичерпано, повернеться о {time}",
+ "AI: the answer could not be read": "ШІ: відповідь не вдалося прочитати",
+ "AI: a problem is being checked again": "ШІ: проблему перевіряють ще раз",
+ "AI: {action} - {summary}": "ШІ: {action} - {summary}"
 }
