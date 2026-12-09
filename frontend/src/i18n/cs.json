@@ -3208,5 +3208,8 @@
  "AI: the service's limit is used up, back at {time}": "AI: limit služby je vyčerpán, obnoví se v {time}",
  "AI: the answer could not be read": "AI: odpověď nešlo přečíst",
  "AI: a problem is being checked again": "AI: problém se kontroluje znovu",
- "AI: {action} - {summary}": "AI: {action} - {summary}"
+ "AI: {action} - {summary}": "AI: {action} - {summary}",
+ "service|exited": "ukončeno",
+ "service|restarting": "restartuje se",
+ "service|reloading": "znovu se načítá"
 }

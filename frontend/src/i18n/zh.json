@@ -3208,5 +3208,8 @@
  "AI: the service's limit is used up, back at {time}": "AI：服务额度已用完，{time} 恢复",
  "AI: the answer could not be read": "AI：无法读取回答",
  "AI: a problem is being checked again": "AI：正在重新检查一个问题",
- "AI: {action} - {summary}": "AI：{action} - {summary}"
+ "AI: {action} - {summary}": "AI：{action} - {summary}",
+ "service|exited": "已退出",
+ "service|restarting": "正在重启",
+ "service|reloading": "正在重新加载"
 }

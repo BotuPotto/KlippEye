@@ -3208,5 +3208,8 @@
  "AI: the service's limit is used up, back at {time}": "IA: il limite del servizio è esaurito, torna alle {time}",
  "AI: the answer could not be read": "IA: la risposta non si è potuta leggere",
  "AI: a problem is being checked again": "IA: un problema viene ricontrollato",
- "AI: {action} - {summary}": "IA: {action} - {summary}"
+ "AI: {action} - {summary}": "IA: {action} - {summary}",
+ "service|exited": "terminato",
+ "service|restarting": "si riavvia",
+ "service|reloading": "si ricarica"
 }

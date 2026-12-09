@@ -3208,5 +3208,8 @@
  "AI: the service's limit is used up, back at {time}": "ИИ: лимит сервиса исчерпан, вернётся в {time}",
  "AI: the answer could not be read": "ИИ: ответ не удалось прочитать",
  "AI: a problem is being checked again": "ИИ: проблема проверяется повторно",
- "AI: {action} - {summary}": "ИИ: {action} - {summary}"
+ "AI: {action} - {summary}": "ИИ: {action} - {summary}",
+ "service|exited": "завершена",
+ "service|restarting": "перезапускается",
+ "service|reloading": "перезагружается"
 }

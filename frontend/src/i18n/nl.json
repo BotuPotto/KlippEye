@@ -3208,5 +3208,8 @@
  "AI: the service's limit is used up, back at {time}": "AI: de limiet van de dienst is op, weer beschikbaar om {time}",
  "AI: the answer could not be read": "AI: het antwoord kon niet worden gelezen",
  "AI: a problem is being checked again": "AI: een probleem wordt opnieuw gecontroleerd",
- "AI: {action} - {summary}": "AI: {action} - {summary}"
+ "AI: {action} - {summary}": "AI: {action} - {summary}",
+ "service|exited": "beëindigd",
+ "service|restarting": "herstart",
+ "service|reloading": "herlaadt"
 }

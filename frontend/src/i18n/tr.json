@@ -3208,5 +3208,8 @@
  "AI: the service's limit is used up, back at {time}": "YZ: hizmetin sınırı doldu, {time} saatinde dönecek",
  "AI: the answer could not be read": "YZ: yanıt okunamadı",
  "AI: a problem is being checked again": "YZ: bir sorun yeniden kontrol ediliyor",
- "AI: {action} - {summary}": "YZ: {action} - {summary}"
+ "AI: {action} - {summary}": "YZ: {action} - {summary}",
+ "service|exited": "sonlandı",
+ "service|restarting": "yeniden başlıyor",
+ "service|reloading": "yeniden yükleniyor"
 }

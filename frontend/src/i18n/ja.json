@@ -3208,5 +3208,8 @@
  "AI: the service's limit is used up, back at {time}": "AI：サービスの上限に達しました。{time} に復帰",
  "AI: the answer could not be read": "AI：回答を読み取れませんでした",
  "AI: a problem is being checked again": "AI：問題を再確認しています",
- "AI: {action} - {summary}": "AI：{action} - {summary}"
+ "AI: {action} - {summary}": "AI：{action} - {summary}",
+ "service|exited": "終了",
+ "service|restarting": "再起動中",
+ "service|reloading": "再読み込み中"
 }
