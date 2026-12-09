@@ -158,4 +158,5 @@ input[type="range"] { touch-action: pan-y; }
 .ai-backup__remove { flex: none; width: 40px; height: 40px; margin-top: 2px; }
 .ai-backups__add { align-self: stretch; gap: 6px; } /* 1.119: full width, as every «add» of the settings */
 .logs-settings { display: flex; flex-direction: column; gap: 6px; margin: 12px 0; padding: 12px 14px; background: var(--oui-surface-2); border-radius: var(--oui-r-field); }
+.logs-settings .oui-caption, .logs-settings .ai-key__status { color: var(--oui-text-2); } /* 1.188.4: text-3 is 4.15:1 on this lighter surface */
 .logs-settings__head { display: flex; align-items: center; justify-content: space-between; gap: 8px; }

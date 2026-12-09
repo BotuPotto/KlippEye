@@ -30,8 +30,8 @@
 .nt-own { margin-top: 10px; display: flex; flex-direction: column; gap: 8px; }
 .nt-own[open] > * + * { margin-top: 8px; }
 .nt-own summary { cursor: pointer; color: var(--oui-text-2); font-size: 14px; }
-.nt-steps code, .set-group__note code { word-break: break-all; }
-.set-status code { word-break: break-all; }
+.nt-steps code, .set-group__note code { overflow-wrap: anywhere; }
+.set-status code { overflow-wrap: anywhere; }
 
 /* This phone: the guided procedure in the KlippEye app (59i, 1.21) */
 .nt-phone { list-style: none; margin: 8px 0 0; padding: 0; display: flex; flex-direction: column; gap: 12px; }
