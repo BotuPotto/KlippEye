@@ -32,6 +32,7 @@
 .oui-btn--primary { background: var(--oui-accent-strong); color: var(--oui-on-accent); }
 .oui-btn--primary:hover { background: var(--oui-accent-strong); filter: brightness(1.12); }
 .oui-btn--primary:active { background: var(--oui-accent-strong); filter: brightness(0.92); }
+.oui-btn--primary:disabled { background: var(--oui-surface-3); color: var(--oui-text-3); filter: none; } /* 1.188.4: not the filled look */
 .oui-btn--danger { background: var(--oui-danger-strong); color: var(--oui-white); }
 .oui-btn--danger:hover { background: var(--oui-danger-strong); filter: brightness(1.12); }
 .oui-btn--danger:active { background: var(--oui-danger-strong); filter: brightness(0.92); }

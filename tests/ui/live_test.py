@@ -77,10 +77,10 @@ with sync_playwright() as p:
         t = answered_after(P, t0, "/api/printer", 30)
         ok(f"[{tab}: sleep + visible] data flowing again within 3 s of coming back", t is not None and t <= 3, t)
         if tab == "home":
-            t = wait_for(P, lambda: "222.0" in hot(P), 5)
+            t = wait_for(P, lambda: "222,0" in hot(P), 5)
             ok("[home: sleep + visible] the new temperature is shown", t is not None and t <= 3, t)
             mock.set(ext_t=223.0)
-            t2 = wait_for(P, lambda: "223.0" in hot(P), 5)
+            t2 = wait_for(P, lambda: "223,0" in hot(P), 5)
             ok("[home: sleep + visible] and it keeps following", t2 is not None and t2 <= 3, t2)
         ok(f"[{tab}: sleep + visible] no page errors", not errs(P), errs(P)[:2]); P.close()
 
@@ -100,7 +100,7 @@ with sync_playwright() as p:
     ok("[hidden] no polling while the page is hidden (3 s)", len(polls) <= 2, len(polls))
     mock.set(ext_t=230.0)
     vis(P, False)
-    t = wait_for(P, lambda: "230.0" in hot(P), 3)
+    t = wait_for(P, lambda: "230,0" in hot(P), 3)
     ok("[hidden -> visible] refreshes at once (<= 0.8 s)", t is not None and t <= 0.8, t)
     ok("[hidden -> visible] no page errors", not errs(P), errs(P)[:2]); P.close()
 

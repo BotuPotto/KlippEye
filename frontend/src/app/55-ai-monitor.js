@@ -61,6 +61,16 @@ const DETECTOR_STATUS_TEXTS = [
   [/^heating\/mesh - waiting for the real print(.*)$/, (m) => tx("heating/mesh - waiting for the real print") + m[1]],
   [/^preparing the comparison \((\d+)\/(\d+) pictures\)$/, (m) => tx("preparing the comparison ({count}/{total} pictures)", { count: m[1], total: m[2] })],
   [/^light change or camera moved \((\d+)% of the picture\): ignored$/, (m) => tx("light change or camera moved ({percent}% of the picture): ignored", { percent: m[1] })],
+  [/^scanning$/, () => tx("scanning")],
+  [/^stopped$/, () => tx("stopped")],
+  [/^cooldown (\d+)s$/, (m) => tx("cooldown {seconds}s", { seconds: m[1] })],
+  [/^idle \(state=(.*)\)$/, (m) => tx("idle (state={state})", { state: m[1] })], // Klipper's own state word stays
+  [/^TRIGGERED score=([\d.]+)%$/, (m) => tx("triggered, score {score}%", { score: decimalText(Number(m[1])) })],
+  [/^local model: PAUSE proposed \((\d+)%\)(, no online AI)?$/, (m) => tx("local model: pause proposed ({percent}%)", { percent: m[1] }) + (m[2] ? ", " + tx("no online AI") : "")],
+  [/^AI: the service's limit is used up, back at (.+)$/, (m) => tx("AI: the service's limit is used up, back at {time}", { time: m[1] })],
+  [/^AI: the answer could not be read$/, () => tx("AI: the answer could not be read")],
+  [/^AI: a problem is being checked again$/, () => tx("AI: a problem is being checked again")],
+  [/^AI: (\S+) - (.*)$/, (m) => tx("AI: {action} - {summary}", { action: m[1], summary: m[2] })], // the service's own words stay
   [/^scanning \(large lasting change\)$/, () => tx("scanning") + " (" + tx("large lasting change") + ")"],
   [/^scanning \(whole bed, and the parts below the layer being printed\)$/, () => tx("watching the bed and the parts")],
   [/^scanning \(whole bed, outside the parts\)$/, () => tx("watching the bed")],
@@ -93,7 +103,7 @@ function describeDetector(json) {
   const local = stats.local || {};
   return {
     kind: stripKind(json.enabled, status),
-    state: BLIND_STATUSES.includes(status) ? detectorStatusText(status) : detectorStatusText(status || "idle").slice(0, 30), // a blind monitor says it whole
+    state: BLIND_STATUSES.includes(status) ? detectorStatusText(status) : detectorStatusText(status || "idle"), // a blind monitor says it whole
     score: decimalText(stats.last_score || 0) + "%",
     peak: Number(stats.peak_score) || 0, // 1.124: the highest of this print (the last one goes back to 0 once a change stays)
     boost: stats.boost === true,
@@ -244,7 +254,7 @@ function MonitorTile({ label, children, foot, name }) {
     "div",
     { className: "oui-tile monitor-tile", "data-tile": name },
     h("div", { className: "oui-caption" }, label),
-    h("div", { className: "ai-metric" }, children),
+    h("div", { className: "ai-metric", title: typeof children === "string" ? children : undefined }, children),
     foot && h("div", { className: "monitor-tile__foot" }, foot),
   );
 }

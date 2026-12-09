@@ -163,7 +163,7 @@ function PidDialogs({ pid, heater }) {
               h(
                 React.Fragment,
                 null,
-                h("div", { className: "oui-value mb-2", "data-pid-live": "" }, heater.cur.toFixed(1), "° / ", target, "°"),
+                h("div", { className: "oui-value mb-2", "data-pid-live": "" }, formatNumber(heater.cur, 1), "° / ", target, "°"),
                 h("p", { className: "dialog-text mb-6" }, tx("Calibrating. It takes a few minutes. Closing this window does not stop it.")),
                 h("div", { className: "oui-btn-row" }, h("button", { className: "oui-btn oui-btn--danger", "data-pid-stop": "", onClick: pid.askToStop }, tx("Stop"))),
               ),

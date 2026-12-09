@@ -74,7 +74,7 @@ with sync_playwright() as p:
         P.pg.wait_for_timeout(100)
     ok("[light changed elsewhere] shown within 3.5 s", time.time() - t0 <= 3.5, round(time.time() - t0, 1))
     mock.set(ext_t=240.0); t0 = time.time()
-    while time.time() - t0 < 4 and "240.0" not in P.pg.locator("button.heater-tile").first.inner_text():
+    while time.time() - t0 < 4 and "240,0" not in P.pg.locator("button.heater-tile").first.inner_text():
         P.pg.wait_for_timeout(100)
     ok("[temperature] still follows within 1.5 s", time.time() - t0 <= 1.5, round(time.time() - t0, 1))
     P.close()

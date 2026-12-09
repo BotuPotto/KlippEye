@@ -32,8 +32,8 @@ const configFileUrl = (path) => "/server/files/" + CONFIG_ROOT + "/" + encodeRem
 function formatBytes(bytes) {
   if (!bytes && bytes !== 0) return "";
   if (bytes < 1024) return bytes + " B";
-  if (bytes < 1024 * 1024) return (bytes / 1024).toFixed(1) + " KB";
-  return (bytes / (1024 * 1024)).toFixed(1) + " MB";
+  if (bytes < 1024 * 1024) return formatNumber(bytes / 1024, 1) + " KB";
+  return formatNumber(bytes / (1024 * 1024), 1) + " MB";
 }
 
 /** "09/10, 10:53" */

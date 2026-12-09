@@ -5,6 +5,8 @@
        it down to the header (Card / CardHeader in 20-ui-primitives.js);
      · the order of the cards of Home and Control, and the ones hidden there
        (Settings → Appearance); 1.66: one layout per kind of device, in columns;
+       1.188.0: this one is kept on the Raspberry with the other settings (`layout` in 16-settings.js), so every
+       address and every turn of the phone shows the same order;
      · 1.51: the small texts that explain how to use a page (.ui-hint: «Tap to
        change»…), shown or not;
      · 1.52: the accent colour (the violet of the logo, or another one);
@@ -14,13 +16,13 @@
 
 const LAYOUT_KEY = "ke_layout";
 /**
- * 1.66: a layout for each kind of device: a phone, a tablet (two columns of cards) and a
- * computer (the wide layout, 70-desktop-shell.js) each keep their own order and hidden cards. A page is made of columns:
- * one on a phone and a tablet; on a computer the main column and the side one (Dispositivo), the left and the right one
+ * 1.66: a layout for each kind of device: a phone and a computer (the wide layout, 70-desktop-shell.js) each keep
+ * their own order and hidden cards (1.188.0: no tablet, a phone turned sideways stays a phone). A page is made of columns:
+ * one on a phone; on a computer the main column and the side one (Dispositivo), the left and the right one
  * (Calibrazione). The defaults are the usual layout; a card missing from a saved layout (a card of a later release)
  * joins its usual column, at the end.
  */
-const LAYOUT_DEVICES = ["phone", "tablet", "computer"];
+const LAYOUT_DEVICES = ["phone", "computer"];
 const LAYOUT_DEFAULTS = {
   phone: { home: { main: ["done", "camera", "ai", "next", "filament", "speed", "heaters", "temps", "spool", "movement", "mmu"] }, control: { main: ["console", "extruder", "devices", "macros", "tune", "endstops", "bedmesh", "shaper", "phase"] } },
   computer: {
@@ -28,15 +30,11 @@ const LAYOUT_DEFAULTS = {
     control: { left: ["bedmesh", "shaper", "phase"], right: ["macros", "endstops"] },
   },
 };
-LAYOUT_DEFAULTS.tablet = LAYOUT_DEFAULTS.phone;
 /** Cards that always stay (the print card: the page's reason to be). */
 const LAYOUT_FIXED = ["print"];
 
-/** The kind of device this screen is: the computer's layout from 1100 px (70-desktop-shell.js), a tablet from 700. */
-function layoutDeviceNow() {
-  const width = window.innerWidth || 0;
-  return width >= 1100 ? "computer" : width >= 700 ? "tablet" : "phone";
-}
+/** The kind of device this screen is: the computer's layout from 1100 px (70-desktop-shell.js), else the phone's. */
+const layoutDeviceNow = () => ((window.innerWidth || 0) >= 1100 ? "computer" : "phone");
 
 const layoutCardTitle = (id, device) =>
   ({
@@ -73,7 +71,7 @@ const layoutStore = (() => {
     const saved = JSON.parse(localStorage.getItem(LAYOUT_KEY) || "null");
     if (saved && typeof saved === "object") state = { ...empty(), ...saved };
   } catch (e) {}
-  // 1.66: the order and the hidden cards of 1.50 (one layout) become the phone's and the tablet's
+  // 1.66: the order and the hidden cards of 1.50 (one layout) become the phone's
   if ((state.order || state.hidden) && !Object.keys(state.devices || {}).length) {
     const old = {};
     for (const page of Object.keys(LAYOUT_DEFAULTS.phone)) {
@@ -81,7 +79,7 @@ const layoutStore = (() => {
       const chosen = ((state.order || {})[page] || []).filter((id) => usual.includes(id));
       old[page] = { columns: { main: chosen.concat(usual.filter((id) => !chosen.includes(id))) }, hidden: ((state.hidden || {})[page] || []).filter((id) => usual.includes(id)) };
     }
-    state = { ...state, devices: { phone: old, tablet: JSON.parse(JSON.stringify(old)) } };
+    state = { ...state, devices: { phone: old } };
     delete state.order;
     delete state.hidden;
   }
@@ -100,7 +98,7 @@ const layoutStore = (() => {
     } catch (e) {}
     listeners.forEach((fn) => fn());
   };
-  // the kind of device changes with the window (a tablet turned, a browser made wider): the pages follow
+  // the kind of device changes with the window (a browser made wider): the pages follow
   let device = layoutDeviceNow();
   window.addEventListener("resize", () => {
     const now = layoutDeviceNow();
@@ -109,7 +107,22 @@ const layoutStore = (() => {
     state = { ...state };
     listeners.forEach((fn) => fn());
   });
-  const saved = (page, dev) => ((state.devices[dev] || {})[page]) || {};
+  // 1.188.0: the layouts are in the settings kept on the Raspberry; a copy only on this device (`state.devices`, older
+  // releases) is read, kind of device by kind of device, until it has been sent up (migrate); the Raspberry's wins.
+  // An older tablet layout with no phone one becomes the phone's, so nobody loses it.
+  const devicesNow = () => {
+    const { phone, computer, tablet } = state.devices;
+    return { ...(phone || tablet ? { phone: phone || tablet } : {}), ...(computer ? { computer } : {}), ...settingsStore.get().layout };
+  };
+  const saved = (page, dev) => ((devicesNow()[dev] || {})[page]) || {};
+  const commit = (devices) => {
+    settingsStore.update((draft) => (draft.layout = devices));
+    if (Object.keys(state.devices).length) save({ ...state, devices: {} });
+  };
+  settingsStore.subscribe(() => {
+    state = { ...state };
+    listeners.forEach((fn) => fn());
+  });
   const store = {
     subscribe: (fn) => (listeners.add(fn), () => listeners.delete(fn)),
     snapshot: () => state,
@@ -143,8 +156,7 @@ const layoutStore = (() => {
       if (!columns[column]) return;
       for (const name of Object.keys(columns)) columns[name] = columns[name].filter((one) => one !== id);
       columns[column].splice(Math.max(0, Math.min(index, columns[column].length)), 0, id);
-      const pages = { ...(state.devices[dev] || {}), [page]: { ...saved(page, dev), columns } };
-      save({ ...state, devices: { ...state.devices, [dev]: pages } });
+      commit({ ...devicesNow(), [dev]: { ...(devicesNow()[dev] || {}), [page]: { ...saved(page, dev), columns } } });
     },
     move(page, id, step, dev = device) {
       const columns = this.columns(page, dev);
@@ -159,16 +171,23 @@ const layoutStore = (() => {
     setHidden(page, id, hidden, dev = device) {
       if (LAYOUT_FIXED.includes(id)) return;
       const list = (saved(page, dev).hidden || []).filter((one) => one !== id);
-      const pages = { ...(state.devices[dev] || {}), [page]: { ...saved(page, dev), hidden: hidden ? list.concat(id) : list } };
-      save({ ...state, devices: { ...state.devices, [dev]: pages } });
+      commit({ ...devicesNow(), [dev]: { ...(devicesNow()[dev] || {}), [page]: { ...saved(page, dev), hidden: hidden ? list.concat(id) : list } } });
     },
     /** The usual layout again for one kind of device (or every one). */
-    resetDevice: (dev) => save({ ...state, devices: dev ? { ...state.devices, [dev]: {} } : {} }),
+    resetDevice: (dev) => commit(dev ? { ...devicesNow(), [dev]: {} } : {}),
+    /** 1.188.0: once the Raspberry has answered, the kinds of device kept only here are sent up with the Raspberry's, then dropped here. */
+    migrate() {
+      if (!Object.keys(state.devices).length || settingsStore.snapshot().sync.state !== "shared") return;
+      commit(devicesNow());
+    },
     setHints: (show) => save({ ...state, hideHints: !show }),
     setAccent: (accent) => save({ ...state, accent }),
     setLook: (look) => save({ ...state, look }),
     setMode: (mode) => save({ ...state, mode }),
-    reset: () => save({ ...empty(), hideHints: state.hideHints, accent: state.accent, look: state.look, mode: state.mode }),
+    reset() {
+      settingsStore.update((draft) => (draft.layout = {}));
+      save({ ...empty(), hideHints: state.hideHints, accent: state.accent, look: state.look, mode: state.mode });
+    },
   };
   return store;
 })();

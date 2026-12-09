@@ -134,6 +134,7 @@ html[data-look="soft"] body::before {
 }
 html[data-look="soft"] .oui-card { -webkit-backdrop-filter: none; backdrop-filter: none; box-shadow: 0 1px 0 rgba(255, 255, 255, 0.04) inset, 0 18px 40px rgba(0, 0, 0, 0.35); }
 html[data-look="soft"] .oui-btn--primary { background: linear-gradient(135deg, var(--oui-accent-strong), color-mix(in srgb, var(--oui-accent-strong) 70%, #ff7ab6)); }
+html[data-look="soft"] .oui-btn--primary:disabled { background: var(--oui-surface-3); } /* 1.188.4: a disabled main button is not the gradient */
 html[data-look="soft"] .oui-progress__bar:not(.oui-progress__bar--ok) { background: linear-gradient(90deg, var(--oui-accent), color-mix(in srgb, var(--oui-accent) 60%, #ff7ab6)); }
 html[data-mode="light"][data-look="soft"] {
   --oui-bg: #f5f6fb;

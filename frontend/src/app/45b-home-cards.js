@@ -30,7 +30,7 @@ function NextPrintsCard({ onPrint }) {
           "div",
           { className: "home-next__row" },
           h("span", { className: "home-next__name" }, baseName(next.filename)),
-          h("button", { type: "button", className: "oui-btn oui-btn--primary oui-btn--sm", "data-home-queue-start": "", onClick: () => setStarting(true) }, h(Icons.Play, { size: 16 }), tx("Start the queue")),
+          h("button", { type: "button", className: "oui-btn oui-btn--primary oui-btn--sm", "data-home-queue-start": "", "aria-label": tx("Start the queue"), onClick: () => setStarting(true) }, h(Icons.Play, { size: 16 }), h("span", { className: "home-next__btn-label" }, tx("Start the queue"))),
         ),
       ),
     recent.length > 0 &&
@@ -48,7 +48,7 @@ function NextPrintsCard({ onPrint }) {
               { key: file.path, className: "home-recent__row", "data-home-recent": file.path },
               h(PrintThumb, { src: job.thumbnail, className: "home-recent__thumb" }),
               h("span", { className: "home-next__name" }, job.fileName),
-              h("button", { type: "button", className: "oui-btn oui-btn--sm", "aria-label": tx("Print again") + ": " + job.fileName, onClick: () => onPrint(job) }, h(Icons.Play, { size: 16 }), txc("verb", "Print")),
+              h("button", { type: "button", className: "oui-btn oui-btn--sm", "aria-label": tx("Print again") + ": " + job.fileName, onClick: () => onPrint(job) }, h(Icons.Play, { size: 16 }), h("span", { className: "home-next__btn-label" }, txc("verb", "Print"))),
             );
           }),
         ),

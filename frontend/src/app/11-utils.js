@@ -74,6 +74,9 @@ const DECIMAL_SEPARATOR = (() => {
   }
 })();
 const decimalText = (value) => String(value).replace(".", DECIMAL_SEPARATOR);
+/** A number shown as text, in the dashboard's language ("12,5" in Italian). No digits: the number as it is. Values in inputs and G-code keep ".". */
+const formatNumber = (value, digits) =>
+  digits === undefined ? decimalText(value) : Number(value).toLocaleString(LOCALE, { minimumFractionDigits: digits, maximumFractionDigits: digits, useGrouping: false });
 const localTimeString = () => new Date().toLocaleTimeString(LOCALE);
 
 /** Formats a Unix timestamp (seconds) as HH:MM:SS for the console. */

@@ -284,7 +284,7 @@ function describeHost(system, proc) {
     cpuTone: usageTone(cpuPercent, 60, 85),
     memoryPercent,
     memoryTone: usageTone(memoryPercent, 70, 85),
-    memoryText: memory.total ? ((memory.used || 0) / 1024).toFixed(0) + " / " + (memory.total / 1024).toFixed(0) + " MiB" : "-",
+    memoryText: memory.total ? formatNumber((memory.used || 0) / 1024, 0) + " / " + formatNumber(memory.total / 1024, 0) + " MiB" : "-",
   };
 }
 
@@ -694,8 +694,8 @@ function HostCard({ data, onRefresh }) {
     h(
       "div",
       { className: "stat-grid" },
-      h(StatBox, { label: "CPU" + (host.cpuTemp != null ? " • " + host.cpuTemp.toFixed(1) + "°C" : ""), value: host.cpuPercent.toFixed(1) + "%", percent: host.cpuPercent, tone: host.cpuTone }),
-      h(StatBox, { label: tx("Memory"), value: host.memoryPercent.toFixed(0) + "%", percent: host.memoryPercent, tone: host.memoryTone, footnote: host.memoryText }),
+      h(StatBox, { label: "CPU" + (host.cpuTemp != null ? " • " + formatNumber(host.cpuTemp, 1) + "°C" : ""), value: formatNumber(host.cpuPercent, 1) + "%", percent: host.cpuPercent, tone: host.cpuTone }),
+      h(StatBox, { label: tx("Memory"), value: formatNumber(host.memoryPercent, 0) + "%", percent: host.memoryPercent, tone: host.memoryTone, footnote: host.memoryText }),
     ),
   );
 }

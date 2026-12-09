@@ -147,13 +147,13 @@ with sync_playwright() as p:
     P = fresh(b, printing=True)
     pg = P.pg
     pg.locator("[data-print-more]").click()
-    ok("1.153.0: the print card says the slicer's estimate, 1h 40m", wait_until(lambda: "1h 40m" in pg.locator("[data-print-details]").inner_text()), pg.locator("[data-print-details]").inner_text() if pg.locator("[data-print-details]").count() else "")
+    ok("1.153.0: the print card says the slicer's estimate, 1 h 40 min", wait_until(lambda: "1 h 40 min" in pg.locator("[data-print-details]").inner_text()), pg.locator("[data-print-details]").inner_text() if pg.locator("[data-print-details]").count() else "")
     mock.set(printing=False)
     P.settle(4500)
     mock.set(printing=True, meta_extra={"estimated_time": 3600})
     wait_until(lambda: pg.locator("[data-print-more]").count() == 1, 8)
     pg.locator("[data-print-more]").click()
-    ok("1.153.0: the same file sliced again (1 h): the new estimate at the next print", wait_until(lambda: pg.locator("[data-print-details]").count() == 1 and "Stima dello slicer (stampa intera)\n1h 0m" in pg.locator("[data-print-details]").inner_text(), 12),
+    ok("1.153.0: the same file sliced again (1 h): the new estimate at the next print", wait_until(lambda: pg.locator("[data-print-details]").count() == 1 and "Stima dello slicer (stampa intera)\n1 h 00 min" in pg.locator("[data-print-details]").inner_text(), 12),
        pg.locator("[data-print-details]").inner_text() if pg.locator("[data-print-details]").count() else "no details")
     P.close()
 

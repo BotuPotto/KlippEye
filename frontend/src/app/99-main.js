@@ -33,13 +33,12 @@ const HOME_ONLY = { next: ["idle", "done"], filament: ["pause"], speed: ["print"
 const homeCardFits = (id, moment, loaded = true) => !HOME_ONLY[id] || (loaded && HOME_ONLY[id].includes(moment));
 /** The same ids on the computer's page, where «motion» is the movement card and «fans» belong to the heaters. */
 const HOME_KEEP_ALIAS = { motion: "movement", fans: "heaters" };
-const HOME_HALF = ["spool", "mmu"]; // half the width on a tablet
 
 /** The Z-offset card takes the Movement card's place while a job prints, and sits above it once the job is over while an offset is left to save. */
 function HomePage({ printStatus, printControls, status, capabilities, motion, bedTools, zOffset, lockReason, onEditTemperature, onGcode, onPrint, aiMonitor }) {
   const done = useLastJob(printStatus, status);
   const placement = zOffsetPlacement(printStatus, status.zOffset);
-  const zOffsetCard = placement && h("div", { className: "md:col-span-2" }, h(ZOffsetCard, { zOffset, printing: placement === "instead" }));
+  const zOffsetCard = placement && h("div", null, h(ZOffsetCard, { zOffset, printing: placement === "instead" }));
   useLayout(); // 1.50: the order and the hidden cards of Settings → Appearance
   const moment = homeMoment(printStatus, status, aiMonitor.badge, done.lastJob, done.now);
   const cameraMini = useSyncExternalStore(cameraMiniStore.subscribe, cameraMiniStore.snapshot);
@@ -64,9 +63,9 @@ function HomePage({ printStatus, printControls, status, capabilities, motion, be
   if (moment === "alarm") ids.sort((a, b) => (b === "camera") - (a === "camera")); // the camera on top, to see what the monitor saw
   return h(
     "div",
-    { className: "grid grid-cols-1 md:grid-cols-2", ref: listRef },
+    { className: "grid grid-cols-1", ref: listRef },
     h(PrintReviewCard, { printing: printStatus.printing }), // 1.103: «how did it go?» when a print ends
-    ids.map((id) => h("div", { key: id, "data-slot": id, className: cx(!HOME_HALF.includes(id) && "md:col-span-2", moment === "alarm" && id !== "camera" && id !== "print" && id !== "ai" && "home-dim") }, cards[id])),
+    ids.map((id) => h("div", { key: id, "data-slot": id, className: cx(moment === "alarm" && id !== "camera" && id !== "print" && id !== "ai" && "home-dim") }, cards[id])),
   );
 }
 

@@ -75,7 +75,7 @@ function PhaseChart({ cells, motor }) {
         h(
           "svg",
           { className: "phase-chart__svg", width, height: pad.height, role: "img", "aria-label": tx("Vibration of {motor} by speed, correction off and on", { motor: phaseMotorName(motor) }) },
-          yTicks.map((value) => h("g", { key: "y" + value }, h("line", { className: "phase-chart__grid", x1: pad.left, x2: width - pad.right, y1: y(value), y2: y(value) }), h("text", { className: "phase-chart__tick", x: pad.left - 6, y: y(value) + 4, textAnchor: "end" }, Number(value.toFixed(1))))),
+          yTicks.map((value) => h("g", { key: "y" + value }, h("line", { className: "phase-chart__grid", x1: pad.left, x2: width - pad.right, y1: y(value), y2: y(value) }), h("text", { className: "phase-chart__tick", x: pad.left - 6, y: y(value) + 4, textAnchor: "end" }, formatNumber(Number(value.toFixed(1)))))),
           speedTicks.map((speed) => h("text", { key: "x" + speed, className: "phase-chart__tick", x: x(speed), y: pad.height - 6, textAnchor: "middle" }, speed)),
           band && h("path", { className: "phase-chart__band", d: band, "data-phase-band": "1" }),
           h("path", { className: "phase-chart__line is-off", d: line("off_um"), "data-phase-line": "off" }),
@@ -113,7 +113,7 @@ function PhaseMotorReport({ motor, report, status, root, path }) {
     ),
     h("div", { "data-phase-total": "1" }, motorLine),
     band && band.change != null && h("div", { "data-phase-band-total": "1" }, tx("All vibration {change}", { change: phasePercent(band.change) })),
-    harm.worst && h("div", { className: "oui-caption", "data-phase-worst": "1" }, tx("Weakest speed: {speed} mm/s ({change})", { speed: phaseNumber(harm.worst.speed), change: phasePercent(harm.worst.change) })),
+    harm.worst && h("div", { className: "oui-caption", "data-phase-worst": "1" }, tx("Weakest speed: {speed} mm/s ({change})", { speed: phaseText(harm.worst.speed), change: phasePercent(harm.worst.change) })),
     h(PhaseChart, { cells: harm.cells || [], motor }),
     report.picture && h("button", { type: "button", className: "oui-btn oui-btn--sm", "data-phase-picture": "1", onClick: () => openPhoto(phaseFileUrl(root, path, report.name.replace(/\.json$/, ".png")), phaseMotorName(motor)) }, tx("Open the picture")),
   );

@@ -2119,12 +2119,12 @@ def shaper_response(pulses, freq, z=0.1):
         c += w * math.cos(omega_d * t)
     return math.sqrt(s * s + c * c) / sum(A)
 
-def shaper_csv(peak):
+def shaper_csv(peak, top=200):
     shapers = [("zv", peak * 1.12), ("mzv", peak), ("ei", peak * 1.25), ("2hump_ei", peak * 1.6)]
     pulses = [shaper_pulses(n, f) for n, f in shapers]
     rows = ["freq,psd_x,psd_y,psd_z,psd_xyz," + ",".join("%s(%.1f)" % (n, f) for n, f in shapers)]
     freq = 5.0
-    while freq <= 200:
+    while freq <= top:
         main = 4.0e3 / (1 + ((freq - peak) / 4.0) ** 2) + 3.0e2 / (1 + ((freq - peak * 1.8) / 6.0) ** 2) + 20.0
         rows.append("%.1f,%.3e,%.3e,%.3e,%.3e," % (freq, main, main * 0.1, main * 0.05, main * 1.15) + ",".join("%.3f" % shaper_response(p, freq) for p in pulses))
         freq += 0.78
@@ -2132,8 +2132,14 @@ def shaper_csv(peak):
 
 SHAPER_DIR = os.path.join("/tmp", "klippeye-mock-shaper-%d" % PORT)
 
+SHAPER_TOP = [200]
+
 def shaper_dirs():
     os.makedirs(SHAPER_DIR, exist_ok=True)
+    if SHAPER_TOP[0] != S.get("shaper_top", 200):   # 1.188.3: a test asks for another highest frequency
+        SHAPER_TOP[0] = S.get("shaper_top", 200)
+        for name in os.listdir(SHAPER_DIR):
+            os.remove(os.path.join(SHAPER_DIR, name))
     wanted = {"calibration_data_x_20261109_221500.csv": 52.0, "calibration_data_y_20261109_222300.csv": 44.0} if S.get("shaper_files") else {}
     for name in os.listdir(SHAPER_DIR):
         if name not in wanted:
@@ -2142,7 +2148,7 @@ def shaper_dirs():
         full = os.path.join(SHAPER_DIR, name)
         if not os.path.exists(full):
             with open(full, "w") as handle:
-                handle.write(shaper_csv(peak))
+                handle.write(shaper_csv(peak, SHAPER_TOP[0]))
             os.utime(full, (NOW - 600 + index * 480, NOW - 600 + index * 480))
     return [SHAPER_DIR]
 

@@ -32,41 +32,41 @@ with sync_playwright() as p:
 
     P = fresh(**PRINT)
     z = zcard(P)
-    ok("initial", readout(P) == "0.000" and "Live" in z.inner_text() and "Nessuna correzione" in z.inner_text(), readout(P))
+    ok("initial", readout(P) == "0,000" and "Live" in z.inner_text() and "Nessuna correzione" in z.inner_text(), readout(P))
     ok("apply + reset disabled with zero offset while printing", z.locator("button:has-text('Salva offset')").is_disabled() and z.locator("button:has-text('Azzera')").is_disabled())
     ok("hint", "a fine stampa" in z.inner_text().lower())
     # two quick taps -> one command
     z.locator("button:has-text('Alza')").click(); z.locator("button:has-text('Alza')").click()
-    ok("optimistic read-out", readout(P) == "+0.020", readout(P))
+    ok("optimistic read-out", readout(P) == "+0,020", readout(P))
     P.pg.wait_for_timeout(1800)
     sent = [g for g in mock.gcode() if g.startswith("SET_GCODE_OFFSET")]
     ok("one combined command", sent == ["SET_GCODE_OFFSET Z_ADJUST=+0.02 MOVE=1"], sent)
-    ok("read-out after refresh", readout(P) == "+0.020" and "più lontano" in z.inner_text(), readout(P))
+    ok("read-out after refresh", readout(P) == "+0,020" and "più lontano" in z.inner_text(), readout(P))
     # step selection
-    z.locator(".zoffset-steps .oui-chip:text-is('0.05')").click()
+    z.locator(".zoffset-steps .oui-chip:text-is('0,05')").click()
     z.locator("button:has-text('Abbassa')").click(); P.pg.wait_for_timeout(1800)
     sent = [g for g in mock.gcode() if g.startswith("SET_GCODE_OFFSET")]
-    ok("lower by 0.05", sent[-1] == "SET_GCODE_OFFSET Z_ADJUST=-0.05 MOVE=1" and readout(P) == "−0.030" and "più vicino" in z.inner_text(), (sent, readout(P)))
+    ok("lower by 0.05", sent[-1] == "SET_GCODE_OFFSET Z_ADJUST=-0.05 MOVE=1" and readout(P) == "−0,030" and "più vicino" in z.inner_text(), (sent, readout(P)))
     zcard(P).screenshot(path=f"{out}/adjusted.png", animations="disabled")
     ok("apply still disabled while printing", z.locator("button:has-text('Salva offset')").is_disabled())
     # reset: cancel then confirm
     z.locator("button:has-text('Azzera')").click(); P.pg.wait_for_selector(".confirm-overlay")
     P.pg.screenshot(path=f"{out}/reset_dialog.png", animations="disabled")
     P.pg.locator(".confirm-card button:has-text('Annulla')").click(); P.pg.wait_for_timeout(400)
-    ok("cancel keeps offset", not any(g.startswith("SET_GCODE_OFFSET Z=0") for g in mock.gcode()) and readout(P) == "−0.030")
+    ok("cancel keeps offset", not any(g.startswith("SET_GCODE_OFFSET Z=0") for g in mock.gcode()) and readout(P) == "−0,030")
     z.locator("button:has-text('Azzera')").click(); P.pg.wait_for_selector(".confirm-overlay")
     P.pg.locator(".confirm-card button:has-text('Azzera')").click(); P.pg.wait_for_timeout(1800)
-    ok("reset sent", "SET_GCODE_OFFSET Z=0 MOVE=1" in mock.gcode() and readout(P) == "0.000", (mock.gcode()[-2:], readout(P)))
+    ok("reset sent", "SET_GCODE_OFFSET Z=0 MOVE=1" in mock.gcode() and readout(P) == "0,000", (mock.gcode()[-2:], readout(P)))
     # step remembered
     P.pg.reload(); P.pg.wait_for_timeout(2600)
-    ok("step remembered", "is-selected" in (zcard(P).locator(".zoffset-steps .oui-chip:text-is('0.05')").get_attribute("class") or ""))
+    ok("step remembered", "is-selected" in (zcard(P).locator(".zoffset-steps .oui-chip:text-is('0,05')").get_attribute("class") or ""))
     P.close()
 
     # end of print: card above movement, apply works
     P = fresh(print_state="complete", z_offset=-0.05)
     z = zcard(P)
     ok("complete + offset: z card above movement", z.count() == 1 and mcard(P).count() == 1 and z.bounding_box()["y"] < mcard(P).bounding_box()["y"])
-    ok("badge 'A fine stampa', apply enabled", "A fine stampa" in z.inner_text() and z.locator("button:has-text('Salva offset')").is_enabled() and readout(P) == "−0.050")
+    ok("badge 'A fine stampa', apply enabled", "A fine stampa" in z.inner_text() and z.locator("button:has-text('Salva offset')").is_enabled() and readout(P) == "−0,050")
     P.pg.evaluate("window.scrollTo(0, 0)"); P.pg.wait_for_timeout(200)
     z.screenshot(path=f"{out}/end_of_print.png", animations="disabled")
     z.locator("button:has-text('Salva offset')").click(); P.pg.wait_for_selector(".confirm-overlay")

@@ -102,9 +102,9 @@ with sync_playwright() as p:
     pg.locator(".file-action", has_text="Dettagli").click()
     sheet = pg.locator(".file-details")
     ok("the details: slicer, estimated time, layer heights, filament, temperatures, last print",
-       wait_until(lambda: "OrcaSlicer 2.1.1" in sheet.inner_text() and "Altezza del primo layer" in sheet.inner_text() and "0.25 mm" in sheet.inner_text()
-                  and "PLA · Generic PLA" in sheet.inner_text() and "215 °C" in sheet.inner_text() and "60 °C" in sheet.inner_text() and "4.20 m" in sheet.inner_text()
-                  and "12.4 g" in sheet.inner_text() and "Ultima stampa" in sheet.inner_text()), sheet.inner_text() if sheet.count() else "")
+       wait_until(lambda: "OrcaSlicer 2.1.1" in sheet.inner_text() and "Altezza del primo layer" in sheet.inner_text() and "0,25 mm" in sheet.inner_text()
+                  and "PLA · Generic PLA" in sheet.inner_text() and "215 °C" in sheet.inner_text() and "60 °C" in sheet.inner_text() and "4,20 m" in sheet.inner_text()
+                  and "12,4 g" in sheet.inner_text() and "Ultima stampa" in sheet.inner_text()), sheet.inner_text() if sheet.count() else "")
     pg.screenshot(path=out + "/details.png")
     sheet.get_by_role("button", name="Avvia stampa").click()
     ok("'Avvia stampa' from the details asks to confirm the print", wait_until(lambda: pg.locator(".confirm-card", has_text="Benchy").count() == 1))

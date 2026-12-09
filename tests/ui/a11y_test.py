@@ -4,6 +4,7 @@ every field a label, every picture an alt text, switches say whether they are on
 Usage: a11y_test.py <html> <outdir> <port>"""
 import json
 import os
+import re
 import sys
 import time
 import urllib.request
@@ -146,6 +147,19 @@ with sync_playwright() as p:
             check_here(P, "print confirmation")
         ok("%d: no page errors" % w, not errs(P), errs(P)[:2])
         P.close()
+    # 1.188.4: the editor's search panel is CodeMirror's own; its labels were 10.4 px
+    P = Page(b, mock, 390, 844)
+    CUR[0] = P
+    P.goto("config", 1800)
+    P.pg.locator(".cfg-row", has=P.pg.locator(".cfg-row__name", has_text=re.compile("^printer.cfg$"))).first.locator(".cfg-row__main").click()
+    P.pg.wait_for_selector(".screen--editor .cm-editor")
+    P.pg.locator(".editor-search-btn").click()
+    P.pg.wait_for_selector(".cm-search label")
+    P.settle(400)
+    small = P.pg.evaluate(SMALL)
+    ok("1.188.4: the editor's search panel has no text under 12 px", not small, small[:8])
+    check_here(P, "editor search panel")
+    P.close()
     # 1.164.2: the pad shrinks on a 320 px phone; its step labels were about 11 px there
     P = Page(b, mock, 320, 640)
     CUR[0] = P

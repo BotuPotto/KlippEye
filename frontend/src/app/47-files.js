@@ -64,19 +64,11 @@ const gcodeFilesApi = {
   },
 };
 
-/** "45min", "3.5h", "12h" or "--". */
-function formatEstimatedTime(seconds) {
-  if (seconds <= 0) return "--";
-  if (seconds < 3600) return Math.round(seconds / 60) + "min";
-  const hours = seconds / 3600;
-  return hours >= 10 ? Math.round(hours) + "h" : hours.toFixed(1) + "h";
-}
-
 /** Filament weight from metadata; falls back to an estimate from the length. */
 function formatFilamentWeight(meta) {
   const grams = meta.filament_weight_total || 0;
   const millimetres = meta.filament_total || 0;
-  if (grams > 0) return grams >= 1000 ? (grams / 1000).toFixed(2) + "kg" : Math.round(grams) + "g";
+  if (grams > 0) return grams >= 1000 ? formatNumber(grams / 1000, 2) + "kg" : Math.round(grams) + "g";
   if (millimetres > 0) return Math.round((millimetres / 1000) * 1.24) + "g";
   return "--";
 }
@@ -273,7 +265,7 @@ function FileCard({ file, meta, thumbnail, onPrint, onMenu, selected, onSelect, 
       h(
         "div",
         { className: "file-card__meta" },
-        h("span", { className: "file-card__fact" }, h(Icons.Clock), formatEstimatedTime(meta.estimated_time || 0)),
+        h("span", { className: "file-card__fact" }, h(Icons.Clock), (meta.estimated_time > 0 ? formatDuration(meta.estimated_time) : "--")),
         h("span", { className: "file-card__fact" }, h(Icons.Spool), formatFilamentWeight(meta)),
       ),
     ),

@@ -99,7 +99,7 @@ function tuneClamp(row, value) {
   return clamp(Math.round(value * factor) / factor, row.min, row.max);
 }
 
-const tuneText = (row, value) => (value === null || value === undefined ? "–" : Number(value).toFixed(row.decimals));
+const tuneText = (row, value) => (value === null || value === undefined ? "–" : Number(value).toFixed(row.decimals)); // the text of the field: always a point
 
 /** What Klipper uses now, polled while the card is on screen. `null` until it answers. */
 function useTuneStatus() {
@@ -172,7 +172,7 @@ function TuneRow({ row, value, onSend }) {
       "div",
       { className: "tune-row__text" },
       h("span", { className: "tune-row__label" }, row.label),
-      fallback !== null && h("span", { className: "tune-row__config" }, tx("printer.cfg: {value}", { value: tuneText(row, fallback) })),
+      fallback !== null && h("span", { className: "tune-row__config" }, tx("printer.cfg: {value}", { value: fallback === null || fallback === undefined ? "–" : formatNumber(fallback, row.decimals) })),
     ),
     h(
       "div",
