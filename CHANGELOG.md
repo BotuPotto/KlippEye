@@ -1,5 +1,16 @@
 # Changelog (Cosa cambia in ogni release)
 
+## 1.191.0
+
+Swipe sideways to change page on the phone.
+
+- Drag one finger left or right on a page to go to the next or the previous one. The page follows your finger and the
+  marker in the tab bar slides with it. Let go past a quarter of the screen, or flick quickly, and the page changes;
+  otherwise it springs back.
+- It stays out of the way of everything that already uses a sideways drag: sliders, charts, the bed mesh, the G-code
+  viewer, the photo viewer, rows that scroll sideways, the Cancel print button, and the very edge of the screen. Scrolling
+  up and down and pull to refresh work as before. The computer layout is not changed.
+
 ## 1.190.0
 
 A wrong password is easy to see.

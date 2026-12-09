@@ -469,7 +469,7 @@ function MeshSurface({ stats }) {
   return h(
     "div",
     { className: "mesh-well oui-well mesh-surface" },
-    h("canvas", { ref: canvasRef, className: "mesh-canvas" }),
+    h("canvas", { ref: canvasRef, className: "mesh-canvas", "data-no-swipe": "" }),
     h("button", { type: "button", className: "icon-btn mesh-surface__reset", "aria-label": tx("Reset the view"), title: tx("Reset the view"), onClick: reset }, h(Icons.Refresh, { size: 16 })),
     h(MeshLegend, { stats }),
   );

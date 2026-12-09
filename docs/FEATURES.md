@@ -4,7 +4,7 @@ This is the reference for what you see in the dashboard: every card, what its bu
 install KlippEye and set it up, start from the [user guide](GUIDE.md). *In italiano: [FUNZIONI.md](FUNZIONI.md).*
 
 On a phone the pages are at the bottom of the screen: **Home**, **Control**, **Files**, **Config**,
-**System**. On a computer the same cards are arranged on wider pages, with tabs at the top: **Device**, **Calibration**,
+**System**. Swipe sideways on a page to go to the next or the previous one. On a computer the same cards are arranged on wider pages, with tabs at the top: **Device**, **Calibration**,
 **Files**, **Config**, **System**. Below, each card says where to find it on both.
 
 You can move, hide and fold the cards: see [Cards](#cards-and-the-order-of-the-pages).

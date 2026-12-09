@@ -3,7 +3,7 @@
 Questo è il riferimento di quello che vedi nella dashboard: ogni card, cosa fanno i suoi pulsanti e le impostazioni che ci
 stanno dietro. Per installare KlippEye e configurarla, parti dalla [guida](GUIDA.md). *In English: [FEATURES.md](FEATURES.md).*
 
-Sul telefono le pagine sono in basso: **Home**, **Controllo**, **File**, **Config**, **Sistema**. Sul computer le stesse card
+Sul telefono le pagine sono in basso: **Home**, **Controllo**, **File**, **Config**, **Sistema**. Trascina di lato su una pagina per passare alla successiva o alla precedente. Sul computer le stesse card
 stanno su pagine più larghe, con le schede in alto: **Dispositivo**, **Calibrazione**, **File**, **Config**, **Sistema**. Qui
 sotto, per ogni card c'è scritto dove trovarla nei due casi.
 

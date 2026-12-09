@@ -357,6 +357,7 @@ function ShaperChart({ data, selected, onSelect }) {
             className: "shaper-chart__svg",
             width,
             height: SHAPER_CHART_HEIGHT,
+            "data-no-swipe": "",
             role: "img",
             "aria-label": tx("Vibrations of the {axis} axis by frequency", { axis: String(data.axis || "").toUpperCase() }),
             onPointerMove: move,

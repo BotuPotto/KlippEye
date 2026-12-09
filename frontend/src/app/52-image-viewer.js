@@ -179,7 +179,7 @@ function PhotoViewer({ photo }) {
     },
     h(
       "div",
-      { className: cx("photo-viewer__stage", real && "is-real", rotated && "is-rotated"), style: stage, onPointerDown: dragDown, onPointerMove: dragMove, onPointerUp: dragUp, onPointerCancel: dragUp },
+      { className: cx("photo-viewer__stage", real && "is-real", rotated && "is-rotated"), style: stage, "data-no-swipe": "", onPointerDown: dragDown, onPointerMove: dragMove, onPointerUp: dragUp, onPointerCancel: dragUp },
       h("img", { ref: picture, src: photo.src, alt: photo.title, draggable: false, onLoad: measure }),
     ),
     h(

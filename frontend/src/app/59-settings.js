@@ -20,7 +20,6 @@ const SETTINGS_TYPING_MS = 800; // a typed value is taken when the typing stops 
 // (1.24: it was too easy to close it while moving a slider or scrolling)
 const SWIPE_CLOSE_PX = 110;
 const SWIPE_CLOSE_MAX_MS = 600;
-const SWIPE_IGNORE = "input, textarea, select, .set-num, .cal-frame, .cal-loupe, .set-snapshot, .rec-viewer, [data-no-swipe]";
 /** The notification service writes its sign of life this often; one not seen for longer than this is not running. */
 const NOTIFIER_ALIVE_S = 360;
 

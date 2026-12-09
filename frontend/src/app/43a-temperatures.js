@@ -304,6 +304,7 @@ function TemperatureChart({ history, view, colors }) {
         "svg",
         {
           className: "temp-chart__svg",
+          "data-no-swipe": "",
           width,
           height: TEMP_CHART_HEIGHT,
           role: "img",
