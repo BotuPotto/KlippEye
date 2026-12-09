@@ -47,7 +47,7 @@ POINTS = """([pts, end]) => new Promise((done) => {
   const out = {};
   pts.slice(1).forEach((p, i) => setTimeout(() => { el.dispatchEvent(mk('touchmove', p[0], p[1]));
     if (i === 0) out.pulling = document.body.classList.contains('is-pulling') || document.querySelector('.pull-refresh').classList.contains('is-dragging');
-    if (i === pts.length - 2) { out.dx = document.querySelector('.app-main').style.getPropertyValue('--swipe-dx'); out.at = document.querySelector('.bottom-nav').style.getPropertyValue('--swipe-at');
+    if (i === pts.length - 2) { out.ready = document.querySelector('.pull-refresh').classList.contains('is-ready'); out.dx = document.querySelector('.app-main').style.getPropertyValue('--swipe-dx'); out.at = document.querySelector('.bottom-nav').style.getPropertyValue('--swipe-at');
       el.dispatchEvent(mk(end, p[0], p[1])); done(out); } }, 30 * (i + 1)));
 })"""
 
@@ -99,6 +99,17 @@ with sync_playwright() as b0:
     ok("... System has no page after it", active(P) == "sistema", active(P))
     P.close()
 
+    P = fresh(b, "files")
+    pg = P.pg
+    # pull to refresh still works (this file touches its move handler)
+    r = drag(P, [[200, 100], [200, 140], [200, 200], [200, 260]])
+    ok("... a vertical pull from the top of the page still reaches «release to refresh»", r["ready"] is True and r["dx"] == "", r)
+    P.close()
+    P = fresh(b, "files")
+    pg = P.pg
+    r = drag(P, [[200, 100], [210, 140], [220, 200], [230, 260]])
+    ok("... a slightly diagonal pull (more down than across) still pulls and keeps the page", r["ready"] is True and r["dx"] == "" and active(P) == "files", (r, active(P)))
+    P.close()
     P = fresh(b, "files")
     pg = P.pg
     r = drag(P, [[300, 200], [260, 212], [200, 220], [120, 225]])
