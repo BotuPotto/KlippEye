@@ -261,7 +261,7 @@ function fileDetailRows(file, meta) {
     [tx("Layers"), metaNumber(meta.layer_count) !== null ? String(meta.layer_count) : null],
     [tx("Filament"), [meta.filament_type, meta.filament_name].filter(Boolean).join(" · ") || null],
     [tx("Filament length"), length !== null ? formatNumber(length / 1000, 2) + " m" : null],
-    [tx("Filament weight"), weight !== null ? Math.round(weight * 10) / 10 + " g" : null],
+    [tx("Filament weight"), weight !== null ? formatNumber(Math.round(weight * 10) / 10) + " g" : null],
     [tx("Nozzle"), mm(meta.nozzle_diameter, 2)],
     [tx("First layer: nozzle"), celsius(meta.first_layer_extr_temp)],
     [tx("First layer: bed"), celsius(meta.first_layer_bed_temp)],

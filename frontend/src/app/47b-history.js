@@ -465,7 +465,7 @@ function historyJobRows(job) {
     [tx("Estimated time"), metaNumber(meta.estimated_time) !== null ? formatDuration(meta.estimated_time) : null],
     [tx("Filament used"), job.filament_used > 0 ? formatFilamentLength(job.filament_used) : null],
     [tx("Filament in the file"), metaNumber(meta.filament_total) !== null ? formatFilamentLength(meta.filament_total) : null],
-    [tx("Filament weight"), metaNumber(meta.filament_weight_total) !== null ? Math.round(meta.filament_weight_total * 10) / 10 + " g" : null],
+    [tx("Filament weight"), metaNumber(meta.filament_weight_total) !== null ? formatNumber(Math.round(meta.filament_weight_total * 10) / 10) + " g" : null],
     [tx("Filament"), [meta.filament_type, meta.filament_name].filter(Boolean).join(" · ") || null],
     [tx("Slicer"), [meta.slicer, meta.slicer_version].filter(Boolean).join(" ") || null],
     [tx("Layer height"), mm(meta.layer_height, 3)],

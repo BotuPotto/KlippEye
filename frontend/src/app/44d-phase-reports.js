@@ -75,7 +75,7 @@ function PhaseChart({ cells, motor }) {
         h(
           "svg",
           { className: "phase-chart__svg", width, height: pad.height, role: "img", "aria-label": tx("Vibration of {motor} by speed, correction off and on", { motor: phaseMotorName(motor) }) },
-          yTicks.map((value) => h("g", { key: "y" + value }, h("line", { className: "phase-chart__grid", x1: pad.left, x2: width - pad.right, y1: y(value), y2: y(value) }), h("text", { className: "phase-chart__tick", x: pad.left - 6, y: y(value) + 4, textAnchor: "end" }, Number(value.toFixed(1))))),
+          yTicks.map((value) => h("g", { key: "y" + value }, h("line", { className: "phase-chart__grid", x1: pad.left, x2: width - pad.right, y1: y(value), y2: y(value) }), h("text", { className: "phase-chart__tick", x: pad.left - 6, y: y(value) + 4, textAnchor: "end" }, formatNumber(Number(value.toFixed(1)))))),
           speedTicks.map((speed) => h("text", { key: "x" + speed, className: "phase-chart__tick", x: x(speed), y: pad.height - 6, textAnchor: "middle" }, speed)),
           band && h("path", { className: "phase-chart__band", d: band, "data-phase-band": "1" }),
           h("path", { className: "phase-chart__line is-off", d: line("off_um"), "data-phase-line": "off" }),

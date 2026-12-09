@@ -120,18 +120,22 @@ const PAD_QUADRANTS = [
   { axis: "Y", sign: -1, a0: 45, a1: 135 },
   { axis: "X", sign: -1, a0: 135, a1: 225 },
 ];
-/** The step of each ring written on the diagonal gaps: +step up-right, −step down-left. */
+/** The step of each ring written on the diagonal gaps, without a sign. 1.187.2: with one or two rings both gaps carry it;
+ * from three rings each ring writes it once, even rings up-right and odd ones down-left, so two numbers on a gap are two
+ * rings apart and never touch. */
 function padStepLabels(rings, scale = 1) {
   // 1.133: in units of the 280-unit pad, drawn at about 0.85 on a 390 px phone: 12 px or more from there up
   // 1.164.2: `scale` is how much the pad is drawn at (0.72 on a 320 px phone): grow the label so it stays 12 px or more
   const size = Math.max(rings.length > 3 ? 14.5 : rings.length > 2 ? 15 : 15.5, 12.5 / scale);
-  return rings.flatMap((ring) => {
+  return rings.flatMap((ring, index) => {
     const middle = (ring.from + ring.to) / 2;
     const up = polar(middle, -45);
     const down = polar(middle, 135);
+    const text = formatNumber(ring.step);
+    const both = rings.length < 3;
     return [
-      { x: up.x, y: up.y, size, text: "+" + formatNumber(ring.step) },
-      { x: down.x, y: down.y, size, text: "-" + formatNumber(ring.step) },
+      ...(both || index % 2 === 0 ? [{ x: up.x, y: up.y, size, text, key: text + "+" }] : []),
+      ...(both || index % 2 === 1 ? [{ x: down.x, y: down.y, size, text, key: text + "-" }] : []),
     ];
   });
 }
@@ -247,7 +251,7 @@ function JogPad({ onJog, onHomeAll, onPark, steps = MOTION_BASE_STEPS }) {
         h(
           "text",
           {
-            key: label.text,
+            key: label.key,
             x: String(label.x),
             y: String(label.y),
             textAnchor: "middle",

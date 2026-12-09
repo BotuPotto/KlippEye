@@ -401,6 +401,9 @@ Status only. The history of every change is in `CHANGELOG.md` and in the plans; 
 - **Tuning fixes** (`docs/superpowers/plans/2026-12-08-tuning-fixes.md`, the owner's notes of 8 Dec): all 4 tasks done
   (1.185.0 to 1.187.1: live cards, the phase dialog's points and speeds, the panel's home link served by KlippEye, the
   look). Not reproduced in the container: the panel that sometimes needs a second open; check it on the Pi.
+- **Interface audit of 8 Dec** (`docs/audits/2026-12-08-ui-audit.md`, plan `2026-12-08-ui-audit-fixes.md`): 17 findings
+  with pictures (pad numbers overlapping with 50/100 steps, card order kept per address and lost when the phone turns,
+  monitor status lines in English, mixed decimal separators, …). 6 tasks, all todo; waiting for the owner's go.
 - **Look and notes of 1 Dec** (`2026-12-01-look-and-notes.md`): done in 1.158.0 to 1.163.3, plus 1.164.0 (the local
   model judges alone when the online AI is out of quota).
 - **Full audit of 24 Nov** (`docs/audits/2026-11-24-full-audit.md`, fixes `2026-11-24-audit-fixes.md`): every Must and
