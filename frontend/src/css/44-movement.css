@@ -4,10 +4,9 @@
 
 /* ---- jog pad: ring segments (SVG), glass fills that turn violet under the finger ---- */
 .jog-ring-outer { fill: rgba(var(--oui-ink-rgb), 0.075); transition: fill var(--oui-dur-fast) var(--oui-ease); }
-.jog-ring-outer:hover { fill: rgba(var(--oui-ink-rgb), 0.12); }
 .jog-ring-outer:active { fill: rgba(var(--oui-accent-rgb), 0.35); }
 .jog-ring-inner { fill: rgba(var(--oui-ink-rgb), 0.115); transition: fill var(--oui-dur-fast) var(--oui-ease); }
-.jog-ring-inner:hover { fill: rgba(var(--oui-ink-rgb), 0.17); }
+@media (hover: hover) { .jog-ring-outer:hover { fill: rgba(var(--oui-ink-rgb), 0.12); } .jog-ring-inner:hover { fill: rgba(var(--oui-ink-rgb), 0.17); } }
 .jog-ring-inner:active { fill: rgba(var(--oui-accent-rgb), 0.45); }
 /* 1.115: the steps are written in the gaps between the quadrants, over the card itself: the text colour of the page */
 .jog-ring-num { font-weight: 650; fill: var(--oui-text-2); pointer-events: none; user-select: none; font-variant-numeric: tabular-nums; }
@@ -17,8 +16,8 @@
 .jog-pad { transform: scale(0.85); transform-origin: center center; margin: -21px; }
 @media (max-width: 359px) { .jog-pad { transform: scale(0.72); margin: -39px; } } /* 1.101: 320 px: the pad and the Z column inside the card (280 × 0.28 / 2) */ /* 1.31: the margin gives back the room the scale takes off (280 × 0.15 / 2), so the Z column fits on a phone */
 .jog-home {
-  width: 64px;
-  height: 64px;
+  width: 52px;
+  height: 52px;
   border: 0;
   background: var(--oui-accent-strong);
   color: var(--oui-on-accent);

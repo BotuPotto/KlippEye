@@ -100,9 +100,9 @@ function useMotion(echo, capabilities) {
    Jog pad geometry (SVG 280 × 280, centre at 140,140)
    ------------------------------------------------------------------------- */
 const PAD_CENTER = 140;
-const PAD_RING_FROM = 40; // the home button sits inside (1.191.1: 44 before, the rings are thicker)
-const PAD_RING_TO = 139;
-const PAD_RING_GAP = 3;
+const PAD_RING_FROM = 30; // the home button sits inside (1.191.1: 44 before, the rings are thicker)
+const PAD_RING_TO = 140;
+const PAD_RING_GAP = 2;
 /** The rings of the pad, one per step (smallest inside): { from, to, step, className }. */
 function padRings(steps) {
   const width = (PAD_RING_TO - PAD_RING_FROM + PAD_RING_GAP) / steps.length;
