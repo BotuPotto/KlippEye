@@ -456,13 +456,13 @@ with sync_playwright() as p:
     type_into(slots.nth(0), "0.2"); leave()
     close_menu(P)
     # end to end: the step chosen on the card is the one that is sent
-    zcard.locator(".zoffset-steps .oui-chip:text-is('0.5')").click(); zcard.locator("button:has-text('Alza')").click(); P.settle(1700)
+    zcard.locator(".zoffset-steps .oui-chip:text-is('0,5')").click(); zcard.locator("button:has-text('Alza')").click(); P.settle(1700)
     sent = [g for g in mock.gcode() if g.startswith("SET_GCODE_OFFSET")]
     ok("a custom step is what the Alza button sends (0.5 mm)", sent == ["SET_GCODE_OFFSET Z_ADJUST=+0.5 MOVE=1"], sent)
-    ok("... and the step chosen is remembered", "is-selected" in zcard.locator(".zoffset-steps .oui-chip:text-is('0.5')").get_attribute("class"))
+    ok("... and the step chosen is remembered", "is-selected" in zcard.locator(".zoffset-steps .oui-chip:text-is('0,5')").get_attribute("class"))
     open_menu(P); go(P, "zoffset")
     type_into(slots.nth(1), ""); leave(); close_menu(P)
-    ok("the step in use taken out of the list: the card goes back to the first one", chips() == ["0.2", "1"] and "is-selected" in zcard.locator(".zoffset-steps .oui-chip").first.get_attribute("class") and zcard.locator(".zoffset-steps .oui-chip.is-selected").count() == 1, chips())
+    ok("the step in use taken out of the list: the card goes back to the first one", chips() == ["0,2", "1"] and "is-selected" in zcard.locator(".zoffset-steps .oui-chip").first.get_attribute("class") and zcard.locator(".zoffset-steps .oui-chip.is-selected").count() == 1, chips())
     open_menu(P); go(P, "zoffset")
     ok("a non-default list offers 'Ripristina' ...", pg.locator("button:has-text('Ripristina 0,01')").count() == 1)
     pg.locator("button:has-text('Ripristina 0,01')").click(); P.settle(500)
