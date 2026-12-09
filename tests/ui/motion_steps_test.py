@@ -108,7 +108,7 @@ with sync_playwright() as p:
     ok("chosen by hand: the bed (even if Klipper says toolhead)", wait_until(lambda: zc.get_attribute("data-z-moves") == "bed"))
     ok("the pad has four rings now (16 parts), the Z column six buttons, smaller", pg.locator("[data-jog]").count() == 16 and pg.locator("[data-z]").count() == 6 and pg.locator(".z-btn--compact").count() == 6)
     labels = pg.evaluate("() => [...document.querySelectorAll('.jog-pad .jog-ring-num')].map(t => t.textContent)")
-    ok("... each ring has its step written on it", sorted(labels) == sorted(["1", "10", "50", "100"]), labels)
+    ok("... each ring has its step written on it, + up-right and − down-left (1.191.1)", sorted(labels) == sorted(["+1", "+10", "+50", "+100", "\u22121", "\u221210", "\u221250", "\u2212100"]), labels)
     pg.locator('[data-jog="X+100"]').dispatch_event("click")
     ok("the outer ring moves 100 mm", wait_until(lambda: last_move().startswith("G1 X+100")), last_move())
     pg.locator('[data-jog="Y-50"]').dispatch_event("click")
@@ -135,12 +135,14 @@ with sync_playwright() as p:
             stored = json.dumps({"t": 9999999999999, "dirty": False, "settings": {"motion": {"zMoves": "auto", "xyExtra": extra, "zExtra": []}}})
             P.ctx.add_init_script("try { localStorage.setItem('ke_settings', %s); } catch (e) {}" % json.dumps(stored))
             P.goto("home", 2000)
-            # the numbers are turned 45 degrees: compare their own (unturned) boxes after turning the centres back
+            # 1.191.1: the numbers are turned +45 degrees, square to their diagonal: compare their own (unturned) boxes after
+            # turning the centres back (along the text, then across it)
             boxes = P.pg.evaluate("""() => [...document.querySelectorAll('.jog-pad .jog-ring-num')].map(t => {
               const r = t.getBoundingClientRect(), b = t.getBBox(), k = t.getScreenCTM().a;
               const cx = (r.left + r.right) / 2, cy = (r.top + r.bottom) / 2, c = Math.SQRT1_2;
-              return [t.textContent, c * (cx - cy), c * (cx + cy), b.width * k, b.height * k];
+              return [t.textContent, c * (cx + cy), c * (cy - cx), b.width * k, b.height * k, (t.getAttribute("transform") || "").startsWith("rotate(45 "), b.width];
             })""")
+            ok("1.191.1: %d px, %d rings: every number is turned square to its diagonal and reaches at most 6 units past each side of the 34-unit gap" % (width, 2 + len(extra)), boxes and all(x[5] and x[6] <= 34 + 12 for x in boxes), [(x[0], x[5], round(x[6], 1)) for x in boxes])
             clash = [(a[0], c[0]) for i, a in enumerate(boxes) for c in boxes[i + 1:] if abs(a[1] - c[1]) < (a[3] + c[3]) / 2 + 4 and abs(a[2] - c[2]) < (a[4] + c[4]) / 2]
             ok("1.187.2: %d px, steps 1/10%s: %d rings, no two numbers overlap or touch" % (width, "".join("/%d" % e for e in extra), 2 + len(extra)), len(boxes) >= 2 + len(extra) and not clash, (boxes, clash))
             if extra == [50, 100] and width in (390, 1280):

@@ -1,5 +1,14 @@
 # Changelog (Cosa cambia in ogni release)
 
+## 1.191.1
+
+The movement pad shows its signs again, and its rings are thicker.
+
+- **Movement pad.** The up-right gap carries +1, +10, +50, +100 and the down-left gap −1, −10, −50, −100, as before
+  1.187.2. Each number is now written across its gap instead of along it, so the numbers of two rings no longer touch.
+  The gaps are wider to hold them, and the rings are thicker: the circle around the home button is a little smaller and
+  the space between two rings is narrower.
+
 ## 1.191.0
 
 Swipe sideways to change page on the phone.
