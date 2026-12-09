@@ -406,7 +406,8 @@ Status only. The history of every change is in `CHANGELOG.md` and in the plans; 
 - **Interface audit of 8 Dec** (`docs/audits/2026-12-08-ui-audit.md`, plan `2026-12-08-ui-audit-fixes.md`): 17 findings
   with pictures (pad numbers overlapping with 50/100 steps, card order kept per address and lost when the phone turns,
   monitor status lines in English, mixed decimal separators, …). All 6 tasks done (1.187.2 to 1.188.4). The «Calibrate»
-  menu stays in English (owner, 9 Dec). Not checked on the Pi: the card layout carried over from an old phone on two
+  menu stays in English (owner, 9 Dec). 1.191.1, the owner's choice: the pad's numbers are signed again (+ up-right,
+  − down-left), written across their gap, with wider gaps and thicker rings. Not checked on the Pi: the card layout carried over from an old phone on two
   addresses; the soft look's disabled main button in a browser.
 - **Interactions from the owner's videos of 9 Dec** (`2026-12-09-video-interactions.md`, chosen from a mockup canvas): hold
   Cancel print (1.189.0), shake on a wrong password with spinner then check (1.190.0), swipe between the phone's pages
@@ -504,4 +505,4 @@ Status only. The history of every change is in `CHANGELOG.md` and in the plans; 
 
 ### Open PRs
 Check with `gh api "repos/BotuPotto/KlippEye/pulls?state=open" --jq '.[]|"\(.number) \(.head.ref) \(.title)"'`; a
-stacked PR says «Built on #N» on its first line. Update this line in any PR that opens or closes others. At the time of writing: only the PR of task 3 of the 9 Dec video interactions (1.191.0).
+stacked PR says «Built on #N» on its first line. Update this line in any PR that opens or closes others. At the time of writing: only the PR of the movement pad's signed numbers (1.191.1).
