@@ -354,7 +354,7 @@ function TemperatureChart({ history, view, colors }) {
             { key: name, className: "temp-chart__tip-row" },
             h("span", { className: "temp-key", style: { background: colors[name] } }),
             h("span", { className: "temp-chart__tip-name" }, tempLabel(name)),
-            h("b", null, series.temp[at].toFixed(1) + "°"),
+            h("b", null, formatNumber(series.temp[at], 1) + "°"),
             hasTarget(name) && target > 0 ? h("span", { className: "temp-chart__tip-target" }, "/ " + Math.round(target) + "°") : null,
           );
         }),
@@ -406,7 +406,7 @@ function TempTargetDialog({ name, value, max, onClose }) {
 }
 
 function TemperatureRow({ name, reading, color, hidden, onToggle, onEdit }) {
-  const fmt = (value) => (value === null || value === undefined ? "--" : value.toFixed(1) + "°");
+  const fmt = (value) => (value === null || value === undefined ? "--" : formatNumber(value, 1) + "°");
   return h(
     "div",
     { className: cx("temp-row", hidden && "is-hidden"), "data-temp": name },

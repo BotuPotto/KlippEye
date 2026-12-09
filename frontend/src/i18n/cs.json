@@ -3196,5 +3196,8 @@
  "The highest the toolhead limit allows is {n} mm/s.": "Limit hlavy dovoluje nejvýše {n} mm/s.",
  "From {from} to {to} mm/s, every {step} mm/s, {n} speeds": "Od {from} do {to} mm/s, po {step} mm/s, {n} rychlostí",
  "Speeds: {list} mm/s": "Rychlosti: {list} mm/s",
- "The printer is busy": "Tiskárna je zaneprázdněná"
+ "The printer is busy": "Tiskárna je zaneprázdněná",
+ "s": "s",
+ "min": "min",
+ "h": "h"
 }

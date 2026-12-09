@@ -67,7 +67,7 @@ with sync_playwright() as p:
     ok("every heater and sensor: nozzle, bed, the chamber heater, the fan, the sensors (not the _ one)",
        wait_until(lambda: names(P) == ["extruder", "heater_bed", "heater_generic chamber_heater", "temperature_fan mcu_fan", "temperature_sensor chamber", "temperature_sensor raspberry_pi"]), names(P))
     row = lambda n: pg.locator('.temp-row[data-temp="%s"]' % n)
-    ok("the nozzle: 215.3°, target 220°, power 45%", "215.3°" in row("extruder").inner_text() and "220°" in row("extruder").inner_text() and "45%" in row("extruder").inner_text(), row("extruder").inner_text())
+    ok("the nozzle: 215.3°, target 220°, power 45%", "215,3°" in row("extruder").inner_text() and "220°" in row("extruder").inner_text() and "45%" in row("extruder").inner_text(), row("extruder").inner_text())
     ok("names in words: Ugello, Piatto, Chamber heater, Raspberry pi", [row(n).locator(".temp-row__label").inner_text() for n in ("extruder", "heater_bed", "heater_generic chamber_heater", "temperature_sensor raspberry_pi")] == ["Ugello", "Piatto", "Chamber heater", "Raspberry pi"])
     ok("a sensor has no target button", row("temperature_sensor chamber").locator("button.temp-row__target").count() == 0)
     ok("a line for each, a dashed target for the heaters and the fan", pg.locator(".temp-chart__line").count() == 6 and pg.locator(".temp-chart__target").count() == 4)

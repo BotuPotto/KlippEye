@@ -212,7 +212,7 @@ function drawZValues(ctx, { place, heightScale, mid }, stats) {
   ctx.textAlign = "right";
   for (const value of [stats.min, stats.max]) {
     const p = place(sideX, endY, (value - mid) * heightScale);
-    ctx.fillText((value > 0 ? "+" : "") + value.toFixed(3), p.x - 6, p.y + 3);
+    ctx.fillText((value > 0 ? "+" : "") + formatNumber(value, 3), p.x - 6, p.y + 3);
   }
   ctx.textAlign = "start";
 }
@@ -381,7 +381,7 @@ function useOrbitControls(canvasRef, viewRef, redraw, enabled) {
    ------------------------------------------------------------------------- */
 const MESH_PROFILE_NAME = /^[A-Za-z0-9_-]{1,40}$/;
 const MESH_VALUES_MAX_COLS = 9; // more columns than this: the 2D grid has no room for the numbers
-const meshSigned = (value, digits = 3) => (value > 0 ? "+" : "") + value.toFixed(digits);
+const meshSigned = (value, digits = 3) => (value > 0 ? "+" : "") + formatNumber(value, digits);
 
 function ViewToggle({ mode, onChange }) {
   const button = (id, label) => h("button", { type: "button", onClick: () => onChange(id), className: mode === id ? "is-selected" : "", "aria-pressed": mode === id }, label);
@@ -401,7 +401,7 @@ function MeshStats({ stats }) {
     { className: "mesh-stats" },
     tile(tx("Minimum"), meshSigned(stats.min) + " mm"),
     tile(tx("Maximum"), meshSigned(stats.max) + " mm"),
-    tile(tx("Range"), stats.range.toFixed(3) + " mm", stats.range > 0.3 ? "mesh-stat--warn" : null),
+    tile(tx("Range"), formatNumber(stats.range, 3) + " mm", stats.range > 0.3 ? "mesh-stat--warn" : null),
     tile(tx("Points"), stats.cols + " × " + stats.rows),
   );
 }
@@ -432,7 +432,7 @@ function MeshGrid({ stats }) {
               "aria-label": "X " + (stats.x[column] !== null ? Math.round(stats.x[column]) : column) + " Y " + (stats.y[index] !== null ? Math.round(stats.y[index]) : index) + ": " + meshSigned(value),
               onClick: () => setPicked(picked && picked.row === index && picked.col === column ? null : { row: index, col: column }),
             },
-            values && h("span", { className: "mesh-cell__value" }, value.toFixed(2)),
+            values && h("span", { className: "mesh-cell__value" }, formatNumber(value, 2)),
           ),
         ),
       ),
@@ -441,7 +441,7 @@ function MeshGrid({ stats }) {
       "div",
       { className: "mesh-grid__foot" },
       at !== null
-        ? h("span", { className: "mesh-pick", "data-pick": "" }, (stats.x[picked.col] !== null ? "X " + stats.x[picked.col].toFixed(1) + " · Y " + stats.y[picked.row].toFixed(1) : tx("Point") + " " + (picked.col + 1) + "," + (picked.row + 1)) + ": ", h("b", null, meshSigned(at) + " mm"))
+        ? h("span", { className: "mesh-pick", "data-pick": "" }, (stats.x[picked.col] !== null ? "X " + formatNumber(stats.x[picked.col], 1) + " · Y " + formatNumber(stats.y[picked.row], 1) : tx("Point") + " " + (picked.col + 1) + "," + (picked.row + 1)) + ": ", h("b", null, meshSigned(at) + " mm"))
         : h("span", { className: "oui-caption ui-hint" }, tx("Back of the bed at the top. Tap a point to see where it is.")),
     ),
     h(MeshLegend, { stats }),
@@ -532,7 +532,7 @@ function MeshProfiles({ mesh, locked, run }) {
                 "span",
                 { className: "oui-row__text" },
                 h("span", { className: "oui-row__name" }, name, name === active && h("span", { className: "oui-badge oui-badge--ok mesh-profile-row__badge" }, tx("In use"))),
-                h("span", { className: "oui-row__meta" }, range !== null ? tx("Range {value} mm", { value: range.toFixed(3) }) : ""),
+                h("span", { className: "oui-row__meta" }, range !== null ? tx("Range {value} mm", { value: formatNumber(range, 3) }) : ""),
               ),
               name !== active && h("button", { type: "button", className: "oui-btn oui-btn--sm", disabled: Boolean(locked), onClick: () => run("BED_MESH_PROFILE LOAD=" + name, tx("Profile {name} loaded", { name })) }, tx("Load")),
               h("button", { type: "button", className: "macro-edit-btn", "aria-label": tx("Rename") + " " + name, title: tx("Rename"), disabled: Boolean(locked), onClick: () => setRenaming(name) }, h(Icons.Pencil, { size: 16 })),

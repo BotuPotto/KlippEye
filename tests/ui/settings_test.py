@@ -426,7 +426,7 @@ with sync_playwright() as p:
     pg = P.pg
     zcard = pg.locator(".oui-card:has(.oui-card-title:text-is('Z-offset'))").first
     chips = lambda: zcard.locator(".zoffset-steps .oui-chip").all_inner_texts()
-    ok("the card offers the four default steps", chips() == ["0.01", "0.025", "0.05", "0.1"], chips())
+    ok("the card offers the four default steps", chips() == ["0,01", "0,025", "0,05", "0,1"], chips())
     open_menu(P); go(P, "zoffset")
     P.shot_vp(f"{out}/menu_zoffset_390.png")
     slots = pg.locator(".set-grid .set-field__input")
@@ -437,7 +437,7 @@ with sync_playwright() as p:
     # (a field that is left puts the steps in order, so the changes are made from the last field to the first)
     type_into(slots.nth(3), ""); type_into(slots.nth(2), "1"); type_into(slots.nth(1), "0.2"); type_into(slots.nth(0), "0,02"); P.settle(1300)
     ok("the steps typed (a comma works as a decimal point, an empty field is dropped)", steps_now() == [0.02, 0.2, 1], steps_now())
-    ok("... and the card behind shows exactly those", chips() == ["0.02", "0.2", "1"], chips())
+    ok("... and the card behind shows exactly those", chips() == ["0,02", "0,2", "1"], chips())
     ws = zcard.locator(".zoffset-steps .oui-chip").evaluate_all("els => els.map(e => Math.round(e.getBoundingClientRect().width))")
     ok("... three chips share the width of the row", max(ws) - min(ws) <= 1 and sum(ws) > 200, ws)
     ok("... saved on the Raspberry", wait_until(lambda: stored()["zOffset"]["steps"] == [0.02, 0.2, 1]), stored()["zOffset"])

@@ -3196,5 +3196,8 @@
  "The highest the toolhead limit allows is {n} mm/s.": "打印头限速最多允许 {n} mm/s。",
  "From {from} to {to} mm/s, every {step} mm/s, {n} speeds": "从 {from} 到 {to} mm/s，每 {step} mm/s 一个，共 {n} 个速度",
  "Speeds: {list} mm/s": "速度：{list} mm/s",
- "The printer is busy": "打印机正忙"
+ "The printer is busy": "打印机正忙",
+ "s": "秒",
+ "min": "分钟",
+ "h": "小时"
 }

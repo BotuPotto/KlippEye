@@ -113,7 +113,7 @@ function PhaseMotorReport({ motor, report, status, root, path }) {
     ),
     h("div", { "data-phase-total": "1" }, motorLine),
     band && band.change != null && h("div", { "data-phase-band-total": "1" }, tx("All vibration {change}", { change: phasePercent(band.change) })),
-    harm.worst && h("div", { className: "oui-caption", "data-phase-worst": "1" }, tx("Weakest speed: {speed} mm/s ({change})", { speed: phaseNumber(harm.worst.speed), change: phasePercent(harm.worst.change) })),
+    harm.worst && h("div", { className: "oui-caption", "data-phase-worst": "1" }, tx("Weakest speed: {speed} mm/s ({change})", { speed: phaseText(harm.worst.speed), change: phasePercent(harm.worst.change) })),
     h(PhaseChart, { cells: harm.cells || [], motor }),
     report.picture && h("button", { type: "button", className: "oui-btn oui-btn--sm", "data-phase-picture": "1", onClick: () => openPhoto(phaseFileUrl(root, path, report.name.replace(/\.json$/, ".png")), phaseMotorName(motor)) }, tx("Open the picture")),
   );

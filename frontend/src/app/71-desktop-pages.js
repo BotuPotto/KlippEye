@@ -321,7 +321,7 @@ function FileDetail({ file, list, fileActions, onPrint }) {
     h(
       "div",
       { className: "desk-detail__facts" },
-      h(FileFact, { label: tx("Estimated time"), value: formatEstimatedTime(meta.estimated_time || 0) }),
+      h(FileFact, { label: tx("Estimated time"), value: meta.estimated_time > 0 ? formatDuration(meta.estimated_time) : "--" }),
       h(FileFact, { label: tx("Filament"), value: formatFilamentWeight(meta) }),
       h(FileFact, { label: tx("Size"), value: formatBytes(file.size) || "--" }),
       h(FileFact, { label: tx("Modified"), value: formatFileDate(file.modified) || "--" }),

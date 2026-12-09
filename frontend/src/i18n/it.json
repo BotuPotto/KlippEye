@@ -3196,5 +3196,8 @@
  "The highest the toolhead limit allows is {n} mm/s.": "Il limite della testa permette al massimo {n} mm/s.",
  "From {from} to {to} mm/s, every {step} mm/s, {n} speeds": "Da {from} a {to} mm/s, ogni {step} mm/s, {n} velocità",
  "Speeds: {list} mm/s": "Velocità: {list} mm/s",
- "The printer is busy": "La stampante è occupata"
+ "The printer is busy": "La stampante è occupata",
+ "s": "s",
+ "min": "min",
+ "h": "h"
 }

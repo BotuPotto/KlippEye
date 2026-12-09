@@ -130,8 +130,8 @@ function padStepLabels(rings, scale = 1) {
     const up = polar(middle, -45);
     const down = polar(middle, 135);
     return [
-      { x: up.x, y: up.y, size, text: "+" + ring.step },
-      { x: down.x, y: down.y, size, text: "-" + ring.step },
+      { x: up.x, y: up.y, size, text: "+" + formatNumber(ring.step) },
+      { x: down.x, y: down.y, size, text: "-" + formatNumber(ring.step) },
     ];
   });
 }
@@ -292,8 +292,8 @@ function JogPad({ onJog, onHomeAll, onPark, steps = MOTION_BASE_STEPS }) {
 function zButtons(steps, zMoves) {
   const upSign = zMoves === "toolhead" ? 1 : -1;
   const biggest = steps[steps.length - 1];
-  const up = steps.slice().reverse().map((step) => ({ label: "↑ " + step, delta: upSign * step, big: step >= 10 && step === biggest }));
-  const down = steps.map((step) => ({ label: "↓ " + step, delta: -upSign * step, big: step >= 10 && step === biggest }));
+  const up = steps.slice().reverse().map((step) => ({ label: "↑ " + formatNumber(step), delta: upSign * step, big: step >= 10 && step === biggest }));
+  const down = steps.map((step) => ({ label: "↓ " + formatNumber(step), delta: -upSign * step, big: step >= 10 && step === biggest }));
   return { up, down };
 }
 
@@ -336,7 +336,7 @@ function PositionReadout({ position, homedAxes, onPickAxis }) {
           "button",
           { key: axis, onClick: () => onPickAxis(axis), className: cx("axis-tile", axisState(axis)), title: tx("Tap to move ") + axis },
           h("span", { id: `pos${axis}Label`, className: "axis-tile__name" }, axis + ":"),
-          h("span", { className: "axis-tile__value" }, position && !isHomed(axis) ? "-" : value(axis).toFixed(1)),
+          h("span", { className: "axis-tile__value" }, position && !isHomed(axis) ? "-" : formatNumber(value(axis), 1)),
         ),
       ),
     ),

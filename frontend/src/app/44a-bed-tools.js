@@ -571,7 +571,7 @@ function ManualProbeSheet({ controller }) {
   // 1.69: while Klipper waits, only «Accept» or «Abort» (or ✕, which aborts) close it: not a tap beside it, not «back»
   useBackHandler(() => (active ? toast.notice(tx("Accept or abort the calibration first")) : controller.closeManualProbe()), true);
   const total = controller.twistSamples;
-  const z = probe && typeof probe.z_position === "number" ? probe.z_position.toFixed(3) : "–";
+  const z = probe && typeof probe.z_position === "number" ? formatNumber(probe.z_position, 3) : "–";
 
   return h(
     "div",

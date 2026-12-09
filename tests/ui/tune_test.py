@@ -79,7 +79,7 @@ with sync_playwright() as p:
     ok("... four groups: print, pressure advance, machine limits, firmware retraction",
        [groups.nth(i).get_attribute("data-tune-group") for i in range(groups.count())] == ["print", "pa", "limits", "retraction"])
     ok("speed and flow as Klipper reports them (110 %, 95 %)", wait_until(lambda: value(P, "speed") == "110" and value(P, "flow") == "95"), (value(P, "speed"), value(P, "flow")))
-    ok("pressure advance 0.040, printer.cfg 0.050 written under it", value(P, "pa") == "0.040" and "printer.cfg: 0.050" in row(P, "pa").inner_text(), row(P, "pa").inner_text())
+    ok("pressure advance 0.040, printer.cfg 0.050 written under it", value(P, "pa") == "0.040" and "printer.cfg: 0,050" in row(P, "pa").inner_text(), row(P, "pa").inner_text())
     ok("a value away from printer.cfg has the button back to it, one equal to it does not",
        "is-hidden" not in row(P, "pa").locator(".tune-reset").get_attribute("class") and "is-hidden" in row(P, "smooth").locator(".tune-reset").get_attribute("class"))
     ok("1.113: machine limits and retraction start folded (only their titles), the others open",

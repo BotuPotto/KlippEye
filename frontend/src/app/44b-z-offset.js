@@ -14,7 +14,7 @@ const Z_END_STATES = ["complete", "cancelled"]; // print states in which a lefto
 
 const roundMm = (value) => Math.round(value * 10000) / 10000;
 /** "+0.050", "−0.125", "0.000": three decimals, a sign only when there is an offset. */
-const formatZOffset = (value) => (Math.abs(value) < Z_EPSILON ? "0.000" : (value > 0 ? "+" : "−") + Math.abs(value).toFixed(3));
+const formatZOffset = (value) => (Math.abs(value) < Z_EPSILON ? formatNumber(0, 3) : (value > 0 ? "+" : "−") + formatNumber(Math.abs(value), 3));
 
 /** Which cards the Home tab shows: Z offset instead of Movement while printing, and above it after the print while an offset is left. */
 function zOffsetPlacement(printStatus, zOffset) {
@@ -125,13 +125,13 @@ function ZOffsetCard({ zOffset: controller, printing }) {
     h(
       "div",
       { className: "zoffset-steps", role: "group", "aria-label": tx("Step") },
-      steps.map((value) => h("button", { key: value, className: cx("oui-chip", value === step && "is-selected"), onClick: () => controller.chooseStep(value) }, value)),
+      steps.map((value) => h("button", { key: value, className: cx("oui-chip", value === step && "is-selected"), onClick: () => controller.chooseStep(value) }, formatNumber(value))),
     ),
     h(
       "div",
       { className: "zoffset-adjust" },
-      h("button", { className: "oui-btn zoffset-adjust__btn", onClick: () => controller.adjust(-1) }, h(Icons.ArrowDown), h("span", null, tx("Lower")), h("span", { className: "zoffset-adjust__step" }, "−" + step)),
-      h("button", { className: "oui-btn zoffset-adjust__btn", onClick: () => controller.adjust(1) }, h(Icons.ArrowUp), h("span", null, tx("Raise")), h("span", { className: "zoffset-adjust__step" }, "+" + step)),
+      h("button", { className: "oui-btn zoffset-adjust__btn", onClick: () => controller.adjust(-1) }, h(Icons.ArrowDown), h("span", null, tx("Lower")), h("span", { className: "zoffset-adjust__step" }, "−" + formatNumber(step))),
+      h("button", { className: "oui-btn zoffset-adjust__btn", onClick: () => controller.adjust(1) }, h(Icons.ArrowUp), h("span", null, tx("Raise")), h("span", { className: "zoffset-adjust__step" }, "+" + formatNumber(step))),
     ),
     h(
       "div",

@@ -239,7 +239,7 @@ function FileActionSheet({ item, controller }) {
    Details (1.40): what is known of a file, read from Moonraker's metadata
    ------------------------------------------------------------------------- */
 const metaNumber = (value) => (typeof value === "number" && isFinite(value) && value > 0 ? value : null);
-const mm = (value, digits = 2) => (metaNumber(value) !== null ? Number(value.toFixed(digits)) + " mm" : null);
+const mm = (value, digits = 2) => (metaNumber(value) !== null ? formatNumber(Number(value.toFixed(digits))) + " mm" : null);
 const celsius = (value) => (metaNumber(value) !== null ? Math.round(value) + " °C" : null);
 
 /** The rows of the details: [label, value] (only what the file says). */
@@ -260,7 +260,7 @@ function fileDetailRows(file, meta) {
     [tx("Object height"), mm(meta.object_height, 1)],
     [tx("Layers"), metaNumber(meta.layer_count) !== null ? String(meta.layer_count) : null],
     [tx("Filament"), [meta.filament_type, meta.filament_name].filter(Boolean).join(" · ") || null],
-    [tx("Filament length"), length !== null ? (length / 1000).toFixed(2) + " m" : null],
+    [tx("Filament length"), length !== null ? formatNumber(length / 1000, 2) + " m" : null],
     [tx("Filament weight"), weight !== null ? Math.round(weight * 10) / 10 + " g" : null],
     [tx("Nozzle"), mm(meta.nozzle_diameter, 2)],
     [tx("First layer: nozzle"), celsius(meta.first_layer_extr_temp)],

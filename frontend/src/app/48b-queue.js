@@ -184,7 +184,7 @@ function QueueRow({ job, index, total, meta, leaving, onMove, onFront, onRemove 
       "span",
       { className: "queue-row__body" },
       h("span", { className: "queue-row__name" }, name),
-      h("span", { className: "queue-row__meta" }, meta && meta.estimated_time ? formatEstimatedTime(meta.estimated_time) : "--"),
+      h("span", { className: "queue-row__meta" }, meta && meta.estimated_time ? formatDuration(meta.estimated_time) : "--"),
     ),
     h(
       "span",
@@ -224,7 +224,7 @@ function QueueCard() {
         { className: cx("queue-state", paused ? "is-paused" : "is-ready") },
         h("span", { className: "queue-state__dot" }),
         h("span", { className: "queue-state__text" }, paused ? tx("Paused: the jobs wait") : queue.state === "loading" || queue.state === "starting" ? tx("Starting the next print…") : tx("Running: the next one starts when the printer is free")),
-        total > 0 && h("span", { className: "queue-state__total" }, tx("about {time}", { time: formatEstimatedTime(total) })),
+        total > 0 && h("span", { className: "queue-state__total" }, tx("about {time}", { time: formatDuration(total) })),
       ),
       h(
         "div",

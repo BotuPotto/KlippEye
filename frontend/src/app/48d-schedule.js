@@ -100,7 +100,7 @@ function formatScheduleTime(seconds) {
 function formatScheduleIn(seconds) {
   const left = Math.max(0, Math.round(seconds - Date.now() / 1000));
   if (left < 60) return tx("in less than a minute");
-  return tx("in {time}", { time: formatEstimatedTime(left) });
+  return tx("in {time}", { time: formatDuration(left) });
 }
 
 const pad2 = (n) => String(n).padStart(2, "0");

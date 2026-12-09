@@ -3196,5 +3196,8 @@
  "The highest the toolhead limit allows is {n} mm/s.": "De limiet van de printkop staat hooguit {n} mm/s toe.",
  "From {from} to {to} mm/s, every {step} mm/s, {n} speeds": "Van {from} tot {to} mm/s, om de {step} mm/s, {n} snelheden",
  "Speeds: {list} mm/s": "Snelheden: {list} mm/s",
- "The printer is busy": "De printer is bezig"
+ "The printer is busy": "De printer is bezig",
+ "s": "s",
+ "min": "min",
+ "h": "u"
 }

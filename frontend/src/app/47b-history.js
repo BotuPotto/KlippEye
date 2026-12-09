@@ -145,16 +145,8 @@ const jobName = (job) => String(job.filename || "").split("/").pop() || "?";
 function formatFilamentLength(millimetres) {
   if (!(millimetres > 0)) return "--";
   const metres = millimetres / 1000;
-  if (metres >= 1000) return (metres / 1000).toFixed(2) + " km";
-  return (metres >= 100 ? Math.round(metres) : metres.toFixed(metres >= 10 ? 1 : 2)) + " m";
-}
-
-/** "3h 12m", "1d 4h" for long totals (formatDuration stops at hours). */
-function formatLongDuration(seconds) {
-  if (!(seconds > 0)) return "--";
-  const days = Math.floor(seconds / 86400);
-  if (days === 0) return formatDuration(seconds);
-  return days + tx("d") + " " + Math.floor((seconds % 86400) / 3600) + "h";
+  if (metres >= 1000) return formatNumber(metres / 1000, 2) + " km";
+  return (metres >= 100 ? Math.round(metres) : formatNumber(metres, metres >= 10 ? 1 : 2)) + " m";
 }
 
 /** "12/03/2026, 14:05" */
@@ -373,9 +365,9 @@ function HistoryStatsCard({ history, onReset }) {
               "div",
               { className: "history-stats" },
               h(HistoryStatTile, { id: "jobs", label: tx("Prints"), value: String(stats.jobs) }),
-              h(HistoryStatTile, { id: "time", label: tx("Print time"), value: formatLongDuration(stats.printTime) }),
+              h(HistoryStatTile, { id: "time", label: tx("Print time"), value: formatDuration(stats.printTime) }),
               h(HistoryStatTile, { id: "filament", label: tx("Filament used"), value: formatFilamentLength(stats.filament) }),
-              h(HistoryStatTile, { id: "longest", label: tx("Longest print"), value: formatLongDuration(stats.longest) }),
+              h(HistoryStatTile, { id: "longest", label: tx("Longest print"), value: formatDuration(stats.longest) }),
               h(HistoryStatTile, { id: "average", label: tx("Average print"), value: stats.average > 0 ? formatDuration(stats.average) : "--" }),
               h(HistoryStatTile, { id: "success", label: txc("prints", "Completed"), value: stats.successRate === null ? "--" : stats.successRate + "%" }),
             ),
