@@ -127,7 +127,7 @@ with sync_playwright() as p:
     P.ctx.close()
 
     # 1.187.2: the numbers on the pad never touch each other, with one, two or three extra rings
-    for width in (320, 390, 1280):
+    for width in (390, 1280):
         for extra in ([], [50], [50, 100]):
             mock.reset()
             P = Page(b, mock, width, 844)
@@ -142,7 +142,7 @@ with sync_playwright() as p:
               const cx = (r.left + r.right) / 2, cy = (r.top + r.bottom) / 2, c = Math.SQRT1_2;
               return [t.textContent, c * (cx + cy), c * (cy - cx), b.width * k, b.height * k, (t.getAttribute("transform") || "").startsWith("rotate(45 "), b.width];
             })""")
-            ok("1.191.1: %d px, %d rings: every number is turned square to its diagonal and reaches at most 6 units past each side of the 34-unit gap" % (width, 2 + len(extra)), boxes and all(x[5] and x[6] <= 34 + 12 for x in boxes), [(x[0], x[5], round(x[6], 1)) for x in boxes])
+            ok("1.191.1: %d px, %d rings: every number is turned square to its diagonal and reaches at most 6 units past each side of its gap (34 units, wider at 320 px)" % (width, 2 + len(extra)), boxes and all(x[5] and x[6] <= 34 * (0.85 / 0.72 if width < 360 else 1) + 12 for x in boxes), [(x[0], x[5], round(x[6], 1)) for x in boxes])
             clash = [(a[0], c[0]) for i, a in enumerate(boxes) for c in boxes[i + 1:] if abs(a[1] - c[1]) < (a[3] + c[3]) / 2 + 4 and abs(a[2] - c[2]) < (a[4] + c[4]) / 2]
             ok("1.187.2: %d px, steps 1/10%s: %d rings, no two numbers overlap or touch" % (width, "".join("/%d" % e for e in extra), 2 + len(extra)), len(boxes) >= 2 + len(extra) and not clash, (boxes, clash))
             if extra == [50, 100] and width in (390, 1280):

@@ -17076,7 +17076,8 @@ function padAxisLabels(rings) {
 
 /** 1.115: the cuts between the quadrants are real gaps (what lies behind shows through), as wide as the step written in
  * them; their sides are parallel, so a gap is as wide near the centre as at the edge. */
-const PAD_CUT = 34; // 1.191.1: wide enough for «+100» written across the gap (16 before)
+const PAD_CUT = 34; // 1.191.1: wide enough for «+100» written across the gap (16 before); wider where the pad is drawn smaller
+// than on a 390 px phone (0.85), as the numbers grow to stay 12 px
 
 const polar = (radius, degrees) => {
   const radians = (degrees * Math.PI) / 180;
@@ -17157,7 +17158,7 @@ function JogPad({ onJog, onHomeAll, onPark, steps = MOTION_BASE_STEPS }) {
     PAD_QUADRANTS.map((q) =>
       h("path", {
         key: `ring${ring.step}-${q.axis}${q.sign}`,
-        d: ringSegmentPath(ring.from, ring.to, q.a0, q.a1, PAD_CUT),
+        d: ringSegmentPath(ring.from, ring.to, q.a0, q.a1, PAD_CUT * Math.max(1, 0.85 / scale)),
         className: ring.className,
         "data-jog": q.axis + (q.sign > 0 ? "+" : "-") + ring.step,
         onClick: () => onJog(q.axis, q.sign * ring.step),
