@@ -60,8 +60,8 @@ with sync_playwright() as p:
         for name in pages:
             P.pg.click('.drawer .set-entry[data-page="%s"]' % name)
             P.settle(500)
-            t = P.pg.evaluate("() => { const e = document.querySelector('.drawer__title'); return e ? [e.textContent, e.scrollWidth - e.clientWidth] : null; }")
-            if t and t[1] > 1:
+            t = P.pg.evaluate("() => { const e = document.querySelector('.drawer__title'); return e ? [e.textContent, e.scrollWidth - e.clientWidth, e.clientHeight > parseFloat(getComputedStyle(e).fontSize) * 1.6] : null; }")
+            if t and (t[1] > 1 or (loc == 'de-DE' and t[2] and ' ' not in t[0])):  # German: one line, no split word
                 cut.append(t)
             P.goto("home", 800)
             P.pg.click('.app-header button[aria-label="%s"]' % label)
