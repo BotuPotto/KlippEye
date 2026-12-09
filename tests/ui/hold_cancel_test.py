@@ -99,8 +99,42 @@ def two_fingers_and_unmount(P):
     ok("... a page change in the middle of a hold cancels nothing", len(cancels()) == n, mock.gcode()[-3:])
 
 
+def finger_slides_off(b):
+    """A real touch (CDP): the button captures the finger, so neither pointerleave nor pointercancel fires when it slides away."""
+    mock.reset()
+    mock.set(printing=True)
+    ctx = b.new_context(viewport={"width": 390, "height": 844}, has_touch=True, is_mobile=True, locale="it-IT")
+    ctx.add_init_script("try { localStorage.setItem('ke_setup_offered', '1'); localStorage.setItem('klippeye.updates.auto','0'); } catch (e) {}")
+    pg = ctx.new_page()
+    pg.route_web_socket("**/websocket", lambda ws: None)
+    pg.goto(mock.base + "/")
+    pg.wait_for_timeout(2500)
+    btn = pg.locator(".oui-hold").first
+    btn.scroll_into_view_if_needed()
+    pg.wait_for_timeout(300)
+    bx = btn.bounding_box()
+    x, y = bx["x"] + bx["width"] / 2, bx["y"] + bx["height"] / 2
+    cdp = ctx.new_cdp_session(pg)
+    n = len(cancels())
+    cdp.send("Input.dispatchTouchEvent", {"type": "touchStart", "touchPoints": [{"x": x, "y": y}]})
+    for i in range(1, 6):
+        pg.wait_for_timeout(60)
+        cdp.send("Input.dispatchTouchEvent", {"type": "touchMove", "touchPoints": [{"x": x - 20 * i, "y": y - 40 * i}]})
+    pg.wait_for_timeout(1600)
+    cdp.send("Input.dispatchTouchEvent", {"type": "touchEnd", "touchPoints": []})
+    pg.wait_for_timeout(600)
+    ok("1.191.0: a finger that slides 200 px off Cancel print and stays down cancels nothing", len(cancels()) == n, mock.gcode()[-3:])
+    cdp.send("Input.dispatchTouchEvent", {"type": "touchStart", "touchPoints": [{"x": x, "y": y}]})
+    pg.wait_for_timeout(1700)
+    cdp.send("Input.dispatchTouchEvent", {"type": "touchEnd", "touchPoints": []})
+    pg.wait_for_timeout(500)
+    ok("... a finger that stays put for 1.7 s still cancels", len(cancels()) == n + 1, mock.gcode()[-3:])
+    ctx.close()
+
+
 with sync_playwright() as p:
     b = p.chromium.launch()
+    finger_slides_off(b)
     P = fresh(b, printing=True)
     tests(P, "", ".oui-hold")
     P.close()

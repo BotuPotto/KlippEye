@@ -10,6 +10,9 @@ Swipe sideways to change page on the phone.
 - It stays out of the way of everything that already uses a sideways drag: sliders, charts, the bed mesh, the G-code
   viewer, the photo viewer, rows that scroll sideways, the Cancel print button, and the very edge of the screen. Scrolling
   up and down and pull to refresh work as before. The computer layout is not changed.
+- Sliding your finger off Cancel print now stops the hold, so a finger that slips away cannot cancel the print. A second
+  finger during a swipe no longer leaves the page shifted, and a swipe on the full-screen camera, console or photo
+  does not change page behind it.
 
 ## 1.190.0
 

@@ -32,7 +32,7 @@ const PULL_HINT = tx("Pull down to refresh");
 // controls the settings menu's own swipe (app/59-settings.js) and this one both leave alone
 const SWIPE_IGNORE = "input, textarea, select, .set-num, .cal-frame, .cal-loupe, .set-snapshot, .rec-viewer, [data-no-swipe]";
 const TAB_SWIPE_IGNORE = SWIPE_IGNORE + ", .oui-hold"; // the hold button of Cancel print: a page change must never start on it
-const TAB_SWIPE_LAYERS = ".modal, .confirm-overlay, .sheet-overlay, .screen, .drawer-overlay, .help-overlay, .setup-overlay";
+const TAB_SWIPE_LAYERS = ".modal, .confirm-overlay, .sheet-overlay, .screen, .drawer-overlay, .help-overlay, .setup-overlay, .camera-full, .console-full, .photo-viewer";
 const TAB_SWIPE = { EDGE: 24, DECIDE: 10, RATIO: 1.5, PAGE: 0.35, BAND: 0.15, FRACTION: 0.25, FLICK_PX: 60, FLICK_MS: 300 };
 
 function scrollsSideways(element) {
@@ -58,7 +58,25 @@ function useTabSwipe({ enabled, tab, tabs, onSelect }) {
         nav && nav.style.setProperty("--swipe-at", String(at));
       }
     };
+    const onEnd = (e) => {
+      const swipe = g && g.mode === "swipe" ? g : null;
+      g = null;
+      if (!swipe) return;
+      const { tab: current, tabs: ids, onSelect: select } = latest.current;
+      const next = ids[ids.indexOf(current) + (swipe.dx < 0 ? 1 : -1)];
+      const far = Math.abs(swipe.dx) > window.innerWidth * TAB_SWIPE.FRACTION;
+      const flick = Math.abs(swipe.dx) > TAB_SWIPE.FLICK_PX && Date.now() - swipe.t < TAB_SWIPE.FLICK_MS;
+      document.body.classList.replace("is-tab-swiping", "is-tab-swipe-back");
+      if (next && (far || flick) && e.type === "touchend") select(next); // a cancelled touch never changes page
+      swipe.main.style.setProperty("--swipe-dx", "0px"); // the page springs home, the pill to its tab
+      swipe.nav && swipe.nav.style.removeProperty("--swipe-at");
+      backTimer = setTimeout(() => {
+        document.body.classList.remove("is-tab-swipe-back");
+        setVars(swipe.main, swipe.nav, null);
+      }, 600); // shortcut: a fixed wait for --oui-dur-spring, the same on every device
+    };
     const onStart = (e) => {
+      if (g && g.mode === "swipe") onEnd({ type: "touchcancel" }); // a second finger: spring back instead of leaving the page shifted
       g = null;
       if (e.touches.length !== 1 || !e.target.closest) return;
       const point = e.touches[0];
@@ -87,23 +105,6 @@ function useTabSwipe({ enabled, tab, tabs, onSelect }) {
       const edge = (dx > 0 && index === 0) || (dx < 0 && index === ids.length - 1);
       g.dx = dx;
       setVars(g.main, g.nav, dx * (edge ? TAB_SWIPE.BAND : TAB_SWIPE.PAGE), edge ? index : index - dx / window.innerWidth);
-    };
-    const onEnd = (e) => {
-      const swipe = g && g.mode === "swipe" ? g : null;
-      g = null;
-      if (!swipe) return;
-      const { tab: current, tabs: ids, onSelect: select } = latest.current;
-      const next = ids[ids.indexOf(current) + (swipe.dx < 0 ? 1 : -1)];
-      const far = Math.abs(swipe.dx) > window.innerWidth * TAB_SWIPE.FRACTION;
-      const flick = Math.abs(swipe.dx) > TAB_SWIPE.FLICK_PX && Date.now() - swipe.t < TAB_SWIPE.FLICK_MS;
-      document.body.classList.replace("is-tab-swiping", "is-tab-swipe-back");
-      if (next && (far || flick) && e.type === "touchend") select(next); // a cancelled touch never changes page
-      swipe.main.style.setProperty("--swipe-dx", "0px"); // the page springs home, the pill to its tab
-      swipe.nav && swipe.nav.style.removeProperty("--swipe-at");
-      backTimer = setTimeout(() => {
-        document.body.classList.remove("is-tab-swipe-back");
-        setVars(swipe.main, swipe.nav, null);
-      }, 600); // shortcut: a fixed wait for --oui-dur-spring, the same on every device
     };
     window.addEventListener("touchstart", onStart, { passive: true, capture: true });
     window.addEventListener("touchmove", onMove, { passive: false, capture: true });

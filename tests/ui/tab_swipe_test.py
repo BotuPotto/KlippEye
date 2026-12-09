@@ -52,6 +52,20 @@ POINTS = """([pts, end]) => new Promise((done) => {
 })"""
 
 
+# one finger drags 300 → 220 (a swipe), a second lands, both lift
+SECOND_FINGER = """() => {
+  const el = document.elementFromPoint(300, 300);
+  const t = (id, x) => new Touch({ identifier: id, target: el, clientX: x, clientY: 300 });
+  const ev = (type, touches, changed) => new TouchEvent(type, { bubbles: true, cancelable: true, touches, changedTouches: changed });
+  el.dispatchEvent(ev('touchstart', [t(1, 300)], [t(1, 300)]));
+  el.dispatchEvent(ev('touchmove', [t(1, 260)], [t(1, 260)]));
+  el.dispatchEvent(ev('touchmove', [t(1, 220)], [t(1, 220)]));
+  el.dispatchEvent(ev('touchstart', [t(1, 220), t(2, 100)], [t(2, 100)]));
+  el.dispatchEvent(ev('touchend', [t(1, 220)], [t(2, 100)]));
+  el.dispatchEvent(ev('touchend', [], [t(1, 220)]));
+}"""
+
+
 def drag(P, pts, end="touchend"):
     r = P.pg.evaluate(POINTS, [pts, end])
     P.pg.wait_for_timeout(900)
@@ -142,6 +156,26 @@ with sync_playwright() as b0:
     P.pg.locator(".oui-hold").first.scroll_into_view_if_needed()
     swipe(P, 0, 0, -150, 0, 200, ".oui-hold")
     ok("... a swipe on the hold button of Cancel print does not change page", active(P) == "home", active(P))
+    P.close()
+
+    # a second finger in the middle of a swipe: the page springs back, nothing stays on the body
+    P = fresh(b, "home")
+    pg = P.pg
+    pg.evaluate(SECOND_FINGER)
+    pg.wait_for_timeout(1500)
+    left = pg.evaluate("() => [document.body.className, document.querySelector('.app-main').style.getPropertyValue('--swipe-dx')]")
+    ok("... a second finger during a swipe leaves the page and the body clean, on the same page", left == ["", ""] and active(P) == "home", (left, active(P)))
+    P.close()
+
+    # the full-screen camera is a layer: a swipe on it must not change the page behind it
+    P = fresh(b, "home")
+    pg = P.pg
+    pg.locator(".camera-more").first.click()
+    pg.locator(".camera-full-open").first.click()
+    ok("... (the full-screen camera opens)", pg.wait_for_selector(".camera-full", timeout=3000) is not None)
+    P.settle(600)
+    swipe(P, 300, 400, 80, 400)
+    ok("... a swipe on the full-screen camera does not change page and leaves it open", active(P) == "home" and pg.locator(".camera-full").count() == 1, (active(P), pg.locator(".camera-full").count()))
     P.close()
 
     P = fresh(b, "home")
