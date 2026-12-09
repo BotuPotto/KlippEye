@@ -98,6 +98,12 @@ with sync_playwright() as p:
     ok("320 px: nothing out of the tiles", not wide, wide)
     P.shot(os.path.join(out, "monitor_card_320.png"), tall=False)
     P.close()
+
+    P = panel(b, 320, 700, printing=True, detector_status="AI: the service's limit is used up, back at 14:05")
+    box = P.pg.evaluate("() => { const e = document.querySelector('[data-tile=status] .ai-metric'); const r = e.getBoundingClientRect(); const l = parseFloat(getComputedStyle(e).lineHeight) || 24; return {h: r.height, l, text: e.textContent}; }")
+    ok("1.188.1: a long status line is on one line", box["h"] < box["l"] * 1.6, box)
+    ok("1.188.1: the status line is in Italian, not cut", "14:05" in box["text"] and "IA:" in box["text"], box)
+    P.close()
     b.close()
 
 print("%d FAIL" % len(FAILS))

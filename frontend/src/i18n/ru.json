@@ -3196,5 +3196,15 @@
  "The highest the toolhead limit allows is {n} mm/s.": "Предел головки позволяет не более {n} мм/с.",
  "From {from} to {to} mm/s, every {step} mm/s, {n} speeds": "От {from} до {to} мм/с, каждые {step} мм/с, скоростей: {n}",
  "Speeds: {list} mm/s": "Скорости: {list} мм/с",
- "The printer is busy": "Принтер занят"
+ "The printer is busy": "Принтер занят",
+ "stopped": "остановлен",
+ "cooldown {seconds}s": "пауза {seconds} с",
+ "idle (state={state})": "простаивает (состояние={state})",
+ "triggered, score {score}%": "сработало, оценка {score}%",
+ "local model: pause proposed ({percent}%)": "локальная модель: предложена пауза ({percent}%)",
+ "no online AI": "без онлайн-ИИ",
+ "AI: the service's limit is used up, back at {time}": "ИИ: лимит сервиса исчерпан, вернётся в {time}",
+ "AI: the answer could not be read": "ИИ: ответ не удалось прочитать",
+ "AI: a problem is being checked again": "ИИ: проблема проверяется повторно",
+ "AI: {action} - {summary}": "ИИ: {action} - {summary}"
 }

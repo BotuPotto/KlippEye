@@ -3196,5 +3196,15 @@
  "The highest the toolhead limit allows is {n} mm/s.": "ツールヘッドの上限で許される最高は {n} mm/s です。",
  "From {from} to {to} mm/s, every {step} mm/s, {n} speeds": "{from} から {to} mm/s まで、{step} mm/s ごと、{n} 個の速度",
  "Speeds: {list} mm/s": "速度：{list} mm/s",
- "The printer is busy": "プリンターは使用中です"
+ "The printer is busy": "プリンターは使用中です",
+ "stopped": "停止中",
+ "cooldown {seconds}s": "クールダウン {seconds}秒",
+ "idle (state={state})": "待機中（状態={state}）",
+ "triggered, score {score}%": "検出、スコア {score}%",
+ "local model: pause proposed ({percent}%)": "ローカルモデル：一時停止を提案（{percent}%）",
+ "no online AI": "オンラインAIなし",
+ "AI: the service's limit is used up, back at {time}": "AI：サービスの上限に達しました。{time} に復帰",
+ "AI: the answer could not be read": "AI：回答を読み取れませんでした",
+ "AI: a problem is being checked again": "AI：問題を再確認しています",
+ "AI: {action} - {summary}": "AI：{action} - {summary}"
 }

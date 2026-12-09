@@ -3196,5 +3196,15 @@
  "The highest the toolhead limit allows is {n} mm/s.": "Takım başı sınırı en fazla {n} mm/s'ye izin verir.",
  "From {from} to {to} mm/s, every {step} mm/s, {n} speeds": "{from} ile {to} mm/s arası, her {step} mm/s, {n} hız",
  "Speeds: {list} mm/s": "Hızlar: {list} mm/s",
- "The printer is busy": "Yazıcı meşgul"
+ "The printer is busy": "Yazıcı meşgul",
+ "stopped": "durdu",
+ "cooldown {seconds}s": "{seconds}s bekleme",
+ "idle (state={state})": "boşta (durum={state})",
+ "triggered, score {score}%": "tetiklendi, puan {score}%",
+ "local model: pause proposed ({percent}%)": "yerel model: duraklatma önerildi ({percent}%)",
+ "no online AI": "çevrim içi YZ yok",
+ "AI: the service's limit is used up, back at {time}": "YZ: hizmetin sınırı doldu, {time} saatinde dönecek",
+ "AI: the answer could not be read": "YZ: yanıt okunamadı",
+ "AI: a problem is being checked again": "YZ: bir sorun yeniden kontrol ediliyor",
+ "AI: {action} - {summary}": "YZ: {action} - {summary}"
 }

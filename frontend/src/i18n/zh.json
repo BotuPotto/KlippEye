@@ -3196,5 +3196,15 @@
  "The highest the toolhead limit allows is {n} mm/s.": "打印头限速最多允许 {n} mm/s。",
  "From {from} to {to} mm/s, every {step} mm/s, {n} speeds": "从 {from} 到 {to} mm/s，每 {step} mm/s 一个，共 {n} 个速度",
  "Speeds: {list} mm/s": "速度：{list} mm/s",
- "The printer is busy": "打印机正忙"
+ "The printer is busy": "打印机正忙",
+ "stopped": "已停止",
+ "cooldown {seconds}s": "冷却 {seconds} 秒",
+ "idle (state={state})": "空闲（状态={state}）",
+ "triggered, score {score}%": "已触发，得分 {score}%",
+ "local model: pause proposed ({percent}%)": "本地模型：建议暂停（{percent}%）",
+ "no online AI": "无在线 AI",
+ "AI: the service's limit is used up, back at {time}": "AI：服务额度已用完，{time} 恢复",
+ "AI: the answer could not be read": "AI：无法读取回答",
+ "AI: a problem is being checked again": "AI：正在重新检查一个问题",
+ "AI: {action} - {summary}": "AI：{action} - {summary}"
 }
