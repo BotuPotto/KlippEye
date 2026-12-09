@@ -3213,5 +3213,7 @@
  "service|reloading": "lädt neu",
  "s": "s",
  "min": "Min.",
- "h": "Std."
+ "h": "Std.",
+ "Hold to cancel the print": "Zum Abbrechen des Drucks gedrückt halten",
+ "Hold…": "Halten…"
 }

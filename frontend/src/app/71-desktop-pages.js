@@ -91,7 +91,7 @@ function DesktopPrintCard({ status, controls, monitor }) {
         h(GcodeViewButton, { status }),
         h(MoreDetailsButton, { more, setMore }),
         h("button", { onClick: controls.togglePause, className: "oui-btn oui-btn--sm desk-print__pause" }, status.state === "paused" ? tx("Resume") : tx("Pause")),
-        h("button", { onClick: controls.askCancel, className: "oui-btn oui-btn--sm oui-btn--danger-soft desk-print__cancel" }, tx("Cancel print")),
+        h(HoldButton, { holdMs: HOLD_CANCEL_MS, onHold: controls.cancelPrint, onPress: controls.askCancel, hint: tx("Hold to cancel the print"), className: "oui-btn oui-btn--sm oui-btn--danger-soft desk-print__cancel" }, tx("Cancel print")),
       ),
       more && h(PrintDetails, { status }),
     ),

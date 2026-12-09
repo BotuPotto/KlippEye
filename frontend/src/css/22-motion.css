@@ -171,3 +171,12 @@
 
 /* a row that was removed flies out (the motion itself is in code: rowExitRef in app/22-motion.js) */
 .is-leaving { pointer-events: none; }
+
+/* ---- 1.189.0: hold to confirm (HoldButton, app/22-motion.js) ---- */
+/* the fill is driven by a timer in code, like the progress bar: the transition only draws it, the button decides when it is done */
+.oui-hold { position: relative; touch-action: none; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
+.oui-hold__fill { position: absolute; inset: 0; border-radius: inherit; background: var(--oui-danger-strong); transform: scaleX(0); transform-origin: left; transition: transform var(--oui-dur-exit) var(--oui-ease-in); pointer-events: none; }
+.oui-hold.is-holding .oui-hold__fill { transform: scaleX(1); transition: transform var(--oui-hold-ms) linear; }
+.oui-hold.is-holding { color: var(--oui-white); }
+.oui-hold__label { position: relative; }
+.oui-hold__hint { position: absolute; top: calc(100% + 8px); right: 0; z-index: 2; width: max-content; max-width: 80vw; font-size: 13px; font-weight: 400; color: var(--oui-text-2); text-align: right; pointer-events: none; }

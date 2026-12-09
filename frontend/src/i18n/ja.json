@@ -3213,5 +3213,7 @@
  "service|reloading": "再読み込み中",
  "s": "秒",
  "min": "分",
- "h": "時間"
+ "h": "時間",
+ "Hold to cancel the print": "長押しで印刷をキャンセル",
+ "Hold…": "長押し中…"
 }

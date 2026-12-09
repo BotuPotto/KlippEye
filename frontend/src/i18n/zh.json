@@ -3213,5 +3213,7 @@
  "service|reloading": "正在重新加载",
  "s": "秒",
  "min": "分钟",
- "h": "小时"
+ "h": "小时",
+ "Hold to cancel the print": "长按以取消打印",
+ "Hold…": "按住…"
 }

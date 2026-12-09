@@ -52,7 +52,7 @@ Il nome del file con la sua anteprima e l'avanzamento. Due cifre grandi dicono l
 manca. Sotto: il tempo di stampa, il layer, la velocità e il flusso volumetrico del momento. **Più dettagli** mostra le stime una per una (dal file, dal filamento e dallo
 slicer), il tempo totale con le pause, il filamento usato, l'altezza, e i fattori di velocità e flusso.
 
-Qui ci sono **Pausa**, **Riprendi** e **Annulla stampa**. L'annullamento chiede sempre conferma.
+Qui ci sono **Pausa**, **Riprendi** e **Annulla stampa**. **Annulla stampa** si tiene premuto per circa un secondo: un riempimento rosso cresce sul pulsante e la stampa si annulla quando è pieno. Un tocco più breve mostra solo il suggerimento di tenere premuto. Dalla tastiera o con uno screen reader, Annulla apre invece una conferma.
 
 ### Prima che parta una stampa
 
