@@ -525,8 +525,8 @@ Colour, look, theme and hints belong to the device you are on.
 
 The main cards have a chevron at the top right that folds them to their title (it stays so on this device). In
 *Appearance → Cards* a small drawing of each page lets you drag a card by its handle (or move it with the arrows), also
-into the other column, and show or hide it with its switch. Phone, tablet and computer each keep their own layout. The print
-card stays in its place. *Usual order, everything shown* goes back to the start.
+into the other column, and show or hide it with its switch. The phone and the computer each keep their own layout, saved on the Raspberry: every address and every turn of the phone shows the same order. The print
+card stays in its place. *Usual order, everything shown* asks first, then goes back to the start.
 
 On a phone, Home also follows the printer and shows only what helps at that moment.
 

@@ -539,8 +539,8 @@ Colore, stile, tema e suggerimenti valgono per il dispositivo che stai usando.
 
 Le card principali hanno in alto a destra una freccia che le chiude fino al titolo (restano così su questo dispositivo). In
 *Aspetto → Card* un piccolo disegno di ogni pagina ti fa trascinare una card dalla sua maniglia (o spostarla con le frecce),
-anche nell'altra colonna, e mostrarla o nasconderla con il suo interruttore. Telefono, tablet e computer tengono ognuno la
-sua disposizione. La card della stampa resta al suo posto. *Ordine predefinito, tutto visibile* torna all'inizio.
+anche nell'altra colonna, e mostrarla o nasconderla con il suo interruttore. Telefono e computer tengono ognuno la
+sua disposizione, salvata sul Raspberry: ogni indirizzo e ogni rotazione del telefono mostrano lo stesso ordine. La card della stampa resta al suo posto. *Ordine predefinito, tutto visibile* chiede conferma, poi torna all'inizio.
 
 Sul telefono la Home segue anche la stampante e mostra solo quello che serve in quel momento.
 

@@ -101,6 +101,8 @@ with sync_playwright() as p:
 
     open_appearance(P)
     pg.get_by_role("button", name="Ordine predefinito, tutto visibile").click()
+    pg.locator(".confirm-card .oui-btn--danger").click()  # 1.188.0: it asks first
+    P.settle(500)
     close_menu(P)
     ok("'Ordine predefinito, tutto visibile' brings everything back", wait_until(lambda: "console" in order(P)))
     ok("no horizontal overflow", pg.evaluate("document.documentElement.scrollWidth <= document.documentElement.clientWidth"))
