@@ -1328,6 +1328,9 @@ check("anche dal modulo della pagina di accesso: 303 alla dashboard con il cooki
 r = cc.post("/login", data={"password": "no"})
 check("... sbagliata: la pagina lo dice (in inglese di serie)", r.status_code == 401 and "Wrong password" in r.get_data(as_text=True))
 r = cc.post("/login", data={"password": "no"}, headers={"Accept-Language": "it-IT,it;q=0.9,en;q=0.8"})
+_bad = cc.post("/login", data={"password": "no"}).get_data(as_text=True)
+check("1.190.0: the sign-in page shakes after a wrong password", 'class="bad"' in _bad and "@keyframes" in _bad and "prefers-reduced-motion" in _bad)
+check("1.190.0: ... and not on the first look", 'class="bad"' not in ba.app.test_client().get("/login").get_data(as_text=True))
 check("... e in italiano per un browser italiano", "Password sbagliata" in r.get_data(as_text=True) and 'lang="it"' in r.get_data(as_text=True))
 check("pagina di accesso in italiano per un browser italiano", "Accedi" in ba.app.test_client().get("/login", headers={"Accept-Language": "it"}).get_data(as_text=True) and "Log in" in ba.app.test_client().get("/login").get_data(as_text=True))
 

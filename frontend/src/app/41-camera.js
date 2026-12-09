@@ -468,8 +468,8 @@ function LightMainButton({ on, waiting, failures, toggle }) {
       "aria-checked": on,
       "aria-busy": waiting,
       "aria-label": tx("Light"),
-      "data-fail": failures ? (failures % 2 ? "odd" : "even") : undefined, // flips on every failure, so the shake plays again
-      className: cx("light-btn", on && "is-on", waiting && "is-waiting"),
+      "data-shake": failures ? (failures % 2 ? "odd" : "even") : undefined, // flips on every failure, so the shake plays again
+      className: cx("light-btn", "oui-shake", on && "is-on", waiting && "is-waiting"),
       onClick: () => toggle(),
     },
     h(Icons.Bulb),

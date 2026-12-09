@@ -63,12 +63,6 @@
 }
 .light-btn.is-on svg { fill: color-mix(in srgb, var(--oui-yellow) 28%, transparent); }
 
-/* the light did not follow: the button shakes while it goes back (odd / even alternate so the animation can repeat) */
-.light-btn[data-fail="odd"] { animation: light-shake-a 380ms var(--oui-ease); }
-.light-btn[data-fail="even"] { animation: light-shake-b 380ms var(--oui-ease); }
-@keyframes light-shake-a { 20% { transform: translateX(-4px); } 45% { transform: translateX(3px); } 70% { transform: translateX(-2px); } }
-@keyframes light-shake-b { 20% { transform: translateX(-4px); } 45% { transform: translateX(3px); } 70% { transform: translateX(-2px); } }
-
 /* ---- 1.35: full screen (app/41-camera.js CameraFullscreen) ---- */
 .camera-head-actions { display: flex; align-items: center; gap: 8px; }
 .camera-full { position: fixed; inset: 0; z-index: 9995; overflow: hidden; background: var(--oui-black); }

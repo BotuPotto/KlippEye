@@ -90,9 +90,10 @@ function motionToken(name, fallback) {
  * A button that changes state (Copy → Copied): its width runs from the old size to the new one with the spring and
  * the icon pops in, instead of the label being swapped. Only the width of this one button is animated (as Collapse
  * animates a height); the label keeps one line while it does.
- * Use:  h(MorphButton, { done, icon, doneIcon, label, doneLabel, className, onClick })
+ * `busy` shows the spinner in place of the icon (and sets aria-busy) while a request runs.
+ * Use:  h(MorphButton, { busy, done, icon, doneIcon, label, doneLabel, className, onClick })
  */
-function MorphButton({ done, icon, doneIcon, label, doneLabel, className, ...props }) {
+function MorphButton({ busy, done, icon, doneIcon, label, doneLabel, className, ...props }) {
   const ref = useRef(null);
   const was = useRef(null);
   useLayoutEffect(() => {
@@ -106,8 +107,9 @@ function MorphButton({ done, icon, doneIcon, label, doneLabel, className, ...pro
       const timing = springTiming();
       el.animate([{ width: before + "px" }, { width: width + "px" }], timing);
     }
-  }, [done]);
-  return h("button", { type: "button", ref, className: cx("oui-morph", className), ...props }, h("span", { key: done ? "done" : "idle", className: "oui-morph__swap" }, h("span", { className: "oui-morph__icon" }, done ? doneIcon : icon), done ? doneLabel : label));
+  }, [done, busy]);
+  const shown = busy ? h("span", { className: "ke-spin oui-morph__spin" }, h(Icons.Refresh, { size: 14 })) : done ? doneIcon : icon;
+  return h("button", { type: "button", ref, className: cx("oui-morph", className), "aria-busy": busy || undefined, ...props }, h("span", { key: done ? "done" : "idle", className: "oui-morph__swap" }, h("span", { className: "oui-morph__icon" }, shown), done ? doneLabel : label));
 }
 
 /**

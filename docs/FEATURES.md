@@ -564,7 +564,7 @@ Only for using KlippEye away from home with a VPN: the Raspberry's address on yo
 
 ### Access
 
-The optional password and the guest password. See the [guide, chapter 10](GUIDE.md#10-password-security-and-privacy).
+The optional password and the guest password. The button shows a spinner while it saves and a check for 2 seconds after; a wrong password shakes the field that is wrong, on this page and on the sign-in page. See the [guide, chapter 10](GUIDE.md#10-password-security-and-privacy).
 
 ### Home Assistant / MQTT
 

@@ -577,8 +577,12 @@ input{width:100%%;font-size:17px;padding:13px 14px;border-radius:14px;border:1px
 input:focus{outline:2px solid var(--acc);outline-offset:1px}
 button{width:100%%;margin-top:16px;font-size:16px;font-weight:600;padding:13px;border:0;border-radius:999px;background:var(--acc);color:#1a1033;cursor:pointer}
 .err{color:var(--bad);font-size:14px;margin:12px 0 0;min-height:1em}.hint{margin-top:18px;font-size:12px;color:var(--muted)}
-code{background:#0d0a17;padding:1px 5px;border-radius:6px}</style></head><body>
-<form method="post" action="/login" autocomplete="on"><h1>Klipp<span>Eye</span></h1><p>%(lead)s</p>
+code{background:#0d0a17;padding:1px 5px;border-radius:6px}
+/* 1.190: after a wrong password the form shakes once and the field gets the danger outline (no script: the CSP allows none) */
+form.bad{animation:shake 250ms ease-out}form.bad input{border-color:var(--bad);box-shadow:0 0 0 3px rgba(255,138,128,.2)}
+@keyframes shake{20%%{transform:translateX(-4px)}45%%{transform:translateX(3px)}70%%{transform:translateX(-2px)}}
+@media (prefers-reduced-motion:reduce){form.bad{animation:none}}</style></head><body>
+<form%(bad)s method="post" action="/login" autocomplete="on"><h1>Klipp<span>Eye</span></h1><p>%(lead)s</p>
 <label for="pw">%(label)s</label><input id="pw" name="password" type="password" autocomplete="current-password" autofocus required>
 <button type="submit">%(button)s</button><div class="err" role="alert">%(error)s</div>
 <div class="hint">%(hint)s</div></form></body></html>"""
@@ -587,7 +591,7 @@ code{background:#0d0a17;padding:1px 5px;border-radius:6px}</style></head><body>
 def _login_page(error="", status=200):
     t = ACCESS_TEXT.get(_lang()) or ACCESS_TEXT["en"]  # 1.173: the new languages have no sign-in texts yet
     page = LOGIN_PAGE % {"lang": _lang(), "title": t["title"], "lead": escape(t["lead"]), "label": t["label"], "button": t["button"],
-                         "hint": t["hint"], "error": escape(error)}
+                         "hint": t["hint"], "error": escape(error), "bad": ' class="bad"' if error else ""}
     response = Response(page, status=status, mimetype="text/html")
     response.headers["Cache-Control"] = "no-store"
     response.headers["X-Frame-Options"] = "DENY"

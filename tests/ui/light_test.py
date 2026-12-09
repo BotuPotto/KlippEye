@@ -97,7 +97,7 @@ with sync_playwright() as p:
     ok("[no response] goes back to off after a few seconds", states(P) == [False, True, False] and not flag(P, "is-waiting"), seq(P))
     ok("[no response] says so", "non ha risposto" in " ".join(P.pg.locator(".toast").all_inner_texts()).lower() or P.pg.locator(".toast--notice.is-visible").count() == 1, P.pg.locator(".toast").all_inner_texts())
     P.pg.wait_for_timeout(3000)
-    ok("[no response] the failure is flagged for the shake", P.pg.get_attribute(".light-btn", "data-fail") == "odd", P.pg.get_attribute(".light-btn", "data-fail"))
+    ok("[no response] the failure is flagged for the shake", P.pg.get_attribute(".light-btn", "data-shake") == "odd", P.pg.get_attribute(".light-btn", "data-shake"))
     ok("[no response] stays off (no bouncing afterwards)", states(P) == [False, True, False], seq(P))
     ok("[no response] button usable again", (btn(P).click(), P.pg.wait_for_timeout(200), flag(P, "is-on"))[2])
     P.pg.wait_for_timeout(800)   # let that last command end before the next scenario resets the mock
