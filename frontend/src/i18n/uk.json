@@ -3196,5 +3196,8 @@
  "The highest the toolhead limit allows is {n} mm/s.": "Ліміт голівки дозволяє щонайбільше {n} мм/с.",
  "From {from} to {to} mm/s, every {step} mm/s, {n} speeds": "Від {from} до {to} мм/с, кожні {step} мм/с, швидкостей: {n}",
  "Speeds: {list} mm/s": "Швидкості: {list} мм/с",
- "The printer is busy": "Принтер зайнятий"
+ "The printer is busy": "Принтер зайнятий",
+ "service|exited": "завершено",
+ "service|restarting": "перезапускається",
+ "service|reloading": "перезавантажується"
 }

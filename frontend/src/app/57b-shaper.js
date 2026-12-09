@@ -260,6 +260,8 @@ async function saveAndApplyShaper(axis, type, freq, damping, onGcode) {
 
 /* ---- the chart ------------------------------------------------------------------------------------------------- */
 
+const SHAPER_LAST_TICK_W = 52; // the last label «50 Hz» is end-aligned: a tick closer than this would touch it
+
 /** Round steps for the vibrations' scale: { ticks, exponent } (the numbers shown are the ticks / 10^exponent). */
 function psdTicks(top) {
   const exponent = top > 0 ? Math.floor(Math.log10(top)) : 0;
@@ -343,7 +345,7 @@ function ShaperChart({ data, selected, onSelect }) {
   return h(
     "div",
     { className: "shaper-chart", "data-axis": data.axis },
-    h("div", { className: "shaper-chart__title", "data-shaper-title": "1" }, title),
+    h("div", { className: "shaper-chart__title", "data-shaper-title": "1" }, title, exponent !== 0 && h("span", { className: "shaper-chart__scale", "data-shaper-exponent": exponent }, " ×10" + superscript(exponent))),
     h(
       "div",
       { className: "shaper-chart__plot", ref: boxRef },
@@ -371,9 +373,8 @@ function ShaperChart({ data, selected, onSelect }) {
               h("text", { className: "shaper-chart__tick", x: SHAPER_PAD.left - 6, y: yPsd(value * Math.pow(10, exponent)) + 4, textAnchor: "end" }, shaperNumber(value, digits)),
             ),
           ),
-          exponent !== 0 && h("text", { className: "shaper-chart__tick", x: SHAPER_PAD.left - 6, y: SHAPER_PAD.top - 4, textAnchor: "end", "data-shaper-exponent": exponent }, "×10" + superscript(exponent)),
           freqTicks.map((f) => h("line", { key: "fg" + f, className: "shaper-chart__grid is-vertical", x1: x(f), x2: x(f), y1: SHAPER_PAD.top, y2: bottom })),
-          freqTicks.map((f) => h("text", { key: "f" + f, className: "shaper-chart__tick", x: x(f), y: SHAPER_CHART_HEIGHT - 6, textAnchor: f === 0 ? "start" : f === fMax ? "end" : "middle" }, f + (f === fMax ? " Hz" : ""))),
+          freqTicks.filter((f) => f === fMax || x(fMax) - x(f) >= SHAPER_LAST_TICK_W).map((f) => h("text", { key: "f" + f, className: "shaper-chart__tick", x: x(f), y: SHAPER_CHART_HEIGHT - 6, textAnchor: f === 0 ? "start" : f === fMax ? "end" : "middle" }, f + (f === fMax ? " Hz" : ""))),
           bands && h("line", { className: "shaper-chart__band-line is-relax", x1: SHAPER_PAD.left, x2: width - SHAPER_PAD.right, y1: yPsd(bands.relax), y2: yPsd(bands.relax), "data-shaper-band": "relax" }),
           bands && h("line", { className: "shaper-chart__band-line is-warning", x1: SHAPER_PAD.left, x2: width - SHAPER_PAD.right, y1: yPsd(bands.warning), y2: yPsd(bands.warning), "data-shaper-band": "warning" }),
           h(

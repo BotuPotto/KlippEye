@@ -141,7 +141,7 @@ kinematics: corexy
 
 with sync_playwright() as p:
     b = p.chromium.launch()
-    for w, hh in ((390, 844), (1440, 900)):
+    for w, hh in ((320, 640), (390, 844), (1440, 900)):
         # first what the card opens on: the shapers fitted with the damping ratio measured on the curve
         P = open_page(b, w, hh, mode="measured")
         card = P.pg.locator(".shaper-card")
@@ -158,6 +158,8 @@ with sync_playwright() as p:
         ok("%d: X first: the title with ω0 and ζ" % w, wait_until(lambda: "Profilo di frequenza dell'asse (ω0=5" in chart.locator("[data-shaper-title]").inner_text() and "ζ=0," in chart.locator("[data-shaper-title]").inner_text(), 8), chart.locator("[data-shaper-title]").inner_text() if chart.count() else "")
         ok("%d: the vibrations of all axes, X, Y and Z, what EI (Klipper's choice) and MZV (performance) leave" % w, all(chart.locator('[data-series="%s"]' % s).count() == 1 for s in ("sum", "x", "y", "z", "after-ei", "after-mzv")), [chart.locator("[data-series]").evaluate_all("l => l.map(e => e.dataset.series)")])
         ok("%d: the four shapers' responses, the two bands, the numbered peaks" % w, chart.locator(".shaper-chart__shaper").count() == 4 and chart.locator("[data-shaper-band]").count() == 2 and chart.locator("[data-shaper-peak]").count() >= 1 and chart.locator('[data-shaper-peak="1"] text').text_content() == "1", [chart.locator(".shaper-chart__shaper").count(), chart.locator("[data-shaper-band]").count(), chart.locator("[data-shaper-peak]").count()])
+        ok("1.188.3: %d: the power of ten sits beside the title, not on the axis" % w, chart.locator("svg [data-shaper-exponent]").count() == 0 and chart.locator("[data-shaper-title] [data-shaper-exponent]").count() == 1)
+        ok("1.188.3: %d: no two labels of the chart touch" % w, chart.evaluate("""e => { const t = [...e.querySelectorAll('svg text.shaper-chart__tick')].map(n => n.getBoundingClientRect()); for (let i = 0; i < t.length; i++) for (let j = i + 1; j < t.length; j++) if (t[i].left < t[j].right - 0.5 && t[j].left < t[i].right - 0.5 && t[i].top < t[j].bottom - 0.5 && t[j].top < t[i].bottom - 0.5) return false; return true; }"""))
         ok("%d: the vibrations' scale with its power of ten" % w, chart.locator("[data-shaper-exponent]").count() == 1 and "×10" in chart.locator("[data-shaper-exponent]").text_content())
         advice = card.locator("[data-shaper-advice]")
         ok("%d: the recommended filters from Klipper's console: low vibrations EI (its choice), performance MZV (highest accel under 5 %%), the damping" % w, wait_until(lambda: "Per le prestazioni: MZV a 52,0 Hz" in advice.inner_text() and "Per meno vibrazioni: EI a 65,0 Hz" in advice.inner_text() and "Smorzamento stimato ζ = 0," in advice.inner_text() and card.locator('[data-shaper-source="console"]').count() == 1), advice.inner_text() if advice.count() else "")

@@ -3196,5 +3196,8 @@
  "The highest the toolhead limit allows is {n} mm/s.": "Предел головки позволяет не более {n} мм/с.",
  "From {from} to {to} mm/s, every {step} mm/s, {n} speeds": "От {from} до {to} мм/с, каждые {step} мм/с, скоростей: {n}",
  "Speeds: {list} mm/s": "Скорости: {list} мм/с",
- "The printer is busy": "Принтер занят"
+ "The printer is busy": "Принтер занят",
+ "service|exited": "завершена",
+ "service|restarting": "перезапускается",
+ "service|reloading": "перезагружается"
 }

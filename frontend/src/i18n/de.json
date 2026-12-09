@@ -3196,5 +3196,8 @@
  "The highest the toolhead limit allows is {n} mm/s.": "Das Limit des Werkzeugkopfs erlaubt höchstens {n} mm/s.",
  "From {from} to {to} mm/s, every {step} mm/s, {n} speeds": "Von {from} bis {to} mm/s, alle {step} mm/s, {n} Geschwindigkeiten",
  "Speeds: {list} mm/s": "Geschwindigkeiten: {list} mm/s",
- "The printer is busy": "Der Drucker ist beschäftigt"
+ "The printer is busy": "Der Drucker ist beschäftigt",
+ "service|exited": "beendet",
+ "service|restarting": "startet neu",
+ "service|reloading": "lädt neu"
 }
