@@ -98,7 +98,7 @@ const layoutStore = (() => {
     } catch (e) {}
     listeners.forEach((fn) => fn());
   };
-  // the kind of device changes with the window (a tablet turned, a browser made wider): the pages follow
+  // the kind of device changes with the window (a browser made wider): the pages follow
   let device = layoutDeviceNow();
   window.addEventListener("resize", () => {
     const now = layoutDeviceNow();
@@ -108,10 +108,11 @@ const layoutStore = (() => {
     listeners.forEach((fn) => fn());
   });
   // 1.188.0: the layouts are in the settings kept on the Raspberry; a copy only on this device (`state.devices`, older
-  // releases) is read until it has been sent up (migrate)
+  // releases) is read, kind of device by kind of device, until it has been sent up (migrate); the Raspberry's wins.
+  // An older tablet layout with no phone one becomes the phone's, so nobody loses it.
   const devicesNow = () => {
-    const kept = settingsStore.get().layout;
-    return Object.keys(kept).length ? kept : state.devices;
+    const { phone, computer, tablet } = state.devices;
+    return { ...(phone || tablet ? { phone: phone || tablet } : {}), ...(computer ? { computer } : {}), ...settingsStore.get().layout };
   };
   const saved = (page, dev) => ((devicesNow()[dev] || {})[page]) || {};
   const commit = (devices) => {
@@ -174,11 +175,10 @@ const layoutStore = (() => {
     },
     /** The usual layout again for one kind of device (or every one). */
     resetDevice: (dev) => commit(dev ? { ...devicesNow(), [dev]: {} } : {}),
-    /** 1.188.0: once the Raspberry has answered, a layout kept only here is sent up (when it has none), then dropped here. */
+    /** 1.188.0: once the Raspberry has answered, the kinds of device kept only here are sent up with the Raspberry's, then dropped here. */
     migrate() {
       if (!Object.keys(state.devices).length || settingsStore.snapshot().sync.state !== "shared") return;
-      if (Object.keys(settingsStore.get().layout).length) save({ ...state, devices: {} });
-      else commit(state.devices);
+      commit(devicesNow());
     },
     setHints: (show) => save({ ...state, hideHints: !show }),
     setAccent: (accent) => save({ ...state, accent }),

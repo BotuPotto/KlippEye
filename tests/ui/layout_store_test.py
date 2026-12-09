@@ -120,6 +120,18 @@ with sync_playwright() as p:
     ok("... is sent to the Raspberry once, without the tablet's", wait_until(lambda: bool(stored_layout()) and "tablet" not in stored_layout() and stored_layout()["phone"]["home"]["hidden"] == ["spool"]), stored_layout())
     ok("... and dropped from this device", wait_until(lambda: not P.pg.evaluate("() => JSON.parse(localStorage.getItem('ke_layout') || '{}').devices || null")))
     P.close()
+
+    # the Raspberry has the computer's layout, this device only an older tablet one: both are kept
+    mock.reset()
+    value = {"language": "it", "_t": 5, "layout": {"computer": {"home": {"hidden": ["fans"]}}}}
+    urllib.request.urlopen(urllib.request.Request(mock.base + "/server/database/item", data=json.dumps({"namespace": "klippeye", "key": "settings", "value": value}).encode(), headers={"content-type": "application/json"}, method="POST")).read()
+    P = Page(b, mock, 390, 844)
+    CUR[0] = P
+    P.ctx.add_init_script("""try { if (!sessionStorage.getItem('seeded')) { sessionStorage.setItem('seeded', '1'); localStorage.setItem('ke_layout', JSON.stringify({ collapsed: {}, devices: { tablet: { home: { columns: { main: ['temps', 'camera'] } } } } })); } } catch (e) {}""")
+    P.goto("home", 2400)
+    ok("1.188.0: the Raspberry has the computer's layout, the device an older one: the device's still shows (a tablet one becomes the phone's)", wait_until(lambda: order(P) == ["temps", "camera", "heaters", "movement"]), order(P))
+    ok("... and both are kept on the Raspberry", wait_until(lambda: set((stored_layout() or {}).keys()) == {"phone", "computer"}), stored_layout())
+    P.close()
     b.close()
 
 print("\n%d failure(s)" % len(FAILS) + (": " + ", ".join(FAILS) if FAILS else ""))

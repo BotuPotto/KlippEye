@@ -1390,7 +1390,7 @@
  "On": "开",
  "On Android the KlippEye app can receive the notifications by itself, with no ntfy app: open this page in the app (Settings → Updates → Android app to install it).": "在 Android 上，KlippEye 应用可以自己接收通知，无需 ntfy 应用：在应用中打开此页面（设置 → 更新 → Android 应用 可安装它）。",
  "On Android: the KlippEye app": "在 Android 上：KlippEye 应用",
- "On every device the cards go back to their usual order and show again, and folded cards open.": "所有设备上的卡片都会恢复默认顺序并重新显示，折叠的卡片会展开。",
+ "On every device the cards go back to their usual order and show again. Folded cards open on this device.": "所有设备上的卡片都会恢复默认顺序并重新显示。折叠的卡片会在此设备上展开。",
  "On my.zerotier.com make a free account, confirm the e-mail, then tap «Create A Network». Copy its «Network ID» (16 letters and digits): it is needed below.": "在 my.zerotier.com 注册免费账号并确认邮箱，然后点按「Create A Network」。复制它的「Network ID」（16 位字母和数字）：下面会用到。",
  "On my.zerotier.com open the network: under «Members» tick «Auth» on the Raspberry's line and give it a name. After a few seconds «Managed IPs» shows its address (for example 172.25.10.20). To check it from the Raspberry:": "在 my.zerotier.com 打开该网络：在「Members」中勾选树莓派所在行的「Auth」并为它命名。几秒后「Managed IPs」会显示它的地址（例如 172.25.10.20）。在树莓派上检查：",
  "On printers whose bed moves in Z (most CoreXY, such as the Voron Trident or RatRig) ↑ brings the bed up towards the nozzle, which is Z−. Where the toolhead moves (Voron 2.4, Prusa, Ender) ↑ lifts the toolhead, Z+. «Automatic» reads it from Klipper's configuration; choose by hand if the arrows go the wrong way.": "在热床沿 Z 轴移动的打印机上（大多数 CoreXY，如 Voron Trident 或 RatRig），↑ 会让热床向喷嘴升起，即 Z−。在打印头移动的机器上（Voron 2.4、Prusa、Ender），↑ 会抬起打印头，即 Z+。“自动”会从 Klipper 的配置读取；如果箭头方向不对，请手动选择。",

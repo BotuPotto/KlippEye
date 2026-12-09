@@ -1,8 +1,8 @@
 /* ============================================================================
    59o · APPEARANCE (1.50, roadmap 6e)
-   Settings → Appearance, what this device shows and how (kept on it):
+   Settings → Appearance, what this device shows and how (the cards' layout is kept on the Raspberry, the rest on this device):
      · the order of the cards of Home and Control, and the ones hidden there;
-       1.66: dragged, in columns, one layout per kind of device (LayoutEditor);
+       1.66: dragged, in columns, one layout per kind of device, phone and computer (LayoutEditor);
      · the folded cards (every card with a chevron can be folded on its page):
        how many, and "open them all";
      · 1.51: the hints, the small texts that explain how to use a page;
@@ -223,7 +223,7 @@ function AppearancePage() {
       tone: "danger",
       icon: h(Icons.RotateCcw),
       title: tx("Usual order, everything shown"),
-      message: tx("On every device the cards go back to their usual order and show again, and folded cards open."),
+      message: tx("On every device the cards go back to their usual order and show again. Folded cards open on this device."),
       confirmLabel: tx("Restore"),
       onConfirm: () => (setAsking(false), layoutStore.reset()),
       onCancel: () => setAsking(false),
