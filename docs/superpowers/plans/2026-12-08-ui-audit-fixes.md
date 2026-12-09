@@ -32,11 +32,11 @@ photo; also redundancies, logic and working errors. The order of the cards often
 | # | Task | Findings | Status |
 |---|---|---|---|
 | 1 | Pad step numbers that do not overlap | 1 | done (1.187.2, branch claude/klippeye-interface-audit-mdsagn) |
-| 2 | The card layout kept on the Raspberry; no «tablet» kind | 2, 9 | todo |
-| 3 | The monitor's status lines all translated | 3 | todo |
-| 4 | One way to write numbers and durations | 4, 5 | todo |
-| 5 | Texts: services, Calibrate menu, shaper axes | 6, 7, 8 | todo |
-| 6 | Narrow screens and small looks | 10 to 17 | todo |
+| 2 | The card layout kept on the Raspberry; no «tablet» kind | 2, 9 | done (1.188.0, branch claude/klippeye-interface-audit-mdsagn) |
+| 3 | The monitor's status lines all translated | 3 | done (1.188.1, branch claude/klippeye-interface-audit-mdsagn) |
+| 4 | One way to write numbers and durations | 4, 5 | done (1.188.2, branch claude/klippeye-interface-audit-mdsagn) |
+| 5 | Texts: services, shaper axes (Calibrate menu left in English, owner 9 Dec) | 6, 7, 8 | done (1.188.3, branch claude/klippeye-interface-audit-mdsagn) |
+| 6 | Narrow screens and small looks | 10 to 17 | done (1.188.4, branch claude/klippeye-interface-audit-mdsagn) |
 
 ## Task 1: pad step numbers (finding 1)
 
@@ -101,7 +101,7 @@ Files: `frontend/src/app/11-utils.js`, `45-print-progress.js`, `20b-uploads.js`,
 - [ ] Services (`31a-power-menu.js`): the sub-state is shown only when it differs in meaning from the state
   (`exited`, `auto-restart`, `start-pre`…), translated with `txc("service", …)`. Test in `tests/ui/peripherals_test.py`
   or the power menu's test: «attivo • running» no longer appears.
-- [ ] «Calibrate» menu (`44a-bed-tools.js`): `tx("Bed screws")` / `tx("Axis twist")` as titles, the Klipper section
+- [ ] ~~«Calibrate» menu~~ dropped: the owner wants it left in English (9 Dec). Was: (`44a-bed-tools.js`): `tx("Bed screws")` / `tx("Axis twist")` as titles, the Klipper section
   names as the small text.
 - [ ] Shaper chart (`57b-shaper.js`): the «×10³» multiplier beside the chart's title, not on the axis; an X label is
   skipped when it would touch the next one. Test: the audit's overlap check finds nothing in `.shaper-chart` at 320 and

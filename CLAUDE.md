@@ -79,7 +79,9 @@ Home Assistant / MQTT, updates, guided set-up. A help button (`HelpButton`) next
 - `backend/camera_snapshot.py` ↔ `frontend/src/app/16-settings.js` (the default snapshot);
 - `--oui-dur-exit` in `00-tokens.css` ↔ `LAYER_EXIT_MS` in `app/22-motion.js`;
 - `guess_z_moves` in `backend/camera_calibration.py` ↔ `guessZMoves` in `frontend/src/app/13-capabilities.js`;
-- `CONFIG_SPEC` (backend) ↔ its translations and the settings page (`59a-detector-settings.js`).
+- `CONFIG_SPEC` (backend) ↔ its translations and the settings page (`59a-detector-settings.js`);
+- the monitor's `stats["status"]` lines (`klippeye_backend.py`, `monitor_core.py`) ↔ `DETECTOR_STATUS_TEXTS` in
+  `app/55-ai-monitor.js` (`tests/backend/test_status_texts.py` checks them).
 
 ## 2. The AI monitor (the core; read the code before changing it)
 
@@ -320,7 +322,7 @@ keeps it readable).
   Rejected by the owner: a view of all pages at once, full redesigns (three demos, 17 Nov), Dock magnification.
 - **Home follows the moment** (1.134; the computer too since 1.163.0): `homeMoment` (alarm / pause / heat / print / idle) and
   `HOME_MOMENTS` in `app/99-main.js` filter the cards; the order and hidden cards stay the person's (Settings →
-  Appearance → Cards); an alarm puts the camera first and dims the rest except the print card. 1.163.0: cards that exist
+  Appearance → Cards; since 1.188.0 kept on the Raspberry in the dashboard setting `layout`, per phone / computer, no tablet); an alarm puts the camera first and dims the rest except the print card. 1.163.0: cards that exist
   for one moment only (`HOME_ONLY`, `app/45b-home-cards.js`): `next` (idle), `filament` (pause), `speed` (print); the AI
   strip under the camera (`AiStrip`, card `ai`); heaters folded while printing. On the computer `DesktopDevicePage`
   follows the moment and puts the cards set aside at the end of the side column. The «finished» moment (`done`, 1.167.0: `DoneCard`, dismissed with the
@@ -403,7 +405,9 @@ Status only. The history of every change is in `CHANGELOG.md` and in the plans; 
   look). Not reproduced in the container: the panel that sometimes needs a second open; check it on the Pi.
 - **Interface audit of 8 Dec** (`docs/audits/2026-12-08-ui-audit.md`, plan `2026-12-08-ui-audit-fixes.md`): 17 findings
   with pictures (pad numbers overlapping with 50/100 steps, card order kept per address and lost when the phone turns,
-  monitor status lines in English, mixed decimal separators, …). 6 tasks, all todo; waiting for the owner's go.
+  monitor status lines in English, mixed decimal separators, …). All 6 tasks done (1.187.2 to 1.188.4). The «Calibrate»
+  menu stays in English (owner, 9 Dec). Not checked on the Pi: the card layout carried over from an old phone on two
+  addresses; the soft look's disabled main button in a browser.
 - **Look and notes of 1 Dec** (`2026-12-01-look-and-notes.md`): done in 1.158.0 to 1.163.3, plus 1.164.0 (the local
   model judges alone when the online AI is out of quota).
 - **Full audit of 24 Nov** (`docs/audits/2026-11-24-full-audit.md`, fixes `2026-11-24-audit-fixes.md`): every Must and
@@ -496,4 +500,4 @@ Status only. The history of every change is in `CHANGELOG.md` and in the plans; 
 
 ### Open PRs
 Check with `gh api "repos/BotuPotto/KlippEye/pulls?state=open" --jq '.[]|"\(.number) \(.head.ref) \(.title)"'`; a
-stacked PR says «Built on #N» on its first line. Update this line in any PR that opens or closes others. At the time of writing: only the PR that updates this line (tuning-fixes status).
+stacked PR says «Built on #N» on its first line. Update this line in any PR that opens or closes others. At the time of writing: only the PR of tasks 2 to 6 of the 8 Dec interface audit.

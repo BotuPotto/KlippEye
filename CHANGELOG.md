@@ -1,5 +1,61 @@
 # Changelog (Cosa cambia in ogni release)
 
+## 1.188.4
+
+Small fixes for narrow phones and a few looks.
+
+- On a phone narrower than 360 px, the Next prints card shows only the play icon on its buttons and drops the small
+  preview, so file names are no longer cut to a few letters.
+- Settings page titles fit on a 320 px screen in every language.
+- File names and commands in notes break only when a line is full, not in the middle of every word.
+- On a computer with a short window, the file's actions (download, details, layers, editor, delete) are all visible
+  without scrolling.
+- A disabled main button, such as «Save offset» during a print, now looks disabled, in every look.
+- The print history numbers are no longer cut on a 320 px phone.
+- The config editor's search panel uses the dashboard's look, and its labels are readable.
+- The grey notes in the log analysis settings are easier to read.
+
+## 1.188.3
+
+Two lines that read oddly now say what they mean.
+
+- **Services in the power menu.** A running service read «running • running». The detail systemd adds now shows only
+  when it says something new (exited, restarting, reloading), and it is translated.
+- **Input shaper chart.** The power of ten of the vibration scale sits beside the chart's title, not over the first
+  number of the axis. A frequency label that would touch the one after it is left out, and the last label (in Hz) is
+  always there.
+
+## 1.188.2
+
+Numbers and times read the same way everywhere.
+
+- In Italian and the other languages that write a decimal comma, temperatures, positions, the Z-offset, weights,
+  lengths, file sizes and mesh values show the comma («215,3°», «+0,125 mm»). Commands sent to the printer keep the dot.
+- Times use one style: «45 s», «21 min», «1 h 05 min», and «2 d 3 h» past 48 hours. The print card no longer shows
+  «21:00» for 21 minutes, and the upload, file, queue, schedule and history lists use the same style.
+
+## 1.188.1
+
+The AI monitor's status line is in your language and shows whole.
+
+- The Status tile cut its text after 30 characters and left several lines in English: «scanning», «stopped», the rest
+  after an alarm, «idle (state=…)», «triggered», the local model's pause proposal and the «AI: …» lines. They are now
+  translated. The service's own words in an «AI: …» line stay as they are.
+- A line too long for the tile ends with «…». Touch or hover it to read it all.
+
+## 1.188.0
+
+The order of your cards no longer resets.
+
+- The order and the hidden cards of Home and Control are saved on the Raspberry with your other settings. Opening
+  KlippEye at another address (the IP, `raspberrypi.local`, port 80, the VPN) shows the same order.
+- A phone turned sideways keeps its order. There is no tablet layout any more: below 1100 px you get the phone layout,
+  and Settings → Appearance offers Phone and Computer.
+- A layout that an earlier version saved only on this device is sent to the Raspberry the first time the page opens.
+  A tablet layout becomes the phone's when the phone had none.
+- «Usual order, everything shown» asks before it resets.
+- Settings → Appearance → Cards says that during a print Home shows only the cards that matter then.
+
 ## 1.187.2
 
 The numbers on the movement pad no longer overlap when you add the 50 and 100 mm steps.
