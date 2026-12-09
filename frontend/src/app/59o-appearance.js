@@ -1,8 +1,8 @@
 /* ============================================================================
    59o · APPEARANCE (1.50, roadmap 6e)
-   Settings → Appearance, what this device shows and how (kept on it):
+   Settings → Appearance, what this device shows and how (the cards' layout is kept on the Raspberry, the rest on this device):
      · the order of the cards of Home and Control, and the ones hidden there;
-       1.66: dragged, in columns, one layout per kind of device (LayoutEditor);
+       1.66: dragged, in columns, one layout per kind of device, phone and computer (LayoutEditor);
      · the folded cards (every card with a chevron can be folded on its page):
        how many, and "open them all";
      · 1.51: the hints, the small texts that explain how to use a page;
@@ -10,12 +10,12 @@
      · 1.53: the look: One UI (the usual), Liquid Glass, Material 3 Expressive, HyperOS 4.
    ========================================================================== */
 
-const LAYOUT_DEVICE_LABELS = () => ({ phone: tx("Phone"), tablet: tx("Tablet"), computer: tx("Computer") });
+const LAYOUT_DEVICE_LABELS = () => ({ phone: tx("Phone"), computer: tx("Computer") });
 const LAYOUT_PAGE_LABELS = (device) => (device === "computer" ? { home: tx("Device"), control: tx("Calibration") } : { home: "Home", control: tx("Control") });
 const LAYOUT_COLUMN_LABELS = () => ({ main: tx("Main column"), side: tx("Side column"), left: tx("Left"), right: tx("Right") });
 
 /**
- * 1.66: the cards of a page, as a small drawing of it: one column on a phone and a tablet, two on a
+ * 1.66: the cards of a page, as a small drawing of it: one column on a phone, two on a
  * computer. A card is dragged by its handle (finger or mouse) to its new place, also into the other column; the arrows
  * do the same one step at a time, the switch shows or hides it. Each kind of device keeps its own layout: the one of
  * this screen is chosen at first and marked.
@@ -104,7 +104,7 @@ function LayoutEditor() {
   const pages = LAYOUT_PAGE_LABELS(device);
   return h(
     SettingsGroup,
-    { title: tx("Cards"), note: tx("Drag a card by its handle (or use the arrows) to move it, also into the other column; the switch shows or hides it. Each kind of device keeps its own layout.") },
+    { title: tx("Cards"), note: tx("Drag a card by its handle (or use the arrows) to move it, also into the other column; the switch shows or hides it. Each kind of device keeps its own layout.") + " " + tx("During a print Home shows only the cards that matter then.") },
     h(ChipChoice, { label: tx("Kind of device"), options: LAYOUT_DEVICES.map((id) => ({ id, label: devices[id] + (id === here ? " · " + tx("this one") : "") })), value: device, onChange: (id) => (setDevice(id), setDrag(null)) }),
     h(ChipChoice, { label: tx("Page"), options: Object.keys(pages).map((id) => ({ id, label: pages[id] })), value: page, onChange: (id) => (setPage(id), setDrag(null)) }),
     h(
@@ -197,6 +197,7 @@ function LookChoice() {
 
 function AppearancePage() {
   const layout = useLayout();
+  const [asking, setAsking] = useState(false);
   const folded = Object.values(layout.collapsed).filter(Boolean).length;
   return h(
     React.Fragment,
@@ -216,7 +217,17 @@ function AppearancePage() {
       h("p", { className: "set-group__note", "data-folded": folded }, folded === 0 ? tx("No card is folded.") : folded === 1 ? tx("1 card is folded.") : tx("{count} cards are folded.", { count: folded })),
       folded > 0 && h("button", { type: "button", className: "oui-btn oui-btn--sm layout-expand", onClick: layoutStore.expandAll }, tx("Open them all")),
     ),
-    h("button", { type: "button", className: "oui-btn oui-btn--quiet oui-btn--block layout-reset", onClick: layoutStore.reset }, h(Icons.RotateCcw, { size: 18 }), tx("Usual order, everything shown")),
+    h("button", { type: "button", className: "oui-btn oui-btn--quiet oui-btn--block layout-reset", onClick: () => setAsking(true) }, h(Icons.RotateCcw, { size: 18 }), tx("Usual order, everything shown")),
+    h(ConfirmDialog, {
+      open: asking,
+      tone: "danger",
+      icon: h(Icons.RotateCcw),
+      title: tx("Usual order, everything shown"),
+      message: tx("On every device the cards go back to their usual order and show again. Folded cards open on this device."),
+      confirmLabel: tx("Restore"),
+      onConfirm: () => (setAsking(false), layoutStore.reset()),
+      onCancel: () => setAsking(false),
+    }),
   );
 }
 

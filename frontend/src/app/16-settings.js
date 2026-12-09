@@ -177,6 +177,7 @@ const SETTINGS_DEFAULTS = {
   // the guided set-up (59k, 1.22): shown by itself once on a new installation, until it is done or skipped
   setup: { done: false },
   materials: MATERIAL_PRESETS.map((one) => ({ ...one })), // 1.113: the temperature window's materials
+  layout: {}, // 1.188.0: the order and hidden cards of Home and Control per kind of device (19-layout.js)
 };
 
 /* ---------------------------------------------------------------------------
@@ -402,6 +403,23 @@ function cleanPrinters(value) {
   return out;
 }
 
+/** 1.188.0: { phone|computer: { home|control: { columns: { name: [card ids] }, hidden: [card ids] } } }; anything else is dropped (a saved "tablet" too). */
+function cleanLayout(value) {
+  const ids = (list) => (Array.isArray(list) ? list.filter((id) => typeof id === "string" && id.length <= 24).slice(0, 40) : []);
+  const out = {};
+  for (const device of ["phone", "computer"]) {
+    for (const page of ["home", "control"]) {
+      const one = isPlainObject(value) && isPlainObject(value[device]) ? value[device][page] : null;
+      if (!isPlainObject(one)) continue;
+      const clean = {};
+      if (isPlainObject(one.columns)) clean.columns = Object.fromEntries(Object.keys(one.columns).slice(0, 4).map((name) => [name.slice(0, 12), ids(one.columns[name])]));
+      if (Array.isArray(one.hidden)) clean.hidden = ids(one.hidden);
+      out[device] = { ...out[device], [page]: clean };
+    }
+  }
+  return out;
+}
+
 /** `raw` (anything: a stored document, nothing at all) as a complete, valid settings object. */
 function sanitizeSettings(raw) {
   const given = isPlainObject(raw) ? raw : {};
@@ -446,6 +464,7 @@ function sanitizeSettings(raw) {
     macros: cleanMacroSettings(given.macros),
     notify: cleanNotify(given.notify),
     materials: cleanMaterials(given.materials),
+    layout: cleanLayout(given.layout),
     // settings saved before 1.22 (anything stored, without "setup"): an installation already set up, the guide is not forced on it
     setup: { done: isPlainObject(given.setup) ? asBool(given.setup.done, false) : Object.keys(given).length > 0 },
   };
@@ -700,9 +719,10 @@ function useSettings() {
 /** Keeps this device's settings in step with the Raspberry's: asked when the page opens and whenever it comes back to the front. */
 function useSettingsSync() {
   useEffect(() => {
+    const pull = () => settingsStore.pull().then(layoutStore.migrate);
     settingsStore.announce();
-    settingsStore.pull();
-    return onResume(() => settingsStore.pull());
+    pull();
+    return onResume(pull);
   }, []);
 }
 
