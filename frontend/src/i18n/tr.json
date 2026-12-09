@@ -3213,5 +3213,7 @@
  "service|reloading": "yeniden yükleniyor",
  "s": "sn",
  "min": "dk",
- "h": "sa"
+ "h": "sa",
+ "Hold to cancel the print": "Baskıyı iptal etmek için basılı tutun",
+ "Hold…": "Basılı tutun…"
 }

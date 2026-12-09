@@ -11,6 +11,7 @@
 
 const CONTROL_LOCK_MS = 1500;
 const CANCEL_TOAST_MS = 3000;
+const HOLD_CANCEL_MS = 1300; // how long Cancel print is held
 
 /** The one duration text: "45 s", "21 min", "1 h 05 min", "2 d 3 h" from 48 h on; "--:--" when unknown. */
 function formatDuration(seconds) {
@@ -508,7 +509,7 @@ function PrintProgressCard({ status, controls, monitor }) {
       "div",
       { className: "oui-btn-row" },
       h("button", { onClick: controls.togglePause, className: "oui-btn" }, status.state === "paused" ? tx("Resume") : tx("Pause")),
-      h("button", { onClick: controls.askCancel, className: "oui-btn oui-btn--danger-soft" }, tx("Cancel print")),
+      h(HoldButton, { holdMs: HOLD_CANCEL_MS, onHold: controls.cancelPrint, onPress: controls.askCancel, hint: tx("Hold to cancel the print"), className: "oui-btn oui-btn--danger-soft" }, tx("Cancel print")),
     ),
     h("div", { className: "print-links" }, h(GcodeViewButton, { status }), h(MoreDetailsButton, { more, setMore })),
     more && h(PrintDetails, { status }),

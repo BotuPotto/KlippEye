@@ -1,5 +1,15 @@
 # Changelog (Cosa cambia in ogni release)
 
+## 1.189.0
+
+Cancel print is held, not tapped.
+
+- On the print card, hold **Cancel print** for about a second. A red fill grows across the button, the phone gives a
+  short buzz, and the print is cancelled. Let go early and nothing happens; a short line under the button says to hold it.
+- There is no confirmation window any more for a hold. A press with the keyboard or a screen reader still opens it, so it
+  never cancels at once.
+- A finger that starts to scroll while it rests on the button cancels nothing.
+
 ## 1.188.4
 
 Small fixes for narrow phones and a few looks.

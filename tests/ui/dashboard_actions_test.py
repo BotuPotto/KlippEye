@@ -108,7 +108,7 @@ with sync_playwright() as p:
     P = fresh(b, printing=True)
     pg = P.pg
     pg.route("**/printer/gcode/script", refuse)
-    pg.get_by_role("button", name="Annulla stampa").first.click()
+    cancel = pg.get_by_role("button", name="Annulla stampa").first; cancel.focus(); pg.keyboard.press("Enter")  # 1.189.0: a hold cancels, the keyboard asks
     pg.wait_for_selector(".confirm-card")
     pg.locator(".confirm-card").get_by_role("button", name="Annulla stampa").click()
     ok("1.138.0: a cancel Klipper refuses shows Klipper's words", wait_until(lambda: "Klipper says no (mock)" in toasts(P)), toasts(P))
@@ -128,7 +128,7 @@ with sync_playwright() as p:
         P = fresh(b, printing=True)
         pg = P.pg
         pg.route("**/printer/gcode/script", (lambda text: lambda r: r.fulfill(status=502, body=text, content_type="application/json"))(body))
-        pg.get_by_role("button", name="Annulla stampa").first.click()
+        cancel = pg.get_by_role("button", name="Annulla stampa").first; cancel.focus(); pg.keyboard.press("Enter")  # 1.189.0: a hold cancels, the keyboard asks
         pg.wait_for_selector(".confirm-card")
         pg.locator(".confirm-card").get_by_role("button", name="Annulla stampa").click()
         ok("1.155.1: a cancel whose wait ran out (%s) says the printer is still working" % label, wait_until(lambda: "sta ancora lavorando" in toasts(P)), toasts(P))

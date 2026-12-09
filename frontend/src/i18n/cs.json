@@ -3213,5 +3213,7 @@
  "service|reloading": "znovu se načítá",
  "s": "s",
  "min": "min",
- "h": "h"
+ "h": "h",
+ "Hold to cancel the print": "Podržte pro zrušení tisku",
+ "Hold…": "Držte…"
 }

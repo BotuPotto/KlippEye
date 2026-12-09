@@ -110,6 +110,60 @@ function MorphButton({ done, icon, doneIcon, label, doneLabel, className, ...pro
   return h("button", { type: "button", ref, className: cx("oui-morph", className), ...props }, h("span", { key: done ? "done" : "idle", className: "oui-morph__swap" }, h("span", { className: "oui-morph__icon" }, done ? doneIcon : icon), done ? doneLabel : label));
 }
 
+/**
+ * A button that needs a hold (Cancel print): the fill grows over `holdMs` while a pointer is down, then onHold() runs once.
+ * A pointer released, moved away or taken over by a scroll (pointercancel) earlier does nothing but show `hint` for 3 s.
+ * A click with detail 0 (keyboard, screen reader) runs onPress() instead, so it never acts at once. The timer is cleared
+ * when the button goes, so a page change in the middle of a hold never fires it.
+ * Use:  h(HoldButton, { holdMs, onHold, onPress, hint, className, children })
+ */
+const HOLD_HINT_MS = 3000;
+function HoldButton({ holdMs, onHold, onPress, hint, className, children }) {
+  const [holding, setHolding] = useState(false);
+  const [showHint, setShowHint] = useState(false);
+  const hold = useRef(0);
+  const hintTimer = useRef(0);
+  useEffect(() => () => { clearTimeout(hold.current); clearTimeout(hintTimer.current); }, []);
+  const start = (e) => {
+    if (e.button || !e.isPrimary || hold.current) return; // a second finger must not start (and lose) a second timer
+    clearTimeout(hintTimer.current);
+    setShowHint(false);
+    setHolding(true);
+    hold.current = setTimeout(() => {
+      hold.current = 0;
+      setHolding(false);
+      if (navigator.vibrate) navigator.vibrate(20);
+      onHold();
+    }, holdMs);
+  };
+  const stop = () => {
+    if (!hold.current) return; // not held, or already done
+    clearTimeout(hold.current);
+    hold.current = 0;
+    setHolding(false);
+    setShowHint(true);
+    hintTimer.current = setTimeout(() => setShowHint(false), HOLD_HINT_MS);
+  };
+  return h(
+    "button",
+    {
+      type: "button",
+      className: cx("oui-hold", holding && "is-holding", className),
+      style: { "--oui-hold-ms": holdMs + "ms" },
+      "aria-label": children, // the name stays while the label says «Hold…»
+      onPointerDown: start,
+      onPointerUp: stop,
+      onPointerLeave: stop,
+      onPointerCancel: stop,
+      onContextMenu: (e) => e.preventDefault(),
+      onClick: (e) => { if (e.detail === 0) onPress(); },
+    },
+    h("span", { className: "oui-hold__fill", "aria-hidden": "true" }),
+    h("span", { className: "oui-hold__label" }, holding ? tx("Hold…") : children),
+    showHint && h("span", { className: "oui-hold__hint", role: "status" }, hint),
+  );
+}
+
 /** How long a removed row needs to fly out and for the gap to close (--oui-dur-bar, 450 ms; 1 ms with reduced motion). */
 function rowExitMs() {
   return parseFloat(motionToken("--oui-dur-bar", "450")) || 450;

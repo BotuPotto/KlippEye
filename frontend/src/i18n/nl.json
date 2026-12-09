@@ -3213,5 +3213,7 @@
  "service|reloading": "herlaadt",
  "s": "s",
  "min": "min",
- "h": "u"
+ "h": "u",
+ "Hold to cancel the print": "Houd ingedrukt om de print te annuleren",
+ "Hold…": "Ingedrukt houden…"
 }

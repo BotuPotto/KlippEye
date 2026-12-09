@@ -52,7 +52,7 @@ The file name with its thumbnail and the progress. Two large figures give the cl
 left. Below them: the time printed, the layer, the speed and the volumetric flow right now. **More details** shows the estimates one by one (from the file, the
 filament and the slicer), the total time with the pauses, the filament used, the height, and the speed and flow factors.
 
-**Pause**, **Resume** and **Cancel print** are here. Cancel always asks first.
+**Pause**, **Resume** and **Cancel print** are here. Cancel print is held for about a second: a red fill grows over the button, and the print is cancelled when it is full. A shorter press only shows a hint to hold it. From the keyboard or a screen reader, Cancel opens a confirmation instead.
 
 ### Before a print starts
 

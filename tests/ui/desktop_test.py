@@ -71,7 +71,7 @@ with sync_playwright() as p:
     ok("printing: Z-offset in place of Movimento, no extruder", P.pg.locator(".desk-slot--motion .oui-card-title:text-is('Z-offset')").count() == 1 and P.pg.locator(".desk-slot--extruder").count() == 0)
     P.pg.locator(".desk-print button:has-text('Pausa')").click(); P.pg.wait_for_timeout(700)
     ok("Pausa sends PAUSE", any(g.startswith("PAUSE") for g in mock.gcode()), mock.gcode()[-3:])
-    P.pg.locator(".desk-print button:has-text('Annulla stampa')").click(); P.pg.wait_for_timeout(500)
+    P.pg.locator(".desk-print button:has-text('Annulla stampa')").focus(); P.pg.keyboard.press("Enter"); P.pg.wait_for_timeout(500)  # 1.189.0: a hold cancels, the keyboard asks
     ok("Annulla stampa asks first", P.pg.locator(".confirm-overlay").count() == 1)
     P.pg.locator(".confirm-card .oui-btn").first.click(); P.pg.wait_for_timeout(300)
     ok("printing: tap on a temperature opens the editor sheet (1.163.0: after opening the folded heaters)", (P.pg.locator(".desk-slot--heaters .oui-card__fold").click(), P.pg.wait_for_timeout(900), P.pg.locator(".desk-slot--heaters .heater-tile").first.click(), P.pg.wait_for_timeout(500), P.pg.locator(".sheet-overlay, .modal-card, .confirm-overlay").count())[4] >= 1)
