@@ -2006,7 +2006,6 @@
  "Switched off in the settings": "設定でオフになっています",
  "System": "システム",
  "System logs": "システムログ",
- "Tablet": "タブレット",
  "Take again the points in red ({count}).": "赤い点({count} 個)をもう一度取ってください。",
  "Take that marker off before homing (the markers printed from the STL of this version stay clear of the homing point).": "ホーミングの前に、そのマーカーを取り除いてください(このバージョンの STL から印刷したマーカーは、ホーミング位置を避けます)。",
  "Take this point again": "この点をもう一度取る",

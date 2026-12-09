@@ -1970,7 +1970,6 @@
  "Switched off in the settings": "已在设置中关闭",
  "System": "系统",
  "System logs": "系统日志",
- "Tablet": "平板",
  "Take again the points in red ({count}).": "重新点选红色的点（{count} 个）。",
  "Take that marker off before homing (the markers printed from the STL of this version stay clear of the homing point).": "归零前请拿走那个标记（用本版本 STL 打印的标记会避开归零点）。",
  "Take this point again": "重新点选此点",

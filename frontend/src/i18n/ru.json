@@ -1970,7 +1970,6 @@
  "Switched off in the settings": "Выключен в настройках",
  "System": "Система",
  "System logs": "Системные логи",
- "Tablet": "Планшет",
  "Take again the points in red ({count}).": "Укажите заново точки, отмеченные красным ({count}).",
  "Take that marker off before homing (the markers printed from the STL of this version stay clear of the homing point).": "Уберите эту метку перед хомингом (метки, напечатанные из STL этой версии, не попадают в точку хоминга).",
  "Take this point again": "Указать эту точку заново",

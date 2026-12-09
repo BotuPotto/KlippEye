@@ -1970,7 +1970,6 @@
  "Switched off in the settings": "In den Einstellungen ausgeschaltet",
  "System": "System",
  "System logs": "System-Logs",
- "Tablet": "Tablet",
  "Take again the points in red ({count}).": "Nimm die roten Punkte erneut auf ({count}).",
  "Take that marker off before homing (the markers printed from the STL of this version stay clear of the homing point).": "Nimm diesen Marker vor dem Referenzieren weg (die mit der STL dieser Version gedruckten Marker liegen abseits des Referenzpunkts).",
  "Take this point again": "Diesen Punkt erneut aufnehmen",
