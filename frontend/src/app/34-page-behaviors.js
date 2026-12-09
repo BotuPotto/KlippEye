@@ -23,6 +23,108 @@ const PULL = {
 
 const PULL_HINT = tx("Pull down to refresh");
 
+/* ---------------------------------------------------------------------------
+   Swipe between the phone's pages (1.191.0)
+   One finger, sideways: the page follows at a third of the finger, the tab bar's pill follows it fully, and
+   letting go past a quarter of the width (or a quick flick) changes page. Touch only, on the window like
+   pull-to-refresh, so a mouse never changes page.
+   ------------------------------------------------------------------------- */
+// controls the settings menu's own swipe (app/59-settings.js) and this one both leave alone
+const SWIPE_IGNORE = "input, textarea, select, .set-num, .cal-frame, .cal-loupe, .set-snapshot, .rec-viewer, [data-no-swipe]";
+const TAB_SWIPE_IGNORE = SWIPE_IGNORE + ", .oui-hold"; // the hold button of Cancel print: a page change must never start on it
+const TAB_SWIPE_LAYERS = ".modal, .confirm-overlay, .sheet-overlay, .screen, .drawer-overlay, .help-overlay, .setup-overlay, .camera-full, .console-full, .photo-viewer";
+const TAB_SWIPE = { EDGE: 24, DECIDE: 10, RATIO: 1.5, PAGE: 0.35, BAND: 0.15, FRACTION: 0.25, FLICK_PX: 60, FLICK_MS: 300 };
+
+function scrollsSideways(element) {
+  for (let el = element; el && el !== document.body; el = el.parentElement) {
+    if (el.scrollWidth > el.clientWidth && /auto|scroll/.test(getComputedStyle(el).overflowX)) return true;
+  }
+  return false;
+}
+
+function useTabSwipe({ enabled, tab, tabs, onSelect }) {
+  const latest = useRef(null);
+  latest.current = { tab, tabs, onSelect };
+  useEffect(() => {
+    if (!enabled) return undefined;
+    let g = null; // { x, y, t, mode: "" | "swipe" | "scroll", main, nav, dx }
+    let backTimer = 0;
+    const setVars = (main, nav, dx, at) => {
+      if (dx === null) {
+        main.style.removeProperty("--swipe-dx");
+        nav && nav.style.removeProperty("--swipe-at");
+      } else {
+        main.style.setProperty("--swipe-dx", dx + "px");
+        nav && nav.style.setProperty("--swipe-at", String(at));
+      }
+    };
+    const onEnd = (e) => {
+      const swipe = g && g.mode === "swipe" ? g : null;
+      g = null;
+      if (!swipe) return;
+      const { tab: current, tabs: ids, onSelect: select } = latest.current;
+      const next = ids[ids.indexOf(current) + (swipe.dx < 0 ? 1 : -1)];
+      const far = Math.abs(swipe.dx) > window.innerWidth * TAB_SWIPE.FRACTION;
+      const flick = Math.abs(swipe.dx) > TAB_SWIPE.FLICK_PX && Date.now() - swipe.t < TAB_SWIPE.FLICK_MS;
+      document.body.classList.replace("is-tab-swiping", "is-tab-swipe-back");
+      if (next && (far || flick) && e.type === "touchend") select(next); // a cancelled touch never changes page
+      swipe.main.style.setProperty("--swipe-dx", "0px"); // the page springs home, the pill to its tab
+      swipe.nav && swipe.nav.style.removeProperty("--swipe-at");
+      backTimer = setTimeout(() => {
+        document.body.classList.remove("is-tab-swipe-back");
+        setVars(swipe.main, swipe.nav, null);
+      }, 600); // shortcut: a fixed wait for --oui-dur-spring, the same on every device
+    };
+    const onStart = (e) => {
+      if (g && g.mode === "swipe") onEnd({ type: "touchcancel" }); // a second finger: spring back instead of leaving the page shifted
+      g = null;
+      if (e.touches.length !== 1 || !e.target.closest) return;
+      const point = e.touches[0];
+      const main = document.querySelector(".app-main");
+      if (!main || point.clientX < TAB_SWIPE.EDGE || point.clientX > window.innerWidth - TAB_SWIPE.EDGE) return;
+      if (e.target.closest(TAB_SWIPE_IGNORE) || scrollsSideways(e.target) || document.querySelector(TAB_SWIPE_LAYERS)) return;
+      clearTimeout(backTimer);
+      document.body.classList.remove("is-tab-swipe-back");
+      setVars(main, null, null);
+      g = { x: point.clientX, y: point.clientY, t: Date.now(), mode: "", main, nav: document.querySelector(".bottom-nav"), dx: 0 };
+    };
+    const onMove = (e) => {
+      if (!g || g.mode === "scroll") return;
+      const point = e.touches[0];
+      const dx = point.clientX - g.x;
+      const dy = point.clientY - g.y;
+      if (g.mode === "") {
+        if (Math.hypot(dx, dy) < TAB_SWIPE.DECIDE) return;
+        g.mode = Math.abs(dx) > TAB_SWIPE.RATIO * Math.abs(dy) ? "swipe" : "scroll";
+        if (g.mode === "swipe") document.body.classList.add("is-tab-swiping");
+      }
+      if (g.mode !== "swipe") return;
+      e.preventDefault();
+      const { tab: current, tabs: ids } = latest.current;
+      const index = ids.indexOf(current);
+      const edge = (dx > 0 && index === 0) || (dx < 0 && index === ids.length - 1);
+      g.dx = dx;
+      setVars(g.main, g.nav, dx * (edge ? TAB_SWIPE.BAND : TAB_SWIPE.PAGE), edge ? index : index - dx / window.innerWidth);
+    };
+    window.addEventListener("touchstart", onStart, { passive: true, capture: true });
+    window.addEventListener("touchmove", onMove, { passive: false, capture: true });
+    window.addEventListener("touchend", onEnd, { passive: true, capture: true });
+    window.addEventListener("touchcancel", onEnd, { passive: true, capture: true });
+    return () => {
+      window.removeEventListener("touchstart", onStart, true);
+      window.removeEventListener("touchmove", onMove, true);
+      window.removeEventListener("touchend", onEnd, true);
+      window.removeEventListener("touchcancel", onEnd, true);
+      clearTimeout(backTimer);
+      const main = document.querySelector(".app-main"); // a drag cut off by a layout change leaves nothing behind
+      if (main) main.style.removeProperty("--swipe-dx");
+      const nav = document.querySelector(".bottom-nav");
+      if (nav) nav.style.removeProperty("--swipe-at");
+      document.body.classList.remove("is-tab-swiping", "is-tab-swipe-back");
+    };
+  }, [enabled]);
+}
+
 /** Scrollable ancestors of `target`, plus the document and the window. */
 function scrollableAncestors(target) {
   const found = [];
@@ -48,6 +150,7 @@ function PullToRefresh() {
     const bar = barRef.current;
     const text = bar.querySelector(".pull-refresh__text");
     let startY = 0;
+    let startX = 0;
     let pulling = false;
     let lastPull = 0;
     let scrollers = [];
@@ -74,13 +177,15 @@ function PullToRefresh() {
       scrollers = scrollableAncestors(target);
       if (!allAtTop(scrollers)) return;
       startY = e.touches[0].clientY;
+      startX = e.touches[0].clientX;
       lastPull = 0;
     };
 
     const onTouchMove = (e) => {
       if (startY === 0) return;
-      if (!allAtTop(scrollers)) {
-        // the page scrolled during the drag: cancel the pull
+      const sideways = document.body.classList.contains("is-tab-swiping") || Math.abs(e.touches[0].clientX - startX) > Math.abs(e.touches[0].clientY - startY);
+      if (!allAtTop(scrollers) || sideways) {
+        // the page scrolled during the drag, or the finger went sideways (a page swipe): cancel the pull
         if (pulling) {
           pulling = false;
           bar.style.transform = "translateY(-100%)";

@@ -175,7 +175,8 @@ Each step can be skipped. You can run it again from **Settings → Guided set-up
 ### Finding your way around
 
 - On a phone the pages are at the bottom: **Home** (camera, print, temperatures), **Control** (moves, fans, macros,
-  console), **Files**, **Config** (the configuration files) and **System** (logs, services, updates).
+  console), **Files**, **Config** (the configuration files) and **System** (logs, services, updates). You can also swipe
+  sideways to change page.
 - On a computer the same things are arranged on wider pages, with the tabs at the top (**Device**, **Calibration**,
   **Files**, **Config**, **System**).
 - **☰** at the top left opens the settings. The search box at their top finds any setting: try typing «password» or

@@ -408,6 +408,10 @@ Status only. The history of every change is in `CHANGELOG.md` and in the plans; 
   monitor status lines in English, mixed decimal separators, …). All 6 tasks done (1.187.2 to 1.188.4). The «Calibrate»
   menu stays in English (owner, 9 Dec). Not checked on the Pi: the card layout carried over from an old phone on two
   addresses; the soft look's disabled main button in a browser.
+- **Interactions from the owner's videos of 9 Dec** (`2026-12-09-video-interactions.md`, chosen from a mockup canvas): hold
+  Cancel print (1.189.0), shake on a wrong password with spinner then check (1.190.0), swipe between the phone's pages
+  (1.191.0, which also stops a hold when the finger slides off). Not checked on a real phone: TalkBack, how the fill and
+  shake look, and whether a swipe can start on the Home camera (an iframe takes the touch).
 - **Look and notes of 1 Dec** (`2026-12-01-look-and-notes.md`): done in 1.158.0 to 1.163.3, plus 1.164.0 (the local
   model judges alone when the online AI is out of quota).
 - **Full audit of 24 Nov** (`docs/audits/2026-11-24-full-audit.md`, fixes `2026-11-24-audit-fixes.md`): every Must and
@@ -500,4 +504,4 @@ Status only. The history of every change is in `CHANGELOG.md` and in the plans; 
 
 ### Open PRs
 Check with `gh api "repos/BotuPotto/KlippEye/pulls?state=open" --jq '.[]|"\(.number) \(.head.ref) \(.title)"'`; a
-stacked PR says «Built on #N» on its first line. Update this line in any PR that opens or closes others. At the time of writing: only the PR of tasks 2 to 6 of the 8 Dec interface audit.
+stacked PR says «Built on #N» on its first line. Update this line in any PR that opens or closes others. At the time of writing: only the PR of task 3 of the 9 Dec video interactions (1.191.0).

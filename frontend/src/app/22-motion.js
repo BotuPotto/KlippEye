@@ -120,15 +120,18 @@ function MorphButton({ busy, done, icon, doneIcon, label, doneLabel, className, 
  * Use:  h(HoldButton, { holdMs, onHold, onPress, hint, className, children })
  */
 const HOLD_HINT_MS = 3000;
+const HOLD_SLOP_PX = 10;
 function HoldButton({ holdMs, onHold, onPress, hint, className, children }) {
   const [holding, setHolding] = useState(false);
   const [showHint, setShowHint] = useState(false);
   const hold = useRef(0);
   const hintTimer = useRef(0);
+  const from = useRef({ x: 0, y: 0 });
   useEffect(() => () => { clearTimeout(hold.current); clearTimeout(hintTimer.current); }, []);
   const start = (e) => {
     if (e.button || !e.isPrimary || hold.current) return; // a second finger must not start (and lose) a second timer
     clearTimeout(hintTimer.current);
+    from.current = { x: e.clientX, y: e.clientY };
     setShowHint(false);
     setHolding(true);
     hold.current = setTimeout(() => {
@@ -156,6 +159,8 @@ function HoldButton({ holdMs, onHold, onPress, hint, className, children }) {
       onPointerDown: start,
       onPointerUp: stop,
       onPointerLeave: stop,
+      // a touch is captured by the button: no pointerleave and (touch-action none) no pointercancel, so a finger that slides away is caught here
+      onPointerMove: (e) => hold.current && Math.hypot(e.clientX - from.current.x, e.clientY - from.current.y) > HOLD_SLOP_PX && stop(),
       onPointerCancel: stop,
       onContextMenu: (e) => e.preventDefault(),
       onClick: (e) => { if (e.detail === 0) onPress(); },

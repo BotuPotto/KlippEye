@@ -160,6 +160,7 @@ function App() {
       setPageDx(Math.sign(TAB_IDS.indexOf(id) - TAB_IDS.indexOf(tab)) * 32);
       setTab(id);
     });
+  useTabSwipe({ enabled: !desktop, tab, tabs: TAB_IDS, onSelect: selectTab });
   const runFromConsole = (script) => sendFromConsole(script, consoleFeed.echo);
   const openMacroSettings = () => settingsMenu.openPage("macros");
   lightSettingsLink.open = settingsMenu.openPage;

@@ -285,7 +285,7 @@ function FanSlider({ name, pct, onDrag, onCommit }) {
 
   return h(
     "div",
-    { ref, className: "slider flex-1", style: { "--p": pct / 100 }, onPointerDown },
+    { ref, className: "slider flex-1", "data-no-swipe": "", style: { "--p": pct / 100 }, onPointerDown },
     h("div", { className: "slider__fill" }),
     h("div", { className: "slider__handle" }),
   );

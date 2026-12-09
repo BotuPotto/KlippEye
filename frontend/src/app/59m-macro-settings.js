@@ -86,6 +86,7 @@ function ColorWheel({ value, onChange, brightness = true }) {
       {
         ref: wheel,
         className: "color-wheel__disc",
+        "data-no-swipe": "",
         role: "slider",
         "aria-label": tx("Colour wheel"),
         "aria-valuetext": hex,

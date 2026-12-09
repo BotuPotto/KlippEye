@@ -181,7 +181,8 @@ Ogni passo si può saltare. La rifai quando vuoi da **Impostazioni → Configura
 ### Orientarsi
 
 - Sul telefono le pagine sono in basso: **Home** (telecamera, stampa, temperature), **Controllo** (movimenti, ventole, macro,
-  console), **File**, **Config** (i file di configurazione) e **Sistema** (log, servizi, aggiornamenti).
+  console), **File**, **Config** (i file di configurazione) e **Sistema** (log, servizi, aggiornamenti). Per cambiare pagina puoi anche trascinare
+  di lato.
 - Sul computer le stesse cose stanno su pagine più larghe, con le schede in alto (**Dispositivo**, **Calibrazione**,
   **File**, **Config**, **Sistema**).
 - **☰** in alto a sinistra apre le impostazioni. La ricerca in cima trova qualsiasi impostazione: prova a scrivere
