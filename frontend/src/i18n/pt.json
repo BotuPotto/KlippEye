@@ -3198,7 +3198,7 @@
  "Speeds: {list} mm/s": "Velocidades: {list} mm/s",
  "The printer is busy": "A impressora está ocupada",
  "stopped": "parado",
- "cooldown {seconds}s": "pausa de {seconds}s",
+ "cooldown {seconds}s": "espera de {seconds}s",
  "idle (state={state})": "inativo (estado={state})",
  "triggered, score {score}%": "disparado, pontuação {score}%",
  "local model: pause proposed ({percent}%)": "modelo local: pausa proposta ({percent}%)",

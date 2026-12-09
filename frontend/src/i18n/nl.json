@@ -3198,7 +3198,7 @@
  "Speeds: {list} mm/s": "Snelheden: {list} mm/s",
  "The printer is busy": "De printer is bezig",
  "stopped": "gestopt",
- "cooldown {seconds}s": "pauze van {seconds}s",
+ "cooldown {seconds}s": "wachttijd van {seconds}s",
  "idle (state={state})": "inactief (status={state})",
  "triggered, score {score}%": "geactiveerd, score {score}%",
  "local model: pause proposed ({percent}%)": "lokaal model: pauze voorgesteld ({percent}%)",

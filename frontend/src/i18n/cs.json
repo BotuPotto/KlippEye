@@ -3198,7 +3198,7 @@
  "Speeds: {list} mm/s": "Rychlosti: {list} mm/s",
  "The printer is busy": "Tiskárna je zaneprázdněná",
  "stopped": "zastaveno",
- "cooldown {seconds}s": "pauza {seconds}s",
+ "cooldown {seconds}s": "čekání {seconds}s",
  "idle (state={state})": "nečinný (stav={state})",
  "triggered, score {score}%": "spuštěno, skóre {score}%",
  "local model: pause proposed ({percent}%)": "místní model: navržena pauza ({percent}%)",

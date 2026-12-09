@@ -42,7 +42,9 @@ for name in ("backend/klippeye_backend.py", "backend/monitor_core.py"):
     tree = ast.parse(open(os.path.join(ROOT, name), encoding="utf-8").read())
     for node in ast.walk(tree):
         if isinstance(node, ast.Assign) and any(is_stats_status(t) for t in node.targets):
-            lines.update(samples(node.value))
+            got = samples(node.value)
+            check("1.188.1: status assignment understood by the test (line %d of %s)" % (node.lineno, name), bool(got), ast.dump(node.value)[:200])
+            lines.update(got)
         if name.endswith("monitor_core.py") and isinstance(node, ast.Dict):
             for key, value in zip(node.keys, node.values):
                 if isinstance(key, ast.Constant) and key.value == "status":

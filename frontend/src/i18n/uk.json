@@ -3198,7 +3198,7 @@
  "Speeds: {list} mm/s": "Швидкості: {list} мм/с",
  "The printer is busy": "Принтер зайнятий",
  "stopped": "зупинено",
- "cooldown {seconds}s": "пауза {seconds} с",
+ "cooldown {seconds}s": "очікування {seconds} с",
  "idle (state={state})": "простоює (стан={state})",
  "triggered, score {score}%": "спрацювало, оцінка {score}%",
  "local model: pause proposed ({percent}%)": "локальна модель: запропоновано паузу ({percent}%)",
