@@ -1,9 +1,10 @@
 import json, sys
-sys.path.insert(0, "/home/user/KlippEye/tests/ui")
+ROOT = __import__("os").path.abspath(__file__ + "/../../../..")  # the repository
+sys.path.insert(0, ROOT + "/tests/ui")
 from playwright.sync_api import sync_playwright
 from PIL import Image, ImageDraw
 from lib import Mock, Page
-mock = Mock("/home/user/KlippEye/frontend/klippeye_frontend.html", 8961)
+mock = Mock(ROOT + "/frontend/klippeye_frontend.html", 8961)
 FOUR = {"klippeye/settings": {"motion": {"zMoves": "auto", "xyExtra": [50, 100], "zExtra": [50, 100]}}}
 with sync_playwright() as pw:
     b = pw.chromium.launch()

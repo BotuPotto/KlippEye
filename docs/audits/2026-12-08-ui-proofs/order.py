@@ -1,8 +1,9 @@
 import json, sys
-sys.path.insert(0, "/home/user/KlippEye/tests/ui")
+ROOT = __import__("os").path.abspath(__file__ + "/../../../..")  # the repository
+sys.path.insert(0, ROOT + "/tests/ui")
 from playwright.sync_api import sync_playwright
 from lib import Mock, Page
-mock = Mock("/home/user/KlippEye/frontend/klippeye_frontend.html", 8941)
+mock = Mock(ROOT + "/frontend/klippeye_frontend.html", 8941)
 lay = {"collapsed": {}, "devices": {"phone": {"home": {"columns": {"main": ["movement", "temps", "camera", "ai", "heaters"]}}}}}
 with sync_playwright() as pw:
     b = pw.chromium.launch()

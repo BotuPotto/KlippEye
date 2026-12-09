@@ -1,13 +1,14 @@
 """Audit sweep: every tab, several widths and print states; finds overlapping texts, texts cut or out of their box,
 and saves a full-page picture with the problems outlined in red. Usage: sweep.py <html> <outdir> <port>"""
 import json, os, re, sys
-sys.path.insert(0, "/home/user/KlippEye/tests/ui")
+ROOT = __import__("os").path.abspath(__file__ + "/../../../..")  # the repository
+sys.path.insert(0, ROOT + "/tests/ui")
 from playwright.sync_api import sync_playwright
 from lib import Mock, Page
 
 html, out, port = sys.argv[1], sys.argv[2], int(sys.argv[3])
 os.makedirs(out, exist_ok=True)
-src = open("/home/user/KlippEye/tests/ui/settings_audit.py").read()
+src = open(ROOT + "/tests/ui/settings_audit.py").read()
 AUDIT_JS = src.split('AUDIT_JS = r"""')[1].split('"""')[0]
 mock = Mock(html, port)
 import atexit; atexit.register(mock.stop)

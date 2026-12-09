@@ -3,7 +3,8 @@ after it opened: overlapping texts, text cut or out of its box, tiny text, sidew
 Usage: crawl.py <html> <outdir> <port> <mode: tabs|settings> <width>"""
 import json, os, re, sys
 HERE = os.path.dirname(os.path.abspath(__file__))
-sys.path.insert(0, "/home/user/KlippEye/tests/ui")
+ROOT = __import__("os").path.abspath(__file__ + "/../../../..")  # the repository
+sys.path.insert(0, ROOT + "/tests/ui")
 from playwright.sync_api import sync_playwright
 from lib import Mock, Page
 html, out, port, mode, width = sys.argv[1], sys.argv[2], int(sys.argv[3]), sys.argv[4], int(sys.argv[5])
@@ -11,7 +12,7 @@ os.makedirs(out, exist_ok=True)
 sw = open(os.path.join(HERE, "sweep.py")).read()
 OVERLAP_JS = sw.split('OVERLAP_JS = r"""')[1].split('"""')[0]
 MARK_JS = sw.split('MARK_JS = r"""')[1].split('"""')[0].replace("position:absolute", "position:fixed")
-AUDIT_JS = open("/home/user/KlippEye/tests/ui/settings_audit.py").read().split('AUDIT_JS = r"""')[1].split('"""')[0]
+AUDIT_JS = open(ROOT + "/tests/ui/settings_audit.py").read().split('AUDIT_JS = r"""')[1].split('"""')[0]
 KINDS = ("text-cut", "text-overflows", "tiny-text", "page-scrolls-sideways", "low-contrast")
 mock = Mock(html, port)
 import atexit; atexit.register(mock.stop)

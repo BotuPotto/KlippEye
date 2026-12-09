@@ -1,10 +1,11 @@
 """Pictures for the audit: each problem outlined in red. Usage: evidence.py <outdir>"""
 import json, os, sys
-sys.path.insert(0, "/home/user/KlippEye/tests/ui")
+ROOT = __import__("os").path.abspath(__file__ + "/../../../..")  # the repository
+sys.path.insert(0, ROOT + "/tests/ui")
 from playwright.sync_api import sync_playwright
 from lib import Mock, Page
 out = sys.argv[1]; os.makedirs(out, exist_ok=True)
-mock = Mock("/home/user/KlippEye/frontend/klippeye_frontend.html", 8951)
+mock = Mock(ROOT + "/frontend/klippeye_frontend.html", 8951)
 FOUR = {"klippeye/settings": {"motion": {"zMoves": "auto", "xyExtra": [50, 100], "zExtra": [50, 100]}}}
 
 MARK = r"""

@@ -1,6 +1,7 @@
 """Opens menus and dialogs, checks overlaps and cut text, saves pictures. Usage: layers.py <html> <outdir> <port>"""
 import json, os, sys, re
-sys.path.insert(0, "/home/user/KlippEye/tests/ui")
+ROOT = __import__("os").path.abspath(__file__ + "/../../../..")  # the repository
+sys.path.insert(0, ROOT + "/tests/ui")
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from playwright.sync_api import sync_playwright
 from lib import Mock, Page
@@ -9,7 +10,7 @@ os.makedirs(out, exist_ok=True)
 sw = open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "sweep.py")).read()
 OVERLAP_JS = sw.split('OVERLAP_JS = r"""')[1].split('"""')[0]
 MARK_JS = sw.split('MARK_JS = r"""')[1].split('"""')[0]
-src = open("/home/user/KlippEye/tests/ui/settings_audit.py").read()
+src = open(ROOT + "/tests/ui/settings_audit.py").read()
 AUDIT_JS = src.split('AUDIT_JS = r"""')[1].split('"""')[0]
 mock = Mock(html, port)
 import atexit; atexit.register(mock.stop)
