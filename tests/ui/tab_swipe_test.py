@@ -38,6 +38,26 @@ TOUCH = """([sx, sy, ex, ey, ms, sel]) => new Promise((done) => {
 })"""
 
 
+# explicit points [[x, y], ...]; reports the pull-to-refresh state after the first move, then ends with `end` (touchend or touchcancel)
+POINTS = """([pts, end]) => new Promise((done) => {
+  const el = document.elementFromPoint(pts[0][0], pts[0][1]);
+  const mk = (type, x, y) => { const t = new Touch({ identifier: 1, target: el, clientX: x, clientY: y });
+    return new TouchEvent(type, { bubbles: true, cancelable: true, touches: type === 'touchend' || type === 'touchcancel' ? [] : [t], changedTouches: [t] }); };
+  el.dispatchEvent(mk('touchstart', pts[0][0], pts[0][1]));
+  const out = {};
+  pts.slice(1).forEach((p, i) => setTimeout(() => { el.dispatchEvent(mk('touchmove', p[0], p[1]));
+    if (i === 0) out.pulling = document.body.classList.contains('is-pulling') || document.querySelector('.pull-refresh').classList.contains('is-dragging');
+    if (i === pts.length - 2) { out.dx = document.querySelector('.app-main').style.getPropertyValue('--swipe-dx'); out.at = document.querySelector('.bottom-nav').style.getPropertyValue('--swipe-at');
+      el.dispatchEvent(mk(end, p[0], p[1])); done(out); } }, 30 * (i + 1)));
+})"""
+
+
+def drag(P, pts, end="touchend"):
+    r = P.pg.evaluate(POINTS, [pts, end])
+    P.pg.wait_for_timeout(900)
+    return r
+
+
 def swipe(P, sx, sy, ex, ey, ms=200, sel=None):
     r = P.pg.evaluate(TOUCH, [sx, sy, ex, ey, ms, sel])
     P.pg.wait_for_timeout(900)
@@ -79,6 +99,17 @@ with sync_playwright() as b0:
     ok("... System has no page after it", active(P) == "sistema", active(P))
     P.close()
 
+    P = fresh(b, "files")
+    pg = P.pg
+    r = drag(P, [[300, 200], [260, 212], [200, 220], [120, 225]])
+    ok("... a diagonal swipe at the top of the page does not start a pull to refresh", r["pulling"] is False and pg.evaluate("() => !document.body.classList.contains('is-pulling')") and active(P) == "config", (r, active(P)))
+    r = drag(P, [[300, 200], [250, 205], [200, 205], [150, 205]], "touchcancel")
+    ok("... a cancelled touch leaves no offset and stays on the page", active(P) == "config" and r["dx"] != "" and pg.evaluate("() => [document.querySelector('.app-main').style.getPropertyValue('--swipe-dx'), document.querySelector('.bottom-nav').style.getPropertyValue('--swipe-at')]") == ["", ""], (r, active(P)))
+    pg.click('button[aria-label="Impostazioni"]'); pg.wait_for_selector(".drawer"); P.settle(500)
+    swipe(P, 300, 300, 100, 300)
+    ok("... with a layer open (the settings menu) a swipe does not change page", active(P) == "config" and pg.evaluate("() => localStorage.getItem('ke_current_tab')") == "config", active(P))
+    P.close()
+
     P = fresh(b, "home")
     pg = P.pg
     ok("... (Home has a slider to try)", pg.locator(".slider, input[type=range]").count() > 0)
@@ -93,6 +124,13 @@ with sync_playwright() as b0:
         ok("... a swipe on a row that scrolls sideways does not change page", active(P) == "home", active(P))
     else:
         ok("... a swipe on a row that scrolls sideways does not change page", False, "no .oui-segmented on Home")
+    P.close()
+
+    mock.reset(); mock.set(printing=True)
+    P = Page(b, mock, 390, 844); P.goto("home", 2200)
+    P.pg.locator(".oui-hold").first.scroll_into_view_if_needed()
+    swipe(P, 0, 0, -150, 0, 200, ".oui-hold")
+    ok("... a swipe on the hold button of Cancel print does not change page", active(P) == "home", active(P))
     P.close()
 
     P = fresh(b, "home")

@@ -13913,7 +13913,7 @@ function useTabSwipe({ enabled, tab, tabs, onSelect }) {
       g.dx = dx;
       setVars(g.main, g.nav, dx * (edge ? TAB_SWIPE.BAND : TAB_SWIPE.PAGE), edge ? index : index - dx / window.innerWidth);
     };
-    const onEnd = () => {
+    const onEnd = (e) => {
       const swipe = g && g.mode === "swipe" ? g : null;
       g = null;
       if (!swipe) return;
@@ -13922,7 +13922,7 @@ function useTabSwipe({ enabled, tab, tabs, onSelect }) {
       const far = Math.abs(swipe.dx) > window.innerWidth * TAB_SWIPE.FRACTION;
       const flick = Math.abs(swipe.dx) > TAB_SWIPE.FLICK_PX && Date.now() - swipe.t < TAB_SWIPE.FLICK_MS;
       document.body.classList.replace("is-tab-swiping", "is-tab-swipe-back");
-      if (next && (far || flick)) select(next);
+      if (next && (far || flick) && e.type === "touchend") select(next); // a cancelled touch never changes page
       swipe.main.style.setProperty("--swipe-dx", "0px"); // the page springs home, the pill to its tab
       swipe.nav && swipe.nav.style.removeProperty("--swipe-at");
       backTimer = setTimeout(() => {
@@ -13930,16 +13930,20 @@ function useTabSwipe({ enabled, tab, tabs, onSelect }) {
         setVars(swipe.main, swipe.nav, null);
       }, 600); // shortcut: a fixed wait for --oui-dur-spring, the same on every device
     };
-    window.addEventListener("touchstart", onStart, { passive: true });
-    window.addEventListener("touchmove", onMove, { passive: false });
-    window.addEventListener("touchend", onEnd, { passive: true });
-    window.addEventListener("touchcancel", onEnd, { passive: true });
+    window.addEventListener("touchstart", onStart, { passive: true, capture: true });
+    window.addEventListener("touchmove", onMove, { passive: false, capture: true });
+    window.addEventListener("touchend", onEnd, { passive: true, capture: true });
+    window.addEventListener("touchcancel", onEnd, { passive: true, capture: true });
     return () => {
-      window.removeEventListener("touchstart", onStart);
-      window.removeEventListener("touchmove", onMove);
-      window.removeEventListener("touchend", onEnd);
-      window.removeEventListener("touchcancel", onEnd);
+      window.removeEventListener("touchstart", onStart, true);
+      window.removeEventListener("touchmove", onMove, true);
+      window.removeEventListener("touchend", onEnd, true);
+      window.removeEventListener("touchcancel", onEnd, true);
       clearTimeout(backTimer);
+      const main = document.querySelector(".app-main"); // a drag cut off by a layout change leaves nothing behind
+      if (main) main.style.removeProperty("--swipe-dx");
+      const nav = document.querySelector(".bottom-nav");
+      if (nav) nav.style.removeProperty("--swipe-at");
       document.body.classList.remove("is-tab-swiping", "is-tab-swipe-back");
     };
   }, [enabled]);
@@ -13970,6 +13974,7 @@ function PullToRefresh() {
     const bar = barRef.current;
     const text = bar.querySelector(".pull-refresh__text");
     let startY = 0;
+    let startX = 0;
     let pulling = false;
     let lastPull = 0;
     let scrollers = [];
@@ -13996,13 +14001,15 @@ function PullToRefresh() {
       scrollers = scrollableAncestors(target);
       if (!allAtTop(scrollers)) return;
       startY = e.touches[0].clientY;
+      startX = e.touches[0].clientX;
       lastPull = 0;
     };
 
     const onTouchMove = (e) => {
-      if (startY === 0 || document.body.classList.contains("is-tab-swiping")) return;
-      if (!allAtTop(scrollers)) {
-        // the page scrolled during the drag: cancel the pull
+      if (startY === 0) return;
+      const sideways = document.body.classList.contains("is-tab-swiping") || Math.abs(e.touches[0].clientX - startX) > Math.abs(e.touches[0].clientY - startY);
+      if (!allAtTop(scrollers) || sideways) {
+        // the page scrolled during the drag, or the finger went sideways (a page swipe): cancel the pull
         if (pulling) {
           pulling = false;
           bar.style.transform = "translateY(-100%)";
