@@ -505,4 +505,4 @@ Status only. The history of every change is in `CHANGELOG.md` and in the plans; 
 
 ### Open PRs
 Check with `gh api "repos/BotuPotto/KlippEye/pulls?state=open" --jq '.[]|"\(.number) \(.head.ref) \(.title)"'`; a
-stacked PR says «Built on #N» on its first line. Update this line in any PR that opens or closes others. At the time of writing: only the PR of the movement pad's signed numbers (1.191.1).
+stacked PR says «Built on #N» on its first line. Update this line in any PR that opens or closes others. At the time of writing: only the PR of the pad segments that stayed lit after a tap (1.191.2).

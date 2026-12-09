@@ -2296,6 +2296,7 @@ body.is-pulling { overscroll-behavior-y: none; }
 .jog-ring-outer { fill: rgba(var(--oui-ink-rgb), 0.075); transition: fill var(--oui-dur-fast) var(--oui-ease); }
 .jog-ring-outer:active { fill: rgba(var(--oui-accent-rgb), 0.35); }
 .jog-ring-inner { fill: rgba(var(--oui-ink-rgb), 0.115); transition: fill var(--oui-dur-fast) var(--oui-ease); }
+/* 1.191.2: a phone keeps :hover on the last segment tapped, which then looks like the next ring: only with a mouse */
 @media (hover: hover) { .jog-ring-outer:hover { fill: rgba(var(--oui-ink-rgb), 0.12); } .jog-ring-inner:hover { fill: rgba(var(--oui-ink-rgb), 0.17); } }
 .jog-ring-inner:active { fill: rgba(var(--oui-accent-rgb), 0.45); }
 /* 1.115: the steps are written in the gaps between the quadrants, over the card itself: the text colour of the page */
@@ -2306,8 +2307,8 @@ body.is-pulling { overscroll-behavior-y: none; }
 .jog-pad { transform: scale(0.85); transform-origin: center center; margin: -21px; }
 @media (max-width: 359px) { .jog-pad { transform: scale(0.72); margin: -39px; } } /* 1.101: 320 px: the pad and the Z column inside the card (280 × 0.28 / 2) */ /* 1.31: the margin gives back the room the scale takes off (280 × 0.15 / 2), so the Z column fits on a phone */
 .jog-home {
-  width: 52px;
-  height: 52px;
+  width: 64px;
+  height: 64px;
   border: 0;
   background: var(--oui-accent-strong);
   color: var(--oui-on-accent);
@@ -10829,7 +10830,7 @@ function usePrinterFunctions() {
    ========================================================================== */
 
 /** Written by build.py from the VERSION file of the release; stays as it is when the page is built by hand. */
-const DASHBOARD_RELEASE = "1.191.1";
+const DASHBOARD_RELEASE = "1.191.2";
 const dashboardRelease = () => (DASHBOARD_RELEASE.startsWith("__") ? "sviluppo" : DASHBOARD_RELEASE);
 
 /** The interface level this page needs from the backend (the backend says its own in /api/version). */
@@ -17024,9 +17025,9 @@ function useMotion(echo, capabilities) {
    Jog pad geometry (SVG 280 × 280, centre at 140,140)
    ------------------------------------------------------------------------- */
 const PAD_CENTER = 140;
-const PAD_RING_FROM = 30; // the home button sits inside (1.191.1: 44 before, the rings are thicker)
-const PAD_RING_TO = 140;
-const PAD_RING_GAP = 2;
+const PAD_RING_FROM = 40; // the home button sits inside (1.191.1: 44 before, the rings are thicker)
+const PAD_RING_TO = 139;
+const PAD_RING_GAP = 3;
 /** The rings of the pad, one per step (smallest inside): { from, to, step, className }. */
 function padRings(steps) {
   const width = (PAD_RING_TO - PAD_RING_FROM + PAD_RING_GAP) / steps.length;

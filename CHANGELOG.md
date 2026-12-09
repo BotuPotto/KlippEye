@@ -1,5 +1,11 @@
 # Changelog (Cosa cambia in ogni release)
 
+## 1.191.2
+
+- **Movement pad.** On a phone, the last ring segment you tapped stayed lighter until you touched something else, so it
+  had the same shade as the ring next to it and the rings stopped alternating in that quarter. Segments now light up
+  only under a mouse; the violet while you press is unchanged.
+
 ## 1.191.1
 
 The movement pad shows its signs again, and its rings are thicker.
