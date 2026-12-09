@@ -125,7 +125,7 @@ function HoldButton({ holdMs, onHold, onPress, hint, className, children }) {
   const hintTimer = useRef(0);
   useEffect(() => () => { clearTimeout(hold.current); clearTimeout(hintTimer.current); }, []);
   const start = (e) => {
-    if (e.button) return;
+    if (e.button || !e.isPrimary || hold.current) return; // a second finger must not start (and lose) a second timer
     clearTimeout(hintTimer.current);
     setShowHint(false);
     setHolding(true);
