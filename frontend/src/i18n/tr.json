@@ -3211,5 +3211,8 @@
  "AI: {action} - {summary}": "YZ: {action} - {summary}",
  "service|exited": "sonlandı",
  "service|restarting": "yeniden başlıyor",
- "service|reloading": "yeniden yükleniyor"
+ "service|reloading": "yeniden yükleniyor",
+ "s": "sn",
+ "min": "dk",
+ "h": "sa"
 }

@@ -47,7 +47,7 @@ function spoolLeft(spool) {
   const left = Number(spool.remaining_weight);
   return full > 0 && isFinite(left) ? Math.max(0, Math.min(1, left / full)) : null;
 }
-const grams = (value) => (isFinite(Number(value)) ? (Number(value) >= 1000 ? (Number(value) / 1000).toFixed(2) + " kg" : Math.round(Number(value)) + " g") : "--");
+const grams = (value) => (isFinite(Number(value)) ? (Number(value) >= 1000 ? formatNumber(Number(value) / 1000, 2) + " kg" : Math.round(Number(value)) + " g") : "--");
 
 function useSpoolman() {
   const [state, setState] = useState({ available: null, connected: true, activeId: null, active: null, error: null });

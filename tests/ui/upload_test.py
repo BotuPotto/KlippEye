@@ -90,7 +90,7 @@ with sync_playwright() as p:
         P.pg.wait_for_timeout(500)
         answer = P.pg.locator(f"{card} [data-upload-answer]")
         text = answer.inner_text() if answer.count() else ""
-        ok(tag + "dragging over answers before the drop", "Rilascia per caricare" in text and "drag.gcode" in text and "2.0 KB" in text, text)
+        ok(tag + "dragging over answers before the drop", "Rilascia per caricare" in text and "drag.gcode" in text and "2,0 KB" in text, text)
         P.pg.screenshot(path=f"{out}/drag_{w}.png", animations="disabled")
         drag(P, card, "dragleave")
         ok(tag + "the answer goes when the drag leaves", P.pg.locator("[data-upload-answer]").count() == 0)

@@ -42,14 +42,6 @@ function uploadKindLabel(name) {
   return dot > 0 && dot < name.length - 1 ? name.slice(dot + 1).toUpperCase() : tx("file");
 }
 
-/** "12 s", "1m 05s", "1h 02m" */
-function formatTimeLeft(seconds) {
-  const total = Math.max(1, Math.ceil(seconds));
-  if (total < 60) return total + " s";
-  if (total < 3600) return Math.floor(total / 60) + "m " + String(total % 60).padStart(2, "0") + "s";
-  return Math.floor(total / 3600) + "h " + String(Math.floor((total % 3600) / 60)).padStart(2, "0") + "m";
-}
-
 /**
  * `send(file, onProgress, target)` puts one file up (`target` is what add() was given: the folder it goes to) (a promise that rejects with the reason); `onSettled()` runs after each file.
  * Returns { rows, add(files), retry(id), dismiss(id) }.
@@ -150,7 +142,7 @@ function UploadRows({ uploads }) {
       let detail;
       if (row.state === "queued") detail = tx("Waiting");
       else if (row.state === "sending")
-        detail = [percent + "%", speed ? tx("{time} left", { time: formatTimeLeft((row.total - row.loaded) / speed) }) : tx("starting..."), speed ? formatBytes(Math.round(speed)) + tx("/s") : ""].filter(Boolean).join(" · ");
+        detail = [percent + "%", speed ? tx("{time} left", { time: formatDuration((row.total - row.loaded) / speed) }) : tx("starting..."), speed ? formatBytes(Math.round(speed)) + tx("/s") : ""].filter(Boolean).join(" · ");
       else if (row.state === "done") detail = uploadKindLabel(row.name) + " · " + formatBytes(row.size);
       else detail = row.error;
       return h(

@@ -120,7 +120,7 @@ with sync_playwright() as p:
     pg = P.pg
     open_software(P)
     ok("browser: the group exists on the page", block(P).count() == 1)
-    ok("browser: it says what the Raspberry has", wait_until(lambda: "Sul Raspberry" in block_text(P) and "1.0.1 • 8.2 MB" in block_text(P)), block_text(P))
+    ok("browser: it says what the Raspberry has", wait_until(lambda: "Sul Raspberry" in block_text(P) and "1.0.1 • 8,2 MB" in block_text(P)), block_text(P))
     ok("browser: no installed version is shown (a browser has no app)", "App installata" not in block_text(P))
     ok("browser: the app is announced as ready, with one download button", "L'app Android 1.0.1 è pronta" in block_text(P) and buttons(P) == ["Scarica l'app"], (block_text(P), buttons(P)))
     ok("browser: it explains how to install", "dal telefono" in block_text(P) and "consentire" in block_text(P))
@@ -152,7 +152,7 @@ with sync_playwright() as p:
     entry = pg.locator('.set-entry[data-page="software"]')
     ok("app: the menu list announces the waiting app (badge + summary)", wait_until(lambda: entry.locator(".set-entry__badge").count() == 1 and "app da aggiornare" in entry.locator(".set-entry__meta").inner_text()), entry.inner_text())
     pg.click('.set-entry[data-page="software"]'); P.settle(600)
-    ok("app: installed and offered versions are shown", wait_until(lambda: "App installata" in block_text(P) and "1.0.0" in block_text(P) and "1.0.1 • 8.2 MB" in block_text(P)), block_text(P))
+    ok("app: installed and offered versions are shown", wait_until(lambda: "App installata" in block_text(P) and "1.0.0" in block_text(P) and "1.0.1 • 8,2 MB" in block_text(P)), block_text(P))
     ok("app: 'Disponibile l'app 1.0.1 (hai la 1.0.0)' and the button", "Disponibile l'app 1.0.1 (hai la 1.0.0)" in block_text(P) and buttons(P) == ["Aggiorna l'app"], (block_text(P), buttons(P)))
     ok("app: the note says Android asks for confirmation", "Android ti chiede conferma" in block_text(P) and "Installa app sconosciute" not in block_text(P))
     P.shot(out + "/app_waiting.png", tall=False)

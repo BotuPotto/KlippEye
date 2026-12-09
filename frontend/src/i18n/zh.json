@@ -3211,5 +3211,8 @@
  "AI: {action} - {summary}": "AI：{action} - {summary}",
  "service|exited": "已退出",
  "service|restarting": "正在重启",
- "service|reloading": "正在重新加载"
+ "service|reloading": "正在重新加载",
+ "s": "秒",
+ "min": "分钟",
+ "h": "小时"
 }

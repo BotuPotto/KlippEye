@@ -3211,5 +3211,8 @@
  "AI: {action} - {summary}": "IA: {action} - {summary}",
  "service|exited": "terminado",
  "service|restarting": "reiniciando",
- "service|reloading": "recarregando"
+ "service|reloading": "recarregando",
+ "s": "s",
+ "min": "min",
+ "h": "h"
 }

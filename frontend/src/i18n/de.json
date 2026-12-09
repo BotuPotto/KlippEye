@@ -3211,5 +3211,8 @@
  "AI: {action} - {summary}": "KI: {action} - {summary}",
  "service|exited": "beendet",
  "service|restarting": "startet neu",
- "service|reloading": "lädt neu"
+ "service|reloading": "lädt neu",
+ "s": "s",
+ "min": "Min.",
+ "h": "Std."
 }

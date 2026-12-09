@@ -610,7 +610,7 @@ function GcodeViewer({ path, onClose }) {
           h("button", { type: "button", className: "oui-btn oui-btn--icon", "aria-label": tx("Layer below"), disabled: current === 0, onClick: () => (setFollow(false), setLayer(Math.max(0, current - 1))) }, "‹"),
           h("input", { type: "range", className: "gcode-layer__range", min: 0, max: count - 1, step: 1, value: current, "aria-label": tx("Layer"), onChange: (event) => (setFollow(false), setLayer(Number(event.target.value))) }),
           h("button", { type: "button", className: "oui-btn oui-btn--icon", "aria-label": tx("Layer above"), disabled: current >= count - 1, onClick: () => (setFollow(false), setLayer(Math.min(count - 1, current + 1))) }, "›"),
-          h("span", { className: "gcode-layer__label" }, tx("Layer {layer} / {count}", { layer: current + 1, count }), layerInfo ? " · Z " + Number(layerInfo.z.toFixed(2)) + " mm" : ""),
+          h("span", { className: "gcode-layer__label" }, tx("Layer {layer} / {count}", { layer: current + 1, count }), layerInfo ? " · Z " + formatNumber(Number(layerInfo.z.toFixed(2))) + " mm" : ""),
           h(
             "div",
             { className: "oui-segmented oui-segmented--sm gcode-mode", role: "group", "aria-label": tx("View") },

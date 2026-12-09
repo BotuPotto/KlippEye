@@ -94,7 +94,7 @@ with sync_playwright() as p:
     P = done_page()
     slots = P.pg.evaluate(SLOTS)
     ok("1.167.0: five minutes after the end Home shows the finished card first", slots[0] == "done" and "camera" in slots and "next" in slots and "spool" not in slots, slots)
-    ok("... with the file name and how long it took", "Benchy_0.2mm_PLA" in P.pg.locator("[data-done-file]").inner_text() and "1h 30m" in P.pg.locator("[data-slot=done]").inner_text(), P.pg.locator("[data-slot=done]").inner_text())
+    ok("... with the file name and how long it took", "Benchy_0.2mm_PLA" in P.pg.locator("[data-done-file]").inner_text() and "1 h 30 min" in P.pg.locator("[data-slot=done]").inner_text(), P.pg.locator("[data-slot=done]").inner_text())
     P.shot(f"{out}/done.png", tall=False)
     hist = [r for r in P.reqs if "/server/history/list" in r["u"]]
     P.settle(9000)

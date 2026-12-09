@@ -3211,5 +3211,8 @@
  "AI: {action} - {summary}": "ШІ: {action} - {summary}",
  "service|exited": "завершено",
  "service|restarting": "перезапускається",
- "service|reloading": "перезавантажується"
+ "service|reloading": "перезавантажується",
+ "s": "с",
+ "min": "хв",
+ "h": "год"
 }

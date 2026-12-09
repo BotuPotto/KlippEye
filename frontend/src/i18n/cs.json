@@ -3211,5 +3211,8 @@
  "AI: {action} - {summary}": "AI: {action} - {summary}",
  "service|exited": "ukončeno",
  "service|restarting": "restartuje se",
- "service|reloading": "znovu se načítá"
+ "service|reloading": "znovu se načítá",
+ "s": "s",
+ "min": "min",
+ "h": "h"
 }

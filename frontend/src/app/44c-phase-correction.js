@@ -74,6 +74,7 @@ const PHASE_SWEEP = { from: 16, to: 120, step: 2 }; // the plugin's SWEEP=1, in 
 const PHASE_TOP_CAP = 280; // the highest motor speed the plugin measures (mm/s)
 const PHASE_REPEATS = 3;
 const phaseNumber = (n) => String(Number(n.toFixed(1))); // 157, not 157.0
+const phaseText = (n) => formatNumber(Number(phaseNumber(n))); // the same for the screen: "157,5" in Italian
 const phaseFloor = (n) => String(Math.floor(n * 10 + 1e-6) / 10); // the top speed rounds down, never past what the limit allows
 const phaseMotors = (status, stepper) => (stepper && stepper !== "all" ? [stepper] : Object.keys((status && status.active) || {}));
 
@@ -141,8 +142,8 @@ function phaseRange(kind, choice, status) {
   const high = set("highest") === undefined ? (sweep ? Math.min(PHASE_SWEEP.to, cap) : cap) : set("highest");
   const count = sweep ? Math.floor((high - low) / PHASE_SWEEP.step) + 1 : set("points") === undefined ? PHASE_POINTS[kind] : set("points");
   if (!sweep && !(Number.isInteger(count) && count >= 2 && count <= PHASE_POINTS_MAX)) throw new Error(tx("The number of points must be from 2 to {n}.", { n: PHASE_POINTS_MAX }));
-  if (high > cap + 1e-9) throw new Error(tx("The highest speed is above what the toolhead limit allows ({top} mm/s).", { top: phaseFloor(cap) }));
-  if (!(low >= 2 && low < high)) throw new Error(tx("The lowest speed must be at least 2 and below {top} mm/s.", { top: phaseNumber(high) }));
+  if (high > cap + 1e-9) throw new Error(tx("The highest speed is above what the toolhead limit allows ({top} mm/s).", { top: formatNumber(phaseFloor(cap)) }));
+  if (!(low >= 2 && low < high)) throw new Error(tx("The lowest speed must be at least 2 and below {top} mm/s.", { top: phaseText(high) }));
   return { sweep, low, high, count, cap };
 }
 
@@ -260,8 +261,8 @@ function PhaseRunDialog({ kind, status, reason, homed, onStart, onCancel }) {
             !calibrate && toggle("sweep", tx("Fine sweep"), "data-phase-sweep"),
             !sweep && h(PhaseField, { label: tx("Number of points"), hint: tx("From 2 to {n}.", { n: PHASE_POINTS_MAX }) }, number("points", "data-phase-points", { min: 2, max: PHASE_POINTS_MAX, step: 1, placeholder: String(range ? range.count : PHASE_POINTS[kind]) })),
             h(PhaseField, { label: tx("Lowest motor speed (mm/s)"), hint: tx("These are motor speeds. A motor runs slower than the toolhead in accelerations and diagonal moves. Below the lowest point the correction keeps the lowest measured values.") }, number("lowest", "data-phase-lowest", { min: 2, placeholder: String(range ? range.low : sweep ? PHASE_SWEEP.from : PHASE_LOWEST[kind]) })),
-            h(PhaseField, { label: tx("Highest test speed (mm/s)"), hint: tx("The highest the toolhead limit allows is {n} mm/s.", { n: phaseFloor(cap) }) }, number("highest", "data-phase-highest", { min: 2, placeholder: String(range ? phaseFloor(range.high) : phaseFloor(cap)) })),
-            range && h("div", { className: "oui-caption oui-num", "data-phase-speeds": "1" }, sweep ? tx("From {from} to {to} mm/s, every {step} mm/s, {n} speeds", { from: phaseNumber(range.low), to: phaseNumber(range.high), step: phaseNumber(range.step || PHASE_SWEEP.step), n: range.count }) : phaseLists(range, speeds).map((list) => tx("Speeds: {list} mm/s", { list: list.map(phaseNumber).join(" · ") })).join("\n")),
+            h(PhaseField, { label: tx("Highest test speed (mm/s)"), hint: tx("The highest the toolhead limit allows is {n} mm/s.", { n: formatNumber(phaseFloor(cap)) }) }, number("highest", "data-phase-highest", { min: 2, placeholder: String(range ? phaseFloor(range.high) : phaseFloor(cap)) })),
+            range && h("div", { className: "oui-caption oui-num", "data-phase-speeds": "1" }, sweep ? tx("From {from} to {to} mm/s, every {step} mm/s, {n} speeds", { from: phaseText(range.low), to: phaseText(range.high), step: phaseText(range.step || PHASE_SWEEP.step), n: range.count }) : phaseLists(range, speeds).map((list) => tx("Speeds: {list} mm/s", { list: list.map(phaseText).join(" · ") })).join("\n")),
             h(PhaseField, { label: tx("Toolhead speed limit (mm/s)") }, number("limit", "data-phase-limit", { min: 1 })),
             !calibrate && h(PhaseField, { label: tx("Repeats") }, number("repeats", "data-phase-repeats", { min: 2, max: 10 })),
             calibrate && h(PhaseField, { label: tx("Z height (mm)") }, number("zHeight", "data-phase-z", { min: 0 })),
@@ -281,7 +282,7 @@ function PhaseRunDialog({ kind, status, reason, homed, onStart, onCancel }) {
       icon: h(Icons.Refresh, { size: 22 }),
       title: calibrate ? tx("Start the calibration?") : tx("Start the verification?"),
       subtitle: tx("Phase correction"),
-      message: tx("The whole bed must be clear. The toolhead moves at speeds up to {n} mm/s. Stay near the printer.", { n: phaseNumber(speed) }) + (homed ? "" : " " + tx("The printer homes first.")),
+      message: tx("The whole bed must be clear. The toolhead moves at speeds up to {n} mm/s. Stay near the printer.", { n: phaseText(speed) }) + (homed ? "" : " " + tx("The printer homes first.")),
       confirmLabel: tx("Start"),
       onConfirm: () => onStart((homed ? "" : "G28\n") + command),
       onCancel: () => setAsking(false),
@@ -361,7 +362,7 @@ function PhaseCorrectionCard({ capabilities, lockReason, homedAxes, phaseLive, b
       h(
         "div",
         { className: "oui-tile phase-run", "data-phase-run": "1" },
-        h("span", null, [tx("Point {index} of {total}", { index: progress.index, total: progress.total }), progress.speed != null && phaseNumber(Number(progress.speed)) + " mm/s", progress.eta > 0 && tx("about {n} min left", { n: phaseMinutes(progress.eta) })].filter(Boolean).join(" · ")),
+        h("span", null, [tx("Point {index} of {total}", { index: progress.index, total: progress.total }), progress.speed != null && phaseText(Number(progress.speed)) + " mm/s", progress.eta > 0 && tx("about {n} min left", { n: phaseMinutes(progress.eta) })].filter(Boolean).join(" · ")),
         !guest && h("button", { type: "button", className: "oui-btn oui-btn--sm", "data-phase-stop": "1", onClick: () => setStopping(true) }, tx("Stop after this point")),
       ),
     waiting && !progress && h("div", { className: "oui-tile", "data-phase-starting": "1" }, tx("Starting...")),

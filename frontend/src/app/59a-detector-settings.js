@@ -16,7 +16,6 @@ const AREA_FIELDS = [
 ];
 const AREA_PROBLEM = tx("The area must be inside the picture and at least 10% wide and high.");
 const sameList = (a, b) => Array.isArray(a) && Array.isArray(b) && a.length === b.length && a.every((item, index) => item === b[index]);
-const formatNumber = decimalText;
 
 /** The number in `text` if it is a valid value for `spec` (inside its bounds, whole for an int), otherwise null. */
 function parseSpecNumber(spec, text) {
@@ -154,10 +153,10 @@ function RoiPreview({ area, band }) {
 
 /** The rectangle: four numbers (they are sent together once all four make sense) and the picture. */
 function AreaSetting({ spec, value, defaultValue, error, band, onChange }) {
-  const [drafts, setDrafts] = useState(() => value.map(formatNumber));
+  const [drafts, setDrafts] = useState(() => value.map((item) => formatNumber(item)));
   const [focused, setFocused] = useState(false);
   useEffect(() => {
-    if (!focused) setDrafts(value.map(formatNumber));
+    if (!focused) setDrafts(value.map((item) => formatNumber(item)));
   }, [value.join("|"), focused]);
   const numbers = drafts.map((text) => (NUMBER_TYPING_OK.test(text) && text.trim() !== "" ? Number(text.replace(",", ".")) : NaN));
   const good = validArea(numbers);

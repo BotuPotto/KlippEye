@@ -3211,5 +3211,8 @@
  "AI: {action} - {summary}": "ИИ: {action} - {summary}",
  "service|exited": "завершена",
  "service|restarting": "перезапускается",
- "service|reloading": "перезагружается"
+ "service|reloading": "перезагружается",
+ "s": "с",
+ "min": "мин",
+ "h": "ч"
 }

@@ -84,7 +84,7 @@ with sync_playwright() as p:
     ok("2D: the back of the bed at the top (the first cell is the last row, back left)", wait_until(lambda: first.get_attribute("data-row") == "6" and first.get_attribute("data-col") == "0"))
     ok("... with the values in the cells", c.locator(".mesh-cell__value").count() == 49)
     first.click()
-    ok("a tap on a point says where it is: X 30 · Y 320", wait_until(lambda: "X 30.0 · Y 320.0" in c.locator(".mesh-pick").inner_text()), c.locator(".mesh-grid__foot").inner_text())
+    ok("a tap on a point says where it is: X 30 · Y 320", wait_until(lambda: "X 30,0 · Y 320,0" in c.locator(".mesh-pick").inner_text()), c.locator(".mesh-grid__foot").inner_text())
     c.screenshot(path=out + "/card_2d.png")
     c.get_by_role("button", name="Interpolati", exact=True).click()
     ok("'Interpolati': the interpolated mesh (13 × 13), too many to write the values", wait_until(lambda: stat(P, "Punti") == "13 × 13") and c.locator(".mesh-cell__value").count() == 0)

@@ -12,14 +12,15 @@
 const CONTROL_LOCK_MS = 1500;
 const CANCEL_TOAST_MS = 3000;
 
-/** "mm:ss" under an hour, "Xh Ym" above, "--:--" when unknown. */
+/** The one duration text: "45 s", "21 min", "1 h 05 min", "2 d 3 h" from 48 h on; "--:--" when unknown. */
 function formatDuration(seconds) {
   if (seconds === null || seconds === undefined || isNaN(seconds) || seconds <= 0) return "--:--";
-  const total = Math.floor(seconds);
-  const hours = Math.floor(total / 3600);
-  const minutes = Math.floor((total % 3600) / 60);
-  if (hours > 0) return hours + "h " + minutes + "m";
-  return String(minutes).padStart(2, "0") + ":" + String(total % 60).padStart(2, "0");
+  const total = Math.max(1, Math.round(seconds));
+  if (total < 60) return total + " " + tx("s");
+  const minutes = Math.floor(total / 60);
+  if (total < 3600) return minutes + " " + tx("min");
+  if (total >= 172800) return Math.floor(total / 86400) + " " + tx("d") + " " + Math.floor((total % 86400) / 3600) + " " + tx("h");
+  return Math.floor(total / 3600) + " " + tx("h") + " " + String(minutes % 60).padStart(2, "0") + " " + tx("min");
 }
 
 /** The remaining time by each method, in seconds (null when it does not apply): file (progress), filament, slicer. */

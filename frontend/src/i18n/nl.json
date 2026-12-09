@@ -3211,5 +3211,8 @@
  "AI: {action} - {summary}": "AI: {action} - {summary}",
  "service|exited": "beëindigd",
  "service|restarting": "herstart",
- "service|reloading": "herlaadt"
+ "service|reloading": "herlaadt",
+ "s": "s",
+ "min": "min",
+ "h": "u"
 }

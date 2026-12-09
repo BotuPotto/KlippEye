@@ -3211,5 +3211,8 @@
  "AI: {action} - {summary}": "AI：{action} - {summary}",
  "service|exited": "終了",
  "service|restarting": "再起動中",
- "service|reloading": "再読み込み中"
+ "service|reloading": "再読み込み中",
+ "s": "秒",
+ "min": "分",
+ "h": "時間"
 }

@@ -50,7 +50,7 @@ function HeaterTile({ kind, heater, onEdit, className }) {
     h(
       "div",
       { className: "heater-tile__reading" },
-      h("span", { className: "oui-value" }, heater.cur.toFixed(1), "°"),
+      h("span", { className: "oui-value" }, formatNumber(heater.cur, 1), "°"),
       h("span", { className: "heater-tile__target" }, "/ ", heater.target, "°"),
     ),
     h("div", { className: "oui-caption ui-hint" }, tx("Tap to change")),

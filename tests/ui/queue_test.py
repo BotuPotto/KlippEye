@@ -106,7 +106,7 @@ with sync_playwright() as p:
     ok("the next one says it goes after the 3 waiting", wait_until(lambda: "dopo le 3" in pg.locator(".queue-add").inner_text()))
     pg.locator(".queue-add__confirm").click()
     ok("the vase at the end", wait_until(lambda: queued() == [B, B, B, V]) and wait_until(lambda: names(P)[-1] == V), queued())
-    ok("its estimated time and the total", wait_until(lambda: "circa" in pg.locator(".queue-state").inner_text()) and "2.0h" in pg.locator(".queue-row").first.inner_text(), pg.locator(".queue-card").inner_text())
+    ok("its estimated time and the total", wait_until(lambda: "circa" in pg.locator(".queue-state").inner_text()) and "2 h 01 min" in pg.locator(".queue-row").first.inner_text(), pg.locator(".queue-card").inner_text())
     pg.screenshot(path=out + "/queue.png", full_page=True)
     pg.locator(".queue-row").nth(3).get_by_role("button", name="Su").click()
     ok("Su: the vase one up (the queue set again in the new order)", wait_until(lambda: queued() == [B, B, V, B]), queued())
