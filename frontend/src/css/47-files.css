@@ -34,7 +34,7 @@
   user-select: none;
   -webkit-touch-callout: none;
   -webkit-tap-highlight-color: transparent;
-  transition: transform var(--oui-dur-press) var(--oui-ease), background var(--oui-dur-fast) var(--oui-ease);
+  transition: transform var(--oui-press-dur) var(--oui-press-ease), background var(--oui-dur-fast) var(--oui-ease);
 }
 .file-card:active { transform: scale(0.985); background: var(--oui-surface-3); }
 .file-card .file-thumb { pointer-events: none; -webkit-user-drag: none; }
@@ -69,6 +69,7 @@
   -webkit-backdrop-filter: blur(8px);
   backdrop-filter: blur(8px);
   cursor: pointer;
+  transition: transform var(--oui-press-dur) var(--oui-press-ease);
 }
 .file-card__more:active { transform: scale(0.92); }
 

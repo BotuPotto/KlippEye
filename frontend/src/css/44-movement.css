@@ -23,7 +23,7 @@
   background: var(--oui-accent-strong);
   color: var(--oui-on-accent);
   box-shadow: 0 6px 20px rgba(var(--oui-accent-rgb), 0.3);
-  transition: transform var(--oui-dur-press) var(--oui-ease), filter var(--oui-dur-fast) var(--oui-ease);
+  transition: transform var(--oui-press-dur) var(--oui-press-ease), filter var(--oui-dur-fast) var(--oui-ease);
 }
 .jog-home:hover { filter: brightness(1.12); }
 .jog-home:active { transform: translate(-50%, -50%) scale(0.93); }
@@ -39,7 +39,7 @@
   font-size: 14px;
   font-weight: 600;
   font-variant-numeric: tabular-nums;
-  transition: background var(--oui-dur-fast) var(--oui-ease), transform var(--oui-dur-press) var(--oui-ease);
+  transition: background var(--oui-dur-fast) var(--oui-ease), transform var(--oui-press-dur) var(--oui-press-ease);
 }
 .z-btn:disabled { opacity: 0.4; pointer-events: none; }
 .z-btn:hover { background: rgba(var(--oui-ink-rgb), 0.17); }
@@ -59,7 +59,7 @@
   border-radius: var(--oui-r-field);
   background: var(--oui-surface-2);
   color: var(--oui-text);
-  transition: background var(--oui-dur-fast) var(--oui-ease), transform var(--oui-dur-press) var(--oui-ease);
+  transition: background var(--oui-dur-fast) var(--oui-ease), transform var(--oui-press-dur) var(--oui-press-ease);
 }
 .axis-tile:hover { background: var(--oui-surface-3); }
 .axis-tile:active { transform: scale(0.97); }
@@ -84,7 +84,7 @@
   color: var(--oui-text);
   font-size: 13px;
   font-weight: 600;
-  transition: background var(--oui-dur-fast) var(--oui-ease), transform var(--oui-dur-press) var(--oui-ease);
+  transition: background var(--oui-dur-fast) var(--oui-ease), transform var(--oui-press-dur) var(--oui-press-ease);
 }
 .home-btn:hover { background: var(--oui-surface-3); }
 .home-btn:active { transform: scale(0.95); background: var(--oui-accent-soft); color: var(--oui-accent-text); }

@@ -120,6 +120,9 @@
   --oui-ease: cubic-bezier(0.22, 0.25, 0, 1); /* One UI basic motion: quick start, long soft landing */
   --oui-ease-in: cubic-bezier(0.4, 0, 1, 1); /* things that leave: slow start, then away */
   --oui-dur-press: 100ms; /* touch feedback: the shortest motion that is still seen */
+  /* 1.192.0: a pressed control shrinks in --oui-dur-press and springs back when let go (22-motion.css swaps them on :active) */
+  --oui-press-dur: var(--oui-dur-spring);
+  --oui-press-ease: var(--oui-spring);
   --oui-dur-fast: 150ms; /* colour and background changes */
   --oui-dur-base: 250ms; /* small movements: chevrons, switches, fades */
   --oui-dur-slow: 350ms; /* layers and pages coming in, sections unfolding */

@@ -25,7 +25,7 @@
   font-weight: 600;
   line-height: 1.2;
   text-align: center;
-  transition: background var(--oui-dur-fast) var(--oui-ease), transform var(--oui-dur-press) var(--oui-ease);
+  transition: background var(--oui-dur-fast) var(--oui-ease), transform var(--oui-press-dur) var(--oui-press-ease);
 }
 .macro-btn:hover { background: var(--oui-surface-3); }
 .macro-btn:active { transform: scale(0.96); background: var(--oui-accent-soft); color: var(--oui-accent-text); }

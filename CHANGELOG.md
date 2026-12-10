@@ -1,5 +1,15 @@
 # Changelog (Cosa cambia in ogni release)
 
+## 1.192.0
+
+Two small motions, from a video the owner sent about what makes an interface feel finished.
+
+- **Buttons spring back.** A button still goes down quickly when you press it, and now springs back up with the same
+  soft bounce as the rest of the dashboard when you let go. Before, it came back as fast as it went down, which felt
+  stiff. This covers the buttons, chips, tiles, Z and movement buttons, the tab bar icons and the small round buttons.
+- **Menu items arrive one after the other.** When a menu opens, its items fade in a few milliseconds apart instead of
+  all at once, while the menu grows out of its button as before.
+
 ## 1.191.2
 
 - **Movement pad.** On a phone, the last ring segment you tapped stayed lighter until you touched something else, so it

@@ -50,7 +50,7 @@
   border-radius: 50%;
   background: var(--oui-surface-2);
   color: var(--oui-text-2);
-  transition: background var(--oui-dur-fast) var(--oui-ease), color var(--oui-dur-fast) var(--oui-ease), transform var(--oui-dur-press) var(--oui-ease);
+  transition: background var(--oui-dur-fast) var(--oui-ease), color var(--oui-dur-fast) var(--oui-ease), transform var(--oui-press-dur) var(--oui-press-ease);
 }
 .icon-btn:hover { background: var(--oui-surface-3); color: var(--oui-text); }
 .icon-btn:active { transform: scale(0.92); }

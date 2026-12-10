@@ -317,7 +317,10 @@ keeps it readable).
   `app/22-motion.js`); the guide / AI panel (`.help-overlay`, `.help-sheet`) and the guided set-up enter and leave like
   the other layers; the notification invite and the connection strip slide in. Every layer added since must get an
   enter rule and a `[data-presence="leaving"]` rule in `css/22-motion.css` (`motion_test.py` checks a few of them).
-  Only opacity and transforms are animated, plus `Collapse` heights and a card's fold.
+  Only opacity and transforms are animated, plus `Collapse` heights and a card's fold. 1.192.0: a pressed control's
+  transform uses `var(--oui-press-dur) var(--oui-press-ease)` (the spring at rest, `--oui-dur-press` with `--oui-ease` on
+  `:active`), so it goes down fast and springs back; a new pressable control uses the same pair. Menu items fade in
+  half a stagger apart.
   `prefers-reduced-motion` makes every duration 1 ms. Nothing animates at rest (`tests/ui/motion_test.py`).
   Rejected by the owner: a view of all pages at once, full redesigns (three demos, 17 Nov), Dock magnification.
 - **Home follows the moment** (1.134; the computer too since 1.163.0): `homeMoment` (alarm / pause / heat / print / idle) and
@@ -505,4 +508,4 @@ Status only. The history of every change is in `CHANGELOG.md` and in the plans; 
 
 ### Open PRs
 Check with `gh api "repos/BotuPotto/KlippEye/pulls?state=open" --jq '.[]|"\(.number) \(.head.ref) \(.title)"'`; a
-stacked PR says «Built on #N» on its first line. Update this line in any PR that opens or closes others. At the time of writing: only the PR of the pad segments that stayed lit after a tap (1.191.2).
+stacked PR says «Built on #N» on its first line. Update this line in any PR that opens or closes others. At the time of writing: only the PR of the buttons that spring back and the menu items in sequence (1.192.0).

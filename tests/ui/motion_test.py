@@ -39,6 +39,13 @@ with sync_playwright() as p:
     P = fresh()
     tok = P.pg.evaluate("() => { const s = getComputedStyle(document.documentElement); return ['--oui-ease','--oui-dur-press','--oui-dur-fast','--oui-dur-base','--oui-dur-slow','--oui-dur-exit','--oui-dur-bar'].map(k => s.getPropertyValue(k).trim()) }")
     ok("tokens: One UI basic curve and 100–500 ms", tok[0] == "cubic-bezier(0.22, 0.25, 0, 1)" and tok[1:] == ["100ms", "150ms", "250ms", "350ms", "150ms", "450ms"], tok)
+    # 1.192.0: a pressed control goes down in 100 ms and springs back when let go
+    press = P.pg.evaluate("""() => { const b = document.querySelector('.oui-btn'), t = getComputedStyle(b);
+      const i = t.transitionProperty.split(', ').indexOf('transform');
+      const swap = [...document.styleSheets].flatMap(sh => { try { return [...sh.cssRules]; } catch (e) { return []; } })
+        .some(r => r.selectorText === ':active' && r.style.getPropertyValue('--oui-press-dur').includes('--oui-dur-press'));
+      return [t.transitionDuration.split(', ')[i], t.transitionTimingFunction.split(/, (?![^(]*\\))/)[i].startsWith('linear(') ? 'spring' : 'ease', swap]; }""")
+    ok("1.192.0: a button springs back when let go (550 ms spring) and goes down in --oui-dur-press while pressed", press == ["0.55s", "spring", True], press)
     P.close()
 
     # ------------------------------------------------------------------ a layer comes in and goes out (phone)
@@ -135,6 +142,8 @@ with sync_playwright() as p:
     P = fresh(tab="config")
     P.pg.locator("button:has-text('Nuovo')").click(); P.pg.wait_for_timeout(30)
     ok("menu: grows (scale animation) and fades", "oui-menu-in" in cs(P, ".oui-menu", "animationName") and num(cs(P, ".oui-menu", "opacity")) is not None and num(cs(P, ".oui-menu", "opacity")) < 1)
+    delays = P.pg.evaluate("() => [...document.querySelectorAll('.oui-menu .oui-menu__item')].map(e => parseFloat(getComputedStyle(e).animationDelay))")
+    ok("1.192.0: the menu's items come in one after the other", len(delays) >= 2 and delays[0] == 0 and all(x < y for x, y in zip(delays, delays[1:])), delays)
     P.pg.wait_for_timeout(500)
     P.pg.keyboard.press("Escape"); P.pg.wait_for_timeout(40)
     ok("menu: leaves with a fade first", P.pg.locator("[data-presence=leaving] .oui-menu").count() == 1)
