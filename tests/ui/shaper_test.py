@@ -316,8 +316,9 @@ with sync_playwright() as p:
         # 1.184.1: the lock is Klipper's own state (idle_timeout Printing), read at the tap, whatever device started the run
         mock.set(level_busy_until=time.time() + 3600)
         sent = len(gcodes())
+        wait_until(lambda: pg.locator(".confirm-card").count() == 0)  # 1.192.0: the X dialog's exit is over first
         card.locator('[data-shaper-measure="y"]').click()
-        ok("1.184.1: %d: while Klipper runs a command a Shake&Tune measurement is refused at the tap, with the reason" % w, wait_until(lambda: pg.locator(".toast").filter(has_text="in corso una misura").count() > 0) and pg.locator(".confirm-card").count() == 0 and len(gcodes()) == sent)
+        ok("1.184.1: %d: while Klipper runs a command a Shake&Tune measurement is refused at the tap, with the reason" % w, wait_until(lambda: pg.locator(".toast").filter(has_text="in corso una misura").count() > 0 and pg.locator(".confirm-card").count() == 0) and len(gcodes()) == sent, (pg.locator(".toast").all_inner_texts(), pg.locator(".confirm-card").count(), gcodes()[sent:]))
         card.locator('[data-shaper-tool="klipper"]').click()
         card.locator('[data-shaper-measure="x"]').click()
         ok("1.184.1: %d: ... and Klipper's own tool too" % w, wait_until(lambda: pg.locator(".toast").filter(has_text="in corso una misura").count() > 0) and pg.locator(".confirm-card").count() == 0 and len(gcodes()) == sent)

@@ -35,7 +35,7 @@
   box-shadow: 0 0 0 1.5px color-mix(in srgb, var(--oui-on-accent) 55%, transparent);
   border-radius: 3px;
   pointer-events: none;
-  transition: transform var(--oui-dur-press) var(--oui-ease);
+  transition: transform var(--oui-press-dur) var(--oui-press-ease);
 }
 .slider:active .slider__handle { transform: scaleY(1.25); }
 
@@ -64,7 +64,7 @@
   font-size: 20px;
   font-weight: 500;
   line-height: 1;
-  transition: background var(--oui-dur-fast) var(--oui-ease), transform var(--oui-dur-press) var(--oui-ease);
+  transition: background var(--oui-dur-fast) var(--oui-ease), transform var(--oui-press-dur) var(--oui-press-ease);
 }
 .fan-step:hover { background: var(--oui-surface-3); }
 .fan-step:active { transform: scale(0.9); }

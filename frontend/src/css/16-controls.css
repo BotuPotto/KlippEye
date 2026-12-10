@@ -23,7 +23,7 @@
   -webkit-user-select: none;
   user-select: none;
   touch-action: manipulation;
-  transition: background var(--oui-dur-fast) var(--oui-ease), transform var(--oui-dur-press) var(--oui-ease), opacity var(--oui-dur-fast) linear, filter var(--oui-dur-fast) var(--oui-ease);
+  transition: background var(--oui-dur-fast) var(--oui-ease), transform var(--oui-press-dur) var(--oui-press-ease), opacity var(--oui-dur-fast) linear, filter var(--oui-dur-fast) var(--oui-ease);
 }
 .oui-btn:hover { background: var(--oui-surface-3); }
 .oui-btn:active { transform: scale(0.97); background: var(--oui-surface-3); }
@@ -70,7 +70,7 @@
   font-size: 14px;
   font-weight: 500;
   font-variant-numeric: tabular-nums;
-  transition: background var(--oui-dur-fast) var(--oui-ease), color var(--oui-dur-fast) var(--oui-ease), border-color var(--oui-dur-fast) var(--oui-ease), transform var(--oui-dur-press) var(--oui-ease);
+  transition: background var(--oui-dur-fast) var(--oui-ease), color var(--oui-dur-fast) var(--oui-ease), border-color var(--oui-dur-fast) var(--oui-ease), transform var(--oui-press-dur) var(--oui-press-ease);
 }
 .oui-chip:hover { background: var(--oui-surface-3); }
 .oui-chip:active { transform: scale(0.96); }

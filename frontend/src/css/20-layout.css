@@ -49,7 +49,7 @@
   border-radius: 50%;
   background: var(--oui-surface-2);
   color: var(--oui-text);
-  transition: background var(--oui-dur-fast) var(--oui-ease), transform var(--oui-dur-press) var(--oui-ease), opacity var(--oui-dur-fast) linear;
+  transition: background var(--oui-dur-fast) var(--oui-ease), transform var(--oui-press-dur) var(--oui-press-ease), opacity var(--oui-dur-fast) linear;
 }
 .header-btn:hover { background: var(--oui-surface-3); }
 .header-btn:active { transform: scale(0.93); }
@@ -114,7 +114,7 @@ body:has(.modal, .confirm-overlay, .sheet-overlay, .screen) .bottom-nav { opacit
   color: var(--oui-text-2);
   transition: color var(--oui-dur-base) var(--oui-ease);
 }
-.bottom-nav__tab svg { width: 24px; height: 24px; stroke-width: 1.7; transition: transform var(--oui-dur-base) var(--oui-ease); }
+.bottom-nav__tab svg { width: 24px; height: 24px; stroke-width: 1.7; transition: transform var(--oui-press-dur) var(--oui-press-ease); }
 .bottom-nav__label { font-size: 12px; font-weight: 600; line-height: 1; letter-spacing: 0.005em; }
 .bottom-nav__tab:active svg { transform: scale(0.88); }
 .bottom-nav__tab.is-active { color: var(--oui-accent-text); } /* the violet marker behind it is .bottom-nav__pill (22-motion.css) */

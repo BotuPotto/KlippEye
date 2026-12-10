@@ -39,7 +39,7 @@ a.oui-tile {
   border: 0;
   text-align: left;
   color: inherit;
-  transition: background var(--oui-dur-fast) var(--oui-ease), transform var(--oui-dur-press) var(--oui-ease);
+  transition: background var(--oui-dur-fast) var(--oui-ease), transform var(--oui-press-dur) var(--oui-press-ease);
 }
 button.oui-tile:hover { background: var(--oui-surface-3); }
 button.oui-tile:active { transform: scale(0.985); background: var(--oui-surface-3); }

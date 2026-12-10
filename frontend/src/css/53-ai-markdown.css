@@ -55,7 +55,7 @@
 .ai-codeblock { overflow: hidden; background: var(--oui-well); border: 1px solid var(--oui-stroke); border-radius: var(--oui-r-field); }
 .ai-codeblock__bar { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 6px 6px 6px 14px; border-bottom: 1px solid var(--oui-stroke); }
 .ai-codeblock__lang { font-size: 12px; font-weight: 600; color: var(--oui-text-3); }
-.ai-codeblock__copy { min-height: 32px; padding: 0 14px; border: 0; border-radius: var(--oui-r-pill); background: var(--oui-accent-soft); color: var(--oui-accent-text); font: 600 13px var(--oui-font); }
+.ai-codeblock__copy { min-height: 32px; padding: 0 14px; border: 0; border-radius: var(--oui-r-pill); background: var(--oui-accent-soft); color: var(--oui-accent-text); font: 600 13px var(--oui-font); transition: transform var(--oui-press-dur) var(--oui-press-ease); }
 .ai-codeblock__copy:active { transform: scale(0.96); }
 .ai-codeblock__code { margin: 0; padding: 12px 14px; color: var(--oui-code-text); font: 13px/1.6 var(--oui-font-mono); white-space: pre-wrap; overflow-wrap: anywhere; tab-size: 2; }
 

@@ -30,7 +30,7 @@
   border-radius: 50%;
   background: transparent;
   color: var(--oui-accent-text);
-  transition: background var(--oui-dur-fast) var(--oui-ease), transform var(--oui-dur-press) var(--oui-ease), opacity var(--oui-dur-fast) linear;
+  transition: background var(--oui-dur-fast) var(--oui-ease), transform var(--oui-press-dur) var(--oui-press-ease), opacity var(--oui-dur-fast) linear;
 }
 .svc-row__btn:hover { background: var(--oui-surface-3); }
 .svc-row__btn:active { transform: scale(0.9); }

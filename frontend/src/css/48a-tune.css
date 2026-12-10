@@ -28,7 +28,7 @@
   font-size: 17px;
   font-weight: 600;
   line-height: 1;
-  transition: background var(--oui-dur-fast) var(--oui-ease), transform var(--oui-dur-press) var(--oui-ease);
+  transition: background var(--oui-dur-fast) var(--oui-ease), transform var(--oui-press-dur) var(--oui-press-ease);
 }
 .tune-step:hover:not(:disabled) { background: var(--oui-surface-3); }
 .tune-step:active:not(:disabled) { transform: scale(0.94); }

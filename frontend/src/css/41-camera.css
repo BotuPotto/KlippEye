@@ -52,7 +52,7 @@
   border-radius: 50%;
   background: var(--oui-surface-2);
   color: var(--oui-text-2);
-  transition: background var(--oui-dur-base) var(--oui-ease), color var(--oui-dur-base) var(--oui-ease), box-shadow var(--oui-dur-base) var(--oui-ease), transform var(--oui-dur-press) var(--oui-ease);
+  transition: background var(--oui-dur-base) var(--oui-ease), color var(--oui-dur-base) var(--oui-ease), box-shadow var(--oui-dur-base) var(--oui-ease), transform var(--oui-press-dur) var(--oui-press-ease);
 }
 .light-btn:hover { background: var(--oui-surface-3); }
 .light-btn:active { transform: scale(0.92); }
