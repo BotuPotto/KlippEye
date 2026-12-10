@@ -61,9 +61,14 @@ def run(b, reduced):
     ok(tag + "the Copy button is a morphing button with an icon", btn.count() == 1 and btn.locator("svg").count() == 1)
     w0 = btn.bounding_box()["width"]
     ok(tag + "at rest nothing moves on it", btn.evaluate("e => e.getAnimations().length") == 0 and btn.get_attribute("data-morphed") is None)
+    # 1.192.0: the width animation is noted as it starts: with reduced motion it lasts 1 ms and may be over before a look
+    P.pg.evaluate("""() => { window.__widthAnims = []; const animate = Element.prototype.animate;
+      Element.prototype.animate = function (frames, timing) { const a = animate.call(this, frames, timing);
+        if (this.classList.contains('oui-morph') && JSON.stringify(frames).includes('width')) window.__widthAnims.push(a.effect.getTiming().duration);
+        return a; }; }""")
     btn.click()
     P.pg.wait_for_timeout(30)
-    t = P.pg.evaluate("() => { const e = document.querySelector('.oui-morph'); const a = e.getAnimations().find(a => a.effect.getKeyframes().some(k => 'width' in k)); return a ? a.effect.getTiming().duration : null; }")
+    t = P.pg.evaluate("() => window.__widthAnims[0] ?? null")
     ok(tag + "Copy → Copied: the width is animated (not swapped)", t is not None and (t <= 5 if reduced else t >= 300), t)
     if not reduced:
         P.pg.screenshot(path=out + "/copy_mid.png", animations="allow", clip=btn.bounding_box() and {"x": 0, "y": btn.bounding_box()["y"] - 20, "width": 390, "height": 70})
