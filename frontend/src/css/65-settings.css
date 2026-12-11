@@ -327,6 +327,9 @@
 .look-choice__preview--aurora { background: radial-gradient(70% 70% at 0% 0%, rgba(var(--oui-accent-rgb), 0.7), transparent), radial-gradient(70% 70% at 100% 60%, rgba(255, 110, 180, 0.55), transparent), #0a0810; }
 .look-choice__preview--aurora > span:first-child { border-radius: 8px; background: rgba(var(--oui-white-rgb), 0.14); }
 .look-choice__preview--aurora > span:last-child { border-radius: 999px; }
+.look-choice__preview--night { background: radial-gradient(80% 70% at 10% 0%, rgba(var(--oui-backdrop-rgb), 0.6), #07040f); }
+.look-choice__preview--night > span:first-child { border: 1px solid rgba(var(--oui-accent-rgb), 0.2); border-radius: 5px; background: linear-gradient(180deg, rgba(var(--oui-backdrop-rgb), 0.35), rgba(var(--oui-backdrop-rgb), 0.12)); }
+.look-choice__preview--night > span:last-child { border-radius: 4px; box-shadow: 0 0 8px rgba(var(--oui-accent-rgb), 0.8); }
 .look-choice__text { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
 .look-choice__name { font-size: 15px; font-weight: 600; }
 .look-choice__detail { font-size: 12px; color: var(--oui-text-3); }

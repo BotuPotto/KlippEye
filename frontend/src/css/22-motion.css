@@ -103,6 +103,8 @@
   background: var(--oui-accent-soft);
   border: 1px solid rgba(var(--oui-accent-rgb), 0.5);
   border-radius: var(--oui-r-pill);
+  width: var(--w);
+  transform: translateX(var(--x));
   transition: transform var(--oui-dur-slow) var(--oui-ease), width var(--oui-dur-slow) var(--oui-ease);
   pointer-events: none;
 }

@@ -516,7 +516,7 @@ get one message, and one when it sees again. See the [guide, chapter 6](GUIDE.md
 - **Colour** of buttons, switches and highlights: the logo's violet, blue, teal, green, amber, pink, or any colour from
   the wheel (one too dark or too pale is adjusted so that it reads well).
 - **Look**: other styles for the same pages: One UI (the usual), Liquid Glass, Material 3 Expressive, HyperOS 4, Studio,
-  Soft, Fluent or Aurora.
+  Soft, Fluent, Aurora or Night (dark glass tinted by your colour, with a tab marker that stretches as it moves).
 - **Show the hints**: hides the small texts that explain how to use a page (*Tap to change* and the like).
 
 Colour, look, theme and hints belong to the device you are on.
