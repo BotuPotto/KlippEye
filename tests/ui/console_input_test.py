@@ -150,6 +150,9 @@ with sync_playwright() as p:
     dock.fill("G28"); dock.press("Enter"); P.settle(200)
     dock.press("ArrowUp")
     ok("computer: ↑ in the bar brings back the command sent", dock.input_value() == "G28")
+    # 1.193.0: the same caretToEnd race as on the phone above (CI once got "G28SHAP"): wait for the caret first
+    wait_until(lambda: dock.evaluate("e => e.selectionStart === e.value.length && e.selectionEnd === e.value.length"))
+    P.settle(100)
     dock.fill("SHAP"); dock.press("Tab")
     ok("computer: Tab completes in the bar", wait_until(lambda: dock.input_value() == "SHAPER_CALIBRATE "), dock.input_value())
     dock.fill("Z_"); dock.press("Tab")
