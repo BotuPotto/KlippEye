@@ -65,10 +65,11 @@ function HeaderTabs({ tabs, active, onSelect }) {
     observer.observe(navRef.current);
     return () => observer.disconnect();
   }, []);
+  const dir = useMoveDirection(marker ? marker.x : 0);
   return h(
     "nav",
-    { className: "header-tabs", "aria-label": tx("Pages"), ref: navRef },
-    marker && h("span", { className: "header-tabs__pill", "aria-hidden": "true", style: { width: marker.w + "px", transform: "translateX(" + marker.x + "px)" } }),
+    { className: "header-tabs", "aria-label": tx("Pages"), ref: navRef, "data-dir": dir },
+    marker && h("span", { className: "header-tabs__pill", "aria-hidden": "true", style: { "--x": marker.x + "px", "--w": marker.w + "px" } }),
     tabs.map((tab) => h("button", { key: tab.id, className: cx("header-tabs__tab", active === tab.id && "is-active"), "data-tab": tab.id, onClick: () => onSelect(tab.id) }, tab.label, tab.id === "sistema" && h(UpdateTabBadge, { className: "header-tabs__badge" }), tab.id === "sistema" && h(AnnouncementTabDot, { className: "header-tabs__dot" }), tab.id === "config" && h(ConfigTabBadge, { className: "header-tabs__badge" }))),
   );
 }

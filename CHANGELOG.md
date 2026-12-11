@@ -1,5 +1,20 @@
 # Changelog (Cosa cambia in ogni release)
 
+## 1.193.0
+
+A new look, **Night**, in Settings → Appearance. It follows a dashboard design the owner sent as a video, keeping
+KlippEye's pages, logo and colours.
+
+- The page and the cards are dark glass tinted by your colour (the logo's violet unless you chose another), with a thin
+  light line on top of each card. Corners are a little tighter and buttons are rounded rectangles; the main button is
+  filled with a soft glow.
+- The marker under the active tab stretches as it moves: its front edge gets to the new tab first and the back edge
+  catches up. This works on the phone's tab bar and on the computer's top tabs.
+- When you change page the cards rise from below, one after the other. Progress bars grow in when they appear.
+- On a computer, a card lights up slightly under the mouse.
+- With the system set to reduce motion, these movements are switched off like the others. In the light theme Night
+  keeps its shapes and motions and uses the light colours.
+
 ## 1.192.0
 
 Two small motions, from a video the owner sent about what makes an interface feel finished.

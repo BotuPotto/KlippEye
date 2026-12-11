@@ -530,7 +530,8 @@ altro quando torna a vedere. Vedi la [guida, capitolo 6](GUIDA.md#6-le-notifiche
 - **Colore** di pulsanti, interruttori ed evidenziazioni: il viola del logo, blu, verde acqua, verde, ambra, rosa, o qualsiasi
   colore dalla ruota (uno troppo scuro o troppo chiaro viene corretto perché si legga bene).
 - **Stile**: la stessa pagina vestita come un'altra app famosa: One UI (quello di partenza), Liquid Glass, Material 3
-  Expressive, HyperOS 4, Studio, Soft, Fluent o Aurora.
+  Expressive, HyperOS 4, Studio, Soft, Fluent, Aurora o Night (vetro scuro tinto del tuo colore, con un segno della scheda
+  che si allunga mentre si sposta).
 - **Mostra i suggerimenti**: nasconde i piccoli testi che spiegano come usare una pagina (*Tocca per modificare* e simili).
 
 Colore, stile, tema e suggerimenti valgono per il dispositivo che stai usando.

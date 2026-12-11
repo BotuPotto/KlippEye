@@ -43,10 +43,19 @@ const NAV_TABS = [
   { id: "sistema", label: tx("System") },
 ];
 
+/** Which way the tab marker last moved ("fwd" to the right, "back" to the left): the Night look stretches it that way. */
+function useMoveDirection(at) {
+  const last = useRef({ at, dir: "fwd" });
+  if (at !== last.current.at) last.current = { at, dir: at > last.current.at ? "fwd" : "back" };
+  return last.current.dir;
+}
+
 function BottomNav({ active, onSelect }) {
+  const at = Math.max(0, NAV_TABS.findIndex((tab) => tab.id === active));
+  const dir = useMoveDirection(at);
   return h(
     "nav",
-    { className: "bottom-nav", "aria-label": tx("Pages"), style: { "--tabs": NAV_TABS.length, "--at": Math.max(0, NAV_TABS.findIndex((tab) => tab.id === active)) } },
+    { className: "bottom-nav", "aria-label": tx("Pages"), "data-dir": dir, style: { "--tabs": NAV_TABS.length, "--at": at } },
     h("span", { className: "bottom-nav__pill", "aria-hidden": "true" }),
     NAV_TABS.map((tab) =>
       h(

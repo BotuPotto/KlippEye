@@ -323,6 +323,9 @@ keeps it readable).
   half a stagger apart.
   `prefers-reduced-motion` makes every duration 1 ms. Nothing animates at rest (`tests/ui/motion_test.py`).
   Rejected by the owner: a view of all pages at once, full redesigns (three demos, 17 Nov), Dock magnification.
+  1.193.0, the look «Night» (`90-looks.css`, from the owner's video of 11 Dec): its tab markers are placed by `left`/`right`
+  and the edge on the side they go to moves faster (`data-dir` from `useMoveDirection`, `app/33-bottom-nav.js`), the one
+  layout animation besides `Collapse` and a card's fold; its cards rise from below at 45 ms.
 - **Home follows the moment** (1.134; the computer too since 1.163.0): `homeMoment` (alarm / pause / heat / print / idle) and
   `HOME_MOMENTS` in `app/99-main.js` filter the cards; the order and hidden cards stay the person's (Settings →
   Appearance → Cards; since 1.188.0 kept on the Raspberry in the dashboard setting `layout`, per phone / computer, no tablet); an alarm puts the camera first and dims the rest except the print card. 1.163.0: cards that exist
@@ -508,4 +511,4 @@ Status only. The history of every change is in `CHANGELOG.md` and in the plans; 
 
 ### Open PRs
 Check with `gh api "repos/BotuPotto/KlippEye/pulls?state=open" --jq '.[]|"\(.number) \(.head.ref) \(.title)"'`; a
-stacked PR says «Built on #N» on its first line. Update this line in any PR that opens or closes others. At the time of writing: only the PR of the buttons that spring back and the menu items in sequence (1.192.0).
+stacked PR says «Built on #N» on its first line. Update this line in any PR that opens or closes others. At the time of writing: only the PR of the Night look (1.193.0).
