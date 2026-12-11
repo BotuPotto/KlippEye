@@ -128,7 +128,7 @@
   --oui-dur-slow: 350ms; /* layers and pages coming in, sections unfolding */
   --oui-dur-exit: 150ms; /* layers going away: shorter than they came (keep LAYER_EXIT_MS, app/22-motion.js, equal) */
   --oui-dur-bar: 450ms; /* progress bars */
-  --oui-stagger: 35ms; /* delay between the cards of a page as it comes in */
+  --oui-stagger: 45ms; /* delay between the cards of a page as it comes in (35 ms before 1.194) */
   /* 1.134: a spring with a barely visible bounce (response 0.55 s, damping 0.8) for things that arrive or move;
      what leaves keeps --oui-ease-in. Without linear() (an old WebView) it falls back to the basic curve below. */
   --oui-spring: var(--oui-ease);

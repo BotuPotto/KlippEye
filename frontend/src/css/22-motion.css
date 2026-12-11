@@ -20,7 +20,7 @@
 @keyframes oui-menu-in { from { transform: scale(0.86); } }
 @keyframes oui-layer-in { from { transform: translateY(32px); } }
 @keyframes oui-layer-out { to { transform: translateY(24px); } }
-@keyframes oui-rise { from { transform: translate(var(--oui-page-dx, 0px), 14px); } } /* 1.134: from the side of the tab that was left */
+@keyframes oui-rise { from { transform: translateY(14px); } } /* 1.194: from below on every look (1.134 came from the side of the tab) */
 @keyframes oui-hop { 0%, 100% { transform: none; } 12% { transform: translateY(-9px); } 30% { transform: none; } 42% { transform: translateY(-5px); } 58% { transform: none; } 68% { transform: translateY(-2px); } 80% { transform: none; } }
 
 /* ---- layers coming in ---- */
@@ -83,14 +83,10 @@
   position: absolute;
   top: 6px;
   bottom: 6px;
-  left: 6px;
-  width: calc((100% - 12px - 2px * (var(--tabs) - 1)) / var(--tabs));
   box-sizing: border-box;
   background: var(--oui-accent-soft);
   border-radius: calc(var(--oui-nav-h) / 2 - 6px);
   box-shadow: inset 0 0 0 1px rgba(var(--oui-accent-rgb), 0.35);
-  transform: translateX(calc(var(--swipe-at, var(--at)) * (100% + 2px)));
-  transition: transform var(--oui-dur-spring) var(--oui-spring);
   pointer-events: none;
 }
 .header-tabs { position: relative; }
@@ -103,11 +99,23 @@
   background: var(--oui-accent-soft);
   border: 1px solid rgba(var(--oui-accent-rgb), 0.5);
   border-radius: var(--oui-r-pill);
-  width: var(--w);
-  transform: translateX(var(--x));
-  transition: transform var(--oui-dur-slow) var(--oui-ease), width var(--oui-dur-slow) var(--oui-ease);
   pointer-events: none;
 }
+/* 1.193 (Night), every look since 1.194: a marker is placed by its two edges; the edge on the side it goes to moves
+   fast (power3.out), the other follows slower (power3.inOut), so it stretches on its way. Edges are left/right: one
+   small element, so the layout cost is nil. data-dir comes from useMoveDirection (app/33-bottom-nav.js). */
+.bottom-nav__pill {
+  --step: calc((100% - 12px - 2px * (var(--tabs) - 1)) / var(--tabs) + 2px);
+  left: calc(6px + var(--swipe-at, var(--at)) * var(--step));
+  right: calc(6px + (var(--tabs) - 1 - var(--swipe-at, var(--at))) * var(--step));
+}
+.header-tabs__pill { left: var(--x); right: calc(100% - var(--x) - var(--w)); }
+:root {
+  --oui-mark-lead: calc(var(--oui-dur-spring) * 0.65) cubic-bezier(0.215, 0.61, 0.355, 1);
+  --oui-mark-trail: var(--oui-dur-spring) cubic-bezier(0.645, 0.045, 0.355, 1);
+}
+[data-dir="fwd"] > :is(.bottom-nav__pill, .header-tabs__pill) { transition: right var(--oui-mark-lead), left var(--oui-mark-trail); }
+[data-dir="back"] > :is(.bottom-nav__pill, .header-tabs__pill) { transition: left var(--oui-mark-lead), right var(--oui-mark-trail); }
 
 /* ---- 1.109: a few more small motions (transform and opacity only: no work for the page's layout) ---- */
 /* the bar of a print going on: a soft light runs along it now and then */
@@ -206,3 +214,6 @@
 body.is-tab-swiping .app-main, body.is-tab-swipe-back .app-main { transform: translateX(var(--swipe-dx, 0px)); }
 body.is-tab-swipe-back .app-main { transition: transform var(--oui-dur-spring) var(--oui-spring); }
 body.is-tab-swiping .bottom-nav__pill { transition: none; }
+/* 1.193 (Night), every look since 1.194: a progress bar grows in when it appears */
+.oui-progress__bar { transform-origin: left; animation: oui-grow var(--oui-dur-bar) var(--oui-ease) backwards; }
+@keyframes oui-grow { from { transform: scaleX(0); } }

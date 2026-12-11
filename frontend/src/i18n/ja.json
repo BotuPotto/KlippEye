@@ -203,7 +203,6 @@
  "Android must first allow KlippEye to install apps. In the page that opened turn on «Allow from this source», then come back here: the update starts again by itself.": "先に、Android で KlippEye にアプリのインストールを許可する必要があります。開いたページで「この提供元を許可」をオンにして、ここに戻ってください。更新は自動でもう一度始まります。",
  "Another model (type its name)…": "別のモデル(名前を入力)…",
  "Another printer with KlippEye on your network": "ネットワーク上の KlippEye 入りの別のプリンター",
- "Another style for the same pages and colours, like a different phone system. On this device.": "同じページと色で、別のスタイルにします。スマートフォンの別のシステムのような見た目です。この端末のみ。",
  "Any page that shows the camera": "カメラを表示するページならどれでも",
  "App {version} available (you have {installed})": "アプリ {version} が利用可能(現在 {installed})",
  "Appearance": "外観",
@@ -1931,7 +1930,6 @@
  "Slide a sheet of paper between the nozzle and the bed.": "ノズルとベッドの間に紙を1枚滑り込ませてください。",
  "Small window": "小さなウィンドウ",
  "Smaller changes and lower local-model ratings are enough, and the local model looks more often: problems are noticed sooner, with more false alarms (the online AI, when used, filters many of them).": "より小さな変化と低いローカルモデルの評価でも反応し、ローカルモデルがより頻繁に見ます。問題に早く気づきますが、誤報が増えます(オンラインAIを使うと、その多くが除かれます)。",
- "Smoky glass and square corners, like Windows 11": "すりガラスと角ばった角:Windows 11 のような見た目",
  "Smooth time": "スムーズ化の時間",
  "Smoothing": "スムージング",
  "Snapshot (single photo)": "スナップショット(写真1枚)",
@@ -3216,5 +3214,7 @@
  "h": "時間",
  "Hold to cancel the print": "長押しで印刷をキャンセル",
  "Hold…": "長押し中…",
- "Deep glass tinted by your colour, glowing buttons, a tab marker that stretches": "あなたの色に染まった深いガラス、光るボタン、伸びるタブの目印"
+ "Smoky glass and square corners": "スモークガラスと角ばった角",
+ "Deep glass tinted by your colour, glowing buttons and marker": "あなたの色に染まった深いガラス、光るボタンと目印",
+ "Another style for the same pages and colours. On this device.": "同じページと色の別のスタイル。このデバイスのみ。"
 }

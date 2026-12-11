@@ -1,5 +1,14 @@
 # Changelog (Cosa cambia in ogni release)
 
+## 1.194.0
+
+- **The Night motions on every look.** Whatever look you use, the marker of the open page now stretches as it moves to
+  the next one: its front edge gets there first and the back edge catches up. A page's cards rise from below one after
+  the other, a little further apart than before (they used to come from the side of the tab you left), and progress
+  bars grow in when they appear. With reduced motion set on the device, these stay off as before.
+- **New names for the looks.** The looks now have names of their own instead of names borrowed from phone and computer
+  systems: Classic (the usual one), Crystal, Tint, Carbon, Line, Cloud, Smoke, Aurora and Night. Your choice is kept.
+
 ## 1.193.0
 
 A new look, **Night**, in Settings → Appearance. It follows a dashboard design the owner sent as a video, keeping

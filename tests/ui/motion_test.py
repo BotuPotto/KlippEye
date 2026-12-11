@@ -107,12 +107,11 @@ with sync_playwright() as p:
     P.pg.wait_for_timeout(900)
     left = [a for a in anims(P) if a["t"] == "CSSAnimation" and a["n"] not in ("oui-pulse", "vz-spin", "oui-spin", "oui-breathe", "oui-sweep", "aurora-drift")]
     ok("page change: all entrance animations are over after 0.9 s", not left, left)
-    # 1.193.0: the Night look stretches the marker on its way (the front edge runs ahead), then it sits on the tab again
-    P.pg.evaluate("document.documentElement.setAttribute('data-look', 'night')"); P.pg.wait_for_timeout(800)
+    # 1.193.0 (Night), 1.194.0 every look: the marker stretches on its way (the front edge runs ahead), then sits on the tab
     pw = lambda: P.pg.evaluate("() => document.querySelector('.bottom-nav__pill').getBoundingClientRect().width")
     w0 = pw(); P.pg.locator(".bottom-nav__tab[data-tab=controllo]").click(); P.pg.wait_for_timeout(120); wm = pw(); P.pg.wait_for_timeout(800)
     tw = P.pg.locator(".bottom-nav__tab.is-active").bounding_box()["width"]
-    ok("1.193.0: Night: the tab marker stretches while it travels and is back to the tab's width after", wm > 1.5 * w0 and abs(pw() - tw) < 1.0, (w0, wm, pw(), tw))
+    ok("1.194.0: the tab marker stretches while it travels (every look) and is back to the tab's width after", wm > 1.5 * w0 and abs(pw() - tw) < 1.0, (w0, wm, pw(), tw))
     ok("no page errors (tabs)", not errs(P), errs(P)[:3]); P.close()
 
     # ------------------------------------------------------------------ nothing keeps moving at rest (no card re-mounts on every poll)

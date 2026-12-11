@@ -515,8 +515,9 @@ get one message, and one when it sees again. See the [guide, chapter 6](GUIDE.md
   evening. The code editor and the camera stay dark.
 - **Colour** of buttons, switches and highlights: the logo's violet, blue, teal, green, amber, pink, or any colour from
   the wheel (one too dark or too pale is adjusted so that it reads well).
-- **Look**: other styles for the same pages: One UI (the usual), Liquid Glass, Material 3 Expressive, HyperOS 4, Studio,
-  Soft, Fluent, Aurora or Night (dark glass tinted by your colour, with a tab marker that stretches as it moves).
+- **Look**: other styles for the same pages: Classic (the usual), Crystal, Tint, Carbon, Line, Cloud, Smoke, Aurora or
+  Night (dark glass tinted by your colour). On every look the marker of the open page stretches as it moves to the next
+  one, and a page's cards rise from below one after the other.
 - **Show the hints**: hides the small texts that explain how to use a page (*Tap to change* and the like).
 
 Colour, look, theme and hints belong to the device you are on.

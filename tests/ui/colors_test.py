@@ -1,5 +1,5 @@
 """Releases 1.52.0 / 1.53.0 (roadmap 6e parts 3 and 4): the accent colour (Settings → Appearance → Colour): the logo's violet, five other
-colours, or any colour from the wheel (made light enough for the dark page); kept on this device; the looks (One UI, Liquid Glass, Material 3 Expressive, HyperOS 4). Against the mock.
+colours, or any colour from the wheel (made light enough for the dark page); kept on this device; the looks (Classic, Crystal, Tint, Carbon, …). Against the mock.
 Usage: colors_test.py <html> <outdir> <port>"""
 import os
 import sys

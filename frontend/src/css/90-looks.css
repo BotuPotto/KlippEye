@@ -209,9 +209,9 @@ html[data-mode="light"][data-look="aurora"] {
   --oui-glass: rgba(255, 255, 255, 0.65);
 }
 
-/* ---- Night (1.193): deep glass tinted by the colour, a light line on top of the cards, glowing filled buttons,
-   tighter corners, and motions of their own: the tab marker stretches (its front edge runs ahead, the back one
-   follows), the cards rise from below, bars grow in. The tints follow the accent, so the logo's violet by default. ---- */
+/* ---- Night (1.193): deep glass tinted by the colour, a light line on top of the cards, glowing filled buttons and
+   marker, tighter corners, cards that glow under a mouse. Its motions (the stretching marker, cards from below, bars
+   growing in) are every look's since 1.194 (css/22-motion.css). The tints follow the accent. ---- */
 html[data-look="night"] {
   --oui-r-card: 18px;
   --oui-r-tile: 14px;
@@ -247,31 +247,8 @@ html[data-look="night"] :is(.bottom-nav__pill, .header-tabs__pill) {
   background: linear-gradient(180deg, rgba(var(--oui-accent-rgb), 0.34), rgba(var(--oui-accent-rgb), 0.16));
   box-shadow: inset 0 0 0 1px rgba(var(--oui-accent-rgb), 0.55), 0 0 18px -2px rgba(var(--oui-accent-rgb), 0.5);
 }
-html[data-look="night"] .oui-progress__bar { box-shadow: 0 0 12px rgba(var(--oui-accent-rgb), 0.55); animation: night-grow var(--oui-dur-bar) var(--oui-ease) backwards; transform-origin: left; }
-@keyframes night-grow { from { transform: scaleX(0); } }
+html[data-look="night"] .oui-progress__bar { box-shadow: 0 0 12px rgba(var(--oui-accent-rgb), 0.55); }
 @media (hover: hover) {
   html[data-look="night"] .oui-card { transition: border-color var(--oui-dur-fast) linear, box-shadow var(--oui-dur-fast) linear; }
   html[data-look="night"] .oui-card:hover { border-color: var(--oui-stroke-strong); box-shadow: inset 0 1px 0 rgba(var(--oui-accent-rgb), 0.2), 0 0 24px -8px rgba(var(--oui-accent-rgb), 0.35); }
-}
-/* the stretching marker: placed by its two edges; the edge on the side it goes to moves fast (power3.out, 0.36 s),
-   the other follows slower (power3.inOut, 0.55 s). Edges are left/right: one small element, so the layout cost is nil. */
-html[data-look="night"] .bottom-nav__pill {
-  --step: calc((100% - 12px - 2px * (var(--tabs) - 1)) / var(--tabs) + 2px);
-  width: auto;
-  transform: none;
-  left: calc(6px + var(--swipe-at, var(--at)) * var(--step));
-  right: calc(6px + (var(--tabs) - 1 - var(--swipe-at, var(--at))) * var(--step));
-}
-html[data-look="night"] .header-tabs__pill { width: auto; transform: none; left: var(--x); right: calc(100% - var(--x) - var(--w)); }
-html[data-look="night"] {
-  --night-lead: calc(var(--oui-dur-spring) * 0.65) cubic-bezier(0.215, 0.61, 0.355, 1);
-  --night-trail: var(--oui-dur-spring) cubic-bezier(0.645, 0.045, 0.355, 1);
-}
-html[data-look="night"] [data-dir="fwd"] > :is(.bottom-nav__pill, .header-tabs__pill) { transition: right var(--night-lead), left var(--night-trail); }
-html[data-look="night"] [data-dir="back"] > :is(.bottom-nav__pill, .header-tabs__pill) { transition: left var(--night-lead), right var(--night-trail); }
-html[data-look="night"] body.is-tab-swiping .bottom-nav__pill { transition: none; }
-/* the cards of a page rise from below, a little further apart (not with reduced motion: there the stagger is 0) */
-@media (prefers-reduced-motion: no-preference) {
-  html[data-look="night"] { --oui-stagger: 45ms; }
-  html[data-look="night"] .app-main { --oui-page-dx: 0px !important; }
 }
