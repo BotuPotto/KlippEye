@@ -7,7 +7,7 @@
        how many, and "open them all";
      · 1.51: the hints, the small texts that explain how to use a page;
      · 1.52: the accent colour: the logo's violet, a few others, or any colour;
-     · 1.53: the look: One UI (the usual), Liquid Glass, Material 3 Expressive, HyperOS 4.
+     · 1.53: the look: Classic (the usual) and the others (renamed in 1.194).
    ========================================================================== */
 
 const LAYOUT_DEVICE_LABELS = () => ({ phone: tx("Phone"), computer: tx("Computer") });
@@ -179,7 +179,7 @@ function LookChoice() {
   const current = LOOKS.includes(layout.look) ? layout.look : "oneui";
   return h(
     SettingsGroup,
-    { title: tx("Look"), note: tx("Another style for the same pages and colours, like a different phone system. On this device.") },
+    { title: tx("Look"), note: tx("Another style for the same pages and colours. On this device.") },
     h(
       "div",
       { className: "look-choices", role: "radiogroup", "aria-label": tx("Look") },

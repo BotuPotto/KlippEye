@@ -203,7 +203,6 @@
  "Android must first allow KlippEye to install apps. In the page that opened turn on «Allow from this source», then come back here: the update starts again by itself.": "Android moet KlippEye eerst toestaan apps te installeren. Zet op de geopende pagina «Toestaan vanuit deze bron» aan en kom dan hier terug: de update start vanzelf opnieuw.",
  "Another model (type its name)…": "Een ander model (typ de naam)…",
  "Another printer with KlippEye on your network": "Een andere printer met KlippEye op je netwerk",
- "Another style for the same pages and colours, like a different phone system. On this device.": "Een andere stijl voor dezelfde pagina's en kleuren, als een ander telefoonsysteem. Op dit apparaat.",
  "Any page that shows the camera": "Elke pagina die de camera toont",
  "App {version} available (you have {installed})": "App {version} beschikbaar (je hebt {installed})",
  "Appearance": "Uiterlijk",
@@ -1931,7 +1930,6 @@
  "Slide a sheet of paper between the nozzle and the bed.": "Schuif een vel papier tussen de nozzle en het bed.",
  "Small window": "Klein venster",
  "Smaller changes and lower local-model ratings are enough, and the local model looks more often: problems are noticed sooner, with more false alarms (the online AI, when used, filters many of them).": "Kleinere veranderingen en lagere waarderingen van het lokale model zijn genoeg, en het lokale model kijkt vaker: problemen worden eerder opgemerkt, met meer valse alarmen (de online AI, als die wordt gebruikt, filtert er veel).",
- "Smoky glass and square corners, like Windows 11": "Rookglas en vierkante hoeken, zoals Windows 11",
  "Smooth time": "Gladde tijd",
  "Smoothing": "Afvlakking",
  "Snapshot (single photo)": "Snapshot (enkele foto)",
@@ -3216,5 +3214,7 @@
  "h": "u",
  "Hold to cancel the print": "Houd ingedrukt om de print te annuleren",
  "Hold…": "Ingedrukt houden…",
- "Deep glass tinted by your colour, glowing buttons, a tab marker that stretches": "Donker glas in jouw kleur, gloeiende knoppen, een tabmarkering die uitrekt"
+ "Smoky glass and square corners": "Rookglas en vierkante hoeken",
+ "Deep glass tinted by your colour, glowing buttons and marker": "Donker glas in jouw kleur, gloeiende knoppen en markering",
+ "Another style for the same pages and colours. On this device.": "Een andere stijl voor dezelfde pagina's en kleuren. Op dit apparaat."
 }

@@ -202,7 +202,6 @@
  "Android must first allow KlippEye to install apps. In the page that opened turn on «Allow from this source», then come back here: the update starts again by itself.": "Сначала Android должен разрешить KlippEye устанавливать приложения. На открывшейся странице включите «Разрешить установку из этого источника», затем вернитесь сюда: обновление начнётся заново само.",
  "Another model (type its name)…": "Другая модель (введите её имя)…",
  "Another printer with KlippEye on your network": "Другой принтер с KlippEye в вашей сети",
- "Another style for the same pages and colours, like a different phone system. On this device.": "Другой стиль для тех же страниц и цветов, как у другой системы телефона. На этом устройстве.",
  "Any page that shows the camera": "Любая страница, показывающая камеру",
  "App {version} available (you have {installed})": "Доступно приложение {version} (у вас {installed})",
  "Appearance": "Внешний вид",
@@ -1896,7 +1895,6 @@
  "No photo from this camera": "Нет снимка с этой камеры",
  "Small window": "Маленькое окно",
  "Smaller changes and lower local-model ratings are enough, and the local model looks more often: problems are noticed sooner, with more false alarms (the online AI, when used, filters many of them).": "Достаточно меньших изменений и более низких оценок локальной модели, которая к тому же смотрит чаще: проблемы замечаются раньше, но ложных тревог больше (онлайн-ИИ, если используется, отсеивает многие).",
- "Smoky glass and square corners, like Windows 11": "Дымчатое стекло и прямые углы, как в Windows 11",
  "Smooth time": "Время сглаживания",
  "Smoothing": "Сглаживание",
  "Snapshot (single photo)": "Снимок (одно фото)",
@@ -3216,5 +3214,7 @@
  "h": "ч",
  "Hold to cancel the print": "Удерживайте, чтобы отменить печать",
  "Hold…": "Удерживайте…",
- "Deep glass tinted by your colour, glowing buttons, a tab marker that stretches": "Тёмное стекло вашего цвета, светящиеся кнопки, метка вкладки, которая растягивается"
+ "Smoky glass and square corners": "Дымчатое стекло и прямые углы",
+ "Deep glass tinted by your colour, glowing buttons and marker": "Тёмное стекло вашего цвета, светящиеся кнопки и метка",
+ "Another style for the same pages and colours. On this device.": "Другой стиль для тех же страниц и цветов. На этом устройстве."
 }

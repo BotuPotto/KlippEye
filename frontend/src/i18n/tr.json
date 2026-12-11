@@ -203,7 +203,6 @@
  "Android must first allow KlippEye to install apps. In the page that opened turn on «Allow from this source», then come back here: the update starts again by itself.": "Android önce KlippEye'ın uygulama yüklemesine izin vermeli. Açılan sayfada «Bu kaynaktan izin ver»i aç, sonra buraya dön: güncelleme kendiliğinden yeniden başlar.",
  "Another model (type its name)…": "Başka bir model (adını yaz)…",
  "Another printer with KlippEye on your network": "Ağında KlippEye'lı başka bir yazıcı",
- "Another style for the same pages and colours, like a different phone system. On this device.": "Aynı sayfalar ve renkler için başka bir stil, farklı bir telefon sistemi gibi. Bu cihazda.",
  "Any page that shows the camera": "Kamerayı gösteren herhangi bir sayfa",
  "App {version} available (you have {installed})": "Uygulama {version} mevcut (sende {installed} var)",
  "Appearance": "Görünüm",
@@ -1931,7 +1930,6 @@
  "Slide a sheet of paper between the nozzle and the bed.": "Nozul ile tabla arasından bir kâğıt kaydır.",
  "Small window": "Küçük pencere",
  "Smaller changes and lower local-model ratings are enough, and the local model looks more often: problems are noticed sooner, with more false alarms (the online AI, when used, filters many of them).": "Daha küçük değişiklikler ve daha düşük yerel model puanları yeter ve yerel model daha sık bakar: sorunlar daha erken fark edilir, daha çok yanlış alarmla (çevrimiçi AI kullanılıyorsa çoğunu süzer).",
- "Smoky glass and square corners, like Windows 11": "Dumanlı cam ve köşeli köşeler, Windows 11 gibi",
  "Smooth time": "Yumuşatma süresi",
  "Smoothing": "Yumuşatma",
  "Snapshot (single photo)": "Anlık görüntü (tek fotoğraf)",
@@ -3216,5 +3214,7 @@
  "h": "sa",
  "Hold to cancel the print": "Baskıyı iptal etmek için basılı tutun",
  "Hold…": "Basılı tutun…",
- "Deep glass tinted by your colour, glowing buttons, a tab marker that stretches": "Renginle tonlanmış koyu cam, parlayan düğmeler, uzayan bir sekme işareti"
+ "Smoky glass and square corners": "Füme cam ve köşeli kenarlar",
+ "Deep glass tinted by your colour, glowing buttons and marker": "Renginle tonlanmış koyu cam, parlayan düğmeler ve işaret",
+ "Another style for the same pages and colours. On this device.": "Aynı sayfalar ve renkler için başka bir stil. Bu cihazda."
 }

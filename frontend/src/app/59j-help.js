@@ -357,7 +357,7 @@ const HELP = {
       { id: "name", title: tx("Name"), text: [tx("A name of your own (example: Voron.287): shown in the top bar and in the browser tab, useful with more than one printer. Empty: the name of the brand.")] },
       { id: "theme", title: tx("Theme"), text: [tx("«As the device» follows the dark or light mode of the phone or computer, also when it changes by itself in the evening.")] },
       { id: "colour", title: tx("Colour"), text: [tx("The colour of buttons, switches and highlights on this device. A colour that is too dark or too pale is made lighter or deeper, so that it reads on the page.")] },
-      { id: "look", title: tx("Look"), text: [tx("Another style for the same pages and colours, like a different phone system. On this device.")] },
+      { id: "look", title: tx("Look"), text: [tx("Another style for the same pages and colours. On this device.")] },
       { id: "cards", title: tx("Cards"), text: [tx("Drag a card by its handle (or use the arrows) to move it, also into the other column; the switch shows or hides it. Each kind of device keeps its own layout.")] },
     ],
   },

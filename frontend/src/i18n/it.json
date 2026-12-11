@@ -202,7 +202,6 @@
  "Android must first allow KlippEye to install apps. In the page that opened turn on «Allow from this source», then come back here: the update starts again by itself.": "Android deve prima permettere a KlippEye di installare app. Nella pagina che si è aperta attiva «Consenti da questa fonte», poi torna qui: l'aggiornamento riparte da solo.",
  "Another model (type its name)…": "Un altro modello (scrivine il nome)…",
  "Another printer with KlippEye on your network": "Un'altra stampante con KlippEye nella tua rete",
- "Another style for the same pages and colours, like a different phone system. On this device.": "Un altro stile per le stesse pagine e gli stessi colori, come un altro sistema per telefoni. Su questo dispositivo.",
  "Any page that shows the camera": "Qualsiasi pagina che mostri la telecamera",
  "App {version} available (you have {installed})": "Disponibile l'app {version} (hai la {installed})",
  "Appearance": "Aspetto",
@@ -1896,7 +1895,6 @@
  "No photo from this camera": "Nessuna immagine da questa telecamera",
  "Small window": "Finestra piccola",
  "Smaller changes and lower local-model ratings are enough, and the local model looks more often: problems are noticed sooner, with more false alarms (the online AI, when used, filters many of them).": "Bastano cambiamenti più piccoli e valutazioni più basse del modello locale, che guarda anche più spesso: i problemi vengono notati prima, con più falsi allarmi (l'IA online, se usata, ne filtra molti).",
- "Smoky glass and square corners, like Windows 11": "Vetro fumé e angoli squadrati, come Windows 11",
  "Smooth time": "Smooth time",
  "Smoothing": "Smussatura",
  "Snapshot (single photo)": "Snapshot (foto singola)",
@@ -3216,5 +3214,7 @@
  "h": "h",
  "Hold to cancel the print": "Tieni premuto per annullare la stampa",
  "Hold…": "Tieni premuto…",
- "Deep glass tinted by your colour, glowing buttons, a tab marker that stretches": "Vetro scuro tinto del tuo colore, pulsanti luminosi, un segno della scheda che si allunga"
+ "Smoky glass and square corners": "Vetro fumé e angoli squadrati",
+ "Deep glass tinted by your colour, glowing buttons and marker": "Vetro scuro tinto del tuo colore, pulsanti e segno luminosi",
+ "Another style for the same pages and colours. On this device.": "Un altro stile per le stesse pagine e gli stessi colori. Su questo dispositivo."
 }

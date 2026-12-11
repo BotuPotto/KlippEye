@@ -104,7 +104,6 @@ function App() {
   const [printJob, setPrintJob] = useState(null);
   const [editorSession, setEditorSession] = useState(null); // { path, content, token } while a file is open
   const [imagePath, setImagePath] = useState(null);
-  const [pageDx, setPageDx] = useState(0); // 1.134: the side the new page comes from (css/22-motion.css, oui-rise)
 
   const status = usePrinterStatus();
   const klipper = useKlipperState();
@@ -139,11 +138,6 @@ function App() {
   useModalInputScroll();
   useEffect(scrollPageToTop, [tab]);
   useEffect(() => {
-    if (!pageDx) return undefined;
-    const timer = setTimeout(() => setPageDx(0), 800); // after the cards have arrived: the ones that come later rise straight
-    return () => clearTimeout(timer);
-  }, [pageDx, tab]);
-  useEffect(() => {
     document.documentElement.classList.toggle("is-wide", desktop);
   }, [desktop]);
 
@@ -157,7 +151,6 @@ function App() {
     unlessUnsaved(() => {
       if (inlineEditor && id !== tab) setEditorSession(null); // the wide editor belongs to the Config page: it does not follow to the others
       storage.set(STORAGE_KEYS.currentTab, id);
-      setPageDx(Math.sign(TAB_IDS.indexOf(id) - TAB_IDS.indexOf(tab)) * 32);
       setTab(id);
     });
   useTabSwipe({ enabled: !desktop, tab, tabs: TAB_IDS, onSelect: selectTab });
@@ -218,7 +211,7 @@ function App() {
         )
       : h(
           "main",
-          { className: "app-main", style: pageDx ? { "--oui-page-dx": pageDx + "px" } : undefined },
+          { className: "app-main" },
           h(KlipperStateBanner, { state: klipper }),
           h(PageTitle, null, TAB_TITLES[tab]),
           pages[tab],

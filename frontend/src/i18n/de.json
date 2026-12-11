@@ -202,7 +202,6 @@
  "Android must first allow KlippEye to install apps. In the page that opened turn on «Allow from this source», then come back here: the update starts again by itself.": "Android muss KlippEye zuerst erlauben, Apps zu installieren. Schalte auf der geöffneten Seite «Aus dieser Quelle zulassen» ein und komm hierher zurück: das Update startet von selbst neu.",
  "Another model (type its name)…": "Ein anderes Modell (Namen eingeben)…",
  "Another printer with KlippEye on your network": "Ein anderer Drucker mit KlippEye in deinem Netzwerk",
- "Another style for the same pages and colours, like a different phone system. On this device.": "Ein anderer Stil für dieselben Seiten und Farben, wie ein anderes Telefonsystem. Auf diesem Gerät.",
  "Any page that shows the camera": "Jede Seite, die die Kamera zeigt",
  "App {version} available (you have {installed})": "App {version} verfügbar (du hast {installed})",
  "Appearance": "Darstellung",
@@ -1896,7 +1895,6 @@
  "No photo from this camera": "Kein Foto von dieser Kamera",
  "Small window": "Kleines Fenster",
  "Smaller changes and lower local-model ratings are enough, and the local model looks more often: problems are noticed sooner, with more false alarms (the online AI, when used, filters many of them).": "Kleinere Änderungen und niedrigere Bewertungen des lokalen Modells genügen, und es schaut öfter: Probleme werden früher bemerkt, mit mehr Fehlalarmen (die Online-KI, wenn genutzt, filtert viele davon).",
- "Smoky glass and square corners, like Windows 11": "Rauchglas und eckige Ecken, wie Windows 11",
  "Smooth time": "Smooth time",
  "Smoothing": "Glättung",
  "Snapshot (single photo)": "Schnappschuss (einzelnes Foto)",
@@ -3216,5 +3214,7 @@
  "h": "Std.",
  "Hold to cancel the print": "Zum Abbrechen des Drucks gedrückt halten",
  "Hold…": "Halten…",
- "Deep glass tinted by your colour, glowing buttons, a tab marker that stretches": "Dunkles Glas in deiner Farbe, leuchtende Tasten, eine Tab-Markierung, die sich dehnt"
+ "Smoky glass and square corners": "Rauchglas und eckige Ecken",
+ "Deep glass tinted by your colour, glowing buttons and marker": "Dunkles Glas in deiner Farbe, leuchtende Tasten und Markierung",
+ "Another style for the same pages and colours. On this device.": "Ein anderer Stil für dieselben Seiten und Farben. Auf diesem Gerät."
 }

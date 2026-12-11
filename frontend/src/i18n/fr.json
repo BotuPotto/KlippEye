@@ -202,7 +202,6 @@
  "Android must first allow KlippEye to install apps. In the page that opened turn on «Allow from this source», then come back here: the update starts again by itself.": "Android doit d'abord autoriser KlippEye à installer des applis. Dans la page qui s'est ouverte, activez «Autoriser cette source», puis revenez ici : la mise à jour repart toute seule.",
  "Another model (type its name)…": "Un autre modèle (tapez son nom)…",
  "Another printer with KlippEye on your network": "Une autre imprimante avec KlippEye sur votre réseau",
- "Another style for the same pages and colours, like a different phone system. On this device.": "Un autre style pour les mêmes pages et les mêmes couleurs, comme un autre système de téléphone. Sur cet appareil.",
  "Any page that shows the camera": "Toute page qui montre la caméra",
  "App {version} available (you have {installed})": "App {version} disponible (vous avez {installed})",
  "Appearance": "Apparence",
@@ -1896,7 +1895,6 @@
  "No photo from this camera": "Pas de photo de cette caméra",
  "Small window": "Petite fenêtre",
  "Smaller changes and lower local-model ratings are enough, and the local model looks more often: problems are noticed sooner, with more false alarms (the online AI, when used, filters many of them).": "Des changements plus petits et des notes plus basses du modèle local suffisent, et il regarde plus souvent : les problèmes sont remarqués plus tôt, avec plus de fausses alarmes (l'IA en ligne, si utilisée, en filtre beaucoup).",
- "Smoky glass and square corners, like Windows 11": "Verre fumé et angles droits, comme Windows 11",
  "Smooth time": "Smooth time",
  "Smoothing": "Lissage",
  "Snapshot (single photo)": "Instantané (photo unique)",
@@ -3216,5 +3214,7 @@
  "h": "h",
  "Hold to cancel the print": "Maintenez pour annuler l'impression",
  "Hold…": "Maintenez…",
- "Deep glass tinted by your colour, glowing buttons, a tab marker that stretches": "Verre sombre teinté de ta couleur, boutons lumineux, un repère d'onglet qui s'étire"
+ "Smoky glass and square corners": "Verre fumé et coins carrés",
+ "Deep glass tinted by your colour, glowing buttons and marker": "Verre sombre teinté de ta couleur, boutons et repère lumineux",
+ "Another style for the same pages and colours. On this device.": "Un autre style pour les mêmes pages et couleurs. Sur cet appareil."
 }

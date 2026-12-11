@@ -202,7 +202,6 @@
  "Android must first allow KlippEye to install apps. In the page that opened turn on «Allow from this source», then come back here: the update starts again by itself.": "Android musi najpierw pozwolić KlippEye instalować aplikacje. Na stronie, która się otworzyła, włącz „Zezwalaj z tego źródła”, potem wróć tutaj: aktualizacja ruszy sama od nowa.",
  "Another model (type its name)…": "Inny model (wpisz jego nazwę)…",
  "Another printer with KlippEye on your network": "Inna drukarka z KlippEye w twojej sieci",
- "Another style for the same pages and colours, like a different phone system. On this device.": "Inny styl tych samych stron i kolorów, jak inny system telefonu. Na tym urządzeniu.",
  "Any page that shows the camera": "Dowolna strona pokazująca kamerę",
  "App {version} available (you have {installed})": "Dostępna aplikacja {version} (masz {installed})",
  "Appearance": "Wygląd",
@@ -1896,7 +1895,6 @@
  "No photo from this camera": "Brak zdjęcia z tej kamery",
  "Small window": "Małe okno",
  "Smaller changes and lower local-model ratings are enough, and the local model looks more often: problems are noticed sooner, with more false alarms (the online AI, when used, filters many of them).": "Wystarczą mniejsze zmiany i niższe oceny modelu lokalnego, który też patrzy częściej: problemy są zauważane wcześniej, z większą liczbą fałszywych alarmów (AI online, jeśli używana, wiele z nich odfiltrowuje).",
- "Smoky glass and square corners, like Windows 11": "Przydymione szkło i kanciaste narożniki, jak Windows 11",
  "Smooth time": "Czas wygładzania",
  "Smoothing": "Wygładzanie",
  "Snapshot (single photo)": "Snapshot (pojedyncze zdjęcie)",
@@ -3216,5 +3214,7 @@
  "h": "godz.",
  "Hold to cancel the print": "Przytrzymaj, aby anulować wydruk",
  "Hold…": "Przytrzymaj…",
- "Deep glass tinted by your colour, glowing buttons, a tab marker that stretches": "Ciemne szkło w twoim kolorze, świecące przyciski, znacznik karty, który się rozciąga"
+ "Smoky glass and square corners": "Przydymione szkło i kwadratowe rogi",
+ "Deep glass tinted by your colour, glowing buttons and marker": "Ciemne szkło w twoim kolorze, świecące przyciski i znacznik",
+ "Another style for the same pages and colours. On this device.": "Inny styl dla tych samych stron i kolorów. Na tym urządzeniu."
 }

@@ -308,8 +308,9 @@ keeps it readable).
   `--oui-ease-in` for exits; linear only for fades; durations 100–550 ms (`--oui-dur-press` 100, `-fast` 150, `-base`
   250, `-slow` 350, `-exit` 150, `-bar` 450, `-spring` 550). Dialogs grow out of the tapped point (`oui-pop` from
   scale 0.6; a MutationObserver in `app/22-motion.js` sets their transform-origin) and shrink back into it; every new
-  dialog/sheet is wrapped in `Presence` (or is a `ConfirmDialog`). Tab change: the marker slides, the new page's cards
-  come from the side of the tab (`--oui-page-dx`) one after another (35 ms apart). Home's cards slide to new places
+  dialog/sheet is wrapped in `Presence` (or is a `ConfirmDialog`). Tab change (1.194.0, every look): the marker stretches
+  (placed by `left`/`right`, the edge on the side it goes to moves faster: `data-dir` from `useMoveDirection`,
+  `app/33-bottom-nav.js`), the new page's cards rise from below one after another (45 ms apart), progress bars grow in. Home's cards slide to new places
   (`useCardMorph`, keyed by `data-slot`). 1.134.1: the side menu, its pages and rows, and `Collapse` use the spring
   too; a folded card animates its height (`Card` + `foldCard` in `app/20-ui-primitives.js`: the height at the
   chevron's tap → the new one, content kept by `is-folding` while it folds, folding at half the spring's time).
@@ -317,15 +318,18 @@ keeps it readable).
   `app/22-motion.js`); the guide / AI panel (`.help-overlay`, `.help-sheet`) and the guided set-up enter and leave like
   the other layers; the notification invite and the connection strip slide in. Every layer added since must get an
   enter rule and a `[data-presence="leaving"]` rule in `css/22-motion.css` (`motion_test.py` checks a few of them).
-  Only opacity and transforms are animated, plus `Collapse` heights and a card's fold. 1.192.0: a pressed control's
+  Only opacity and transforms are animated, plus `Collapse` heights, a card's fold and the tab markers' edges. 1.192.0: a pressed control's
   transform uses `var(--oui-press-dur) var(--oui-press-ease)` (the spring at rest, `--oui-dur-press` with `--oui-ease` on
   `:active`), so it goes down fast and springs back; a new pressable control uses the same pair. Menu items fade in
   half a stagger apart.
   `prefers-reduced-motion` makes every duration 1 ms. Nothing animates at rest (`tests/ui/motion_test.py`).
   Rejected by the owner: a view of all pages at once, full redesigns (three demos, 17 Nov), Dock magnification.
-  1.193.0, the look «Night» (`90-looks.css`, from the owner's video of 11 Dec): its tab markers are placed by `left`/`right`
-  and the edge on the side they go to moves faster (`data-dir` from `useMoveDirection`, `app/33-bottom-nav.js`), the one
-  layout animation besides `Collapse` and a card's fold; its cards rise from below at 45 ms.
+  The markers' `left`/`right` is the one layout animation besides `Collapse` and a card's fold. These motions came with the
+  look «Night» (1.193.0, from the owner's video of 11 Dec) and went to every look in 1.194.0.
+- **Looks** (Settings → Appearance, `LOOKS` in `app/19-layout.js`, `css/90-looks.css`): since 1.194.0 they have names of
+  our own (the owner's ask): Classic (`oneui`, the default), Crystal (`glass`), Tint (`material`), Carbon (`hyperos`), Line
+  (`studio`), Cloud (`soft`), Smoke (`fluent`), Aurora, Night. The ids stay (stored in the settings); never name a
+  product in a look's label or text.
 - **Home follows the moment** (1.134; the computer too since 1.163.0): `homeMoment` (alarm / pause / heat / print / idle) and
   `HOME_MOMENTS` in `app/99-main.js` filter the cards; the order and hidden cards stay the person's (Settings →
   Appearance → Cards; since 1.188.0 kept on the Raspberry in the dashboard setting `layout`, per phone / computer, no tablet); an alarm puts the camera first and dims the rest except the print card. 1.163.0: cards that exist
@@ -511,4 +515,4 @@ Status only. The history of every change is in `CHANGELOG.md` and in the plans; 
 
 ### Open PRs
 Check with `gh api "repos/BotuPotto/KlippEye/pulls?state=open" --jq '.[]|"\(.number) \(.head.ref) \(.title)"'`; a
-stacked PR says «Built on #N» on its first line. Update this line in any PR that opens or closes others. At the time of writing: only the PR of the Night look (1.193.0).
+stacked PR says «Built on #N» on its first line. Update this line in any PR that opens or closes others. At the time of writing: only the PR of the motions on every look and the new look names (1.194.0).
