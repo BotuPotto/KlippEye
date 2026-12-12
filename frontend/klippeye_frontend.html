@@ -4745,24 +4745,25 @@ button.ai-header-badge { cursor: pointer; font: inherit; color: inherit; }
   backdrop-filter: blur(14px);
   animation: oui-fade var(--oui-dur-base) linear;
 }
+/* 1.195: a panel floating 10 px from the screen's edges, rounded on every corner, that slides in from the left */
 .drawer {
   position: absolute;
-  top: 0;
-  bottom: 0;
-  left: 0;
+  top: calc(10px + env(safe-area-inset-top, 0px));
+  bottom: 10px;
+  left: 10px;
   display: flex;
   flex-direction: column;
   box-sizing: border-box;
-  width: min(420px, calc(100vw - 44px)); /* a strip of the page stays visible: a tap on it closes the menu */
-  padding-top: env(safe-area-inset-top, 0);
-  background: color-mix(in srgb, var(--oui-glass-solid) 93%, transparent);
-  border-right: 1px solid var(--oui-stroke-strong);
-  border-radius: 0 var(--oui-r-card) var(--oui-r-card) 0;
-  box-shadow: var(--oui-shadow-float);
+  width: min(420px, calc(100vw - 64px)); /* a strip of the page stays visible: a tap on it closes the menu */
+  overflow: hidden;
+  background: color-mix(in srgb, var(--oui-glass-solid) 95%, transparent);
+  border: 1px solid var(--oui-stroke-strong);
+  border-radius: var(--oui-r-card);
+  box-shadow: inset 0 1px 0 rgba(var(--oui-white-rgb), 0.08), var(--oui-shadow-float);
   animation: drawer-in var(--oui-dur-spring) var(--oui-spring);
 }
-@keyframes drawer-in { from { transform: translateX(-100%); } }
-@keyframes drawer-out { to { transform: translateX(-100%); } }
+@keyframes drawer-in { from { transform: translateX(calc(-100% - 12px)); } }
+@keyframes drawer-out { to { transform: translateX(calc(-100% - 12px)); } }
 @keyframes drawer-page-in { from { opacity: 0; transform: translateX(14px); } }
 [data-presence="leaving"] .drawer-overlay { animation: oui-fade-out var(--oui-dur-exit) linear forwards; }
 [data-presence="leaving"] .drawer { animation: drawer-out var(--oui-dur-exit) var(--oui-ease-in) forwards; }
@@ -5053,8 +5054,8 @@ button.ai-header-badge { cursor: pointer; font: inherit; color: inherit; }
 .set-entry.is-off .oui-row__name { color: var(--oui-text-3); }
 
 /* ---- 1.65: a page fills the phone's screen; on a computer the menu is one panel in the middle ---- */
-.drawer { transition: width var(--oui-dur-slow) var(--oui-ease), border-radius var(--oui-dur-slow) var(--oui-ease); }
-.drawer.drawer--full { width: 100vw; border-right: 0; border-radius: 0; }
+.drawer { transition: width var(--oui-dur-slow) var(--oui-ease), top var(--oui-dur-slow) var(--oui-ease), bottom var(--oui-dur-slow) var(--oui-ease), left var(--oui-dur-slow) var(--oui-ease), border-radius var(--oui-dur-slow) var(--oui-ease); }
+.drawer.drawer--full { top: 0; bottom: 0; left: 0; width: 100vw; padding-top: env(safe-area-inset-top, 0); border: 0; border-radius: 0; box-shadow: none; }
 
 .drawer-overlay--panel { display: grid; place-items: center; padding: 24px; }
 .drawer.drawer--panel {
@@ -10903,7 +10904,7 @@ function usePrinterFunctions() {
    ========================================================================== */
 
 /** Written by build.py from the VERSION file of the release; stays as it is when the page is built by hand. */
-const DASHBOARD_RELEASE = "1.194.0";
+const DASHBOARD_RELEASE = "1.195.0";
 const dashboardRelease = () => (DASHBOARD_RELEASE.startsWith("__") ? "sviluppo" : DASHBOARD_RELEASE);
 
 /** The interface level this page needs from the backend (the backend says its own in /api/version). */
@@ -33596,10 +33597,29 @@ function SettingsDrawer({ menu, updates, printing, lockReason, homedAxes, busy, 
   const { page } = menu;
   const wide = useIsDesktop();
   const touch = useRef(null);
+  const panelRef = useRef(null);
   const onTouchStart = (event) => {
     const point = event.touches[0];
     const onControl = event.target && event.target.closest && event.target.closest(SWIPE_IGNORE);
-    touch.current = event.touches.length === 1 && !onControl ? { x: point.clientX, y: point.clientY, t: Date.now() } : null;
+    touch.current = event.touches.length === 1 && !onControl ? { x: point.clientX, y: point.clientY, t: Date.now(), sideways: null } : null;
+  };
+  // 1.195: the panel follows a finger dragging it to the left, and springs back if the drag does not close it
+  const onTouchMove = (event) => {
+    const start = touch.current;
+    const panel = panelRef.current;
+    if (!start || !panel) return;
+    const dx = event.touches[0].clientX - start.x;
+    const dy = event.touches[0].clientY - start.y;
+    if (start.sideways === null && Math.abs(dx) + Math.abs(dy) > 8) start.sideways = Math.abs(dx) > Math.abs(dy) * 2;
+    if (!start.sideways) return;
+    panel.style.transition = "none";
+    panel.style.transform = "translateX(" + Math.min(0, dx) + "px)";
+  };
+  const settle = () => {
+    const panel = panelRef.current;
+    if (!panel || !panel.style.transform) return;
+    panel.style.transition = "transform var(--oui-dur-spring) var(--oui-spring)";
+    panel.style.transform = "";
   };
   const onTouchEnd = (event) => {
     const start = touch.current;
@@ -33608,6 +33628,11 @@ function SettingsDrawer({ menu, updates, printing, lockReason, homedAxes, busy, 
     const point = event.changedTouches[0];
     const dx = point.clientX - start.x;
     if (dx < -SWIPE_CLOSE_PX && Math.abs(dx) > Math.abs(point.clientY - start.y) * 2 && Date.now() - start.t < SWIPE_CLOSE_MAX_MS) menu.close();
+    else settle();
+  };
+  const onTouchCancel = () => {
+    touch.current = null;
+    settle();
   };
   let body;
   if (page === "printer") body = h(PrinterPage);
@@ -33674,7 +33699,7 @@ function SettingsDrawer({ menu, updates, printing, lockReason, homedAxes, busy, 
     h(
       "aside",
       // 1.65: on a phone a page fills the screen (the list is the side panel)
-      { className: cx("drawer", page && "drawer--full"), role: "dialog", "aria-modal": "true", "aria-label": tx("Settings"), onTouchStart, onTouchEnd },
+      { className: cx("drawer", page && "drawer--full"), ref: panelRef, role: "dialog", "aria-modal": "true", "aria-label": tx("Settings"), onTouchStart, onTouchMove, onTouchEnd, onTouchCancel },
       h(
         "div",
         { className: "drawer__head" },

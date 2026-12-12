@@ -1,5 +1,13 @@
 # Changelog (Cosa cambia in ogni release)
 
+## 1.195.0
+
+- **A floating side menu.** On the phone, the settings menu is now a panel that floats 10 px away from the screen's
+  edges, with rounded corners on every side, and slides in from the left with a light spring. It stays opaque, so the
+  text reads as before. When you open one of its pages it grows to the full screen as it used to.
+- **The menu follows your finger.** Dragging the menu to the left moves it with your finger. Let go after a short drag
+  and it springs back to its place; a quick swipe still closes it.
+
 ## 1.194.0
 
 - **The Night motions on every look.** Whatever look you use, the marker of the open page now stretches as it moves to

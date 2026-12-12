@@ -102,6 +102,15 @@ with sync_playwright() as p:
     ok("swipe: 80 px is not enough any more (it was 70)", pg.locator(".drawer").count() == 1)
     pg.evaluate(SWIPE, [330, 120, 900, None]); pg.wait_for_timeout(300)
     ok("swipe: a slow drag does not close it", pg.locator(".drawer").count() == 1)
+    # 1.195.0: the panel follows the finger while it drags, and springs back when the drag does not close it
+    DRAG = """() => new Promise((done) => { const el = document.querySelector('.drawer__body'), panel = document.querySelector('.drawer');
+      const r = el.getBoundingClientRect(); const y = r.top + 20; const before = panel.getBoundingClientRect().left;
+      const mk = (type, x) => { const t = new Touch({ identifier: 1, target: el, clientX: x, clientY: y }); return new TouchEvent(type, { bubbles: true, cancelable: true, touches: type === 'touchend' ? [] : [t], changedTouches: [t] }); };
+      el.dispatchEvent(mk('touchstart', 330)); el.dispatchEvent(mk('touchmove', 300)); el.dispatchEvent(mk('touchmove', 250));
+      const during = panel.getBoundingClientRect().left;
+      setTimeout(() => { el.dispatchEvent(mk('touchend', 250)); setTimeout(() => done([before, during, panel.getBoundingClientRect().left]), 800); }, 700); })"""
+    lefts = pg.evaluate(DRAG)
+    ok("1.195.0: the menu follows a finger dragging it left, then springs back to its place", lefts[1] < lefts[0] - 60 and abs(lefts[2] - lefts[0]) < 1 and pg.locator(".drawer").count() == 1, lefts)
     pg.evaluate(SWIPE, [330, 100, 120, ".set-num__range"]); pg.wait_for_timeout(300)
     ok("swipe: started on a slider it never closes the menu", pg.locator(".drawer").count() == 1)
 
