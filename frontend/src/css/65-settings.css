@@ -34,24 +34,25 @@
   backdrop-filter: blur(14px);
   animation: oui-fade var(--oui-dur-base) linear;
 }
+/* 1.195: a panel floating 10 px from the screen's edges, rounded on every corner, that slides in from the left */
 .drawer {
   position: absolute;
-  top: 0;
-  bottom: 0;
-  left: 0;
+  top: calc(10px + env(safe-area-inset-top, 0px));
+  bottom: 10px;
+  left: 10px;
   display: flex;
   flex-direction: column;
   box-sizing: border-box;
   width: min(420px, calc(100vw - 44px)); /* a strip of the page stays visible: a tap on it closes the menu */
-  padding-top: env(safe-area-inset-top, 0);
-  background: color-mix(in srgb, var(--oui-glass-solid) 93%, transparent);
-  border-right: 1px solid var(--oui-stroke-strong);
-  border-radius: 0 var(--oui-r-card) var(--oui-r-card) 0;
-  box-shadow: var(--oui-shadow-float);
+  overflow: hidden;
+  background: color-mix(in srgb, var(--oui-glass-solid) 95%, transparent);
+  border: 1px solid var(--oui-stroke-strong);
+  border-radius: var(--oui-r-card);
+  box-shadow: inset 0 1px 0 rgba(var(--oui-white-rgb), 0.08), var(--oui-shadow-float);
   animation: drawer-in var(--oui-dur-spring) var(--oui-spring);
 }
-@keyframes drawer-in { from { transform: translateX(-100%); } }
-@keyframes drawer-out { to { transform: translateX(-100%); } }
+@keyframes drawer-in { from { transform: translateX(calc(-100% - 12px)); } }
+@keyframes drawer-out { to { transform: translateX(calc(-100% - 12px)); } }
 @keyframes drawer-page-in { from { opacity: 0; transform: translateX(14px); } }
 [data-presence="leaving"] .drawer-overlay { animation: oui-fade-out var(--oui-dur-exit) linear forwards; }
 [data-presence="leaving"] .drawer { animation: drawer-out var(--oui-dur-exit) var(--oui-ease-in) forwards; }
@@ -342,8 +343,8 @@
 .set-entry.is-off .oui-row__name { color: var(--oui-text-3); }
 
 /* ---- 1.65: a page fills the phone's screen; on a computer the menu is one panel in the middle ---- */
-.drawer { transition: width var(--oui-dur-slow) var(--oui-ease), border-radius var(--oui-dur-slow) var(--oui-ease); }
-.drawer.drawer--full { width: 100vw; border-right: 0; border-radius: 0; }
+.drawer { transition: width var(--oui-dur-slow) var(--oui-ease), top var(--oui-dur-slow) var(--oui-ease), bottom var(--oui-dur-slow) var(--oui-ease), left var(--oui-dur-slow) var(--oui-ease), border-radius var(--oui-dur-slow) var(--oui-ease); }
+.drawer.drawer--full { top: 0; bottom: 0; left: 0; width: 100vw; padding-top: env(safe-area-inset-top, 0); border: 0; border-radius: 0; box-shadow: none; }
 
 .drawer-overlay--panel { display: grid; place-items: center; padding: 24px; }
 .drawer.drawer--panel {

@@ -1156,10 +1156,29 @@ function SettingsDrawer({ menu, updates, printing, lockReason, homedAxes, busy, 
   const { page } = menu;
   const wide = useIsDesktop();
   const touch = useRef(null);
+  const panelRef = useRef(null);
   const onTouchStart = (event) => {
     const point = event.touches[0];
     const onControl = event.target && event.target.closest && event.target.closest(SWIPE_IGNORE);
-    touch.current = event.touches.length === 1 && !onControl ? { x: point.clientX, y: point.clientY, t: Date.now() } : null;
+    touch.current = event.touches.length === 1 && !onControl ? { x: point.clientX, y: point.clientY, t: Date.now(), sideways: null } : null;
+  };
+  // 1.195: the panel follows a finger dragging it to the left, and springs back if the drag does not close it
+  const onTouchMove = (event) => {
+    const start = touch.current;
+    const panel = panelRef.current;
+    if (!start || !panel) return;
+    const dx = event.touches[0].clientX - start.x;
+    const dy = event.touches[0].clientY - start.y;
+    if (start.sideways === null && Math.abs(dx) + Math.abs(dy) > 8) start.sideways = Math.abs(dx) > Math.abs(dy) * 2;
+    if (!start.sideways) return;
+    panel.style.transition = "none";
+    panel.style.transform = "translateX(" + Math.min(0, dx) + "px)";
+  };
+  const settle = () => {
+    const panel = panelRef.current;
+    if (!panel || !panel.style.transform) return;
+    panel.style.transition = "transform var(--oui-dur-spring) var(--oui-spring)";
+    panel.style.transform = "";
   };
   const onTouchEnd = (event) => {
     const start = touch.current;
@@ -1168,6 +1187,11 @@ function SettingsDrawer({ menu, updates, printing, lockReason, homedAxes, busy, 
     const point = event.changedTouches[0];
     const dx = point.clientX - start.x;
     if (dx < -SWIPE_CLOSE_PX && Math.abs(dx) > Math.abs(point.clientY - start.y) * 2 && Date.now() - start.t < SWIPE_CLOSE_MAX_MS) menu.close();
+    else settle();
+  };
+  const onTouchCancel = () => {
+    touch.current = null;
+    settle();
   };
   let body;
   if (page === "printer") body = h(PrinterPage);
@@ -1234,7 +1258,7 @@ function SettingsDrawer({ menu, updates, printing, lockReason, homedAxes, busy, 
     h(
       "aside",
       // 1.65: on a phone a page fills the screen (the list is the side panel)
-      { className: cx("drawer", page && "drawer--full"), role: "dialog", "aria-modal": "true", "aria-label": tx("Settings"), onTouchStart, onTouchEnd },
+      { className: cx("drawer", page && "drawer--full"), ref: panelRef, role: "dialog", "aria-modal": "true", "aria-label": tx("Settings"), onTouchStart, onTouchMove, onTouchEnd, onTouchCancel },
       h(
         "div",
         { className: "drawer__head" },

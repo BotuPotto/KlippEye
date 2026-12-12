@@ -322,6 +322,9 @@ keeps it readable).
   transform uses `var(--oui-press-dur) var(--oui-press-ease)` (the spring at rest, `--oui-dur-press` with `--oui-ease` on
   `:active`), so it goes down fast and springs back; a new pressable control uses the same pair. Menu items fade in
   half a stagger apart.
+  1.195.0: the phone's settings menu (`.drawer`) floats 10 px from the edges with every corner rounded (opaque, the owner's
+  choice), slides in with the spring, follows a finger dragging it left and springs back (`SettingsDrawer`, `back_test.py`);
+  `.drawer--full` (a page open) is full screen and square.
   `prefers-reduced-motion` makes every duration 1 ms. Nothing animates at rest (`tests/ui/motion_test.py`).
   Rejected by the owner: a view of all pages at once, full redesigns (three demos, 17 Nov), Dock magnification.
   The markers' `left`/`right` is the one layout animation besides `Collapse` and a card's fold. These motions came with the
@@ -515,4 +518,4 @@ Status only. The history of every change is in `CHANGELOG.md` and in the plans; 
 
 ### Open PRs
 Check with `gh api "repos/BotuPotto/KlippEye/pulls?state=open" --jq '.[]|"\(.number) \(.head.ref) \(.title)"'`; a
-stacked PR says «Built on #N» on its first line. Update this line in any PR that opens or closes others. At the time of writing: only the PR of the motions on every look and the new look names (1.194.0).
+stacked PR says «Built on #N» on its first line. Update this line in any PR that opens or closes others. At the time of writing: only the PR of the floating side menu (1.195.0).
