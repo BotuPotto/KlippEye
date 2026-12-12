@@ -150,7 +150,7 @@ with sync_playwright() as p:
     ok("the menu is not there until the button is pressed", pg.locator(".drawer").count() == 0)
     open_menu(P)
     box = pg.locator(".drawer").bounding_box()
-    ok("it slides in from the left, at most 420 px wide and never covering the whole page", box["x"] == 0 and box["width"] <= 420 and box["width"] <= 390 - 40, box)
+    ok("it slides in from the left, at most 420 px wide and never covering the whole page (1.195: floating 10 px from the edges)", box["x"] == 10 and box["y"] == 10 and box["width"] <= 420 and box["width"] <= 390 - 40, box)
     ok("it is a dialog with a name", pg.locator(".drawer").get_attribute("role") == "dialog" and pg.locator(".drawer").get_attribute("aria-label") == "Impostazioni")
     titles = pg.locator(".set-entry .oui-row__name").all_inner_texts()
     ok("the guided set-up first, then the pages in five groups (1.60: printer / camera and AI / notifications and appearance / go to / system)", titles == ["Configurazione guidata", "Le tue stampanti", "Funzioni della stampante", "Macro", "Movimento e Z-offset", "Materiali", "Telecamera", "Monitor IA", "Notifiche", "Aspetto", "Lingua", "Indirizzi", "Accesso", "Home Assistant / MQTT", "Aggiornamenti"], titles)
@@ -671,7 +671,7 @@ with sync_playwright() as p:
         if w >= 1100:  # 1.65: on a computer one panel in the middle of the screen
             ok("[%d] the menu is a panel in the middle, inside the screen" % w, box["x"] > 0 and box["y"] > 0 and abs(box["x"] * 2 + box["width"] - w) <= 2 and box["y"] + box["height"] <= h and box["width"] > 700, box)
         else:
-            ok("[%d] the menu fits the screen" % w, box["x"] == 0 and box["width"] <= min(420, w - 40) + 0.5 and box["y"] == 0 and box["height"] <= h + 1, box)
+            ok("[%d] the menu fits the screen" % w, box["x"] == 10 and box["width"] <= min(420, w - 40) + 0.5 and box["y"] == 10 and box["y"] + box["height"] <= h - 10 + 1, box)
         close_menu(P)
         hdr = pg.evaluate("() => { const r = document.querySelector('.app-header__actions').getBoundingClientRect(); const m = document.querySelector('.header-btn--menu').getBoundingClientRect(); return { right: r.right, vw: innerWidth, menu: [m.left, m.right], page: document.documentElement.scrollWidth - document.documentElement.clientWidth }; }")
         ok("[%d] the top bar still fits with the new button" % w, hdr["right"] <= w and hdr["page"] <= 0 and hdr["menu"][0] >= 0, hdr)
