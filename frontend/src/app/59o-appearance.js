@@ -39,6 +39,9 @@ function LayoutEditor() {
     for (const column of board.querySelectorAll("[data-layout-column]")) {
       const box = column.getBoundingClientRect();
       if (x < box.left - 24 || x > box.right + 24) continue;
+      // 1.195.1: columns one under the other (a phone): the one nearest the pointer's height
+      const away = Math.max(0, box.top - y, y - box.bottom);
+      if (best && away >= best.away) continue;
       const rows = [...column.querySelectorAll("[data-layout-card]")].filter((row) => row.getAttribute("data-layout-card") !== id);
       let index = rows.length;
       for (let i = 0; i < rows.length; i++) {
@@ -48,7 +51,7 @@ function LayoutEditor() {
           break;
         }
       }
-      best = { column: column.getAttribute("data-layout-column"), index };
+      best = { column: column.getAttribute("data-layout-column"), index, away };
     }
     return best;
   };

@@ -5102,6 +5102,11 @@ button.ai-header-badge { cursor: pointer; font: inherit; color: inherit; }
 .layout-row__fixed { min-width: 56px; color: var(--oui-text-3); font-size: 12px; text-align: center; }
 .layout-board--columns .layout-row { padding-left: 12px; }
 .layout-board--columns .layout-row__name { font-size: 14px; white-space: normal; }
+/* 1.195.1: on a phone two columns side by side leave no room for the names: one under the other, the arrow to the other column points down or up */
+@media (max-width: 600px) {
+  .layout-board--columns, .layout-board--computer.layout-board--columns { grid-template-columns: 1fr; }
+  .layout-board--columns .layout-row__btn svg { transform: rotate(90deg); }
+}
 
 /* 1.69: a macro's name, typed or chosen from Klipper's macros */
 .macro-field { display: flex; gap: 8px; min-width: 0; }
@@ -10904,7 +10909,7 @@ function usePrinterFunctions() {
    ========================================================================== */
 
 /** Written by build.py from the VERSION file of the release; stays as it is when the page is built by hand. */
-const DASHBOARD_RELEASE = "1.195.0";
+const DASHBOARD_RELEASE = "1.195.1";
 const dashboardRelease = () => (DASHBOARD_RELEASE.startsWith("__") ? "sviluppo" : DASHBOARD_RELEASE);
 
 /** The interface level this page needs from the backend (the backend says its own in /api/version). */
@@ -40396,6 +40401,9 @@ function LayoutEditor() {
     for (const column of board.querySelectorAll("[data-layout-column]")) {
       const box = column.getBoundingClientRect();
       if (x < box.left - 24 || x > box.right + 24) continue;
+      // 1.195.1: columns one under the other (a phone): the one nearest the pointer's height
+      const away = Math.max(0, box.top - y, y - box.bottom);
+      if (best && away >= best.away) continue;
       const rows = [...column.querySelectorAll("[data-layout-card]")].filter((row) => row.getAttribute("data-layout-card") !== id);
       let index = rows.length;
       for (let i = 0; i < rows.length; i++) {
@@ -40405,7 +40413,7 @@ function LayoutEditor() {
           break;
         }
       }
-      best = { column: column.getAttribute("data-layout-column"), index };
+      best = { column: column.getAttribute("data-layout-column"), index, away };
     }
     return best;
   };

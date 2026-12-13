@@ -1,5 +1,12 @@
 # Changelog (Cosa cambia in ogni release)
 
+## 1.195.1
+
+- **Card names in the computer's layout, on a phone.** In Settings → Appearance → Cards, the computer's two columns were
+  side by side on a phone, and the side column had no room left for the card names. On a narrow screen the two columns
+  are now one under the other, every name is whole, and the arrow that moves a card to the other column points down or
+  up. Dragging a card works there too: it lands in the column under your finger.
+
 ## 1.195.0
 
 - **A floating side menu.** On the phone, the settings menu is now a panel that floats 10 px away from the screen's

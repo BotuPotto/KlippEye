@@ -149,6 +149,24 @@ with sync_playwright() as p:
     pg.locator(".set-chips .oui-chip", has_text="Computer").click(); P.settle(300)
     ok("the computer's layout: two columns, the usual one", pg.locator('[data-layout-device="computer"] [data-layout-column]').count() == 2 and [e.get_attribute("data-layout-card") for e in pg.locator('[data-layout-column="main"] [data-layout-card]').all()] == ["done", "camera", "ai", "print", "temps"])
     ok("... the print card always stays (no switch)", pg.locator('[data-layout-card="print"] [role=switch]').count() == 0)
+    names = pg.evaluate("""() => [...document.querySelectorAll('[data-layout-column] .layout-row__name')].map(e => Math.round(e.getBoundingClientRect().width))""")
+    cols = [pg.locator('[data-layout-column="%s"]' % c).bounding_box() for c in ("main", "side")]
+    ok("1.195.1: on a phone the computer's two columns are one under the other, every card name readable", cols[1]["y"] > cols[0]["y"] + cols[0]["height"] - 1 and min(names) > 120, (names, cols))
+    g = pg.locator('[data-layout-card="ai"] .layout-row__grip').bounding_box(); t = pg.locator('[data-layout-column="side"] [data-layout-card]').nth(1).bounding_box()
+    pg.mouse.move(g["x"] + 10, g["y"] + 10); pg.mouse.down()
+    for k in range(1, 11):
+        pg.mouse.move(g["x"] + 10, g["y"] + 10 + (t["y"] + 6 - g["y"] - 10) * k / 10); pg.wait_for_timeout(30)
+    pg.mouse.up(); P.settle(300)
+    side_ids = [e.get_attribute("data-layout-card") for e in pg.locator('[data-layout-column="side"] [data-layout-card]').all()]
+    ok("... a card dragged down lands in the side column below", "ai" in side_ids[:3], side_ids)
+    pg.locator('[data-layout-card="ai"]').get_by_role("button", name="Nell'altra colonna: Striscia monitor IA").click(); P.settle(300)
+    g = pg.locator('[data-layout-card="print"] .layout-row__grip').bounding_box(); t = pg.locator('[data-layout-card="camera"]').bounding_box()
+    pg.mouse.move(g["x"] + 10, g["y"] + 10); pg.mouse.down()
+    for k in range(1, 11):
+        pg.mouse.move(g["x"] + 10, g["y"] + 10 + (t["y"] + 6 - g["y"] - 10) * k / 10); pg.wait_for_timeout(30)
+    pg.mouse.up(); P.settle(300)
+    main_ids = [e.get_attribute("data-layout-card") for e in pg.locator('[data-layout-column="main"] [data-layout-card]').all()]
+    ok("... and a card dragged up inside the main column stays there", "print" in main_ids and main_ids.index("print") < main_ids.index("camera"), main_ids)
     pg.locator('[data-layout-card="temps"]').get_by_role("button", name="Nell'altra colonna: Temperature").click(); P.settle(300)
     pg.locator('[data-layout-column="side"] [data-layout-card="fans"] [role=switch]').click(); P.settle(300)
     ok("temperatures to the side column, fans hidden, on the computer", [e.get_attribute("data-layout-card") for e in pg.locator('[data-layout-column="side"] [data-layout-card]').all()][-1] == "temps")
