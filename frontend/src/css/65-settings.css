@@ -391,6 +391,11 @@
 .layout-row__fixed { min-width: 56px; color: var(--oui-text-3); font-size: 12px; text-align: center; }
 .layout-board--columns .layout-row { padding-left: 12px; }
 .layout-board--columns .layout-row__name { font-size: 14px; white-space: normal; }
+/* 1.195.1: on a phone two columns side by side leave no room for the names: one under the other, the arrow to the other column points down or up */
+@media (max-width: 600px) {
+  .layout-board--columns, .layout-board--computer.layout-board--columns { grid-template-columns: 1fr; }
+  .layout-board--columns .layout-row__btn svg { transform: rotate(90deg); }
+}
 
 /* 1.69: a macro's name, typed or chosen from Klipper's macros */
 .macro-field { display: flex; gap: 8px; min-width: 0; }
