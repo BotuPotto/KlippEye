@@ -92,6 +92,8 @@ class MainActivity : AppCompatActivity() {
     // App 1.10.0: the script that writes the bridge's secret into the dashboard before its own scripts, and the origin it is for
     private var secretScript: ScriptHandler? = null
     private var secretOrigin: String? = null
+    // Bumped by every new search: a search that is no longer the latest must not load anything (app 1.10.0)
+    private var searchGeneration = 0
     private val scope = CoroutineScope(Dispatchers.Main + SupervisorJob())
 
     // The app's update: the download going on and, when Android first asks for the permission to install, what to resume
@@ -365,6 +367,7 @@ class MainActivity : AppCompatActivity() {
 
     /** Opens the dashboard of another printer (chosen in its top menu): loaded here when it answers, otherwise back to the main one. */
     private fun openOtherPrinter(printer: String) {
+        searchGeneration++
         otherPrinter = printer
         Printers.remember(this, printer)
         showSplash(getString(R.string.status_connecting_printer, printer), busy = true)
@@ -393,6 +396,7 @@ class MainActivity : AppCompatActivity() {
 
     /** Looks for the Raspberry among the addresses (the first that answers wins) and loads the dashboard. */
     private fun detectAndLoad() {
+        searchGeneration++
         otherPrinter = ""
         Printers.remember(this, "")
         val chosen = Addresses.read(this)
@@ -448,8 +452,10 @@ class MainActivity : AppCompatActivity() {
             val message = getString(R.string.status_switching, candidates[candidateIndex].host, networkName(candidates[next]))
             statusText.text = message
             val host = candidates[next].host
+            val generation = ++searchGeneration
             scope.launch {
                 val address = withContext(Dispatchers.IO) { find(host) }
+                if (generation != searchGeneration) return@launch // a newer search (Retry, Addresses, another error) took over
                 if (address != null && candidates.getOrNull(next)?.host == host) {
                     candidates = candidates.mapIndexed { i, c -> if (i == next) c.copy(url = address) else c }
                     connectTo(next, message)

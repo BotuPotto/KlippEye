@@ -74,6 +74,17 @@ class AppUpdateTest {
         assertFalse("another signer", same(signers = setOf("CC:DD")))
         assertFalse("one more signer", same(signers = own + "CC:DD"))
         assertFalse("no signer read", same(signers = emptySet()))
+        // 1.197.4: a rotated key passes when our signer is in the archive's history, not otherwise
+        assertTrue(AppInstaller.sameApp("com.klippeye.app", 11000, setOf("NEW"), "com.klippeye.app", 11000, own, setOf("AA:BB", "NEW")))
+        assertFalse(AppInstaller.sameApp("com.klippeye.app", 11000, setOf("NEW"), "com.klippeye.app", 11000, own, setOf("OLD", "NEW")))
+        assertFalse(AppInstaller.sameApp("com.klippeye.app", 11000, setOf("NEW"), "com.klippeye.app", 11000, emptySet(), setOf("NEW")))
+    }
+
+    @Test
+    fun signersFromSigningInfoOrTheOldField() {
+        assertEquals("signingInfo first", setOf("A"), AppInstaller.pickSigners(listOf("A"), listOf("B")))
+        assertEquals("Android 9-10 archives: signingInfo null, the old field", setOf("B"), AppInstaller.pickSigners(null, listOf("B")))
+        assertTrue(AppInstaller.pickSigners(null, null).isEmpty())
     }
 
     private fun request(
