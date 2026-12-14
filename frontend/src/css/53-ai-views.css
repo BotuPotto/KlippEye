@@ -4,7 +4,6 @@
 
 /* ---- summary block ---- */
 .ai-summary { padding: 14px 16px; background: var(--oui-accent-soft); border-radius: var(--oui-r-field); }
-.ai-summary__title { font-size: 14px; font-weight: 600; color: var(--oui-accent-text); }
 .ai-summary__text { font-size: 14px; line-height: 1.55; color: var(--oui-text); word-break: break-word; }
 /* in the print verdict the summary is a neutral tile */
 .ai-print .ai-summary { background: var(--oui-surface-2); }

@@ -124,6 +124,16 @@ with sync_playwright() as p:
     ok("in the app: the app is asked to open it (host and name)", pg.evaluate("() => window.__switched") == [{"host": "192.168.1.60", "name": "Voron 2.4"}], pg.evaluate("() => window.__switched"))
     P.close()
 
+    P = Page(b, mock, 390, 844)
+    pg = P.pg
+    pg.add_init_script("window.__switched = []; window.__klippeyeSecret = 's3'; const ua = navigator.userAgent + ' KlippEyeApp/10'; Object.defineProperty(navigator, 'userAgent', { get: () => ua }); window.KlippEyeApp = { switchPrinter: (...a) => window.__switched.push(a) };")
+    P.goto("home", 2000)
+    pg.locator(".app-header__switch").click(); P.settle(1200)
+    pg.locator('[data-printer-row="192.168.1.60"]').click(); P.settle(400)
+    sw = pg.evaluate("() => window.__switched")
+    ok("1.197.3: app 10: switchPrinter gets the secret last", len(sw) == 1 and sw[0][-1] == "s3" and len(sw[0]) == 2, sw)
+    P.close()
+
     # ------------------------------------------------------------------ narrow phones: the bar still fits
     for w in (360, 320):
         P = Page(b, mock, w, 740)

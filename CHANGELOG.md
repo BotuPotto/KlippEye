@@ -1,5 +1,14 @@
 # Changelog (Cosa cambia in ogni release)
 
+## 1.197.3
+
+- **The Android app no longer loses the dashboard when HTTPS is on without nginx.** The dashboard pinned the certificate
+  even when it is served on port 8443, a port the app does not try, so the app said the dashboard did not answer. It
+  now pins only when nginx serves HTTPS on port 443. A phone stuck this way recovers after you save Addresses once.
+- The dashboard is ready for the next app: it hands over the app's secret with the calls that change where the app
+  connects. Older apps are not affected.
+- Four unused style rules are gone, and `ml/LEGGIMI.md` is again a translation of `ml/README.md`.
+
 ## 1.197.2
 
 - **Stable releases are tagged even when a notes-only commit lands on main while the tests run.** Before, such a commit
