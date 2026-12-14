@@ -725,7 +725,7 @@ function McuCard({ data }) {
 
 const UPDATE_BADGE_CLASS = { ok: "oui-badge--ok", update: "oui-badge--warn", error: "oui-badge--danger" };
 
-function UpdateRow({ component, onUpdate, onRollback }) {
+function UpdateRow({ component, onUpdate, onRollback, checking }) {
   const { badge } = component;
   const versions = component.key === PROGRAM_COMPONENT
     ? component.behind
@@ -750,13 +750,14 @@ function UpdateRow({ component, onUpdate, onRollback }) {
       h(
         "div",
         { className: "update-row-actions" },
-        component.hasUpdate && h("button", { className: "oui-btn oui-btn--sm oui-btn--primary", onClick: () => onUpdate(component) }, tx("Update")),
-        component.canRollback && h("button", { className: "oui-btn oui-btn--sm", onClick: () => onRollback(component) }, tx("Go back")),
+        component.hasUpdate && h("button", { className: "oui-btn oui-btn--sm oui-btn--primary", disabled: checking, onClick: () => onUpdate(component) }, tx("Update")),
+        component.canRollback && h("button", { className: "oui-btn oui-btn--sm", disabled: checking, onClick: () => onRollback(component) }, tx("Go back")),
       ),
   );
 }
 
-function UpdatesCard({ data, controller, onCheck }) {
+// 1.196: while a check runs the button spins and the actions wait, so an update never starts on what is being re-read
+function UpdatesCard({ data, controller, onCheck, checking }) {
   if (!data.updates) return h(LoadingCard, { label: tx("Updates"), text: tx("Loading...") });
   const { components, availableCount, busy } = describeUpdates(data.updates);
   return h(
@@ -767,11 +768,11 @@ function UpdatesCard({ data, controller, onCheck }) {
       actions: h(
         "div",
         { className: "sys-actions" },
-        h("button", { className: "oui-btn oui-btn--sm", onClick: onCheck }, tx("Check")),
-        availableCount > 0 && h("button", { className: "oui-btn oui-btn--sm oui-btn--primary", onClick: () => controller.askUpdateAll(fullUpdateTargets(data.updates)) }, tx("Update all")),
+        h(MorphButton, { className: "oui-btn oui-btn--sm", busy: checking, disabled: checking, icon: h(Icons.Refresh, { size: 14 }), label: checking ? tx("Checking…") : tx("Check"), onClick: onCheck, "data-update-check": "" }),
+        availableCount > 0 && h("button", { className: "oui-btn oui-btn--sm oui-btn--primary", disabled: checking, onClick: () => controller.askUpdateAll(fullUpdateTargets(data.updates)) }, tx("Update all")),
       ),
     },
-    components.length ? h("div", { className: "oui-list" }, components.map((component) => h(UpdateRow, { key: component.key, component, onUpdate: controller.askUpdate, onRollback: controller.askRollback }))) : h("div", { className: "oui-caption" }, tx("No components")),
+    components.length ? h("div", { className: "oui-list" }, components.map((component) => h(UpdateRow, { key: component.key, component, checking, onUpdate: controller.askUpdate, onRollback: controller.askRollback }))) : h("div", { className: "oui-caption" }, tx("No components")),
   );
 }
 
@@ -801,12 +802,19 @@ function useSystemData() {
     return stop;
   }, []);
 
+  const [checking, setChecking] = useState(false);
   const checkForUpdates = async () => {
-    await refreshUpdateStatus();
-    setTimeout(reload, UPDATE_REFRESH_DELAY_MS);
+    setChecking(true);
+    try {
+      await refreshUpdateStatus();
+      await new Promise((done) => setTimeout(done, UPDATE_REFRESH_DELAY_MS));
+      await reload();
+    } finally {
+      setChecking(false);
+    }
   };
 
-  return { data, reload, checkForUpdates };
+  return { data, reload, checkForUpdates, checking };
 }
 
 /** 1.176.0: the pages of the plugins found on the web server (13b-plugin-pages.js); no card when there is none. */
@@ -826,7 +834,7 @@ function PluginPagesCard() {
 }
 
 function SystemPage({ controller, onEditFile }) {
-  const { data, reload, checkForUpdates } = useSystemData();
+  const { data, reload, checkForUpdates, checking } = useSystemData();
 
   return data
     ? h(
@@ -836,7 +844,7 @@ function SystemPage({ controller, onEditFile }) {
         h(HostCard, { data, onRefresh: reload }),
         h(McuCard, { data }),
         h(PeripheralsCard),
-        h(UpdatesCard, { data, controller, onCheck: checkForUpdates }),
+        h(UpdatesCard, { data, controller, onCheck: checkForUpdates, checking }),
         h(LogsCard, { onEditFile }), // 1.113: the logs are system things (they were on the Config page)
         h(PluginPagesCard),
       )

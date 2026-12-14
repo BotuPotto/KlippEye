@@ -382,6 +382,7 @@
  "Check the point found": "Vérifier le point trouvé",
  "Checked: home": "Vérifié : accueil",
  "Checked: the file suits this printer.": "Vérifié : le fichier convient à cette imprimante.",
+ "Checking…": "Vérification…",
  "Checking on GitHub…": "Vérification sur GitHub…",
  "Checking starts only after these seconds of printing (heating, mesh and purge do not count).": "La surveillance ne commence qu'après ces secondes d'impression (chauffe, maillage et purge ne comptent pas).",
  "Checking starts only when the print has progressed at least this much.": "La surveillance ne commence que lorsque l'impression a progressé au moins de ceci.",

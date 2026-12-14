@@ -324,7 +324,8 @@ keeps it readable).
   half a stagger apart.
   1.195.0: the phone's settings menu (`.drawer`) floats 10 px from the edges with every corner rounded (opaque, the owner's
   choice), slides in with the spring, follows a finger dragging it left and springs back (`SettingsDrawer`, `back_test.py`);
-  `.drawer--full` (a page open) is full screen and square.
+  `.drawer--full` (a page open) is full screen and square. 1.196.0: a swipe that changes page draws the new page at once
+  (`flushSync`), puts it on the side the finger left and springs it in (`useTabSwipe`, `tab_swipe_test.py`).
   `prefers-reduced-motion` makes every duration 1 ms. Nothing animates at rest (`tests/ui/motion_test.py`).
   Rejected by the owner: a view of all pages at once, full redesigns (three demos, 17 Nov), Dock magnification.
   The markers' `left`/`right` is the one layout animation besides `Collapse` and a card's fold. These motions came with the
@@ -518,4 +519,4 @@ Status only. The history of every change is in `CHANGELOG.md` and in the plans; 
 
 ### Open PRs
 Check with `gh api "repos/BotuPotto/KlippEye/pulls?state=open" --jq '.[]|"\(.number) \(.head.ref) \(.title)"'`; a
-stacked PR says «Built on #N» on its first line. Update this line in any PR that opens or closes others. At the time of writing: only the PR of the card names in the computer's layout on a phone (1.195.1).
+stacked PR says «Built on #N» on its first line. Update this line in any PR that opens or closes others. At the time of writing: only the PR of the update check's spinner and the swipe direction (1.196.0).

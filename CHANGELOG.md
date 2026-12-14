@@ -1,5 +1,14 @@
 # Changelog (Cosa cambia in ogni release)
 
+## 1.196.0
+
+- **The update check shows that it is looking.** On the System page, «Check» now turns its icon while it asks for new
+  versions and reads «Checking…». Until the answer comes, the Update, Update all and Go back buttons cannot be pressed,
+  so an update never starts on a list that is being read again.
+- **Swiping between pages slides the right way.** When you swipe to the next page, it now comes in from the right, and
+  the previous page comes in from the left, as if the pages sat side by side. Before, the new page came in from the side
+  your finger was moving towards.
+
 ## 1.195.1
 
 - **Card names in the computer's layout, on a phone.** In Settings → Appearance → Cards, the computer's two columns were

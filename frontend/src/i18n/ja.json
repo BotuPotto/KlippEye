@@ -389,6 +389,7 @@
  "Check the point found": "見つかった点を確認",
  "Checked: home": "確認済み:ホーミングしてください",
  "Checked: the file suits this printer.": "確認済み:このファイルはこのプリンターに合っています。",
+ "Checking…": "確認中…",
  "Checking on GitHub…": "GitHub を確認中…",
  "Checking starts only after these seconds of printing (heating, mesh and purge do not count).": "確認は、印刷開始からこの秒数が経ってから始まります(加熱、メッシュ、パージは含みません)。",
  "Checking starts only when the print has progressed at least this much.": "確認は、印刷がこの割合以上進んでから始まります。",

@@ -382,6 +382,7 @@
  "Check the point found": "Перевірити знайдену точку",
  "Checked: home": "Перевірено: хомінг",
  "Checked: the file suits this printer.": "Перевірено: файл підходить для цього принтера.",
+ "Checking…": "Перевірка…",
  "Checking on GitHub…": "Перевірка на GitHub…",
  "Checking starts only after these seconds of printing (heating, mesh and purge do not count).": "Перевірка починається лише після стількох секунд друку (нагрів, сітка й прочищення не враховуються).",
  "Checking starts only when the print has progressed at least this much.": "Перевірка починається лише тоді, коли друк просунувся щонайменше на стільки.",

@@ -389,6 +389,7 @@
  "Check the point found": "Het gevonden punt controleren",
  "Checked: home": "Gecontroleerd: home",
  "Checked: the file suits this printer.": "Gecontroleerd: het bestand past bij deze printer.",
+ "Checking…": "Controleren…",
  "Checking on GitHub…": "Controleren op GitHub…",
  "Checking starts only after these seconds of printing (heating, mesh and purge do not count).": "De controle begint pas na deze seconden printen (opwarmen, mesh en purge tellen niet mee).",
  "Checking starts only when the print has progressed at least this much.": "De controle begint pas als de print minstens zo ver is gevorderd.",
