@@ -3217,5 +3217,8 @@
  "Hold…": "Basılı tutun…",
  "Smoky glass and square corners": "Füme cam ve köşeli kenarlar",
  "Deep glass tinted by your colour, glowing buttons and marker": "Renginle tonlanmış koyu cam, parlayan düğmeler ve işaret",
- "Another style for the same pages and colours. On this device.": "Aynı sayfalar ve renkler için başka bir stil. Bu cihazda."
+ "Another style for the same pages and colours. On this device.": "Aynı sayfalar ve renkler için başka bir stil. Bu cihazda.",
+ "The app could not be downloaded from GitHub: {why}": "Uygulama GitHub'dan indirilemedi: {why}",
+ "the file does not have the size version.json says, it was deleted": "dosyanın boyutu version.json'da yazanla aynı değil, silindi",
+ "the file does not match version.json (different fingerprint), it was deleted": "dosya version.json ile uyuşmuyor (farklı parmak izi), silindi"
 }

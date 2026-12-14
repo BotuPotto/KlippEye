@@ -29,3 +29,6 @@ tests/e2e/.work/
 # the local model tools: the pictures list and the trained models stay on the computer
 ml/work/
 ml/out/
+
+# 1.197.0: the APK is a GitHub release asset (app-v<version>), not a file in git
+apk/KlippEye.apk

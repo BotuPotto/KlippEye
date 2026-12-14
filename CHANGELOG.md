@@ -1,5 +1,12 @@
 # Changelog (Cosa cambia in ogni release)
 
+## 1.197.0
+
+- The app's file no longer travels with every update of KlippEye: the Raspberry downloads it from GitHub the first time
+  a phone asks for it, checks its size and fingerprint, and keeps it. Every update is about 6 MB smaller. A Raspberry
+  without internet cannot get the app this way: Settings → Updates → Android app says why. The change starts with the
+  next app release; until then the app stays where it is.
+
 ## 1.196.4
 
 - **Nothing changes for you.** The backend's main test file is now six smaller files by area, with their checks and

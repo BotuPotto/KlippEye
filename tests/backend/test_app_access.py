@@ -87,6 +87,67 @@ check("version.json missing: not offered", offre()["available"] is False)
 json.dump(info, open(ba.APK_INFO_PATH, "w"))
 os.remove(ba.APK_PATH)
 check("the APK is missing: not offered", offre()["available"] is False)
+
+# 1.197.0: no APK in the repository, version.json gives the GitHub release address: the backend downloads it once
+import http.server  # noqa: E402
+served = {"body": apk2, "hits": 0, "delay": 0}
+
+
+class _Asset(http.server.BaseHTTPRequestHandler):
+    def do_GET(self):
+        served["hits"] += 1
+        time.sleep(served["delay"])
+        self.send_response(200)
+        self.send_header("Content-Length", str(len(served["body"])))
+        self.end_headers()
+        self.wfile.write(served["body"])
+
+    def log_message(self, *a):
+        pass
+
+
+asset_server = http.server.ThreadingHTTPServer(("127.0.0.1", 0), _Asset)
+threading.Thread(target=asset_server.serve_forever, daemon=True).start()
+ba.APK_ASSET_PREFIX = "http://127.0.0.1:%d/" % asset_server.server_port
+kept_dir = os.path.join(da, "app")
+
+
+def announce(body, version):
+    json.dump(dict(info, version=version, size=len(body), sha256=hashlib.sha256(body).hexdigest(), asset=ba.APK_ASSET_PREFIX + "app-v%s/KlippEye.apk" % version), open(ba.APK_INFO_PATH, "w"))
+
+
+announce(apk2, "1.0.1")
+j = offre()
+check("1.197.0: no local APK, asset given -> offered with the size and fingerprint of version.json", j["available"] is True and j["size"] == len(apk2) and j["sha256"] == hashlib.sha256(apk2).hexdigest(), j)
+r = cl.get("/app/KlippEye.apk")
+check("... no local APK, asset given -> /app/KlippEye.apk downloads, checks and serves it",
+      r.status_code == 200 and r.data == apk2 and served["hits"] == 1 and os.listdir(kept_dir) == ["KlippEye-1.0.1.apk"], (r.status_code, served, os.listdir(kept_dir)))
+r = cl.get("/app/KlippEye.apk")
+check("... the second request is served from the kept copy", r.status_code == 200 and r.data == apk2 and served["hits"] == 1, served)
+apk3 = apk2[:-1] + b"Y"
+announce(apk3, "1.0.2")
+served["body"] = apk2
+r = cl.get("/app/KlippEye.apk")
+check("... a wrong fingerprint -> 503, nothing kept", r.status_code == 503 and "fingerprint" in r.get_json()["error"] and os.listdir(kept_dir) == ["KlippEye-1.0.1.apk"], (r.status_code, r.data[:300], os.listdir(kept_dir)))
+check("... and the dashboard says why", "fingerprint" in offre().get("download_error", ""), offre())
+served["body"] = apk3 + b"more"
+r = cl.get("/app/KlippEye.apk")
+check("... a file longer than version.json says -> 503, nothing kept", r.status_code == 503 and "size" in r.get_json()["error"] and os.listdir(kept_dir) == ["KlippEye-1.0.1.apk"], (r.status_code, r.data[:300]))
+served.update(body=apk3, delay=0.5, hits=0)
+answers = []
+both = [threading.Thread(target=lambda: answers.append(ba.app.test_client().get("/app/KlippEye.apk"))) for _ in range(2)]
+[t.start() for t in both]
+[t.join() for t in both]
+check("... two phones at once: one download, both served, the older copy deleted",
+      served["hits"] == 1 and [a.data == apk3 for a in answers] == [True, True] and os.listdir(kept_dir) == ["KlippEye-1.0.2.apk"] and "download_error" not in offre(), (served, os.listdir(kept_dir)))
+asset_server.shutdown()
+asset_server.server_close()
+announce(apk2, "1.0.3")
+r = cl.get("/app/KlippEye.apk")
+check("... GitHub not reachable -> 503 with the reason", r.status_code == 503 and "could not be downloaded from GitHub" in r.get_json()["error"], (r.status_code, r.data[:300]))
+json.dump(dict(info, asset="https://example.com/KlippEye.apk"), open(ba.APK_INFO_PATH, "w"))
+check("... an address outside GitHub is not offered", offre()["available"] is False)
+os.remove(ba.APK_INFO_PATH)
 check("the version code is the one of Gradle and Kotlin", [ba._apk_code(v) for v in ("1.0.0", "1.2.3", "0.0.1", "99.99.99", "1.0", "1.0.100", "mk218", None)] == [10000, 10203, 1, 999999, None, None, None, None])
 
 # ---------------------------------------------------------------------------------------------------------------------

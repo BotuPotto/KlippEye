@@ -3217,5 +3217,8 @@
  "Hold…": "Držte…",
  "Smoky glass and square corners": "Kouřové sklo a hranaté rohy",
  "Deep glass tinted by your colour, glowing buttons and marker": "Tmavé sklo ve vaší barvě, svítící tlačítka a značka",
- "Another style for the same pages and colours. On this device.": "Jiný styl pro stejné stránky a barvy. Na tomto zařízení."
+ "Another style for the same pages and colours. On this device.": "Jiný styl pro stejné stránky a barvy. Na tomto zařízení.",
+ "The app could not be downloaded from GitHub: {why}": "Aplikaci se nepodařilo stáhnout z GitHubu: {why}",
+ "the file does not have the size version.json says, it was deleted": "soubor nemá velikost uvedenou ve version.json, byl smazán",
+ "the file does not match version.json (different fingerprint), it was deleted": "soubor neodpovídá version.json (jiný otisk), byl smazán"
 }

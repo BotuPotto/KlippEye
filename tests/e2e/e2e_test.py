@@ -962,6 +962,9 @@ if scenario("app") and PLAYWRIGHT:
             r = subprocess.run([sys.executable, os.path.join(dev, "ci", "app_ci.py"), "--root", dev, "publish", "--apk", apk, "--source", "abc123"], capture_output=True, text=True, env=env)
             if r.returncode != 0:
                 raise RuntimeError("publish: " + r.stdout + r.stderr)
+            # 1.197.0: the APK now goes to a GitHub release (.gitignore); this is a tree from before, with the APK in git, where the
+            # local file still wins. The download from the release is tested in tests/backend/test_app_access.py.
+            subprocess.run(["git", "-C", dev, "add", "-f", "apk/KlippEye.apk"], check=True)
         w.publish(release, message, mutate)
 
     def app_info():

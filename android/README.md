@@ -55,9 +55,12 @@ For a new version **raise the number in `VERSION`**. With a number lower than th
 ## How the APK is made
 
 **On GitHub (the normal way).** When something changes in `android/` *and* the number in `VERSION` is new, the workflow
-`.github/workflows/app.yml` builds the APK on GitHub's computer, signs it and puts it in `apk/KlippEye.apk` with `apk/version.json`
-(version, size, SHA-256 fingerprint, signature). The Raspberry receives it with the normal «Update KlippEye», the backend offers it to
-the phone (`/api/app/version`, `/app/KlippEye.apk`) and the dashboard in the app shows «Update the app».
+`.github/workflows/app.yml` builds the APK on GitHub's computer, signs it, uploads it to the GitHub release `app-v<version>` (not
+marked as the latest release) and commits `apk/version.json` (version, size, SHA-256 fingerprint, signature, the release address).
+The Raspberry receives version.json with the normal «Update KlippEye»; the first time a phone asks for the app, the backend downloads
+the APK from the release, checks its size and fingerprint and keeps it in `~/printer_data/klippeye/app/`. The backend offers it to the
+phone (`/api/app/version`, `/app/KlippEye.apk`) and the dashboard in the app shows «Update the app». A Raspberry without internet
+cannot fetch it: the dashboard says why. Until 1.197.0 the APK itself was in `apk/`; a local `apk/KlippEye.apk` is still served first.
 
 To build your own app from a fork (GitHub builds it for free in a public repository):
 
@@ -65,8 +68,8 @@ To build your own app from a fork (GitHub builds it for free in a public reposit
 2. Signing key password. Android updates an app only if it is signed with the same key. GitHub creates the key the first time and
    encrypts it with a password you choose: in your repository go to **Settings → Secrets and variables → Actions → New repository
    secret**, name **`KLIPPEYE_CHIAVE_PASSWORD`**, value a long random password (at least 16 characters, on one line; for example the output of `openssl rand -base64 24`). Keep it somewhere safe.
-3. **Settings → Actions → General → Workflow permissions → Read and write permissions**, so that the workflow can save the app in `apk/`.
-4. **Actions → Android app → Run workflow.** After 5 to 10 minutes the app is in `apk/`. Update KlippEye from the dashboard and install
+3. **Settings → Actions → General → Workflow permissions → Read and write permissions**, so that the workflow can make the release and save `apk/version.json`.
+4. **Actions → Android app → Run workflow.** After 5 to 10 minutes the app is in the release `app-v<version>` of your fork. Update KlippEye from the dashboard and install
    the app from *Settings → Updates → Android app* (uninstall first an app signed with a different key).
 5. For a new version of the app, raise the number in `android/VERSION` (for example `1.8.1`); GitHub builds it by itself.
 

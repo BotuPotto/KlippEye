@@ -3217,5 +3217,8 @@
  "Hold…": "Mantenha premido…",
  "Smoky glass and square corners": "Vidro fumado e cantos retos",
  "Deep glass tinted by your colour, glowing buttons and marker": "Vidro escuro tingido da tua cor, botões e marcador luminosos",
- "Another style for the same pages and colours. On this device.": "Outro estilo para as mesmas páginas e cores. Neste dispositivo."
+ "Another style for the same pages and colours. On this device.": "Outro estilo para as mesmas páginas e cores. Neste dispositivo.",
+ "The app could not be downloaded from GitHub: {why}": "Não foi possível transferir a app do GitHub: {why}",
+ "the file does not have the size version.json says, it was deleted": "o ficheiro não tem o tamanho indicado em version.json, foi apagado",
+ "the file does not match version.json (different fingerprint), it was deleted": "o ficheiro não corresponde a version.json (impressão digital diferente), foi apagado"
 }

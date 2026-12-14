@@ -3217,5 +3217,8 @@
  "Hold…": "Ingedrukt houden…",
  "Smoky glass and square corners": "Rookglas en vierkante hoeken",
  "Deep glass tinted by your colour, glowing buttons and marker": "Donker glas in jouw kleur, gloeiende knoppen en markering",
- "Another style for the same pages and colours. On this device.": "Een andere stijl voor dezelfde pagina's en kleuren. Op dit apparaat."
+ "Another style for the same pages and colours. On this device.": "Een andere stijl voor dezelfde pagina's en kleuren. Op dit apparaat.",
+ "The app could not be downloaded from GitHub: {why}": "De app kon niet van GitHub worden gedownload: {why}",
+ "the file does not have the size version.json says, it was deleted": "het bestand heeft niet de grootte die version.json opgeeft, het is verwijderd",
+ "the file does not match version.json (different fingerprint), it was deleted": "het bestand komt niet overeen met version.json (andere vingerafdruk), het is verwijderd"
 }

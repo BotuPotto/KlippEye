@@ -1,8 +1,9 @@
 /* ============================================================================
    59c · APP ANDROID
-   The block «Android app» of the Updates page. GitHub builds the app (apk/ of the repository) and Moonraker brings
-   it to the Raspberry with the update of KlippEye; the backend offers it: GET /api/app/version says which version it is and
-   whether the file is whole, /app/KlippEye.apk is the file. What the block does depends on where the dashboard is open:
+   The block «Android app» of the Updates page. GitHub builds the app (a release of the repository, announced in
+   apk/version.json) and Moonraker brings version.json to the Raspberry with the update of KlippEye; the backend offers it:
+   GET /api/app/version says which version it is and whether the file is whole, /app/KlippEye.apk is the file (fetched
+   from the release the first time). What the block does depends on where the dashboard is open:
      · in the Android app of release 5 or later (user agent KlippEyeApp/5): the app knows its own version
        (window.KlippEyeApp.appInfo()) and installs the update itself (window.KlippEyeApp.updateApp(path, version, sha256, size));
        it reports back by calling window.klippeyeAppUpdate({ stato: "scarico" | "permesso" | "installazione" | "errore", ... });
@@ -219,6 +220,8 @@ function AppBlock({ app, installed }) {
     React.Fragment,
     null,
     h("div", { className: "oui-list set-info-list" }, installed && h(InfoLine, { label: tx("Installed app"), value: installed.version, warn: waiting }), h(InfoLine, { label: tx("On the Raspberry"), value: offerLine })),
+    // 1.197.0: the Raspberry fetches the APK from GitHub the first time; when that failed, the reason (translated by the backend)
+    info.download_error && h(AppStatus, { tone: "warn" }, String(info.download_error)),
     body,
   );
 }
