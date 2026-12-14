@@ -1,5 +1,10 @@
 # Changelog (Cosa cambia in ogni release)
 
+## 1.196.4
+
+- **Nothing changes for you.** The backend's main test file is now six smaller files by area, with their checks and
+  titles in English, and a short runner that still runs them all. The same checks run, none were added or dropped.
+
 ## 1.196.3
 
 - **Nothing changes for you.** The backend's translated texts and the rules that read and check the AI's verdict now

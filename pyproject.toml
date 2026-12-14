@@ -13,3 +13,6 @@ ignore = [
 [tool.ruff.lint.per-file-ignores]
 # the browser tests share their helpers with `from uilib import *` and define small callbacks inside their loops
 "tests/ui/*" = ["F403", "F405", "B023"]
+# the parts of the backend tests share brain.py with `from brain import *`
+"tests/backend/test_*.py" = ["F403", "F405"]
+"tests/backend/brain.py" = ["F401"]  # imports handed on to the parts

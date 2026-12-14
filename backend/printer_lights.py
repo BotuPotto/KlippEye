@@ -8,7 +8,7 @@ frontend/src/app/16a-printer-functions.js (detectLights, resolveLightItem, light
   light macros (LIGHT_ON / LIGHT_OFF, LUCI_ON / LUCI_OFF...) and every LED output (pins only when their name says light);
 - each light is switched by its output (SET_PIN / SET_LED), by two macros or by G-code, and its state is read on an output.
 
-Only Python's standard library: tests/backend/test_backend.py checks it against the same cases as the dashboard.
+Only Python's standard library: tests/backend/test_services.py checks it against the same cases as the dashboard.
 """
 
 import re
