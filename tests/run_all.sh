@@ -37,6 +37,7 @@ step "dashboard translations" python3 "$ROOT/frontend/tools/i18n.py" check
 step "no fixed home folders" python3 "$HERE/test_no_fixed_paths.py"
 step "no hand-written colours" python3 "$HERE/test_colours.py"
 step "documents: links and translations" python3 "$HERE/test_docs.py"
+step "mock routes match the backend" python3 "$HERE/test_mock_routes.py"
 step "backend" python3 "$HERE/backend/test_backend.py" $QUICK
 step "backend: AI services" python3 "$HERE/backend/test_ai_services.py"
 step "backend: more printers" python3 "$HERE/backend/test_printers_peek.py"
