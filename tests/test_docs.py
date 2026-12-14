@@ -6,7 +6,7 @@ import sys
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 DOCS = ["README.md", "docs/GUIDE.md", "docs/GUIDA.md", "docs/FEATURES.md", "docs/FUNZIONI.md", "docs/API.md", "SECURITY.md",
-        "CONTRIBUTING.md", "android/README.md", "ml/README.md"]
+        "CONTRIBUTING.md", "android/README.md", "ml/README.md", "frontend/DESIGN.md"]
 PAIRS = [("docs/GUIDE.md", "docs/GUIDA.md"), ("docs/FEATURES.md", "docs/FUNZIONI.md")]
 FAILS = []
 

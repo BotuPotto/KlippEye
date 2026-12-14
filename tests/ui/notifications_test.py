@@ -1,6 +1,6 @@
 """Settings -> Notifications -> where they arrive (1.20.0, roadmap phase 5c): notifications without a Firebase of your own,
 through the free ntfy app, paired by a QR code. Usage: notifications_test.py <html> <outdir> <port>
-The same file also runs notify_test.py (release 1.38.0, roadmap 6b part 9): Settings -> Notifications sets the texts of the notifications (placeholders), the pause's delay and notifications of your own (started, progress, time left, layer, console line, temperature), saved in the shared settings the notification service reads."""
+The same file also holds the checks of the former notify_test.py (release 1.38.0, roadmap 6b part 9): Settings -> Notifications sets the texts of the notifications (placeholders), the pause's delay and notifications of your own (started, progress, time left, layer, console line, temperature), saved in the shared settings the notification service reads."""
 import sys, os, json, time, urllib.request
 from playwright.sync_api import sync_playwright
 from lib import *

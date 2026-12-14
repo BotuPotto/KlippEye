@@ -1,5 +1,10 @@
 # Changelog (Cosa cambia in ogni release)
 
+## 1.197.2
+
+- **Stable releases are tagged even when a notes-only commit lands on main while the tests run.** Before, such a commit
+  could leave a release without its tag, and stable-channel printers never got it.
+
 ## 1.197.1
 
 - **Nothing changes for you.** The notes for whoever works on the code are shorter and sit in the right place: the
@@ -9,7 +14,7 @@
 ## 1.197.0
 
 - The app's file no longer travels with every update of KlippEye: the Raspberry downloads it from GitHub the first time
-  a phone asks for it, checks its size and fingerprint, and keeps it. Every update is about 6 MB smaller. A Raspberry
+  a phone asks for it, checks its size and fingerprint, and keeps it. An app release no longer adds about 6 MB to the next update, and the copy of KlippEye on the Raspberry is about 6 MB smaller. A Raspberry
   without internet cannot get the app this way: Settings → Updates → Android app says why. The change starts with the
   next app release; until then the app stays where it is.
 

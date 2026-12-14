@@ -3,7 +3,7 @@ read on neopixel LUCI, a white+RGB neopixel STRIP, a PWM pin "caselight"; not th
 the ones marked together, its arrow opens every light with brightness, colour and scenes; Settings → Printer functions edits
 the list (in three parts: lights, buttons, filament). Against the mock.
 Usage: lights_test.py <html> <outdir> <port>
-The same file also runs light_test.py: the case-light toggle against a slow Klipper must go to the wanted state at once and STAY there (no on -> off -> on flicker from readings that started before the tap), give up cleanly when Klipper does not follow, and follow changes made elsewhere (--repro: print only)."""
+The same file also holds the checks of the former light_test.py: the case-light toggle against a slow Klipper must go to the wanted state at once and STAY there (no on -> off -> on flicker from readings that started before the tap), give up cleanly when Klipper does not follow, and follow changes made elsewhere (--repro: print only)."""
 import json
 import os
 import sys

@@ -12,7 +12,7 @@ client = b.app.test_client()
 
 r = client.get("/api/backend/config")
 j = r.get_json()
-check("GET /api/backend/config risponde 200", r.status_code == 200)
+check("GET /api/backend/config answers 200", r.status_code == 200)
 defaults = j["defaults"]
 check("the usual values = those of Brain V18", defaults["sensitivity"] == 35 and defaults["score_threshold"] == 2.5 and defaults["trigger_count"] == 3
       and defaults["check_interval"] == 3 and defaults["cooldown"] == 90 and defaults["ai_cooldown"] == 120 and defaults["warmup_seconds"] == 90

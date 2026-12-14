@@ -70,6 +70,16 @@ ok("changes newer than the tested commit (not only apk/): no tag now", not d["ta
 d = release.decide(w, c)
 ok("their tests passed: tag v1.1.0, with its notes", d["tag"] and d["version"] == "1.1.0" and d["notes"] == "* New thing.\n* Other thing.", d)
 
+# --- 1.197.2: a notes-only commit runs no Tests, so it must not stop the code release from being tagged
+w = world()
+t = commit(w, {"VERSION": "1.5.0\n"}, "1.5.0")
+n = commit(w, {"CLAUDE.md": "notes\n", "docs/superpowers/plans/p.md": "x\n", "docs/audits/a.md": "x\n"}, "notes")
+d = release.decide(w, t)
+ok("1.197.2: a notes-only commit after the tested one: still tagged", d["tag"] and d["sha"] == n, d)
+yml = open(os.path.join(os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)))), ".github/workflows/tests.yml")).read()
+ignored = set(__import__("re").search(r"paths-ignore: \[(.*?)\]", yml).group(1).replace("'", "").replace("**", "").replace(" ", "").split(","))
+ok("1.197.2: release.NO_TESTS is tests.yml's paths-ignore plus apk/", set(release.NO_TESTS) == ignored | {"apk/"}, (release.NO_TESTS, ignored))
+
 # --- a release with a new Android app: the tag waits for the app workflow's commit
 w = world()
 commit(w, {"VERSION": "1.0.0\n", "android/VERSION": "1.0.0\n", "apk/version.json": json.dumps({"version": "1.0.0"})}, "first")
