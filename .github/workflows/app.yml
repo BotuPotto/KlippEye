@@ -1,8 +1,9 @@
 name: Android app
 
-# Builds the APK of the KlippEye app on GitHub's computer, signs it and puts it in the repository's apk/ folder.
-# The Raspberry receives it with KlippEye's normal update, and the dashboard (Settings → Updates → Android app) offers it
-# to the phone. It starts by itself when something changes in android/ AND the number in android/VERSION is new, or by
+# Builds the APK of the KlippEye app on GitHub's computer, signs it and uploads it to the GitHub release app-v<version>
+# (not marked latest); apk/version.json, committed to the repository, says its size, fingerprint and address (1.197.0).
+# The Raspberry receives version.json with KlippEye's normal update and downloads the APK from the release the first time a
+# phone asks for it; the dashboard (Settings → Updates → Android app) offers it to the phone. It starts by itself when something changes in android/ AND the number in android/VERSION is new, or by
 # hand from Actions → Android app → Run workflow.
 # What is needed and how: android/README.md, «How the APK is made». The real steps are in ci/app_ci.py (tested apart).
 
@@ -24,7 +25,7 @@ on:
         type: boolean
         default: false
 
-# Needed to save the APK in the repository at the end
+# Needed to make the release and to save version.json in the repository at the end
 permissions:
   contents: write
 
@@ -99,6 +100,25 @@ jobs:
           NEW_KEY: ${{ inputs.new_key }}
         run: python3 ci/app_ci.py publish --new-key "$NEW_KEY" --source "$GITHUB_SHA"
 
+      - name: Upload the APK to the release app-v<version>
+        if: steps.decide.outputs.build == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          VERSION: ${{ steps.decide.outputs.version }}
+        run: |
+          # The tag points at a commit of its own (an empty tree, on no branch): a tag reachable from main would become KlippEye's
+          # version in Moonraker's update manager («?», tests/e2e/e2e_test.py, channel). A forced rebuild of the same version
+          # replaces the file of the release that is already there.
+          if gh release view "app-v$VERSION" >/dev/null 2>&1; then
+            gh release upload "app-v$VERSION" apk/KlippEye.apk --clobber
+          else
+            if ! git ls-remote --exit-code origin "refs/tags/app-v$VERSION" >/dev/null; then
+              commit=$(git -c user.name="KlippEye (GitHub Actions)" -c user.email="actions@users.noreply.github.com" commit-tree "$(git hash-object -t tree /dev/null)" -m "Android app $VERSION")
+              git push origin "$commit:refs/tags/app-v$VERSION"
+            fi
+            gh release create "app-v$VERSION" apk/KlippEye.apk --verify-tag --title "Android app $VERSION" --notes "The APK of the Android app; the Raspberry downloads it from here." --latest=false
+          fi
+
       - name: Save in the repository
         if: steps.decide.outputs.build == 'true'
         env:
@@ -117,7 +137,7 @@ jobs:
           {
             echo "### Android app"
             if [ "$OUTCOME" = "success" ] && [ "$BUILT" = "true" ]; then
-              echo "App **$VERSION** built and saved in \`apk/\`. On the Raspberry: dashboard → Settings → Updates → «Check», then «Update KlippEye»; lastly «Update the app» on the phone."
+              echo "App **$VERSION** built, uploaded to the release \`app-v$VERSION\` and announced in \`apk/version.json\`. On the Raspberry: dashboard → Settings → Updates → «Check», then «Update KlippEye»; lastly «Update the app» on the phone."
             elif [ "$OUTCOME" = "success" ]; then
               echo "Nothing to build: $REASON."
             else

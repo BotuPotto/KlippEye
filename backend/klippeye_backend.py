@@ -3391,10 +3391,18 @@ def api_version():
     })
 
 
-# === ANDROID APP: the APK GitHub builds (apk/KlippEye.apk + apk/version.json) ===============================
+# === ANDROID APP: the APK GitHub builds (apk/version.json + the APK, in apk/ or in a GitHub release) =========
 APK_DIR = os.path.join(REPO_DIR, "apk")
 APK_PATH = os.path.join(APK_DIR, "KlippEye.apk")
 APK_INFO_PATH = os.path.join(APK_DIR, "version.json")
+# 1.197.0: the APK left git; version.json's "asset" is its release address, downloaded once into DATA_DIR/app/.
+# Only GitHub addresses are fetched (requests follows GitHub's redirect to its download host); not only this project's,
+# because a fork's workflow writes its own releases (android/README.md). version.json comes with the code being run anyway.
+APK_ASSET_PREFIX = "https://github.com/"
+APK_DOWNLOAD_DIR = os.path.join(DATA_DIR, "app")
+APK_DOWNLOAD_MAX_S = 120  # the whole download, however slowly the bytes come
+_apk_download_lock = threading.Lock()
+_apk_download_failure = {}  # {"asset", "why"}: the last failed download, shown by the dashboard until one succeeds
 APK_MIMETYPE = "application/vnd.android.package-archive"
 _APK_VERSION_RE = re.compile(r"^(\d{1,2})\.(\d{1,2})\.(\d{1,2})$")
 _APK_SHA_RE = re.compile(r"^[0-9a-f]{64}$")
@@ -3422,16 +3430,22 @@ def read_apk_info():
     {"available": False, "reason": ...} (the reason in English, marked with btn() for the dictionaries). apk/version.json
     is written by GitHub together with the APK; here the two must agree (size and SHA-256 of the real file), so half an
     update or a damaged file never reaches the phone. The check (a few tenths of a second) is redone only when the files change.
+    1.197.0: without apk/KlippEye.apk, a version.json with "asset" is offered as it is (+ "asset"): the file is checked
+    when it is downloaded (_downloaded_apk). A local APK (older trees, the e2e test) still wins.
     """
     try:
-        info_stat, apk_stat = os.stat(APK_INFO_PATH), os.stat(APK_PATH)
+        info_stat = os.stat(APK_INFO_PATH)
     except OSError:
         return {"available": False, "none": True, "reason": btn("no app published")}
-    key = (info_stat.st_mtime_ns, info_stat.st_size, apk_stat.st_mtime_ns, apk_stat.st_size)
+    try:
+        apk_stat = os.stat(APK_PATH)
+    except OSError:
+        apk_stat = None
+    key = (info_stat.st_mtime_ns, info_stat.st_size, apk_stat and apk_stat.st_mtime_ns, apk_stat and apk_stat.st_size)
     with _apk_lock:
         if _apk_cache["key"] == key:
             return _apk_cache["value"]
-        value = _read_apk_info_uncached(apk_stat.st_size)
+        value = _read_apk_info_uncached(apk_stat and apk_stat.st_size)
         _apk_cache["key"], _apk_cache["value"] = key, value
         return value
 
@@ -3447,6 +3461,14 @@ def _read_apk_info_uncached(apk_size):
     version, sha = data.get("version"), str(data.get("sha256") or "").lower()
     if not isinstance(version, str) or _apk_code(version) is None or not _APK_SHA_RE.match(sha):
         return {"available": False, "reason": btn("apk/version.json is not valid")}
+    built = data.get("built")
+    offer = {"available": True, "version": version, "code": _apk_code(version), "size": apk_size, "sha256": sha,
+             "built": built if isinstance(built, str) and len(built) <= 40 else "", "url": "/app/KlippEye.apk"}
+    if apk_size is None:
+        asset, size = data.get("asset"), data.get("size")
+        if not (isinstance(asset, str) and asset.startswith(APK_ASSET_PREFIX) and isinstance(size, int) and size > 0):
+            return {"available": False, "none": True, "reason": btn("no app published")}
+        return dict(offer, size=size, asset=asset)
     if data.get("size") != apk_size:
         return {"available": False, "reason": btn("the APK does not match version.json (half an update?)")}
     try:
@@ -3455,16 +3477,76 @@ def _read_apk_info_uncached(apk_size):
         return {"available": False, "reason": btn("the APK cannot be read")}
     if actual != sha:
         return {"available": False, "reason": btn("the APK does not match version.json (different fingerprint)")}
-    built = data.get("built")
-    return {
-        "available": True,
-        "version": version,
-        "code": _apk_code(version),
-        "size": apk_size,
-        "sha256": sha,
-        "built": built if isinstance(built, str) and len(built) <= 40 else "",
-        "url": "/app/KlippEye.apk",
-    }
+    return offer
+
+
+def _downloaded_apk(info):
+    """
+    The release's APK kept in APK_DOWNLOAD_DIR: reused while it matches version.json, else downloaded once (two phones
+    asking at once wait for the same download). -> its path; raises ValueError with the reason (English) when it fails.
+    A wrong size or fingerprint keeps nothing.
+    """
+    path = os.path.join(APK_DOWNLOAD_DIR, "KlippEye-%s.apk" % info["version"])
+    with _apk_download_lock:
+        try:
+            if os.path.getsize(path) == info["size"] and _apk_sha256(path) == info["sha256"]:
+                return path
+        except OSError:
+            pass
+        temporary = path + ".part"
+        too_long = btn("the download took too long")
+        expired, timer, watched = threading.Event(), None, None
+        try:
+            os.makedirs(APK_DOWNLOAD_DIR, exist_ok=True)
+            received = 0
+            with requests.get(info["asset"], stream=True, timeout=30) as answer:
+                # A trickling server must not hold the lock for ever: at the deadline the socket is shut down, which wakes the
+                # read in progress (closing the answer does not). A copy of its descriptor, so a number reused after the
+                # answer closed is never touched.
+                watched = socket.socket(fileno=os.dup(answer.raw.fileno()))
+                timer = threading.Timer(APK_DOWNLOAD_MAX_S, lambda: (expired.set(), watched.shutdown(socket.SHUT_RDWR)))
+                timer.daemon = True
+                timer.start()
+                answer.raise_for_status()
+                with open(temporary, "wb") as f:
+                    for block in answer.iter_content(1024 * 1024):
+                        received += len(block)
+                        if expired.is_set():
+                            raise ValueError(too_long)
+                        if received > info["size"]:
+                            break
+                        f.write(block)
+            if expired.is_set():
+                raise ValueError(too_long)
+            if received != info["size"]:
+                raise ValueError(btn("the file does not have the size version.json says, it was deleted"))
+            if _apk_sha256(temporary) != info["sha256"]:
+                raise ValueError(btn("the file does not match version.json (different fingerprint), it was deleted"))
+            os.chmod(temporary, 0o644)
+            os.replace(temporary, path)
+        except ValueError:
+            raise
+        except Exception as error:  # a shut-down socket can fail in many ways (urllib3, http.client, ssl)
+            if expired.is_set():
+                raise ValueError(too_long) from None
+            if isinstance(error, (OSError, requests.RequestException)):
+                raise ValueError(str(error)[:200] or type(error).__name__) from None
+            raise
+        finally:
+            if timer:
+                timer.cancel()
+                timer.join()
+            if watched:
+                watched.close()
+            if os.path.exists(temporary):
+                os.remove(temporary)
+        for old in glob.glob(os.path.join(APK_DOWNLOAD_DIR, "KlippEye-*.apk")):
+            if old != path:
+                try:
+                    os.remove(old)
+                except OSError:  # a leftover old copy is harmless
+                    pass
+        return path
 
 
 @app.route("/api/app/version", methods=["GET"])
@@ -3473,6 +3555,9 @@ def api_app_version():
     info = read_apk_info()
     if info.get("reason"):
         info = dict(info, reason=bt(info["reason"], _lang()))
+    failure = _apk_download_failure
+    if info.get("asset") and failure.get("asset") == info["asset"]:
+        info = dict(info, download_error=bt("The app could not be downloaded from GitHub: {why}", _lang(), why=bt(failure.get("why", ""), _lang())))
     response = jsonify(dict(info, ok=True))
     response.headers["Cache-Control"] = "no-store"
     return response
@@ -3480,11 +3565,21 @@ def api_app_version():
 
 @app.route("/app/KlippEye.apk", methods=["GET"])
 def app_apk():
-    """The app file. Given only when it matches version.json (size and fingerprint), else 404 with the reason."""
+    """The app file. Given only when it matches version.json (size and fingerprint), else 404 with the reason (503 when
+    the GitHub release cannot be downloaded)."""
     info = read_apk_info()
     if not info["available"]:
         return jsonify({"ok": False, "error": bt(info["reason"], _lang())}), 404
-    response = send_file(APK_PATH, mimetype=APK_MIMETYPE, as_attachment=True, download_name="KlippEye-%s.apk" % info["version"], conditional=True, max_age=0)
+    path = APK_PATH
+    if info.get("asset"):
+        try:
+            path = _downloaded_apk(info)
+            _apk_download_failure.clear()
+        except ValueError as error:
+            _apk_download_failure.update(asset=info["asset"], why=str(error))
+            why = bt(str(error), _lang())
+            return jsonify({"ok": False, "error": bt("The app could not be downloaded from GitHub: {why}", _lang(), why=why)}), 503
+    response = send_file(path, mimetype=APK_MIMETYPE, as_attachment=True, download_name="KlippEye-%s.apk" % info["version"], conditional=True, max_age=0)
     response.headers["Cache-Control"] = "no-store"
     return response
 # === end ANDROID APP ===================================================================================================

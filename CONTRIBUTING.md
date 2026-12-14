@@ -14,7 +14,7 @@ printers. To use KlippEye, the [user guide](docs/GUIDE.md) is the place to start
 | `scripts/` | `install.sh` (run once), `repair.sh` (self-repair at every start), the `klippeye` command, `diagnose.py`, `benchmark.py`, `replay.py`, `web_front.py` |
 | `systemd/` | the templates of the `klippeye` and `klippeye-notifier` services |
 | `android/` | the Android app ([android/README.md](android/README.md)); `android/VERSION` is the app's own version |
-| `apk/` | the latest app built by GitHub, with `version.json`. Written by the *Android app* workflow, never by hand |
+| `apk/` | `version.json` of the latest app built by GitHub (the APK itself is in the release `app-v<version>`). Written by the *Android app* workflow, never by hand |
 | `models/base/` | the local model of the AI monitor, with the credits of its training pictures |
 | `ml/` | the tools that train and measure that model ([ml/README.md](ml/README.md)); not needed on the Raspberry |
 | `ci/` | what the GitHub workflows run: `app_ci.py` (building the app), `release.py` (tagging a release) |
@@ -46,7 +46,7 @@ English is the language of the code, comments, commands, logs, commit messages a
 
 - `VERSION` holds `MAJOR.MINOR.PATCH` for the backend, the dashboard and the notifier. The dashboard shows it.
 - `android/VERSION` is the app's own number, raised only for a new app. A change to `android/` with a higher number makes
-  GitHub build, sign and publish the APK into `apk/`.
+  GitHub build and sign the APK, upload it to the release `app-v<version>` and write `apk/version.json`.
 - A release: raise `VERSION` and add its section to `CHANGELOG.md` in the pull request. Once it is merged and its tests pass
   on `main`, the *Release* workflow (`.github/workflows/release.yml`, rules in `ci/release.py`) tags the commit `vX.Y.Z` and
   publishes a GitHub release with the changelog section. When the release has a new app, the tag waits until GitHub has

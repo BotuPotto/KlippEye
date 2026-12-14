@@ -176,9 +176,17 @@ info = ci.publish(p, apk, aapt2(), apksigner(), source="0123456789abcdef0123", n
 check("publish: apk/KlippEye.apk is the same file", read(p["apk"], binary=True) == read(apk, binary=True))
 data = json.loads(read(p["info"]))
 check("publish: version.json is right",
-      data == {"version": "1.0.0", "code": 10000, "size": os.path.getsize(apk), "sha256": hashlib.sha256(read(apk, binary=True)).hexdigest(), "signature": "ab" * 32, "built": "2026-10-22T21:15:07Z", "source": "0123456789ab"}, data)
+      data == {"version": "1.0.0", "code": 10000, "size": os.path.getsize(apk), "sha256": hashlib.sha256(read(apk, binary=True)).hexdigest(), "signature": "ab" * 32, "built": "2026-10-22T21:15:07Z", "source": "0123456789ab",
+               "asset": "https://github.com/BotuPotto/KlippEye/releases/download/app-v1.0.0/KlippEye.apk"}, data)
 check("publish: no half-written file left", sorted(os.listdir(root + "/apk")) == ["KlippEye.apk", "version.json"], os.listdir(root + "/apk"))
 check("publish: afterwards, decide says 'already published'", ci.decide(p)["build"] == "false")
+os.environ["GITHUB_REPOSITORY"] = "someone/fork"
+check("1.197.0: publish writes the asset address", ci.publish(p, apk, aapt2(), apksigner())["asset"] == "https://github.com/someone/fork/releases/download/app-v1.0.0/KlippEye.apk")
+del os.environ["GITHUB_REPOSITORY"]
+os.remove(p["apk"])
+check("... decide: version.json with asset and no APK file -> already published", ci.decide(p)["build"] == "false")
+apk_signed = make_apk(root + "/signed.apk")
+check("... publish: the signing key is still compared without the old APK file", raises(lambda: ci.publish(p, apk_signed, aapt2(), apksigner("cd" * 32)), "DIFFERENT key"))
 
 # the same version built again with the same signature: fine; with another one: an error (unless it is wanted)
 apk2 = make_apk(root + "/built2.apk")
@@ -274,6 +282,15 @@ shallow3 = base + "/shallow3"
 git("clone", "-q", "--depth", "1", "-b", "main", "file://" + closed, shallow3)
 os.makedirs(shallow3 + "/extra")
 write(shallow3 + "/extra/x", "x")
+# 1.197.0: the APK goes to a GitHub release; the first new app release takes the old file out of git
+shallow4 = base + "/shallow4"
+git("clone", "-q", "--depth", "1", "-b", "main", url, shallow4)
+write(shallow4 + "/apk/KlippEye.apk", b"C" * 3000)
+write(shallow4 + "/apk/version.json", '{"version":"1.0.2"}\n')
+saved = ci.save(shallow4, "main", "App 1.0.2 [skip ci]", ci.SAVED)
+listed = git("--git-dir", remote, "ls-tree", "-r", "--name-only", "main").splitlines()
+check("1.197.0: save commits version.json only and drops a tracked APK",
+      saved is True and "apk/KlippEye.apk" not in listed and "1.0.2" in git("--git-dir", remote, "show", "main:apk/version.json") and "android/chiave/klippeye.p12" in listed, listed)
 check("save: push always refused -> a clear error after a few attempts", raises(lambda: ci.save(shallow3, "main", "x", ["extra"], attempts=2), "protected branch"))
 
 
@@ -314,6 +331,7 @@ check("1.151.0: workflow: the signing password is given only to the steps that n
       len(re.findall(r"secrets\.KLIPPEYE_CHIAVE_PASSWORD", workflow)) == 3 and "VZBOT" not in workflow)
 unpinned = [u for u in re.findall(r"^\s*(?:- )?uses: (\S+)", workflow, re.M) if not re.search(r"@[0-9a-f]{40}$", u)]
 check("1.151.0: workflow: actions are pinned to a commit", not unpinned, unpinned)
+check("1.197.0: workflow: the app release's tag is on a commit of its own (commit-tree), never on main's tip", "commit-tree" in workflow and "--verify-tag" in workflow and "--target" not in workflow)
 check("1.151.0: the old app's key is gone from the repository", not os.path.exists(os.path.join(ROOT, "android", "chiave", "vzbot.p12")))
 
 print("ALL PASS" if failures == 0 else "FAILS: %d" % failures)

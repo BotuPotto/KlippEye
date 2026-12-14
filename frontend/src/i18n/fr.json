@@ -3217,5 +3217,9 @@
  "Hold…": "Maintenez…",
  "Smoky glass and square corners": "Verre fumé et coins carrés",
  "Deep glass tinted by your colour, glowing buttons and marker": "Verre sombre teinté de ta couleur, boutons et repère lumineux",
- "Another style for the same pages and colours. On this device.": "Un autre style pour les mêmes pages et couleurs. Sur cet appareil."
+ "Another style for the same pages and colours. On this device.": "Un autre style pour les mêmes pages et couleurs. Sur cet appareil.",
+ "The app could not be downloaded from GitHub: {why}": "Impossible de télécharger l'app depuis GitHub : {why}",
+ "the file does not have the size version.json says, it was deleted": "le fichier n'a pas la taille indiquée dans version.json, il a été supprimé",
+ "the file does not match version.json (different fingerprint), it was deleted": "le fichier ne correspond pas à version.json (empreinte différente), il a été supprimé",
+ "the download took too long": "le téléchargement a pris trop de temps"
 }

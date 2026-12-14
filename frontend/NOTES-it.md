@@ -634,9 +634,9 @@ pagina. Il riavvio dal menù (anche quello della finestra Alimentazione e serviz
 - La release della pagina (`DASHBOARD_RELEASE`) la scrive `build.py` dal file `VERSION` (variabile `KLIPPEYE_RELEASE`, poi `vz_oneui/VERSION`,
   poi `../../VERSION`); se differisce da quella del Brain la pagina propone di ricaricarla.
 **Il blocco «App Android»** (`59c-app-update.js`, in fondo alla pagina Aggiornamenti): GitHub costruisce e firma l'APK (workflow
-`.github/workflows/app.yml` del repository), lo mette in `apk/` insieme a `versione.json`, e arriva sul Raspberry con il normale
-«Aggiorna KlippEye». Il backend lo offre: `GET /api/app/version` (`{available, version, code, size, sha256, built}` oppure `{available:false, reason}`;
-`available` è vero solo se dimensione e SHA-256 del file vero coincidono con `versione.json`) e `GET /app/KlippEye.apk` (supporta `Range`).
+`.github/workflows/app.yml` del repository), lo carica nella release GitHub `app-v<versione>` e scrive `apk/version.json`, che arriva
+sul Raspberry con il normale «Aggiorna KlippEye»; il backend scarica l'APK dalla release la prima volta che un telefono lo chiede (1.197.0). Il backend lo offre: `GET /api/app/version` (`{available, version, code, size, sha256, built}` oppure `{available:false, reason}`;
+`available` è vero solo se dimensione e SHA-256 del file vero coincidono con `version.json`) e `GET /app/KlippEye.apk` (supporta `Range`).
 Il blocco cambia secondo dove è aperta la dashboard:
 - **app release 5 o più** (user agent `KlippEyeApp/5`, la vecchia app `VzBotApp/5`): `window.KlippEyeApp.appInfo()` dà `{version, code, canInstall}`; con «Aggiorna l'app» la
   pagina chiama `window.KlippEyeApp.updateApp("/app/KlippEye.apk", versione, sha256, grandezza)` (tutti testo) e l'app risponde chiamando

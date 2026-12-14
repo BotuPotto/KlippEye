@@ -3217,5 +3217,9 @@
  "Hold…": "Утримуйте…",
  "Smoky glass and square corners": "Димчасте скло і прямі кути",
  "Deep glass tinted by your colour, glowing buttons and marker": "Темне скло вашого кольору, кнопки та позначка, що світяться",
- "Another style for the same pages and colours. On this device.": "Інший стиль для тих самих сторінок і кольорів. На цьому пристрої."
+ "Another style for the same pages and colours. On this device.": "Інший стиль для тих самих сторінок і кольорів. На цьому пристрої.",
+ "The app could not be downloaded from GitHub: {why}": "Не вдалося завантажити застосунок з GitHub: {why}",
+ "the file does not have the size version.json says, it was deleted": "розмір файлу не збігається з указаним у version.json, файл видалено",
+ "the file does not match version.json (different fingerprint), it was deleted": "файл не збігається з version.json (інший відбиток), файл видалено",
+ "the download took too long": "завантаження тривало надто довго"
 }

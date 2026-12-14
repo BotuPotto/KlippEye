@@ -6,8 +6,9 @@ computer. They are here (and not written inside the workflow file) so that they 
     app_ci.py decide     is a new APK needed? (compares android/VERSION with apk/version.json)
     app_ci.py key        the key that signs the APK: made the first time, then checked against the password
     app_ci.py google     writes app/google-services.json (the notifications) from the secret GOOGLE_SERVICES_JSON, if any
-    app_ci.py publish    checks the built APK and puts it in apk/ with apk/version.json
-    app_ci.py save       commits what changed and pushes it to GitHub
+    app_ci.py publish    checks the built APK and puts it in apk/ with apk/version.json (the workflow then uploads the
+                         APK to the GitHub release app-v<version>, the address written in version.json's "asset")
+    app_ci.py save       commits version.json (and a new key) and pushes it to GitHub; the APK is not in git (1.197.0)
 
 Python's standard library only. On GitHub the errors become red annotations ("::error::") whose text is written for a
 person, not for a programmer; what the later steps need goes to $GITHUB_OUTPUT.
@@ -34,6 +35,8 @@ BUILT_APK = os.path.join("android", "app", "build", "outputs", "apk", "release",
 KEY_FOLDER = os.path.join("android", "chiave")
 PASSWORD_SECRET = "KLIPPEYE_CHIAVE_PASSWORD"
 GUIDE = "android/README.md, «How the APK is made»"
+# 1.197.0: what `save` commits; the APK itself lives in a GitHub release, not in git
+SAVED = ["apk/version.json", KEY_FOLDER]
 MISSING_SECRET = "the secret %s is missing: create it (%s) and then start the «Android app» workflow by hand" % (PASSWORD_SECRET, GUIDE)
 
 
@@ -74,13 +77,13 @@ def read_version(p):
 
 
 def read_published(p):
-    """What apk/version.json says, when it is valid, or None (missing, damaged, or the APK is not there)."""
+    """What apk/version.json says, when it is valid, or None (missing, damaged, or neither the APK nor its release address is there)."""
     try:
         with open(p["info"], encoding="utf-8") as f:
             data = json.load(f)
         if not isinstance(data, dict) or version_code(data.get("version")) is None:
             return None
-        if not os.path.isfile(p["apk"]):
+        if not os.path.isfile(p["apk"]) and not data.get("asset"):
             return None
         return data
     except (OSError, ValueError):
@@ -265,6 +268,7 @@ def publish(p, apk, aapt2, apksigner, allow_new_signature=False, source="", now=
         "signature": signature,
         "built": built,
         "source": source[:12],
+        "asset": "https://github.com/%s/releases/download/app-v%s/KlippEye.apk" % (os.environ.get("GITHUB_REPOSITORY") or "BotuPotto/KlippEye", version),
     }
     with open(p["info"] + ".part", "w", encoding="utf-8") as f:
         json.dump(info, f, indent=2, sort_keys=True)
@@ -292,6 +296,7 @@ def _copy(source, target):
 
 def _stage(root, existing):
     """Stages `existing`. -> False when nothing changed."""
+    git(root, "rm", "-q", "--cached", "--ignore-unmatch", "apk/KlippEye.apk")  # 1.197.0: the change-over, the old file leaves git
     git(root, "add", "-A", "--", *existing)
     return git(root, "diff", "--cached", "--quiet", check=False).returncode != 0
 
@@ -383,7 +388,7 @@ def main(argv=None):
             info = publish(p, apk, find_tool("aapt2"), find_tool("apksigner"), truthy(args.new_key), args.source)
             print("Published apk/KlippEye.apk: version %s, %d bytes, sha256 %s" % (info["version"], info["size"], info["sha256"]))
         elif args.command == "save":
-            pushed = save(p["root"], args.branch, args.message, ["apk", KEY_FOLDER])
+            pushed = save(p["root"], args.branch, args.message, SAVED)
             print("Saved on GitHub." if pushed else "Nothing changed: nothing to save.")
     except CiError as error:
         print("::error title=Android app::%s" % str(error).replace("\n", " "))

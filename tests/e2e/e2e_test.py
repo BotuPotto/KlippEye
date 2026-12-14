@@ -616,6 +616,15 @@ if scenario("multi"):
     w.teardown()
 
 # ----------------------------------------------------------------------------------- update channel
+def app_release_tag(w, version):
+    """What the Android app workflow does (1.197.0): the tag of the app's GitHub release, app-v<version>, on a commit of its own
+    (an empty tree, on no branch), so that Moonraker never reaches it from main. Pushed on main's tip instead, the same tag made
+    Moonraker report KlippEye's version as «?» on both channels after the update (tried while writing 1.197.0)."""
+    empty = w.git("hash-object", "-t", "tree", "/dev/null")
+    commit = w.git("commit-tree", empty, "-m", "Android app " + version)
+    w.git("push", "-q", "origin", commit + ":refs/tags/app-v" + version)
+
+
 if scenario("channel"):
     w = World("channel")
     w.build(notifier=False)
@@ -647,10 +656,27 @@ if scenario("channel"):
     http("POST", BACKEND + "/machine/update/refresh?name=klippeye", timeout=120)
     entry = mr_program()
     ok("[channel] on dev the untagged change is offered", bool(entry) and entry.get("commits_behind_count") == 1, entry)
+    time.sleep(1.1)  # the newest tag, by date
+    app_release_tag(w, "1.0.1")
+    http("POST", BACKEND + "/machine/update/refresh?name=klippeye", timeout=120)
+    entry = mr_program() or {}
+    versions = str(entry.get("version")) + " " + str(entry.get("remote_version"))
+    ok("1.197.0: [channel] an app release tag (app-v1.0.1): on dev the versions still come from v1.0.2", str(entry.get("version")).startswith("v1.0.2")
+       and str(entry.get("remote_version")).startswith("v1.0.2-1") and "app" not in versions and "inferred" not in versions and entry.get("commits_behind_count") == 1, entry)
+    http("POST", BACKEND + "/machine/update/upgrade?name=klippeye", timeout=240)
+    wait(lambda: backend_release() == "1.0.3", 90)
+    entry = mr_program() or {}
+    ok("... after the update the installed version is v1.0.2-1, not the app tag", str(entry.get("version")).startswith("v1.0.2-1") and "inferred" not in str(entry.get("version"))
+       and entry.get("is_valid") and not entry.get("is_dirty"), entry)
     st, body = http("POST", BACKEND + "/api/update/channel", {"channel": "nonsense"}, timeout=10)
     ok("[channel] an unknown channel is refused (400)", st == 400, (st, body))
     r = w.install("--channel=stable")
     ok("[channel] install.sh --channel=stable puts the stable channel back", r.returncode == 0 and "channel: stable" in open(conf_path).read() and "Update channel set to 'stable'" in r.stdout, r.stdout[-800:])
+    wait(lambda: (mr_program() or {}).get("channel") == "stable", 90)
+    http("POST", BACKEND + "/machine/update/refresh?name=klippeye", timeout=120)
+    entry = mr_program() or {}
+    ok("... on stable the release offered is still v1.0.2, never the app tag", str(entry.get("remote_version")).startswith("v1.0.2") and "app" not in str(entry.get("remote_version"))
+       and entry.get("commits_behind_count") == 0, entry)
     w.teardown()
 
 # ----------------------------------------------------------------------------------- an install that fails
@@ -962,6 +988,9 @@ if scenario("app") and PLAYWRIGHT:
             r = subprocess.run([sys.executable, os.path.join(dev, "ci", "app_ci.py"), "--root", dev, "publish", "--apk", apk, "--source", "abc123"], capture_output=True, text=True, env=env)
             if r.returncode != 0:
                 raise RuntimeError("publish: " + r.stdout + r.stderr)
+            # 1.197.0: the APK now goes to a GitHub release (.gitignore); this is a tree from before, with the APK in git, where the
+            # local file still wins. The download from the release is tested in tests/backend/test_app_access.py.
+            subprocess.run(["git", "-C", dev, "add", "-f", "apk/KlippEye.apk"], check=True)
         w.publish(release, message, mutate)
 
     def app_info():

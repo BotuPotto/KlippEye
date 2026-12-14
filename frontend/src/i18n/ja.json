@@ -3217,5 +3217,9 @@
  "Hold…": "長押し中…",
  "Smoky glass and square corners": "スモークガラスと角ばった角",
  "Deep glass tinted by your colour, glowing buttons and marker": "あなたの色に染まった深いガラス、光るボタンと目印",
- "Another style for the same pages and colours. On this device.": "同じページと色の別のスタイル。このデバイスのみ。"
+ "Another style for the same pages and colours. On this device.": "同じページと色の別のスタイル。このデバイスのみ。",
+ "The app could not be downloaded from GitHub: {why}": "GitHub からアプリをダウンロードできませんでした: {why}",
+ "the file does not have the size version.json says, it was deleted": "ファイルのサイズが version.json と一致しないため、削除しました",
+ "the file does not match version.json (different fingerprint), it was deleted": "ファイルが version.json と一致しない（フィンガープリントが違う）ため、削除しました",
+ "the download took too long": "ダウンロードに時間がかかりすぎました"
 }
