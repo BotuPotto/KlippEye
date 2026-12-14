@@ -3,6 +3,7 @@ the dashboard's DETECTOR_STATUS_TEXTS, so it is shown in the page's language. No
 import ast
 import os
 import re
+import sys
 
 ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 FAILS = []
@@ -58,6 +59,10 @@ check("1.188.1: the status lines were found in the backend", len(lines) >= 15 an
 for line in sorted(lines):
     check("1.188.1: status line has a pattern: " + line, any(p.search(line) for p in patterns))
 check("1.188.1: the panel does not cut the status line", ".slice(0, 30)" not in js)
+
+sys.path.insert(0, os.path.join(ROOT, "frontend", "tools"))
+import i18n  # noqa: E402
+check("1.196.3: i18n.py sees the bt() texts of ai_verdict.py", "No defect is sure enough (threshold {threshold}%)." in i18n.backend_texts())
 
 print("\n%d failed" % len(FAILS))
 raise SystemExit(1 if FAILS else 0)
