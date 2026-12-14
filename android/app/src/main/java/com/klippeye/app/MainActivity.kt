@@ -39,6 +39,9 @@ import androidx.appcompat.app.AppCompatActivity
 import androidx.core.view.WindowCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.WindowInsetsControllerCompat
+import androidx.webkit.ScriptHandler
+import androidx.webkit.WebViewCompat
+import androidx.webkit.WebViewFeature
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
@@ -53,6 +56,8 @@ import java.io.FileOutputStream
 import java.io.IOException
 import java.io.InputStream
 import java.net.URL
+import java.security.MessageDigest
+import java.security.SecureRandom
 import java.security.cert.CertificateFactory
 import java.security.cert.X509Certificate
 
@@ -84,6 +89,9 @@ class MainActivity : AppCompatActivity() {
     @Volatile private var pageUrl: String? = null
     // Another printer opened from the dashboard's top menu (app 1.6.0, see Printers.kt): "" = the main one
     @Volatile private var otherPrinter = ""
+    // App 1.10.0: the script that writes the bridge's secret into the dashboard before its own scripts, and the origin it is for
+    private var secretScript: ScriptHandler? = null
+    private var secretOrigin: String? = null
     private val scope = CoroutineScope(Dispatchers.Main + SupervisorJob())
 
     // The app's update: the download going on and, when Android first asks for the permission to install, what to resume
@@ -125,12 +133,15 @@ class MainActivity : AppCompatActivity() {
             domStorageEnabled = true
             mediaPlaybackRequiresUserGesture = false // the camera's live video starts by itself
             allowFileAccess = false // the dashboard comes from the Raspberry: the phone's own files are never opened as pages
+            allowContentAccess = false // nor content:// addresses (app 1.10.0)
             // Tells the dashboard what this app can do: 2 = choosing files ("Upload file"), 3 = also saving files in Download,
             // 4 = also the addresses of the Settings menu (setAddresses/getAddresses), 5 = also updating itself (appInfo/updateApp),
             // 6 = also receiving the notifications itself (notifySetup/notifyState..., see PushSettings.kt), 7 = also the back key
             // passed to the page (klippeyeBack) and the links to other sites opened outside the app, 9 = also the other printers
-            // opened in the app (switchPrinter) and their notifications. With a lower number the dashboard leaves the feature off.
-            userAgentString = "$userAgentString KlippEyeApp/9"
+            // opened in the app (switchPrinter) and their notifications, 10 = setCertificate, setAddresses and switchPrinter need
+            // the secret the app writes into the page (window.__klippeyeSecret) as their last argument. With a lower number the
+            // dashboard leaves the feature off.
+            userAgentString = "$userAgentString KlippEyeApp/10"
         }
 
         // Downloads: the WebView does not download by itself. The dashboard calls window.KlippEyeApp.saveUrl(address, name);
@@ -203,10 +214,12 @@ class MainActivity : AppCompatActivity() {
         override fun onPageStarted(view: WebView?, url: String?, favicon: Bitmap?) {
             // the splash stays until the page has finished
             pageUrl = url
+            writeSecretNow(url)
         }
 
         override fun onPageFinished(view: WebView?, url: String?) {
             pageUrl = url
+            writeSecretNow(url)
             // After an error Android calls onPageFinished anyway, for its error page: the splash stays
             if (errorHost != null && errorHost == hostOf(url)) return
             splash.visibility = View.GONE
@@ -301,6 +314,38 @@ class MainActivity : AppCompatActivity() {
     /** The bridge's calls come from the page of the dashboard's own origin only (see [pageUrl]). */
     private fun fromDashboard(): Boolean = Addresses.sameOrigin(pageUrl, currentUrl)
 
+    /** The secret the dashboard passes to the calls that change where the app goes (app 1.10.0). */
+    private fun rightSecret(secret: String?): Boolean = secret != null && MessageDigest.isEqual(secret.toByteArray(), SECRET.toByteArray())
+
+    /**
+     * Loads the dashboard at `url`. Before, the secret is set to be written into every page of that origin at document start,
+     * before the dashboard's own scripts: a cross-origin frame (a camera's «Web page») cannot read it.
+     * shortcut: a same-origin frame (the proxied /webcam page) can still read the parent's secret; it is the Raspberry's own page.
+     */
+    private fun loadDashboard(url: String) {
+        currentUrl = url
+        val origin = Addresses.originRule(url)
+        if (origin != secretOrigin) {
+            secretScript?.remove()
+            secretScript = null
+            secretOrigin = null
+            if (origin != null && WebViewFeature.isFeatureSupported(WebViewFeature.DOCUMENT_START_SCRIPT)) {
+                try {
+                    secretScript = WebViewCompat.addDocumentStartJavaScript(webView, SECRET_SCRIPT, setOf(origin))
+                    secretOrigin = origin
+                } catch (e: Exception) {
+                    // writeSecretNow writes it at page start and end instead
+                }
+            }
+        }
+        webView.loadUrl(url)
+    }
+
+    /** An older WebView without document-start scripts: the secret is written into the main frame when the dashboard loads. */
+    private fun writeSecretNow(url: String?) {
+        if (secretScript == null && Addresses.sameOrigin(url, currentUrl)) webView.evaluateJavascript(SECRET_SCRIPT, null)
+    }
+
     private fun hostOf(url: String?): String? = try {
         Uri.parse(url ?: "").host
     } catch (e: Exception) {
@@ -331,8 +376,7 @@ class MainActivity : AppCompatActivity() {
                 if (printer.contains(':')) Printers.url(printer).takeIf { isKlippEye(it) } else find(printer)
             }
             if (address != null) {
-                currentUrl = address
-                webView.loadUrl(address)
+                loadDashboard(address)
             } else {
                 backToMainPrinter(printer)
             }
@@ -391,24 +435,40 @@ class MainActivity : AppCompatActivity() {
 
     private fun connectTo(index: Int, message: String) {
         candidateIndex = index
-        currentUrl = candidates[index].url
         errorHost = null
         statusText.text = message
-        webView.loadUrl(currentUrl)
+        loadDashboard(candidates[index].url)
     }
 
     private fun handleLoadError() {
         if (otherPrinter.isNotEmpty()) return backToMainPrinter(otherPrinter)
         val next = candidateIndex + 1
         if (cascade && next < candidates.size) {
-            connectTo(next, getString(R.string.status_switching, candidates[candidateIndex].host, networkName(candidates[next])))
+            // app 1.10.0: the next address is looked for again (https only when pinned), never loaded as a bare http default
+            val message = getString(R.string.status_switching, candidates[candidateIndex].host, networkName(candidates[next]))
+            statusText.text = message
+            val host = candidates[next].host
+            scope.launch {
+                val address = withContext(Dispatchers.IO) { find(host) }
+                if (address != null && candidates.getOrNull(next)?.host == host) {
+                    candidates = candidates.mapIndexed { i, c -> if (i == next) c.copy(url = address) else c }
+                    connectTo(next, message)
+                } else {
+                    candidateIndex = next
+                    showFailure()
+                }
+            }
         } else {
-            // No other address to try: the spinner stops, the message turns into an error, and the person can try again or change the addresses
-            progress.visibility = View.GONE
-            statusText.setTextColor(getColor(R.color.ke_danger))
-            statusText.text = getString(R.string.status_not_answering)
-            failureActions.visibility = View.VISIBLE
+            showFailure()
         }
+    }
+
+    /** No other address to try: the spinner stops, the message turns into an error, and the person can try again or change the addresses. */
+    private fun showFailure() {
+        progress.visibility = View.GONE
+        statusText.setTextColor(getColor(R.color.ke_danger))
+        statusText.text = getString(R.string.status_not_answering)
+        failureActions.visibility = View.VISIBLE
     }
 
     // ---- the Raspberry's addresses ----
@@ -483,6 +543,7 @@ class MainActivity : AppCompatActivity() {
                 // only what an ordinary link may do: no component chosen by the page
                 Intent.parseUri(uri.toString(), Intent.URI_INTENT_SCHEME).apply {
                     addCategory(Intent.CATEGORY_BROWSABLE)
+                    flags = 0 // app 1.10.0: no flags chosen by the page (URI permission grants)
                     component = null
                     selector = null
                 }
@@ -503,9 +564,9 @@ class MainActivity : AppCompatActivity() {
      * The bridge for the dashboard (`window.KlippEyeApp`). It runs on a WebView thread, so the work moves to the main thread.
      * The names of its calls and of what they answer are shared with every dashboard version: they never change.
      * Every call is refused ("refused", "{}" or nothing) unless the window's page has the dashboard's own origin (app 1.9.0).
-     * shortcut: Android gives the bridge to every frame and does not say which one calls, so a cross-origin frame inside the
-     * dashboard's page (the «Web page» camera) is still not told apart; that needs androidx.webkit's addWebMessageListener and
-     * a new bridge protocol.
+     * Android gives the bridge to every frame and does not say which one calls, so from app 1.10.0 the three calls that change
+     * where the app goes (setAddresses, setCertificate, switchPrinter) also need the secret written into the dashboard's page
+     * (see [loadDashboard]), which a cross-origin frame cannot read. Their old shapes, without it, answer "refused".
      */
     inner class DashboardBridge {
         @JavascriptInterface
@@ -519,9 +580,13 @@ class MainActivity : AppCompatActivity() {
          * they are refused (only private networks). The addresses are the main printer's: another printer's dashboard does
          * not change them (app 1.6.0).
          */
+        @Suppress("UNUSED_PARAMETER") // the shape of dashboards older than 1.197.3, without the secret: refused
         @JavascriptInterface
-        fun setAddresses(local: String?, external: String?): String {
-            if (!fromDashboard()) return "refused"
+        fun setAddresses(local: String?, external: String?): String = "refused"
+
+        @JavascriptInterface
+        fun setAddresses(local: String?, external: String?, secret: String?): String {
+            if (!fromDashboard() || !rightSecret(secret)) return "refused"
             if (otherPrinter.isNotEmpty()) return "ok"
             return checkText(Addresses.save(applicationContext, local, external))
         }
@@ -530,9 +595,13 @@ class MainActivity : AppCompatActivity() {
          * App 1.7.0: the SHA-256 fingerprint of the HTTPS certificate of this page's Raspberry (KlippEye 1.93), "" when HTTPS is
          * off. The app remembers it and from its next start uses https accepting only that certificate.
          */
+        @Suppress("UNUSED_PARAMETER") // the shape of dashboards older than 1.197.3, without the secret: refused
         @JavascriptInterface
-        fun setCertificate(fingerprint: String?): String {
-            if (!fromDashboard()) return "refused"
+        fun setCertificate(fingerprint: String?): String = "refused"
+
+        @JavascriptInterface
+        fun setCertificate(fingerprint: String?, secret: String?): String {
+            if (!fromDashboard() || !rightSecret(secret)) return "refused"
             val host = hostOf(currentUrl) ?: return "no page"
             if (!Addresses.isPrivate(host)) return "private networks only"
             return if (Certificates.save(applicationContext, host, fingerprint)) "ok" else "invalid fingerprint"
@@ -580,9 +649,13 @@ class MainActivity : AppCompatActivity() {
          * More printers (app 1.6.0): the dashboard asks to open another printer, {"host": "192.168.1.50[:port]", "name": "..."}.
          * Answers "ok" or "refused" (not an address of a private network).
          */
+        @Suppress("UNUSED_PARAMETER") // the shape of dashboards older than 1.197.3, without the secret: refused
         @JavascriptInterface
-        fun switchPrinter(json: String?): String {
-            if (!fromDashboard()) return "refused"
+        fun switchPrinter(json: String?): String = "refused"
+
+        @JavascriptInterface
+        fun switchPrinter(json: String?, secret: String?): String {
+            if (!fromDashboard() || !rightSecret(secret)) return "refused"
             val printer = try {
                 Printers.clean(JSONObject(json ?: "{}").optString("host", ""))
             } catch (e: Exception) {
@@ -741,7 +814,7 @@ class MainActivity : AppCompatActivity() {
             var lastPercent = -1L
             val outcome = withContext(Dispatchers.IO) {
                 runCatching {
-                    AppUpdate.download(request, AppInstaller.folder(this@MainActivity), { Certificates.open(this@MainActivity, it) }) { received ->
+                    val file = AppUpdate.download(request, AppInstaller.folder(this@MainActivity), { Certificates.open(this@MainActivity, it) }) { received ->
                         // one message per percentage point is enough for the page
                         val percent = received * 100 / request.size
                         if (percent != lastPercent) {
@@ -749,6 +822,12 @@ class MainActivity : AppCompatActivity() {
                             runOnUiThread { reportUpdate("scarico", "fatto" to received, "totale" to request.size) }
                         }
                     }
+                    // app 1.10.0: the right hash is not enough, the file must be this app at that version, signed by the same key
+                    if (!AppInstaller.isUpdateOf(this@MainActivity, file, request.code)) {
+                        file.delete()
+                        throw AppUpdate.UpdateException(AppUpdate.Reason.DAMAGED)
+                    }
+                    file
                 }
             }
             outcome.onSuccess { file ->
@@ -790,8 +869,8 @@ class MainActivity : AppCompatActivity() {
         } catch (e: Exception) {
             null
         }
-        // Only files of the Raspberry the app is connected to (http/https, same address): no blob:, data: or other sites
-        if (target == null || (target.protocol != "http" && target.protocol != "https") || target.host != base.host) {
+        // Only files of the dashboard's own origin (scheme, host and port, app 1.10.0): no blob:, data:, other sites or other services
+        if (target == null || !Addresses.sameOrigin(target.toString(), currentUrl)) {
             Toast.makeText(this, R.string.download_not_supported, Toast.LENGTH_LONG).show()
             return
         }
@@ -918,5 +997,8 @@ class MainActivity : AppCompatActivity() {
         // stored names, kept from the first versions
         const val PREFERENCES = "klippeye"
         const val KEY_PERMISSION_ASKED = "permesso_chiesto"
+        /** The bridge's secret (app 1.10.0): random, made once per app process, 32 hexadecimal digits. */
+        val SECRET: String = ByteArray(16).also { SecureRandom().nextBytes(it) }.joinToString("") { "%02x".format(it) }
+        val SECRET_SCRIPT = "window.__klippeyeSecret=\"$SECRET\";"
     }
 }

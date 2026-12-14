@@ -33,7 +33,7 @@ class AddressesTest {
         )
         val public = listOf(
             "8.8.8.8", "172.15.0.1", "172.32.0.1", "192.169.1.1", "192.167.1.1", "100.63.0.1", "100.128.0.1", "11.0.0.1", "127.0.0.1", "169.254.1.1",
-            "example.com", "klippeye.example.org", "pi.local.evil.com",
+            "example.com", "klippeye.example.org", "pi.local.evil.com", "localhost", "x.localhost",
         )
         for (host in private) assertTrue(host, Addresses.isPrivate(host))
         for (host in public) assertFalse(host, Addresses.isPrivate(host))
@@ -89,6 +89,25 @@ class AddressesTest {
         assertFalse("nothing loaded yet", Addresses.sameOrigin(null, "http://pi.local/"))
         assertFalse("not an http address", Addresses.sameOrigin("about:blank", "about:blank"))
         assertFalse("a name that only starts like the host", Addresses.sameOrigin("http://pi.local.evil.com/", "http://pi.local/"))
+    }
+
+    @Test
+    fun originRulesForTheSecret() {
+        assertEquals("http://192.168.1.17:8085", Addresses.originRule("http://192.168.1.17:8085/"))
+        assertEquals("https://pi.local", Addresses.originRule("HTTPS://Pi.Local/"))
+        assertNull(Addresses.originRule("about:blank"))
+        assertNull(Addresses.originRule(null))
+    }
+
+    @Test
+    fun ntfyOverHttpOnlyAtHome() {
+        assertNull("the token would cross the internet in clear text", PushSettings.ntfyOf("http://ntfy.example.org", "t", "tk"))
+        assertEquals("192.168.1.5", PushSettings.ntfyOf("http://192.168.1.5", "t", "tk")?.server?.removePrefix("http://"))
+        assertTrue(PushSettings.ntfyOf("http://pi.local:2586", "t", "") != null)
+        assertTrue(PushSettings.ntfyOf("https://ntfy.sh", "t", "tk") != null)
+        assertTrue(PushSettings.ntfyOf("https://ntfy.example.org/base", "t", "") != null)
+        assertNull(PushSettings.ntfyOf("ftp://ntfy.sh", "t", ""))
+        assertNull(PushSettings.ntfyOf("https://ntfy.sh", "bad topic", ""))
     }
 
     @Test

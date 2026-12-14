@@ -52,6 +52,16 @@ object Addresses {
         null
     }
 
+    /** "scheme://host[:port]" as written in the address: the origin rule androidx.webkit expects; null for anything but http(s). */
+    fun originRule(url: String?): String? = try {
+        val uri = java.net.URI(url ?: "")
+        val scheme = (uri.scheme ?: "").lowercase()
+        val host = (uri.host ?: "").lowercase()
+        if ((scheme == "http" || scheme == "https") && host.isNotEmpty()) "$scheme://$host" + (if (uri.port >= 0) ":${uri.port}" else "") else null
+    } catch (e: Exception) {
+        null
+    }
+
     /** Whether two addresses are the same page origin (scheme, host and port): what the bridge trusts (app 1.9.0). */
     fun sameOrigin(a: String?, b: String?): Boolean = origin(a).let { it != null && it == origin(b) }
 
@@ -98,7 +108,8 @@ object Addresses {
             val p = host.split('.').map { it.toInt() }
             return p[0] == 10 || (p[0] == 172 && p[1] in 16..31) || (p[0] == 192 && p[1] == 168) || (p[0] == 100 && p[1] in 64..127)
         }
-        return !host.contains('.') || LOCAL_SUFFIXES.any { host.endsWith(it) }
+        // 1.10.0: "localhost" is the phone itself, where any other app can listen
+        return (!host.contains('.') && host != "localhost") || LOCAL_SUFFIXES.any { host.endsWith(it) }
     }
 
     fun check(local: String?, external: String?): Check {
