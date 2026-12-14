@@ -6,7 +6,7 @@ Code audited: commit `f0552fb671e0100528d58daf72566c65cfb77593` (main after 1.13
 differs from it only in `CLAUDE.md`.
 
 About the proof scripts. The audit worked in `.superpowers/audit/`, which git ignores. The scripts that show the Must
-and Should findings below are copied into `docs/audits/2026-11-24-proofs/` (https://github.com/BotuPotto/KlippEye/blob/0b65be5/docs/audits/2026-11-24-proofs) (only `.py` and `.sh`, no outputs and no
+and Should findings below are copied into [`docs/audits/2026-11-24-proofs/`](https://github.com/BotuPotto/KlippEye/blob/0b65be5/docs/audits/2026-11-24-proofs) (only `.py` and `.sh`, no outputs and no
 data). Everything else stays outside git: the zone reports, the pictures, the three JavaScript proofs (findings 59, 60,
 61), and the measuring scripts of section 6 (`.superpowers/audit/proofs/S/`). In the commands, `$P` means
 `docs/audits/2026-11-24-proofs`; check out commit `0b65be5` to have the folder. Run them from the repository folder. They find the repository from
