@@ -48,6 +48,8 @@ def crop_rect(box, width, height, margin=CROP_MARGIN, minimum=CROP_MIN):
     x0 = int(min(max(cx - side / 2.0, 0), width - side))
     y0 = int(min(max(cy - side / 2.0, 0), height - side))
     return x0, y0, x0 + side, y0 + side
+
+
 EMPTY_BED_MIN_Z = 2.0  # 1.102: below this height (mm) a part can hardly be seen: «empty bed» is not trusted
 
 
