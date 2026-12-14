@@ -66,8 +66,15 @@ function useTabSwipe({ enabled, tab, tabs, onSelect }) {
       const next = ids[ids.indexOf(current) + (swipe.dx < 0 ? 1 : -1)];
       const far = Math.abs(swipe.dx) > window.innerWidth * TAB_SWIPE.FRACTION;
       const flick = Math.abs(swipe.dx) > TAB_SWIPE.FLICK_PX && Date.now() - swipe.t < TAB_SWIPE.FLICK_MS;
+      if (next && (far || flick) && e.type === "touchend") {
+        // 1.196: the new page comes in from the side the finger left, like a real slide: drawn now, put on the other
+        // side with no transition, then it springs to its place (a cancelled touch never changes page)
+        flushSync(() => select(next));
+        const side = Math.max(Math.abs(swipe.dx) * TAB_SWIPE.PAGE, window.innerWidth * TAB_SWIPE.BAND);
+        swipe.main.style.setProperty("--swipe-dx", (swipe.dx < 0 ? side : -side) + "px");
+        void swipe.main.offsetWidth;
+      }
       document.body.classList.replace("is-tab-swiping", "is-tab-swipe-back");
-      if (next && (far || flick) && e.type === "touchend") select(next); // a cancelled touch never changes page
       swipe.main.style.setProperty("--swipe-dx", "0px"); // the page springs home, the pill to its tab
       swipe.nav && swipe.nav.style.removeProperty("--swipe-at");
       backTimer = setTimeout(() => {

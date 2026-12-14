@@ -33,7 +33,9 @@ TOUCH = """([sx, sy, ex, ey, ms, sel]) => new Promise((done) => {
     if (i < 8) return setTimeout(step, ms / 8);
     window.__dx = document.querySelector('.app-main') && document.querySelector('.app-main').style.getPropertyValue('--swipe-dx');
     window.__at = document.querySelector('.bottom-nav') && document.querySelector('.bottom-nav').style.getPropertyValue('--swipe-at');
-    el.dispatchEvent(mk('touchend', ex, ey)); done(prevented); };
+    el.dispatchEvent(mk('touchend', ex, ey));
+    setTimeout(() => { const m = document.querySelector('.app-main'); window.__after = m ? new DOMMatrix(getComputedStyle(m).transform).m41 : null; }, 60);
+    done(prevented); };
   setTimeout(step, 0);
 })"""
 
@@ -95,8 +97,11 @@ with sync_playwright() as b0:
     pg = P.pg
     swipe(P, 300, 200, 80, 200)
     ok("1.191.0: a swipe to the left goes to the next page", active(P) == "config", active(P))
+    left_in = pg.evaluate("() => window.__after")
     swipe(P, 80, 200, 300, 200)
     ok("... to the right goes back", active(P) == "files", active(P))
+    right_in = pg.evaluate("() => window.__after")
+    ok("1.196: the new page slides in from the side the finger left (from the right after a swipe left, from the left after a swipe right)", left_in > 5 and right_in < -5, (left_in, right_in))
     swipe(P, 200, 200, 140, 200, 600)
     ok("... a short drag springs back", active(P) == "files" and pg.evaluate("() => document.querySelector('.app-main').style.getPropertyValue('--swipe-dx')") == ""
        and pg.evaluate("() => document.querySelector('.bottom-nav').style.getPropertyValue('--swipe-at')") == "")

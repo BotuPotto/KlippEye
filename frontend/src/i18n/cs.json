@@ -389,6 +389,7 @@
  "Check the point found": "Zkontrolovat nalezený bod",
  "Checked: home": "Zkontrolováno: domů",
  "Checked: the file suits this printer.": "Zkontrolováno: soubor se pro tuto tiskárnu hodí.",
+ "Checking…": "Kontroluji…",
  "Checking on GitHub…": "Kontroluji na GitHubu…",
  "Checking starts only after these seconds of printing (heating, mesh and purge do not count).": "Kontrola začíná až po tolika sekundách tisku (ohřev, mesh a purge se nepočítají).",
  "Checking starts only when the print has progressed at least this much.": "Kontrola začíná, až když tisk pokročil alespoň o tolik.",

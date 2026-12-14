@@ -316,6 +316,19 @@ with sync_playwright() as p:
     ok("[update] no uncaught error", [e for e in P.errors if "pageerror" in e] == [], P.errors)
     P.close()
 
+    # 1.196: the System page's «Controlla» spins while it looks, and the update buttons wait
+    P = fresh(b, vz={"commits_behind": [{"sha": "aaa", "subject": "x", "date": "1760000000"}], "commits_behind_count": 1})
+    pg = P.pg
+    P.goto("sistema", 2200)
+    check = pg.locator("[data-update-check]")
+    check.click()
+    pg.wait_for_timeout(150)
+    upd = pg.locator(".update-row-actions button", has_text="Aggiorna")
+    busy = [check.get_attribute("aria-busy"), check.is_disabled(), upd.count() > 0 and upd.first.is_disabled(), pg.locator(".ke-spin", has=pg.locator("svg")).count() > 0 and check.locator(".ke-spin").count() == 1, check.inner_text()]
+    ok("1.196: «Controlla» on the System page: a spinning icon, «Controllo…», and the update buttons off while it looks", busy[0] == "true" and busy[1] and busy[2] and busy[3] and "Controllo" in busy[4], busy)
+    ok("... and all back once it has looked", wait_until(lambda: not check.is_disabled() and not upd.first.is_disabled() and check.get_attribute("aria-busy") is None, 6.0))
+    P.close()
+
     # the update is refused while printing / by Moonraker
     P = fresh(b, printing=True, vz={"commits_behind": [{"sha": "aaa", "subject": "x", "date": "1760000000"}], "commits_behind_count": 1})
     pg = P.pg

@@ -382,6 +382,7 @@
  "Check the point found": "检查找到的点",
  "Checked: home": "已检查：归零",
  "Checked: the file suits this printer.": "已检查：文件适合这台打印机。",
+ "Checking…": "正在检查…",
  "Checking on GitHub…": "正在 GitHub 上检查…",
  "Checking starts only after these seconds of printing (heating, mesh and purge do not count).": "打印这么多秒后才开始检查（加热、网格和吐料不计入）。",
  "Checking starts only when the print has progressed at least this much.": "打印进度至少达到这么多时才开始检查。",

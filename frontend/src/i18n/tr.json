@@ -389,6 +389,7 @@
  "Check the point found": "Bulunan noktayı kontrol et",
  "Checked: home": "Kontrol edildi: home yap",
  "Checked: the file suits this printer.": "Kontrol edildi: dosya bu yazıcıya uygun.",
+ "Checking…": "Denetleniyor…",
  "Checking on GitHub…": "GitHub'da kontrol ediliyor…",
  "Checking starts only after these seconds of printing (heating, mesh and purge do not count).": "Kontrol yalnızca bu kadar saniye baskıdan sonra başlar (ısınma, mesh ve purge sayılmaz).",
  "Checking starts only when the print has progressed at least this much.": "Kontrol yalnızca baskı en az bu kadar ilerleyince başlar.",
