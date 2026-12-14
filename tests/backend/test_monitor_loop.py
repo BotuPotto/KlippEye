@@ -190,5 +190,11 @@ check("1.157.1: the live loop, the replay and evaluate.py call the shared functi
       "monitor_core.prepare_check" in inspect.getsource(kb.LightDetector.loop) and "monitor_core.ask_rule" in inspect.getsource(kb.LightDetector._local_look)
       and "monitor_core.prepare_check" in inspect.getsource(replay.replay_session) and "monitor_core.ask_rule" in inspect.getsource(evaluate.monitor_asks))
 
+import ai_verdict  # noqa: E402
+import texts  # noqa: E402
+check("1.196.3: the AI verdict rules live in ai_verdict.py and the backend uses the same functions",
+      kb.build_ai_prompt is ai_verdict.build_ai_prompt and kb.normalize_action is ai_verdict.normalize_action
+      and kb.confirm_stop is ai_verdict.confirm_stop and kb.bt is texts.bt and kb.LANGUAGES is texts.LANGUAGES)
+
 print("\n%d check(s) failed" % len(FAILS) if FAILS else "\nall checks passed")
 sys.exit(1 if FAILS else 0)

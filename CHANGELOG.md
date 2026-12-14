@@ -1,5 +1,10 @@
 # Changelog (Cosa cambia in ogni release)
 
+## 1.196.3
+
+- **Nothing changes for you.** The backend's translated texts and the rules that read and check the AI's verdict now
+  live in two small files (`texts.py`, `ai_verdict.py`) instead of the 5,600-line main file. The code is the same.
+
 ## 1.196.2
 
 - **Nothing changes for you.** The browser tests are tidier: four pairs of test files that covered the same page are

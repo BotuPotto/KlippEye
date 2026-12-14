@@ -73,6 +73,8 @@ Home Assistant / MQTT, updates, guided set-up. A help button (`HelpButton`) next
 | `mqtt_bridge.py`, `mqtt_client.py` | Home Assistant / MQTT (standard-library client) |
 | `https_relay.py` | the optional HTTPS entrance |
 | `atomic.py` | the one safe way to write a file (1.133.1) |
+| `texts.py` | the backend's texts in 13 languages, from the dashboard's dictionaries (`bt`, `btn`; 1.196.3) |
+| `ai_verdict.py` | the AI monitor's pure rules: the prompt, the verdict's reading and downgrades, the boxes of the views (1.196.3) |
 
 **Rules written twice (change both)**:
 - `backend/printer_lights.py` ↔ `frontend/src/app/13-capabilities.js` (`deriveParts`);
