@@ -1,5 +1,11 @@
 # Changelog (Cosa cambia in ogni release)
 
+## 1.196.2
+
+- **Nothing changes for you.** The browser tests are tidier: four pairs of test files that covered the same page are
+  now one file each, two files have names that say what they test, and a new test fails when the test server answers
+  for an `/api/` route the backend no longer has.
+
 ## 1.196.1
 
 - **Nothing changes for you.** The repository is lighter: the old audit proof scripts and pictures are gone from it (the

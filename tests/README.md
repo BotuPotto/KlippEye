@@ -14,6 +14,8 @@ bash tests/run_all.sh --quick    # skips the two slow detector runs at the real 
 | `ui/` | the dashboard in Chromium: every page, settings, editor, motion, offline/resume, access with the real backend | playwright + Chromium, pillow |
 | `e2e/` | install, updates, rollback, recover, update channel, undo, power cuts and the Android app on a simulated Raspberry with a real Moonraker and a local "GitHub" ([e2e/README.md](e2e/README.md)); not part of `run_all.sh` | git, a Moonraker checkout (`e2e/setup.py`), playwright for two scenarios |
 
+`test_mock_routes.py` (no browser) checks that every `/api/` route of the browser tests' mock server (`ui/mock_server.py`) exists in the backend.
+
 The tests also run on GitHub for every pull request (`.github/workflows/tests.yml`).
 A few test names are still in Italian, from the project's first releases.
 `backend/fixtures/vzbot_brain_original.py` is the detector's first version, kept to check that the current one still gives

@@ -209,7 +209,7 @@ sta ancora eseguendo (nessun indicatore di attesa). L'unica aggiunta visibile è
 pulsante torna indietro **tremando** (`data-fail`, alternato dispari/pari perché l'animazione possa ripetersi) e
 compare l'avviso.
 
-Il test `tests/ui/light_test.py` simula un Klipper lento (`light_read_delay`, `light_exec_delay`, `light_block`,
+Il test `tests/ui/lights_test.py` simula un Klipper lento (`light_read_delay`, `light_exec_delay`, `light_block`,
 `light_fail` nel mock) e controlla la **sequenza** degli stati mostrati: deve essere `[spento, acceso]` e basta
 (sulla versione precedente era `[spento, acceso, spento, acceso]`). `tests/ui/light_shots.py` fa le foto dei vari stati.
 

@@ -1,7 +1,7 @@
 """1.163.0: Home and the print card. The AI strip under the camera, the print card's two big figures, the heaters folded while a
 job prints, the cards of the moment (next prints, filament and park in a pause, speed and flow), the cards in Settings →
 Appearance → Cards, and on the computer the cards the moment sets aside going to the side column.
-Usage: home_task7_test.py <html> <outdir> <port>"""
+Usage: home_cards_test.py <html> <outdir> <port>"""
 import sys, os, re
 from playwright.sync_api import sync_playwright
 from lib import *
