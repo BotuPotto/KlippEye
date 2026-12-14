@@ -1,10 +1,9 @@
 # KlippEye: notes for Claude
 
-Read this first, every session. It holds what KlippEye is, the rules, how work is done here, the design system, the
-owner's setup and where each topic stands. A new chat starts from it with no other memory: keep it true and complete.
+Read this first, every session. It holds what KlippEye is, the rules, how work is done here, the owner's setup and where each topic stands. A new chat starts from it with no other memory: keep it true and complete.
 The longer documents it points to are the source of detail: `docs/FEATURES.md` (every page and setting),
 `docs/GUIDE.md` (how a user installs and uses it), `docs/API.md`, `CONTRIBUTING.md`, `frontend/README.md`,
-`frontend/NOTES-it.md` (older design notes, Italian), `ml/README.md`, `tests/README.md`, `android/README.md`,
+`frontend/DESIGN.md` (the design system and the dashboard's engineering notes), `ml/README.md`, `tests/README.md`, `android/README.md`,
 `CHANGELOG.md` (every release, newest first: the history of all the work), `ml/TRAINING-NOTES.md` (training runbook).
 
 **At the start of a session**: read this file whole; check the open PRs and their CI (section 8, «Open PRs»); if the
@@ -228,138 +227,15 @@ warm-up seconds, minimum progress, hotend at temperature), one check every `chec
 - Dashboard JS stays within **ES2020** (Android WebView). Texts in `tx()`; same English word, two meanings: `txc()`.
 - ruff settings in `pyproject.toml`.
 
-## 5. Design system (the dashboard; follow it for every new piece)
+## 5. Design system (the dashboard)
 
-The look is **Samsung One UI 9, dark**, with the KlippEye logo's colours. Everything comes from the tokens in
-`frontend/src/css/00-tokens.css` and a few components; the light page (1.108, `05-light.css`, `<html data-mode=
-"light">`) redefines the same tokens. The accent colour can be changed in Settings → Appearance (`accentTokens()`
-keeps it readable).
-
-- **Meaning of colour** (the same on every page):
-  | Meaning | Look |
-  |---|---|
-  | selection / active state | soft accent (`--oui-accent-soft`, text `--oui-accent-text`) |
-  | main action | filled accent pill (`oui-btn--primary`, dark text `--oui-on-accent`) |
-  | neutral action | glass pill (`oui-btn`) |
-  | danger | red (`oui-btn--danger`, `--oui-danger-soft`, `oui-tile--danger`) |
-  | status | `--oui-ok` / `--oui-warn` / `--oui-danger`; heat `--oui-heat`, cool `--oui-cool` |
-- **Surfaces**: translucent «glass» (white at low alpha) over a dark backdrop with pools of the logo's dark violet;
-  thin outlines (`--oui-stroke`); radii (1.133): cards 28 px, tiles 22 px, fields 16 px, small boxes 12 px, rows 8 px,
-  bars and chart marks 3 px, buttons are pills; no other value (the previews of the other looks in Appearance excepted).
-  **Concentric corners (1.158.0, rule R1)**: a rounded box inside a rounded box has radius = outer radius − border − gap.
-  A surface with a small gap writes `--oui-r-in` once (`calc(var(--oui-r-tile) - var(--oui-bw) - var(--oui-pad))`, see the
-  comment in `00-tokens.css`) and the rounded boxes right inside it use `var(--oui-r-in, <own radius>)`; when the gap is wide
-  (the result would be under half the outer radius) the surface writes nothing and the child keeps its own radius. Done for
-  `.oui-menu` / `.oui-menu__item` and `.file-card` / its preview; `tests/ui/radii_test.py` measures every nested corner on
-  the pages, layers and settings pages (phone 390, desktop 1280) and fails for a new one that is off by more than 1 px.
-  Floating bars (top bar, the floating tab bar) carry the only soft shadow; layers (dialogs, sheets, menus) use blur +
-  dim and **no** shadow. Wells (`oui-well`: console, camera, code, previews) are inset and dark on both themes.
-- **Colours**: accent `#b79cff` (light violet of the logo), backdrop violet `#7a5cff`. **Never write a colour by hand**:
-  use `--oui-*` variables (only the editor's syntax colours are exceptions). Text contrast ≥ 4.5:1 (`--oui-text-3`
-  was raised for this).
-- **Type**: system font; the wordmark only in Outfit («Klipp» text colour, «Eye» accent); monospace only for console,
-  logs, code and technical values; numbers `tabular-nums`; no ALL-CAPS labels; text never under 12 px
-  (`a11y_test.py` checks every page and menu page). Sizes (1.133): 12, 13, 14, 15, 17, 20, 24, 28, 34, 48 px only;
-  form fields stay 16 px (iOS zooms on a smaller one). No `text-transform: uppercase` anywhere (1.158.0).
-- **Dropdowns (1.159.0, rule R2)**: the top bar's printer switch (`.app-header__switch`) has no outline, the owner's choice (1.163.3), checked by `dropdown_test.py`. One component, `useDropdown` + `DropdownMenu` + `MenuItem` in `app/21-dropdown.js`, and
-  `DropdownSelect` (a choice field that opens it: `options` [{id, label}], `value`, `onChange`) for a pick from a list. It flips upward
-  when there is no room, arrows / Home / End / Enter work, Escape and Tab give the focus back to the trigger, more than 10 items
-  adds a search field (`MENU_SEARCH_FROM`), 150 ms (`--oui-dur-fast`). A new menu uses it; never a second one. Native `<select>`
-  stay only where tests and many call sites rely on them (AI services and models, other settings): moving them is not done.
-  Test `tests/ui/dropdown_test.py`.
-- **Components** (use them, do not invent classes): `Card` (with `cardId` it can fold to its header), `CardHeader`,
-  `SectionTitle`, `PageTitle`, `ConfirmDialog`, `Presence`, `Collapse`, `HelpButton`, `Icons.*` (stroke SVG icons)
-  in `src/app/20-ui-primitives.js` / `22-motion.js`; CSS components in `15-surfaces.css`, `16-controls.css`:
-  `oui-card(--flush, __head)`, `oui-tile(--warn/--danger/--ok)`, `oui-list(__row)`, `oui-well`,
-  `oui-btn(--primary/--danger/--danger-soft/--accent-soft/--quiet/--sm/--block/--icon)`, `oui-btn-row`,
-  `oui-chip(.is-selected)`, `oui-segmented`, `oui-field(--num)`, `oui-badge(--ok/--warn/--danger/--info)`, `oui-dot`,
-  `oui-progress(__bar)`, `oui-check`, `oui-switch`. Settings pages use `SettingsGroup` (title, note, help).
-  **Uploads** (1.160.0, R3, `app/20b-uploads.js`, `css/49b-uploads.css`): `useUploads({ send, onSettled })` (one row per file, two at a time,
-  the File kept for «Retry», rows clear 4 s after all succeed), `UploadRows`, `useFileDrop` + `UploadAnswer` (the answer before the drop;
-  a browser gives the name and size only after the drop, so a real drag shows the count), `sendFormWithProgress` (XMLHttpRequest:
-  fetch has no upload progress). Used by the print files card (`FilesCard`, root `gcodes`) and the config card. Every new upload goes
-  through them; `configFilesApi.uploadTracked` is the call.
-  **Small motions** (1.161.0, R4, `app/22-motion.js`, end of `css/22-motion.css`, test `tests/ui/micro_motion_test.py`): `MorphButton`
-  (`done`, `icon`/`doneIcon`, `label`/`doneLabel`) for a button that changes state (the Copy buttons): its width is animated with the
-  spring by the web animations API (the one width animation, like `Collapse` animates a height), the icon pops in; use it for any
-  Copy → Copied or Save → Saved button. `TextSetting` has a floating label (`set-field--float`, `is-floated` when focused or filled;
-  still a real `<label>`, the input stays 16 px, the placeholder shows once the label has moved); other `set-field` labels stay above
-  their field. The guided set-up's steps are dots joined by `setup__line` (fill 450 ms, then the next dot grows: `transition-delay`
-  = `--oui-dur-bar`). A removed row: `useRowExit(items, keyOf, prefix, always)` keeps a row that left the list for one exit and
-  `rowExitRef` plays it (slide, fade, height and gap close; a tile of a multi-column grid only shrinks and fades), but only for a
-  removal the person asked for: call `markRowExit(prefix + key)` before the API call (queue, history, files); upload rows always
-  exit. A reload or a filter just changes the list. The photo viewer's picture follows a drag (pointer events, turned back when the
-  stage is turned 90 degrees) and springs home; it does not close on a drag. Not done: the alert history has no delete to animate,
-  and the calibration page has no stepper (its steps are stacked sections), so only the set-up has the step line.
-- **Laws (1.162.0, R5, test `tests/ui/laws_test.py`)**: a row wider than its box scrolls and lets the next button peek (`.oui-segmented`
-  scrolls by itself; no other list of the dashboard scrolls sideways: chips wrap); every layer dims and blurs what is behind (the guide,
-  `.help-overlay`, was the one that did not; full-screen views are opaque); a warning about one thing sits next to that thing (the
-  notification service line is above the automatic-action switches; page-wide states stay on top: connection, Klipper state, service not
-  answering); forms open with what is known (heater window: current target, else the last one set on this device `ke_last_temp_*`, else the
-  first material; macro form: last values `ke_macro_last_*`, else the macro's defaults; calibration marker temperatures: first material);
-  steps in a sequence are joined by a line (timelapse install, phone notifications, `.cal-flow` of the calibration); long lists show the
-  common few and the rest behind «More» (AI keys: `AI_COMMON_SERVICES` + services with a key or in use). Left alone, and why: the
-  schedule dialog (already starts in an hour with quick choices), materials (new one starts at 200/60), the macro picker (has search),
-  fine adjustments of the monitor (already folded), page-wide status lines in settings.
-- **Inline styles** only for values that come from data (a bar's width, a level's colour); everything else is a class.
-  The compiled Tailwind in `vendor/` keeps only classes in use: a new class with no rule does nothing — write it in
-  `src/css/` (the browser tests fail on a class with no rule).
-- **Motion** (1.134, chosen by the owner after demos: «Mac» feel, the current look): things that arrive or move use
-  the spring `--oui-spring` (`linear()` of a spring, response 0.55 s, damping 0.8: a barely visible bounce) over
-  `--oui-dur-spring` 550 ms; `--oui-ease` (no bounce) stays for small changes and is the spring's fallback;
-  `--oui-ease-in` for exits; linear only for fades; durations 100–550 ms (`--oui-dur-press` 100, `-fast` 150, `-base`
-  250, `-slow` 350, `-exit` 150, `-bar` 450, `-spring` 550). Dialogs grow out of the tapped point (`oui-pop` from
-  scale 0.6; a MutationObserver in `app/22-motion.js` sets their transform-origin) and shrink back into it; every new
-  dialog/sheet is wrapped in `Presence` (or is a `ConfirmDialog`). Tab change (1.194.0, every look): the marker stretches
-  (placed by `left`/`right`, the edge on the side it goes to moves faster: `data-dir` from `useMoveDirection`,
-  `app/33-bottom-nav.js`), the new page's cards rise from below one after another (45 ms apart), progress bars grow in. Home's cards slide to new places
-  (`useCardMorph`, keyed by `data-slot`). 1.134.1: the side menu, its pages and rows, and `Collapse` use the spring
-  too; a folded card animates its height (`Card` + `foldCard` in `app/20-ui-primitives.js`: the height at the
-  chevron's tap → the new one, content kept by `is-folding` while it folds, folding at half the spring's time).
-  1.134.2: the full-screen camera, console and photo grow from the tap like dialogs (`GROW_FROM_TAP` in
-  `app/22-motion.js`); the guide / AI panel (`.help-overlay`, `.help-sheet`) and the guided set-up enter and leave like
-  the other layers; the notification invite and the connection strip slide in. Every layer added since must get an
-  enter rule and a `[data-presence="leaving"]` rule in `css/22-motion.css` (`motion_test.py` checks a few of them).
-  Only opacity and transforms are animated, plus `Collapse` heights, a card's fold and the tab markers' edges. 1.192.0: a pressed control's
-  transform uses `var(--oui-press-dur) var(--oui-press-ease)` (the spring at rest, `--oui-dur-press` with `--oui-ease` on
-  `:active`), so it goes down fast and springs back; a new pressable control uses the same pair. Menu items fade in
-  half a stagger apart.
-  1.195.0: the phone's settings menu (`.drawer`) floats 10 px from the edges with every corner rounded (opaque, the owner's
-  choice), slides in with the spring, follows a finger dragging it left and springs back (`SettingsDrawer`, `back_test.py`);
-  `.drawer--full` (a page open) is full screen and square. 1.196.0: a swipe that changes page draws the new page at once
-  (`flushSync`), puts it on the side the finger left and springs it in (`useTabSwipe`, `tab_swipe_test.py`).
-  `prefers-reduced-motion` makes every duration 1 ms. Nothing animates at rest (`tests/ui/motion_test.py`).
-  Rejected by the owner: a view of all pages at once, full redesigns (three demos, 17 Nov), Dock magnification.
-  The markers' `left`/`right` is the one layout animation besides `Collapse` and a card's fold. These motions came with the
-  look «Night» (1.193.0, from the owner's video of 11 Dec) and went to every look in 1.194.0.
-- **Looks** (Settings → Appearance, `LOOKS` in `app/19-layout.js`, `css/90-looks.css`): since 1.194.0 they have names of
-  our own (the owner's ask): Classic (`oneui`, the default), Crystal (`glass`), Tint (`material`), Carbon (`hyperos`), Line
-  (`studio`), Cloud (`soft`), Smoke (`fluent`), Aurora, Night. The ids stay (stored in the settings); never name a
-  product in a look's label or text.
-- **Home follows the moment** (1.134; the computer too since 1.163.0): `homeMoment` (alarm / pause / heat / print / idle) and
-  `HOME_MOMENTS` in `app/99-main.js` filter the cards; the order and hidden cards stay the person's (Settings →
-  Appearance → Cards; since 1.188.0 kept on the Raspberry in the dashboard setting `layout`, per phone / computer, no tablet); an alarm puts the camera first and dims the rest except the print card. 1.163.0: cards that exist
-  for one moment only (`HOME_ONLY`, `app/45b-home-cards.js`): `next` (idle), `filament` (pause), `speed` (print); the AI
-  strip under the camera (`AiStrip`, card `ai`); heaters folded while printing. On the computer `DesktopDevicePage`
-  follows the moment and puts the cards set aside at the end of the side column. The «finished» moment (`done`, 1.167.0: `DoneCard`, dismissed with the
-  one key `ke_done_dismissed`) follows a print for 30 minutes. The camera can go into
-  a small window above the tab bar (`CameraMini`, `cameraMiniStore` in `app/41-camera.js`); on a phone full screen and
-  the small window are in the «⋮» menu next to the light (`CameraMoreMenu`, 1.134.1).
-- **A WebRTC camera is a clean picture** (1.134.1): a `/webcam…` WebRTC page is loaded from the dashboard's own origin
-  (`CameraMedia`) so `cleanCameraPage` can take away its player's controls and play it muted; the backend's `/webcam`
-  proxy passes POST (the page's signalling) and `/webcam2…`, and a guest may POST there (`access.guest_may`). A camera
-  with an absolute address stays as it is (another origin).
-- **Layouts**: phone below **1100 px** (pages + floating tab bar; never scroll sideways; fits 320–360 px wide: five tabs,
-  brand, AI badge and three round buttons); desktop from 1100 px (`useIsDesktop()`, `is-wide`, `desk-*` classes in
-  `70-desktop.css`): the same cards arranged in columns, fixed-height pages with columns scrolling on their own, files
-  and config with a detail panel / in-page editor, a console bar at the bottom. A change to the phone layout must not
-  change the desktop one and vice versa.
-  The card layout editor (Settings → Appearance → Cards, `LayoutEditor`) shows the computer's two columns one under the
-  other below 600 px (1.195.1), so the names fit on a phone; a drag picks the column nearest the pointer's height.
-- **Texts in the page**: short, plain, the user's words (`/humanizer`); explanations go in a setting's note or the help
-  button, not on buttons. Every text in `tx()` with its 13 translations.
-- **Where these rules come from**: R1 to R5 above are the owner's rules of 1 Dec, from five videos he sent
-  (`docs/superpowers/plans/2026-12-01-look-and-notes.md` has the full text); the rest is from 1.133 and 1.134.
+The whole design system, the layout of `frontend/src/` and the behaviours that are easy to break are in
+**`frontend/DESIGN.md`**: read it before any dashboard change. The three rules a change breaks most often:
+1. **Tokens only**: never write a colour, radius, size or duration by hand; use the `--oui-*` variables and the
+   `oui-*` components (a new class needs a rule in `src/css/`).
+2. **All 13 languages** for every text, through `tx()` (section 3).
+3. **Every layer** (dialog, sheet, menu) is wrapped in `Presence` or is a `ConfirmDialog`, with an enter and a
+   `[data-presence="leaving"]` rule in `css/22-motion.css`.
 
 ## 6. The owner's setup (for measuring and testing; part of the base model's training since 1.135.0)
 
@@ -390,7 +266,7 @@ is the record that survives between chats.
 1. Read the plan and its spec. Take the first `todo` task (the owner may name another).
 2. Use `superpowers:subagent-driven-development`: the controller (this chat) never writes the task's code itself. Per task:
    one implementer subagent with the task brief (`scripts/task-brief` of that skill), the plan's Global Constraints and
-   the line «read CLAUDE.md sections 3 to 5 first: /ponytail for code, /humanizer for texts, 13 languages, the design
+   the line «read CLAUDE.md sections 3 and 4 and `frontend/DESIGN.md` first: /ponytail for code, /humanizer for texts, 13 languages, the design
    system, section 4's steps»; then one reviewer subagent on the diff (`scripts/review-package`), fix rounds until clean. Give models explicitly
    (sonnet for implementers and reviewers, opus for the final review of a large task); never two implementers at once
    (one working tree). The skill's ledger is under `.superpowers/sdd/` (git-ignored, gone with the container).
@@ -415,6 +291,10 @@ Status only. The history of every change is in `CHANGELOG.md` and in the plans; 
   merged in 1.175.0 with the owner's yes). Left from task 10: with Moonraker on another machine, the config editor,
   logs, shaper files and macros need the printer's files on this Raspberry (they would have to go through Moonraker's
   file API). O1 to O3 start only when he names them.
+- **Repository structure** (`docs/superpowers/plans/2026-12-14-repo-structure.md`, the audit of 14 Dec): all 6 tasks done
+  (1.196.1 to 1.197.1: housekeeping, UI test pairs merged, `texts.py` and `ai_verdict.py` out of the backend,
+  `test_backend.py` split by area, the APK as a release asset, this file slimmer with `frontend/DESIGN.md`). Not done on
+  purpose: findings 2 (signing key) and 9 (one language per page), see the plan.
 - **Tuning plugins** (`docs/superpowers/plans/2026-12-07-tuning-plugins.md`, the owner's items of 7 Dec): all 9 tasks done
   (1.176.0 to 1.184.0, final-review fixes 1.184.1). Not checked on a real printer: Shake&Tune's console wording and graph
   names, Wobblescope's replies, the phase-correction plugin's verify sweep under a lowered speed limit (refused for now).
@@ -523,4 +403,4 @@ Status only. The history of every change is in `CHANGELOG.md` and in the plans; 
 
 ### Open PRs
 Check with `gh api "repos/BotuPotto/KlippEye/pulls?state=open" --jq '.[]|"\(.number) \(.head.ref) \(.title)"'`; a
-stacked PR says «Built on #N» on its first line. Update this line in any PR that opens or closes others. At the time of writing: none (1.196.0 merged on 14 Dec).
+stacked PR says «Built on #N» on its first line. Update this line in any PR that opens or closes others. At the time of writing: none is open besides the one of this release (1.197.1).

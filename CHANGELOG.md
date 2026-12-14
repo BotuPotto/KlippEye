@@ -1,5 +1,11 @@
 # Changelog (Cosa cambia in ogni release)
 
+## 1.197.1
+
+- **Nothing changes for you.** The notes for whoever works on the code are shorter and sit in the right place: the
+  dashboard's design system and its engineering notes are now in `frontend/DESIGN.md`, and the old Italian design notes
+  are gone (the parts that were still true moved there).
+
 ## 1.197.0
 
 - The app's file no longer travels with every update of KlippEye: the Raspberry downloads it from GitHub the first time
