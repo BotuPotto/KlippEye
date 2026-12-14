@@ -4,8 +4,8 @@ Makes the app's pictures (icon, adaptive icon, splash) in the style of the dashb
 
     python3 tools/make_icons.py            (needs Pillow and numpy)
 
-The KlippEye logo is NOT redrawn: it is assets/logo_klippeye.png (source: assets/klippeye_g4.svg), with its own
-colours; the shape for the one-colour icons is assets/logo_klippeye_mono.png (source: assets/klippeye_g4_mono.svg;
+The KlippEye logo is NOT redrawn: it is frontend/tools/assets/logo_klippeye.png (source: klippeye_g4.svg), with its own
+colours; the shape for the one-colour icons is logo_klippeye_mono.png (source: klippeye_g4_mono.svg;
 the pupil has an empty ring around it). Only what surrounds it is made here:
     icon         the dark violet tile fading to black (the icon's background)
     splash       the dashboard's background (src/css/10-base.css: #040507 with the violet at the top), without a tile
@@ -26,8 +26,8 @@ from PIL import Image, ImageFilter
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.dirname(HERE)
 RES = os.path.join(ROOT, "app", "src", "main", "res")
-LOGO = os.path.join(HERE, "assets", "logo_klippeye.png")
-LOGO_MONO = os.path.join(HERE, "assets", "logo_klippeye_mono.png")
+LOGO = os.path.join(ROOT, "..", "frontend", "tools", "assets", "logo_klippeye.png")
+LOGO_MONO = os.path.join(ROOT, "..", "frontend", "tools", "assets", "logo_klippeye_mono.png")
 
 BASE = np.array([4, 5, 7], float)  # --oui-bg, the dashboard's background
 TILE_BASE = np.array([8, 11, 17], float)  # #080b11, the black of the tile

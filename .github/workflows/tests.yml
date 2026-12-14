@@ -5,8 +5,10 @@ name: Tests
 
 on:
   pull_request:
+    paths-ignore: ['CLAUDE.md', 'docs/superpowers/**', 'docs/audits/**']
   push:
     branches: [main]
+    paths-ignore: ['CLAUDE.md', 'docs/superpowers/**', 'docs/audits/**']
   workflow_dispatch:
 
 permissions:

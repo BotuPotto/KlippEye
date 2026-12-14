@@ -2,7 +2,7 @@
 """The small icon of the notifications (the white shape in the status bar).
 
 Android wants a white picture on a transparent background, 24 dp: the shape is the KlippEye logo's
-(tools/assets/logo_klippeye_mono.png, the same as the colour logo, with an empty ring around the pupil).
+(frontend/tools/assets/logo_klippeye_mono.png, the same as the colour logo, with an empty ring around the pupil).
 Writes res/drawable-<density>/ic_stat_klippeye.png.
 
     python3 tools/make_notification_icon.py      (needs Pillow)
@@ -17,7 +17,7 @@ MARGIN = 0.06  # room around the shape, as a fraction of the side
 
 
 def main():
-    alpha = Image.open(os.path.join(HERE, "assets", "logo_klippeye_mono.png")).convert("RGBA").split()[-1]
+    alpha = Image.open(os.path.join(HERE, "..", "..", "frontend", "tools", "assets", "logo_klippeye_mono.png")).convert("RGBA").split()[-1]
     alpha = alpha.crop(alpha.getbbox())
     for density, side in SIZES.items():
         room = side * (1 - 2 * MARGIN)

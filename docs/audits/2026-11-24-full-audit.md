@@ -1,13 +1,15 @@
 # KlippEye full audit, 24 Nov 2026
 
+> The proofs were removed from the tree on 14 Dec 2026; the links point to the last commit that had them.
+
 Code audited: commit `f0552fb671e0100528d58daf72566c65cfb77593` (main after 1.137.0). The audit branch head `ab051af`
 differs from it only in `CLAUDE.md`.
 
 About the proof scripts. The audit worked in `.superpowers/audit/`, which git ignores. The scripts that show the Must
-and Should findings below are copied into `docs/audits/2026-11-24-proofs/` (only `.py` and `.sh`, no outputs and no
+and Should findings below are copied into `docs/audits/2026-11-24-proofs/` (https://github.com/BotuPotto/KlippEye/blob/0b65be5/docs/audits/2026-11-24-proofs) (only `.py` and `.sh`, no outputs and no
 data). Everything else stays outside git: the zone reports, the pictures, the three JavaScript proofs (findings 59, 60,
 61), and the measuring scripts of section 6 (`.superpowers/audit/proofs/S/`). In the commands, `$P` means
-`docs/audits/2026-11-24-proofs`. Run them from the repository folder. They find the repository from
+`docs/audits/2026-11-24-proofs`; check out commit `0b65be5` to have the folder. Run them from the repository folder. They find the repository from
 their own place (or `KE_ROOT` when it is set). Each command is meant to
 become the failing test of its fix PR. `D/harness.py`, `D/d2c_param.py`, `X2/common.py`, `X2/fake_pi.py` and
 `X2/launch_backend.py` are helpers the other scripts load. The copies differ from the audit's originals only where
