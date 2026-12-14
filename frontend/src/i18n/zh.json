@@ -3220,5 +3220,6 @@
  "Another style for the same pages and colours. On this device.": "同样的页面和颜色的另一种风格。仅在此设备上。",
  "The app could not be downloaded from GitHub: {why}": "无法从 GitHub 下载应用：{why}",
  "the file does not have the size version.json says, it was deleted": "文件大小与 version.json 中的不一致，已删除",
- "the file does not match version.json (different fingerprint), it was deleted": "文件与 version.json 不一致（指纹不同），已删除"
+ "the file does not match version.json (different fingerprint), it was deleted": "文件与 version.json 不一致（指纹不同），已删除",
+ "the download took too long": "下载耗时过长"
 }

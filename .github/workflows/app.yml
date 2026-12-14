@@ -106,11 +106,17 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           VERSION: ${{ steps.decide.outputs.version }}
         run: |
-          # a forced rebuild of the same version replaces the file of the release that is already there
+          # The tag points at a commit of its own (an empty tree, on no branch): a tag reachable from main would become KlippEye's
+          # version in Moonraker's update manager («?», tests/e2e/e2e_test.py, channel). A forced rebuild of the same version
+          # replaces the file of the release that is already there.
           if gh release view "app-v$VERSION" >/dev/null 2>&1; then
             gh release upload "app-v$VERSION" apk/KlippEye.apk --clobber
           else
-            gh release create "app-v$VERSION" apk/KlippEye.apk --title "Android app $VERSION" --notes "The APK of the Android app; the Raspberry downloads it from here." --latest=false
+            if ! git ls-remote --exit-code origin "refs/tags/app-v$VERSION" >/dev/null; then
+              commit=$(git -c user.name="KlippEye (GitHub Actions)" -c user.email="actions@users.noreply.github.com" commit-tree "$(git hash-object -t tree /dev/null)" -m "Android app $VERSION")
+              git push origin "$commit:refs/tags/app-v$VERSION"
+            fi
+            gh release create "app-v$VERSION" apk/KlippEye.apk --verify-tag --title "Android app $VERSION" --notes "The APK of the Android app; the Raspberry downloads it from here." --latest=false
           fi
 
       - name: Save in the repository

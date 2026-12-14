@@ -3400,6 +3400,7 @@ APK_INFO_PATH = os.path.join(APK_DIR, "version.json")
 # because a fork's workflow writes its own releases (android/README.md). version.json comes with the code being run anyway.
 APK_ASSET_PREFIX = "https://github.com/"
 APK_DOWNLOAD_DIR = os.path.join(DATA_DIR, "app")
+APK_DOWNLOAD_MAX_S = 120  # the whole download, however slowly the bytes come
 _apk_download_lock = threading.Lock()
 _apk_download_failure = {}  # {"asset", "why"}: the last failed download, shown by the dashboard until one succeeds
 APK_MIMETYPE = "application/vnd.android.package-archive"
@@ -3492,10 +3493,10 @@ def _downloaded_apk(info):
                 return path
         except OSError:
             pass
-        os.makedirs(APK_DOWNLOAD_DIR, exist_ok=True)
         temporary = path + ".part"
         try:
-            received = 0
+            os.makedirs(APK_DOWNLOAD_DIR, exist_ok=True)
+            received, deadline = 0, time.monotonic() + APK_DOWNLOAD_MAX_S
             with requests.get(info["asset"], stream=True, timeout=30) as answer:
                 answer.raise_for_status()
                 with open(temporary, "wb") as f:
@@ -3503,6 +3504,8 @@ def _downloaded_apk(info):
                         received += len(block)
                         if received > info["size"]:
                             break
+                        if time.monotonic() > deadline:  # a trickling server must not hold the lock for ever
+                            raise ValueError(btn("the download took too long"))
                         f.write(block)
             if received != info["size"]:
                 raise ValueError(btn("the file does not have the size version.json says, it was deleted"))
@@ -3510,14 +3513,14 @@ def _downloaded_apk(info):
                 raise ValueError(btn("the file does not match version.json (different fingerprint), it was deleted"))
             os.chmod(temporary, 0o644)
             os.replace(temporary, path)
+            for old in glob.glob(os.path.join(APK_DOWNLOAD_DIR, "KlippEye-*.apk")):
+                if old != path:
+                    os.remove(old)
         except (OSError, requests.RequestException) as error:
             raise ValueError(str(error)[:200] or type(error).__name__) from None
         finally:
             if os.path.exists(temporary):
                 os.remove(temporary)
-        for old in glob.glob(os.path.join(APK_DOWNLOAD_DIR, "KlippEye-*.apk")):
-            if old != path:
-                os.remove(old)
         return path
 
 
@@ -3529,7 +3532,7 @@ def api_app_version():
         info = dict(info, reason=bt(info["reason"], _lang()))
     failure = _apk_download_failure
     if info.get("asset") and failure.get("asset") == info["asset"]:
-        info = dict(info, download_error=bt("The app could not be downloaded from GitHub: {why}", _lang(), why=bt(failure["why"], _lang())))
+        info = dict(info, download_error=bt("The app could not be downloaded from GitHub: {why}", _lang(), why=bt(failure.get("why", ""), _lang())))
     response = jsonify(dict(info, ok=True))
     response.headers["Cache-Control"] = "no-store"
     return response

@@ -3220,5 +3220,6 @@
  "Another style for the same pages and colours. On this device.": "Другой стиль для тех же страниц и цветов. На этом устройстве.",
  "The app could not be downloaded from GitHub: {why}": "Не удалось скачать приложение с GitHub: {why}",
  "the file does not have the size version.json says, it was deleted": "размер файла не совпадает с указанным в version.json, файл удалён",
- "the file does not match version.json (different fingerprint), it was deleted": "файл не совпадает с version.json (другой отпечаток), файл удалён"
+ "the file does not match version.json (different fingerprint), it was deleted": "файл не совпадает с version.json (другой отпечаток), файл удалён",
+ "the download took too long": "загрузка заняла слишком много времени"
 }

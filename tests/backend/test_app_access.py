@@ -140,6 +140,12 @@ both = [threading.Thread(target=lambda: answers.append(ba.app.test_client().get(
 [t.join() for t in both]
 check("... two phones at once: one download, both served, the older copy deleted",
       served["hits"] == 1 and [a.data == apk3 for a in answers] == [True, True] and os.listdir(kept_dir) == ["KlippEye-1.0.2.apk"] and "download_error" not in offre(), (served, os.listdir(kept_dir)))
+served.update(delay=0, hits=0)
+announce(apk2, "1.0.4")
+ba.APK_DOWNLOAD_MAX_S = -1
+r = cl.get("/app/KlippEye.apk")
+check("... a download slower than the deadline -> 503 «took too long», nothing kept", r.status_code == 503 and "too long" in r.get_json()["error"] and os.listdir(kept_dir) == ["KlippEye-1.0.2.apk"], (r.status_code, r.data[:300], os.listdir(kept_dir)))
+ba.APK_DOWNLOAD_MAX_S = 120
 asset_server.shutdown()
 asset_server.server_close()
 announce(apk2, "1.0.3")

@@ -331,6 +331,7 @@ check("1.151.0: workflow: the signing password is given only to the steps that n
       len(re.findall(r"secrets\.KLIPPEYE_CHIAVE_PASSWORD", workflow)) == 3 and "VZBOT" not in workflow)
 unpinned = [u for u in re.findall(r"^\s*(?:- )?uses: (\S+)", workflow, re.M) if not re.search(r"@[0-9a-f]{40}$", u)]
 check("1.151.0: workflow: actions are pinned to a commit", not unpinned, unpinned)
+check("1.197.0: workflow: the app release's tag is on a commit of its own (commit-tree), never on main's tip", "commit-tree" in workflow and "--verify-tag" in workflow and "--target" not in workflow)
 check("1.151.0: the old app's key is gone from the repository", not os.path.exists(os.path.join(ROOT, "android", "chiave", "vzbot.p12")))
 
 print("ALL PASS" if failures == 0 else "FAILS: %d" % failures)
