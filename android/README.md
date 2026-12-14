@@ -215,7 +215,7 @@ The KlippEye logo's colours: light violet accent `#b79cff`, background `#040507`
 the dashboard), a glass «pill» for the status. The adaptive icon has the logo's dark violet tile as background and the logo on its own
 layer above (also the themed version of Android 13+, in one colour); the splash and the notification use the logo without the tile.
 The pictures are made again with `python3 tools/make_icons.py` and `python3 tools/make_notification_icon.py` (Pillow and numpy; the logo
-is in `tools/assets/`: `klippeye_g4.svg` and `klippeye_g4_mono.svg` are the sources, `logo_klippeye.png` in colour and
+is in `frontend/tools/assets/`: `klippeye_g4.svg` and `klippeye_g4_mono.svg` are the sources, `logo_klippeye.png` in colour and
 `logo_klippeye_mono.png` in one colour). Colours in `res/values/colors.xml`, themes in `res/values/` and `res/values-v31/`.
 
 ## Tests

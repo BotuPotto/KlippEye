@@ -1,5 +1,11 @@
 # Changelog (Cosa cambia in ogni release)
 
+## 1.196.1
+
+- **Nothing changes for you.** The repository is lighter: the old audit proof scripts and pictures are gone from it (the
+  audit notes link to the commit that still has them), and the Android icon tool uses the one logo folder the dashboard
+  uses. The automatic tests no longer run for changes to notes and plans only.
+
 ## 1.196.0
 
 - **The update check shows that it is looking.** On the System page, «Check» now turns its icon while it asks for new

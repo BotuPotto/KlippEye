@@ -7,8 +7,8 @@ __pycache__/
 .DS_Store
 Thumbs.db
 
-# App Android: quello che si fabbrica sul computer o che non deve stare nel repository
-# (la chiave android/chiave/klippeye.p12 invece SI carica: e' cifrata con la password che sta nei segreti di GitHub)
+# Android app: what is built on the computer or must not be in the repository
+# (the key android/chiave/klippeye.p12 IS committed: it is encrypted with the password kept in the GitHub secrets)
 android/.gradle/
 android/build/
 android/app/build/
