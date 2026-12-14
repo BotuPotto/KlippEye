@@ -206,7 +206,7 @@ warm-up seconds, minimum progress, hotend at temperature), one check every `chec
    from the user's point of view: what changes for them and why).
 4. `python3 frontend/build.py` and commit the page with the sources, even when only the version changed (CI checks the
    committed page equals a rebuild).
-5. Check locally: `ruff check .`; `python3 tests/backend/test_backend.py` (~10 min, run it in the background); the
+5. Check locally: `ruff check .`; `python3 tests/backend/test_backend.py` (~10 min, run it in the background; its six parts `tests/backend/test_*.py` listed in it can run alone); the
    tests of the area (`tests/backend/test_personal_layer.py`, `test_calibration_auto.py`, `test_ai_services.py`,
    `test_bed_and_shift.py`, `ml/tests/test_tools.py`, `ml/tests/smoke_train.py` needs torch); everything but the
    browser: `bash tests/run_all.sh --no-ui`. Changes to `scripts/`, `systemd/` or updates need `tests/e2e/`.

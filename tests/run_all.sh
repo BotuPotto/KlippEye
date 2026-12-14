@@ -1,6 +1,8 @@
 #!/bin/bash
 # Runs the automatic tests of KlippEye. Usage: bash tests/run_all.sh [--quick] [--no-ui]
-#   backend   tests/backend/test_backend.py   (Flask test client, real OpenCV on synthetic pictures, fake Moonraker)
+#   backend   tests/backend/test_backend.py   (runs the six parts test_settings_detector, test_monitor_ai, test_app_access,
+#             test_recorder_masks, test_services, test_local_model: Flask test client, real OpenCV on synthetic
+#             pictures, fake Moonraker; `brain.py` is what they share; each part also runs alone)
 #             tests/backend/test_ai_services.py (the AI services, keys and models; no network)
 #             tests/backend/test_tune_results.py (Shake&Tune results kept; no network)
 #             tests/backend/test_wobblescope.py (the Wobblescope proxy and its results; a fake service)
