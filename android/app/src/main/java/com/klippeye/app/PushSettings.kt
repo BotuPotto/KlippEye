@@ -221,9 +221,13 @@ object PushSettings {
 
     fun noteReceived(context: Context, title: String, server: String = "", ntfyId: String? = null) {
         val editor = preferences(context).edit().putLong(KEY_LAST_AT, System.currentTimeMillis()).putString(KEY_LAST_TITLE, title)
-        if (!ntfyId.isNullOrEmpty() && server.isNotEmpty()) editor.putString(lastIdKey(server), ntfyId)
+        idToStore(server, ntfyId)?.let { (key, id) -> editor.putString(key, id) }
         editor.apply()
     }
+
+    /** Where a message's id is kept: under its own server's key; null when there is nothing to keep. */
+    fun idToStore(server: String, ntfyId: String?): Pair<String, String>? =
+        if (ntfyId.isNullOrEmpty() || server.isEmpty()) null else Pair(lastIdKey(server), ntfyId)
 
     /** App 1.10.1: the last message's id per server (an id of another server makes ntfy send everything it kept again). */
     fun lastIdKey(server: String): String = "${KEY_LAST_ID}_$server"

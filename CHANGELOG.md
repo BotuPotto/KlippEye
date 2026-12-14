@@ -9,8 +9,7 @@ Android app 1.10.1. Update it from Settings → Updates → Android app once Kli
 - If the Raspberry stops answering while the dashboard is open, the app shows its own screen with Retry and Addresses
   instead of the phone's «Webpage not available» page.
 - After the Raspberry makes a new HTTPS certificate, the app says so: open Addresses and save to accept it again.
-- Switching the phone to dark mode, split screen or unfolding it no longer reloads the dashboard, and an update
-  download goes on. An update waiting for the «Install unknown apps» permission now goes on even if Android closed
+- Split screen or unfolding the phone no longer reloads the dashboard, and an update download goes on. An update waiting for the «Install unknown apps» permission now goes on even if Android closed
   the app meanwhile.
 - The keyboard no longer covers the fields at the bottom of the page.
 - The app reopens its ntfy connection only when the topics changed, and it writes its state less often.

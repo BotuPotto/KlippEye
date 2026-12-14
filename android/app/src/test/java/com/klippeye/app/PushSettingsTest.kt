@@ -31,4 +31,15 @@ class PushSettingsTest {
         assertEquals(Pair("b7", false), PushSettings.lastIdOf(other, main) { stored[it] })
         assertEquals(Pair("", false), PushSettings.lastIdOf(main, main) { null })
     }
+
+    @Test
+    fun receivedIdGoesUnderItsServer() {
+        val stored = HashMap<String, String>()
+        PushSettings.idToStore(other, "b9")?.let { (key, id) -> stored[key] = id }
+        assertEquals(mapOf(PushSettings.lastIdKey(other) to "b9"), stored)
+        // the main server does not start again from the other server's id
+        assertEquals(Pair("", false), PushSettings.lastIdOf(main, main) { stored[it] })
+        assertEquals(null, PushSettings.idToStore(other, ""))
+        assertEquals(null, PushSettings.idToStore("", "b9"))
+    }
 }

@@ -48,6 +48,7 @@ import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import org.json.JSONObject
@@ -60,6 +61,7 @@ import java.security.MessageDigest
 import java.security.SecureRandom
 import java.security.cert.CertificateFactory
 import java.security.cert.X509Certificate
+import kotlin.coroutines.coroutineContext
 
 /**
  * The app's only window: a WebView on the dashboard of the Raspberry, a splash while it looks for it, and the bridge
@@ -279,10 +281,10 @@ class MainActivity : AppCompatActivity() {
      * http without a port, then the service's port. Each address must answer as KlippEye: another page may be at the
      * address without a port. Null when none answers.
      */
-    private fun find(host: String): String? =
+    private suspend fun find(host: String): String? =
         Addresses.variants(host, pinned = Certificates.read(this, host) != null).firstOrNull { isKlippEye(it) }
 
-    private fun isKlippEye(baseUrl: String): Boolean = try {
+    private suspend fun isKlippEye(baseUrl: String): Boolean = try {
         val connection = Certificates.open(this, URL(URL(baseUrl), Addresses.PROBE_PATH))
         connection.connectTimeout = PROBE_TIMEOUT_MS
         connection.readTimeout = PROBE_TIMEOUT_MS
@@ -299,7 +301,10 @@ class MainActivity : AppCompatActivity() {
         }
     } catch (e: Exception) {
         // app 1.10.1: the pin refused the certificate (renewed on the Raspberry): the failure screen says how to accept it
-        if (e is javax.net.ssl.SSLHandshakeException || e is java.security.cert.CertificateException) URL(baseUrl).host?.let { certificateChanged.add(it) }
+        // only while this search is still the current one: a cancelled probe must not mark a host after a new search cleared the set
+        if (e is javax.net.ssl.SSLHandshakeException || e is java.security.cert.CertificateException) {
+            synchronized(certificateChanged) { if (coroutineContext.isActive) URL(baseUrl).host?.let { certificateChanged.add(it) } }
+        }
         false
     }
 
@@ -404,8 +409,10 @@ class MainActivity : AppCompatActivity() {
 
     /** Looks for the Raspberry among the addresses (the first that answers wins) and loads the dashboard. */
     private fun detectAndLoad() {
-        search?.cancel()
-        certificateChanged.clear()
+        synchronized(certificateChanged) {
+            search?.cancel()
+            certificateChanged.clear()
+        }
         otherPrinter = ""
         Printers.remember(this, "")
         val chosen = Addresses.read(this)
