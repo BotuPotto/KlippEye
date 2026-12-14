@@ -14,12 +14,12 @@
 
 | Task | Finding | Status |
 |---|---|---|
-| 1. Housekeeping: one logo folder, audit proofs out, CI skips notes-only changes | 7, 8, 10, 12 | todo |
-| 2. UI tests: pairs merged, mock routes checked against the backend | 4, 6 | todo |
-| 3. Backend: texts and the AI verdict rules out of `klippeye_backend.py` | 3 | todo |
-| 4. `test_backend.py` split by area, check names in English | 5, 12 | todo |
-| 5. The APK as a GitHub release asset, not a file in git | 1 | todo |
-| 6. CLAUDE.md slimmer: the design system in `frontend/DESIGN.md` (with what is still true of `NOTES-it.md`) | 11, 12 | todo |
+| 1. Housekeeping: one logo folder, audit proofs out, CI skips notes-only changes | 7, 8, 10, 12 | done (1.196.1, branch claude/adoring-heisenberg-l3386v) |
+| 2. UI tests: pairs merged, mock routes checked against the backend | 4, 6 | done (1.196.2, branch claude/adoring-heisenberg-l3386v) |
+| 3. Backend: texts and the AI verdict rules out of `klippeye_backend.py` | 3 | done (1.196.3, branch claude/adoring-heisenberg-l3386v) |
+| 4. `test_backend.py` split by area, check names in English | 5, 12 | done (1.196.4, branch claude/adoring-heisenberg-l3386v) |
+| 5. The APK as a GitHub release asset, not a file in git | 1 | done (1.197.0, branch claude/adoring-heisenberg-l3386v) |
+| 6. CLAUDE.md slimmer: the design system in `frontend/DESIGN.md` (with what is still true of `NOTES-it.md`) | 11, 12 | done (1.197.1, branch claude/adoring-heisenberg-l3386v) |
 
 Not done, and why (decided while planning, after reading the code):
 - Finding 2 (signing key in the repo): by design. `ci/app_ci.py` refuses a password shorter than `MIN_PASSWORD` and asks for `openssl rand -base64 24`; with a random password of that length the encrypted key cannot be brute-forced. Moving it to a secret would not take it out of git history. The owner checks the password was random (guide at the end of the work).
