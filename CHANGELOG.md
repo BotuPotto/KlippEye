@@ -1,5 +1,24 @@
 # Changelog (Cosa cambia in ogni release)
 
+## 1.197.5
+
+Android app 1.10.1. Update it from Settings → Updates → Android app once KlippEye is updated.
+
+- **Old alerts no longer come back** when you follow printers on two ntfy servers. The app now remembers the last
+  message of each server on its own. After the update the main server goes on from where it was.
+- If the Raspberry stops answering while the dashboard is open, the app shows its own screen with Retry and Addresses
+  instead of the phone's «Webpage not available» page.
+- After the Raspberry makes a new HTTPS certificate, the app says so: open Addresses and save to accept it again.
+- Switching the phone to dark mode, split screen or unfolding it no longer reloads the dashboard, and an update
+  download goes on. An update waiting for the «Install unknown apps» permission now goes on even if Android closed
+  the app meanwhile.
+- The keyboard no longer covers the fields at the bottom of the page.
+- The app reopens its ntfy connection only when the topics changed, and it writes its state less often.
+- Saving Addresses or opening another printer during a search stops the old search, so the last choice wins.
+
+Please check on the phone, since this could not be tried without one: the console's command field stays above the
+keyboard; the app starts without a white flash; the camera's full screen still hides the status and navigation bars.
+
 ## 1.197.4
 
 Android app 1.10.0. Update it from Settings → Updates → Android app once KlippEye is updated.

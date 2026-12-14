@@ -11,6 +11,7 @@
     <string name="status_connected_via">Połączono przez %1$s %2$s</string>
     <string name="status_switching">%1$s nie odpowiada, próbuję: %2$s…</string>
     <string name="status_not_answering">KlippEye nie odpowiada. Sprawdź, czy Raspberry jest włączone i w sieci (oraz ZeroTier, jeśli go używasz), albo sprawdź adresy.</string>
+    <string name="status_certificate_changed">Certyfikat Raspberry się zmienił: otwórz Adresy i zapisz, aby zaakceptować go ponownie.</string>
     <string name="status_connecting_printer">Łączę z %1$s…</string>
     <string name="printer_not_answering">%1$s nie odpowiada: wracam do głównej drukarki</string>
     <string name="retry">Ponów</string>

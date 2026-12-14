@@ -11,6 +11,7 @@
     <string name="status_connected_via">已通过 %1$s %2$s 连接</string>
     <string name="status_switching">%1$s 没有响应，正在尝试 %2$s…</string>
     <string name="status_not_answering">KlippEye 没有响应。请检查树莓派是否已开机并连接网络（如使用 ZeroTier，也请检查它），或检查地址。</string>
+    <string name="status_certificate_changed">树莓派的证书已更改：打开“地址”并保存以重新接受它。</string>
     <string name="status_connecting_printer">正在连接 %1$s…</string>
     <string name="printer_not_answering">%1$s 没有响应：返回主打印机</string>
     <string name="retry">重试</string>
