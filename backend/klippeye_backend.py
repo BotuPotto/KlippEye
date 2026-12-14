@@ -3494,33 +3494,58 @@ def _downloaded_apk(info):
         except OSError:
             pass
         temporary = path + ".part"
+        too_long = btn("the download took too long")
+        expired, timer, watched = threading.Event(), None, None
         try:
             os.makedirs(APK_DOWNLOAD_DIR, exist_ok=True)
-            received, deadline = 0, time.monotonic() + APK_DOWNLOAD_MAX_S
+            received = 0
             with requests.get(info["asset"], stream=True, timeout=30) as answer:
+                # A trickling server must not hold the lock for ever: at the deadline the socket is shut down, which wakes the
+                # read in progress (closing the answer does not). A copy of its descriptor, so a number reused after the
+                # answer closed is never touched.
+                watched = socket.socket(fileno=os.dup(answer.raw.fileno()))
+                timer = threading.Timer(APK_DOWNLOAD_MAX_S, lambda: (expired.set(), watched.shutdown(socket.SHUT_RDWR)))
+                timer.daemon = True
+                timer.start()
                 answer.raise_for_status()
                 with open(temporary, "wb") as f:
                     for block in answer.iter_content(1024 * 1024):
                         received += len(block)
+                        if expired.is_set():
+                            raise ValueError(too_long)
                         if received > info["size"]:
                             break
-                        if time.monotonic() > deadline:  # a trickling server must not hold the lock for ever
-                            raise ValueError(btn("the download took too long"))
                         f.write(block)
+            if expired.is_set():
+                raise ValueError(too_long)
             if received != info["size"]:
                 raise ValueError(btn("the file does not have the size version.json says, it was deleted"))
             if _apk_sha256(temporary) != info["sha256"]:
                 raise ValueError(btn("the file does not match version.json (different fingerprint), it was deleted"))
             os.chmod(temporary, 0o644)
             os.replace(temporary, path)
-            for old in glob.glob(os.path.join(APK_DOWNLOAD_DIR, "KlippEye-*.apk")):
-                if old != path:
-                    os.remove(old)
-        except (OSError, requests.RequestException) as error:
-            raise ValueError(str(error)[:200] or type(error).__name__) from None
+        except ValueError:
+            raise
+        except Exception as error:  # a shut-down socket can fail in many ways (urllib3, http.client, ssl)
+            if expired.is_set():
+                raise ValueError(too_long) from None
+            if isinstance(error, (OSError, requests.RequestException)):
+                raise ValueError(str(error)[:200] or type(error).__name__) from None
+            raise
         finally:
+            if timer:
+                timer.cancel()
+                timer.join()
+            if watched:
+                watched.close()
             if os.path.exists(temporary):
                 os.remove(temporary)
+        for old in glob.glob(os.path.join(APK_DOWNLOAD_DIR, "KlippEye-*.apk")):
+            if old != path:
+                try:
+                    os.remove(old)
+                except OSError:  # a leftover old copy is harmless
+                    pass
         return path
 
 

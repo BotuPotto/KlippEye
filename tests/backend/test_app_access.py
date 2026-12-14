@@ -100,7 +100,15 @@ class _Asset(http.server.BaseHTTPRequestHandler):
         self.send_response(200)
         self.send_header("Content-Length", str(len(served["body"])))
         self.end_headers()
-        self.wfile.write(served["body"])
+        try:
+            if served.get("trickle"):
+                for i in range(len(served["body"])):
+                    self.wfile.write(served["body"][i:i + 1])
+                    self.wfile.flush()
+                    time.sleep(0.05)
+            self.wfile.write(served["body"])
+        except OSError:  # the backend gave up
+            pass
 
     def log_message(self, *a):
         pass
@@ -140,12 +148,16 @@ both = [threading.Thread(target=lambda: answers.append(ba.app.test_client().get(
 [t.join() for t in both]
 check("... two phones at once: one download, both served, the older copy deleted",
       served["hits"] == 1 and [a.data == apk3 for a in answers] == [True, True] and os.listdir(kept_dir) == ["KlippEye-1.0.2.apk"] and "download_error" not in offre(), (served, os.listdir(kept_dir)))
-served.update(delay=0, hits=0)
+served.update(delay=0, hits=0, trickle=True)  # one byte every 50 ms: the whole file would take hours
 announce(apk2, "1.0.4")
-ba.APK_DOWNLOAD_MAX_S = -1
+ba.APK_DOWNLOAD_MAX_S = 0.5
+started = time.monotonic()
 r = cl.get("/app/KlippEye.apk")
-check("... a download slower than the deadline -> 503 «took too long», nothing kept", r.status_code == 503 and "too long" in r.get_json()["error"] and os.listdir(kept_dir) == ["KlippEye-1.0.2.apk"], (r.status_code, r.data[:300], os.listdir(kept_dir)))
+took = time.monotonic() - started
+check("... a trickling server -> 503 «took too long» soon after the deadline, nothing kept", r.status_code == 503 and "too long" in r.get_json()["error"] and took < 5
+      and os.listdir(kept_dir) == ["KlippEye-1.0.2.apk"], (r.status_code, r.data[:300], took, os.listdir(kept_dir)))
 ba.APK_DOWNLOAD_MAX_S = 120
+served["trickle"] = False
 asset_server.shutdown()
 asset_server.server_close()
 announce(apk2, "1.0.3")
