@@ -352,6 +352,8 @@ keeps it readable).
   `70-desktop.css`): the same cards arranged in columns, fixed-height pages with columns scrolling on their own, files
   and config with a detail panel / in-page editor, a console bar at the bottom. A change to the phone layout must not
   change the desktop one and vice versa.
+  The card layout editor (Settings → Appearance → Cards, `LayoutEditor`) shows the computer's two columns one under the
+  other below 600 px (1.195.1), so the names fit on a phone; a drag picks the column nearest the pointer's height.
 - **Texts in the page**: short, plain, the user's words (`/humanizer`); explanations go in a setting's note or the help
   button, not on buttons. Every text in `tx()` with its 13 translations.
 - **Where these rules come from**: R1 to R5 above are the owner's rules of 1 Dec, from five videos he sent
@@ -519,4 +521,4 @@ Status only. The history of every change is in `CHANGELOG.md` and in the plans; 
 
 ### Open PRs
 Check with `gh api "repos/BotuPotto/KlippEye/pulls?state=open" --jq '.[]|"\(.number) \(.head.ref) \(.title)"'`; a
-stacked PR says «Built on #N» on its first line. Update this line in any PR that opens or closes others. At the time of writing: only the PR of the update check's spinner and the swipe direction (1.196.0).
+stacked PR says «Built on #N» on its first line. Update this line in any PR that opens or closes others. At the time of writing: none (1.196.0 merged on 14 Dec).
