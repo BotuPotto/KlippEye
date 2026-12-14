@@ -291,6 +291,10 @@ Status only. The history of every change is in `CHANGELOG.md` and in the plans; 
   merged in 1.175.0 with the owner's yes). Left from task 10: with Moonraker on another machine, the config editor,
   logs, shaper files and macros need the printer's files on this Raspberry (they would have to go through Moonraker's
   file API). O1 to O3 start only when he names them.
+- **The audit's «not checked» items** (`docs/superpowers/plans/2026-12-14-not-checked-items.md`): all 4 tasks done
+  (1.197.3 to 1.197.6, app 1.10.0 to 1.10.2: HTTPS pin and bridge secret, app security, robustness, tidy-up and the app's
+  13 languages). Not done on purpose: Android findings 20 and 21, see the plan. Not checked on a phone: the keyboard over
+  the console field, rotation and split screen during an update, the signer check on Android 9 to 10 and 14.
 - **Repository structure** (`docs/superpowers/plans/2026-12-14-repo-structure.md`, the audit of 14 Dec): all 6 tasks done
   (1.196.1 to 1.197.1: housekeeping, UI test pairs merged, `texts.py` and `ai_verdict.py` out of the backend,
   `test_backend.py` split by area, the APK as a release asset, this file slimmer with `frontend/DESIGN.md`). Not done on

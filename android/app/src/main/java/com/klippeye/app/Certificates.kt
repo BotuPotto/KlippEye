@@ -23,7 +23,6 @@ import javax.net.ssl.X509TrustManager
  */
 object Certificates {
     // stored names, kept from the first versions
-    private const val PREFERENCES = "klippeye"
     private const val KEY_PREFIX = "certificato_"
     private val FORMAT = Regex("^[0-9A-F]{2}(:[0-9A-F]{2}){31}$")
 
@@ -39,8 +38,6 @@ object Certificates {
         val withColons = if (!t.contains(':') && t.length == 64) t.chunked(2).joinToString(":") else t
         return if (FORMAT.matches(withColons)) withColons else null
     }
-
-    private fun preferences(context: Context) = context.applicationContext.getSharedPreferences(PREFERENCES, Context.MODE_PRIVATE)
 
     /** The fingerprint remembered for that Raspberry, or null (the app then does not try https). */
     fun read(context: Context, host: String): String? = clean(preferences(context).getString(KEY_PREFIX + host, null))

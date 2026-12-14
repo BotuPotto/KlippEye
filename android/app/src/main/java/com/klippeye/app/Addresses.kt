@@ -1,12 +1,13 @@
 package com.klippeye.app
 
 import android.content.Context
+import android.content.SharedPreferences
 
 /**
  * The addresses of the Raspberry the app connects to: the home network and, optionally, an external one (ZeroTier, a VPN).
  *
  * They come from the dashboard's Settings menu, which passes them with `KlippEyeApp.setAddresses` (see
- * [MainActivity.DashboardBridge]), or from the app's own "Addresses" window: at the first start (there are no built-in
+ * [DashboardBridge]), or from the app's own "Addresses" window: at the first start (there are no built-in
  * addresses) and whenever the app cannot connect. Before giving up the app tries two rounds, local and external in turn.
  *
  * Nothing here needs Android except the stored preferences: the cleaning and the checks are tested on their own (AddressesTest).
@@ -20,7 +21,6 @@ object Addresses {
     const val ROUNDS = 2
 
     // The names the addresses are stored under (kept from the first versions of the app, so an update keeps them)
-    private const val PREFERENCES = "klippeye"
     private const val KEY_LOCAL = "ip_locale"
     private const val KEY_EXTERNAL = "ip_esterno"
 
@@ -70,11 +70,7 @@ object Addresses {
         (contentType ?: "").contains("json", ignoreCase = true) && Regex("\"enabled\"\\s*:\\s*(true|false)").containsMatchIn(body ?: "")
 
     /** The two addresses; "" = not set (the external one is optional; the local one is missing only before the first start). */
-    data class AddressPair(val local: String, val external: String) {
-        val empty: Boolean get() = local.isEmpty() && external.isEmpty()
-    }
-
-    val NONE = AddressPair("", "")
+    data class AddressPair(val local: String, val external: String)
 
     private val NAME_FORMAT = Regex("^[a-z0-9]([a-z0-9.-]{0,98}[a-z0-9])?$")
     private val LOCAL_SUFFIXES = listOf(".local", ".lan", ".home", ".internal", ".home.arpa")
@@ -137,8 +133,6 @@ object Addresses {
 
     // ---- the phone's preferences ----
 
-    private fun preferences(context: Context) = context.applicationContext.getSharedPreferences(PREFERENCES, Context.MODE_PRIVATE)
-
     /** The stored addresses; one that is missing or no longer acceptable is "" (to be asked). */
     fun read(context: Context): AddressPair {
         val p = preferences(context)
@@ -163,3 +157,6 @@ object Addresses {
     /** The addresses as the dashboard reads them: {"local":"...","external":"..."}. They are already clean: nothing to escape. */
     fun toJson(chosen: AddressPair): String = "{\"local\":\"${chosen.local}\",\"external\":\"${chosen.external}\"}"
 }
+
+/** The phone's one preferences file; the ntfy settings keep their own (PushSettings). */
+fun preferences(context: Context): SharedPreferences = context.applicationContext.getSharedPreferences("klippeye", Context.MODE_PRIVATE)

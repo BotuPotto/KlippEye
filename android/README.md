@@ -13,13 +13,16 @@ android/
   build.gradle, settings.gradle, gradle.properties, gradlew, gradle/   the Gradle project (gradlew = always the same Gradle, 8.5)
   app/build.gradle        versionName and versionCode come from VERSION; signs when it finds the key (see "Signing")
   app/src/main/java/com/klippeye/app/
-      MainActivity.kt     the window, the bridge with the dashboard (KlippEyeApp), downloads, the update
+      MainActivity.kt     the window, the search for an address, the update
+      DashboardBridge.kt  the bridge with the dashboard (KlippEyeApp)
+      Downloads.kt        saving the Raspberry's files into Download
       Addresses.kt        the Raspberry's addresses (home network, ZeroTier/VPN)
       Printers.kt         the other printers opened in the app
       Certificates.kt     the Raspberry's own HTTPS certificate (pinning)
       AppUpdate.kt        checks, download and verification of the update's APK (plain Java)
       AppInstaller.kt     installed version, "Install unknown apps" permission, Android's installer
-      PushSettings.kt     how the notifications reach this phone (Firebase or ntfy, with NtfyListenerService)
+      PushSettings.kt     how the notifications reach this phone (Firebase or ntfy)
+      NtfyListenerService.kt   the ntfy listener and the receiver that starts it again after boot
       Notifications.kt, KlippEyeMessagingService.kt   channels and the notifications shown
   app/src/main/res/       icons, splash, colours, themes, texts (values*/strings.xml), file_paths.xml
   app/src/test/           tests of the parts that need no phone (JUnit)
@@ -34,7 +37,7 @@ The internal name is `com.klippeye.app` and the bridge with the dashboard is `Kl
 ## Languages
 
 The app's own screens (splash, the "Addresses" window, messages, the names of the notification channels) are in the
-app's own ten languages and follow the phone's language; English is the default. The texts are written in
+app's own thirteen languages and follow the phone's language; English is the default. The texts are written in
 `tools/strings_source.py`, which writes `app/src/main/res/values*/strings.xml`:
 
 ```
@@ -203,7 +206,7 @@ for the app's update. Another certificate is refused.
 
 The app has **no topic written inside**: it asks the Raspberry it is connected to how to receive them (`GET /api/notifications/app`,
 from the dashboard, bridge `KlippEyeApp.notifySetup`) and the person chooses with the dashboard's guided set-up (Settings →
-Notifications → This phone). All in `PushSettings.kt`:
+Notifications → This phone). In `PushSettings.kt` and `NtfyListenerService.kt`:
 
 * **ntfy** (everyone): `NtfyListenerService` is a foreground service (`specialUse`, the ongoing notification «KlippEye is listening» on
   the `ascolto` channel, the least visible) that reads `<server>/<topics>/json` line by line, reconnects by itself (5 s → 60 s) and gets

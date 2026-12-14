@@ -1,5 +1,14 @@
 # Changelog (Cosa cambia in ogni release)
 
+## 1.197.6
+
+Android app 1.10.2. Update it from Settings → Updates → Android app once KlippEye is updated.
+
+- The app's own screens now speak Dutch, Czech, Japanese and Turkish too, like the dashboard. The translations are
+  machine-made: a native reader should check them.
+- No change in what the app does. Inside, the bridge with the dashboard, the downloads and the ntfy listener now have
+  their own files, and some unused code and permissions are gone.
+
 ## 1.197.5
 
 Android app 1.10.1. Update it from Settings → Updates → Android app once KlippEye is updated.

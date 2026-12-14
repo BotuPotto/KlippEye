@@ -1,0 +1,185 @@
+package com.klippeye.app
+
+import android.app.Notification
+import android.app.Service
+import android.content.BroadcastReceiver
+import android.content.Context
+import android.content.Intent
+import android.content.pm.ServiceInfo
+import android.os.Build
+import android.os.IBinder
+import android.util.Log
+import androidx.core.app.NotificationCompat
+import androidx.core.app.ServiceCompat
+import org.json.JSONObject
+import java.io.BufferedReader
+import java.io.IOException
+import java.io.InputStreamReader
+import java.net.HttpURLConnection
+import java.net.URL
+import java.net.URLEncoder
+import java.util.concurrent.ConcurrentHashMap
+
+/**
+ * Listens to the Raspberry's ntfy topics (https://docs.ntfy.sh/subscribe/api/: GET <server>/<topics>/json, one JSON line per
+ * event) and shows the notifications. It stays in the foreground (Android requires it for a connection that is always open),
+ * with a discreet ongoing notification; it reconnects by itself when the network is back, and with `since` it gets the
+ * messages missed meanwhile.
+ */
+class NtfyListenerService : Service() {
+    // One thread per ntfy server (usually one: ntfy.sh). Each start of the service (settings changed) opens a new
+    // "generation": the threads of the one before close their connection and end, the new ones listen to the current topics.
+    @Volatile private var generation = 0
+    private val threads = ConcurrentHashMap<String, Thread>()
+    private val connections = ConcurrentHashMap<String, HttpURLConnection>()
+    private val seen = LinkedHashSet<String>() // the ids of the last messages: guarded by itself
+    @Volatile private var listening: Map<String, Pair<String, String>> = emptyMap() // what the threads were started for
+
+    override fun onBind(intent: Intent?): IBinder? = null
+
+    override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
+        Notifications.createChannels(this)
+        val type = if (Build.VERSION.SDK_INT >= 34) ServiceInfo.FOREGROUND_SERVICE_TYPE_SPECIAL_USE else 0
+        ServiceCompat.startForeground(this, ONGOING_NOTIFICATION_ID, ongoingNotification(), type)
+        val servers = PushSettings.byServer(this)
+        if (servers.isEmpty()) {
+            stopSelf()
+            return START_NOT_STICKY
+        }
+        // app 1.10.1: the same topics and their threads alive (an app start, a permission answer): nothing to reopen
+        if (servers == listening && threads.isNotEmpty()) return START_STICKY
+        listening = servers
+        val mine = ++generation
+        closeAll()
+        for (server in servers.keys) {
+            threads[server] = Thread({ listen(server, mine) }, "ntfy-listener").apply {
+                isDaemon = true
+                start()
+            }
+        }
+        return START_STICKY
+    }
+
+    override fun onDestroy() {
+        generation++
+        closeAll()
+        PushSettings.noteConnected(this, false)
+        super.onDestroy()
+    }
+
+    private fun closeAll() {
+        connections.values.forEach {
+            try {
+                it.disconnect()
+            } catch (e: Exception) {
+                // already closed
+            }
+        }
+        threads.values.forEach { it.interrupt() }
+        threads.clear()
+    }
+
+    private fun ongoingNotification(): Notification =
+        NotificationCompat.Builder(this, Notifications.CHANNEL_LISTENING)
+            .setSmallIcon(R.drawable.ic_stat_klippeye)
+            .setContentTitle(getString(R.string.listening_title))
+            .setContentText(getString(R.string.listening_text))
+            .setPriority(NotificationCompat.PRIORITY_MIN)
+            .setOngoing(true)
+            .setShowWhen(false)
+            .setContentIntent(Notifications.openAppIntent(this, 1))
+            .build()
+
+    private fun listen(server: String, mine: Int) {
+        var wait = FIRST_WAIT_MS
+        while (generation == mine) {
+            val group = PushSettings.byServer(this)[server] ?: break
+            try {
+                connect(server, group.first, group.second, mine)
+                wait = FIRST_WAIT_MS // it was connected: next time it tries again soon
+            } catch (e: InterruptedException) {
+                break
+            } catch (e: Exception) {
+                Log.w(TAG, "Connection to ntfy lost: ${e.message}")
+            }
+            PushSettings.noteConnected(this, false)
+            if (generation != mine) break
+            try {
+                Thread.sleep(wait)
+            } catch (e: InterruptedException) {
+                break
+            }
+            wait = minOf(wait * 2, MAX_WAIT_MS)
+        }
+        threads.remove(server, Thread.currentThread())
+        if (generation == mine && threads.isEmpty()) stopSelf()
+    }
+
+    private fun connect(server: String, topics: String, token: String, mine: Int) {
+        // With one topic it starts again from the last message (its id); with more topics from the time of the last one
+        val since = if (!topics.contains(',')) PushSettings.lastId(this, server) else PushSettings.lastAt(this).let { if (it > 0) (it / 1000).toString() else "" }
+        val address = server.trimEnd('/') + "/" + topics + "/json" + (if (since.isNotEmpty()) "?since=" + URLEncoder.encode(since, "UTF-8") else "")
+        val connection = URL(address).openConnection() as HttpURLConnection
+        connections[server] = connection
+        connection.connectTimeout = CONNECT_TIMEOUT_MS
+        connection.readTimeout = READ_TIMEOUT_MS
+        connection.setRequestProperty("User-Agent", "KlippEyeApp")
+        if (token.isNotEmpty()) connection.setRequestProperty("Authorization", "Bearer $token")
+        try {
+            if (connection.responseCode !in 200..299) throw IOException("ntfy answered ${connection.responseCode}")
+            BufferedReader(InputStreamReader(connection.inputStream, Charsets.UTF_8)).use { reader ->
+                while (generation == mine) {
+                    val line = reader.readLine() ?: break
+                    handle(server, line)
+                }
+            }
+        } finally {
+            connections.remove(server, connection)
+            connection.disconnect()
+        }
+    }
+
+    /** True the first time an id is seen (starting again from the time of the last message may bring it back once). */
+    private fun firstTime(id: String): Boolean = synchronized(seen) {
+        if (!seen.add(id)) return false
+        if (seen.size > SEEN_MAX) seen.remove(seen.first())
+        true
+    }
+
+    private fun handle(server: String, line: String) {
+        val event = try {
+            JSONObject(line)
+        } catch (e: Exception) {
+            return
+        }
+        when (event.optString("event")) {
+            "open", "keepalive" -> PushSettings.noteConnected(this, true)
+            "message" -> {
+                val id = event.optString("id", "")
+                if (id.isNotEmpty() && !firstTime(id)) return
+                val title = event.optString("title", "").ifEmpty { "KlippEye" }
+                val text = event.optString("message", "")
+                Notifications.show(this, Notifications.kindFromPriority(event.optInt("priority", 3)), title, text, id)
+                PushSettings.noteReceived(this, "$title: $text", server, id)
+            }
+        }
+    }
+
+    private companion object {
+        const val TAG = "KlippEyeNtfy"
+        const val ONGOING_NOTIFICATION_ID = 7001
+        const val FIRST_WAIT_MS = 5_000L
+        const val MAX_WAIT_MS = 60_000L
+        const val CONNECT_TIMEOUT_MS = 15_000
+        const val READ_TIMEOUT_MS = 100_000 // ntfy sends a "keepalive" every 45 seconds: nothing for 100 s means the line is dead
+        const val SEEN_MAX = 200
+    }
+}
+
+/** When the phone starts and after an update of the app, listening starts again by itself (when it was chosen). */
+class BootReceiver : BroadcastReceiver() {
+    override fun onReceive(context: Context, intent: Intent?) {
+        val action = intent?.action ?: return
+        if (action == Intent.ACTION_BOOT_COMPLETED || action == Intent.ACTION_MY_PACKAGE_REPLACED) PushSettings.apply(context)
+    }
+}

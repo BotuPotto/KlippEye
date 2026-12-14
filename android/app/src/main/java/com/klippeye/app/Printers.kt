@@ -13,7 +13,6 @@ import android.content.Context
  */
 object Printers {
     // stored names, kept from the first versions so that an update remembers the printer that was open
-    private const val PREFERENCES = "klippeye"
     private const val KEY_OPEN = "stampante_aperta"
 
     /** "host" or "host:port", cleaned, or null when it is not an address of a private network. */
@@ -36,8 +35,6 @@ object Printers {
         val addresses = Addresses.read(context)
         return printer == addresses.local || (addresses.external.isNotEmpty() && printer == addresses.external)
     }
-
-    private fun preferences(context: Context) = context.applicationContext.getSharedPreferences(PREFERENCES, Context.MODE_PRIVATE)
 
     /** The other printer that is open ("" = the main one). */
     fun open(context: Context): String = clean(preferences(context).getString(KEY_OPEN, "")) ?: ""

@@ -12,10 +12,10 @@
 
 | Task | What | Status |
 |---|---|---|
-| 1. Dashboard and docs: HTTPS pin only with nginx, the bridge secret, dead CSS, `ml/LEGGIMI.md` | Android 1, 7 (dashboard half) | todo |
-| 2. App 1.10.0, security: install check, pinned fallback, bridge secret, localhost, ntfy over http, intent flags, downloads, content access | Android 2, 3, 7, 8, 11, 13, 14, 15 | todo |
-| 3. App 1.10.1, robustness: ntfy ids per server, error page, changed certificate, configuration changes, keyboard, listener restarts, one search | Android 4, 5, 6, 9, 10, 12, 16 | todo |
-| 4. App 1.10.2, tidy-up: files split, dead code, shared helpers, 13 languages | Android 17, 18, 19, 22 | todo |
+| 1. Dashboard and docs: HTTPS pin only with nginx, the bridge secret, dead CSS, `ml/LEGGIMI.md` | Android 1, 7 (dashboard half) | done (1.197.3, branch claude/adoring-heisenberg-l3386v) |
+| 2. App 1.10.0, security: install check, pinned fallback, bridge secret, localhost, ntfy over http, intent flags, downloads, content access | Android 2, 3, 7, 8, 11, 13, 14, 15 | done (1.197.4 / app 1.10.0, branch claude/adoring-heisenberg-l3386v) |
+| 3. App 1.10.1, robustness: ntfy ids per server, error page, changed certificate, configuration changes, keyboard, listener restarts, one search | Android 4, 5, 6, 9, 10, 12, 16 | done (1.197.5 / app 1.10.1, branch claude/adoring-heisenberg-l3386v) |
+| 4. App 1.10.2, tidy-up: files split, dead code, shared helpers, 13 languages | Android 17, 18, 19, 22 | done (1.197.6 / app 1.10.2, branch claude/adoring-heisenberg-l3386v) |
 
 Not done, and why:
 - Android 20 (first pin is trust on first use over http): there is no other channel for the fingerprint; the design is reasonable.

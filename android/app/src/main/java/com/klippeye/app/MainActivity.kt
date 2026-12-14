@@ -85,12 +85,12 @@ class MainActivity : AppCompatActivity() {
     // Addresses written in the "Addresses" window: as soon as the dashboard is loaded it gets them, so it uses them too
     private var addressesForPage: Addresses.AddressPair? = null
 
-    private var currentUrl = "http://127.0.0.1:${Addresses.PORT}/" // only until it has connected to an address
+    internal var currentUrl = "http://127.0.0.1:${Addresses.PORT}/" // only until it has connected to an address
     // The address the window is showing or loading (set by the page client). The bridge answers only while it is the dashboard's
     // origin: after a redirect or a link to another page the WebView still has the bridge, but that page does not get it to work.
     @Volatile private var pageUrl: String? = null
     // Another printer opened from the dashboard's top menu (app 1.6.0, see Printers.kt): "" = the main one
-    @Volatile private var otherPrinter = ""
+    @Volatile internal var otherPrinter = ""
     // App 1.10.0: the script that writes the bridge's secret into the dashboard before its own scripts, and the origin it is for
     private var secretScript: ScriptHandler? = null
     private var secretOrigin: String? = null
@@ -156,7 +156,7 @@ class MainActivity : AppCompatActivity() {
 
         // Downloads: the WebView does not download by itself. The dashboard calls window.KlippEyeApp.saveUrl(address, name);
         // a link the WebView turns into a download goes through the listener instead.
-        webView.addJavascriptInterface(DashboardBridge(), "KlippEyeApp")
+        webView.addJavascriptInterface(DashboardBridge(this), "KlippEyeApp")
         webView.setDownloadListener { url, _, contentDisposition, mimeType, _ ->
             downloadFile(url, URLUtil.guessFileName(url, contentDisposition, mimeType))
         }
@@ -320,17 +320,13 @@ class MainActivity : AppCompatActivity() {
         return String(buffer, 0, read, Charsets.UTF_8)
     }
 
-    private fun schemeOf(url: String?): String? = try {
-        Uri.parse(url ?: "").scheme?.lowercase()
-    } catch (e: Exception) {
-        null
-    }
+    private fun schemeOf(url: String?): String? = Addresses.origin(url)?.substringBefore("://")
 
     /** The bridge's calls come from the page of the dashboard's own origin only (see [pageUrl]). */
-    private fun fromDashboard(): Boolean = Addresses.sameOrigin(pageUrl, currentUrl)
+    internal fun fromDashboard(): Boolean = Addresses.sameOrigin(pageUrl, currentUrl)
 
     /** The secret the dashboard passes to the calls that change where the app goes (app 1.10.0). */
-    private fun rightSecret(secret: String?): Boolean = secret != null && MessageDigest.isEqual(secret.toByteArray(), SECRET.toByteArray())
+    internal fun rightSecret(secret: String?): Boolean = secret != null && MessageDigest.isEqual(secret.toByteArray(), SECRET.toByteArray())
 
     /**
      * Loads the dashboard at `url`. Before, the secret is set to be written into every page of that origin at document start,
@@ -361,11 +357,7 @@ class MainActivity : AppCompatActivity() {
         if (secretScript == null && Addresses.sameOrigin(url, currentUrl)) webView.evaluateJavascript(SECRET_SCRIPT, null)
     }
 
-    private fun hostOf(url: String?): String? = try {
-        Uri.parse(url ?: "").host
-    } catch (e: Exception) {
-        null
-    }
+    internal fun hostOf(url: String?): String? = Addresses.origin(url)?.let { java.net.URI(it).host?.removeSurrounding("[", "]") }
 
     /** The splash, with the status pill, while the app looks for a dashboard. */
     private fun showSplash(status: String, busy: Boolean) {
@@ -379,7 +371,7 @@ class MainActivity : AppCompatActivity() {
     }
 
     /** Opens the dashboard of another printer (chosen in its top menu): loaded here when it answers, otherwise back to the main one. */
-    private fun openOtherPrinter(printer: String) {
+    internal fun openOtherPrinter(printer: String) {
         otherPrinter = printer
         Printers.remember(this, printer)
         showSplash(getString(R.string.status_connecting_printer, printer), busy = true)
@@ -408,7 +400,7 @@ class MainActivity : AppCompatActivity() {
         getString(if (candidate.network == Addresses.Network.LOCAL) R.string.network_local else R.string.network_external)
 
     /** Looks for the Raspberry among the addresses (the first that answers wins) and loads the dashboard. */
-    private fun detectAndLoad() {
+    internal fun detectAndLoad() {
         synchronized(certificateChanged) {
             search?.cancel()
             certificateChanged.clear()
@@ -500,7 +492,7 @@ class MainActivity : AppCompatActivity() {
     // ---- the Raspberry's addresses ----
 
     /** "ok", or why the addresses are refused, in the app's language. */
-    private fun checkText(check: Addresses.Check): String = when (check) {
+    internal fun checkText(check: Addresses.Check): String = when (check) {
         Addresses.Check.OK -> "ok"
         Addresses.Check.LOCAL_INVALID -> getString(R.string.address_local_invalid)
         Addresses.Check.LOCAL_NOT_PRIVATE -> getString(R.string.address_local_not_private)
@@ -586,146 +578,8 @@ class MainActivity : AppCompatActivity() {
         }
     }
 
-    /**
-     * The bridge for the dashboard (`window.KlippEyeApp`). It runs on a WebView thread, so the work moves to the main thread.
-     * The names of its calls and of what they answer are shared with every dashboard version: they never change.
-     * Every call is refused ("refused", "{}" or nothing) unless the window's page has the dashboard's own origin (app 1.9.0).
-     * Android gives the bridge to every frame and does not say which one calls, so from app 1.10.0 the three calls that change
-     * where the app goes (setAddresses, setCertificate, switchPrinter) also need the secret written into the dashboard's page
-     * (see [loadDashboard]), which a cross-origin frame cannot read. Their old shapes, without it, answer "refused".
-     */
-    inner class DashboardBridge {
-        @JavascriptInterface
-        fun saveUrl(url: String?, fileName: String?) {
-            if (!fromDashboard()) return
-            runOnUiThread { downloadFile(url, fileName) }
-        }
-
-        /**
-         * The dashboard passes the addresses of its Settings menu: the app uses them at its next start. Answers "ok" or why
-         * they are refused (only private networks). The addresses are the main printer's: another printer's dashboard does
-         * not change them (app 1.6.0).
-         */
-        @Suppress("UNUSED_PARAMETER") // the shape of dashboards older than 1.197.3, without the secret: refused
-        @JavascriptInterface
-        fun setAddresses(local: String?, external: String?): String = "refused"
-
-        @JavascriptInterface
-        fun setAddresses(local: String?, external: String?, secret: String?): String {
-            if (!fromDashboard() || !rightSecret(secret)) return "refused"
-            if (otherPrinter.isNotEmpty()) return "ok"
-            return checkText(Addresses.save(applicationContext, local, external))
-        }
-
-        /**
-         * App 1.7.0: the SHA-256 fingerprint of the HTTPS certificate of this page's Raspberry (KlippEye 1.93), "" when HTTPS is
-         * off. The app remembers it and from its next start uses https accepting only that certificate.
-         */
-        @Suppress("UNUSED_PARAMETER") // the shape of dashboards older than 1.197.3, without the secret: refused
-        @JavascriptInterface
-        fun setCertificate(fingerprint: String?): String = "refused"
-
-        @JavascriptInterface
-        fun setCertificate(fingerprint: String?, secret: String?): String {
-            if (!fromDashboard() || !rightSecret(secret)) return "refused"
-            val host = hostOf(currentUrl) ?: return "no page"
-            if (!Addresses.isPrivate(host)) return "private networks only"
-            return if (Certificates.save(applicationContext, host, fingerprint)) "ok" else "invalid fingerprint"
-        }
-
-        /** The addresses the app uses now, as {"local":"...","external":"..."}: the dashboard compares them with its own. */
-        @JavascriptInterface
-        fun getAddresses(): String = if (fromDashboard()) Addresses.toJson(Addresses.read(applicationContext)) else "{}"
-
-        /** The installed app's version, and whether Android lets it install updates: {"version":"1.0.0","code":10000,"canInstall":true}. */
-        @JavascriptInterface
-        fun appInfo(): String {
-            if (!fromDashboard()) return "{}"
-            val (name, code) = AppInstaller.installed(applicationContext)
-            return AppUpdate.infoJson(name, code, AppInstaller.canInstall(applicationContext))
-        }
-
-        /**
-         * The dashboard asks to update the app with the backend's APK: `path` is always /app/KlippEye.apk; `version`, `sha256`
-         * and `size` are the ones the backend announced (the downloaded file is checked against them). The progress goes back
-         * to the page through window.klippeyeAppUpdate (see [reportUpdate]).
-         */
-        @JavascriptInterface
-        fun updateApp(path: String?, version: String?, sha256: String?, size: String?) {
-            if (!fromDashboard()) return
-            runOnUiThread { updateApp(path, version, sha256, size?.toLongOrNull() ?: 0L) }
-        }
-
-        // ---- the notifications of this phone (app 6, see PushSettings.kt) ----
-
-        /** How the Raspberry has set up the notifications, and the person's choice: see [PushSettings.update]. Answers the state. */
-        @JavascriptInterface
-        fun notifySetup(json: String?): String {
-            if (!fromDashboard()) return "{}"
-            val printer = otherPrinter // the page's printer: its notifications are added to those of the others
-            PushSettings.update(applicationContext, json, printer)
-            return PushSettings.state(applicationContext, printer)
-        }
-
-        /** {permission, battery, receive, chosen, mode, connected, lastMessageAt, ...}: see [PushSettings.state]. */
-        @JavascriptInterface
-        fun notifyState(): String = if (fromDashboard()) PushSettings.state(applicationContext, otherPrinter) else "{}"
-
-        /**
-         * More printers (app 1.6.0): the dashboard asks to open another printer, {"host": "192.168.1.50[:port]", "name": "..."}.
-         * Answers "ok" or "refused" (not an address of a private network).
-         */
-        @Suppress("UNUSED_PARAMETER") // the shape of dashboards older than 1.197.3, without the secret: refused
-        @JavascriptInterface
-        fun switchPrinter(json: String?): String = "refused"
-
-        @JavascriptInterface
-        fun switchPrinter(json: String?, secret: String?): String {
-            if (!fromDashboard() || !rightSecret(secret)) return "refused"
-            val printer = try {
-                Printers.clean(JSONObject(json ?: "{}").optString("host", ""))
-            } catch (e: Exception) {
-                null
-            } ?: return "refused"
-            runOnUiThread { if (Printers.isMain(this@MainActivity, printer)) detectAndLoad() else openOtherPrinter(printer) }
-            return "ok"
-        }
-
-        /** Shows Android's window for the notification permission; when Android no longer shows it, opens the app's settings. */
-        @JavascriptInterface
-        fun askNotificationPermission() {
-            if (!fromDashboard()) return
-            runOnUiThread { askNotificationPermissionNow() }
-        }
-
-        /** Asks Android not to put KlippEye to sleep (without it the connection to ntfy breaks while the phone is still). */
-        @JavascriptInterface
-        fun askBatteryExemption() {
-            if (!fromDashboard()) return
-            runOnUiThread { askBatteryExemptionNow() }
-        }
-
-        /**
-         * The camera in full screen (dashboard 1.35, app 1.5.0): `on` hides Android's bars (they come back for a moment with
-         * a swipe from the edge); `landscape` turns the screen sideways, following the sensor between the two ways.
-         * With `on` false everything goes back as it was.
-         */
-        @JavascriptInterface
-        fun setFullscreen(on: Boolean, landscape: Boolean) {
-            if (!fromDashboard()) return
-            runOnUiThread { fullscreen(on, landscape) }
-        }
-
-        /** KlippEye's notification settings in Android (to switch them on again or hide the ongoing notification). */
-        @JavascriptInterface
-        fun openNotificationSettings() {
-            if (!fromDashboard()) return
-            runOnUiThread { openNotificationSettingsNow() }
-        }
-    }
-
-    private fun askNotificationPermissionNow() {
-        val preferences = getSharedPreferences(PREFERENCES, MODE_PRIVATE)
+    internal fun askNotificationPermissionNow() {
+        val preferences = preferences(this)
         // Android shows its window twice at most; after that only the settings can change it
         val canAsk = shouldShowRequestPermissionRationale(Manifest.permission.POST_NOTIFICATIONS) || !preferences.getBoolean(KEY_PERMISSION_ASKED, false)
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU && !Notifications.permissionGranted(this) && canAsk) {
@@ -737,7 +591,7 @@ class MainActivity : AppCompatActivity() {
     }
 
     @SuppressLint("BatteryLife") // the app is not on Google Play: it is the only way to receive without delays
-    private fun askBatteryExemptionNow() {
+    internal fun askBatteryExemptionNow() {
         try {
             startActivity(Intent(Settings.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS, Uri.parse("package:$packageName")))
         } catch (e: Exception) {
@@ -749,7 +603,7 @@ class MainActivity : AppCompatActivity() {
         }
     }
 
-    private fun fullscreen(on: Boolean, landscape: Boolean) {
+    internal fun fullscreen(on: Boolean, landscape: Boolean) {
         val bars = WindowCompat.getInsetsController(window, window.decorView)
         if (on) {
             bars.systemBarsBehavior = WindowInsetsControllerCompat.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE
@@ -760,7 +614,7 @@ class MainActivity : AppCompatActivity() {
         requestedOrientation = if (on && landscape) ActivityInfo.SCREEN_ORIENTATION_SENSOR_LANDSCAPE else ActivityInfo.SCREEN_ORIENTATION_UNSPECIFIED
     }
 
-    private fun openNotificationSettingsNow() {
+    internal fun openNotificationSettingsNow() {
         val intent = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
             Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS).putExtra(Settings.EXTRA_APP_PACKAGE, packageName)
         } else {
@@ -811,7 +665,10 @@ class MainActivity : AppCompatActivity() {
         return getString(id, error.detail)
     }
 
-    private fun updateApp(path: String?, version: String?, sha256: String?, size: Long) {
+    /** Downloads `rawUrl` (relative to the dashboard or complete) and saves it in Download as `requestedName`. */
+    internal fun downloadFile(rawUrl: String?, requestedName: String?) = Downloads.start(this, scope, currentUrl, rawUrl, requestedName)
+
+    internal fun updateApp(path: String?, version: String?, sha256: String?, size: Long) {
         if (updateJob?.isActive == true) return // already going on: the page already gets the progress
         val request = try {
             AppUpdate.checkRequest(URL(currentUrl), path, version, sha256, size, AppInstaller.installed(this).second)
@@ -890,100 +747,6 @@ class MainActivity : AppCompatActivity() {
         if (AppInstaller.canInstall(this)) downloadAndInstall(request) else reportUpdateError(getString(R.string.install_permission_missing))
     }
 
-    // ---- downloading the Raspberry's files (configuration files, logs) ----
-
-    /** Downloads `rawUrl` (relative to the dashboard or complete) and saves it in Download as `requestedName`. */
-    private fun downloadFile(rawUrl: String?, requestedName: String?) {
-        val base = URL(currentUrl)
-        val target = try {
-            URL(base, rawUrl ?: "")
-        } catch (e: Exception) {
-            null
-        }
-        // Only files of the dashboard's own origin (scheme, host and port, app 1.10.0): no blob:, data:, other sites or other services
-        if (target == null || !Addresses.sameOrigin(target.toString(), currentUrl)) {
-            Toast.makeText(this, R.string.download_not_supported, Toast.LENGTH_LONG).show()
-            return
-        }
-        val fileName = cleanFileName(if (requestedName.isNullOrBlank()) target.path.substringAfterLast('/') else requestedName)
-        Toast.makeText(this, getString(R.string.download_started, fileName), Toast.LENGTH_SHORT).show()
-        scope.launch {
-            val outcome = withContext(Dispatchers.IO) { runCatching { saveToDownloads(target, fileName) } }
-            outcome.onSuccess { savedAs ->
-                Toast.makeText(this@MainActivity, getString(R.string.download_saved, savedAs), Toast.LENGTH_LONG).show()
-            }.onFailure { error ->
-                Toast.makeText(this@MainActivity, getString(R.string.download_failed, error.message ?: error.javaClass.simpleName), Toast.LENGTH_LONG).show()
-            }
-        }
-    }
-
-    /** The name without path separators or characters the phone does not accept in a file name. */
-    private fun cleanFileName(raw: String): String {
-        val name = raw.replace(Regex("[\\\\/:*?\"<>|\\u0000-\\u001f]"), "_").trim().take(MAX_FILE_NAME)
-        return if (name.isEmpty() || name.all { it == '.' }) "download" else name
-    }
-
-    private fun saveToDownloads(url: URL, fileName: String): String {
-        val connection = Certificates.open(this, url)
-        connection.connectTimeout = DOWNLOAD_CONNECT_TIMEOUT_MS
-        connection.readTimeout = DOWNLOAD_READ_TIMEOUT_MS
-        // With the password on (KlippEye 1.2.0) the Raspberry wants the login token: it is the WebView's cookie
-        CookieManager.getInstance().getCookie(url.toString())?.let { connection.setRequestProperty("Cookie", it) }
-        try {
-            val code = connection.responseCode
-            if (code !in 200..299) throw IOException("HTTP $code")
-            return connection.inputStream.use { input -> writeToDownloads(fileName, input) }
-        } finally {
-            connection.disconnect()
-        }
-    }
-
-    /**
-     * Android 10+: in the public Download folder through MediaStore (no permission); a name already taken becomes
-     * "name (1).ext". Before Android 10 the public folder would need a permission: the file goes into the app's own Download
-     * folder (Android/data/com.klippeye.app/files/Download). -> where it was saved, to tell the person.
-     */
-    private fun writeToDownloads(fileName: String, input: InputStream): String {
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
-            val extension = fileName.substringAfterLast('.', "").lowercase()
-            // A type that does not match the extension would make Android add another one (.cfg would become .cfg.txt)
-            val mimeType = MimeTypeMap.getSingleton().getMimeTypeFromExtension(extension) ?: "application/octet-stream"
-            val values = ContentValues().apply {
-                put(MediaStore.MediaColumns.DISPLAY_NAME, fileName)
-                put(MediaStore.MediaColumns.MIME_TYPE, mimeType)
-                put(MediaStore.MediaColumns.RELATIVE_PATH, Environment.DIRECTORY_DOWNLOADS)
-                put(MediaStore.MediaColumns.IS_PENDING, 1)
-            }
-            val uri = contentResolver.insert(MediaStore.Downloads.EXTERNAL_CONTENT_URI, values) ?: throw IOException("Download folder not available")
-            try {
-                val output = contentResolver.openOutputStream(uri) ?: throw IOException("the file cannot be written")
-                output.use { input.copyTo(it) }
-                contentResolver.update(uri, ContentValues().apply { put(MediaStore.MediaColumns.IS_PENDING, 0) }, null, null)
-            } catch (e: Exception) {
-                contentResolver.delete(uri, null, null) // nothing half-written
-                throw e
-            }
-            val savedName = contentResolver.query(uri, arrayOf(MediaStore.MediaColumns.DISPLAY_NAME), null, null, null)?.use { cursor ->
-                if (cursor.moveToFirst()) cursor.getString(0) else null
-            }
-            return "Download/" + (savedName ?: fileName)
-        }
-
-        val folder = getExternalFilesDir(Environment.DIRECTORY_DOWNLOADS) ?: throw IOException("storage not available")
-        folder.mkdirs()
-        val dot = fileName.lastIndexOf('.')
-        val stem = if (dot > 0) fileName.substring(0, dot) else fileName
-        val extension = if (dot > 0) fileName.substring(dot) else ""
-        var file = File(folder, fileName)
-        var copy = 1
-        while (file.exists()) {
-            file = File(folder, "$stem ($copy)$extension")
-            copy++
-        }
-        FileOutputStream(file).use { input.copyTo(it) }
-        return file.absolutePath
-    }
-
     /**
      * The phone's back key goes to the dashboard first: it closes the open guide or dialog, goes back to the previous page of
      * the menu or the previous step of the guided set-up (window.klippeyeBack). Only when the page has nothing to close does
@@ -1021,12 +784,8 @@ class MainActivity : AppCompatActivity() {
         const val PROBE_TIMEOUT_MS = 2500
         const val PROBE_MAX_BYTES = 4096
         const val ROUND_PAUSE_MS = 800L
-        const val DOWNLOAD_CONNECT_TIMEOUT_MS = 5000
-        const val DOWNLOAD_READ_TIMEOUT_MS = 30000
-        const val MAX_FILE_NAME = 120
         const val UPDATE_ERROR = "errore"
         // stored names, kept from the first versions
-        const val PREFERENCES = "klippeye"
         const val KEY_PERMISSION_ASKED = "permesso_chiesto"
         const val KEY_PENDING_UPDATE = "pending_update"
         /** The bridge's secret (app 1.10.0): random, made once per app process, 32 hexadecimal digits. */
