@@ -1,10 +1,10 @@
 {
-  "asset": "https://github.com/BotuPotto/KlippEye/releases/download/app-v1.10.0/KlippEye.apk",
-  "built": "2026-12-15T02:17:12Z",
-  "code": 11000,
-  "sha256": "82b658daa52e3d36525bd4c2017b7b22d5d466273ef71117f10f5453a58990c0",
+  "asset": "https://github.com/BotuPotto/KlippEye/releases/download/app-v1.10.1/KlippEye.apk",
+  "built": "2026-12-15T03:13:12Z",
+  "code": 11001,
+  "sha256": "d49f0d34253da33004edef7365c24ba2b50ad5235f3485eb558dbc46e30bcc49",
   "signature": "d880279d88aaacbaa73dccd75b5f117f2d2e6b328a7fa795381cd8fdcc19b694",
-  "size": 6070235,
-  "source": "b3d2a8b6d839",
-  "version": "1.10.0"
+  "size": 6072571,
+  "source": "d3188c0411cc",
+  "version": "1.10.1"
 }
