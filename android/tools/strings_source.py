@@ -68,6 +68,17 @@ T = {
         "zh": "KlippEye 没有响应。请检查树莓派是否已开机并连接网络（如使用 ZeroTier，也请检查它），或检查地址。",
         "ru": "KlippEye не отвечает. Проверьте, что Raspberry включён и подключён к сети (и ZeroTier, если вы его используете), или проверьте адреса.",
         "uk": "KlippEye не відповідає. Перевірте, що Raspberry увімкнений і підключений до мережі (і ZeroTier, якщо ви його використовуєте), або перевірте адреси."},
+    "status_certificate_changed": {
+        "en": "The Raspberry's certificate changed: open Addresses and save to accept it again.",
+        "it": "Il certificato del Raspberry è cambiato: apri Indirizzi e salva per accettarlo di nuovo.",
+        "es": "El certificado de la Raspberry ha cambiado: abre Direcciones y guarda para aceptarlo de nuevo.",
+        "de": "Das Zertifikat des Raspberry hat sich geändert: Öffne Adressen und speichere, um es erneut zu akzeptieren.",
+        "fr": "Le certificat du Raspberry a changé : ouvrez Adresses et enregistrez pour l'accepter à nouveau.",
+        "pt": "O certificado do Raspberry mudou: abra Endereços e salve para aceitá-lo de novo.",
+        "pl": "Certyfikat Raspberry się zmienił: otwórz Adresy i zapisz, aby zaakceptować go ponownie.",
+        "zh": "树莓派的证书已更改：打开“地址”并保存以重新接受它。",
+        "ru": "Сертификат Raspberry изменился: откройте «Адреса» и сохраните, чтобы снова его принять.",
+        "uk": "Сертифікат Raspberry змінився: відкрийте «Адреси» і збережіть, щоб знову його прийняти."},
     "status_connecting_printer": {
         "en": "Connecting to %1$s…", "it": "Mi collego a %1$s…", "es": "Conectando con %1$s…", "de": "Verbinde mit %1$s…", "fr": "Connexion à %1$s…",
         "pt": "Conectando a %1$s…", "pl": "Łączę z %1$s…", "zh": "正在连接 %1$s…", "ru": "Подключение к %1$s…", "uk": "Підключення до %1$s…"},

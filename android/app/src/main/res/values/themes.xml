@@ -10,7 +10,6 @@
         <item name="android:windowLightNavigationBar" tools:targetApi="o_mr1">false</item>
         <!-- A dark window from the first frame: no white flash before the splash. -->
         <item name="android:windowBackground">@color/ke_bg</item>
-        <item name="android:windowFullscreen">true</item>
     </style>
 
     <!-- From Android 12 the system splash is set in values-v31/themes.xml. -->

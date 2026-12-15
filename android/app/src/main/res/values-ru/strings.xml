@@ -11,6 +11,7 @@
     <string name="status_connected_via">Подключено через %1$s %2$s</string>
     <string name="status_switching">%1$s не отвечает, пробую %2$s…</string>
     <string name="status_not_answering">KlippEye не отвечает. Проверьте, что Raspberry включён и подключён к сети (и ZeroTier, если вы его используете), или проверьте адреса.</string>
+    <string name="status_certificate_changed">Сертификат Raspberry изменился: откройте «Адреса» и сохраните, чтобы снова его принять.</string>
     <string name="status_connecting_printer">Подключение к %1$s…</string>
     <string name="printer_not_answering">%1$s не отвечает: возврат к основному принтеру</string>
     <string name="retry">Повторить</string>

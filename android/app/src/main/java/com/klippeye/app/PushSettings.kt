@@ -57,6 +57,7 @@ object PushSettings {
     private const val KEY_CONNECTED_AT = "collegato_alle"
     private const val KEY_LAST_AT = "ultima_alle"
     private const val KEY_LAST_TITLE = "ultima_titolo"
+    // Up to app 1.10.0 one id for every server; from 1.10.1 one per server ([lastIdKey])
     private const val KEY_LAST_ID = "ultimo_id"
 
     const val MODE_FIREBASE = "firebase"
@@ -212,16 +213,42 @@ object PushSettings {
     // ---- what the dashboard's guided set-up shows ----
 
     fun noteConnected(context: Context, connected: Boolean) {
-        preferences(context).edit().putBoolean(KEY_CONNECTED, connected).putLong(KEY_CONNECTED_AT, System.currentTimeMillis()).apply()
+        val p = preferences(context)
+        // app 1.10.1: written only when it changes, not at every keepalive (45 s)
+        if (p.contains(KEY_CONNECTED) && p.getBoolean(KEY_CONNECTED, false) == connected) return
+        p.edit().putBoolean(KEY_CONNECTED, connected).putLong(KEY_CONNECTED_AT, System.currentTimeMillis()).apply()
     }
 
-    fun noteReceived(context: Context, title: String, ntfyId: String? = null) {
+    fun noteReceived(context: Context, title: String, server: String = "", ntfyId: String? = null) {
         val editor = preferences(context).edit().putLong(KEY_LAST_AT, System.currentTimeMillis()).putString(KEY_LAST_TITLE, title)
-        if (!ntfyId.isNullOrEmpty()) editor.putString(KEY_LAST_ID, ntfyId)
+        idToStore(server, ntfyId)?.let { (key, id) -> editor.putString(key, id) }
         editor.apply()
     }
 
-    fun lastId(context: Context): String = preferences(context).getString(KEY_LAST_ID, "") ?: ""
+    /** Where a message's id is kept: under its own server's key; null when there is nothing to keep. */
+    fun idToStore(server: String, ntfyId: String?): Pair<String, String>? =
+        if (ntfyId.isNullOrEmpty() || server.isEmpty()) null else Pair(lastIdKey(server), ntfyId)
+
+    /** App 1.10.1: the last message's id per server (an id of another server makes ntfy send everything it kept again). */
+    fun lastIdKey(server: String): String = "${KEY_LAST_ID}_$server"
+
+    /**
+     * The id to start `server` again from. The id shared by every server up to app 1.10.0 is the main server's, read once:
+     * the update replays no old alerts. Pure: `stored` reads a preference.
+     */
+    fun lastIdOf(server: String, mainServer: String, stored: (String) -> String?): Pair<String, Boolean> {
+        val own = stored(lastIdKey(server))
+        if (own != null) return Pair(own, false)
+        val old = stored(KEY_LAST_ID)
+        return if (server == mainServer && !old.isNullOrEmpty()) Pair(old, true) else Pair("", false)
+    }
+
+    fun lastId(context: Context, server: String): String {
+        val p = preferences(context)
+        val (id, fromOld) = lastIdOf(server, read(context).server) { p.getString(it, null) }
+        if (fromOld) p.edit().putString(lastIdKey(server), id).remove(KEY_LAST_ID).apply()
+        return id
+    }
 
     /** When the last notification arrived (ms), to start again from there after a break with more topics. */
     fun lastAt(context: Context): Long = preferences(context).getLong(KEY_LAST_AT, 0L)
@@ -267,6 +294,7 @@ class NtfyListenerService : Service() {
     private val threads = ConcurrentHashMap<String, Thread>()
     private val connections = ConcurrentHashMap<String, HttpURLConnection>()
     private val seen = LinkedHashSet<String>() // the ids of the last messages: guarded by itself
+    @Volatile private var listening: Map<String, Pair<String, String>> = emptyMap() // what the threads were started for
 
     override fun onBind(intent: Intent?): IBinder? = null
 
@@ -279,6 +307,9 @@ class NtfyListenerService : Service() {
             stopSelf()
             return START_NOT_STICKY
         }
+        // app 1.10.1: the same topics and their threads alive (an app start, a permission answer): nothing to reopen
+        if (servers == listening && threads.isNotEmpty()) return START_STICKY
+        listening = servers
         val mine = ++generation
         closeAll()
         for (server in servers.keys) {
@@ -347,7 +378,7 @@ class NtfyListenerService : Service() {
 
     private fun connect(server: String, topics: String, token: String, mine: Int) {
         // With one topic it starts again from the last message (its id); with more topics from the time of the last one
-        val since = if (!topics.contains(',')) PushSettings.lastId(this) else PushSettings.lastAt(this).let { if (it > 0) (it / 1000).toString() else "" }
+        val since = if (!topics.contains(',')) PushSettings.lastId(this, server) else PushSettings.lastAt(this).let { if (it > 0) (it / 1000).toString() else "" }
         val address = server.trimEnd('/') + "/" + topics + "/json" + (if (since.isNotEmpty()) "?since=" + URLEncoder.encode(since, "UTF-8") else "")
         val connection = URL(address).openConnection() as HttpURLConnection
         connections[server] = connection
@@ -360,7 +391,7 @@ class NtfyListenerService : Service() {
             BufferedReader(InputStreamReader(connection.inputStream, Charsets.UTF_8)).use { reader ->
                 while (generation == mine) {
                     val line = reader.readLine() ?: break
-                    handle(line)
+                    handle(server, line)
                 }
             }
         } finally {
@@ -376,7 +407,7 @@ class NtfyListenerService : Service() {
         true
     }
 
-    private fun handle(line: String) {
+    private fun handle(server: String, line: String) {
         val event = try {
             JSONObject(line)
         } catch (e: Exception) {
@@ -390,7 +421,7 @@ class NtfyListenerService : Service() {
                 val title = event.optString("title", "").ifEmpty { "KlippEye" }
                 val text = event.optString("message", "")
                 Notifications.show(this, Notifications.kindFromPriority(event.optInt("priority", 3)), title, text, id)
-                PushSettings.noteReceived(this, "$title: $text", id)
+                PushSettings.noteReceived(this, "$title: $text", server, id)
             }
         }
     }

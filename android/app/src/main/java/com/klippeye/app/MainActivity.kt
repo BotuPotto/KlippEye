@@ -48,6 +48,7 @@ import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import org.json.JSONObject
@@ -60,6 +61,7 @@ import java.security.MessageDigest
 import java.security.SecureRandom
 import java.security.cert.CertificateFactory
 import java.security.cert.X509Certificate
+import kotlin.coroutines.coroutineContext
 
 /**
  * The app's only window: a WebView on the dashboard of the Raspberry, a splash while it looks for it, and the bridge
@@ -92,8 +94,10 @@ class MainActivity : AppCompatActivity() {
     // App 1.10.0: the script that writes the bridge's secret into the dashboard before its own scripts, and the origin it is for
     private var secretScript: ScriptHandler? = null
     private var secretOrigin: String? = null
-    // Bumped by every new search: a search that is no longer the latest must not load anything (app 1.10.0)
-    private var searchGeneration = 0
+    // The search for an address going on: a new search cancels it, so only the latest one loads anything (app 1.10.1)
+    private var search: Job? = null
+    // App 1.10.1: hosts whose https certificate is no longer the one remembered (renewed on the Raspberry)
+    private val certificateChanged = java.util.Collections.synchronizedSet(HashSet<String>())
     private val scope = CoroutineScope(Dispatchers.Main + SupervisorJob())
 
     // The app's update: the download going on and, when Android first asks for the permission to install, what to resume
@@ -129,6 +133,10 @@ class MainActivity : AppCompatActivity() {
         failureActions = findViewById(R.id.failure_actions)
         findViewById<TextView>(R.id.btn_retry).setOnClickListener { detectAndLoad() }
         findViewById<TextView>(R.id.btn_addresses).setOnClickListener { showAddressesDialog() }
+        // app 1.10.1: an update waiting for the install permission survives Android closing the app meanwhile
+        waitingForPermission = savedInstanceState?.getStringArray(KEY_PENDING_UPDATE)?.let {
+            runCatching { AppUpdate.Request(URL(it[0]), it[1], it[2].toInt(), it[3], it[4].toLong()) }.getOrNull()
+        }
 
         with(webView.settings) {
             javaScriptEnabled = true
@@ -273,10 +281,10 @@ class MainActivity : AppCompatActivity() {
      * http without a port, then the service's port. Each address must answer as KlippEye: another page may be at the
      * address without a port. Null when none answers.
      */
-    private fun find(host: String): String? =
+    private suspend fun find(host: String): String? =
         Addresses.variants(host, pinned = Certificates.read(this, host) != null).firstOrNull { isKlippEye(it) }
 
-    private fun isKlippEye(baseUrl: String): Boolean = try {
+    private suspend fun isKlippEye(baseUrl: String): Boolean = try {
         val connection = Certificates.open(this, URL(URL(baseUrl), Addresses.PROBE_PATH))
         connection.connectTimeout = PROBE_TIMEOUT_MS
         connection.readTimeout = PROBE_TIMEOUT_MS
@@ -292,6 +300,11 @@ class MainActivity : AppCompatActivity() {
             connection.disconnect()
         }
     } catch (e: Exception) {
+        // app 1.10.1: the pin refused the certificate (renewed on the Raspberry): the failure screen says how to accept it
+        // only while this search is still the current one: a cancelled probe must not mark a host after a new search cleared the set
+        if (e is javax.net.ssl.SSLHandshakeException || e is java.security.cert.CertificateException) {
+            synchronized(certificateChanged) { if (coroutineContext.isActive) URL(baseUrl).host?.let { certificateChanged.add(it) } }
+        }
         false
     }
 
@@ -367,13 +380,13 @@ class MainActivity : AppCompatActivity() {
 
     /** Opens the dashboard of another printer (chosen in its top menu): loaded here when it answers, otherwise back to the main one. */
     private fun openOtherPrinter(printer: String) {
-        searchGeneration++
         otherPrinter = printer
         Printers.remember(this, printer)
         showSplash(getString(R.string.status_connecting_printer, printer), busy = true)
         candidates = emptyList()
         cascade = false
-        scope.launch {
+        search?.cancel()
+        search = scope.launch {
             // with the port written it goes there; without, as for the main printer: without a port, then the service's port
             val address = withContext(Dispatchers.IO) {
                 if (printer.contains(':')) Printers.url(printer).takeIf { isKlippEye(it) } else find(printer)
@@ -396,7 +409,10 @@ class MainActivity : AppCompatActivity() {
 
     /** Looks for the Raspberry among the addresses (the first that answers wins) and loads the dashboard. */
     private fun detectAndLoad() {
-        searchGeneration++
+        synchronized(certificateChanged) {
+            search?.cancel()
+            certificateChanged.clear()
+        }
         otherPrinter = ""
         Printers.remember(this, "")
         val chosen = Addresses.read(this)
@@ -410,7 +426,7 @@ class MainActivity : AppCompatActivity() {
         showSplash(getString(R.string.status_searching_local), busy = true)
         candidates = Addresses.candidates(chosen)
         val attempts = Addresses.attempts(chosen)
-        scope.launch {
+        search = scope.launch {
             var found = -1
             for ((index, candidate) in attempts.withIndex()) {
                 if (index > 0) {
@@ -446,16 +462,20 @@ class MainActivity : AppCompatActivity() {
 
     private fun handleLoadError() {
         if (otherPrinter.isNotEmpty()) return backToMainPrinter(otherPrinter)
+        // app 1.10.1: after the dashboard was shown the splash is back, with Retry and Addresses (not Chromium's error page).
+        // Not showSplash: errorHost must stay set, or the error page's onPageFinished would hide the splash again.
+        splash.visibility = View.VISIBLE
+        webView.visibility = View.INVISIBLE
         val next = candidateIndex + 1
         if (cascade && next < candidates.size) {
             // app 1.10.0: the next address is looked for again (https only when pinned), never loaded as a bare http default
             val message = getString(R.string.status_switching, candidates[candidateIndex].host, networkName(candidates[next]))
             statusText.text = message
             val host = candidates[next].host
-            val generation = ++searchGeneration
-            scope.launch {
+            search?.cancel()
+            search = scope.launch {
+                // cancelled by a newer search (Retry, Addresses, another error): withContext then never returns here
                 val address = withContext(Dispatchers.IO) { find(host) }
-                if (generation != searchGeneration) return@launch // a newer search (Retry, Addresses, another error) took over
                 if (address != null && candidates.getOrNull(next)?.host == host) {
                     candidates = candidates.mapIndexed { i, c -> if (i == next) c.copy(url = address) else c }
                     connectTo(next, message)
@@ -473,7 +493,7 @@ class MainActivity : AppCompatActivity() {
     private fun showFailure() {
         progress.visibility = View.GONE
         statusText.setTextColor(getColor(R.color.ke_danger))
-        statusText.text = getString(R.string.status_not_answering)
+        statusText.text = getString(if (certificateChanged.isEmpty()) R.string.status_not_answering else R.string.status_certificate_changed)
         failureActions.visibility = View.VISIBLE
     }
 
@@ -849,6 +869,11 @@ class MainActivity : AppCompatActivity() {
         }
     }
 
+    override fun onSaveInstanceState(outState: Bundle) {
+        super.onSaveInstanceState(outState)
+        waitingForPermission?.let { outState.putStringArray(KEY_PENDING_UPDATE, arrayOf(it.url.toString(), it.version, it.code.toString(), it.sha256, it.size.toString())) }
+    }
+
     override fun onPause() {
         super.onPause()
         // The login cookie stays saved even if Android closes the app right after: no password to type again
@@ -1003,6 +1028,7 @@ class MainActivity : AppCompatActivity() {
         // stored names, kept from the first versions
         const val PREFERENCES = "klippeye"
         const val KEY_PERMISSION_ASKED = "permesso_chiesto"
+        const val KEY_PENDING_UPDATE = "pending_update"
         /** The bridge's secret (app 1.10.0): random, made once per app process, 32 hexadecimal digits. */
         val SECRET: String = ByteArray(16).also { SecureRandom().nextBytes(it) }.joinToString("") { "%02x".format(it) }
         val SECRET_SCRIPT = "window.__klippeyeSecret=\"$SECRET\";"
