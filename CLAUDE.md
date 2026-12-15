@@ -86,7 +86,7 @@ Home Assistant / MQTT, updates, guided set-up. A help button (`HelpButton`) next
 
 ## 2. The AI monitor (the core; read the code before changing it)
 
-The loop is `LightDetector.loop` in `backend/klippeye_backend.py`: while a **real** print runs (`real_print_check`:
+The loop is `LightDetector.loop` in `backend/klippeye_backend.py`: while a **real** print runs (`real_print_check`, in `ai_verdict.py`:
 warm-up seconds, minimum progress, hotend at temperature), one check every `check_interval` (3 s):
 
 1. **Motion detection** (`backend/monitor_core.py`, `FrameJudge.judge`): background = median of 7 pictures over
@@ -124,7 +124,7 @@ warm-up seconds, minimum progress, hotend at temperature), one check every `chec
    fine **from the start** (10 min since 1.134.3, 6 h before; a stop not confirmed is never learned). Keyed by `memory_version()` (model version +
    view): refreshed after a new model or a calibration change (`_view_changed`).
 6. **Online AI** (`call_ai_analysis`): the chain of services (`ai_services.py`: Groq, Gemini, OpenAI, Anthropic, Mistral,
-   OpenRouter, Meta, Together, Fireworks, any OpenAI-compatible «custom»; backups, per-service quotas/429), prompt `build_ai_prompt` (neutral, says what is and is not a problem, «when in
+   OpenRouter, Meta, Together, Fireworks, any OpenAI-compatible «custom»; backups, per-service quotas/429), prompt `build_ai_prompt` (the prompt and the verdict rules named below live in `ai_verdict.py`; neutral, says what is and is not a problem, «when in
    doubt CONTINUE», never an empty bed from one picture, JSON only), with the picture of a minute before when allowed.
    A PAUSE/CANCEL is looked at **again** 40 s later on a new picture, by another service when there is one
    (`confirm_stop`; the local model sure on the new picture can hold it). An unreadable answer is never a stop, and

@@ -2,7 +2,7 @@
 Settings → Appearance: the order of the cards of Home and Control, the hidden ones, "open them all", the usual order
 back; the hints (the small texts that explain a page) shown or hidden. Against the mock.
 Usage: layout_test.py <html> <outdir> <port>
-The same file also runs layout_store_test.py (1.188.0, audit of 8 Dec, findings 2 and 9): the order of the cards is kept on the Raspberry, not in one address's storage. A phone turned sideways is still a phone; another address of the same dashboard shows the same order; a layout kept only on the device is sent up once; «Usual order, everything shown» asks first."""
+The same file also holds the checks of the former layout_store_test.py (1.188.0, audit of 8 Dec, findings 2 and 9): the order of the cards is kept on the Raspberry, not in one address's storage. A phone turned sideways is still a phone; another address of the same dashboard shows the same order; a layout kept only on the device is sent up once; «Usual order, everything shown» asks first."""
 import os
 import sys
 import time

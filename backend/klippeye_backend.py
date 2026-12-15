@@ -13,8 +13,8 @@ Groq's 404 and 413) with what release 1.0 and later added:
     keeps what belongs to the Raspberry and not to the code: settings, AI key (mode 600), notifications. Code updates
     (Moonraker's update manager) never touch it;
   * the bridge to Moonraker waits up to 10 minutes for long operations (/machine/update/...) instead of 10 seconds;
-  * the Android app: the APK built by GitHub reaches the repository's apk/ folder with the KlippEye update and the backend
-    offers it to the phone (/api/app/version says which version, /app/KlippEye.apk is the file);
+  * the Android app: the APK is built by GitHub; the backend downloads it from the release the first time a phone asks
+    (apk/version.json names it) and offers it to the phone (/api/app/version says which version, /app/KlippEye.apk is the file);
   * texts for people are in English and translated with the dashboard's dictionaries (bt()).
 """
 import base64

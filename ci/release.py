@@ -56,6 +56,10 @@ def changelog_section(text, version):
     return "\n".join(out).strip()
 
 
+# Paths whose commits run no Tests (paths-ignore in .github/workflows/tests.yml; release_test.py keeps the two equal).
+NO_TESTS = ("apk/", "CLAUDE.md", "docs/superpowers/", "docs/audits/")
+
+
 def decide(repo, tested_sha, tip="origin/main"):
     """{"tag": bool, "reason": text, "sha", "version", "notes"}: whether and what to tag (nothing is changed here)."""
     tip_sha = git(repo, "rev-parse", tip)
@@ -64,7 +68,7 @@ def decide(repo, tested_sha, tip="origin/main"):
     if not git_ok(repo, "merge-base", "--is-ancestor", tested_sha, tip_sha):
         return dict(tag=False, reason="the tested commit %s is not on main any more" % tested_sha[:8])
     changed = [p for p in git(repo, "diff", "--name-only", tested_sha, tip_sha).splitlines() if p]
-    untested = [p for p in changed if not p.startswith("apk/")]
+    untested = [p for p in changed if not p.startswith(NO_TESTS)]
     if untested:
         return dict(tag=False, reason="main has changes newer than the tested commit (%s): their own tests will tag them" % ", ".join(untested[:5]))
     version = (file_at(repo, tip_sha, "VERSION") or "").strip()

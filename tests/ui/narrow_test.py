@@ -3,7 +3,7 @@ history and timelapse, Config, System) with every optional card on (more sensors
 timelapse, a print going on), at 320 and 390 px: no element reaches past the edge of its card, and no page scrolls
 sideways. Against the mock.
 Usage: narrow_test.py <html> <outdir> <port>
-The same file also runs narrow_small_test.py (1.188.4, interface audit, findings 10 to 17): narrow screens and small looks. Next prints keep the file name readable at 320 px, one-word settings titles fit, inline code breaks only when it must, the computer's file actions are in view at 800 px high, a disabled main button is faded, the history numbers are whole at 320 px, the editor's search panel and the log AI panel are readable."""
+The same file also holds the checks of the former narrow_small_test.py (1.188.4, interface audit, findings 10 to 17): narrow screens and small looks. Next prints keep the file name readable at 320 px, one-word settings titles fit, inline code breaks only when it must, the computer's file actions are in view at 800 px high, a disabled main button is faded, the history numbers are whole at 320 px, the editor's search panel and the log AI panel are readable."""
 import json
 import os
 import sys
