@@ -6,9 +6,10 @@ Android app 1.10.2. Update it from Settings → Updates → Android app once Kli
 
 - The app's own screens now speak Dutch, Czech, Japanese and Turkish too, like the dashboard. The translations are
   machine-made: a native reader should check them.
-- No change in what the app does. Inside, the bridge with the dashboard, the downloads and the ntfy listener now have
-  their own files, and some unused code and permissions are gone.
-- A second printer still on an older KlippEye can always send you back to the main printer.
+- A second printer still on an older KlippEye can always send you back to the main printer. With app 1.10.0 and
+  1.10.1 its menu could not.
+- Inside, the bridge with the dashboard, the downloads and the ntfy listener now have their own files, and some unused
+  code and permissions are gone. This changes nothing you see.
 
 ## 1.197.5
 
