@@ -2,7 +2,6 @@ package com.klippeye.app
 
 import android.Manifest
 import android.annotation.SuppressLint
-import android.content.ContentValues
 import android.content.Intent
 import android.content.pm.ActivityInfo
 import android.graphics.Bitmap
@@ -11,14 +10,10 @@ import android.net.http.SslCertificate
 import android.net.http.SslError
 import android.os.Build
 import android.os.Bundle
-import android.os.Environment
-import android.provider.MediaStore
 import android.provider.Settings
 import android.text.InputType
 import android.view.View
 import android.webkit.CookieManager
-import android.webkit.JavascriptInterface
-import android.webkit.MimeTypeMap
 import android.webkit.SslErrorHandler
 import android.webkit.URLUtil
 import android.webkit.ValueCallback
@@ -52,9 +47,6 @@ import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import org.json.JSONObject
-import java.io.File
-import java.io.FileOutputStream
-import java.io.IOException
 import java.io.InputStream
 import java.net.URL
 import java.security.MessageDigest
@@ -320,7 +312,7 @@ class MainActivity : AppCompatActivity() {
         return String(buffer, 0, read, Charsets.UTF_8)
     }
 
-    private fun schemeOf(url: String?): String? = Addresses.origin(url)?.substringBefore("://")
+    private fun schemeOf(url: String?): String? = try { Uri.parse(url ?: "").scheme?.lowercase() } catch (e: Exception) { null }
 
     /** The bridge's calls come from the page of the dashboard's own origin only (see [pageUrl]). */
     internal fun fromDashboard(): Boolean = Addresses.sameOrigin(pageUrl, currentUrl)
@@ -357,7 +349,7 @@ class MainActivity : AppCompatActivity() {
         if (secretScript == null && Addresses.sameOrigin(url, currentUrl)) webView.evaluateJavascript(SECRET_SCRIPT, null)
     }
 
-    internal fun hostOf(url: String?): String? = Addresses.origin(url)?.let { java.net.URI(it).host?.removeSurrounding("[", "]") }
+    internal fun hostOf(url: String?): String? = try { Uri.parse(url ?: "").host } catch (e: Exception) { null }
 
     /** The splash, with the status pill, while the app looks for a dashboard. */
     private fun showSplash(status: String, busy: Boolean) {
