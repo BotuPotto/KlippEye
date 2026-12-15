@@ -16,7 +16,8 @@ import java.security.MessageDigest
  *  - that the address is the KlippEye it is connected to, with the fixed path [APK_PATH] (no other site, no other file);
  *  - that the version is newer than the installed one;
  *  - that the downloaded file has the size and the SHA-256 fingerprint the backend announced (a damaged or partial file is thrown away);
- * and Android, for its part, installs only an APK signed with the SAME key as the current app, and always asks first.
+ *  - (app 1.10.0, AppInstaller.isUpdateOf) that the file is this app: same package name, the announced version, the same key;
+ * and Android always asks first.
  *
  * Nothing here needs Android (plain Java), so it is tested on its own: AppUpdateTest. What talks to the system (installed
  * version, permission, installer) is in AppInstaller.kt.

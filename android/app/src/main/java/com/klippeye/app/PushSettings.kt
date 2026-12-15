@@ -101,9 +101,20 @@ object PushSettings {
     /** The "ntfy" part of what the dashboard sent, when it is valid: (server, topic, token). */
     private fun ntfyOf(data: JSONObject): Topic? {
         val ntfy = data.optJSONObject("ntfy") ?: return null
-        val server = ntfy.optString("server", "").trimEnd('/')
-        val topic = ntfy.optString("topic", "")
-        return if (SERVER_FORMAT.matches(server) && TOPIC_FORMAT.matches(topic)) Topic(server, topic, ntfy.optString("token", "")) else null
+        return ntfyOf(ntfy.optString("server", "").trimEnd('/'), ntfy.optString("topic", ""), ntfy.optString("token", ""))
+    }
+
+    /**
+     * A topic to listen to, when it is valid. App 1.10.0: plain http only to a private network (the token goes in clear text),
+     * any other server needs https.
+     */
+    fun ntfyOf(server: String, topic: String, token: String): Topic? {
+        if (!SERVER_FORMAT.matches(server) || !TOPIC_FORMAT.matches(topic)) return null
+        if (server.startsWith("http://", ignoreCase = true)) {
+            val host = Addresses.clean(runCatching { java.net.URI(server).host }.getOrNull()) ?: return null
+            if (!Addresses.isPrivate(host)) return null
+        }
+        return Topic(server, topic, token)
     }
 
     /**
@@ -156,15 +167,12 @@ object PushSettings {
     fun topics(context: Context): List<Topic> {
         val list = ArrayList<Topic>()
         val main = read(context)
-        if (main.topic.isNotEmpty() && main.server.isNotEmpty()) list.add(Topic(main.server, main.topic, main.token))
+        ntfyOf(main.server, main.topic, main.token)?.let { list.add(it) }
         val others = others(context)
         for (key in others.keys()) {
             val one = others.optJSONObject(key) ?: continue
-            val server = one.optString(KEY_SERVER, "")
-            val topic = one.optString(KEY_TOPIC, "")
-            if (SERVER_FORMAT.matches(server) && TOPIC_FORMAT.matches(topic) && list.none { it.server == server && it.topic == topic }) {
-                list.add(Topic(server, topic, one.optString(KEY_TOKEN, "")))
-            }
+            val topic = ntfyOf(one.optString(KEY_SERVER, ""), one.optString(KEY_TOPIC, ""), one.optString(KEY_TOKEN, "")) ?: continue
+            if (list.none { it.server == topic.server && it.topic == topic.topic }) list.add(topic)
         }
         return list
     }

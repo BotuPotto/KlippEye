@@ -29,7 +29,7 @@ android/
 
 ## Name
 
-The internal name is `com.klippeye.app` and the bridge with the dashboard is `KlippEyeApp` (`KlippEyeApp/9` in the user agent).
+The internal name is `com.klippeye.app` and the bridge with the dashboard is `KlippEyeApp` (`KlippEyeApp/10` in the user agent).
 
 ## Languages
 
@@ -128,8 +128,13 @@ The names of the bridge (calls, fields, values) are shared with every dashboard 
 
 From app 1.9.0 every call is refused (it answers `refused` or `{}`) unless the window's page has the origin of the address the app
 connected to: same scheme, host and port. A redirect or a link that leaves the dashboard no longer keeps the bridge working. Android gives the
-bridge to every frame and does not say which one calls, so a page in a frame inside the dashboard (the «Web page» camera) is not told apart;
-that needs `addWebMessageListener` from `androidx.webkit` and a new bridge protocol, and is not done.
+bridge to every frame and does not say which one calls. So from app 1.10.0 (`KlippEyeApp/10`) the three calls that change where the
+app goes, `setCertificate(fingerprint, secret)`, `setAddresses(local, external, secret)` and `switchPrinter(json, secret)`, also need
+a secret: a random value made once per app process, which the app writes into the dashboard's page as `window.__klippeyeSecret` before
+the page's own scripts run (`androidx.webkit`'s document-start script, limited to the dashboard's origin; on an older WebView it is
+written when the page starts and finishes loading). A page in a cross-origin frame (the «Web page» camera) cannot read it. A
+same-origin frame (the proxied `/webcam` page) can, which is accepted: it is the Raspberry's own page. The old shapes without the
+secret (dashboards before 1.197.3) answer `refused`.
 
 What the app checks **before** installing (`AppUpdate.kt`, tested by `AppUpdateTest`):
 
@@ -138,7 +143,11 @@ What the app checks **before** installing (`AppUpdate.kt`, tested by `AppUpdateT
 3. the downloaded file has the announced size and SHA-256 fingerprint; a different, cut or bigger file is thrown away (nothing half-written);
 4. a file already downloaded and identical (while the permission was being granted, say) is used again.
 
-Then Android decides: it **always** asks to confirm, and installs only when the signature is the current app's. The «Install unknown apps»
+5. the file is this app (app 1.10.0): the same package name, the announced version and the same signing key as the installed app
+   (`AppInstaller.isUpdateOf`). Android itself compares signatures only within one package name, so without this check an APK
+   with another name would install as a separate app. A file that fails is deleted and the dashboard says it is damaged.
+
+Then Android always asks to confirm before installing. The «Install unknown apps»
 permission (`REQUEST_INSTALL_PACKAGES`) is granted once: the app opens the right Android page and, back from it, goes on by itself.
 With Samsung's Auto Blocker on the permission cannot be granted (switch it off first). The downloaded APK is in `cache/updates/` (the only
 folder shared with the installer, `res/xml/file_paths.xml`) and is deleted at the next start. After the installation Android closes the
@@ -153,8 +162,10 @@ There are no built-in addresses: at the first start the app asks for the Raspber
 web page in the browser) and, optionally, the external one (ZeroTier, VPN). Then it tries two rounds, local and external in turn (2.5 s
 per attempt); the first that answers wins, otherwise it shows «Try again» and «Addresses». The addresses can also be chosen in the
 dashboard's Settings menu, which passes them to the app with `setAddresses`. `setAddresses` accepts only private networks (10.x,
-172.16-31.x, 192.168.x, 100.64-127.x, `.local`/`.lan` names...): a page shown in a frame of the dashboard (the «Web page» camera) must
-not be able to send the app to an outside site.
+172.16-31.x, 192.168.x, 100.64-127.x, `.local`/`.lan` names...; not `localhost`, where another app on the phone could listen): a page
+shown in a frame of the dashboard (the «Web page» camera) must not be able to send the app to an outside site.
+When the local address stops answering after it was found, the app looks for KlippEye at the external address again before loading
+it (app 1.10.0), so a pinned address is never loaded over http.
 
 For each address the app looks for KlippEye in this order: `https://address/` and nothing else when it knows the Raspberry's certificate
 (app 1.9.0: an http answer at a pinned address is not the Raspberry); otherwise `http://address/` (without a port: KlippEye 1.94 with nginx)
@@ -178,12 +189,13 @@ for the app's update. Another certificate is refused.
 * The phone's back key asks the dashboard first (`window.klippeyeBack()`): it closes the open guide or dialog, goes back to the previous
   page of the menu or step of the guided set-up; only when there is nothing to close does it go back in the WebView or leave the app.
 * `allowBackup="false"`: the app's data (addresses, login cookie) do not end up in Google's backups. The WebView does not open the
-  phone's own files as pages (`allowFileAccess` off).
+  phone's own files as pages (`allowFileAccess` off) and no `content://` address (`allowContentAccess` off, app 1.10.0).
+  An `intent://` link loses any flags the page wrote into it.
 
 ## Choosing and saving files
 
 * **Upload file**: Android's file picker (`onShowFileChooser`, no extra permission).
-* **Download**: `window.KlippEyeApp.saveUrl(address, name)` downloads from the Raspberry the app is connected to (no other sites, `blob:`
+* **Download**: `window.KlippEyeApp.saveUrl(address, name)` downloads from the dashboard's own origin (same scheme, host and port since app 1.10.0; no other sites or services, `blob:`
   or `data:`) and saves in **Download** (Android 10+ through MediaStore, no permission; a name already taken becomes `name (1).ext`).
   Before Android 10 it goes into `Android/data/com.klippeye.app/files/Download`.
 
@@ -196,7 +208,9 @@ Notifications → This phone). All in `PushSettings.kt`:
 * **ntfy** (everyone): `NtfyListenerService` is a foreground service (`specialUse`, the ongoing notification «KlippEye is listening» on
   the `ascolto` channel, the least visible) that reads `<server>/<topics>/json` line by line, reconnects by itself (5 s → 60 s) and gets
   the missed messages with `since=<last id>`. It starts again with the phone and after an update (`BootReceiver`). The Android channel
-  comes from the ntfy priority (5 alarms, 4 warnings, 3 print: the same table as `KIND_NTFY` in the notifier).
+  comes from the ntfy priority (5 alarms, 4 warnings, 3 print: the same table as `KIND_NTFY` in the notifier). A server over plain
+  `http://` is used only on a private network (app 1.10.0): elsewhere it must be `https://`, so the access token never crosses the
+  internet in clear text.
 * **Firebase** (only the installation of whoever maintains the project): the Raspberry gives the Firebase topic **only when it has the
   key** (`service-account.json`); the app subscribes to it and leaves it when it is gone. The topic written in the apps up to 1.2.0 was
   public: the app always leaves it, and the Raspberry replaces it with a secret one (`klippeye-fb-…`).

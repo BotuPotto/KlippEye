@@ -3,6 +3,7 @@ package com.klippeye.app
 import org.junit.AfterClass
 import org.junit.Assert.assertArrayEquals
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Assert.fail
@@ -60,6 +61,30 @@ class AppUpdateTest {
         for (bad in listOf("", "abc", "g".repeat(64), "a".repeat(63), "a".repeat(65), "a".repeat(32) + " " + "a".repeat(31), null)) {
             assertNull(bad, AppUpdate.validFingerprint(bad))
         }
+    }
+
+    @Test
+    fun theApkMustBeThisApp() {
+        val own = setOf("AA:BB")
+        fun same(pkg: String = "com.klippeye.app", code: Long = 11000, signers: Set<String> = own) =
+            AppInstaller.sameApp(pkg, code, signers, "com.klippeye.app", 11000, own)
+        assertTrue(same())
+        assertFalse("another package", same(pkg = "com.evil.app"))
+        assertFalse("another version", same(code = 10900))
+        assertFalse("another signer", same(signers = setOf("CC:DD")))
+        assertFalse("one more signer", same(signers = own + "CC:DD"))
+        assertFalse("no signer read", same(signers = emptySet()))
+        // 1.197.4: a rotated key passes when our signer is in the archive's history, not otherwise
+        assertTrue(AppInstaller.sameApp("com.klippeye.app", 11000, setOf("NEW"), "com.klippeye.app", 11000, own, setOf("AA:BB", "NEW")))
+        assertFalse(AppInstaller.sameApp("com.klippeye.app", 11000, setOf("NEW"), "com.klippeye.app", 11000, own, setOf("OLD", "NEW")))
+        assertFalse(AppInstaller.sameApp("com.klippeye.app", 11000, setOf("NEW"), "com.klippeye.app", 11000, emptySet(), setOf("NEW")))
+    }
+
+    @Test
+    fun signersFromSigningInfoOrTheOldField() {
+        assertEquals("signingInfo first", setOf("A"), AppInstaller.pickSigners(listOf("A"), listOf("B")))
+        assertEquals("Android 9-10 archives: signingInfo null, the old field", setOf("B"), AppInstaller.pickSigners(null, listOf("B")))
+        assertTrue(AppInstaller.pickSigners(null, null).isEmpty())
     }
 
     private fun request(

@@ -1,5 +1,22 @@
 # Changelog (Cosa cambia in ogni release)
 
+## 1.197.4
+
+Android app 1.10.0. Update it from Settings → Updates → Android app once KlippEye is updated.
+
+- **A page inside the dashboard can no longer redirect the app.** Changing the addresses, the HTTPS certificate or the
+  open printer now needs a secret that the app writes into the dashboard's own page. A camera's «Web page» frame
+  cannot read it.
+- **The app installs an update only when the file really is KlippEye**: the same app, signed with the same key, at the
+  announced version. Any other file is deleted and the dashboard says it is damaged.
+- When the home address stops answering, the app looks up the external address again before loading it. A Raspberry
+  whose certificate the app knows is never opened over plain http.
+- The phone itself (`localhost`) no longer counts as a home address.
+- An ntfy server over plain http works only on your home network. On the internet it needs https, so the access
+  token is never sent in clear text.
+- Downloads come only from the dashboard's own address and port. Links that open other apps can no longer pass
+  their own permissions.
+
 ## 1.197.3
 
 - **The Android app no longer loses the dashboard when HTTPS is on without nginx.** The dashboard pinned the certificate
