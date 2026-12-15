@@ -57,7 +57,7 @@ class AddressesTest {
     fun attemptsAlternateLocalAndExternal() {
         fun hosts(pair: Addresses.AddressPair) = Addresses.candidates(pair).map { it.host }
         fun attempts(pair: Addresses.AddressPair) = Addresses.attempts(pair).map { it.host }
-        assertTrue("no address: nothing to try (the person is asked)", hosts(Addresses.NONE).isEmpty() && attempts(Addresses.NONE).isEmpty() && Addresses.NONE.empty)
+        assertTrue("no address: nothing to try (the person is asked)", hosts(Addresses.AddressPair("", "")).isEmpty() && attempts(Addresses.AddressPair("", "")).isEmpty())
         assertEquals(listOf("192.168.1.50", "172.25.9.9", "192.168.1.50", "172.25.9.9"), attempts(Addresses.AddressPair("192.168.1.50", "172.25.9.9")))
         assertEquals(listOf("192.168.1.50", "192.168.1.50"), attempts(Addresses.AddressPair("192.168.1.50", "")))
         assertEquals(listOf("10.0.0.9"), hosts(Addresses.AddressPair("10.0.0.9", "10.0.0.9")))
