@@ -815,7 +815,8 @@ async function tellAppCertificate() {
     const response = await fetchFresh("/api/https", { timeout: 5000 });
     if (!response.ok) return;
     const info = await response.json();
-    bridge.setCertificate(info.running && info.fingerprint ? String(info.fingerprint) : "");
+    // only nginx serves HTTPS on port 443, which is all the app tries when pinned; the plain relay is on 8443
+    bridge.setCertificate(info.running && info.nginx && info.fingerprint ? String(info.fingerprint) : "", ...appSecretArgs());
   } catch (e) {
     toldCertificate = false; // the service did not answer: next time
   }
@@ -829,7 +830,7 @@ function tellApp(settings) {
   if (local + "|" + external === lastTold) return;
   lastTold = local + "|" + external;
   try {
-    bridge.setAddresses(local, external);
+    bridge.setAddresses(local, external, ...appSecretArgs());
   } catch (e) {}
 }
 

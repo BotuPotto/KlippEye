@@ -246,8 +246,6 @@
 .set-brand__logo { display: flex; flex-shrink: 0; align-items: center; justify-content: center; width: 56px; height: 36px; }
 .set-brand__logo img { display: block; max-width: 100%; max-height: 100%; object-fit: contain; }
 .set-brand__none { color: var(--oui-text-3, var(--oui-text-2)); font-size: 17px; }
-.set-command { padding: 10px 14px; overflow-x: auto; }
-.set-command code { font-family: var(--oui-font-mono); font-size: 13px; white-space: nowrap; }
 
 /* ---- 1.38: the texts of the notifications and the notifications of your own (app/59n-notify.js) ---- */
 .notify-kind { display: flex; flex-direction: column; }

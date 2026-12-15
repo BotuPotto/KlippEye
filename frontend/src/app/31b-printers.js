@@ -86,7 +86,7 @@ function openPrinter(printer, here) {
   const from = "?from=" + encodeURIComponent(window.location.host) + "&fromName=" + encodeURIComponent(here || "");
   const bridge = nativeBridge();
   if (bridge && typeof bridge.switchPrinter === "function") {
-    bridge.switchPrinter(JSON.stringify({ host: printer.host, name: printer.name || "" }));
+    bridge.switchPrinter(JSON.stringify({ host: printer.host, name: printer.name || "" }), ...appSecretArgs());
     return;
   }
   if (IN_APP_WEBVIEW) toast.notice(tx("It opens in the browser: update the KlippEye app to open it here"), 4000); // an app before 1.6.0

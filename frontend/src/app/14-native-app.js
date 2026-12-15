@@ -8,6 +8,7 @@
      3  saving files into the phone's Download folder (window.KlippEyeApp.saveUrl)
      4  using the addresses of the settings menu (window.KlippEyeApp.setAddresses / getAddresses, see app/16-settings.js)
      5  updating itself with the APK the backend offers (window.KlippEyeApp.appInfo / updateApp, see app/59c-app-update.js)
+   10 the secret: setCertificate, setAddresses and switchPrinter take window.__klippeyeSecret as their last argument
    A WebView without that marker still shows "; wv)" in its user agent.
    ========================================================================== */
 
@@ -19,6 +20,9 @@ const APP_CAN_PICK_FILES = !IN_APP_WEBVIEW || APP_VERSION >= 2;
 const APP_CAN_SAVE_FILES = !IN_APP_WEBVIEW || APP_VERSION >= 3;
 const APP_KNOWS_ADDRESSES = APP_VERSION >= 4;
 const APP_CAN_UPDATE = APP_VERSION >= 5;
+const APP_CHECKS_SECRET = APP_VERSION >= 10; // app 1.10.0: setCertificate, setAddresses and switchPrinter need the secret it writes into the page
+/** The last argument of those three calls: the app's secret, or nothing for an older app. */
+const appSecretArgs = () => (APP_CHECKS_SECRET ? [String(window.__klippeyeSecret || "")] : []);
 const APP_CAN_NOTIFY = APP_VERSION >= 6;
 const APP_CAN_FULLSCREEN = APP_VERSION >= 8; // hides Android's bars and turns the screen for the camera (app 1.5.0)
 const APP_OPENS_LINKS = APP_VERSION >= 7; // links to other sites, stores and ntfy:// open outside the app (app 1.4.0) // receives the notifications by itself (app 1.3.0: notifySetup / notifyState, 59i)

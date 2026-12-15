@@ -254,6 +254,21 @@ with sync_playwright() as p:
     ok("old app (2): the button explains instead of failing silently", P.pg.locator("text=Il download non funziona in questa versione dell'app").count() >= 1)
     P.close()
 
+    # ====================================================================================== 1.197.3: certificate and secret
+    REC = ("window.__calls = []; window.__klippeyeSecret = 's3'; const ua = navigator.userAgent + ' KlippEyeApp/%d'; Object.defineProperty(navigator, 'userAgent', { get: () => ua });"
+           "window.KlippEyeApp = { setCertificate: (...a) => window.__calls.push(['c', ...a]), setAddresses: (...a) => window.__calls.push(['a', ...a]) };")
+    for level, web, want in ((9, {"https": True, "main": False}, ["c", ""]), (9, {"https": True, "main": True}, ["c", "AB:" * 30 + "AB:CD"]),
+                             (10, {"https": True, "main": True}, ["c", "AB:" * 30 + "AB:CD", "s3"])):
+        mock.reset(); mock.set(web={"nginx": True, "main": web["main"], "https": web["https"], "moved": [], "sites": {}})
+        P = Page(b, mock, 390, 844)
+        P.pg.add_init_script(REC % level)
+        P.goto("home", 1500)
+        calls = P.pg.evaluate("() => window.__calls")
+        ok("1.197.3: level %d, nginx %s: setCertificate gets %s" % (level, web["main"], want[1:]), [c for c in calls if c[0] == "c"] == [want], calls)
+        if level >= 10:
+            adr = [c for c in calls if c[0] == "a"]
+            ok("1.197.3: setAddresses gets the secret last", adr != [] and adr[0][-1] == "s3", calls)
+        P.close()
     # ====================================================================================== layout
     for vw, vh in ((360, 740), (1280, 800)):
         P = fresh(b, vw, vh, app={**OFFER, "version": "1.0.12", "code": 10012}, script=bridge())
