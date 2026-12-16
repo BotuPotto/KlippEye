@@ -3221,5 +3221,17 @@
  "The app could not be downloaded from GitHub: {why}": "No se pudo descargar la app desde GitHub: {why}",
  "the file does not have the size version.json says, it was deleted": "el archivo no tiene el tamaño que indica version.json, se ha borrado",
  "the file does not match version.json (different fingerprint), it was deleted": "el archivo no coincide con version.json (huella distinta), se ha borrado",
- "the download took too long": "la descarga tardó demasiado"
+ "the download took too long": "la descarga tardó demasiado",
+ "Under-voltage now: the Raspberry's power supply is too weak.": "Subtensión ahora: la fuente de alimentación del Raspberry es demasiado débil.",
+ "The Raspberry's processor speed is capped now.": "La velocidad del procesador del Raspberry está limitada ahora.",
+ "The Raspberry is throttled now.": "El Raspberry está ralentizado ahora.",
+ "The Raspberry is hot and limits its speed now.": "El Raspberry está caliente y limita su velocidad ahora.",
+ "There was an under-voltage since the Raspberry started: the power supply is too weak.": "Hubo una subtensión desde que arrancó el Raspberry: la fuente de alimentación es demasiado débil.",
+ "The processor speed was capped since the Raspberry started.": "La velocidad del procesador se limitó desde que arrancó el Raspberry.",
+ "The Raspberry was throttled since it started.": "El Raspberry se ralentizó desde que arrancó.",
+ "The Raspberry got hot and limited its speed since it started.": "El Raspberry se calentó y limitó su velocidad desde que arrancó.",
+ "Moonraker could not load the component «{name}».": "Moonraker no pudo cargar el componente «{name}».",
+ "Use a stronger power supply or a shorter, thicker cable.": "Usa una fuente de alimentación más potente o un cable más corto y grueso.",
+ "Warnings from Moonraker and the Raspberry": "Avisos de Moonraker y del Raspberry",
+ "Warnings on the System page": "Avisos en la página Sistema"
 }

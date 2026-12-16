@@ -3221,5 +3221,17 @@
  "The app could not be downloaded from GitHub: {why}": "De app kon niet van GitHub worden gedownload: {why}",
  "the file does not have the size version.json says, it was deleted": "het bestand heeft niet de grootte die version.json opgeeft, het is verwijderd",
  "the file does not match version.json (different fingerprint), it was deleted": "het bestand komt niet overeen met version.json (andere vingerafdruk), het is verwijderd",
- "the download took too long": "het downloaden duurde te lang"
+ "the download took too long": "het downloaden duurde te lang",
+ "Under-voltage now: the Raspberry's power supply is too weak.": "Nu onderspanning: de voeding van de Raspberry is te zwak.",
+ "The Raspberry's processor speed is capped now.": "De processorsnelheid van de Raspberry is nu begrensd.",
+ "The Raspberry is throttled now.": "De Raspberry wordt nu afgeremd.",
+ "The Raspberry is hot and limits its speed now.": "De Raspberry is heet en beperkt nu zijn snelheid.",
+ "There was an under-voltage since the Raspberry started: the power supply is too weak.": "Er was onderspanning sinds de Raspberry is gestart: de voeding is te zwak.",
+ "The processor speed was capped since the Raspberry started.": "De processorsnelheid was begrensd sinds de Raspberry is gestart.",
+ "The Raspberry was throttled since it started.": "De Raspberry werd afgeremd sinds hij is gestart.",
+ "The Raspberry got hot and limited its speed since it started.": "De Raspberry werd heet en beperkte zijn snelheid sinds hij is gestart.",
+ "Moonraker could not load the component «{name}».": "Moonraker kon het onderdeel «{name}» niet laden.",
+ "Use a stronger power supply or a shorter, thicker cable.": "Gebruik een sterkere voeding of een kortere, dikkere kabel.",
+ "Warnings from Moonraker and the Raspberry": "Waarschuwingen van Moonraker en de Raspberry",
+ "Warnings on the System page": "Waarschuwingen op de pagina Systeem"
 }

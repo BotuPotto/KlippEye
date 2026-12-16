@@ -132,6 +132,8 @@ def default_state():
         "phase_reports": {},        # 1.179.0: the plugin's report files in the config root: path -> text (a .png path: any text)
         "phase_correction": None,   # 1.177.0: the plugin's status object (None: not installed, no section, no object)
         "announcements": [],        # 1.166.0: Moonraker's announcement entries (None: 404, as an older Moonraker's)
+        "moonraker_warnings": [], "failed_components": [], "throttled": None,   # 1.198.0: /server/info warnings, proc_stats throttled_state
+        "update_anomalies": [],     # 1.198.0: anomalies of the klipper entry in /machine/update/status
         "heater_control": {"extruder": "pid", "heater_bed": "pid"},   # 1.169.0: configfile.settings.<heater>.control ("watermark", "mpc"; a missing key: not listed)
         "pid_delay": 0.6, "pid_error": "",   # 1.169.0: seconds PID_CALIBRATE takes; non-empty: it fails with this message
         "role": "",                 # 1.166.0: "guest" makes /api/auth/status answer as a guest
@@ -1296,11 +1298,11 @@ def announcements_dismiss():
     return jsonify(result={"entry_id": request.args.get("entry_id")})
 @app.route("/machine/proc_stats")
 def procstats():
-    return jsonify(result={"system_cpu_usage": {"cpu": 23.5}, "cpu_temp": 48.2, "system_memory": {"total": 3900000, "used": 1650000}})
+    return jsonify(result={"system_cpu_usage": {"cpu": 23.5}, "cpu_temp": 48.2, "system_memory": {"total": 3900000, "used": 1650000}, "throttled_state": S["throttled"]})
 @app.route("/machine/update/status")
 def upd_status():
     info = {
-        "klipper": {"name": "klipper", "version": "v0.12.0-100", "remote_version": "v0.12.0-120", "commits_behind": [{}, {}, {}], "rollback_version": "v0.12.0-90", "is_valid": True},
+        "klipper": {"name": "klipper", "version": "v0.12.0-100", "remote_version": "v0.12.0-120", "commits_behind": [{}, {}, {}], "rollback_version": "v0.12.0-90", "is_valid": True, "anomalies": S["update_anomalies"]},
         "moonraker": {"name": "moonraker", "version": "v0.9.0-10", "remote_version": "v0.9.0-10", "commits_behind": [], "is_valid": True},
         "system": {"name": "system", "configured_type": "system", "package_count": 3, "package_list": ["libc6", "openssl", "curl"]}}
     if S.get("klippeye_info") is not None:
@@ -1911,7 +1913,7 @@ def server_info():
     """Moonraker's components (1.44: the dashboard shows the queue, the power devices… only when Moonraker has them)."""
     components = ["database", "file_manager", "klippy_apis", "machine", "data_store", "shell_command", "proc_stats", "history", "octoprint_compat", "update_manager"]
     components += [name for flag, name in (("queue_on", "job_queue"), ("power_on", "power"), ("spoolman_on", "spoolman"), ("timelapse_on", "timelapse")) if S.get(flag)]
-    return jsonify(result={"klippy_connected": True, "klippy_state": S["webhooks"], "components": components, "failed_components": [], "moonraker_version": "v0.9.3-0-g000000", "api_version": [1, 5, 0]})
+    return jsonify(result={"klippy_connected": True, "klippy_state": S["webhooks"], "components": components, "failed_components": S["failed_components"], "warnings": S["moonraker_warnings"], "moonraker_version": "v0.9.3-0-g000000", "api_version": [1, 5, 0]})
 def queue_status():
     now = time.time()
     return {"queued_jobs": [{"filename": j["filename"], "job_id": j["job_id"], "time_added": j["time_added"], "time_in_queue": now - j["time_added"]} for j in S["queue"]], "queue_state": S["queue_state"]}

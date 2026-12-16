@@ -63,10 +63,11 @@ function Announcements() {
   );
 }
 
-/** A dot on the «System» tab while a high-priority announcement waits. */
+/** A dot on the «System» tab while a high-priority announcement waits, or a Moonraker or Raspberry warning (1.198.0). */
 function AnnouncementTabDot({ className }) {
   const urgent = useAnnouncements().some((entry) => entry.priority === "high");
-  if (!urgent) return null;
-  const label = tx("Important announcement");
+  const warning = hostWarningRows(useHostWarnings()).some((row) => row.now); // 1.198.0
+  if (!urgent && !warning) return null;
+  const label = urgent ? tx("Important announcement") : tx("Warnings on the System page");
   return h("span", { className: cx("oui-dot announcement-dot", className), "data-announcement-dot": "1", title: label, "aria-label": label });
 }

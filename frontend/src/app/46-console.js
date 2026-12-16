@@ -98,6 +98,7 @@ function useConsoleFeed(onStore) {
             const data = JSON.parse(event.data);
             if (data.id === 1 && data.result) socketLive = true; // the answer to our subscription
             if (/^notify_announcement_/.test(data.method || "")) loadAnnouncements(); // 1.166.0
+            if (data.method === "notify_cpu_throttled") noteThrottled((data.params || [])[0]); // 1.198.0
             if (data.method !== "notify_gcode_response") return;
             const items = data.params || [];
             if (items.length === 0) return;

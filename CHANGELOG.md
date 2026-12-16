@@ -1,5 +1,15 @@
 # Changelog (Cosa cambia in ogni release)
 
+## 1.198.0
+
+- **The System page now shows Moonraker's own warnings**, for example a section of `moonraker.conf` that points to a
+  plugin you removed, and the components Moonraker could not load. Before, only Klipper's configuration warnings showed.
+- **It also says when the Raspberry's power supply is too weak** (under-voltage), when its speed is capped or when it
+  is too hot, now or since it started. A weak power supply can make a print fail, so it is worth a look.
+- A warning from Moonraker, or a power or heat problem happening now, puts a dot on the System tab.
+- Each line of the updates list now says why Moonraker refuses to update that program, or what it finds odd about it.
+- Moonraker's own warnings are shown as Moonraker writes them, in English.
+
 ## 1.197.6
 
 Android app 1.10.2. Update it from Settings → Updates → Android app once KlippEye is updated.
