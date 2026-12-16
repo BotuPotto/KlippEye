@@ -294,7 +294,8 @@ Status only. The history of every change is in `CHANGELOG.md` and in the plans; 
 - **The audit's «not checked» items** (`docs/superpowers/plans/2026-12-14-not-checked-items.md`): all 4 tasks done
   (1.197.3 to 1.197.6, app 1.10.0 to 1.10.2: HTTPS pin and bridge secret, app security, robustness, tidy-up and the app's
   13 languages). Not done on purpose: Android findings 20 and 21, see the plan. Not checked on a phone: the keyboard over
-  the console field, rotation and split screen during an update, the signer check on Android 9 to 10 and 14.
+  the console field, rotation and split screen during an update, the signer check on Android 9 to 10 and 14. The APK as a release asset worked
+  for real on 15 Dec (app-v1.10.0 to 1.10.2; the downloaded file matched `apk/version.json`).
 - **Repository structure** (`docs/superpowers/plans/2026-12-14-repo-structure.md`, the audit of 14 Dec): all 6 tasks done
   (1.196.1 to 1.197.1: housekeeping, UI test pairs merged, `texts.py` and `ai_verdict.py` out of the backend,
   `test_backend.py` split by area, the APK as a release asset, this file slimmer with `frontend/DESIGN.md`). Not done on
@@ -396,7 +397,9 @@ Status only. The history of every change is in `CHANGELOG.md` and in the plans; 
 - The nl, cs, ja and tr translations (1.173.0) are machine-made: a native reader should check the tone.
 - After updating: run the camera check from the calibration page once (an old «moved» state switches masks and zones off
   until a good look); on port 80, run `klippeye web main` once.
-- On GitHub (Claude can push, open and merge PRs, but cannot delete branches or read or set secrets: the proxy blocks it): delete the secret `VZBOT_CHIAVE_PASSWORD`, decide where the app's
+- On GitHub (Claude can push, open and merge PRs, but cannot delete branches or read or set secrets: the proxy blocks it;
+  the owner agreed on 16 Dec that Claude does it through his browser once his PC is linked): check that
+  `KLIPPEYE_CHIAVE_PASSWORD` is random (else a new key with the workflow's `new_key`), delete the secret `VZBOT_CHIAVE_PASSWORD`, decide where the app's
   signing key lives (`android/README.md`, «Signing»), delete the branch `secure-name` and, if he wants, the stale ones
   (`calibrate-without-printing`, `shaper-v2`, `visual-pass`, `model-trial`, `claude/nifty-ritchie-8f6i6g`,
   `phase-2b-notifications`, `phase-6c-gcode-files`).
@@ -407,4 +410,4 @@ Status only. The history of every change is in `CHANGELOG.md` and in the plans; 
 
 ### Open PRs
 Check with `gh api "repos/BotuPotto/KlippEye/pulls?state=open" --jq '.[]|"\(.number) \(.head.ref) \(.title)"'`; a
-stacked PR says «Built on #N» on its first line. Update this line in any PR that opens or closes others. At the time of writing: none is open besides the one of this release (1.197.1).
+stacked PR says «Built on #N» on its first line. Update this line in any PR that opens or closes others. At the time of writing (16 Dec, 1.197.6): none is open besides the one of this note.
