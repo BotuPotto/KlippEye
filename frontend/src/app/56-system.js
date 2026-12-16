@@ -244,6 +244,8 @@ function describeComponent(key, info) {
     packageCount: info.package_count || 0,
     canRollback: !!info.rollback_version && !isSystem,
     rollbackVersion: info.rollback_version || "precedente",
+    // 1.198.0: why Moonraker refuses to update it (warnings) or would rather not (anomalies), in Moonraker's words
+    notes: [].concat(info.warnings || [], info.anomalies || []).filter((note) => typeof note === "string" && note.trim()),
   };
 }
 
@@ -745,6 +747,7 @@ function UpdateRow({ component, onUpdate, onRollback, checking }) {
       { className: "update-row-main" },
       h("div", { className: "update-row-title" }, h("span", { className: "update-row-name" }, component.name), h("span", { className: cx("oui-badge", UPDATE_BADGE_CLASS[badge.tone]) }, badge.text)),
       h("div", { className: "update-row-versions" }, versions),
+      component.notes.map((note) => h("div", { key: note, className: "update-row-note", "data-update-note": "1" }, note)),
     ),
     (component.hasUpdate || component.canRollback) &&
       h(
@@ -798,6 +801,7 @@ function useSystemData() {
     const stop = startPolling(async () => {
       const proc = await fetchResult("/machine/proc_stats");
       if (proc) setData((current) => (current ? { ...current, proc } : current));
+      if (proc) noteThrottled(proc.throttled_state); // 1.198.0
     }, SYSTEM_STATS_POLL_MS);
     return stop;
   }, []);
@@ -841,6 +845,7 @@ function SystemPage({ controller, onEditFile }) {
         "div",
         { className: "sys-grid" },
         h(Announcements),
+        h(HostWarnings),
         h(HostCard, { data, onRefresh: reload }),
         h(McuCard, { data }),
         h(PeripheralsCard),

@@ -3221,5 +3221,17 @@
  "The app could not be downloaded from GitHub: {why}": "GitHub からアプリをダウンロードできませんでした: {why}",
  "the file does not have the size version.json says, it was deleted": "ファイルのサイズが version.json と一致しないため、削除しました",
  "the file does not match version.json (different fingerprint), it was deleted": "ファイルが version.json と一致しない（フィンガープリントが違う）ため、削除しました",
- "the download took too long": "ダウンロードに時間がかかりすぎました"
+ "the download took too long": "ダウンロードに時間がかかりすぎました",
+ "Under-voltage now: the Raspberry's power supply is too weak.": "現在電圧不足です：Raspberry の電源が弱すぎます。",
+ "The Raspberry's processor speed is capped now.": "Raspberry のプロセッサ速度が現在制限されています。",
+ "The Raspberry is throttled now.": "Raspberry は現在スロットリングされています。",
+ "The Raspberry is hot and limits its speed now.": "Raspberry が高温のため、現在速度を制限しています。",
+ "There was an under-voltage since the Raspberry started: the power supply is too weak.": "Raspberry の起動後に電圧不足がありました：電源が弱すぎます。",
+ "The processor speed was capped since the Raspberry started.": "Raspberry の起動後にプロセッサ速度が制限されました。",
+ "The Raspberry was throttled since it started.": "Raspberry は起動後にスロットリングされました。",
+ "The Raspberry got hot and limited its speed since it started.": "Raspberry は起動後に高温になり、速度を制限しました。",
+ "Moonraker could not load the component «{name}».": "Moonraker はコンポーネント「{name}」を読み込めませんでした。",
+ "Use a stronger power supply or a shorter, thicker cable.": "より強力な電源か、短く太いケーブルを使ってください。",
+ "Warnings from Moonraker and the Raspberry": "Moonraker と Raspberry からの警告",
+ "Warnings on the System page": "「システム」ページの警告"
 }

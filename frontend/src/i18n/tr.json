@@ -3221,5 +3221,17 @@
  "The app could not be downloaded from GitHub: {why}": "Uygulama GitHub'dan indirilemedi: {why}",
  "the file does not have the size version.json says, it was deleted": "dosyanın boyutu version.json'da yazanla aynı değil, silindi",
  "the file does not match version.json (different fingerprint), it was deleted": "dosya version.json ile uyuşmuyor (farklı parmak izi), silindi",
- "the download took too long": "indirme çok uzun sürdü"
+ "the download took too long": "indirme çok uzun sürdü",
+ "Under-voltage now: the Raspberry's power supply is too weak.": "Şu anda düşük voltaj: Raspberry'nin güç kaynağı çok zayıf.",
+ "The Raspberry's processor speed is capped now.": "Raspberry'nin işlemci hızı şu anda sınırlı.",
+ "The Raspberry is throttled now.": "Raspberry şu anda yavaşlatılıyor.",
+ "The Raspberry is hot and limits its speed now.": "Raspberry sıcak ve şu anda hızını sınırlıyor.",
+ "There was an under-voltage since the Raspberry started: the power supply is too weak.": "Raspberry başladığından beri düşük voltaj oldu: güç kaynağı çok zayıf.",
+ "The processor speed was capped since the Raspberry started.": "Raspberry başladığından beri işlemci hızı sınırlandı.",
+ "The Raspberry was throttled since it started.": "Raspberry başladığından beri yavaşlatıldı.",
+ "The Raspberry got hot and limited its speed since it started.": "Raspberry başladığından beri ısındı ve hızını sınırladı.",
+ "Moonraker could not load the component «{name}».": "Moonraker «{name}» bileşenini yükleyemedi.",
+ "Use a stronger power supply or a shorter, thicker cable.": "Daha güçlü bir güç kaynağı veya daha kısa, kalın bir kablo kullanın.",
+ "Warnings from Moonraker and the Raspberry": "Moonraker ve Raspberry uyarıları",
+ "Warnings on the System page": "Sistem sayfasındaki uyarılar"
 }

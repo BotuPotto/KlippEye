@@ -3221,5 +3221,17 @@
  "The app could not be downloaded from GitHub: {why}": "Не удалось скачать приложение с GitHub: {why}",
  "the file does not have the size version.json says, it was deleted": "размер файла не совпадает с указанным в version.json, файл удалён",
  "the file does not match version.json (different fingerprint), it was deleted": "файл не совпадает с version.json (другой отпечаток), файл удалён",
- "the download took too long": "загрузка заняла слишком много времени"
+ "the download took too long": "загрузка заняла слишком много времени",
+ "Under-voltage now: the Raspberry's power supply is too weak.": "Сейчас пониженное напряжение: блок питания Raspberry слишком слабый.",
+ "The Raspberry's processor speed is capped now.": "Частота процессора Raspberry сейчас ограничена.",
+ "The Raspberry is throttled now.": "Raspberry сейчас замедлен.",
+ "The Raspberry is hot and limits its speed now.": "Raspberry перегрет и сейчас снижает частоту.",
+ "There was an under-voltage since the Raspberry started: the power supply is too weak.": "С момента запуска Raspberry было пониженное напряжение: блок питания слишком слабый.",
+ "The processor speed was capped since the Raspberry started.": "С момента запуска Raspberry частота процессора ограничивалась.",
+ "The Raspberry was throttled since it started.": "Raspberry замедлялся с момента запуска.",
+ "The Raspberry got hot and limited its speed since it started.": "Raspberry перегревался и снижал частоту с момента запуска.",
+ "Moonraker could not load the component «{name}».": "Moonraker не смог загрузить компонент «{name}».",
+ "Use a stronger power supply or a shorter, thicker cable.": "Используйте более мощный блок питания или более короткий и толстый кабель.",
+ "Warnings from Moonraker and the Raspberry": "Предупреждения Moonraker и Raspberry",
+ "Warnings on the System page": "Предупреждения на странице «Система»"
 }

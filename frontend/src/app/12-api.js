@@ -232,7 +232,11 @@ function forgetMoonrakerComponents() {
 function moonrakerComponents() {
   if (!moonrakerInfoAsk && Date.now() - moonrakerInfoFailedAt > MOONRAKER_INFO_RETRY_MS) {
     moonrakerInfoAsk = fetchJson("/server/info")
-      .then((json) => new Set(((json && json.result) || {}).components || []))
+      .then((json) => {
+        const result = (json && json.result) || {};
+        noteServerInfo(result); // 1.198.0: Moonraker's own warnings come in the same answer
+        return new Set(result.components || []);
+      })
       .catch(() => {
         moonrakerInfoFailedAt = Date.now();
         moonrakerInfoAsk = null;

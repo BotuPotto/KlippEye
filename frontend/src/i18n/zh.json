@@ -3221,5 +3221,17 @@
  "The app could not be downloaded from GitHub: {why}": "无法从 GitHub 下载应用：{why}",
  "the file does not have the size version.json says, it was deleted": "文件大小与 version.json 中的不一致，已删除",
  "the file does not match version.json (different fingerprint), it was deleted": "文件与 version.json 不一致（指纹不同），已删除",
- "the download took too long": "下载耗时过长"
+ "the download took too long": "下载耗时过长",
+ "Under-voltage now: the Raspberry's power supply is too weak.": "当前电压不足：Raspberry 的电源太弱。",
+ "The Raspberry's processor speed is capped now.": "Raspberry 的处理器频率当前受限。",
+ "The Raspberry is throttled now.": "Raspberry 当前被降频。",
+ "The Raspberry is hot and limits its speed now.": "Raspberry 过热，当前正在限制速度。",
+ "There was an under-voltage since the Raspberry started: the power supply is too weak.": "Raspberry 启动以来出现过电压不足：电源太弱。",
+ "The processor speed was capped since the Raspberry started.": "Raspberry 启动以来处理器频率曾受限。",
+ "The Raspberry was throttled since it started.": "Raspberry 启动以来曾被降频。",
+ "The Raspberry got hot and limited its speed since it started.": "Raspberry 启动以来曾过热并限制速度。",
+ "Moonraker could not load the component «{name}».": "Moonraker 无法加载组件「{name}」。",
+ "Use a stronger power supply or a shorter, thicker cable.": "请使用功率更大的电源，或更短更粗的线缆。",
+ "Warnings from Moonraker and the Raspberry": "Moonraker 和 Raspberry 的警告",
+ "Warnings on the System page": "“系统”页面上的警告"
 }

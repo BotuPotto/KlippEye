@@ -3221,5 +3221,17 @@
  "The app could not be downloaded from GitHub: {why}": "Aplikaci se nepodařilo stáhnout z GitHubu: {why}",
  "the file does not have the size version.json says, it was deleted": "soubor nemá velikost uvedenou ve version.json, byl smazán",
  "the file does not match version.json (different fingerprint), it was deleted": "soubor neodpovídá version.json (jiný otisk), byl smazán",
- "the download took too long": "stahování trvalo příliš dlouho"
+ "the download took too long": "stahování trvalo příliš dlouho",
+ "Under-voltage now: the Raspberry's power supply is too weak.": "Právě podpětí: napájecí zdroj Raspberry je příliš slabý.",
+ "The Raspberry's processor speed is capped now.": "Rychlost procesoru Raspberry je právě omezená.",
+ "The Raspberry is throttled now.": "Raspberry je právě zpomalený.",
+ "The Raspberry is hot and limits its speed now.": "Raspberry je horký a právě omezuje svou rychlost.",
+ "There was an under-voltage since the Raspberry started: the power supply is too weak.": "Od spuštění Raspberry došlo k podpětí: napájecí zdroj je příliš slabý.",
+ "The processor speed was capped since the Raspberry started.": "Od spuštění Raspberry byla rychlost procesoru omezena.",
+ "The Raspberry was throttled since it started.": "Raspberry byl od spuštění zpomalen.",
+ "The Raspberry got hot and limited its speed since it started.": "Raspberry se od spuštění zahřál a omezil svou rychlost.",
+ "Moonraker could not load the component «{name}».": "Moonraker nemohl načíst komponentu «{name}».",
+ "Use a stronger power supply or a shorter, thicker cable.": "Použijte silnější zdroj nebo kratší a silnější kabel.",
+ "Warnings from Moonraker and the Raspberry": "Varování z Moonrakeru a Raspberry",
+ "Warnings on the System page": "Varování na stránce Systém"
 }
