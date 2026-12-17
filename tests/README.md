@@ -1,7 +1,7 @@
 # KlippEye tests
 
 ```bash
-bash tests/run_all.sh            # everything (about 30 to 40 minutes, most of it the browser tests)
+bash tests/run_all.sh            # everything (close to two hours on a CI runner, most of it the browser tests)
 bash tests/run_all.sh --no-ui    # without the browser tests
 bash tests/run_all.sh --quick    # skips the two slow detector runs at the real 3-second rhythm
 ```

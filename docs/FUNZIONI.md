@@ -556,7 +556,7 @@ della stampa resta al suo posto. *Ordine predefinito, tutto visibile* chiede con
 
 Sul telefono la Home segue anche la stampante e mostra solo quello che serve in quel momento.
 
-- Niente in stampa: la card **Prossime stampe** (il prossimo lavoro della coda e i tre file più recenti, ognuno con
+- Nessuna stampa in corso: la card **Prossime stampe** (il prossimo lavoro della coda e i tre file più recenti, ognuno con
   **Stampa**, che chiede conferma).
 - Riscaldamento per una stampa: le card del movimento e della bobina si fanno da parte.
 - In stampa: si fa da parte la bobina, la card del movimento diventa lo Z-offset e compare una card **Velocità e flusso**.

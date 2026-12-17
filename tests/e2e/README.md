@@ -33,7 +33,7 @@ Nothing outside `tests/e2e/.work/` is touched, but the test uses the ports 7125 
 
 ## Running it
 
-Linux with `git`, Python 3.9 or later and the backend's modules (`pip install flask requests cryptography`), then:
+Linux with `git`, Python 3.10 or later (the Moonraker it runs needs it) and the backend's modules (`pip install flask requests cryptography`), then:
 
 ```
 python3 tests/e2e/setup.py          # once: Moonraker in tests/e2e/.work/

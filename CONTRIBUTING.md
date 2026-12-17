@@ -11,7 +11,7 @@ printers. To use KlippEye, the [user guide](docs/GUIDE.md) is the place to start
 | `backend/` | the KlippEye service (`klippeye_backend.py`, port 8085): serves the dashboard, talks to Moonraker and the camera, runs the AI monitor (`monitor_core.py`, `local_model.py`, the camera calibration in `camera_*.py`), the password and network checks (`access.py`) |
 | `frontend/` | the dashboard: sources in `frontend/src`, built into the single file `frontend/klippeye_frontend.html` ([frontend/README.md](frontend/README.md)) |
 | `notifier/` | the notification service (`klippeye_notifier.py`): ntfy, and Firebase for the maintainer's own app; the automatic pause and cancel |
-| `scripts/` | `install.sh` (run once), `repair.sh` (self-repair at every start), the `klippeye` command, `diagnose.py`, `benchmark.py`, `replay.py`, `web_front.py` |
+| `scripts/` | `install.sh` (run once), `repair.sh` (self-repair at every start), the `klippeye` command, `diagnose.py`, `benchmark.py`, `replay.py`, `web_front.py`; `ripara.sh` and `klippeye-notifiche` are old names that older installs still call |
 | `systemd/` | the templates of the `klippeye` and `klippeye-notifier` services |
 | `android/` | the Android app ([android/README.md](android/README.md)); `android/VERSION` is the app's own version |
 | `apk/` | `version.json` of the latest app built by GitHub (the APK itself is in the release `app-v<version>`). Written by the *Android app* workflow, never by hand |

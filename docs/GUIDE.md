@@ -154,7 +154,7 @@ then run `bash ~/klippeye/scripts/install.sh` again.
 The first time you open the dashboard, the guided set-up starts. It goes through the important settings one at a time,
 with a couple of lines of explanation each:
 
-1. **Welcome**: the language and the theme (dark or light).
+1. **Welcome**: the language and the theme (dark, light or as the device).
 2. **Name and logo** of the printer.
 3. **Camera**: KlippEye takes it from the printer's settings; you check that you can see it.
 4. **Printer functions**: what the buttons that use your macros do (park, clean the nozzle, load filament, the light).
@@ -668,7 +668,7 @@ diagnostic report**, or `klippeye diagnose --save` on the Raspberry. It contains
 | the dashboard doesn't open | on the Raspberry: `klippeye status`, then `klippeye restart`. `klippeye log` shows the last lines of the log |
 | «Reconnecting…» at the top | nothing to do: the dashboard gets its connection back by itself, and reloads the page if needed (never with unsaved changes in the editor) |
 | «The printer does not answer: trying again…» | the Raspberry can't be reached: check that it is on and on the network; the dashboard comes back by itself |
-| «this name is not allowed» | open it with the IP address, or allow the name: `klippeye access host-add NAME` |
+| «KlippEye only answers when called by the Raspberry's IP address…» | open it with the IP address, or allow the name: `klippeye access host-add NAME` |
 | Moonraker doesn't know KlippEye | run `bash ~/klippeye/scripts/install.sh` again, then restart Moonraker |
 | the camera stays black | see [4](#4-the-camera) |
 | no notifications | `klippeye notify check` and `klippeye notify test` |

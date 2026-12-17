@@ -1,5 +1,14 @@
 # Changelog (Cosa cambia in ogni release)
 
+## 1.198.2
+
+- The Italian notification for a monitor that cannot see the print now says «monitor IA» and «telecamera», like the rest
+  of the dashboard.
+- The guide quotes the real message shown when KlippEye is opened by a name it does not know, and says that the guided
+  set-up offers three themes (dark, light, as the device).
+- Developer pages: the end-to-end test needs Python 3.10 (the Moonraker it runs asks for it), the whole test run takes
+  close to two hours on a CI runner, and `CONTRIBUTING.md` explains the two old script names kept for older installs.
+
 ## 1.198.1
 
 Documentation only; the program does not change.
