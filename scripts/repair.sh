@@ -13,7 +13,6 @@
 #
 # It writes what it did into <data dir>/repair.log and, when it restored something, into <data dir>/repair.json (read by the
 # dashboard). It always exits with 0: it must never stop the service from starting.
-# Files of releases before 1.3.0 (riparazioni.log, ripristino.json, non-riparare) are renamed the first time.
 
 REPO="$(cd "$(dirname "$(readlink -f "${BASH_SOURCE[0]}")")/.." && pwd)"
 if [ -n "${KLIPPEYE_DATA:-}" ]; then DATA="$KLIPPEYE_DATA"
@@ -21,14 +20,8 @@ elif [ -d "$HOME/printer_data" ]; then DATA="$HOME/printer_data/klippeye"
 else DATA="$HOME/klippeye_data"; fi
 LOG="$DATA/repair.log"
 MARK="$DATA/repair.json"
-QUIET=0; ENABLE=0
-for A in "$@"; do case "$A" in --quiet|--silenzioso) QUIET=1 ;; --enable-at-start|--attiva-avvio) ENABLE=1 ;; esac; done
-
-# names before 1.3.0
-for PAIR in "riparazioni.log:repair.log" "ripristino.json:repair.json" "non-riparare:no-repair" ".avvio-non-attivabile:.cannot-enable-at-start"; do
-  OLD="$DATA/${PAIR%%:*}"; NEW="$DATA/${PAIR#*:}"
-  [ -e "$OLD" ] && [ ! -e "$NEW" ] && mv -f "$OLD" "$NEW" 2>/dev/null
-done
+QUIET=0
+for A in "$@"; do case "$A" in --quiet) QUIET=1 ;; esac; done
 
 log() {
   local line; line="$(date '+%Y-%m-%d %H:%M:%S') $*"
@@ -38,30 +31,7 @@ log() {
   return 0
 }
 
-# --enable-at-start: run the check also BEFORE the backend (ExecStartPre line of the service). Services installed by 1.0.x or 1.1.0
-# do not have it: it is added as a systemd drop-in (folder klippeye.service.d), once, if the system allows it without a password.
-# scripts/install.sh puts the line straight into the service file and removes the drop-in.
-enable_at_start() {
-  local unit dir cat tmp sudo_cmd
-  unit=klippeye
-  dir="${KLIPPEYE_SYSTEMD_DIR:-/etc/systemd/system}"
-  cat="$("${KLIPPEYE_SYSTEMCTL:-systemctl}" cat "$unit" 2>/dev/null)" || return 0   # no service with this name: nothing to do
-  case "$cat" in *repair.sh*|*ripara.sh*) return 0 ;; esac                         # already there
-  sudo_cmd="${KLIPPEYE_SUDO-sudo}"; [ -n "$sudo_cmd" ] && sudo_cmd="$sudo_cmd -n"
-  tmp="$(mktemp)" || return 0
-  printf '[Service]\nExecStartPre=-/bin/bash %s/scripts/repair.sh --quiet\n' "$REPO" > "$tmp"
-  if $sudo_cmd mkdir -p "$dir/$unit.service.d" 2>/dev/null && $sudo_cmd install -m 644 "$tmp" "$dir/$unit.service.d/repair.conf" 2>/dev/null \
-     && $sudo_cmd "${KLIPPEYE_SYSTEMCTL:-systemctl}" daemon-reload 2>/dev/null; then
-    log "Enabled the file check at every start of the $unit service (from the next start)."
-  elif [ ! -e "$DATA/.cannot-enable-at-start" ]; then
-    : > "$DATA/.cannot-enable-at-start" 2>/dev/null
-    log "Cannot enable the check before the start (it needs sudo without a password). To enable it: bash $REPO/scripts/install.sh"
-  fi
-  rm -f "$tmp"
-}
-
 [ -e "$DATA/no-repair" ] && { [ "$QUIET" = 1 ] || echo "Self-repair is off (file $DATA/no-repair)."; exit 0; }
-[ "$ENABLE" = 1 ] && { enable_at_start; exit 0; }
 command -v git >/dev/null 2>&1 || exit 0
 [ -d "$REPO/.git" ] || exit 0   # copied by hand without git: nothing to compare with
 

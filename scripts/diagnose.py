@@ -288,7 +288,7 @@ def main(argv=None):
     parser = argparse.ArgumentParser(description="KlippEye diagnostic report (nothing secret is included)")
     parser.add_argument("--repo", default=os.path.dirname(here))
     parser.add_argument("--data", default=os.environ.get("KLIPPEYE_DATA") or os.path.expanduser("~/printer_data/klippeye"))
-    parser.add_argument("--backend", default=os.environ.get("KLIPPEYE_BACKEND_URL") or os.environ.get("KLIPPEYE_BRAIN_URL") or "http://127.0.0.1:8085")
+    parser.add_argument("--backend", default=os.environ.get("KLIPPEYE_BACKEND_URL") or "http://127.0.0.1:8085")
     parser.add_argument("--moonraker", default=os.environ.get("KLIPPEYE_MOONRAKER_URL") or "http://127.0.0.1:7125")
     parser.add_argument("--service", default="klippeye", help="the backend's service: klippeye-NAME for another printer's KlippEye")
     parser.add_argument("--no-logs", action="store_true", help="leave out the service logs")

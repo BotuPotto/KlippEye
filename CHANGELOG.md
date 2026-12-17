@@ -1,5 +1,19 @@
 # Changelog (Cosa cambia in ogni release)
 
+## 1.198.3
+
+KlippEye drops what only served installs of releases before 1.3.0. Nothing changes for an install made with the current
+installer.
+
+- The install and command scripts no longer carry the Italian command names (`klippeye stato`, `klippeye ripara`, ...),
+  the `klippeye-notifiche` command, the old `scripts/ripara.sh`, or the `KLIPPEYE_BRAIN_URL` variable. Use
+  `KLIPPEYE_BACKEND_URL`.
+- The installer no longer accepts the Italian options `--annulla`, `--senza-moonraker` and `--aiuto`; use `--undo`,
+  `--no-moonraker` and `--help`. `klippeye restart` no longer takes `brain`, `notifica` or `notifiche` as a service name;
+  use `backend` or `notifier`.
+- `repair.sh` no longer renames the log and mark files of old releases or adds a start-up drop-in to old service files;
+  the installer no longer cleans one up.
+
 ## 1.198.2
 
 - The Italian notification for a monitor that cannot see the print now says «monitor IA» and «telecamera», like the rest

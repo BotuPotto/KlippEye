@@ -1002,7 +1002,6 @@ def find_frontend():
 # turns out empty or truncated (index). Off when the file <data dir>/no-repair exists.
 REPAIR_SCRIPT = os.path.join(REPO_DIR, "scripts", "repair.sh")
 REPAIR_MARK_PATH = os.path.join(DATA_DIR, "repair.json")
-REPAIR_MARK_LEGACY = os.path.join(DATA_DIR, "ripristino.json")   # name before 1.3.0 (repair.sh renames it)
 REPAIR_MIN_GAP = 5  # minimum seconds between two checks started by a damaged page (the emergency page reloads every 8)
 _repair_lock = threading.Lock()
 _repair_state = {"last": 0.0}
@@ -1040,7 +1039,7 @@ def log_tail(path, max_lines, block=65536, max_bytes=16 * 1024 * 1024):
     return lines[-max_lines:] if max_lines else lines
 
 
-def run_repair(extra=(), force=False):
+def run_repair(force=False):
     """Runs scripts/repair.sh. True if it ran (not when skipped by the rate limit or because the script is missing)."""
     if not os.path.isfile(REPAIR_SCRIPT):
         return False
@@ -1049,7 +1048,7 @@ def run_repair(extra=(), force=False):
             return False
         _repair_state["last"] = time.time()
         try:
-            subprocess.run(["bash", REPAIR_SCRIPT, "--quiet", *extra], cwd=REPO_DIR, timeout=90,
+            subprocess.run(["bash", REPAIR_SCRIPT, "--quiet"], cwd=REPO_DIR, timeout=90,
                            stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
                            env=dict(os.environ, KLIPPEYE_DATA=DATA_DIR))
             return True
@@ -1060,22 +1059,17 @@ def run_repair(extra=(), force=False):
 
 def read_repair_mark():
     """The last restore: {"time", "restored": [...], "failed": [...]} or None."""
-    for path in (REPAIR_MARK_PATH, REPAIR_MARK_LEGACY):
-        try:
-            with open(path, encoding="utf-8") as fh:
-                d = json.load(fh)
-            return d if isinstance(d, dict) else None
-        except FileNotFoundError:
-            continue
-        except (OSError, ValueError):
-            return None
-    return None
+    try:
+        with open(REPAIR_MARK_PATH, encoding="utf-8") as fh:
+            d = json.load(fh)
+        return d if isinstance(d, dict) else None
+    except (OSError, ValueError):
+        return None
 
 
 def _repair_at_startup():
     time.sleep(2)  # first the backend starts listening
     if run_repair(force=True):
-        run_repair(("--enable-at-start",), force=True)
         mark = read_repair_mark()
         if mark and time.time() - mark.get("time", 0) < 600:
             print(f"[REPAIR] {time.strftime('%H:%M:%S')} restored: {mark.get('restored')} - failed: {mark.get('failed')}")

@@ -21,7 +21,7 @@ import sys
 import time
 
 GROUPS = [  # (name, words of the command line that make a process part of it)
-    ("KlippEye", ("klippeye_backend.py", "klippeye-notifiche", "klippeye_notifier", "notifier.py")),
+    ("KlippEye", ("klippeye_backend.py", "klippeye_notifier", "notifier.py")),
     ("Moonraker", ("moonraker",)),
     ("Klipper", ("klippy.py", "klippy/klippy", "-m klippy")),
     ("Camera", ("ustreamer", "camera-streamer", "crowsnest", "mjpg_streamer", "go2rtc", "mediamtx")),
