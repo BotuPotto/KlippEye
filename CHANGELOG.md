@@ -1,5 +1,40 @@
 # Changelog (Cosa cambia in ogni release)
 
+## 1.198.6
+
+The dashboard drops what only served older KlippEye services, settings and phones. Nothing changes with the current
+service. The notices «update KlippEye» for a service older than 1.0, 1.2.0 or 1.171 are gone: a service that does not
+answer is now reported as «does not answer».
+
+- The old «Calibrations» choice is no longer carried over into a macro group.
+- Settings saved before 1.5.0 or 1.22, the `vz_` storage keys of before KlippEye and the copy of the last AI analysis kept
+  by releases before 1.25 are no longer read or cleaned up.
+- The AI key check reads the services list the service sends, not three fields kept for it (`configured`, `provider`,
+  `key_preview`); the service stops sending them.
+- The note under Updates, Android app, now says what to do: open the page on the phone and tap the button.
+
+## 1.198.5
+
+The notifier no longer understands the Italian verdict words of releases before 1.6.0. Nothing changes for the current
+backend, which has always sent PAUSE, CANCEL and CONTINUE.
+
+- A verdict that says `PAUSA` is no longer read as a pause. The backend has sent only CONTINUE, PAUSE and CANCEL since 1.6.0.
+
+## 1.198.4
+
+The backend drops what only served data and settings written by old releases. Nothing changes for an install made
+with the current installer.
+
+- A `brain.json`, an `allarmi` folder or a `storico.jsonl` in the data folder is no longer renamed to the current names,
+  and the AI key and the calibration choice in the home folder are no longer copied in.
+- The alert history no longer reads the Italian field names of 1.1.x or the `adesso` and `prima` pictures.
+- The old «Calibrations» choice and its address (`/api/calibration/selected`) are gone.
+- `ai.json` of the single-key shape of before 1.27 and the old ways of saving a key are no longer read. The «AI model»
+  threshold of before 1.27 is gone: pick the model in Settings, AI monitor.
+- The false-alarm memory no longer reads the `false_alarms.json` of before 1.144.0.
+- Looking at another printer whose KlippEye is older than 1.61 now says «not KlippEye».
+- The backend no longer lowers its own priority at start; the service file already does it (`Nice=10`).
+
 ## 1.198.3
 
 KlippEye drops what only served installs of releases before 1.3.0. Nothing changes for an install made with the current

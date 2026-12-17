@@ -1,7 +1,6 @@
 """Release 1.129: KlippEye leaves room to Klipper on the Raspberry (OpenCV on at most 2 cores, always one free; the backend
 at a lower priority) and the benchmark times the local model and the networks that could replace it."""
 import os
-import subprocess
 import sys
 
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -33,13 +32,6 @@ check("... and set when OpenCV is loaded", not monitor_core.HAS_CV2 or monitor_c
 
 unit = open(os.path.join(ROOT, "systemd", "klippeye.service")).read()
 check("the service runs at a lower priority than Klipper (Nice=10)", "\nNice=10\n" in unit)
-code = ("import os, sys; sys.path.insert(0, %r); sys.argv = ['x'];\n"
-        "src = open(%r).read(); start = src.index('BACKEND_NICE = '); end = src.index('if __name__ == \"__main__\":')\n"
-        "ns = {'os': os}; exec(src[start:end], ns); print(ns['lower_priority'](), ns['lower_priority']())") % (
-    os.path.join(ROOT, "backend"), os.path.join(ROOT, "backend", "klippeye_backend.py"))
-out = subprocess.run([sys.executable, "-c", code], capture_output=True, text=True, timeout=30)
-check("a backend installed before (no Nice in its service file) lowers its own priority, once", out.stdout.split() == ["10", "10"], out.stdout + out.stderr)
-
 cost = benchmark.model_cost(ROOT, rounds=2)
 rows = {r["model"]: r for r in cost.get("models", [])}
 row = rows.get("in use (MobileNetV3-Small)", {})

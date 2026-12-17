@@ -89,15 +89,14 @@ function guestRefusal(input, init) {
     .catch(() => accessRoleStore.set("admin"));
 })();
 
-/** { phase: "loading" | "ok" | "old" | "down", info } — "old": a backend before 1.2.0, with no password at all. */
+/** { phase: "loading" | "ok" | "down", info } */
 function useAccessStatus(active = true) {
   const [state, setState] = useState({ phase: "loading", info: null });
   const reload = React.useCallback(async () => {
     try {
       const response = await fetchFresh(ACCESS_STATUS_URL, { timeout: BACKEND_READ_TIMEOUT_MS });
-      if (response.status === 404) return setState({ phase: "old", info: null });
       const info = await response.json();
-      setState(isPlainObject(info) && typeof info.enabled === "boolean" ? { phase: "ok", info } : { phase: "old", info: null });
+      setState(isPlainObject(info) && typeof info.enabled === "boolean" ? { phase: "ok", info } : { phase: "down", info: null });
     } catch (error) {
       setState((old) => (old.phase === "ok" ? old : { phase: "down", info: null }));
     }
@@ -217,7 +216,7 @@ function AccessPage({ active }) {
     return h(
       SettingsGroup,
       { title: "Password" },
-      h("div", { className: "set-status set-status--warn" }, h("span", { className: "set-status__dot" }), status.phase === "old" ? tx("The installed KlippEye service has no password yet: update KlippEye (release 1.2.0 or later).") : tx("The KlippEye service does not answer: try again shortly.")),
+      h("div", { className: "set-status set-status--warn" }, h("span", { className: "set-status__dot" }), tx("The KlippEye service does not answer: try again shortly.")),
     );
   }
 

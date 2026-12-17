@@ -130,42 +130,7 @@ if not os.environ.get("KLIPPEYE_PORT") and type(_SERVER.get("port")) is int and 
     PORT = _SERVER["port"]
 
 
-def _migrate_data_names():
-    """Release 1.3.0 gives the files in the data folder English names: the old ones are renamed once (nothing is lost)."""
-    renames = [("brain.json", "monitor.json"), ("allarmi", "alerts"), (os.path.join("alerts", "storico.jsonl"), os.path.join("alerts", "history.jsonl"))]
-    for old, new in renames:
-        old_path, new_path = os.path.join(DATA_DIR, old), os.path.join(DATA_DIR, new)
-        try:
-            if os.path.exists(old_path) and not os.path.exists(new_path):
-                os.replace(old_path, new_path)
-                print("[DATA] renamed %s -> %s" % (old, new))
-        except OSError as error:
-            print("[DATA] cannot rename %s -> %s: %s" % (old, new, error))
-
-
-_migrate_data_names()
-
-
-def _adopt_old_files():
-    """Before release 1.0 the AI key and the chosen calibrations lived in the home folder: copied once into the data folder."""
-    home = os.path.expanduser("~")
-    for olds, new in ((["vzbot_ai_config.json"], "ai.json"),
-                      ([os.path.join("printer_data", "config", "vzbot_calibration_selected.json"), "vzbot_calibration_selected.json"], "calibration_selected.json")):
-        new_path = os.path.join(DATA_DIR, new)
-        for old in olds:
-            old_path = os.path.join(home, old)
-            try:
-                if os.path.isfile(old_path) and not os.path.exists(new_path):
-                    os.makedirs(DATA_DIR, exist_ok=True)
-                    shutil.copy2(old_path, new_path)
-                    os.chmod(new_path, 0o600)
-                    print("[DATA] copied %s -> %s" % (old_path, new_path))
-            except OSError as error:
-                print("[DATA] cannot copy %s: %s" % (old_path, error))
-
-
-_adopt_old_files()
-MONITOR_CONFIG_PATH = os.path.join(DATA_DIR, "monitor.json")   # the AI monitor thresholds (brain.json before 1.3.0)
+MONITOR_CONFIG_PATH = os.path.join(DATA_DIR, "monitor.json")   # the AI monitor thresholds
 
 
 def write_json_atomic(path, data, private=False):
@@ -809,9 +774,6 @@ CONFIG_SPEC = [
      "help": "A four-hour print takes about 150 MB. Over this limit the oldest prints are deleted; with less than 1 GB free on the disk nothing is recorded."},
     {"key": "print_review", "type": "bool", "default": True, "group": "recording", "label": "Ask how each print went",
      "help": "When a print ends the dashboard asks whether it went fine or had a problem (which, and from when). It keeps a few small pictures of each print: the answers teach the AI monitor what a failure looks like on this printer."},
-    {"key": "ai_model", "type": "text", "default": "", "maxlen": 80, "pattern": r"[A-Za-z0-9._:/@+-]*", "group": "ia",
-     "label": "AI model (optional)",
-     "help": "Empty = the default of the chosen service. Write it only if the service retires the model (error 404 or 'model not found')."},
 ]
 SPEC_BY_KEY = {spec["key"]: spec for spec in CONFIG_SPEC}
 
@@ -1442,38 +1404,6 @@ def api_macros_list():
     return jsonify({"ok": True, "count": len(macros), "macros": macros})
 
 
-# === THE OLD "CALIBRATIONS" CHOICE (before 1.33) =====================================================================
-# The dashboard reads it once, turns it into a group of macros and empties it (57-calibration.js: useMacroMigration).
-CALIBRATION_SELECTED_FILE = os.path.join(DATA_DIR, "calibration_selected.json")
-
-
-def load_calibration_selected():
-    try:
-        with open(CALIBRATION_SELECTED_FILE, encoding="utf-8") as handle:
-            data = json.load(handle)
-    except (OSError, ValueError):
-        return []
-    selected = data.get("selected") if isinstance(data, dict) else data
-    return selected if isinstance(selected, list) else []
-
-
-@app.route("/api/calibration/selected", methods=["GET", "POST"])
-def api_calibration_selected():
-    if request.method == "GET":
-        selected = load_calibration_selected()
-        return jsonify({"ok": True, "selected": selected, "count": len(selected)})
-    body = request.get_json(force=True, silent=True)
-    selected = body.get("selected", []) if isinstance(body, dict) else None
-    if not isinstance(selected, list):
-        return jsonify({"ok": False, "error": "selected must be a list"}), 400
-    selected = [str(name).strip() for name in selected if str(name).strip()]
-    try:
-        write_json_atomic(CALIBRATION_SELECTED_FILE, {"selected": selected, "timestamp": time.time()})
-    except OSError as error:
-        return jsonify({"ok": False, "error": str(error)}), 500
-    return jsonify({"ok": True, "selected": selected, "count": len(selected)})
-
-
 # === INPUT SHAPER GRAPHS (1.80) ===
 # The files Klipper's SHAPER_CALIBRATE leaves in /tmp, read for the graphs (backend/shaper_data.py).
 import shaper_data  # noqa: E402
@@ -1767,9 +1697,7 @@ def api_ai_config():
     POST: see ai_services.apply (a key, the service and model of the logs or of the monitor, the address of "custom")."""
     if request.method == "GET":
         out = ai_services.summary(_read_ai_file())
-        if not out["monitor"]["model"] and detector.ai_model:   # chosen before 1.27 in Monitor thresholds
-            out["monitor"]["model"] = detector.ai_model
-        if not out["configured"]:
+        if not (out["logs"]["usable"] or out["monitor"]["usable"]):
             out["message"] = bt(AI_SETUP_HINT, _lang())
         return _no_store(jsonify(out))
     body = request.get_json(force=True, silent=True) or {}
@@ -1781,8 +1709,6 @@ def api_ai_config():
             write_json_atomic(AI_CONFIG_PATH, cfg, private=True)   # readable only by the service user: it holds passwords
         except OSError as e:
             return jsonify({"ok": False, "error": bt("cannot save the key in {path}: {error}", _lang(), path=AI_CONFIG_PATH, error=e)}), 500
-    if isinstance(body.get("monitor"), dict) and detector.ai_model:
-        set_backend_config({"ai_model": ""})   # the model of before 1.27 (Monitor thresholds) gives way to the one chosen here
     return jsonify(dict(ai_services.summary(cfg), ok=True, saved_to=[AI_CONFIG_PATH]))
 
 
@@ -1987,25 +1913,13 @@ def record_alert(event, image_path=None, reference_path=None):
     return None
 
 
-_ALERT_KEYS_1_1 = {"esito": "outcome", "osservazione": "observation", "con_foto_di_prima": "with_reference", "filtro": "filter",
-                   "action_originale": "original_action"}   # history written by 1.1.x
-
-
-def _english_alert(entry):
-    if isinstance(entry, dict):
-        for old, new in _ALERT_KEYS_1_1.items():
-            if old in entry and new not in entry:
-                entry[new] = entry.pop(old)
-    return entry
-
-
 def read_alert_history(limit=20):
     try:
         with open(os.path.join(ALERT_HISTORY_DIR, "history.jsonl"), encoding="utf-8") as fh:
             rows = []
             for line in fh.read().splitlines():
                 try:
-                    rows.append(_english_alert(json.loads(line)))
+                    rows.append(json.loads(line))
                 except ValueError:
                     pass
         return rows[-limit:][::-1]
@@ -2608,7 +2522,7 @@ class LightDetector(FrameJudge):
         if not self.ai_online:
             return False
         try:
-            return bool(self._free_targets(ai_services.resolve_chain(_read_ai_file(), "monitor", self.ai_model)))
+            return bool(self._free_targets(ai_services.resolve_chain(_read_ai_file(), "monitor")))
         except ai_services.AiError:
             return False
 
@@ -2887,7 +2801,7 @@ class LightDetector(FrameJudge):
             now = time.time()
             try:
                 ai_cfg = _read_ai_file()
-                chain = ai_services.resolve_chain(ai_cfg, "monitor", self.ai_model)
+                chain = ai_services.resolve_chain(ai_cfg, "monitor")
             except ai_services.AiError:
                 print("[OPENCV] No API key for the AI call")
                 record_alert({"outcome": "skipped: no AI key", "score": score}, img_path, ref_path)
@@ -3772,7 +3686,7 @@ def api_alert_history():
 
 @app.route("/api/print/alerts/image/<name>", methods=["GET"])
 def api_alert_image(name):
-    if not re.fullmatch(r"\d{8}-\d{6}-(now|before|adesso|prima)\.jpg", name):   # adesso/prima: pictures saved by 1.1.x
+    if not re.fullmatch(r"\d{8}-\d{6}-(now|before)\.jpg", name):
         return jsonify({"ok": False, "error": "invalid name"}), 404
     path = os.path.join(ALERT_HISTORY_DIR, name)
     if not os.path.isfile(path):
@@ -3845,7 +3759,7 @@ def label_alert(alert_id, label, session=None):
         found = None
         for index, line in enumerate(lines):
             try:
-                entry = _english_alert(json.loads(line))
+                entry = json.loads(line)
             except ValueError:
                 continue
             if entry.get("id") == alert_id:
@@ -4148,7 +4062,7 @@ def api_recording(sid):
     # 1.26: the alarms of this print with their pictures and labels as the alert history has them (the recording keeps a
     # copy made before the pictures were saved), so they can be judged right here
     # 1.26.1: "picture" is the address of the picture to show: the one in the history, else the recording's copy, else the
-    # recorded frame of the alarm (alarms recorded before 1.26.1 whose picture left the history)
+    # recorded frame of the alarm (when the picture's copy could not be made)
     history = {entry.get("id"): entry for entry in read_alert_history(ALERT_HISTORY_KEEP)}
     alerts = []
     for alert in session.get("alerts") or []:
@@ -4387,8 +4301,6 @@ def api_printers_peek():
         return jsonify({"ok": False, "error": "unreachable"})
     if r.status_code in (401, 403):
         return jsonify({"ok": False, "error": "locked"})
-    if r.status_code == 404:
-        return jsonify({"ok": False, "error": "old"})  # a KlippEye older than 1.61
     try:
         data = r.json()
     except ValueError:
@@ -4935,7 +4847,7 @@ def api_print_analyze():
     if not detector.ai_online:
         return jsonify({"error": bt("The online AI is switched off: only the local model judges the print (Settings → AI monitor → The AI service).", language), "online_off": True}), 409
     try:
-        target = ai_services.resolve(_read_ai_file(), "monitor", detector.ai_model)   # 1.27: the monitor's service and model
+        target = ai_services.resolve(_read_ai_file(), "monitor")   # 1.27: the monitor's service and model
     except ai_services.AiError:
         return jsonify({"error": bt("API key not set", language), "howto": bt(AI_SETUP_HINT, language)}), 401
     try:
@@ -5412,23 +5324,7 @@ def serve_forever():
     app.run(host="0.0.0.0", port=PORT, debug=False, threaded=True)
 
 
-BACKEND_NICE = 10   # 1.129: lower than Klipper and Moonraker (0): judging a picture never keeps the printer waiting
-
-
-def lower_priority(target=BACKEND_NICE):
-    """Raises this process's niceness to `target` when it is lower (the service file does it too, since 1.129: this covers
-    the services installed before, whose file is rewritten only by a new install). -> the niceness now, or None."""
-    try:
-        now = os.nice(0)
-        if now < target:
-            now = os.nice(target - now)
-        return now
-    except (OSError, AttributeError):
-        return None
-
-
 if __name__ == "__main__":
-    lower_priority()
     threading.Thread(target=_repair_at_startup, name="repair", daemon=True).start()
     threading.Thread(target=_schedule_loop, name="schedule", daemon=True).start()
     threading.Thread(target=_restart_on_new_release, name="new-release", daemon=True).start()

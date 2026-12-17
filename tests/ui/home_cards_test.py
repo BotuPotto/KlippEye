@@ -62,7 +62,7 @@ with sync_playwright() as p:
         if name == "off": ok("... off: no score bar", P.pg.locator("[data-ai-strip-score]").count() == 0)
         P.close()
 
-    P = start(b, printing=True, detector_status="scanning", has_analysis=True, analysis_action="PAUSA", local_model=LOCAL, detector_extra={"local": {"score": 85.0}})
+    P = start(b, printing=True, detector_status="scanning", has_analysis=True, analysis_action="PAUSE", local_model=LOCAL, detector_extra={"local": {"score": 85.0}})
     P.settle(4800)
     ok("1.163.0: the last online verdict is on the strip", P.pg.locator("[data-ai-strip-verdict]").get_attribute("data-ai-strip-verdict") == "PAUSE")
     ok("... a score above «sure» is red", "home-ai__fill--danger" in P.pg.locator(".home-ai__fill").get_attribute("class"))

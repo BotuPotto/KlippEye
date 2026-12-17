@@ -20,9 +20,9 @@ template: `repair.sh --quiet`, `Nice=10`, no `ripara.conf` drop-in).
 | Task | Status |
 |---|---|
 | 1. Install and command scripts | done (1.198.3, branch claude/nice-franklin-p4xytd) |
-| 2. Backend: old data and old formats | todo |
-| 3. Notifier | todo |
-| 4. Dashboard | todo |
+| 2. Backend: old data and old formats | done (1.198.4, branch claude/nice-franklin-p4xytd) |
+| 3. Notifier | done (1.198.5, branch claude/nice-franklin-p4xytd) |
+| 4. Dashboard | done (1.198.6, branch claude/nice-franklin-p4xytd) |
 | 5. Android app | todo |
 | 6. Docs and CLAUDE.md | todo |
 

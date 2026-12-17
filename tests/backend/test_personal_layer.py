@@ -269,14 +269,6 @@ for _damage in (b"", b"PK\x03\x04 half a file"):
     except Exception as _error:  # the backend would not start
         _ok = repr(_error)
     check("1.144.0: a damaged false_alarms.npz (%d bytes): the backend starts with an empty memory" % len(_damage), _ok is True, _ok)
-_old = tempfile.mkdtemp()   # the two files of before 1.144.0, out of step: the first rows are kept
-os.makedirs(os.path.join(_old, "personal"))
-np.savez(os.path.join(_old, "personal", "false_alarms.npz"), vectors=np.eye(64)[:2].astype(np.float32))
-json.dump({"format": 1, "items": [{"key": k, "source": "person", "score": 80, "model": "m"} for k in "xyz"]},
-          open(os.path.join(_old, "personal", "false_alarms.json"), "w"))
-_kept = false_alarms.FalseAlarms(_old, np)
-check("1.144.0: the files of before, one item more than rows: what matches is kept, not everything lost", [i["key"] for i in _kept.items] == ["x", "y"], _kept.items)
-
 # a new base model: the person's alarms are described again without the lock held, so the monitor's looks do not wait
 import threading  # noqa: E402
 import time  # noqa: E402

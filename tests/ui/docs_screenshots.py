@@ -111,7 +111,7 @@ def run(browser, lang):
             answer["analysis"]["summary"] = SUMMARY[lang]
         route.fulfill(content_type="application/json", body=json.dumps(answer))
     mock.reset()
-    mock.set(printing=True, detector_status="scanning", has_analysis=True, analysis_action="PAUSA")
+    mock.set(printing=True, detector_status="scanning", has_analysis=True, analysis_action="PAUSE")
     P = Page(browser, mock, 390, 844, locale=LOCALES[lang])
     P.pg.route("**/webcam/webrtc*", lambda route: route.fulfill(content_type="text/html", body=CAM))
     P.pg.route("**/api/print/last_analysis", in_language)   # the card reads the verdict from here
@@ -150,7 +150,7 @@ def run(browser, lang):
 
     # 10. Home during a print: the strip under the camera says what the AI monitor does (the score bar and the last verdict)
     mock.reset()
-    mock.set(printing=True, detector_status="scanning", has_analysis=True, analysis_action="CONTINUA", local_model=MODEL,
+    mock.set(printing=True, detector_status="scanning", has_analysis=True, analysis_action="CONTINUE", local_model=MODEL,
              detector_extra={"local": {"score": 38.0}})
     P = Page(browser, mock, 390, 844, locale=LOCALES[lang])
     P.pg.route("**/webcam/webrtc*", lambda route: route.fulfill(content_type="text/html", body=CAM))

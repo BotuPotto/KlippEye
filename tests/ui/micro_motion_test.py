@@ -150,7 +150,7 @@ def run(b, reduced):
     P.close()
 
     # ------------------------------------------------------------------ the photo viewer
-    P = fresh(b, reduced=reduced, wait=2500, printing=True, detector_status="scanning", has_analysis=True, analysis_action="PAUSA")
+    P = fresh(b, reduced=reduced, wait=2500, printing=True, detector_status="scanning", has_analysis=True, analysis_action="PAUSE")
     P.pg.wait_for_selector("[data-ai-question] [data-zoom]"); P.pg.locator("[data-ai-question] [data-zoom]").click()
     P.pg.wait_for_selector(".photo-viewer"); P.pg.wait_for_timeout(300); settled(P)
     img = P.pg.locator(".photo-viewer__stage img")

@@ -136,10 +136,11 @@ check("one confidence threshold, 30..95 (100 let no failure through)", _spec["mi
 _dk = tmp()
 _bk = load_brain(NEW_BRAIN, _dk, fake, brain_json={"values": {"enabled": False}})
 _ck = _bk.app.test_client()
-_ck.post("/api/ai/config", json={"api_key": "gsk_" + "x" * 40, "provider": "groq"})
-_was = _ck.get("/api/ai/config").get_json()["configured"]
-r = _ck.post("/api/ai/config", json={"delete": True})
-check("the AI key can be deleted from the dashboard", _was is True and r.status_code == 200 and _ck.get("/api/ai/config").get_json()["configured"] is False)
+_ck.post("/api/ai/config", json={"key": {"provider": "groq", "api_key": "gsk_" + "x" * 40}})
+_usable = lambda: (lambda g: g["logs"]["usable"] or g["monitor"]["usable"])(_ck.get("/api/ai/config").get_json())
+_was = _usable()
+r = _ck.post("/api/ai/config", json={"key": {"provider": "groq", "delete": True}})
+check("the AI key can be deleted from the dashboard", _was is True and r.status_code == 200 and _usable() is False)
 
 print("== 1.20.0: notifications without Firebase (ntfy)")
 import threading as _th
@@ -329,7 +330,7 @@ check("peek: not an address -> says so", _ca.get("/api/printers/peek?host=a%20b"
 r = _ca.get("/api/printers/peek?host=8.8.8.8")
 check("peek: an address outside the home network is never asked", r.get_json() == {"ok": False, "error": "outside"}, r.get_json())
 j = _ca.get("/api/printers/peek?host=127.0.0.1:%d" % fake.port).get_json()
-check("peek: something that is not a KlippEye of 1.61 (404) says so", j == {"ok": False, "error": "old"}, j)
+check("peek: something that is not a KlippEye (a 404) says so", j == {"ok": False, "error": "not_klippeye"}, j)
 j = _ca.get("/api/printers/peek?host=127.0.0.1:1").get_json()
 check("peek: nobody answers -> unreachable", j == {"ok": False, "error": "unreachable"}, j)
 

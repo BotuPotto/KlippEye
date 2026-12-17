@@ -118,7 +118,6 @@ function App() {
   const power = usePowerMenu({ klipper, printing: printStatus.printing });
   const settingsMenu = useSettingsMenu();
   useSettingsSync();
-  useMacroMigration();
   useAppNotifySync();
   usePrinterIdentity();
   const temperature = useTemperatureDialog();

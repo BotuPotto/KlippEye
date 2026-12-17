@@ -818,7 +818,6 @@ function useCameraCalibration(active) {
     const read = async () => {
       try {
         const response = await fetchFresh("/api/camera/calibration", { timeout: BACKEND_READ_TIMEOUT_MS * 2 });
-        if (response.status === 404) return !cancelled && setState({ phase: "old" });
         const data = await response.json();
         if (!cancelled) setState(response.ok && data.ok ? { phase: "ok", ...data } : (previous) => (previous.phase === "ok" ? previous : { phase: "down" }));
       } catch (error) {
@@ -890,7 +889,6 @@ function CameraCalibrationPage({ active }) {
     reload();
     return here ? reply : reply.ok;
   };
-  if (state.phase === "old") return h("div", { className: "set-status set-status--warn" }, h("span", { className: "set-status__dot" }), tx("The KlippEye service on the Raspberry cannot calibrate the camera yet: update KlippEye (Settings → Updates)."));
   if (state.phase !== "ok") return h(BackendNotice, { phase: state.phase === "loading" ? "loading" : "down" });
   const saved = state.saved;
   const drafting = calibrating || Boolean(state.draft && state.draft.z_moves);

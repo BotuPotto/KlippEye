@@ -231,14 +231,6 @@ function BackendSettingControl({ spec: given, config }) {
 /** Why the thresholds are not there, in words. */
 function BackendNotice({ phase }) {
   if (phase === "loading") return h("div", { className: "set-status" }, h("span", { className: "set-status__dot" }), tx("Reading the thresholds from the KlippEye service…"));
-  if (phase === "old") {
-    return h(
-      "div",
-      { className: "set-status set-status--warn" },
-      h("span", { className: "set-status__dot" }),
-      h("span", null, tx("The KlippEye service on the Raspberry is older than 1.0: it has no thresholds to change. Install KlippEye 1.0 (guide: "), h("code", null, tx("docs/GUIDE.md")), tx(") and the thresholds appear here.")),
-    );
-  }
   return h("div", { className: "set-status set-status--warn" }, h("span", { className: "set-status__dot" }), tx("The KlippEye service does not answer: the thresholds cannot be read or changed now."));
 }
 
@@ -318,7 +310,7 @@ const FINE_GROUPS = [
   { id: "avvio", title: tx("When it starts checking"), keys: ["warmup_seconds", "min_progress", "hotend_tolerance"] },
 ];
 
-const DETECTOR_ELSEWHERE = ["enabled", "ai_min_confidence", "ai_send_reference", "ai_online", "ai_model", "machine_masks", "expected_zone", "inside_parts", "persistent_filter", "local_enabled", "local_filter", "personal_learning"];
+const DETECTOR_ELSEWHERE = ["enabled", "ai_min_confidence", "ai_send_reference", "ai_online", "machine_masks", "expected_zone", "inside_parts", "persistent_filter", "local_enabled", "local_filter", "personal_learning"];
 /** Used only when the camera is not calibrated (or the whole-bed watching is off): the rectangle and its outer band. */
 const FALLBACK_KEYS = ["roi", "border"];
 
@@ -459,7 +451,6 @@ function DetectorPage({ active }) {
 
 /** One line for the menu list: what the monitor is doing, from the backend (null while it is not known). */
 function detectorSummary(version) {
-  if (version.state === "old") return tx("KlippEye service to update");
   if (version.state === "down") return tx("KlippEye service not reachable");
   return tx("How watchful it is, fine adjustments");
 }

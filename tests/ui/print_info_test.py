@@ -132,7 +132,7 @@ with sync_playwright() as p:
     P.ctx.close()
 
     # --- 1.30.1: on a computer the console bar must not cover the AI alarm's answers
-    P = fresh(b, w=1366, h=720, print_objects=OBJECTS, detector_status="scanning", has_analysis=True, analysis_action="PAUSA")
+    P = fresh(b, w=1366, h=720, print_objects=OBJECTS, detector_status="scanning", has_analysis=True, analysis_action="PAUSE")
     pg = P.pg
     ok("desktop, low screen: the AI alarm question is in the print card", wait_until(lambda: pg.locator("[data-ai-question] [data-ai-answer]").count() == 3, 8))
     pg.locator("[data-print-more]").click()  # 1.67: «Più dettagli» is a button among the others

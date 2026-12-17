@@ -33,10 +33,6 @@ function useNotifyChannels(active) {
       const response = await fetch(path, { method: "POST", headers: JSON_HEADERS, body: JSON.stringify(body || {}) });
       const data = await response.json().catch(() => ({}));
       setBusy("");
-      if (response.status === 404) {
-        setProblem(tx("The KlippEye service is older than the dashboard: update KlippEye (Settings → Updates)"));
-        return null;
-      }
       if (!response.ok || data.ok === false) {
         setProblem(data.error || "HTTP " + response.status);
         return null;
@@ -316,7 +312,6 @@ function NotifyServiceForm({ service, data, store }) {
 function NotifyServices({ store }) {
   const [more, setMore] = useState(false);
   const services = store.data.services;
-  if (!services) return null; // a backend older than 1.171
   const isOn = (service) => Boolean(services[service.id] && services[service.id].on);
   const rest = NOTIFY_SERVICES.filter((service) => !isOn(service)).length;
   return h(
@@ -330,7 +325,6 @@ function NotifyServices({ store }) {
 /** "Where they arrive": the first group of Settings → Notifications. */
 function NotificationChannels({ store }) {
   const onPhone = useMemo(() => /Android|iPhone|iPad/i.test(navigator.userAgent || ""), []);
-  if (store.phase === "old") return h("div", { className: "set-status set-status--warn" }, h("span", { className: "set-status__dot" }), tx("The KlippEye service is older than the dashboard: update KlippEye (Settings → Updates)"));
   if (store.phase !== "ok") return h("div", { className: "set-status" }, h("span", { className: "set-status__dot" }), store.phase === "loading" ? tx("Checking the Raspberry…") : tx("the KlippEye service does not answer"));
   const { ntfy, firebase } = store.data;
   return h(

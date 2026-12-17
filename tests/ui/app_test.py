@@ -135,9 +135,9 @@ with sync_playwright() as p:
         ("nothing published yet", dict(app=None), "non c'è ancora nessuna app"),
         ("1.153.0: nothing published, the reason in English", dict(app={"available": False, "none": True, "reason": "no app published"}), "non c'è ancora nessuna app"),
         ("the backend says the file is not whole", dict(app={"available": False, "reason": "l'APK non corrisponde a versione.json (impronta diversa)"}), "non è completa (l'APK non corrisponde a versione.json (impronta diversa))"),
-        ("a backend that does not know apps (404)", dict(app_apk_status=404), "non conosce ancora l'app"),
+        ("the app route answers 404", dict(app_apk_status=404), "non risponde"),
         ("the backend fails (500)", dict(app_apk_status=500), "non risponde"),
-        ("the backend answers nonsense", dict(app={"available": True, "version": "x"}), "non conosce ancora l'app"),
+        ("the backend answers nonsense", dict(app={"available": True, "version": "x"}), "non risponde"),
     ):
         P = fresh(b, **kwargs)
         open_software(P)

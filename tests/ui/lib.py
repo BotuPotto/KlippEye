@@ -2,7 +2,7 @@ import json, os, subprocess, sys, time, urllib.request
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 POLL_PATHS = ("/printer/objects/query", "/api/printer", "/server/gcode_store", "/server/files/metadata",
-              "/printer/objects/list", "/api/calibration/selected", "/api/macros/list",
+              "/printer/objects/list", "/api/macros/list",
               "/api/print/detector/status", "/api/print/last_analysis", "/server/files/list",
               "/machine/proc_stats", "/machine/system_info", "/machine/update/status", "/printer/info",
               "/api/logs/list", "/server/files/gcodes/", "/api/status", "/server/files/directory",

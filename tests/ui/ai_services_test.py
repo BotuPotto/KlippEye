@@ -147,12 +147,6 @@ with sync_playwright() as p:
     ok("a key the service refuses: the page says the list could not be read, with the service's words", wait_until(lambda: P.pg.locator("[data-ai-models-error]").count() == 1) and "Invalid API Key" in P.pg.locator("[data-ai-models-error]").inner_text(), body(P)[-500:])
     P.ctx.close()
 
-    # --- an older backend
-    P = fresh(b, brain="old")
-    open_ai_page(P)
-    ok("a backend before 1.27: 'update KlippEye'", wait_until(lambda: "aggiorna KlippEye per scegliere il servizio e il modello IA" in body(P)), body(P)[-500:])
-    P.ctx.close()
-
     # --- the logs: the gear opens their AI settings at the top of the card
     P = fresh(b, tab="sistema")   # 1.113: the logs are on the System page
     gear = P.pg.locator("[data-logs-gear]")

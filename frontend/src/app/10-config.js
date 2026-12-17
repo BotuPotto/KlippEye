@@ -9,9 +9,6 @@ const TAB_IDS = ["home", "controllo", "files", "config", "sistema"];
 /** localStorage keys (all owned by this dashboard). */
 const STORAGE_KEYS = {
   currentTab: "ke_current_tab",
-  lastAiAnalysis: "ke_last_ai",
-  lastAiAnalysisTime: "ke_last_ai_time",
-  calibrationSelected: "ke_calibration_selected",
   calibrationMacrosCache: "ke_calibration_macros_cache",
   calibrationCacheTime: "ke_calibration_cache_time",
   zOffsetStep: "ke_zoffset_step",

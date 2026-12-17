@@ -102,12 +102,12 @@ with sync_playwright() as p:
     ok("«Salta la guida»: closed, and not shown by itself any more (done on the Raspberry)", P.pg.locator(".setup").count() == 0 and wait_until(lambda: stored().get("setup", {}).get("done") is True))
     P.close()
 
-    # an installation of a release before 1.22: settings saved already, without "setup"
+    # an installation already set up: settings saved with "setup" done
     mock.reset()
-    req = urllib.request.Request(mock.base + "/server/database/item", data=json.dumps({"namespace": "klippeye", "key": "settings", "value": {"printer": {"brand": "vzbot", "name": "VzBot.287"}, "language": "it", "_t": 1}}).encode(), headers={"content-type": "application/json"}, method="POST")
+    req = urllib.request.Request(mock.base + "/server/database/item", data=json.dumps({"namespace": "klippeye", "key": "settings", "value": {"printer": {"brand": "vzbot", "name": "VzBot.287"}, "language": "it", "setup": {"done": True}, "_t": 1}}).encode(), headers={"content-type": "application/json"}, method="POST")
     urllib.request.urlopen(req).read()
     P = open_page(b, reset=False)
-    ok("an installation already set up (settings saved by an older release): the guide is not forced on it", P.pg.locator(".setup").count() == 0)
+    ok("an installation already set up: the guide is not forced on it", P.pg.locator(".setup").count() == 0)
     P.pg.click('button[aria-label="Impostazioni"]'); P.pg.wait_for_selector(".drawer"); P.settle(500)
     ok("... the menu offers it without the «Avvia» badge", "Avvia" not in P.pg.locator('.set-entry[data-page="setup"]').inner_text())
 

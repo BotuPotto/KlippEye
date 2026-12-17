@@ -117,7 +117,7 @@ check("1.130: without a model the levels are the settings' (35 %, 80 %)", _g["le
 _det = _lb.detector
 _frame = fakes.frame()
 _lb.AI_CONFIG_PATH = os.path.join(tmp(), "ai.json")
-json.dump({"api_key": "k" * 30, "provider": "groq"}, open(_lb.AI_CONFIG_PATH, "w"))   # an online AI that can be asked
+json.dump({"keys": {"groq": "k" * 30}}, open(_lb.AI_CONFIG_PATH, "w"))   # an online AI that can be asked
 check("... without a model: an alarm of the motion detection asks the online AI, no alarm does not",
       _det._local_look(_frame, 1000.0, True) is True and _det.local_state["why"] == "motion" and _det._local_look(_frame, 1003.0, False) is False)
 

@@ -25,12 +25,6 @@ async function loadMacroCatalog() {
     .sort((a, b) => a.name.localeCompare(b.name));
 }
 
-/** The old "Calibrations" choice (before 1.33), kept by the backend: only read once, to turn it into a group. */
-async function loadLegacySelection() {
-  const json = await fetchJson("/api/calibration/selected").catch(() => null);
-  return json && json.ok && Array.isArray(json.selected) ? json.selected : null;
-}
-
 /**
  * Every macro of the printer, shared by the cards and Settings → Macros: read once (and kept on this device for the next
  * opening), again when Klipper restarts and when Settings → Macros opens. Names in upper case.
@@ -73,30 +67,6 @@ const macroCatalogStore = (() => {
 function useMacroCatalog() {
   const view = useSyncExternalStore(macroCatalogStore.subscribe, macroCatalogStore.snapshot);
   return { ...view, refresh: macroCatalogStore.refresh };
-}
-
-/**
- * 1.33: the macros chosen in the old "Calibrations" card become a group "Calibrations" (groups mode), when the settings have
- * come from the Raspberry (before, they could be the defaults of a device that has not asked yet) and have no groups. The
- * backend's old list is then emptied, so it happens once (and not again after "Restore the initial values").
- */
-function useMacroMigration() {
-  const { sync, update } = useSettings();
-  const done = useRef(false);
-  useEffect(() => {
-    if (done.current || sync.state !== "shared") return;
-    done.current = true;
-    loadLegacySelection().then((selected) => {
-      const names = cleanMacroNames(selected || []);
-      if (!names.length) return;
-      update((draft) => {
-        if (draft.macros.groups.length) return;
-        draft.macros.mode = "groups";
-        draft.macros.groups = [{ id: "calib", name: tx("Calibrations"), color: "none", show: { standby: true, printing: true, paused: true }, macros: names }];
-      });
-      fetch("/api/calibration/selected", { method: "POST", headers: JSON_HEADERS, body: JSON.stringify({ selected: [] }) }).catch(noop);
-    });
-  }, [sync.state]);
 }
 
 /* ---------------------------------------------------------------------------

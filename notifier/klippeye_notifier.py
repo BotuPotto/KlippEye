@@ -623,7 +623,7 @@ class Notice:
 @dataclass
 class AiVerdict:
     key: str  # changes with every new analysis
-    action: str  # "CONTINUE" | "PAUSE" | "CANCEL" | "" (or CONTINUA / PAUSA / CANCELLA from an older backend)
+    action: str  # "CONTINUE" | "PAUSE" | "CANCEL" | ""
     defects: Optional[Dict[str, Tuple[bool, float]]] = None  # {"spaghetti": (detected, confidence %), ...}; None: the verdict has no details
     local: Optional[str] = None  # 1.141.0: None for an online AI's verdict; for the local model's alone, why no online AI judged ("off", "unavailable", "" if not said)
 
@@ -1111,7 +1111,7 @@ class Watcher:
     def _level(self, verdict: AiVerdict) -> int:
         """0 nothing, 1 pause, 2 cancel: what the verdict recommends once the dashboard's filters have been applied."""
         action = verdict.action.upper()
-        level = 2 if "CANCEL" in action else 1 if "PAUS" in action else 0  # CANCEL / PAUSE, also CANCELLA / PAUSA (before 1.6.0)
+        level = 2 if "CANCEL" in action else 1 if "PAUSE" in action else 0
         ai = self.dash["ai"]
         if level and not all(ai["defects"].values()) and verdict.defects:  # without details (plain words): nothing to filter on
             counts = [name for name, (detected, _) in verdict.defects.items() if detected and ai["defects"].get(name, True)]
@@ -1190,7 +1190,7 @@ def http_json(url: str, method: str = "GET", body: Any = None, headers: Optional
 
 
 def ai_action(response: Dict[str, Any]) -> str:
-    """The action ("CONTINUE" | "PAUSE" | "CANCEL", or the Italian words of releases before 1.6.0) of a /api/print/last_analysis answer, as the dashboard reads it."""
+    """The action ("CONTINUE" | "PAUSE" | "CANCEL") of a /api/print/last_analysis answer, as the dashboard reads it."""
     analysis = response.get("analysis")
     candidates: List[Any] = []
     if isinstance(analysis, dict):

@@ -78,7 +78,6 @@ def default_state():
         "light": 0,
         "ext_t": 215.3, "ext_target": 220, "bed_t": 60.1, "bed_target": 60,
         "gcode_log": [],           # received scripts
-        "calib_selected": [],         # 1.33: the old "Calibrations" choice (macros_test: it becomes a group)
         "long_macro": False,        # adds a macro with a very long name and parameters (the parameter form must fit its buttons)
         "ai_key_ok": True,
         # 1.32: the Tune card and the leveling tools
@@ -110,7 +109,7 @@ def default_state():
         "deleted": [], "delete_error": "",
         "detector_status": "scanning",
         "has_analysis": True,
-        "analysis_action": "CONTINUA",
+        "analysis_action": "CONTINUE",
         "ai_answer": None, "ai_answers": [],   # the person's answers to the alarm (/api/print/last_analysis/answer, 1.25)
         "review": None, "review_answers": [],
         "personal_posts": [],       # 1.107: what the page sent to /api/local_model/personal*
@@ -169,7 +168,6 @@ def default_state():
         "reboot_down": 4.0,         # seconds the whole machine does not answer after /machine/reboot
         "services": default_services(),
         # --- KlippEye backend release 1.0: /api/version, thresholds of the AI monitor, update manager entry "klippeye"
-        "brain": "ok",              # ok | old (no /api/version, no /api/backend/*: a backend before release 1.0)
         "brain_down": False,        # the backend does not answer at all (restarting)
         "backend_release": "1.0.0", "brain_started": 1760000000, "brain_service": "klippeye",   # 1.175.0: klippeye-NAME for another printer's KlippEye
         "brain_restart_s": 2.5,     # seconds the backend is away when it restarts
@@ -1389,8 +1387,6 @@ def brain_cfg_reply(ok=True, status=200, **extra):
 
 @app.route("/api/version")
 def api_version():
-    if S["brain"] == "old":
-        return Response("<!doctype html><title>404 Not Found</title>", status=404, mimetype="text/html")
     return jsonify(ok=True, release=S["backend_release"], api=2, git={"commit": "a1b2c3d", "branch": "main"}, started=S["brain_started"], uptime=int(time.time()) % 5000 + 600,
                    python="3.11.2", has_cv2=S["brain_has_cv2"], data_dir="/home/pi/printer_data/klippeye", frontend="/home/pi/klippeye/frontend/klippeye_frontend.html",
                    service=S["brain_service"])
@@ -1435,7 +1431,7 @@ def mock_auth_status():
 @app.route("/api/app/version")
 def api_app_version():
     S["app_apk_hits"] += 1
-    if S["brain"] == "old" or S["app_apk_status"] == 404:
+    if S["app_apk_status"] == 404:
         return Response("<!doctype html><title>404 Not Found</title>", status=404, mimetype="text/html")
     if S["app_apk_status"] != 200:
         return jsonify(error="mock failure"), S["app_apk_status"]
@@ -1452,8 +1448,6 @@ def rec_find(sid):
 
 @app.route("/api/recordings")
 def mock_recordings():
-    if S["brain"] == "old":
-        return Response("<!doctype html><title>404 Not Found</title>", status=404, mimetype="text/html")
     values = brain_values()
     rows = []
     for r in sorted(S["recordings"], key=lambda x: x["id"], reverse=True):  # newest first, as the backend lists them
@@ -1532,8 +1526,6 @@ def mock_recording_label(sid):
 @app.route("/api/camera/calibration")
 def mock_camera_calibration():
     """Not calibrated, nothing being taken (the calibration itself is tried with the real backend: camcal_test.py)."""
-    if S["brain"] == "old":
-        return Response("<!doctype html><title>404 Not Found</title>", status=404, mimetype="text/html")
     return jsonify(ok=True, saved=None, watch={"state": "unknown"}, usable=False, draft={}, marks={"state": "idle"}, printer=None, targets=[], has_cv2=True)
 
 
@@ -1646,8 +1638,6 @@ def mock_alert_label(aid):
 
 @app.route("/api/logos")
 def api_logos():
-    if S["brain"] == "old":
-        return Response("<!doctype html><title>404 Not Found</title>", status=404, mimetype="text/html")
     return jsonify(ok=True, files=list(S["logos"]))
 
 @app.route("/logos/<name>")
@@ -1674,8 +1664,6 @@ def app_apk_file():
 
 @app.route("/api/backend/config", methods=["GET", "POST"])
 def api_brain_config():
-    if S["brain"] == "old":
-        return Response("<!doctype html><title>404 Not Found</title>", status=404, mimetype="text/html")
     if request.method == "GET":
         return brain_cfg_reply(defaults={spec["key"]: spec["default"] for spec in BRAIN_SPEC}, groups=BRAIN_GROUPS,
                                spec=[{k: v for k, v in spec.items() if k != "pattern"} for spec in BRAIN_SPEC], path="/home/pi/printer_data/klippeye/brain.json",
@@ -1700,8 +1688,6 @@ def api_brain_config():
 
 @app.route("/api/backend/config/reset", methods=["POST"])
 def api_backend_config_reset():
-    if S["brain"] == "old":
-        return Response("<!doctype html><title>404 Not Found</title>", status=404, mimetype="text/html")
     body = request.get_json(silent=True) or {}
     keys = body.get("keys") if isinstance(body.get("keys"), list) else [spec["key"] for spec in BRAIN_SPEC]
     S["brain_cfg_log"].append({"reset": keys})
@@ -1723,12 +1709,6 @@ def macros_list():
         {"name": "PARK_TEST", "file": "macros/park.cfg", "description": "Park test", "params": [{"name": "X", "default": "100", "type": "int"}, {"name": "Y", "default": "50", "type": "int"}, {"name": "NOTE", "default": "", "type": "text"}], "has_params": True, "source": "brain"},
         {"name": "SHAPER_CALIBRATE", "file": "macros/shaper.cfg", "description": "dummy", "params": [], "has_params": False, "source": "shaketune_scan"}]
         + [{"name": name, "file": "", "description": "", "params": [], "has_params": False, "source": "klipper"} for name in ("LUCI_OFF", "LUCI_ON", "VAR_LUCI")])
-@app.route("/api/calibration/selected", methods=["GET", "POST"])
-def calib_selected():
-    if request.method == "POST":
-        S["calib_selected"] = (request.get_json(force=True, silent=True) or {}).get("selected", [])
-        return jsonify(ok=True, count=len(S["calib_selected"]))
-    return jsonify(ok=True, selected=S["calib_selected"], count=len(S["calib_selected"]))
 @app.route("/api/logs/list")
 def logs_list():
     files = [{"name": "klippy.log", "size": 2048000, "size_h": "2.0 MB", "modified": NOW, "modified_str": "20/10 14:00"},
@@ -1863,8 +1843,6 @@ def ai_cfg():
 
 @app.route("/api/ai/config", methods=["GET", "POST"])
 def ai_config():
-    if S["brain"] == "old":
-        return jsonify(configured=S["ai_key_ok"], provider="groq", model="", key_preview="…AB12")
     if request.method == "GET":
         return jsonify(ai_services.summary(ai_cfg()))
     body = request.get_json(silent=True) or {}
@@ -1894,10 +1872,10 @@ def last_analysis():
     if not S["has_analysis"]:
         return jsonify(ok=True, has_analysis=False)
     inner = json.dumps({"spaghetti": {"detected": False, "confidence": 12, "note": "layers regolari"}, "empty_bed": {"detected": False, "confidence": 3},
-                        "layer_shift": {"detected": False, "confidence": 5}, "warping": {"detected": S["analysis_action"] != "CONTINUA", "confidence": 61},
+                        "layer_shift": {"detected": False, "confidence": 5}, "warping": {"detected": S["analysis_action"] != "CONTINUE", "confidence": 61},
                         "action": S["analysis_action"], "summary": "Stampa regolare, nessun difetto rilevato."})
     return jsonify(ok=True, has_analysis=True, timestamp="2026-10-20 14:00:00", model="llama-vision", progress=42,
-                   analysis={"analysis": inner, "action": S["analysis_action"], "summary": "Stampa regolare." if S["analysis_action"] in ("CONTINUA", "CONTINUE") else "Spaghetti sul piatto, il pezzo si è staccato."},
+                   analysis={"analysis": inner, "action": S["analysis_action"], "summary": "Stampa regolare." if S["analysis_action"] == "CONTINUE" else "Spaghetti sul piatto, il pezzo si è staccato."},
                    alert_id="20261020-140000", image="20261020-140000-now.jpg", answer=S["ai_answer"])
 @app.route("/api/print/last_analysis/answer", methods=["POST"])
 def last_analysis_answer():

@@ -54,10 +54,10 @@ def _raises(fn):
 
 
 def load_brain(path, data_dir, fake=None, brain_json=None, name=None):
-    """Imports a fresh copy of the Brain with its own data folder (and optionally a prepared brain.json)."""
+    """Imports a fresh copy of the Brain with its own data folder (and optionally a prepared monitor.json)."""
     os.makedirs(data_dir, exist_ok=True)
     if brain_json is not None:
-        with open(os.path.join(data_dir, "brain.json"), "w", encoding="utf-8") as f:
+        with open(os.path.join(data_dir, "monitor.json"), "w", encoding="utf-8") as f:
             json.dump(brain_json, f)
     os.environ["KLIPPEYE_DATA"] = data_dir
     modname = name or "brain_%d" % len(_modules)
@@ -126,7 +126,7 @@ def fresh_ai(post):
     b_ai = load_brain(NEW_BRAIN, dd, fake, brain_json={"values": {"enabled": False}})
     b_ai.requests.post = post
     b_ai.AI_CONFIG_PATH = os.path.join(dd, "ai.json")
-    json.dump({"api_key": "k" * 30, "provider": "groq"}, open(b_ai.AI_CONFIG_PATH, "w"))
+    json.dump({"keys": {"groq": "k" * 30}}, open(b_ai.AI_CONFIG_PATH, "w"))
     cur, prev = os.path.join(dd, "a.jpg"), os.path.join(dd, "a_prima.jpg")
     open(cur, "wb").write(fakes.jpeg(fakes.frame(BLOB)))
     open(prev, "wb").write(fakes.jpeg(fakes.frame()))

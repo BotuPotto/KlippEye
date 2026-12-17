@@ -72,7 +72,7 @@ with sync_playwright() as p:
     P.shot(f"{out}/printing.png", tall=False)
     P.close()
 
-    P = start(b, printing=True, detector_status="scanning", has_analysis=True, analysis_action="PAUSA")
+    P = start(b, printing=True, detector_status="scanning", has_analysis=True, analysis_action="PAUSE")
     P.settle(4500)  # the AI monitor is read every 4 s
     alarm = P.pg.evaluate(SLOTS)
     ok("... alarm: the camera goes on top, the rest steps back", alarm[0] == "camera" and P.pg.locator("[data-slot=temps].home-dim").count() == 1, alarm)

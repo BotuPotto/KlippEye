@@ -154,7 +154,7 @@ const gcodeFileParser = {
   },
 };
 
-/** The colours (the ones of the editor before 1.41, after VS Code's dark theme). */
+/** The colours of the editor (after VS Code's dark theme). */
 const editorHighlightStyle = () =>
   CM.HighlightStyle.define([
     { tag: CM.tags.comment, color: "#6a9955" },

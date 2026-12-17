@@ -21,14 +21,14 @@ check("the answer carries spec, groups and api", j["api"] == 2 and len(j["spec"]
 check("every spec entry has a label and an existing group", all(s["label"] and s["group"] in [g["id"] for g in j["groups"]] for s in j["spec"]))
 check("numeric entries give minimum, maximum and unit", all(("min" in s and "max" in s) for s in j["spec"] if s["type"] in ("int", "float")))
 check("the internal pattern does not leak into the spec", all("pattern" not in s for s in j["spec"]))
-check("enabled=false read from brain.json: the detector does not start", b.detector.running is False and j["values"]["enabled"] is False)
+check("enabled=false read from monitor.json: the detector does not start", b.detector.running is False and j["values"]["enabled"] is False)
 
 r = client.post("/api/backend/config", json={"values": {"sensitivity": 50, "trigger_count": 5}})
 j = r.get_json()
 check("POST valido: 200, ok, changed", r.status_code == 200 and j["ok"] and sorted(j["changed"]) == ["sensitivity", "trigger_count"], j)
 check("... puts the thresholds in use in the detector", b.detector.sensitivity == 50 and b.detector.trigger_threshold == 5)
 saved = json.load(open(os.path.join(d, "monitor.json")))
-check("... and saves them in monitor.json (brain.json before 1.3.0, renamed by itself)", saved["values"]["sensitivity"] == 50 and saved["values"]["trigger_count"] == 5 and saved["formato"] == 1, saved)
+check("... and saves them in monitor.json", saved["values"]["sensitivity"] == 50 and saved["values"]["trigger_count"] == 5 and saved["formato"] == 1, saved)
 check("... leaving no temporary files", [f for f in os.listdir(d) if f.startswith(".tmp")] == [], os.listdir(d))
 
 r = client.post("/api/backend/config", json={"values": {"sensitivity": 500, "cooldown": 5, "pippo": 1}})
@@ -40,7 +40,7 @@ check("... and the message says why (in English)", "must be between" in j["error
 for bad, label in (({"sensitivity": True}, "bool al posto di un numero"), ({"sensitivity": 3.5}, "decimale in un intero"), ({"sensitivity": "abc"}, "testo"),
                    ({"sensitivity": None}, "null"), ({"enabled": 1}, "1 al posto di sì/no"), ({"enabled": "true"}, "'true' al posto di sì/no"),
                    ({"roi": [0, 0, 5, 50]}, "area troppo stretta"), ({"roi": [50, 0, 60, 50]}, "area fuori dall'immagine"), ({"roi": [1, 2, 3]}, "area con 3 numeri"),
-                   ({"ai_model": "a b"}, "modello con spazi"), ({"ai_model": "x" * 200}, "modello troppo lungo"), ({"score_threshold": float("nan")}, "NaN")):
+                   ({"score_threshold": float("nan")}, "NaN")):
     try:
         r = client.post("/api/backend/config", json={"values": bad})
         code = r.status_code
@@ -58,14 +58,14 @@ check("a body that is not JSON gives 400", r.status_code == 400)
 r = client.post("/api/backend/config", json={"values": {"roi": [10, 15.55, 70, 60.04]}})
 check("area: rounded to one decimal and converted to 1080x720 pixels", r.status_code == 200 and b.backend_config.snapshot()["roi"] == [10.0, 15.6, 70.0, 60.0]
       and b.detector.roi == (108, 112, 756, 432), (b.backend_config.snapshot()["roi"], b.detector.roi))
-r = client.post("/api/backend/config", json={"values": {"border": 30, "warmup_seconds": 20, "min_progress": 0.5, "hotend_tolerance": 12, "ai_model": "qwen/qwen3.8-27b", "ai_cooldown": 300, "cooldown": 30}})
+r = client.post("/api/backend/config", json={"values": {"border": 30, "warmup_seconds": 20, "min_progress": 0.5, "hotend_tolerance": 12, "ai_cooldown": 300, "cooldown": 30}})
 check("all the other thresholds reach the detector", r.status_code == 200 and b.detector.border == 0.30 and b.detector.warmup == 20 and b.detector.min_progress == 0.5
-      and b.detector.hotend_tol == 12 and b.detector.ai_model == "qwen/qwen3.8-27b" and b.detector.ai_cooldown == 300 and b.detector.cooldown_sec == 30)
+      and b.detector.hotend_tol == 12 and b.detector.ai_cooldown == 300 and b.detector.cooldown_sec == 30)
 
 # persistenza: un Brain nuovo che parte con la stessa cartella ritrova tutto
 b2 = load_brain(NEW_BRAIN, d, brain_json=None)
 v2 = b2.backend_config.snapshot()
-check("persistence: after a restart the thresholds are the saved ones", v2["sensitivity"] == 41 and v2["border"] == 30 and v2["ai_model"] == "qwen/qwen3.8-27b" and v2["roi"] == [10.0, 15.6, 70.0, 60.0], v2)
+check("persistence: after a restart the thresholds are the saved ones", v2["sensitivity"] == 41 and v2["border"] == 30 and v2["roi"] == [10.0, 15.6, 70.0, 60.0], v2)
 check("... and the detector uses them at once", b2.detector.sensitivity == 41 and b2.detector.warmup == 20 and b2.detector.roi == (108, 112, 756, 432))
 b2.detector.stop()
 
@@ -82,14 +82,14 @@ v3 = b3.backend_config.snapshot()
 check("odd values in the file: ignored one by one, the others stay", v3["sensitivity"] == 35 and v3["trigger_count"] == 3 and v3["cooldown"] == 45 and v3["roi"] == [20, 20, 60, 60], v3)
 d3 = tmp()
 os.makedirs(d3, exist_ok=True)
-open(os.path.join(d3, "brain.json"), "w").write("{ questo non e' json")
+open(os.path.join(d3, "monitor.json"), "w").write("{ questo non e' json")
 os.environ["KLIPPEYE_DATA"] = d3
 b4 = load_brain(NEW_BRAIN, d3)
 check("damaged file: the Brain still starts with the usual values", b4.backend_config.snapshot() == b4.config_defaults())
 check("... and the damaged file is set aside, not lost", any(f.startswith("monitor.json.damaged-") for f in os.listdir(d3)), os.listdir(d3))
 b4.detector.stop()
 d4 = tmp()
-open(os.path.join(d4, "brain.json"), "w").write("[1,2,3]")
+open(os.path.join(d4, "monitor.json"), "w").write("[1,2,3]")
 b5 = load_brain(NEW_BRAIN, d4)
 check("file with the wrong shape (a list): the usual values", b5.backend_config.snapshot() == b5.config_defaults())
 b5.detector.stop()
@@ -172,49 +172,27 @@ rk2 = tmp(); os.makedirs(rk2, exist_ok=True)
 json.dump({"time": 2, "restored": ["b"], "failed": []}, open(os.path.join(rk2, "repair.json"), "w"))
 b8c = load_brain(NEW_BRAIN, rk2, brain_json={"values": {"enabled": False}})
 check("1.3.0: the last repair is read from repair.json", b8c.app.test_client().get("/api/version").get_json()["repair"] == {"time": 2, "restored": ["b"], "failed": []})
-mg = tmp(); os.makedirs(os.path.join(mg, "allarmi"), exist_ok=True)
-open(os.path.join(mg, "allarmi", "storico.jsonl"), "w").write(json.dumps({"id": "20260101-000000", "esito": "analizzato", "con_foto_di_prima": True, "osservazione": "x", "image": "20260101-000000-adesso.jpg"}) + "\n")
-open(os.path.join(mg, "allarmi", "20260101-000000-adesso.jpg"), "wb").write(b"\xff\xd8\xff\xd9")
-bmg = load_brain(NEW_BRAIN, mg, brain_json={"values": {"enabled": False, "sensitivity": 44}})
-check("1.3.0: brain.json diventa monitor.json (stesse soglie)", os.path.isfile(os.path.join(mg, "monitor.json")) and not os.path.exists(os.path.join(mg, "brain.json")) and bmg.backend_config.snapshot()["sensitivity"] == 44, os.listdir(mg))
-check("... allarmi/ diventa alerts/ e storico.jsonl history.jsonl", os.path.isfile(os.path.join(mg, "alerts", "history.jsonl")) and not os.path.exists(os.path.join(mg, "allarmi")), os.listdir(mg))
-h_old = bmg.read_alert_history()
-check("... old events are read with the English keys", h_old and h_old[0]["outcome"] == "analizzato" and h_old[0]["with_reference"] is True and h_old[0]["observation"] == "x" and "esito" not in h_old[0], h_old)
-check("... and their pictures can still be downloaded", bmg.app.test_client().get("/api/print/alerts/image/20260101-000000-adesso.jpg").status_code == 200)
+mg = tmp(); os.makedirs(mg, exist_ok=True)
+json.dump({"values": {"sensitivity": 44}}, open(os.path.join(mg, "brain.json"), "w"))
+bmg = load_brain(NEW_BRAIN, mg)
+check("1.198.4: an old brain.json is not adopted", bmg.backend_config.snapshot()["sensitivity"] != 44 and os.path.isfile(os.path.join(mg, "brain.json")) and not os.path.exists(os.path.join(mg, "monitor.json")), os.listdir(mg))
 
-# chiave dell'IA: nuovo posto con permessi 600, vecchio posto ancora letto
+# chiave dell'IA: nel posto con permessi 600
 dk = tmp()
 bk = load_brain(NEW_BRAIN, dk, brain_json={"values": {"enabled": False}})
 ck = bk.app.test_client()
-r = ck.post("/api/ai/config", json={"api_key": "k" * 30, "provider": "groq"})
+r = ck.post("/api/ai/config", json={"key": {"provider": "groq", "api_key": "k" * 30}})
 j = r.get_json()
 mode = stat.S_IMODE(os.stat(os.path.join(dk, "ai.json")).st_mode)
 check("saving the AI key: it goes into ai.json with permissions 600", r.status_code == 200 and j["saved_to"] == [os.path.join(dk, "ai.json")] and mode == 0o600, (j, oct(mode)))
 g = ck.get("/api/ai/config").get_json()
-check("... and the key never comes out whole", g["configured"] and "k" * 30 not in json.dumps(g) and g["provider"] == "groq", g)
+check("... and the key never comes out whole", g["logs"]["usable"] and "k" * 30 not in json.dumps(g) and g["logs"]["provider"] == "groq", g)
 def ai_key(brain):   # 1.157.1: what load_ai_config gave, now read the way the code reads it
     cfg = brain.ai_services.normalize(brain._read_ai_file())
     return cfg["keys"].get(cfg["logs"]["provider"], "")
 
 
 check("... the saved key is read back from ai.json", ai_key(bk) == "k" * 30)
-# files of before release 1.0 in the home folder: copied once into the data folder
-old_home = tmp()
-os.makedirs(os.path.join(old_home, "printer_data", "config"))
-json.dump({"api_key": "L" * 30, "provider": "openai"}, open(os.path.join(old_home, "vzbot_ai_config.json"), "w"))
-json.dump({"selected": ["a", "b"]}, open(os.path.join(old_home, "printer_data", "config", "vzbot_calibration_selected.json"), "w"))
-saved_home = os.environ["HOME"]
-os.environ["HOME"] = old_home
-dk2 = tmp()
-bk2 = load_brain(NEW_BRAIN, dk2, brain_json={"values": {"enabled": False}})
-check("old files: the AI key of before 1.0 is copied into the data folder (mode 600) and read", ai_key(bk2) == "L" * 30 and stat.S_IMODE(os.stat(os.path.join(dk2, "ai.json")).st_mode) == 0o600)
-check("... and the chosen calibrations too", bk2.load_calibration_selected() == ["a", "b"])
-bk2.app.test_client().post("/api/ai/config", json={"api_key": "N" * 30})
-bk3 = load_brain(NEW_BRAIN, dk2, brain_json={"values": {"enabled": False}})
-check("... only once: a new key is not overwritten by the old file at the next start", ai_key(bk3) == "N" * 30)
-check("... the old file is not touched", json.load(open(os.path.join(old_home, "vzbot_ai_config.json")))["api_key"] == "L" * 30)
-os.environ["HOME"] = saved_home
-
 # ponte verso Moonraker: attesa lunga solo per update/servizi
 seen = {}
 
@@ -509,7 +487,7 @@ class AIResp:
     status_code = 200
 
     def json(self):
-        return {"choices": [{"message": {"content": json.dumps({"spaghetti": {"detected": False, "confidence": 10}, "action": "CONTINUA", "summary": "tutto bene"})}}]}
+        return {"choices": [{"message": {"content": json.dumps({"spaghetti": {"detected": False, "confidence": 10}, "action": "CONTINUE", "summary": "tutto bene"})}}]}
 
 
 def fake_post(url, headers=None, json=None, timeout=None):
@@ -523,17 +501,17 @@ for provider, expected_default in (("groq", "qwen/qwen3.8-27b"), ("openai", "gpt
     mm = load_brain(NEW_BRAIN, dm, fake, brain_json={"values": {"enabled": False}})
     mm.requests.post = fake_post
     mm.AI_CONFIG_PATH = os.path.join(dm, "ai.json")
-    json.dump({"api_key": "k" * 30, "provider": provider}, open(mm.AI_CONFIG_PATH, "w"))
+    json.dump({"keys": {provider: "k" * 30}}, open(mm.AI_CONFIG_PATH, "w"))
     img = os.path.join(dm, "a.jpg")
     open(img, "wb").write(fakes.jpeg(fakes.frame()))
     mm.detector.last_ai_call = 0
     mm.detector.call_ai_analysis(img)
     check("AI %s: with no model chosen it uses the default one" % provider, cap.get("model") == expected_default, cap)
-    mm.set_backend_config({"ai_model": "mio/modello-nuovo"})
+    json.dump({"keys": {provider: "k" * 30}, "monitor": {"provider": provider, "model": "mio/modello-nuovo"}}, open(mm.AI_CONFIG_PATH, "w"))
     mm.detector.last_ai_call = 0
     mm.detector.call_ai_analysis(img)
-    check("AI %s: with ai_model chosen it uses that one" % provider, cap.get("model") == "mio/modello-nuovo", cap)
-    check("AI %s: the analysis is saved (CONTINUA in the answer becomes CONTINUE)" % provider, mm.detector.last_analysis and mm.detector.last_analysis["analysis"]["action"] == "CONTINUE")
+    check("AI %s: with a model chosen it uses that one" % provider, cap.get("model") == "mio/modello-nuovo", cap)
+    check("AI %s: the analysis is saved (CONTINUE in the answer)" % provider, mm.detector.last_analysis and mm.detector.last_analysis["analysis"]["action"] == "CONTINUE")
 
 # ---------------------------------------------------------------------------------------------------------------------
 

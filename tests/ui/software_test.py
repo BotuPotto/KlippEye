@@ -151,11 +151,6 @@ with sync_playwright() as p:
     ok("a waiting update is announced in the list", wait_until(lambda: pg.locator('.set-entry[data-page="software"] .set-entry__badge').count() == 1) and "aggiornamento disponibile" in pg.locator('.set-entry[data-page="software"] .set-entry__meta').inner_text(), pg.locator('.set-entry[data-page="software"]').inner_text())
     P.close()
 
-    P = fresh(b, brain="old")
-    open_menu(P)
-    ok("an old backend: both new entries say it must be updated", wait_until(lambda: "Servizio KlippEye da aggiornare" in P.pg.locator('.set-entry[data-page="software"] .set-entry__meta').inner_text()), P.pg.locator('.set-entry[data-page="software"] .set-entry__meta').inner_text())
-    P.close()
-
     # ====================================================================================== the thresholds
     P = fresh(b)
     pg = P.pg
@@ -255,11 +250,6 @@ with sync_playwright() as p:
     ok("a failed save is told", wait_until(lambda: "La modifica non è stata salvata" in pg.locator(".drawer__body").inner_text(), 4.0), pg.locator(".drawer__body").inner_text()[:300])
     pg.locator(".drawer__title").click()
     ok("... and the box when it is left", wait_until(lambda: num_box(P, "Soglia di cambiamento").input_value() == "35", 3.0))
-    P.close()
-
-    P = fresh(b, brain="old")
-    open_menu(P); go(P, "detector")
-    ok("an old backend: a clear note instead of an empty page", wait_until(lambda: "precedente alla 1.0" in P.pg.locator(".drawer__body").inner_text(), 3.0), P.pg.locator(".drawer__body").inner_text()[:300])
     P.close()
 
     P = fresh(b, brain_has_cv2=False, brain_running=False)
@@ -396,13 +386,6 @@ with sync_playwright() as p:
        wait_until(lambda: "aggiorna KlippEye anche per questa" in pg.locator(".drawer__body").inner_text(), 5.0) and "install.sh" not in pg.locator(".drawer__body").inner_text()
        and pg.locator("button", has_text="Controlla se c'è una versione nuova").count() == 0, pg.locator(".drawer__body").inner_text()[:600])
     ok("... the diagnostic hint names its command", "klippeye --instance b diagnose" in pg.locator(".drawer__body").inner_text(), pg.locator(".drawer__body").inner_text()[-600:])
-    P.close()
-
-    # old backend
-    P = fresh(b, brain="old")
-    pg = P.pg
-    open_menu(P); go(P, "software")
-    ok("an old backend: the page explains how to install release 1.0", wait_until(lambda: "precedente alla 1.0" in pg.locator(".drawer__body").inner_text() and "install.sh" in pg.locator(".drawer__body").inner_text(), 4.0), pg.locator(".drawer__body").inner_text()[:400])
     P.close()
 
     # this page and the backend differ

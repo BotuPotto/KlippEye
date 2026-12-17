@@ -82,14 +82,14 @@ ok("1.99: ... and Ukrainian", all(_uk.get(v) == vn.MESSAGES["uk"][k] for k, v in
 ok("every language has every text", all(set(texts) == set(vn.MESSAGES["en"]) and all(texts.values()) for texts in vn.MESSAGES.values()), {k: set(vn.MESSAGES["en"]) ^ set(t) for k, t in vn.MESSAGES.items()})
 
 # --------------------------------------------------------------------------------------------------- starting up says nothing
-s = Sim(); s.lines = [(1.0, RUNOUT)]; s.state = "complete"; s.ai = ai("old", "CANCELLA")
+s = Sim(); s.lines = [(1.0, RUNOUT)]; s.state = "complete"; s.ai = ai("old", "CANCEL")
 ok("start: a finished print, an old runout line and an old verdict are not news", s.step() == [] and s.step() == [] and s.step() == [])
 s = Sim(); s.klippy = "shutdown"; s.state = None
 ok("start: Klipper already in shutdown -> silent", s.step() == [] and s.step() == [])
 s = Sim(); s.klippy = None; s.state = None
 ok("Moonraker down at the start, then a print state that was there all along -> silent", s.step() == [] and s.step(klippy="ready", state="complete") == [] and s.step() == [])
 s = Sim(); s.ai = None
-ok("AI monitor unreachable at the start, then an old verdict shows up -> silent", s.step() == [] and s.step(ai=ai("old", "PAUSA")) == [] and s.step() == [])
+ok("AI monitor unreachable at the start, then an old verdict shows up -> silent", s.step() == [] and s.step(ai=ai("old", "PAUSE")) == [] and s.step() == [])
 
 # --------------------------------------------------------------------------------------------------- print end states
 def started(**kw):
@@ -142,26 +142,25 @@ s = Sim(); s.step(); ok("Moonraker unreachable for a while: nothing", s.step(kli
 s = started(); s.step(klippy=None, state=None); ok("... and a print that ends meanwhile is announced when it is back", s.step(klippy="ready", state="complete") == ["complete"])
 
 # --------------------------------------------------------------------------------------------------- AI
-s = started(); s.ai = ai("v0", "CONTINUA"); s.step()
-ok("AI: a new verdict that says CONTINUA is not announced", s.step(ai=ai("v1", "CONTINUA")) == [])
-ok("AI: PAUSA", s.step(ai=ai("v2", "PAUSA")) == ["ai_pause"] and s.log[-1][2] == USER_TEXTS["ai_pause"])
+s = started(); s.ai = ai("v0", "CONTINUE"); s.step()
+ok("AI: a new verdict that says CONTINUE is not announced", s.step(ai=ai("v1", "CONTINUE")) == [])
+ok("AI: PAUSE", s.step(ai=ai("v2", "PAUSE")) == ["ai_pause"] and s.log[-1][2] == USER_TEXTS["ai_pause"])
 ok("AI: the same verdict again: nothing", s.step() == [] and s.step() == [])
-ok("AI: then CANCELLA right away is announced (different notice)", s.step(ai=ai("v3", "CANCELLA")) == ["ai_cancel"] and s.log[-1][2] == USER_TEXTS["ai_cancel"])
-ok("AI: another PAUSA within 3 minutes: not repeated", s.step(ai=ai("v4", "PAUSA"), dt=10) == [])
-ok("AI: ... and after 3 minutes it is", s.step(ai=ai("v5", "PAUSA"), dt=200) == ["ai_pause"])
-s = started(); s.ai = ai("v0", "CONTINUA"); s.step(); ok("AI: 'Pausa' in lower case / with words around it", s.step(ai=ai("v1", "pausa consigliata")) == ["ai_pause"])
-s = started(); s.ai = ai("v0", "CONTINUE"); s.step(); ok("AI 1.6: the English words: PAUSE", s.step(ai=ai("v1", "PAUSE")) == ["ai_pause"])
-ok("AI 1.6: ... CANCEL", s.step(ai=ai("v2", "CANCEL")) == ["ai_cancel"]); ok("AI 1.6: ... CONTINUE says nothing", s.step(ai=ai("v3", "CONTINUE")) == [])
-s = Sim(); s.ai = ai("v0", "CONTINUA"); s.step(); s.step()
-ok("AI: a verdict while no print is running is ignored", s.step(ai=ai("v1", "CANCELLA")) == [])
-s = started(); s.ai = ai("none", ""); s.step(); ok("AI: no verdict yet, then a first one during the print -> announced", s.step(ai=ai("t|{...}", "PAUSA")) == ["ai_pause"])
-s = started(); s.ai = ai("v0", "PAUSA"); s.step(); ok("AI: Brain unreachable (None) and back with the same verdict: nothing", s.step(ai=None) == [] and s.step(ai=ai("v0", "PAUSA")) == [])
-s = started(); s.step(state="paused"); s.ai = ai("v0", "CONTINUA"); s.step(); ok("AI: during a pause the verdicts still count", "ai_cancel" in s.step(ai=ai("v1", "CANCELLA")))
+ok("AI: then CANCEL right away is announced (different notice)", s.step(ai=ai("v3", "CANCEL")) == ["ai_cancel"] and s.log[-1][2] == USER_TEXTS["ai_cancel"])
+ok("AI: another PAUSE within 3 minutes: not repeated", s.step(ai=ai("v4", "PAUSE"), dt=10) == [])
+ok("AI: ... and after 3 minutes it is", s.step(ai=ai("v5", "PAUSE"), dt=200) == ["ai_pause"])
+s = started(); s.ai = ai("v0", "CONTINUE"); s.step()
+ok("1.198.5: an Italian verdict word is not an action", s.step(ai=ai("v1", "PAUSA")) == [])
+s = Sim(); s.ai = ai("v0", "CONTINUE"); s.step(); s.step()
+ok("AI: a verdict while no print is running is ignored", s.step(ai=ai("v1", "CANCEL")) == [])
+s = started(); s.ai = ai("none", ""); s.step(); ok("AI: no verdict yet, then a first one during the print -> announced", s.step(ai=ai("t|{...}", "PAUSE")) == ["ai_pause"])
+s = started(); s.ai = ai("v0", "PAUSE"); s.step(); ok("AI: Brain unreachable (None) and back with the same verdict: nothing", s.step(ai=None) == [] and s.step(ai=ai("v0", "PAUSE")) == [])
+s = started(); s.step(state="paused"); s.ai = ai("v0", "CONTINUE"); s.step(); ok("AI: during a pause the verdicts still count", "ai_cancel" in s.step(ai=ai("v1", "CANCEL")))
 
 # --------------------------------------------------------------------------------------------------- switches
 for kind, drive in (("complete", lambda s: s.step(state="complete")), ("cancelled", lambda s: s.step(state="cancelled")), ("error", lambda s: s.step(klippy="shutdown"))):
     s = started(events={kind: False}); ok(f"switched off: {kind}", drive(s) == [])
-s = started(events={"ai_pause": False}); s.ai = ai("v0", "CONTINUA"); s.step(); ok("switched off: ai_pause (ai_cancel still on)", s.step(ai=ai("v1", "PAUSA")) == [] and s.step(ai=ai("v2", "CANCELLA")) == ["ai_cancel"])
+s = started(events={"ai_pause": False}); s.ai = ai("v0", "CONTINUE"); s.step(); ok("switched off: ai_pause (ai_cancel still on)", s.step(ai=ai("v1", "PAUSE")) == [] and s.step(ai=ai("v2", "CANCEL")) == ["ai_cancel"])
 s = started(messages={"complete": "Fatto!"}); ok("a message can be changed in the config, the others stay", s.step(state="complete") == ["complete"] and s.log[-1][2] == "Fatto!" and vn.message_text(cfg(messages={"complete": "x"}), None, "error") == USER_TEXTS["error"])
 s = started(language="it"); ok("language 'it' in notifier.json: Italian texts", s.step(state="complete") == ["complete"] and s.log[-1][2] == "Stampa completata!")
 s = started(language="xx"); ok("an unknown language in notifier.json: English", s.step(state="complete") == ["complete"] and s.log[-1][2] == "Print completed!")
@@ -176,13 +175,11 @@ ok("an empty console at the start: the first line is news", s.step() == ["runout
 
 # --------------------------------------------------------------------------------------------------- reading the AI answer
 cases = [
-    ({"analysis": {"action": "PAUSA"}}, "PAUSA"),
-    ({"analysis": {"analysis": json.dumps({"action": "CANCELLA", "summary": "x"}), "action": ""}}, "CANCELLA"),
-    ({"analysis": {"analysis": "Ecco il verdetto: " + json.dumps({"spaghetti": {}, "action": "PAUSA"}) + " fine"}}, "PAUSA"),
-    ({"analysis": {"analysis": {"action": "cancella"}}}, "CANCELLA"),
-    ({"analysis": json.dumps({"action": "CONTINUA"})}, "CONTINUA"),
-    ({"action": "pausa"}, "PAUSA"),
-    ({"analysis": {"analysis": "testo senza json"}}, ""),
+    ({"analysis": {"action": "PAUSE"}}, "PAUSE"),
+    ({"analysis": {"analysis": json.dumps({"action": "CANCEL", "summary": "x"}), "action": ""}}, "CANCEL"),
+    ({"analysis": {"analysis": "Here is the verdict: " + json.dumps({"spaghetti": {}, "action": "PAUSE"}) + " fine"}}, "PAUSE"),
+    ({"analysis": json.dumps({"action": "CONTINUE"})}, "CONTINUE"),
+    ({"analysis": {"analysis": "text without json"}}, ""),
     ({}, ""),
 ]
 for resp, want in cases:
@@ -253,7 +250,7 @@ class Sim2(Sim):
         self.actions += [a.kind for a in self.w.take_actions()]
         return [n.kind for n in out]
     def printing(self):
-        self.step(); self.step(state="printing"); self.step(ai=vn.AiVerdict(key="base", action="CONTINUA"))
+        self.step(); self.step(state="printing"); self.step(ai=vn.AiVerdict(key="base", action="CONTINUE"))
 def printing2(**over):
     s = Sim2(**over); s.printing(); return s
 
@@ -293,7 +290,7 @@ s = Sim2(language="it"); s.step(); s.step(state="printing"); s.settings = doc(la
 ok("language: the dashboard's choice wins over notifier.json", s.step(state="complete") == ["complete"] and s.log[-1][2] == "Print completed!", s.log)
 s = Sim2(messages={"complete": "Finito"}); s.step(); s.step(state="printing"); s.settings = doc(language="it")
 ok("language: a text written in notifier.json wins over the language", s.step(state="complete") == ["complete"] and s.log[-1][2] == "Finito", s.log)
-s = Sim2(); s.printing(); s.settings = doc(language="it", autoPause=True); s.step(ai=verdict("p1", "PAUSA")); s.w.report_action("pause", True); s.step(state="paused")
+s = Sim2(); s.printing(); s.settings = doc(language="it", autoPause=True); s.step(ai=verdict("p1", "PAUSE")); s.w.report_action("pause", True); s.step(state="paused")
 ok("language: the 'automatically' text is Italian too", [x[2] for x in s.log if x[1] == "ai_pause"] == ["Difetti di stampa rilevati: stampa messa in pausa automaticamente."], s.log)
 
 # ---- the notification switches of the dashboard win over notifier.json
@@ -310,117 +307,117 @@ ok("switch: the document emptied -> back to notifier.json (on)", s.step(state="c
 
 # ---- the filters on the AI verdict: nothing changes while they are at their defaults
 s = printing2(); s.settings = doc()
-ok("filters at their defaults: a PAUSA verdict notifies, whatever its details", s.step(ai=verdict("a", "PAUSA", warping=(False, 0))) == ["ai_pause"])
+ok("filters at their defaults: a PAUSE verdict notifies, whatever its details", s.step(ai=verdict("a", "PAUSE", warping=(False, 0))) == ["ai_pause"])
 s = printing2(); s.settings = doc(minConfidence=70)
-ok("1.19: an old minConfidence of the dashboard no longer hides a PAUSA (the backend's threshold already decided)", s.step(ai=verdict("a", "PAUSA", warping=(True, 61), spaghetti=(False, 10))) == ["ai_pause"])
+ok("1.19: an old minConfidence of the dashboard no longer hides a PAUSE (the backend's threshold already decided)", s.step(ai=verdict("a", "PAUSE", warping=(True, 61), spaghetti=(False, 10))) == ["ai_pause"])
 s = printing2(); s.settings = doc(defects={"warping": False})
-ok("defect off: a PAUSA caused only by warping is ignored", s.step(ai=verdict("a", "PAUSA", warping=(True, 90), spaghetti=(False, 5))) == [])
-ok("... but spaghetti at the same time counts", s.step(ai=verdict("b", "CANCELLA", warping=(True, 90), spaghetti=(True, 80))) == ["ai_cancel"])
+ok("defect off: a PAUSE caused only by warping is ignored", s.step(ai=verdict("a", "PAUSE", warping=(True, 90), spaghetti=(False, 5))) == [])
+ok("... but spaghetti at the same time counts", s.step(ai=verdict("b", "CANCEL", warping=(True, 90), spaghetti=(True, 80))) == ["ai_cancel"])
 s = printing2(); s.settings = doc(defects={"empty_bed": False, "warping": False})
-ok("defects off together: only enabled defects count", s.step(ai=verdict("a", "PAUSA", empty_bed=(True, 99), warping=(True, 99))) == [] and s.step(ai=verdict("b", "PAUSA", layer_shift=(True, 50))) == ["ai_pause"])
+ok("defects off together: only enabled defects count", s.step(ai=verdict("a", "PAUSE", empty_bed=(True, 99), warping=(True, 99))) == [] and s.step(ai=verdict("b", "PAUSE", layer_shift=(True, 50))) == ["ai_pause"])
 
 # ---- verdicts in a row
 s = printing2(); s.settings = doc(confirmations=2)
-ok("2 in a row: the first PAUSA verdict only waits", s.step(ai=verdict("a", "PAUSA")) == [])
-ok("... the second one notifies", s.step(ai=verdict("b", "PAUSA")) == ["ai_pause"])
+ok("2 in a row: the first PAUSE verdict only waits", s.step(ai=verdict("a", "PAUSE")) == [])
+ok("... the second one notifies", s.step(ai=verdict("b", "PAUSE")) == ["ai_pause"])
 s = printing2(); s.settings = doc(confirmations=2)
-s.step(ai=verdict("a", "PAUSA")); s.step(ai=verdict("b", "CONTINUA"))
-ok("2 in a row: a CONTINUA in between starts the count again", s.step(ai=verdict("c", "PAUSA")) == [] and s.step(ai=verdict("d", "PAUSA")) == ["ai_pause"])
+s.step(ai=verdict("a", "PAUSE")); s.step(ai=verdict("b", "CONTINUE"))
+ok("2 in a row: a CONTINUE in between starts the count again", s.step(ai=verdict("c", "PAUSE")) == [] and s.step(ai=verdict("d", "PAUSE")) == ["ai_pause"])
 s = printing2(); s.settings = doc(confirmations=3)
-ok("3 in a row", s.step(ai=verdict("a", "PAUSA")) == [] and s.step(ai=verdict("b", "PAUSA")) == [] and s.step(ai=verdict("c", "PAUSA")) == ["ai_pause"])
+ok("3 in a row", s.step(ai=verdict("a", "PAUSE")) == [] and s.step(ai=verdict("b", "PAUSE")) == [] and s.step(ai=verdict("c", "PAUSE")) == ["ai_pause"])
 s = printing2(); s.settings = doc(confirmations=2)
-ok("2 in a row: PAUSA then CANCELLA counts as pause (the lower of the two)", s.step(ai=verdict("a", "PAUSA")) == [] and s.step(ai=verdict("b", "CANCELLA")) == ["ai_pause"])
+ok("2 in a row: PAUSE then CANCEL counts as pause (the lower of the two)", s.step(ai=verdict("a", "PAUSE")) == [] and s.step(ai=verdict("b", "CANCEL")) == ["ai_pause"])
 s = printing2(); s.settings = doc(confirmations=2)
-ok("2 in a row: CANCELLA twice -> the cancel notice", s.step(ai=verdict("a", "CANCELLA")) == [] and s.step(ai=verdict("b", "CANCELLA")) == ["ai_cancel"])
+ok("2 in a row: CANCEL twice -> the cancel notice", s.step(ai=verdict("a", "CANCEL")) == [] and s.step(ai=verdict("b", "CANCEL")) == ["ai_cancel"])
 s = printing2(); s.settings = doc(confirmations=2)
-s.step(ai=verdict("a", "PAUSA")); s.step(state="complete"); s.step(state="printing"); s.step()
-ok("2 in a row: the verdicts of the last print do not carry over to a new one", s.step(ai=verdict("b", "PAUSA")) == [])
-s = printing2(); s.settings = doc(confirmations=2); s.step(ai=verdict("a", "PAUSA"))
-ok("2 in a row: the same verdict seen again is not a second one", s.step(ai=verdict("a", "PAUSA")) == [] and s.step() == [])
+s.step(ai=verdict("a", "PAUSE")); s.step(state="complete"); s.step(state="printing"); s.step()
+ok("2 in a row: the verdicts of the last print do not carry over to a new one", s.step(ai=verdict("b", "PAUSE")) == [])
+s = printing2(); s.settings = doc(confirmations=2); s.step(ai=verdict("a", "PAUSE"))
+ok("2 in a row: the same verdict seen again is not a second one", s.step(ai=verdict("a", "PAUSE")) == [] and s.step() == [])
 
 # ---- automatic pause / cancel
 s = printing2(); s.settings = doc(autoPause=True)
-k = s.step(ai=verdict("a", "PAUSA"))
-ok("auto pause ON: a PAUSA verdict asks for a pause, and no notice goes out yet", k == [] and s.actions == ["pause"], (k, s.actions))
+k = s.step(ai=verdict("a", "PAUSE"))
+ok("auto pause ON: a PAUSE verdict asks for a pause, and no notice goes out yet", k == [] and s.actions == ["pause"], (k, s.actions))
 s.w.report_action("pause", True); s.step(state="paused", dt=0.1); k = s.step(dt=0.1)
 ok("... when it is done the notice says it was done automatically (the ai_pause kind, the 'automatically' text)", [x for x in s.log if x[1] == "ai_pause"] and s.log[-1][2] == vn.DEFAULT_MESSAGES["ai_pause_auto"] and s.log[-1][1] == "ai_pause", s.log)
 s.step(dt=10); s.step(dt=10)
 ok("... and the plain 'Printer paused' is NOT sent on top (the pause was ours)", [x[1] for x in s.log] == ["ai_pause"], s.log)
 ok("... and the dashboard is told what happened", s.w.last_action and s.w.last_action["kind"] == "pause" and s.w.last_action["ok"] is True, s.w.last_action)
 s.step(state="printing"); n = len(s.actions)
-s.step(ai=verdict("b", "PAUSA"), dt=200)
-ok("... once per print: after the person resumed, a new PAUSA verdict only notifies", s.actions == ["pause"] and [x[1] for x in s.log][-1] == "ai_pause" and s.log[-1][2] == vn.DEFAULT_MESSAGES["ai_pause"], (s.actions, s.log[-1]))
-s.step(state="complete"); s.step(state="printing"); s.step(ai=vn.AiVerdict(key="z", action="CONTINUA")); k = s.step(ai=verdict("c", "PAUSA"), dt=200)
+s.step(ai=verdict("b", "PAUSE"), dt=200)
+ok("... once per print: after the person resumed, a new PAUSE verdict only notifies", s.actions == ["pause"] and [x[1] for x in s.log][-1] == "ai_pause" and s.log[-1][2] == vn.DEFAULT_MESSAGES["ai_pause"], (s.actions, s.log[-1]))
+s.step(state="complete"); s.step(state="printing"); s.step(ai=vn.AiVerdict(key="z", action="CONTINUE")); k = s.step(ai=verdict("c", "PAUSE"), dt=200)
 ok("... and in the next print it is available again", s.actions == ["pause", "pause"], s.actions)
 
 s = printing2(); s.settings = doc(autoPause=True)
-s.step(ai=verdict("a", "PAUSA")); s.w.report_action("pause", False); k = s.step(dt=0.1)
+s.step(ai=verdict("a", "PAUSE")); s.w.report_action("pause", False); k = s.step(dt=0.1)
 ok("auto pause that FAILS (print still going): the ordinary notice goes out, so the person acts", k == ["ai_pause"] and s.log[-1][2] == vn.DEFAULT_MESSAGES["ai_pause"], s.log)
-k = s.step(ai=verdict("b", "PAUSA"), dt=200)
+k = s.step(ai=verdict("b", "PAUSE"), dt=200)
 ok("... and the next verdict may try again", s.actions == ["pause", "pause"], s.actions)
 
 s = printing2(); s.settings = doc(autoPause=True)
-s.step(ai=verdict("a", "PAUSA")); s.step(state="paused", dt=0.1); s.w.report_action("pause", False); s.step(dt=0.1)
+s.step(ai=verdict("a", "PAUSE")); s.step(state="paused", dt=0.1); s.w.report_action("pause", False); s.step(dt=0.1)
 ok("auto pause: Klipper answered with an error but the print IS paused -> counts as done", s.log[-1][2] == vn.DEFAULT_MESSAGES["ai_pause_auto"], s.log)
 
 s = printing2(); s.settings = doc()
-s.step(ai=verdict("a", "PAUSA")); s.step(ai=verdict("b", "CANCELLA"), dt=200)
+s.step(ai=verdict("a", "PAUSE")); s.step(ai=verdict("b", "CANCEL"), dt=200)
 ok("auto actions OFF (the default): nothing is ever paused or cancelled, only notices", s.actions == [] and [x[1] for x in s.log] == ["ai_pause", "ai_cancel"], (s.actions, s.log))
 
 s = printing2(); s.settings = doc(autoCancel=True)
-k = s.step(ai=verdict("a", "PAUSA"))
-ok("auto cancel only: a PAUSA verdict is NOT cancelled (just notified)", s.actions == [] and k == ["ai_pause"], (s.actions, k))
-k = s.step(ai=verdict("b", "CANCELLA"), dt=200)
-ok("auto cancel ON: a CANCELLA verdict asks for the cancel, no notice yet", s.actions == ["cancel"] and k == [], (s.actions, k))
+k = s.step(ai=verdict("a", "PAUSE"))
+ok("auto cancel only: a PAUSE verdict is NOT cancelled (just notified)", s.actions == [] and k == ["ai_pause"], (s.actions, k))
+k = s.step(ai=verdict("b", "CANCEL"), dt=200)
+ok("auto cancel ON: a CANCEL verdict asks for the cancel, no notice yet", s.actions == ["cancel"] and k == [], (s.actions, k))
 s.step(state="cancelled", dt=0.1); s.w.report_action("cancel", True); s.step(dt=0.1)
 ok("... then: the 'automatically' text, and no plain 'Print cancelled!' on top", [x[1] for x in s.log] == ["ai_pause", "ai_cancel"] and s.log[-1][2] == vn.DEFAULT_MESSAGES["ai_cancel_auto"], s.log)
 s.step(dt=10)
 
 s = printing2(); s.settings = doc(autoPause=True)
-s.step(ai=verdict("a", "CANCELLA"))
-ok("auto pause only: a CANCELLA verdict pauses (the careful half) instead of cancelling", s.actions == ["pause"], s.actions)
+s.step(ai=verdict("a", "CANCEL"))
+ok("auto pause only: a CANCEL verdict pauses (the careful half) instead of cancelling", s.actions == ["pause"], s.actions)
 s.step(state="paused", dt=0.1); s.w.report_action("pause", True); s.step(dt=0.1)
-k = s.step(ai=verdict("b", "CANCELLA"), dt=200)
-ok("... and when it still says CANCELLA the person is told, nothing is cancelled", s.actions == ["pause"] and k == ["ai_cancel"] and s.log[-1][2] == vn.DEFAULT_MESSAGES["ai_cancel"], (s.actions, s.log[-1]))
+k = s.step(ai=verdict("b", "CANCEL"), dt=200)
+ok("... and when it still says CANCEL the person is told, nothing is cancelled", s.actions == ["pause"] and k == ["ai_cancel"] and s.log[-1][2] == vn.DEFAULT_MESSAGES["ai_cancel"], (s.actions, s.log[-1]))
 
 s = printing2(); s.settings = doc(autoPause=True, autoCancel=True)
-s.step(ai=verdict("a", "CANCELLA"))
-ok("both ON: CANCELLA cancels (it does not pause first)", s.actions == ["cancel"], s.actions)
+s.step(ai=verdict("a", "CANCEL"))
+ok("both ON: CANCEL cancels (it does not pause first)", s.actions == ["cancel"], s.actions)
 s = printing2(); s.settings = doc(autoPause=True, autoCancel=True)
-s.step(ai=verdict("a", "PAUSA"))
-ok("both ON: PAUSA pauses", s.actions == ["pause"], s.actions)
-s.step(state="paused", dt=0.1); s.w.report_action("pause", True); s.step(dt=0.1); s.step(ai=verdict("b", "CANCELLA"), dt=200)
-ok("both ON: after the auto pause, a CANCELLA verdict cancels the paused print", s.actions == ["pause", "cancel"], s.actions)
+s.step(ai=verdict("a", "PAUSE"))
+ok("both ON: PAUSE pauses", s.actions == ["pause"], s.actions)
+s.step(state="paused", dt=0.1); s.w.report_action("pause", True); s.step(dt=0.1); s.step(ai=verdict("b", "CANCEL"), dt=200)
+ok("both ON: after the auto pause, a CANCEL verdict cancels the paused print", s.actions == ["pause", "cancel"], s.actions)
 
 s = printing2(); s.settings = doc(autoPause=True, autoCancel=True, confirmations=2)
-s.step(ai=verdict("a", "CANCELLA"))
+s.step(ai=verdict("a", "CANCEL"))
 ok("automatic actions also wait for the verdicts in a row", s.actions == [])
-s.step(ai=verdict("b", "CANCELLA")); ok("... and happen on the second", s.actions == ["cancel"], s.actions)
+s.step(ai=verdict("b", "CANCEL")); ok("... and happen on the second", s.actions == ["cancel"], s.actions)
 s = printing2(); s.settings = doc(autoPause=True, autoCancel=True, defects={"warping": False})
-s.step(ai=verdict("a", "CANCELLA", warping=(True, 99)))
+s.step(ai=verdict("a", "CANCEL", warping=(True, 99)))
 ok("automatic actions respect the defect filter (warping switched off -> nothing)", s.actions == [])
 
-s = Sim2(); s.settings = doc(autoPause=True, autoCancel=True); s.step(); s.step(ai=verdict("x", "CANCELLA"))
-s.step(ai=verdict("a", "CANCELLA")); ok("no print running (standby): a verdict never pauses or cancels anything", s.actions == [] and s.log == [], (s.actions, s.log))
-s = Sim2(); s.settings = doc(autoPause=True, autoCancel=True); s.step(state="complete"); s.step(ai=verdict("x", "CONTINUA")); s.step(ai=verdict("a", "CANCELLA"))
+s = Sim2(); s.settings = doc(autoPause=True, autoCancel=True); s.step(); s.step(ai=verdict("x", "CANCEL"))
+s.step(ai=verdict("a", "CANCEL")); ok("no print running (standby): a verdict never pauses or cancels anything", s.actions == [] and s.log == [], (s.actions, s.log))
+s = Sim2(); s.settings = doc(autoPause=True, autoCancel=True); s.step(state="complete"); s.step(ai=verdict("x", "CONTINUE")); s.step(ai=verdict("a", "CANCEL"))
 ok("a finished print (complete): same", s.actions == [], s.actions)
-s = Sim2(); s.settings = doc(autoPause=True, autoCancel=True); s.step(state="paused"); s.step(ai=verdict("x", "CONTINUA")); s.step(ai=verdict("a", "PAUSA"))
-ok("print already paused when the service started: PAUSA does not pause again (it only notifies)", s.actions == [] and [x[1] for x in s.log] == ["ai_pause"], (s.actions, s.log))
-s = Sim2(); s.settings = doc(autoPause=True); s.klippy = None; s.state = None; s.step(); s.step(ai=verdict("x", "CONTINUA")); s.step(ai=verdict("a", "PAUSA"))
+s = Sim2(); s.settings = doc(autoPause=True, autoCancel=True); s.step(state="paused"); s.step(ai=verdict("x", "CONTINUE")); s.step(ai=verdict("a", "PAUSE"))
+ok("print already paused when the service started: PAUSE does not pause again (it only notifies)", s.actions == [] and [x[1] for x in s.log] == ["ai_pause"], (s.actions, s.log))
+s = Sim2(); s.settings = doc(autoPause=True); s.klippy = None; s.state = None; s.step(); s.step(ai=verdict("x", "CONTINUE")); s.step(ai=verdict("a", "PAUSE"))
 ok("Moonraker not reachable (state unknown): it does not act blindly", s.actions == [], s.actions)
 
 s = printing2(); s.settings = doc(autoPause=True, notifications={"ai_pause": False})
-s.step(ai=verdict("a", "PAUSA")); s.step(state="paused", dt=0.1); s.w.report_action("pause", True); k = s.step(dt=0.1)
+s.step(ai=verdict("a", "PAUSE")); s.step(state="paused", dt=0.1); s.w.report_action("pause", True); k = s.step(dt=0.1)
 ok("auto pause with the 'IA: difetti' notification switched off: it pauses, and says nothing", s.actions == ["pause"] and k == [] and s.log == [], (s.actions, s.log))
 
 # ---- reading the details of a verdict, as the Brain delivers it (see the dashboard mock)
-inner = json.dumps({"spaghetti": {"detected": False, "confidence": 12, "note": "ok"}, "empty_bed": {"detected": False, "confidence": 3}, "layer_shift": {"detected": False, "confidence": 5}, "warping": {"detected": True, "confidence": 61}, "action": "PAUSA", "summary": "x"})
+inner = json.dumps({"spaghetti": {"detected": False, "confidence": 12, "note": "ok"}, "empty_bed": {"detected": False, "confidence": 3}, "layer_shift": {"detected": False, "confidence": 5}, "warping": {"detected": True, "confidence": 61}, "action": "PAUSE", "summary": "x"})
 want = {"spaghetti": (False, 12.0), "empty_bed": (False, 3.0), "layer_shift": (False, 5.0), "warping": (True, 61.0)}
-ok("details: verdict object whose 'analysis' is JSON text", vn.ai_defects({"analysis": {"analysis": inner, "action": "PAUSA"}}) == want)
+ok("details: verdict object whose 'analysis' is JSON text", vn.ai_defects({"analysis": {"analysis": inner, "action": "PAUSE"}}) == want)
 ok("details: JSON text with words around it", vn.ai_defects({"analysis": {"analysis": "Ecco il verdetto:\n" + inner + "\nFine."}}) == want)
 ok("details: the analysis is the text itself", vn.ai_defects({"analysis": inner}) == want)
 ok("details: the analysis is already the object", vn.ai_defects({"analysis": json.loads(inner)}) == want)
-ok("details: plain words -> None", vn.ai_defects({"analysis": "Tutto ok."}) is None and vn.ai_defects({}) is None and vn.ai_defects({"analysis": {"action": "PAUSA"}}) is None)
+ok("details: plain words -> None", vn.ai_defects({"analysis": "All fine."}) is None and vn.ai_defects({}) is None and vn.ai_defects({"analysis": {"action": "PAUSE"}}) is None)
 ok("details: a confidence that is not a number counts as 0, 'detected' must be a real true", vn.ai_defects({"analysis": {"warping": {"detected": "yes", "confidence": "high"}}}) == {"warping": (False, 0.0)})
 
 # ---- version 1.2: the service notices that an update replaced its own file

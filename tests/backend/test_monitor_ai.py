@@ -17,12 +17,12 @@ check("the text (in English) does not say 'spaghetti suspected' nor 'VzBot' and 
 check("with the earlier picture the text explains 'before'/'now' (about 55 s), without it says 'ONE picture'", "TWO pictures" in prompt2 and "55 seconds" in prompt2 and "ONE picture" in prompt1)
 check("the answer format: keys and verdict words in English (+ 'observation')", all(k in prompt1 for k in ('"spaghetti"', '"empty_bed"', '"layer_shift"', '"warping"', '"action"', '"summary"', '"observation"', "CONTINUE|PAUSE|CANCEL")))
 check("the free texts in the chosen language: English by default, Italian if asked", 'in English;' in prompt1 and 'in Italian;' in prompt2)
-check("normalize_action: English and Italian words, any case", [mm.normalize_action(v) for v in ("PAUSA", "pause", "Cancella la stampa", "CANCEL", "CONTINUA", "continue", "", None)] == ["PAUSE", "PAUSE", "CANCEL", "CANCEL", "CONTINUE", "CONTINUE", "", ""])
+check("normalize_action: any case", [mm.normalize_action(v) for v in ("PAUSE", "pause", "CANCEL", "continue", "", None)] == ["PAUSE", "PAUSE", "CANCEL", "CONTINUE", "", ""])
 
 seen_calls = []
 
 
-def ai_reply(defect_confidence=40, action="PAUSA", fail_two=False, english=False):
+def ai_reply(defect_confidence=40, action="PAUSE", fail_two=False, english=False):
     def _post(url, headers=None, json=None, timeout=None):
         images = [c for c in json["messages"][1]["content"] if c.get("type") == "image_url"]
         seen_calls.append(len(images))
@@ -317,7 +317,7 @@ b_ai.detector.call_ai_analysis(cur, prev, 60)
 check("... every service unreadable: one «not readable» entry and no verdict",
       calls == ["groq", "gemini"] and [x.get("outcome") for x in b_ai.read_alert_history()] == ["AI answer not readable"] and b_ai.detector.last_analysis is None, (calls, b_ai.read_alert_history()))
 check("1.149.0: normalize_action reads the first action word only (a copied template, a negation)",
-      [mm.normalize_action(v) for v in ("CONTINUE|PAUSE|CANCEL", "PAUSE (do not cancel)", "Continue, no need to pause", "\"Cancella\"", " pausa")] == ["CONTINUE", "PAUSE", "CONTINUE", "CANCEL", "PAUSE"])
+      [mm.normalize_action(v) for v in ("CONTINUE|PAUSE|CANCEL", "PAUSE (do not cancel)", "Continue, no need to pause", "\"Cancel\"", " pause")] == ["CONTINUE", "PAUSE", "CONTINUE", "CANCEL", "PAUSE"])
 post, calls = _chain_post({"groq": ["CONTINUE"], "gemini": ["CONTINUE"]})
 _gate, _inside = threading.Event(), threading.Event()
 

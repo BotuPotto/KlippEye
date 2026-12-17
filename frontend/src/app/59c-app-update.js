@@ -21,17 +21,15 @@ const APP_EVENT_PHASES = { scarico: "downloading", permesso: "permission", insta
 
 /**
  * What the backend offers: { state: "ok", info } (info.available says whether there is an app and, when there is,
- * version, code, size, sha256, built; when there is not, reason) | { state: "old" } (a backend that does not know apps)
- * | { state: "down" }.
+ * version, code, size, sha256, built; when there is not, reason) | { state: "down" }.
  */
 async function readAppRelease() {
   try {
     const response = await fetchFresh("/api/app/version", { timeout: BACKEND_READ_TIMEOUT_MS });
-    if (response.status === 404) return { state: "old" };
     if (!response.ok) return { state: "down" };
     const info = await response.json();
-    if (!isPlainObject(info) || typeof info.available !== "boolean") return { state: "old" };
-    if (info.available && !(typeof info.version === "string" && Number(info.code) > 0 && Number(info.size) > 0 && APP_SHA256.test(String(info.sha256)))) return { state: "old" };
+    if (!isPlainObject(info) || typeof info.available !== "boolean") return { state: "down" };
+    if (info.available && !(typeof info.version === "string" && Number(info.code) > 0 && Number(info.size) > 0 && APP_SHA256.test(String(info.sha256)))) return { state: "down" };
     return { state: "ok", info };
   } catch (error) {
     return { state: "down" };
@@ -158,7 +156,6 @@ function AppUpdateProgress({ progress, offer, onRetry }) {
 function AppBlock({ app, installed }) {
   const updater = useAppUpdater();
   if (app.state === "loading") return h(AppStatus, null, tx("Asking the KlippEye service whether there is an app…"));
-  if (app.state === "old") return h(AppStatus, { tone: "warn" }, tx("The KlippEye service on the Raspberry does not know the app yet: update KlippEye (above) and check again."));
   if (app.state === "down") return h(AppStatus, { tone: "warn" }, tx("The KlippEye service does not answer: cannot know whether there is an app."));
   const info = app.info;
   if (!info.available) {

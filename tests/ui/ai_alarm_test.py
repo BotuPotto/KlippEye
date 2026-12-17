@@ -61,7 +61,7 @@ with sync_playwright() as p:
     P.close()
 
     # ---------------------------------------------------------------- a print with an alarm
-    P = start(b, printing=True, detector_status="scanning", has_analysis=True, analysis_action="PAUSA")
+    P = start(b, printing=True, detector_status="scanning", has_analysis=True, analysis_action="PAUSE")
     ok("an alarm during the print: the badge turns amber", wait_until(lambda: badge(P).get_attribute("data-ai-badge") == "on" and "PAUSA" in (badge(P).get_attribute("title") or "")), badge(P).get_attribute("title"))
     ok("... and the print card asks: is it a real problem? (with what the AI saw and its picture)", wait_until(lambda: question(P).count() == 1) and "Il monitor IA ha visto un problema" in question(P).inner_text() and "Spaghetti" in question(P).inner_text() and question(P).locator("[data-zoom]").count() == 1 and question(P).locator("[data-ai-answer]").count() == 3)
     P.shot_vp(out + "/question.png")
@@ -87,7 +87,7 @@ with sync_playwright() as p:
     ok("Escape closes the panel", P.pg.locator("[data-ai-panel]").count() == 0)
     P.close()
 
-    P = start(b, printing=True, detector_status="scanning", has_analysis=True, analysis_action="CANCELLA")
+    P = start(b, printing=True, detector_status="scanning", has_analysis=True, analysis_action="CANCEL")
     ok("a CANCEL alarm: red badge, the question in red", wait_until(lambda: question(P).count() == 1) and "ai-question--danger" in question(P).get_attribute("class") and "ANNULLA" in (badge(P).get_attribute("title") or "").upper())
     question(P).locator('[data-ai-answer="right"]').click(); P.settle(600)
     ok("«Problema reale»: it stays, says to pause or cancel if needed, the badge stays red", question(P).get_attribute("data-ai-question") == "answered" and "metti in pausa o annulla" in question(P).inner_text() and "ANNULLA" in (badge(P).get_attribute("title") or "").upper() and state()["ai_answers"] == ["right"])
@@ -99,7 +99,7 @@ with sync_playwright() as p:
     P.close()
 
     # «Ignora» and the desktop layout
-    P = start(b, w=1440, printing=True, detector_status="scanning", has_analysis=True, analysis_action="PAUSA")
+    P = start(b, w=1440, printing=True, detector_status="scanning", has_analysis=True, analysis_action="PAUSE")
     ok("desktop: the question is in the print card too", wait_until(lambda: question(P).count() == 1))
     question(P).locator('[data-ai-answer="ignore"]').click(); P.settle(600)
     ok("«Ignora»: gone, green badge", question(P).count() == 0 and wait_until(lambda: "Monitoraggio OK" in (badge(P).get_attribute("title") or "")) and state()["ai_answers"] == ["ignore"])
@@ -109,7 +109,7 @@ with sync_playwright() as p:
     ok("no errors in the page", not P.errors, P.errors[:3])
     P.close()
 
-    P = start(b, w=320, printing=True, detector_status="scanning", has_analysis=True, analysis_action="PAUSA")
+    P = start(b, w=320, printing=True, detector_status="scanning", has_analysis=True, analysis_action="PAUSE")
     wait_until(lambda: question(P).count() == 1)
     wide = P.pg.evaluate("() => document.documentElement.scrollWidth")
     ok("320 px: the question fits", wide <= 320, wide)

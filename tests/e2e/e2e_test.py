@@ -168,7 +168,7 @@ class World:
             os.makedirs(d, exist_ok=True)
         # what the person has before installing: an AI key and, if they set notifications up (guide, section 6), the
         # Firebase key and notifier.json in the data folder
-        json.dump({"api_key": "sk-test", "provider": "openai"}, open(os.path.join(self.data, "ai.json"), "w"))
+        json.dump({"keys": {"openai": "sk-test"}}, open(os.path.join(self.data, "ai.json"), "w"))
         if notifier:
             key = rsa.generate_private_key(public_exponent=65537, key_size=2048)
             pem = key.private_bytes(serialization.Encoding.PEM, serialization.PrivateFormat.PKCS8, serialization.NoEncryption()).decode()
@@ -326,7 +326,7 @@ if scenario("install") or scenario("update") or scenario("undo"):
     ok("[install] the backend answers with release 1.0.0 and serves the repository's dashboard", backend_release() == "1.0.0" and "KlippEye dashboard 1.0.0" in str(http("GET", BACKEND + "/", timeout=5)[1]), out)
     ok("[install] data folder with mode 700", stat.S_IMODE(os.stat(w.data).st_mode) == 0o700, oct(os.stat(w.data).st_mode))
     ai = os.path.join(w.data, "ai.json")
-    ok("[install] the AI key stays and gets mode 600", stat.S_IMODE(os.stat(ai).st_mode) == 0o600 and json.load(open(ai))["api_key"] == "sk-test")
+    ok("[install] the AI key stays and gets mode 600", stat.S_IMODE(os.stat(ai).st_mode) == 0o600 and json.load(open(ai))["keys"]["openai"] == "sk-test")
     unit = open(os.path.join(w.units, "klippeye.service")).read()
     ok("[install] klippeye.service: right paths, no placeholders left", ("WorkingDirectory=" + w.repo) in unit and ("KLIPPEYE_DATA=" + w.data) in unit
        and (w.repo + "/backend/klippeye_backend.py") in unit and "@" not in unit.split("[Service]")[1], unit)
@@ -413,7 +413,7 @@ if scenario("install") or scenario("update") or scenario("undo"):
         ok("[update] Moonraker restarted the klippeye service", any(c == "restart klippeye" for c in w.calls()), w.calls()[-8:])
         ok("[update] the dashboard served is 1.0.1 and the repository is clean", "KlippEye dashboard 1.0.1" in str(http("GET", BACKEND + "/", timeout=5)[1])
            and w.git("log", "-1", "--format=%s", cwd=w.repo) == "KlippEye 1.0.1" and tree_clean(w) == "")
-        ok("[update] the data is untouched", json.load(open(ai))["api_key"] == "sk-test" and os.path.isfile(os.path.join(w.data, "notifier.json")))
+        ok("[update] the data is untouched", json.load(open(ai))["keys"]["openai"] == "sk-test" and os.path.isfile(os.path.join(w.data, "notifier.json")))
         # 1.175.0: the notifier restarts for a new file only once Klipper says for sure that nothing prints; this world has no
         # Klipper, so the state is unknown and it must keep running (the restart itself is covered by tests/notifier)
         time.sleep(15)

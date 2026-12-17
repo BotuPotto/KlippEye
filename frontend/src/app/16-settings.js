@@ -172,7 +172,7 @@ const SETTINGS_DEFAULTS = {
   },
   // 1.38: the texts of the notifications ("" or missing: the service's own), the pause's delay (null: 4 s), your own ones
   notify: { texts: {}, pauseDelay: null, rules: [] },
-  // 1.33: the macro cards (the old "Calibrations" choice, /api/calibration/selected, becomes a group: useMacroMigration)
+  // 1.33: the macro cards
   macros: { mode: "simple", hidden: [], groups: [] },
   // the guided set-up (59k, 1.22): shown by itself once on a new installation, until it is done or skipped
   setup: { done: false },
@@ -465,8 +465,7 @@ function sanitizeSettings(raw) {
     notify: cleanNotify(given.notify),
     materials: cleanMaterials(given.materials),
     layout: cleanLayout(given.layout),
-    // settings saved before 1.22 (anything stored, without "setup"): an installation already set up, the guide is not forced on it
-    setup: { done: isPlainObject(given.setup) ? asBool(given.setup.done, false) : Object.keys(given).length > 0 },
+    setup: { done: isPlainObject(given.setup) ? asBool(given.setup.done, false) : false },
   };
 }
 
@@ -643,16 +642,6 @@ function createSettingsStore() {
       known = true;
       base = remote;
       baseStamp = remoteStamp;
-      if (typeof answer.value.language !== "string") {
-        // saved by a release before 1.5.0: the notifications get this device's language, and the Raspberry is told
-        current = remote;
-        stamp = nextStamp(Math.max(stamp, remoteStamp));
-        dirty = true;
-        remember();
-        announce();
-        emit();
-        return push();
-      }
       if (JSON.stringify(remote) !== JSON.stringify(current) || remoteStamp !== stamp || dirty) {
         current = remote;
         stamp = remoteStamp;

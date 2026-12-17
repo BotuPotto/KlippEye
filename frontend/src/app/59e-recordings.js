@@ -71,7 +71,7 @@ function recorderStatusText(status) {
 
 const END_STATE_TEXTS = { complete: txc("print", "completed"), cancelled: txc("print", "cancelled"), error: txc("print", "error"), standby: txc("print", "stopped") };
 
-/** { phase: "loading" | "ok" | "old" | "down", data, reload } of GET url, read every `ms` while `active`. */
+/** { phase: "loading" | "ok" | "gone" | "down", data, reload } of GET url, read every `ms` while `active`. */
 function useBackendJson(url, active, ms = RECORDINGS_POLL_MS) {
   const [state, setState] = useState({ phase: "loading", data: null });
   const reloadRef = useRef(noop);
@@ -82,7 +82,7 @@ function useBackendJson(url, active, ms = RECORDINGS_POLL_MS) {
       try {
         const response = await fetchFresh(url, { timeout: BACKEND_READ_TIMEOUT_MS });
         if (cancelled) return;
-        if (response.status === 404) return setState((previous) => (previous.phase === "ok" && url.startsWith("/api/recordings/") ? { phase: "gone", data: null } : { phase: "old", data: null }));
+        if (response.status === 404 && url.startsWith("/api/recordings/")) return setState((previous) => (previous.phase === "ok" ? { phase: "gone", data: null } : previous));
         const data = await response.json();
         if (!cancelled) setState(response.ok && isPlainObject(data) ? { phase: "ok", data } : (previous) => ({ ...previous, phase: previous.phase === "ok" ? "ok" : "down" }));
       } catch (error) {
@@ -815,9 +815,6 @@ function RecordingsPage({ active }) {
         list.reload();
       },
     });
-  }
-  if (list.phase === "old" || config.phase === "old") {
-    return h("div", { className: "set-status set-status--warn" }, h("span", { className: "set-status__dot" }), tx("The KlippEye service on the Raspberry does not record prints yet: update KlippEye (Settings → Updates)."));
   }
   if (list.phase !== "ok") return h(BackendNotice, { phase: list.phase === "loading" ? "loading" : "down" });
   const data = list.data;

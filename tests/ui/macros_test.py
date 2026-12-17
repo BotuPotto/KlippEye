@@ -1,6 +1,6 @@
 """Release 1.33.0 (roadmap 6b part 4): the macro cards. "All the macros" (one card, macros can be hidden) or
 "Groups" (cards of one's own: name, colour, order, the printer states they show in), set in Settings → Macros and kept in the
-shared settings; the old "Calibrations" choice becomes a group. The endstops have a card of their own. Against the mock.
+shared settings. The endstops have a card of their own. Against the mock.
 Usage: macros_test.py <html> <outdir> <port>"""
 import json
 import os
@@ -84,12 +84,10 @@ def close_drawer(P):
 with sync_playwright() as p:
     b = p.chromium.launch()
 
-    # ---- the old "Calibrations" choice becomes a group
-    P = fresh(b, calib_selected=["PARK_TEST", "SHAPER_CALIBRATE"])
+    # ---- a group of macros
+    P = fresh(b, db={"klippeye/settings": {"_t": 5, "language": "it", "macros": {"mode": "groups", "groups": [{"id": "calib", "name": "Calibrazioni", "color": "none", "show": {"standby": True, "printing": True, "paused": True}, "macros": ["PARK_TEST", "SHAPER_CALIBRATE"]}]}}})
     pg = P.pg
-    ok("the macros chosen before 1.33 become the group 'Calibrazioni'", wait_until(lambda: card_titles(P) == ["calibrazioni"]), card_titles(P))
-    ok("... saved in the shared settings: groups mode", wait_until(lambda: (stored() or {}).get("mode") == "groups" and stored()["groups"][0]["macros"] == ["PARK_TEST", "SHAPER_CALIBRATE"]), stored())
-    ok("... and the old list emptied (it happens once)", wait_until(lambda: json.loads(urllib.request.urlopen(mock.base + "/api/calibration/selected").read())["selected"] == []))
+    ok("a saved group shows as a card 'Calibrazioni'", wait_until(lambda: card_titles(P) == ["calibrazioni"]), card_titles(P))
     ok("... with its buttons, in the same order", card_buttons(P, "calib") == ["Park test", "Shaper calibrate"], card_buttons(P, "calib"))
     ok("the endstops have a card of their own", pg.locator(".endstops-card .endstops-body").count() == 1)
     pg.locator('[data-macro-card="calib"] .macro-split-run').click()
