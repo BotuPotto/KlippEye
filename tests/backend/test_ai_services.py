@@ -57,16 +57,9 @@ def fake_get(reply):
 
 
 print("== ai_services: the settings")
-old = ai.normalize({"api_key": "gsk_" + "a" * 40, "provider": "groq", "model": "gpt-4o-mini"})
-check("ai.json of before 1.27: that key for that service, used for logs and monitor; the gpt-4o-mini written for every service is dropped",
-      old["keys"] == {"groq": "gsk_" + "a" * 40} and old["logs"] == {"provider": "groq", "model": ""} and old["monitor"] == {"provider": "groq", "model": ""}, old)
-check("... OpenAI keeps its gpt-4o-mini", ai.normalize({"api_key": "sk-" + "b" * 40, "provider": "openai", "model": "gpt-4o-mini"})["logs"]["model"] == "gpt-4o-mini")
-check("... the old names: llama -> meta, an unknown service is dropped", ai.normalize({"api_key": "LLM" + "c" * 30, "provider": "llama"})["keys"] == {"meta": "LLM" + "c" * 30}
-      and ai.normalize({"keys": {"nobody": "x" * 30}})["keys"] == {})
+check("an unknown service is dropped", ai.normalize({"keys": {"nobody": "x" * 30}})["keys"] == {})
 check("nothing saved: no service for either use", ai.normalize({}) == {"version": 2, "keys": {}, "custom_base": "", "logs": {"provider": "", "model": ""}, "monitor": {"provider": "", "model": ""},
                                                           "monitor_backups": [], "second_opinion": True})
-check("which service a key belongs to, from how it starts", [ai.guess_provider(k) for k in ("sk-ant-x", "sk-or-x", "sk-x", "gsk_x", "AIzax", "LLMx", "fw_x", "zzz")]
-      == ["anthropic", "openrouter", "openai", "groq", "gemini", "meta", "fireworks", "groq"])
 
 cfg, err = ai.apply({}, {"key": {"provider": "gemini", "api_key": "AIza" + "g" * 35}})
 check("a first key: saved for its service and used for both uses", err is None and cfg["keys"] == {"gemini": "AIza" + "g" * 35} and cfg["logs"]["provider"] == "gemini" and cfg["monitor"]["provider"] == "gemini", cfg)
@@ -79,19 +72,16 @@ check("another service without a model: its default", cfg2["monitor"] == {"provi
 cfg3, _ = ai.apply(cfg, {"key": {"provider": "gemini", "delete": True}})
 check("deleting a key: the use that had it moves to a service that still has one", "gemini" not in cfg3["keys"] and cfg3["monitor"] == {"provider": "groq", "model": ""} and cfg3["logs"]["provider"] == "groq", cfg3)
 check("bad values are refused", [ai.apply(cfg, b)[1] for b in ({"key": {"provider": "groq", "api_key": "short"}}, {"key": {"provider": "nobody", "api_key": "x" * 30}},
-                                                                {"logs": {"model": "bad model name!"}}, {"custom_base": "ftp://x"}, {"api_key": "x"})]
-      == ["key_short", "unknown", "bad_model", "bad_base", "key_short"])
-legacy, _ = ai.apply(cfg, {"api_key": "sk-" + "o" * 40})
-check("the old way ({api_key}): the key goes to the service it looks like, for both uses", legacy["keys"]["openai"] == "sk-" + "o" * 40 and legacy["logs"]["provider"] == "openai" and legacy["monitor"]["provider"] == "openai")
-check("the old way ({delete: true}): every key goes", ai.apply(cfg, {"delete": True})[0]["keys"] == {})
+                                                                {"logs": {"model": "bad model name!"}}, {"custom_base": "ftp://x"})]
+      == ["key_short", "unknown", "bad_model", "bad_base"])
 custom, err = ai.apply({}, {"custom_base": "http://192.168.1.20:11434/v1/", "monitor": {"provider": "custom", "model": "llava"}})
 check("another OpenAI-compatible server: an address, no key needed", err is None and custom["custom_base"] == "http://192.168.1.20:11434/v1"
       and ai.resolve(custom, "monitor")["endpoint"] == "http://192.168.1.20:11434/v1/chat/completions" and ai.resolve(custom, "monitor")["key"] == "", custom)
 
 t = ai.resolve(cfg, "logs")
 check("resolve: address, key and model of a use", t["endpoint"] == "https://api.groq.com/openai/v1/chat/completions" and t["model"] == "openai/gpt-oss-20b" and t["key"].startswith("gsk_"), t)
-check("... the monitor's default model of a service, and the old model of Monitor thresholds when none is chosen",
-      ai.resolve(cfg2, "monitor")["model"] == "qwen/qwen3.8-27b" and ai.resolve(cfg2, "monitor", "mio/modello")["model"] == "mio/modello" and ai.resolve(cfg, "monitor", "mio/modello")["model"] == "gemini-3.8-flash-lite")
+check("... the monitor's default model of a service when none is chosen, else the chosen one",
+      ai.resolve(cfg2, "monitor")["model"] == "qwen/qwen3.8-27b" and ai.resolve(cfg, "monitor")["model"] == "gemini-3.8-flash-lite")
 try:
     ai.resolve({"keys": {"groq": "gsk_" + "a" * 40}, "monitor": {"provider": "openai"}}, "monitor")
     check("a service without its key: AiError no_key", False)
@@ -171,7 +161,7 @@ print("== the backend")
 sys.path.insert(0, HERE)
 data = tempfile.mkdtemp()
 os.environ["KLIPPEYE_DATA"] = data
-json.dump({"values": {"enabled": False}}, open(os.path.join(data, "brain.json"), "w"))
+json.dump({"values": {"enabled": False}}, open(os.path.join(data, "monitor.json"), "w"))
 import importlib.util  # noqa: E402
 spec = importlib.util.spec_from_file_location("kb_ai", os.path.join(ROOT, "backend", "klippeye_backend.py"))
 bk = importlib.util.module_from_spec(spec)
@@ -187,10 +177,6 @@ check("POST a key: saved in ai.json, mode 600, the answer is the summary", r.sta
       and json.load(open(bk.AI_CONFIG_PATH))["keys"]["groq"] == "gsk_" + "k" * 40, r.get_json())
 check("POST bad values: 400 with a reason", client.post("/api/ai/config", json={"key": {"provider": "groq", "api_key": "x"}}).status_code == 400
       and client.post("/api/ai/config", json={"logs": {"model": "no spaces allowed"}}).status_code == 400)
-bk.set_backend_config({"ai_model": "vecchio/modello"})
-check("the model chosen before 1.27 in Monitor thresholds is shown as the monitor's", client.get("/api/ai/config").get_json()["monitor"]["model"] == "vecchio/modello")
-client.post("/api/ai/config", json={"monitor": {"provider": "groq", "model": ""}})
-check("... choosing the monitor's model here clears it", bk.detector.ai_model == "" and client.get("/api/ai/config").get_json()["monitor"]["model"] == "")
 requests.get = fake_get(Resp(200, {"data": [{"id": "qwen/qwen3.8-27b"}]}))
 ai._models_cache.clear()
 m = client.get("/api/ai/models?provider=groq")

@@ -96,7 +96,6 @@ class FrameJudge:
         self.warmup = 90  # seconds of printing before checking starts
         self.min_progress = 2  # % of progress before checking starts
         self.hotend_tol = 8  # how far the nozzle may be from its target temperature
-        self.ai_model = ""
         self.persistent_filter = True  # the filter against false alarms (see _persistent_score)
         self.persist_checks = 3
         self.machine_masks = True  # leave out the toolhead and the gantry (the caller gives the mask: machine_masks.py)
@@ -150,7 +149,6 @@ class FrameJudge:
         self.warmup = get("warmup_seconds", self.warmup)
         self.min_progress = get("min_progress", self.min_progress)
         self.hotend_tol = get("hotend_tolerance", self.hotend_tol)
-        self.ai_model = get("ai_model", self.ai_model)
         self.persistent_filter = get("persistent_filter", self.persistent_filter)
         self.machine_masks = get("machine_masks", self.machine_masks)
         self.expected_zone = get("expected_zone", self.expected_zone)

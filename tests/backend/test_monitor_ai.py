@@ -17,12 +17,12 @@ check("the text (in English) does not say 'spaghetti suspected' nor 'VzBot' and 
 check("with the earlier picture the text explains 'before'/'now' (about 55 s), without it says 'ONE picture'", "TWO pictures" in prompt2 and "55 seconds" in prompt2 and "ONE picture" in prompt1)
 check("the answer format: keys and verdict words in English (+ 'observation')", all(k in prompt1 for k in ('"spaghetti"', '"empty_bed"', '"layer_shift"', '"warping"', '"action"', '"summary"', '"observation"', "CONTINUE|PAUSE|CANCEL")))
 check("the free texts in the chosen language: English by default, Italian if asked", 'in English;' in prompt1 and 'in Italian;' in prompt2)
-check("normalize_action: English and Italian words, any case", [mm.normalize_action(v) for v in ("PAUSA", "pause", "Cancella la stampa", "CANCEL", "CONTINUA", "continue", "", None)] == ["PAUSE", "PAUSE", "CANCEL", "CANCEL", "CONTINUE", "CONTINUE", "", ""])
+check("normalize_action: any case", [mm.normalize_action(v) for v in ("PAUSE", "pause", "CANCEL", "continue", "", None)] == ["PAUSE", "PAUSE", "CANCEL", "CONTINUE", "", ""])
 
 seen_calls = []
 
 
-def ai_reply(defect_confidence=40, action="PAUSA", fail_two=False, english=False):
+def ai_reply(defect_confidence=40, action="PAUSE", fail_two=False, english=False):
     def _post(url, headers=None, json=None, timeout=None):
         images = [c for c in json["messages"][1]["content"] if c.get("type") == "image_url"]
         seen_calls.append(len(images))

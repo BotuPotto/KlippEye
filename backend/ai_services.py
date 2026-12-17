@@ -17,8 +17,6 @@ ai.json (data folder, mode 600: it holds passwords), version 2:
 An empty model is the service's default. 1.104: "monitor_backups" [{"provider", "model"}] (3 at most): the services the
 monitor asks, in order, when the one before cannot answer (its limit used up, down, a key refused); "second_opinion"
 (default true): the second look before a stop asks another of these services, when there is one, for an independent view.
-The file of before 1.27 ({"provider", "api_key", "model"}) is read as: that key
-for that service, used for both, its model for the logs.
 """
 import re
 import time
@@ -83,17 +81,8 @@ def provider_id(name):
     return name if name in PROVIDERS else ("openai" if not name else name)
 
 
-def guess_provider(key, fallback="groq"):
-    """The service a key belongs to, from how it starts (sk-ant- before sk-or- before sk-)."""
-    for pid in ("anthropic", "openrouter", "groq", "gemini", "meta", "fireworks", "openai"):
-        prefix = PROVIDERS[pid]["prefix"]
-        if prefix and str(key).startswith(prefix):
-            return pid
-    return fallback
-
-
 def normalize(raw):
-    """ai.json as it is on disk (either version) -> the version 2 shape. Never fails."""
+    """ai.json as it is on disk -> the version 2 shape. Never fails."""
     raw = raw if isinstance(raw, dict) else {}
     keys = {}
     if isinstance(raw.get("keys"), dict):
@@ -101,19 +90,11 @@ def normalize(raw):
             pid = provider_id(pid)
             if pid in PROVIDERS and isinstance(key, str) and key:
                 keys[pid] = key
-    legacy_key = raw.get("api_key") or raw.get("key")
-    legacy_provider = provider_id(raw.get("provider"))
-    if isinstance(legacy_key, str) and legacy_key and legacy_provider in PROVIDERS:
-        keys.setdefault(legacy_provider, legacy_key)
     out = {"version": 2, "keys": keys, "custom_base": str(raw.get("custom_base") or "").strip().rstrip("/")}
     for use in USES:
         one = raw.get(use) if isinstance(raw.get(use), dict) else {}
-        provider = provider_id(one.get("provider")) if one.get("provider") else (legacy_provider if legacy_key else "")
+        provider = provider_id(one.get("provider")) if one.get("provider") else ""
         model = str(one.get("model") or "")
-        if not one and use == "logs" and legacy_key:
-            model = str(raw.get("model") or "")
-            if model == "gpt-4o-mini" and legacy_provider != "openai":
-                model = ""   # the default written by releases before 1.27 for every service: only OpenAI has it
         out[use] = {"provider": provider if provider in PROVIDERS else "", "model": model if MODEL_RE.match(model) else ""}
     # a use without a service takes the first one with a key
     first = next((pid for pid in ORDER if pid in keys), "")
@@ -156,13 +137,13 @@ def _target(cfg, provider, model, use):
             "endpoint": base + "/chat/completions"}
 
 
-def resolve_chain(cfg, use, fallback_model=""):
+def resolve_chain(cfg, use):
     """The services to ask, in order (1.104): the one chosen for the use, then the monitor's backups that can be used (a
     backup equal to one before it is left out). AiError when none can be used."""
     cfg = normalize(cfg)
     chain = []
     try:
-        chain.append(resolve(cfg, use, fallback_model))
+        chain.append(resolve(cfg, use))
     except AiError as error:
         first_error = error
     else:
@@ -181,7 +162,7 @@ def base_of(cfg, provider):
     return (cfg.get("custom_base") or "") if provider == "custom" else PROVIDERS[provider]["base"]
 
 
-def resolve(cfg, use, fallback_model=""):
+def resolve(cfg, use):
     """-> {provider, name, base, key, model, default_model} for one use. AiError when it cannot be used."""
     cfg = normalize(cfg)
     one = cfg[use]
@@ -195,7 +176,7 @@ def resolve(cfg, use, fallback_model=""):
     base = base_of(cfg, provider)
     if not base:
         raise AiError("no_base", "no address for the OpenAI-compatible service")
-    target = _target(cfg, provider, one["model"] or fallback_model, use)
+    target = _target(cfg, provider, one["model"], use)
     if target is None:
         raise AiError("no_model", "choose a model for %s" % spec["name"])
     return target
@@ -313,7 +294,8 @@ def error_detail(response):
 
 def summary(cfg):
     """What the dashboard may see: the services (with whether a key is saved and its last 4 characters, never the key),
-    the two uses with their default models, and the legacy fields of before 1.27 (configured, provider, model, key_preview)."""
+    the two uses with their default models. `configured`, `provider` and `key_preview` are read by the dashboard's setup guide
+    and AI key state."""
     cfg = normalize(cfg)
     services = []
     for pid in ORDER:
@@ -337,7 +319,6 @@ def summary(cfg):
     return {"version": 2, "services": services, "logs": uses["logs"], "monitor": uses["monitor"], "custom_base": cfg["custom_base"],
             "monitor_backups": backups, "second_opinion": cfg["second_opinion"], "max_backups": MAX_BACKUPS,
             "configured": logs["usable"] or uses["monitor"]["usable"], "provider": logs["provider"] or uses["monitor"]["provider"],
-            "model": logs["model"] or logs["default_model"],
             "key_preview": ("…" + cfg["keys"].get(logs["provider"], "")[-4:]) if cfg["keys"].get(logs["provider"]) else ""}
 
 
@@ -346,25 +327,8 @@ def apply(cfg, body):
         {"key": {"provider": "gemini", "api_key": "AIza..."}}      save a key (or {"provider", "delete": true})
         {"logs": {"provider": "groq", "model": ""}}                  the service and model of a use ("" = its default)
         {"monitor": {...}}, {"custom_base": "http://..."}
-        {"api_key": "...", "provider": "groq"}                       before 1.27: that key, for the uses with no service
-        {"delete": true}                                             before 1.27: every key
     """
     cfg = normalize(cfg)
-    if body.get("delete") is True and "key" not in body:
-        return normalize({}), None
-    if "api_key" in body or isinstance(body.get("key"), str):
-        key = str(body.get("api_key") or body.get("key") or "").strip()
-        if len(key) < 20 or not KEY_RE.match(key):
-            return None, "key_short"
-        provider = provider_id(body.get("provider")) if body.get("provider") else guess_provider(key, cfg["logs"]["provider"] or "openai")
-        if provider not in PROVIDERS:
-            return None, "unknown"
-        cfg["keys"][provider] = key
-        model = str(body.get("model") or "")
-        for use in USES:   # as before 1.27: one key for everything
-            keep = cfg[use]["model"] if cfg[use]["provider"] == provider else ""
-            cfg[use] = {"provider": provider, "model": model if use == "logs" and model and MODEL_RE.match(model) and model != "gpt-4o-mini" else keep}
-        return cfg, None
     if isinstance(body.get("key"), dict):
         one = body["key"]
         provider = provider_id(one.get("provider"))

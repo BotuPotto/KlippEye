@@ -1,5 +1,20 @@
 # Changelog (Cosa cambia in ogni release)
 
+## 1.198.4
+
+The backend drops what only served data and settings written by old releases. Nothing changes for an install made
+with the current installer.
+
+- A `brain.json`, an `allarmi` folder or a `storico.jsonl` in the data folder is no longer renamed to the current names,
+  and the AI key and the calibration choice in the home folder are no longer copied in.
+- The alert history no longer reads the Italian field names of 1.1.x or the `adesso` and `prima` pictures.
+- The old «Calibrations» choice and its address (`/api/calibration/selected`) are gone.
+- `ai.json` of the single-key shape of before 1.27 and the old ways of saving a key are no longer read. The «AI model»
+  threshold of before 1.27 is gone: pick the model in Settings, AI monitor.
+- The false-alarm memory no longer reads the `false_alarms.json` of before 1.144.0.
+- Looking at another printer whose KlippEye is older than 1.61 now says «not KlippEye».
+- The backend no longer lowers its own priority at start; the service file already does it (`Nice=10`).
+
 ## 1.198.3
 
 KlippEye drops what only served installs of releases before 1.3.0. Nothing changes for an install made with the current

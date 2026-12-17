@@ -15,7 +15,7 @@ no pause, no online question). A worse picture of the same scene (higher score),
 Only for the model version the embeddings were made with.
 
 On disk, in <data>/personal/ (apart from the recordings and the alarm list: deleting those forgets nothing):
-false_alarms.npz (the embeddings and what each one is, in one file: 1.144.0; before, a false_alarms.json next to it) and
+false_alarms.npz (the embeddings and what each one is, in one file) and
 false_alarms/<key>.jpg, a small copy of each
 picture the person marked: with a new base model the embeddings are made again from them (refresh()), so what the
 person taught is not lost. Only numpy (and the OpenCV module the caller passes, for the small pictures).
@@ -46,43 +46,33 @@ class FalseAlarms:
         self._load()
 
     # ---------------------------------------------------------------- disk
-    def _paths(self):
-        return os.path.join(self.folder, "false_alarms.npz"), os.path.join(self.folder, "false_alarms.json")
+    def _path(self):
+        return os.path.join(self.folder, "false_alarms.npz")
 
     def _load(self):
         """1.144.0: a damaged or half-written file is an empty memory, never a backend that does not start. The rows and
-        their items are in one file; the two files of before are read once (the first rows that match are kept)."""
-        vectors_path, items_path = self._paths()
+        their items are in one file."""
         try:
-            stored = self.np.load(vectors_path, allow_pickle=False)
+            stored = self.np.load(self._path(), allow_pickle=False)
             vectors = stored["vectors"]
-            if "items" in stored.files:
-                items = json.loads(str(stored["items"]))
-            else:
-                with open(items_path, encoding="utf-8") as fh:
-                    items = json.load(fh).get("items") or []
+            items = json.loads(str(stored["items"]))
             n = min(len(items), len(vectors))
             self.items, self.vectors = items[:n], (vectors[:n].astype(self.np.float32) if n else None)
         except Exception:  # a damaged file: start empty (the pictures kept apart can describe the alarms again)
             self.items, self.vectors = [], None
 
     def _save(self):
-        vectors_path, items_path = self._paths()
+        path = self._path()
         os.makedirs(self.folder, exist_ok=True)
         if not self.items:
-            for path in (vectors_path, items_path):
-                try:
-                    os.remove(path)
-                except OSError:
-                    pass
+            try:
+                os.remove(path)
+            except OSError:
+                pass
             return
         buffer = io.BytesIO()
         self.np.savez(buffer, vectors=self.vectors, items=self.np.array(json.dumps(self.items)))
-        atomic.write_bytes(vectors_path, buffer.getvalue())
-        try:
-            os.remove(items_path)   # the file of before 1.144.0: its content is in the .npz now
-        except OSError:
-            pass
+        atomic.write_bytes(path, buffer.getvalue())
 
     # ---------------------------------------------------------------- changes
     def _unit(self, vector):
