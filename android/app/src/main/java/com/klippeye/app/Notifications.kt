@@ -40,7 +40,6 @@ object Notifications {
     // stored names of the Firebase subscription, kept from the first versions
     private const val PREFERENCES = "klippeye_notifiche"
     private const val KEY_SUBSCRIBED = "firebase_iscritto"
-    private const val KEY_OLD_TOPIC_REMOVED = "vecchio_tolto"
 
     /** The channel of a kind of notification (the "type" field of the message). */
     fun channelFor(kind: String?): String = when (kind) {
@@ -91,19 +90,14 @@ object Notifications {
             ContextCompat.checkSelfPermission(context, Manifest.permission.POST_NOTIFICATIONS) == PackageManager.PERMISSION_GRANTED
 
     /**
-     * Subscribes the phone to the Firebase `topic` ("" = to none), leaving the one before and the one written inside the apps
-     * up to 1.2.0. Firebase remembers the subscriptions and, without a network, completes them as soon as it is back.
+     * Subscribes the phone to the Firebase `topic` ("" = to none), leaving the one before. Firebase remembers the
+     * subscriptions and, without a network, completes them as soon as it is back.
      */
     fun subscribeFirebase(context: Context, topic: String) {
         if (!firebaseReady(context)) return
         val preferences = context.getSharedPreferences(PREFERENCES, Context.MODE_PRIVATE)
         val before = preferences.getString(KEY_SUBSCRIBED, "") ?: ""
         val messaging = FirebaseMessaging.getInstance()
-        if (!preferences.getBoolean(KEY_OLD_TOPIC_REMOVED, false)) {
-            messaging.unsubscribeFromTopic(PushSettings.OLD_TOPIC).addOnCompleteListener { task ->
-                if (task.isSuccessful) preferences.edit().putBoolean(KEY_OLD_TOPIC_REMOVED, true).apply()
-            }
-        }
         if (before.isNotEmpty() && before != topic) messaging.unsubscribeFromTopic(before)
         if (topic.isNotEmpty()) {
             messaging.subscribeToTopic(topic).addOnCompleteListener { task ->

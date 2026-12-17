@@ -141,8 +141,7 @@ app goes, `setCertificate(fingerprint, secret)`, `setAddresses(local, external, 
 a secret: a random value made once per app process, which the app writes into the dashboard's page as `window.__klippeyeSecret` before
 the page's own scripts run (`androidx.webkit`'s document-start script, limited to the dashboard's origin; on an older WebView it is
 written when the page starts and finishes loading). A page in a cross-origin frame (the «Web page» camera) cannot read it. A
-same-origin frame (the proxied `/webcam` page) can, which is accepted: it is the Raspberry's own page. The old shapes without the
-secret (dashboards before 1.197.3) answer `refused`.
+same-origin frame (the proxied `/webcam` page) can, which is accepted: it is the Raspberry's own page.
 
 What the app checks **before** installing (`AppUpdate.kt`, tested by `AppUpdateTest`):
 
@@ -161,8 +160,8 @@ With Samsung's Auto Blocker on the permission cannot be granted (switch it off f
 folder shared with the installer, `res/xml/file_paths.xml`) and is deleted at the next start. After the installation Android closes the
 app: open it again from its icon.
 
-A dashboard opened in an older app (`KlippEyeApp/3` or `/4`) has no `updateApp`: the «Android app» block offers the APK in the Download
-folder, to install by hand, once.
+A dashboard in another WebView, or in an app whose `appInfo` fails, has no `updateApp`: the «Android app» block offers the APK in the
+Download folder, to install by hand.
 
 ## The Raspberry's addresses
 
@@ -221,8 +220,7 @@ Notifications → This phone). In `PushSettings.kt` and `NtfyListenerService.kt`
   `http://` is used only on a private network (app 1.10.0): elsewhere it must be `https://`, so the access token never crosses the
   internet in clear text.
 * **Firebase** (only the installation of whoever maintains the project): the Raspberry gives the Firebase topic **only when it has the
-  key** (`service-account.json`); the app subscribes to it and leaves it when it is gone. The topic written in the apps up to 1.2.0 was
-  public: the app always leaves it, and the Raspberry replaces it with a secret one (`klippeye-fb-…`).
+  key** (`service-account.json`); the app subscribes to it and leaves it when it is gone. The topic is a secret one (`klippeye-fb-…`).
   For the maintainer: `google-services.json` of the Firebase project (Android app `com.klippeye.app`) in the secret
   `GOOGLE_SERVICES_JSON`; the service account key of the same project is `~/printer_data/klippeye/service-account.json` on their own
   Raspberry, with `"topic"` in `notifier.json`. Without Firebase the app is built anyway and uses ntfy.

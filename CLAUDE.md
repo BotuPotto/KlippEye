@@ -177,6 +177,9 @@ warm-up seconds, minimum progress, hotend at temperature), one check every `chec
   NoDerivatives / private ones; `models/base/CREDITS.md` lists the sources). Since 1.135.0 (the owner's choice, 23 Nov:
   he is the only user for now) 10 of the owner's judged prints are in its training too; 9 others stay kept out for
   measuring and must never be trained on. No text, prompt or default may assume the owner's printer or camera.
+- **No compatibility code**: KlippEye is not distributed yet (the owner's Raspberry and phone are the only installs), so no
+  code, test or text is kept or added only for older releases, data or apps. Once it is distributed, a change that
+  breaks an installed release needs a migration.
 - **Lightness on the Pi**: the Pi runs Klipper; KlippEye must never slow it. OpenCV uses at most 2 cores, always one
   left free (`opencv_threads`), the service runs at Nice 10; no new dependency that is not in Raspberry Pi OS's apt
   (32-bit included: onnxruntime is not available there).
@@ -296,6 +299,12 @@ Status only. The history of every change is in `CHANGELOG.md` and in the plans; 
   13 languages). Not done on purpose: Android findings 20 and 21, see the plan. Not checked on a phone: the keyboard over
   the console field, rotation and split screen during an update, the signer check on Android 9 to 10 and 14. The APK as a release asset worked
   for real on 15 Dec (app-v1.10.0 to 1.10.2; the downloaded file matched `apk/version.json`).
+- **Removing the compatibility with old releases** (`docs/superpowers/plans/2026-12-17-remove-old-release-compat.md`,
+  the owner's words of 17 Dec: not distributed yet, only his Raspberry installed): all 6 tasks done (1.198.3 to 1.198.8,
+  app 1.10.3: install scripts and Italian commands, old data and formats in the backend, the notifier's Italian words,
+  the dashboard's migrations and version gates, the app's old bridge calls, the docs). Kept on purpose: the Firebase
+  channel and its public-topic refusal, the waitress fallback to Flask, the `vzbot` printer logo, second-printer
+  instances (`--instance`), and the notifier's `__version__` (its protocol number).
 - **Repository structure** (`docs/superpowers/plans/2026-12-14-repo-structure.md`, the audit of 14 Dec): all 6 tasks done
   (1.196.1 to 1.197.1: housekeeping, UI test pairs merged, `texts.py` and `ai_verdict.py` out of the backend,
   `test_backend.py` split by area, the APK as a release asset, this file slimmer with `frontend/DESIGN.md`). Not done on
@@ -410,4 +419,4 @@ Status only. The history of every change is in `CHANGELOG.md` and in the plans; 
 
 ### Open PRs
 Check with `gh api "repos/BotuPotto/KlippEye/pulls?state=open" --jq '.[]|"\(.number) \(.head.ref) \(.title)"'`; a
-stacked PR says «Built on #N» on its first line. Update this line in any PR that opens or closes others. At the time of writing (17 Dec, 1.198.1): none is open besides the one of this note.
+stacked PR says «Built on #N» on its first line. Update this line in any PR that opens or closes others. At the time of writing (17 Dec, 1.198.8): none is open besides the one of this note.

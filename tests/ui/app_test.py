@@ -231,43 +231,21 @@ with sync_playwright() as p:
 
     P = fresh(b, app=OFFER, script=bridge(info_raw="'non json'"))
     open_software(P)
-    ok("app: appInfo answers nonsense -> treated as an old app, no crash", wait_until(lambda: "versione precedente dell'app" in block_text(P)) and P.errors == [], (block_text(P), P.errors))
-    P.close()
-
-    # ====================================================================================== an older app
-    P = fresh(b, app=OFFER, script=bridge(level=4))
-    open_software(P)
-    ok("old app (4): says it cannot update itself and offers the download", wait_until(lambda: "non sa aggiornarsi da sola" in block_text(P)) and buttons(P) == ["Scarica l'app 1.0.1"], (block_text(P), buttons(P)))
-    ok("old app (4): the note points at the Download folder and the conflict case", "cartella Download" in block_text(P) and "disinstalla prima" in block_text(P))
-    block(P).locator("button", has_text="Scarica l'app").click(); P.settle(300)
-    ok("old app (4): the button asks the app to save the file", P.pg.evaluate("() => window.__bridge.saves") == [["/app/KlippEye.apk", "KlippEye-1.0.1.apk"]], P.pg.evaluate("() => window.__bridge.saves"))
-    pg = P.pg
-    pg.click('.drawer button[aria-label="Indietro"]'); P.settle(500)
-    entry = pg.locator('.set-entry[data-page="software"]')
-    ok("old app (4): the menu list has no badge for it", entry.locator(".set-entry__badge").count() == 0, entry.inner_text())
-    P.close()
-
-    P = fresh(b, app=OFFER, script=bridge(level=2))
-    open_software(P)
-    ok("old app (2): cannot save files -> points at the browser with the full address", wait_until(lambda: "nel browser del telefono" in block_text(P)) and (mock.base + "/app/KlippEye.apk") in block_text(P), block_text(P))
-    block(P).locator("button", has_text="Scarica l'app").click(); P.settle(400)
-    ok("old app (2): the button explains instead of failing silently", P.pg.locator("text=Il download non funziona in questa versione dell'app").count() >= 1)
+    ok("app: appInfo answers nonsense -> treated as an old app, no crash", wait_until(lambda: "non è aperta nell'app KlippEye" in block_text(P)) and P.errors == [], (block_text(P), P.errors))
     P.close()
 
     # ====================================================================================== 1.197.3: certificate and secret
     REC = ("window.__calls = []; window.__klippeyeSecret = 's3'; const ua = navigator.userAgent + ' KlippEyeApp/%d'; Object.defineProperty(navigator, 'userAgent', { get: () => ua });"
            "window.KlippEyeApp = { setCertificate: (...a) => window.__calls.push(['c', ...a]), setAddresses: (...a) => window.__calls.push(['a', ...a]) };")
-    for level, web, want in ((9, {"https": True, "main": False}, ["c", ""]), (9, {"https": True, "main": True}, ["c", "AB:" * 30 + "AB:CD"]),
-                             (10, {"https": True, "main": True}, ["c", "AB:" * 30 + "AB:CD", "s3"])):
+    for level, web, want in ((10, {"https": True, "main": False}, ["c", "", "s3"]), (10, {"https": True, "main": True}, ["c", "AB:" * 30 + "AB:CD", "s3"])):
         mock.reset(); mock.set(web={"nginx": True, "main": web["main"], "https": web["https"], "moved": [], "sites": {}})
         P = Page(b, mock, 390, 844)
         P.pg.add_init_script(REC % level)
         P.goto("home", 1500)
         calls = P.pg.evaluate("() => window.__calls")
         ok("1.197.3: level %d, nginx %s: setCertificate gets %s" % (level, web["main"], want[1:]), [c for c in calls if c[0] == "c"] == [want], calls)
-        if level >= 10:
-            adr = [c for c in calls if c[0] == "a"]
-            ok("1.197.3: setAddresses gets the secret last", adr != [] and adr[0][-1] == "s3", calls)
+        adr = [c for c in calls if c[0] == "a"]
+        ok("1.197.3: setAddresses gets the secret last", adr != [] and adr[0][-1] == "s3", calls)
         P.close()
     # ====================================================================================== layout
     for vw, vh in ((360, 740), (1280, 800)):

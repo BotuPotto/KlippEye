@@ -780,7 +780,7 @@ chiave di firma, segui [android/README.md](../android/README.md).
 ## B. Comandi del terminale
 
 Si scrivono sul Raspberry. Ti serviranno di rado: le cose di tutti i giorni si fanno dalla dashboard. Per abitudine i
-comandi sono in inglese, ma i vecchi nomi italiani (`stato`, `riavvia`, `aggiorna`…) funzionano ancora.
+comandi sono in inglese.
 
 | Comando | Cosa fa |
 |---|---|

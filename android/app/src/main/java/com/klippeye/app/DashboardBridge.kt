@@ -5,11 +5,11 @@ import org.json.JSONObject
 
 /**
  * The bridge for the dashboard (`window.KlippEyeApp`). It runs on a WebView thread, so the work moves to the main thread.
- * The names of its calls and of what they answer are shared with every dashboard version: they never change.
+ * The names of its calls and of what they answer never change.
  * Every call is refused ("refused", "{}" or nothing) unless the window's page has the dashboard's own origin (app 1.9.0).
  * Android gives the bridge to every frame and does not say which one calls, so from app 1.10.0 the three calls that change
  * where the app goes (setAddresses, setCertificate, switchPrinter) also need the secret written into the dashboard's page
- * (see [MainActivity.loadDashboard]), which a cross-origin frame cannot read. Their old shapes, without it, answer "refused".
+ * (see [MainActivity.loadDashboard]), which a cross-origin frame cannot read.
  */
 class DashboardBridge(private val activity: MainActivity) {
     @JavascriptInterface
@@ -23,10 +23,6 @@ class DashboardBridge(private val activity: MainActivity) {
      * they are refused (only private networks). The addresses are the main printer's: another printer's dashboard does
      * not change them (app 1.6.0).
      */
-    @Suppress("UNUSED_PARAMETER") // the shape of dashboards older than 1.197.3, without the secret: refused
-    @JavascriptInterface
-    fun setAddresses(local: String?, external: String?): String = "refused"
-
     @JavascriptInterface
     fun setAddresses(local: String?, external: String?, secret: String?): String {
         if (!activity.fromDashboard() || !activity.rightSecret(secret)) return "refused"
@@ -38,10 +34,6 @@ class DashboardBridge(private val activity: MainActivity) {
      * App 1.7.0: the SHA-256 fingerprint of the HTTPS certificate of this page's Raspberry (KlippEye 1.93), "" when HTTPS is
      * off. The app remembers it and from its next start uses https accepting only that certificate.
      */
-    @Suppress("UNUSED_PARAMETER") // the shape of dashboards older than 1.197.3, without the secret: refused
-    @JavascriptInterface
-    fun setCertificate(fingerprint: String?): String = "refused"
-
     @JavascriptInterface
     fun setCertificate(fingerprint: String?, secret: String?): String {
         if (!activity.fromDashboard() || !activity.rightSecret(secret)) return "refused"
@@ -92,21 +84,6 @@ class DashboardBridge(private val activity: MainActivity) {
      * More printers (app 1.6.0): the dashboard asks to open another printer, {"host": "192.168.1.50[:port]", "name": "..."}.
      * Answers "ok" or "refused" (not an address of a private network).
      */
-    // The shape of dashboards older than 1.197.3, without the secret: only the way back to the main printer, which is
-    // the app's own stored address and never the page's choice.
-    @JavascriptInterface
-    fun switchPrinter(json: String?): String {
-        if (!activity.fromDashboard()) return "refused"
-        val printer = try {
-            Printers.clean(JSONObject(json ?: "{}").optString("host", ""))
-        } catch (e: Exception) {
-            null
-        }
-        if (printer == null || !Printers.isMain(activity, printer)) return "refused"
-        activity.runOnUiThread { activity.detectAndLoad() }
-        return "ok"
-    }
-
     @JavascriptInterface
     fun switchPrinter(json: String?, secret: String?): String {
         if (!activity.fromDashboard() || !activity.rightSecret(secret)) return "refused"

@@ -1,5 +1,39 @@
 # Changelog (Cosa cambia in ogni release)
 
+## 1.198.8
+
+The docs follow the cleanup of 1.198.3 to 1.198.7, and the last leftovers go.
+
+- `klippeye help` no longer says that the Italian command names still work, and the `undo-install` command (called by
+  nothing) is gone. `klippeye uninstall` and `install.sh --undo` stay.
+- An old alarm outcome «skipped: AI cooldown» now shows the generic text; the backend has not written it since 1.19.
+- In a WebView that is not the KlippEye app, downloads and file upload now say to open the dashboard in the app or the
+  browser, not to update the app.
+
+- The API list no longer has `/api/calibration/selected`.
+- The app guide says what a dashboard without `updateApp` is (another WebView), not an old app.
+- `CLAUDE.md` says that KlippEye is not distributed yet, so nothing is kept for older releases.
+
+## 1.198.7
+
+The Android app drops what only served older dashboards and older installs of itself, and two small dashboard fixes.
+
+Android app 1.10.3
+
+- The bridge no longer has the old `setAddresses`, `setCertificate` and `switchPrinter` calls without the secret: the app
+  refuses to switch printer unless the page sends it.
+- The app no longer empties the `aggiornamenti` cache folder of app 1.7 and earlier at start.
+- The app no longer unsubscribes once from the Firebase topic that was written inside apps up to 1.2.0.
+
+Dashboard
+
+- A recording deleted on the Raspberry while its row was still on screen now says «This recording is no longer there»
+  when you open it. Before, the page kept saying it was loading.
+- The dashboard no longer checks the app's version number: inside the KlippEye app every feature is there, and any other
+  WebView is treated as before.
+- The Network page no longer has a note for an app too old to take the addresses; a WebView without the app's bridge
+  gets the same note as a browser.
+
 ## 1.198.6
 
 The dashboard drops what only served older KlippEye services, settings and phones. Nothing changes with the current

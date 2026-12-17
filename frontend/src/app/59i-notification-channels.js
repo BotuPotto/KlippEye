@@ -144,15 +144,15 @@ function NtfyPairing({ ntfy, store, onPhone }) {
           "li",
           null,
           h("b", null, tx("Install the free ntfy app on the phone")),
-          IN_APP_WEBVIEW && !APP_OPENS_LINKS
+          !APP_OPENS_LINKS
             ? h("p", { className: "set-group__note" }, tx("Look for «ntfy» in Google Play, F-Droid or the App Store."))
             : h("div", { className: "nt-links" }, NTFY_APPS.map((app) => h("a", { key: app.id, className: "oui-btn oui-btn--sm", href: app.href, target: "_blank", rel: "noopener noreferrer" }, app.label))),
         ),
         h(
           "li",
           null,
-          h("b", null, onPhone && (!IN_APP_WEBVIEW || APP_OPENS_LINKS) ? tx("Tap «Open in the ntfy app»: it subscribes by itself") : tx("Scan this code with the phone's camera: the ntfy app opens and subscribes")),
-          h("div", { className: "nt-pair" }, h(QrCode, { text: ntfy.link }), onPhone && (!IN_APP_WEBVIEW || APP_OPENS_LINKS) && h("a", { className: "oui-btn oui-btn--primary", href: ntfy.link, "data-ntfy-link": "1" }, tx("Open in the ntfy app"))),
+          h("b", null, onPhone && APP_OPENS_LINKS ? tx("Tap «Open in the ntfy app»: it subscribes by itself") : tx("Scan this code with the phone's camera: the ntfy app opens and subscribes")),
+          h("div", { className: "nt-pair" }, h(QrCode, { text: ntfy.link }), onPhone && APP_OPENS_LINKS && h("a", { className: "oui-btn oui-btn--primary", href: ntfy.link, "data-ntfy-link": "1" }, tx("Open in the ntfy app"))),
           h(
             "p",
             { className: "set-group__note" },
@@ -359,7 +359,7 @@ const PROOF_WAIT_MS = 30000;
 /** What the app says about the notifications of this phone (PushSettings.state in the app), or null outside the app. */
 function readAppNotifyState() {
   const bridge = nativeBridge();
-  if (!APP_CAN_NOTIFY || !bridge || typeof bridge.notifyState !== "function") return null;
+  if (!IN_APP || !bridge || typeof bridge.notifyState !== "function") return null;
   try {
     return JSON.parse(bridge.notifyState());
   } catch (error) {
@@ -370,7 +370,7 @@ function readAppNotifyState() {
 /** Gives the app what the Raspberry says (ntfy topic, Firebase topic where it is set up) plus `extra` ({ricevi: true|false}). */
 async function syncAppNotifications(extra) {
   const bridge = nativeBridge();
-  if (!APP_CAN_NOTIFY || !bridge || typeof bridge.notifySetup !== "function") return null;
+  if (!IN_APP || !bridge || typeof bridge.notifySetup !== "function") return null;
   try {
     const response = await fetchFresh("/api/notifications/app", { timeout: BACKEND_READ_TIMEOUT_MS });
     const data = await response.json();
@@ -384,7 +384,7 @@ async function syncAppNotifications(extra) {
 /** In the app: keep it in step with the Raspberry (a new ntfy address, ntfy turned off...) at start, on return and every 10 minutes. */
 function useAppNotifySync() {
   useEffect(() => {
-    if (!APP_CAN_NOTIFY) return undefined;
+    if (!IN_APP) return undefined;
     syncAppNotifications();
     const timer = setInterval(() => syncAppNotifications(), 10 * 60 * 1000);
     const stop = onResume(() => syncAppNotifications());
@@ -403,7 +403,7 @@ window.klippeyeNotifyState = (fresh) => notifyStateListeners.forEach((listener) 
 function useAppNotifyState(active) {
   const [state, setState] = useState(readAppNotifyState);
   useEffect(() => {
-    if (!active || !APP_CAN_NOTIFY) return undefined;
+    if (!active || !IN_APP) return undefined;
     const read = () => setState(readAppNotifyState());
     notifyStateListeners.add(setState);
     read();
@@ -432,8 +432,8 @@ function PhoneNotifications({ store }) {
   const [proofText, setProofText] = useState("");
   const [busy, setBusy] = useState(false);
   const readyAtOpen = useRef(null);
-  if (!APP_CAN_NOTIFY) {
-    return h("div", { className: "set-status set-status--warn", "data-phone": "old-app" }, h("span", { className: "set-status__dot" }), tx("Update the KlippEye app (Settings → Updates → Android app) to receive the notifications in the app itself, without ntfy."));
+  if (!IN_APP) {
+    return h("div", { className: "set-status set-status--warn", "data-phone": "old-app" }, h("span", { className: "set-status__dot" }), tx("This page is not open in the KlippEye app. Open the dashboard in the app to receive the notifications in the app itself, without ntfy."));
   }
   if (!state || store.phase !== "ok") return h("div", { className: "set-status" }, h("span", { className: "set-status__dot" }), tx("Checking the Raspberry…"));
   const { ntfy, firebase } = store.data;
@@ -561,7 +561,7 @@ function PhoneNotifications({ store }) {
 
 /** In the app, once: "receive the notifications on this phone?" until the person sets it up or says "not now". */
 function NotifyInvite({ onOpen }) {
-  const [state] = useAppNotifyState(APP_CAN_NOTIFY);
+  const [state] = useAppNotifyState(IN_APP);
   const [closed, setClosed] = useState(() => storage.get(NOTIFY_INVITE_KEY) === "1");
   if (!state || closed || state.chosen || state.mode) return null;
   const close = () => {

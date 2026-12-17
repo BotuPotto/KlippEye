@@ -56,7 +56,6 @@ below).
 | GET | `/api/printers/peek?host=` | another printer of the home network, through this service |
 | GET | `/api/shaper/files` | the input shaper measurements in `/tmp` (since 1.80) |
 | GET | `/api/shaper/data?name=` | one measurement: frequencies, vibrations, each shaper's response and vibrations left |
-| GET/POST | `/api/calibration/selected` | the calibrations chosen in the dashboard |
 
 ## Prints
 

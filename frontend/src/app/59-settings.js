@@ -494,7 +494,6 @@ const cleanHostOrEmpty = (value) => (typeof value === "string" && value.trim() =
 
 const APP_ADDRESSES_NOTES = {
   browser: tx("The Android app connects to these same addresses: every change applies from its next start."),
-  old: tx("This version of the app has the addresses built in: update it (Settings → Updates → Android app) to take them from here."),
   refused: tx("The app did not accept these addresses: they must be private network addresses (192.168.x.x, 10.x.x.x, 172.16-31.x.x, ZeroTier). The last accepted pair will be used."),
   ok: tx("The Android app will use these addresses at its next start."),
   waiting: tx("The Android app uses the addresses saved on the Raspberry: it gets them as soon as they are known."),
@@ -504,7 +503,7 @@ const APP_ADDRESSES_NOTES = {
 function AppAddressesNote({ state }) {
   const note = APP_ADDRESSES_NOTES[state] || APP_ADDRESSES_NOTES.browser;
   if (state === "ok") return h("div", { className: "set-status set-status--ok" }, h("span", { className: "set-status__dot" }), note);
-  return h("p", { className: cx("set-group__note", (state === "old" || state === "refused") && "set-group__note--warn") }, note);
+  return h("p", { className: cx("set-group__note", state === "refused" && "set-group__note--warn") }, note);
 }
 
 function NetworkPage() {

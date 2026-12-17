@@ -337,7 +337,7 @@ function AiKeyRow({ service, ai, customBase }) {
             { className: "oui-btn-row ai-key__actions" },
             h("button", { type: "button", className: "oui-btn oui-btn--sm", "data-ai-key-edit": service.id, onClick: () => setEditing(true) }, custom ? tx("Set the address") : service.key_set ? tx("Change the key") : tx("Enter the key")),
             service.key_set && h("button", { type: "button", className: "oui-btn oui-btn--sm oui-btn--quiet", "data-ai-key-delete": service.id, onClick: () => setAskDelete(true) }, txc("key", "Delete")),
-            service.key_url && (!IN_APP_WEBVIEW || APP_OPENS_LINKS) && h("a", { className: "oui-btn oui-btn--sm oui-btn--quiet", href: service.key_url, target: "_blank", rel: "noopener noreferrer", "data-ai-key-url": service.id }, tx("Get a key") + " ↗"),
+            service.key_url && APP_OPENS_LINKS && h("a", { className: "oui-btn oui-btn--sm oui-btn--quiet", href: service.key_url, target: "_blank", rel: "noopener noreferrer", "data-ai-key-url": service.id }, tx("Get a key") + " ↗"),
           ),
     problem && h("p", { className: "set-field__error", role: "alert" }, problem),
   );

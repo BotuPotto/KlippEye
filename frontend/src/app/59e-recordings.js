@@ -82,7 +82,7 @@ function useBackendJson(url, active, ms = RECORDINGS_POLL_MS) {
       try {
         const response = await fetchFresh(url, { timeout: BACKEND_READ_TIMEOUT_MS });
         if (cancelled) return;
-        if (response.status === 404 && url.startsWith("/api/recordings/")) return setState((previous) => (previous.phase === "ok" ? { phase: "gone", data: null } : previous));
+        if (response.status === 404 && url.startsWith("/api/recordings/")) return setState({ phase: "gone", data: null });
         const data = await response.json();
         if (!cancelled) setState(response.ok && isPlainObject(data) ? { phase: "ok", data } : (previous) => ({ ...previous, phase: previous.phase === "ok" ? "ok" : "down" }));
       } catch (error) {
@@ -178,7 +178,6 @@ function alertSeconds(alert) {
 /** What an alarm says, in the page's language (the backend writes its outcomes in English). */
 function alertSummary(alert) {
   const outcome = String(alert.outcome || "");
-  if (outcome.startsWith("skipped: AI cooldown")) return tx("Not analysed: the AI was resting between two analyses (before 1.19 these alarms were written; now the monitor waits for the AI).");
   if (outcome.startsWith("skipped: no AI key")) return tx("Not analysed: there is no AI key (Settings → AI monitor).");
   const error = /^AI error (\d+)/.exec(outcome);
   if (error) {

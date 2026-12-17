@@ -138,9 +138,11 @@ def stop(name):
     for _ in range(80):
         time.sleep(0.1)
         if read_pid(name) is None:
-            return 0
+            break
+    # 1.198.8: systemd stops the whole control group. Without this a repair.sh the backend started just before the stop
+    # outlived it and restored a file after the test had created no-repair (a random e2e failure on CI).
     try:
-        os.kill(pid, signal.SIGKILL)
+        os.killpg(pid, signal.SIGKILL)  # the supervisor runs in its own session: its process group is the service's
     except OSError:
         pass
     return 0

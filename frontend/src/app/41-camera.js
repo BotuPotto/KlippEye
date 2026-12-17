@@ -685,7 +685,7 @@ function useViewportSize() {
 function useScreenTakeover(box, onLeft) {
   useEffect(() => {
     const bridge = nativeBridge();
-    if (APP_CAN_FULLSCREEN && bridge && bridge.setFullscreen) {
+    if (bridge && bridge.setFullscreen) {
       try {
         bridge.setFullscreen(true, true);
       } catch (e) {}

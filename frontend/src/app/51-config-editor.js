@@ -474,7 +474,7 @@ function EditorScreen({ session, onClose, inline, onDirtyChange }) {
   const savedStatuses = [SAVE_STATUS.saved].concat(restartTarget ? [restartedStatus(restartTarget.label), restartByHandStatus(restartTarget.label)] : []);
   const sections = useMemo(() => (isGcode ? [] : configSections(text)), [text, isGcode]);
   const docsUrl = isGcode ? null : configDocsUrl(path, (sectionAtLine(sections, caretLine) || {}).name);
-  const canOpenLinks = !IN_APP_WEBVIEW || APP_OPENS_LINKS;
+  const canOpenLinks = APP_OPENS_LINKS;
   const keepsVersions = !readOnly && !isGcode && !session.onSave && root === CONFIG_ROOT;
 
   useBodyScrollLock(!inline);

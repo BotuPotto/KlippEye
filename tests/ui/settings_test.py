@@ -562,13 +562,10 @@ with sync_playwright() as p:
 
     def app_init(version, refuse=""):
         """What the app is to the page: its user agent, and the bridge (here it only records what it is told)."""
-        agent = "Object.defineProperty(navigator,'userAgent',{get:()=>%s});" % json.dumps(WV + (" KlippEyeApp/%d" % version if version else ""))
-        if version >= 4:
-            bridge = ("window.__app = { calls: [], pair: { local: '192.168.1.17', external: '172.25.10.20' } };"
-                      "window.KlippEyeApp = { saveUrl() {}, setAddresses(l, e) { window.__app.calls.push([l, e]); const refuse = %s; if (refuse) return refuse; window.__app.pair = { local: l, external: e }; return 'ok'; },"
-                      " getAddresses() { return JSON.stringify(window.__app.pair); } };") % json.dumps(refuse)
-        else:
-            bridge = "window.KlippEyeApp = { saveUrl() {} };" if version else ""
+        agent = "Object.defineProperty(navigator,'userAgent',{get:()=>%s});" % json.dumps(WV + (" KlippEyeApp/%d" % version))
+        bridge = ("window.__app = { calls: [], pair: { local: '192.168.1.17', external: '172.25.10.20' } };"
+                  "window.KlippEyeApp = { saveUrl() {}, setAddresses(l, e) { window.__app.calls.push([l, e]); const refuse = %s; if (refuse) return refuse; window.__app.pair = { local: l, external: e }; return 'ok'; },"
+                  " getAddresses() { return JSON.stringify(window.__app.pair); } };") % json.dumps(refuse)
         return agent + bridge
 
     calls = lambda P: P.pg.evaluate("() => window.__app ? window.__app.calls : null")
@@ -578,12 +575,6 @@ with sync_playwright() as p:
     open_menu(P); go(P, "network")
     ok("browser: the note says the app takes these addresses", "si collega a questi stessi indirizzi" in app_note(P) and "set-group__note--warn" not in P.pg.locator(".drawer__body .set-group__note").last.get_attribute("class"), app_note(P))
     ok("browser: there is no bridge to talk to and no klippeyeSetAddresses", P.pg.evaluate("() => typeof window.KlippEyeApp + ' ' + typeof window.klippeyeSetAddresses") == "undefined undefined")
-    P.close()
-
-    P = fresh(b, init=app_init(3))
-    open_menu(P); go(P, "network")
-    ok("an old app with its own addresses: the note says it has its own addresses, in amber", "ha gli indirizzi scritti dentro" in app_note(P) and "set-group__note--warn" in P.pg.locator(".drawer__body .set-group__note").last.get_attribute("class"), app_note(P))
-    ok("... and nothing is sent to it (no setAddresses, no klippeyeSetAddresses)", P.pg.evaluate("() => typeof window.KlippEyeApp.setAddresses + ' ' + typeof window.klippeyeSetAddresses") == "undefined undefined")
     P.close()
 
     P = fresh(b, init=app_init(4))

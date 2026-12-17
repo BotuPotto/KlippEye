@@ -136,13 +136,8 @@ class MainActivity : AppCompatActivity() {
             mediaPlaybackRequiresUserGesture = false // the camera's live video starts by itself
             allowFileAccess = false // the dashboard comes from the Raspberry: the phone's own files are never opened as pages
             allowContentAccess = false // nor content:// addresses (app 1.10.0)
-            // Tells the dashboard what this app can do: 2 = choosing files ("Upload file"), 3 = also saving files in Download,
-            // 4 = also the addresses of the Settings menu (setAddresses/getAddresses), 5 = also updating itself (appInfo/updateApp),
-            // 6 = also receiving the notifications itself (notifySetup/notifyState..., see PushSettings.kt), 7 = also the back key
-            // passed to the page (klippeyeBack) and the links to other sites opened outside the app, 9 = also the other printers
-            // opened in the app (switchPrinter) and their notifications, 10 = setCertificate, setAddresses and switchPrinter need
-            // the secret the app writes into the page (window.__klippeyeSecret) as their last argument. With a lower number the
-            // dashboard leaves the feature off.
+            // Tells the dashboard it is inside this app. The number is the app's level: 10 = setCertificate, setAddresses and
+            // switchPrinter need the secret the app writes into the page (window.__klippeyeSecret) as their last argument.
             userAgentString = "$userAgentString KlippEyeApp/10"
         }
 
@@ -170,11 +165,7 @@ class MainActivity : AppCompatActivity() {
 
         // The APKs downloaded for an earlier update are no longer needed (those just downloaded stay a few minutes)
         val updates = AppInstaller.folder(this)
-        val oldUpdates = AppInstaller.oldFolder(this)
-        Thread {
-            AppUpdate.clean(updates, CLEAN_APK_AFTER_MS)
-            oldUpdates.deleteRecursively()
-        }.start()
+        Thread { AppUpdate.clean(updates, CLEAN_APK_AFTER_MS) }.start()
     }
 
     private fun chromeClient() = object : WebChromeClient() {
