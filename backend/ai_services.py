@@ -294,8 +294,8 @@ def error_detail(response):
 
 def summary(cfg):
     """What the dashboard may see: the services (with whether a key is saved and its last 4 characters, never the key),
-    the two uses with their default models. `configured`, `provider` and `key_preview` are read by the dashboard's setup guide
-    and AI key state."""
+    the two uses with their default models. `configured`, `provider` and `key_preview` stay only while the dashboard's AI
+    monitor settings still read them (they go with the dashboard cleanup)."""
     cfg = normalize(cfg)
     services = []
     for pid in ORDER:

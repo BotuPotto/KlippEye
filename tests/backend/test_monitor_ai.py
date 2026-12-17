@@ -317,7 +317,7 @@ b_ai.detector.call_ai_analysis(cur, prev, 60)
 check("... every service unreadable: one «not readable» entry and no verdict",
       calls == ["groq", "gemini"] and [x.get("outcome") for x in b_ai.read_alert_history()] == ["AI answer not readable"] and b_ai.detector.last_analysis is None, (calls, b_ai.read_alert_history()))
 check("1.149.0: normalize_action reads the first action word only (a copied template, a negation)",
-      [mm.normalize_action(v) for v in ("CONTINUE|PAUSE|CANCEL", "PAUSE (do not cancel)", "Continue, no need to pause", "\"Cancella\"", " pausa")] == ["CONTINUE", "PAUSE", "CONTINUE", "CANCEL", "PAUSE"])
+      [mm.normalize_action(v) for v in ("CONTINUE|PAUSE|CANCEL", "PAUSE (do not cancel)", "Continue, no need to pause", "\"Cancel\"", " pause")] == ["CONTINUE", "PAUSE", "CONTINUE", "CANCEL", "PAUSE"])
 post, calls = _chain_post({"groq": ["CONTINUE"], "gemini": ["CONTINUE"]})
 _gate, _inside = threading.Event(), threading.Event()
 
