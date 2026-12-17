@@ -19,7 +19,7 @@ template: `repair.sh --quiet`, `Nice=10`, no `ripara.conf` drop-in).
 
 | Task | Status |
 |---|---|
-| 1. Install and command scripts | todo |
+| 1. Install and command scripts | done (1.198.3, branch claude/nice-franklin-p4xytd) |
 | 2. Backend: old data and old formats | todo |
 | 3. Notifier | todo |
 | 4. Dashboard | todo |

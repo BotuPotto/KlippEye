@@ -345,19 +345,18 @@ if scenario("install") or scenario("update") or scenario("undo"):
     entry = mr_program()
     ok("[install] Moonraker sees KlippEye: valid, clean, version known", bool(entry) and entry.get("is_valid") and not entry.get("is_dirty") and entry.get("version"), entry)
     ok("[install] the Raspberry's repository is clean", tree_clean(w) == "", tree_clean(w))
-    ok("[install] commands installed", os.path.isfile(os.path.join(w.bin, "klippeye")) and os.path.isfile(os.path.join(w.bin, "klippeye-notifiche")))
-    st = w.run([os.path.join(w.bin, "klippeye"), "status"], env_extra={"KLIPPEYE_BRAIN_URL": BACKEND})
+    ok("[install] commands installed", os.path.isfile(os.path.join(w.bin, "klippeye")))
+    ok("1.198.3: no old script names", not os.path.exists(os.path.join(w.repo, "scripts", "ripara.sh")) and not os.path.exists(os.path.join(w.bin, "klippeye-notifiche")))
+    st = w.run([os.path.join(w.bin, "klippeye"), "status"], env_extra={"KLIPPEYE_BACKEND_URL": BACKEND})
     ok("[install] klippeye status: the backend answers with its release", st.returncode == 0 and "The backend answers: release 1.0.0" in st.stdout, st.stdout + st.stderr)
-    st = w.run([os.path.join(w.bin, "klippeye"), "stato"], env_extra={"KLIPPEYE_BRAIN_URL": BACKEND})
-    ok("[install] the Italian command names of before 1.3.0 still work (klippeye stato)", st.returncode == 0 and "The backend answers" in st.stdout, st.stdout + st.stderr)
     # 1.142.0: the command passes the data folder of the services, whatever the home folder looks like
     other_home = os.path.join(w.root, "other_home")
     os.makedirs(other_home, exist_ok=True)
-    st = w.run([os.path.join(w.bin, "klippeye"), "status"], env_extra={"HOME": other_home, "KLIPPEYE_BRAIN_URL": BACKEND})
+    st = w.run([os.path.join(w.bin, "klippeye"), "status"], env_extra={"HOME": other_home, "KLIPPEYE_BACKEND_URL": BACKEND})
     ok("1.142.0: the klippeye command uses the services' data folder, not a guess from the home folder", ("Data and settings:   " + w.data) in st.stdout, st.stdout + st.stderr)
     vv = w.run([os.path.join(w.bin, "klippeye"), "version"])
     ok("[install] klippeye version", "KlippEye 1.0.0" in vv.stdout, vv.stdout + vv.stderr)
-    dg = w.run([os.path.join(w.bin, "klippeye"), "diagnose"], env_extra={"KLIPPEYE_BRAIN_URL": BACKEND})
+    dg = w.run([os.path.join(w.bin, "klippeye"), "diagnose"], env_extra={"KLIPPEYE_BACKEND_URL": BACKEND})
     ok("[install] klippeye diagnose: a report with the services and the update manager entry, no secret in it", dg.returncode == 0 and "klippeye-notifier" in dg.stdout
        and "update manager: version" in dg.stdout and "sk-test" not in dg.stdout, dg.stdout[-1500:] + dg.stderr)
 
@@ -486,7 +485,7 @@ if scenario("install") or scenario("update") or scenario("undo"):
         ok("[undo] [update_manager klippeye] removed, [update_manager] stays", "[update_manager klippeye]" not in confa and "[update_manager]" in confa and "enable_auto_refresh" in confa, confa)
         asvca = open(os.path.join(w.pd, "moonraker.asvc")).read().split("\n")
         ok("[undo] klippeye and klippeye-notifier removed from moonraker.asvc, the rest stays", "klippeye" not in asvca and "klippeye-notifier" not in asvca and "crowsnest" in asvca and "klipper_mcu" in asvca, asvca)
-        ok("[undo] commands removed", not os.path.exists(os.path.join(w.bin, "klippeye")) and not os.path.exists(os.path.join(w.bin, "klippeye-notifiche")))
+        ok("[undo] commands removed", not os.path.exists(os.path.join(w.bin, "klippeye")))
         ok("[undo] the data folder and the program folder stay", os.path.isfile(ai) and os.path.isdir(w.repo))
         rr = w.install()
         ok("[undo] it installs again without problems", rr.returncode == 0 and wait(lambda: backend_release() == expected, 30), rr.stdout + rr.stderr)
@@ -504,7 +503,7 @@ if scenario("install") or scenario("update") or scenario("undo"):
         def gone_but_folders():
             confu = open(os.path.join(w.pd, "config", "moonraker.conf")).read()
             return (not os.path.exists(os.path.join(w.units, "klippeye.service")) and not os.path.exists(os.path.join(w.units, "klippeye-notifier.service"))
-                    and not os.path.exists(os.path.join(w.bin, "klippeye")) and not os.path.exists(os.path.join(w.bin, "klippeye-notifiche"))
+                    and not os.path.exists(os.path.join(w.bin, "klippeye"))
                     and "[update_manager klippeye]" not in confu and wait(lambda: backend_release() is None, 20))
         pcfg = os.path.join(w.pd, "config", "printer.cfg")
         mcfg = os.path.join(w.pd, "config", "klippeye_macros.cfg")
@@ -1116,8 +1115,6 @@ if scenario("blackout"):
     clean = w.run(["bash", os.path.join(w.repo, "scripts", "repair.sh")])
     ok("[blackout] files intact: 'intact', no log and no mark", clean.returncode == 0 and "intact" in clean.stdout
        and not os.path.exists(os.path.join(w.data, "repair.log")) and not os.path.exists(os.path.join(w.data, "repair.json")), clean.stdout + clean.stderr)
-    old = w.run(["bash", os.path.join(w.repo, "scripts", "ripara.sh"), "--silenzioso"])
-    ok("[blackout] the old name scripts/ripara.sh (services installed before 1.3.0) still works", old.returncode == 0, old.stdout + old.stderr)
     dash = os.path.join(w.repo, "frontend", "klippeye_frontend.html")
     be = os.path.join(w.repo, "backend", "klippeye_backend.py")
     nt = os.path.join(w.repo, "notifier", "klippeye_notifier.py")
@@ -1151,7 +1148,7 @@ if scenario("blackout"):
     ok("[blackout] the repository is clean but for the person's own things", sorted(l.split()[-1] for l in tree_clean(w).splitlines()) == ["README.md", "frontend/mine.txt"], tree_clean(w))
     ok("[blackout] the person's data, file and change are untouched", open(os.path.join(w.data, "ai.json")).read() == ai_before
        and open(os.path.join(w.repo, "frontend", "mine.txt")).read() == "my notes" and "my change" in open(os.path.join(w.repo, "README.md")).read())
-    vv = w.run([os.path.join(w.bin, "klippeye"), "status"], env_extra={"KLIPPEYE_BRAIN_URL": BACKEND})
+    vv = w.run([os.path.join(w.bin, "klippeye"), "status"], env_extra={"KLIPPEYE_BACKEND_URL": BACKEND})
     ok("[blackout] 'klippeye status' says self-repair is on and shows the last restore", "Self-repair        on; last restore" in vv.stdout, vv.stdout + vv.stderr)
 
     time.sleep(10)  # the check at backend start runs after 2 seconds, and two checks are at least 5 seconds apart
@@ -1231,40 +1228,6 @@ if scenario("blackout"):
     r = w.run(["bash", os.path.join(nogit, "scripts", "repair.sh")], env_extra={"KLIPPEYE_DATA": os.path.join(nogit, "data")})
     ok("[blackout] a folder without git: does nothing, no error", r.returncode == 0 and not os.path.exists(os.path.join(nogit, "data")), r.stdout + r.stderr)
 
-    # a service installed before release 1.2 (no ExecStartPre): the backend adds the drop-in by itself
-    w.systemctl("stop", "klippeye")
-    old_unit = "\n".join(l for l in unit.splitlines() if "repair.sh" not in l and "Before every start" not in l) + "\n"
-    open(os.path.join(w.units, "klippeye.service"), "w").write(old_unit)
-    dropin = os.path.join(w.units, "klippeye.service.d", "repair.conf")
-    os.remove(os.path.join(w.data, "repair.log"))
-    w.systemctl("start", "klippeye")
-    ok("[blackout] service without ExecStartPre: at start the backend adds the drop-in (klippeye.service.d/repair.conf)",
-       wait(lambda: os.path.isfile(dropin), 30) and "ExecStartPre=-/bin/bash %s/scripts/repair.sh" % w.repo in open(dropin).read(), os.listdir(w.units))
-    ok("[blackout] ... reloads systemd and logs it", wait(lambda: any(c == "daemon-reload" for c in w.calls()) and "Enabled the file check" in open(os.path.join(w.data, "repair.log")).read(), 15))
-    time.sleep(3)
-    w.systemctl("stop", "klippeye")
-    corrupt_all()
-    w.systemctl("start", "klippeye")
-    ok("[blackout] at the next power cut the drop-in does the job: it starts by itself", wait(lambda: backend_release() == "1.0.0" and all(open(p, "rb").read() == good[p] for p in good), 60), w.service_log("klippeye")[-800:])
-    n_before = open(os.path.join(w.data, "repair.log")).read().count("Enabled the file check")
-    w.systemctl("restart", "klippeye")
-    wait(lambda: backend_release() == "1.0.0", 60)
-    time.sleep(4)
-    ok("[blackout] the drop-in is added once only", open(os.path.join(w.data, "repair.log")).read().count("Enabled the file check") == n_before)
-    os.remove(dropin)
-    os.rmdir(os.path.dirname(dropin))
-    r = w.run(["bash", os.path.join(w.repo, "scripts", "repair.sh"), "--enable-at-start", "--quiet"], env_extra={"KLIPPEYE_SUDO": "false"})
-    r2 = w.run(["bash", os.path.join(w.repo, "scripts", "ripara.sh"), "--attiva-avvio", "--silenzioso"], env_extra={"KLIPPEYE_SUDO": "false"})  # old name and options too
-    lg = open(os.path.join(w.data, "repair.log")).read()
-    ok("[blackout] no password-less sudo: no drop-in, the warning logged ONCE, exit 0", r.returncode == 0 and r2.returncode == 0 and not os.path.exists(dropin) and lg.count("Cannot enable the check") == 1, lg)
-    os.makedirs(os.path.dirname(dropin), exist_ok=True)
-    old_dropin = os.path.join(w.units, "klippeye.service.d", "ripara.conf")  # the drop-in written by 1.1.x/1.2.x
-    open(old_dropin, "w").write("[Service]\nExecStartPre=-/bin/bash %s/scripts/ripara.sh --silenzioso\n" % w.repo)
-    open(dropin, "w").write("[Service]\nExecStartPre=-/bin/bash %s/scripts/repair.sh --quiet\n" % w.repo)
-    r = w.install()
-    ok("[blackout] install.sh: the line back in the service file, the old and new drop-ins removed (one line, not two)",
-       r.returncode == 0 and "repair.sh" in open(os.path.join(w.units, "klippeye.service")).read() and not os.path.exists(dropin) and not os.path.exists(old_dropin)
-       and wait(lambda: backend_release() == "1.0.0", 60), r.stdout + r.stderr)
     w.systemctl("stop", "klippeye")
     open(os.path.join(w.data, "no-repair"), "w").close()
     open(be, "wb").write(good[be][: len(good[be]) // 2])
@@ -1272,14 +1235,7 @@ if scenario("blackout"):
     time.sleep(8)
     ok("[blackout] with 'no-repair' the file is not touched (whoever edits by hand keeps their changes)", len(open(be, "rb").read()) == len(good[be]) // 2 and backend_release() is None)
     os.remove(os.path.join(w.data, "no-repair"))
-    for name, text in (("riparazioni.log", "old log\n"), ("ripristino.json", '{"time": 5, "restored": ["x"], "failed": []}')):
-        open(os.path.join(w.data, name), "w").write(text)
-    os.remove(os.path.join(w.data, "repair.log"))
-    os.remove(os.path.join(w.data, "repair.json"))
     w.systemctl("restart", "klippeye")
-    ok("[blackout] the data files with their names of before 1.3.0 are renamed (repair.log, repair.json)",
-       wait(lambda: os.path.isfile(os.path.join(w.data, "repair.json")) and "old log" in open(os.path.join(w.data, "repair.log")).read(), 60)
-       and not os.path.exists(os.path.join(w.data, "riparazioni.log")), os.listdir(w.data))
     ok("[blackout] 'no-repair' removed: repaired at the next start", wait(lambda: backend_release() == "1.0.0" and open(be, "rb").read() == good[be], 60))
     w.teardown()
 

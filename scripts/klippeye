@@ -1,7 +1,6 @@
 #!/usr/bin/env bash
 # klippeye - commands for the Raspberry (linked into /usr/local/bin by scripts/install.sh).
 # Only needed when something is wrong or to look inside: everyday use (updating, restarting) happens in the dashboard.
-# The Italian command names of releases before 1.3.0 still work (stato, versione, riavvia, ripara, aggiorna, notifiche, annulla).
 
 REPO="$(cd "$(dirname "$(readlink -f "$0")")/.." && pwd)"
 SUDO="${KLIPPEYE_SUDO-sudo}"
@@ -23,22 +22,12 @@ fi
 server_value() { python3 -c 'import json,sys; v=json.load(open(sys.argv[1])).get(sys.argv[2]); print("" if v is None else v)' "$DATA/server.json" "$1" 2>/dev/null; }
 PORT="$(server_value port)"
 MOONRAKER_URL="$(server_value moonraker_url)"; MOONRAKER_URL="${MOONRAKER_URL:-http://127.0.0.1:7125}"
-BACKEND_URL="${KLIPPEYE_BACKEND_URL:-${KLIPPEYE_BRAIN_URL:-http://127.0.0.1:${PORT:-8085}}}"   # KLIPPEYE_BRAIN_URL: its name before 1.118
-
-# Italian names of releases before 1.3.0 -> English
-english() {
-  case "$1" in
-    stato) echo status ;; versione) echo version ;; riavvia) echo restart ;; ripara) echo repair ;; aggiorna) echo update ;;
-    notifiche) echo notify ;; annulla) echo undo-install ;; aiuto) echo help ;;
-    prova) echo test ;; controlla) echo check ;; tutto|tutti) echo all ;; --forza) echo --force ;;
-    *) echo "$1" ;;
-  esac
-}
+BACKEND_URL="${KLIPPEYE_BACKEND_URL:-http://127.0.0.1:${PORT:-8085}}"
 
 service_for() {  # backend|notifier|all -> service names
   case "${1:-backend}" in
-    backend|brain|dashboard|klippeye) echo "$SVC" ;;
-    notifier|notifications|notifiche|notifica) echo "$NSVC" ;;
+    backend|dashboard|klippeye) echo "$SVC" ;;
+    notifier|notifications) echo "$NSVC" ;;
     all) echo "$SVC $NSVC" ;;
     *) return 1 ;;
   esac
@@ -46,8 +35,8 @@ service_for() {  # backend|notifier|all -> service names
 
 release() { tr -d '[:space:]' < "$REPO/VERSION" 2>/dev/null || echo "unknown"; }
 
-CMD="$(english "${1:-help}")"
-ARG2="$(english "${2:-}")"
+CMD="${1:-help}"
+ARG2="${2:-}"
 
 case "$CMD" in
   version)
@@ -60,9 +49,8 @@ case "$CMD" in
     for s in $SVC $NSVC $([ -z "$INSTANCE" ] && echo moonraker); do
       printf '  %-16s %s\n' "$s" "$($SYSTEMCTL is-active "$s" 2>/dev/null || echo 'not found')"
     done
-    if [ -e "$DATA/no-repair" ] || [ -e "$DATA/non-riparare" ]; then echo "  Self-repair        OFF (the file $DATA/no-repair exists)"
+    if [ -e "$DATA/no-repair" ]; then echo "  Self-repair        OFF (the file $DATA/no-repair exists)"
     elif [ -f "$DATA/repair.json" ]; then echo "  Self-repair        on; last restore: $(cat "$DATA/repair.json")"
-    elif [ -f "$DATA/ripristino.json" ]; then echo "  Self-repair        on; last restore: $(cat "$DATA/ripristino.json")"
     else echo "  Self-repair        on (no damaged file so far)"; fi
     python3 - "$BACKEND_URL" "$DATA" <<'PY'
 import json, os, sys, urllib.request
@@ -119,7 +107,7 @@ PY
   repair)
     # checks the program files and restores those damaged by a power loss; "klippeye repair log" = what was done
     if [ "$ARG2" = "log" ]; then
-      tail -n 40 "$DATA/repair.log" 2>/dev/null || tail -n 40 "$DATA/riparazioni.log" 2>/dev/null || echo "No repair recorded."
+      tail -n 40 "$DATA/repair.log" 2>/dev/null || echo "No repair recorded."
       exit 0
     fi
     bash "$REPO/scripts/repair.sh" && { [ -f "$DATA/repair.json" ] && echo "Last restore: $(cat "$DATA/repair.json")"; }

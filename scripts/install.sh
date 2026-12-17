@@ -26,7 +26,7 @@
 #   2. creates the DATA folder (~/printer_data/klippeye: settings, AI key, notifications)
 #   3. installs the services "klippeye" (backend + dashboard) and "klippeye-notifier" (notifications), started at every boot;
 #      if the new backend does not answer, they are taken off again
-#   4. puts the commands "klippeye" and "klippeye-notifiche" in /usr/local/bin
+#   4. puts the command "klippeye" in /usr/local/bin
 #   5. connects the program to Moonraker's UPDATE MANAGER (moonraker.conf and moonraker.asvc): that is what makes the
 #      "Update" button of the dashboard and Moonraker's update manager work
 #   6. asks whether KlippEye is the Raspberry's main page, http://<raspberry> without a port (nginx, scripts/web_front.py):
@@ -165,7 +165,7 @@ if [ -n "$INSTANCE" ] && [ "$MODE" = install ]; then
   [ "$PORT" != 8085 ] || stop "A new printer's KlippEye needs its own port: add --port <port>, like --port 8086."
   [ -n "$MR_GIVEN$SAVED_MR" ] || stop "A new printer's KlippEye needs its own Moonraker: add --moonraker <its address>, like --moonraker http://127.0.0.1:7126."
 fi
-BACKEND_URL="${KLIPPEYE_BACKEND_URL:-${KLIPPEYE_BRAIN_URL:-http://127.0.0.1:$PORT}}"   # KLIPPEYE_BRAIN_URL: its name before 1.118
+BACKEND_URL="${KLIPPEYE_BACKEND_URL:-http://127.0.0.1:$PORT}"
 MOONRAKER_SERVICE="${KLIPPEYE_MOONRAKER_SERVICE:-moonraker}"
 # 1.175.0: another printer's Moonraker has a service name of its own, unknown here: it is not restarted, the person is told
 [ -n "$INSTANCE" ] && [ -z "${KLIPPEYE_MOONRAKER_SERVICE:-}" ] && MOONRAKER_SERVICE=""
@@ -336,12 +336,11 @@ PY
 }
 unit_active() { sudo_run "$SYSTEMCTL" is-active "$1" >/dev/null 2>&1; }
 
-render_unit() {  # template destination (@UTENTE@, @CODICE@, @DATI@: the placeholders of the templates before 1.8.0)
-  sed -e "s|@USER@|$RUN_USER|g" -e "s|@CODE@|$REPO|g" -e "s|@DATA@|$DATA|g" -e "s|@PYTHON@|$PYTHON|g" \
-      -e "s|@UTENTE@|$RUN_USER|g" -e "s|@CODICE@|$REPO|g" -e "s|@DATI@|$DATA|g" "$1" > "$2"
+render_unit() {  # template destination
+  sed -e "s|@USER@|$RUN_USER|g" -e "s|@CODE@|$REPO|g" -e "s|@DATA@|$DATA|g" -e "s|@PYTHON@|$PYTHON|g" "$1" > "$2"
 }
-# the first line of the service files this script writes ("GESTITO-DA-KLIPPEYE" before 1.8.0)
-OURS='MANAGED-BY-KLIPPEYE\|GESTITO-DA-KLIPPEYE'
+# the first line of the service files this script writes
+OURS='MANAGED-BY-KLIPPEYE'
 install_unit() {  # template name (without .service): 0 = installed or changed, 1 = already the same
   local name="$2" dest="$UNIT_DIR/$2.service" tmp="$WORK/$2.service"
   render_unit "$REPO/systemd/$1.service" "$tmp"
@@ -396,10 +395,8 @@ if [ "$MODE" = "undo" ] || [ "$MODE" = "uninstall" ]; then
   stop_new_units
   good "Services $SVC and $NSVC stopped and removed"
   if [ -z "$INSTANCE" ]; then   # 1.175.0: the commands and port 80 belong to the first printer's KlippEye
-  for name in klippeye klippeye-notifiche; do
-    if [ -f "$BIN_DIR/$name" ] && grep -q "$REPO/scripts" "$BIN_DIR/$name" 2>/dev/null; then sudo_run rm -f "$BIN_DIR/$name"; fi
-  done
-  good "Commands $BIN_DIR/klippeye and klippeye-notifiche removed"
+  if [ -f "$BIN_DIR/klippeye" ] && grep -q "$REPO/scripts" "$BIN_DIR/klippeye" 2>/dev/null; then sudo_run rm -f "$BIN_DIR/klippeye"; fi
+  good "Command $BIN_DIR/klippeye removed"
   fi
   if [ -z "$INSTANCE" ] && { [ -f "${KLIPPEYE_NGINX_DIR:-/etc/nginx}/sites-available/klippeye" ] || [ -f "${KLIPPEYE_NGINX_DIR:-/etc/nginx}/conf.d/klippeye.conf" ]; }; then
     if out="$(sudo_run "$PYTHON" "$REPO/scripts/web_front.py" restore 2>&1)"; then good "The Raspberry's own address: $out"; else warn "$out"; WEB_FAILED=1; fi
@@ -672,11 +669,6 @@ done
 # pause / cancel of the AI monitor, and it starts sending as soon as ntfy is turned on in the dashboard (no restart needed).
 BACKEND_CHANGED=0
 if install_unit klippeye "$SVC" || [ "$SERVER_CHANGED" = 1 ]; then BACKEND_CHANGED=1; fi
-# the self-repair drop-in (klippeye.service.d/repair.conf, ripara.conf before 1.3.0, added by the backend) is no longer needed:
-# the line is in the service file itself
-if [ -z "$INSTANCE" ] && { [ -f "$UNIT_DIR/klippeye.service.d/ripara.conf" ] || [ -f "$UNIT_DIR/klippeye.service.d/repair.conf" ]; }; then
-  sudo_run rm -f "$UNIT_DIR/klippeye.service.d/ripara.conf" "$UNIT_DIR/klippeye.service.d/repair.conf"; sudo_run rmdir "$UNIT_DIR/klippeye.service.d" 2>/dev/null; BACKEND_CHANGED=1
-fi
 NOTIFIER_CHANGED=0
 if install_unit klippeye-notifier "$NSVC" || [ "$SERVER_CHANGED" = 1 ]; then NOTIFIER_CHANGED=1; fi
 sudo_run "$SYSTEMCTL" daemon-reload || stop "systemctl daemon-reload failed."
@@ -713,8 +705,8 @@ fi
 step "4/7  Terminal commands"
 if [ -n "$INSTANCE" ]; then   # 1.175.0: the commands are the first printer's; they reach this one with --instance
   note "For this printer:  klippeye --instance $INSTANCE status   (or: bash $REPO/scripts/klippeye --instance $INSTANCE status)"
-elif install_command klippeye && install_command klippeye-notifiche; then
-  good "Written $BIN_DIR/klippeye and $BIN_DIR/klippeye-notifiche   (try:  klippeye status)"
+elif install_command klippeye; then
+  good "Written $BIN_DIR/klippeye   (try:  klippeye status)"
 fi
 
 # --- 5. Moonraker --------------------------------------------------------------------------------------------------------
