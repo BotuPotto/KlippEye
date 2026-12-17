@@ -6,8 +6,6 @@
      · its monitor limits  /api/backend/config   the thresholds of the AI monitor, with labels and bounds (the backend
                                                describes its own settings: a new one shows up in the menu by itself)
      · coming back         after an update or a restart the backend is away for a few seconds: waitForBackend()
-   A backend older than release 1.0 has none of this (its answer is 404): the helpers call that "old", so that the menus can
-   say "update the backend" instead of failing.
    ========================================================================== */
 
 /** Written by build.py from the VERSION file of the release; stays as it is when the page is built by hand. */
@@ -32,16 +30,14 @@ const releasesDiffer = (backendRelease) => Boolean(backendRelease) && dashboardR
 let backendInstance = "";
 
 /**
- * Asks who the backend is. { state: "ok", info } | { state: "old" } (answers, but knows nothing of releases)
- * | { state: "down" } (no answer, or an error).
+ * Asks who the backend is. { state: "ok", info } | { state: "down" } (no answer, or an error).
  */
 async function readBackendVersion(options) {
   try {
     const response = await fetchFresh("/api/version", { timeout: BACKEND_READ_TIMEOUT_MS, ...options });
-    if (response.status === 404) return { state: "old" };
     if (!response.ok) return { state: "down" };
     const info = await response.json();
-    if (!isPlainObject(info) || !info.release) return { state: "old" };
+    if (!isPlainObject(info) || !info.release) return { state: "down" };
     backendInstance = (/^klippeye-([a-z0-9-]+)$/.exec(String(info.service || "")) || [])[1] || "";
     return { state: "ok", info };
   } catch (error) {
@@ -101,14 +97,13 @@ async function waitForBackend(before, onTick = noop, settled = null) {
    The thresholds of the AI monitor
    ------------------------------------------------------------------------- */
 
-/** One read of /api/backend/config: { state: "ok", data } | { state: "old" } | { state: "down" }. */
+/** One read of /api/backend/config: { state: "ok", data } | { state: "down" }. */
 async function readBackendConfig() {
   try {
     const response = await fetchFresh("/api/backend/config", { timeout: BACKEND_READ_TIMEOUT_MS });
-    if (response.status === 404) return { state: "old" };
     if (!response.ok) return { state: "down" };
     const data = await response.json();
-    if (!isPlainObject(data) || !Array.isArray(data.spec) || !isPlainObject(data.values)) return { state: "old" };
+    if (!isPlainObject(data) || !Array.isArray(data.spec) || !isPlainObject(data.values)) return { state: "down" };
     return { state: "ok", data };
   } catch (error) {
     return { state: "down" };
@@ -134,7 +129,7 @@ const withUnit = (spec, value) => decimalText(value) + (spec.unit ? (/^[%°]/.te
 
 /**
  * The thresholds as the backend has them, ready for a menu:
- *   { phase: "loading" | "ok" | "old" | "down", data (groups, spec, defaults, running...), values (what the backend has,
+ *   { phase: "loading" | "ok" | "down", data (groups, spec, defaults, running...), values (what the backend has,
  *     plus the changes still on their way), errors { key: why the backend refused it }, problem (a text, or ""), set(changes), reset(keys) }
  * A change shows at once, goes to the backend a moment later (several together as one) and is read back from its answer.
  */
@@ -172,8 +167,7 @@ function useBackendConfig(active) {
       setPhase("ok");
       setData(answer.data);
       setProblem("");
-    } else if (answer.state === "old") setPhase("old");
-    else setPhase((previous) => (previous === "ok" ? previous : "down")); // a short silence of a working backend is not worth a warning
+    } else setPhase((previous) => (previous === "ok" ? previous : "down")); // a short silence of a working backend is not worth a warning
   };
 
   useEffect(() => {

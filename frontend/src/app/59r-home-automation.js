@@ -33,7 +33,7 @@ function HomeAutomationPage() {
 
   if (!info) return h("div", { className: "set-status" }, h("span", { className: "set-status__dot" }), tx("Reading…"));
   if (info.guest) return h("div", { className: "set-status set-status--warn" }, h("span", { className: "set-status__dot" }), tx("Guests can only look: log in with the main password to command the printer."));
-  if (info.missing || !form) return h("div", { className: "set-status set-status--warn" }, h("span", { className: "set-status__dot" }), tx("The KlippEye service is older than the dashboard: update KlippEye (Settings → Updates)"));
+  if (info.missing || !form) return h("div", { className: "set-status set-status--warn" }, h("span", { className: "set-status__dot" }), tx("The KlippEye service does not answer: try again shortly."));
 
   const set = (key, value) => setForm((old) => ({ ...old, [key]: value }));
   const body = (extra) => ({ ...form, port: Number(form.port) || 0, ...(password ? { password } : {}), ...extra });

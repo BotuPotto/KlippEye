@@ -16,8 +16,7 @@ function LogAnalysis({ text }) {
    Print analysis (spaghetti / empty bed / layer shift / warping)
    ------------------------------------------------------------------------- */
 /**
- * The AI's advice as "CONTINUE" | "PAUSE" | "CANCEL" ("" when there is none), also when written the Italian way
- * (CONTINUA / PAUSA / CANCELLA: the backend before 1.6.0, and old alerts).
+ * The AI's advice as "CONTINUE" | "PAUSE" | "CANCEL" ("" when there is none).
  */
 function aiAction(value) {
   const text = String(value || "").toUpperCase();

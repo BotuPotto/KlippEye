@@ -1,5 +1,18 @@
 # Changelog (Cosa cambia in ogni release)
 
+## 1.198.6
+
+The dashboard drops what only served older KlippEye services, settings and phones. Nothing changes with the current
+service. The notices «update KlippEye» for a service older than 1.0, 1.2.0 or 1.171 are gone: a service that does not
+answer is now reported as «does not answer».
+
+- The old «Calibrations» choice is no longer carried over into a macro group.
+- Settings saved before 1.5.0 or 1.22, the `vz_` storage keys of before KlippEye and the copy of the last AI analysis kept
+  by releases before 1.25 are no longer read or cleaned up.
+- The AI key check reads the services list the service sends, not three fields kept for it (`configured`, `provider`,
+  `key_preview`); the service stops sending them.
+- The note under Updates, Android app, now says what to do: open the page on the phone and tap the button.
+
 ## 1.198.5
 
 The notifier no longer understands the Italian verdict words of releases before 1.6.0. Nothing changes for the current

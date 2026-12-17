@@ -232,7 +232,7 @@ j = ca.get("/api/auth/status").get_json()
 check("by default the password is NOT active", j["ok"] and j["enabled"] is False and j["logged_in"] is True and j["network_checks"] is True, j)
 check("without a password everything opens as before (/api/version, the page)", ca.get("/api/version").status_code == 200 and ca.get("/").status_code in (200, 404))
 g = ca.get("/api/ai/config").get_json()
-check("preview of the AI key: only the last 4 letters", g.get("key_preview") == "…ZZZZ", g)
+check("preview of the AI key: only the last 4 letters", [s["key_preview"] for s in g["services"] if s["key_set"]] == ["…ZZZZ"], g)
 
 # nome di rete (DNS rebinding) e origine
 r = ca.get("/api/version", headers={"Host": "stampante-cattiva.example.com"})

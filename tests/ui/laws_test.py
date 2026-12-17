@@ -106,7 +106,7 @@ with sync_playwright() as p:
     P.ctx.close()
 
     mock.reset()
-    mock.set(calib_selected=["PARK_TEST"])
+    mock.set(db={"klippeye/settings": {"_t": 5, "language": "it", "macros": {"mode": "groups", "groups": [{"id": "calib", "name": "Calibrazioni", "color": "none", "show": {"standby": True, "printing": True, "paused": True}, "macros": ["PARK_TEST"]}]}}})
     P = Page(b, mock, 390, 844, locale="en-US")
     P.goto("controllo", 2200)
     P.pg.locator('[data-macro-card="calib"] .macro-split-gear').click()

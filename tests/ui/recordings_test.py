@@ -355,12 +355,6 @@ with sync_playwright() as p:
     P.pg.screenshot(path=os.path.join(out, "05_360.png"), full_page=True)
     P.ctx.close()
 
-    # --- an older backend
-    P = fresh(b, brain="old")
-    open_recordings(P)
-    ok("a backend without recordings: 'update KlippEye'", wait_until(lambda: "non registra ancora le stampe" in body(P)), body(P))
-    P.ctx.close()
-
     # --- English
     mock.reset()
     P = Page(b, mock, 390, 844, locale="en-US")

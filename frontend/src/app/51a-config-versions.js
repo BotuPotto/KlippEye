@@ -13,7 +13,7 @@ const DIFF_CONTEXT = 2;
 const DIFF_MAX_CELLS = 4000000; // beyond this (two long, very different texts) the middle is shown as all changed
 
 const configVersionsApi = {
-  /** Keeps `content` as the version of `path` before a save. Never stops the save: an older service simply has no versions. */
+  /** Keeps `content` as the version of `path` before a save. Never stops the save. */
   async keep(path, content) {
     try {
       await fetch("/api/config/versions", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ path, content, reason: "save" }) });
@@ -21,7 +21,6 @@ const configVersionsApi = {
   },
   async list(path) {
     const response = await fetchFresh("/api/config/versions?path=" + encodeURIComponent(path));
-    if (response.status === 404) return [];
     if (!response.ok) throw new Error(await responseError(response));
     return (await response.json()).versions || [];
   },

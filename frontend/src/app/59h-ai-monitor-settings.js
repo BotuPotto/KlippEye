@@ -17,14 +17,14 @@
 const CONFIDENCE_CHOICES = [50, 60, 70, 80, 90, 95];
 const CONFIDENCE_WARN_ABOVE = 85;
 
-/** The AI key: { phase, configured, provider, preview }, read from the backend; reload() after a change. */
+/** The AI key: { phase, configured }, read from the backend; reload() after a change. */
 function useAiKey(active) {
   const [state, setState] = useState({ phase: "loading" });
   const load = async () => {
     try {
       const response = await fetchFresh("/api/ai/config", { timeout: BACKEND_READ_TIMEOUT_MS });
       const data = await response.json();
-      setState({ phase: "ok", configured: Boolean(data.configured), provider: data.provider || "", preview: data.key_preview || "" });
+      setState({ phase: "ok", configured: Boolean(data.logs?.usable || data.monitor?.usable) });
     } catch (error) {
       setState({ phase: "down" });
     }

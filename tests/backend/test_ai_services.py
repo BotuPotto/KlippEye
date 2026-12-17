@@ -92,7 +92,7 @@ s = ai.summary(cfg)
 check("summary: never a whole key, only its end; every service with its page for the keys", "a" * 40 not in json.dumps(s) and [x["key_preview"] for x in s["services"] if x["id"] == "groq"] == ["…aaaa"]
       and len(s["services"]) == len(ai.ORDER) and all(x["key_url"] or x["id"] == "custom" for x in s["services"]), s)
 check("... the two uses with their default model and whether they can be used", s["logs"] == {"provider": "groq", "model": "openai/gpt-oss-20b", "default_model": "openai/gpt-oss-20b", "usable": True}
-      and s["monitor"]["usable"] and s["configured"] and s["provider"] == "groq")
+      and s["monitor"]["usable"])
 
 print("== ai_services: the models of a service")
 requests.get = fake_get(Resp(200, {"data": [{"id": "qwen/qwen3.8-27b"}, {"id": "whisper-large-v3"}, {"id": "openai/gpt-oss-20b"}, {"id": "llama-3.1-8b-instant"},
@@ -171,7 +171,7 @@ spec.loader.exec_module(bk)
 bk.AI_CONFIG_PATH = os.path.join(data, "ai.json")
 client = bk.app.test_client()
 g = client.get("/api/ai/config").get_json()
-check("GET /api/ai/config with nothing saved: every service, no use, says how to start", g["configured"] is False and len(g["services"]) == len(ai.ORDER) and "message" in g, g)
+check("GET /api/ai/config with nothing saved: every service, no use, says how to start", not g["logs"]["usable"] and not g["monitor"]["usable"] and len(g["services"]) == len(ai.ORDER) and "message" in g, g)
 r = client.post("/api/ai/config", json={"key": {"provider": "groq", "api_key": "gsk_" + "k" * 40}})
 check("POST a key: saved in ai.json, mode 600, the answer is the summary", r.status_code == 200 and r.get_json()["logs"]["provider"] == "groq" and oct(os.stat(bk.AI_CONFIG_PATH).st_mode & 0o777) == "0o600"
       and json.load(open(bk.AI_CONFIG_PATH))["keys"]["groq"] == "gsk_" + "k" * 40, r.get_json())

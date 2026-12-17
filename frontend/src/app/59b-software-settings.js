@@ -292,7 +292,7 @@ function SoftwarePage({ active, menu, updates, printing, actions }) {
   }, [active]);
 
   if (version.state === "loading") return h("div", { className: "set-status" }, h("span", { className: "set-status__dot" }), tx("Checking the KlippEye service…"));
-  if (version.state === "old" || version.state === "down") {
+  if (version.state === "down") {
     return h(
       React.Fragment,
       null,
@@ -300,11 +300,9 @@ function SoftwarePage({ active, menu, updates, printing, actions }) {
         "div",
         { className: "set-status set-status--warn" },
         h("span", { className: "set-status__dot" }),
-        version.state === "old"
-          ? h("span", null, tx("The KlippEye service on the Raspberry is older than 1.0: it cannot update itself from the dashboard. Install KlippEye 1.0 once with"), " ", h("code", null, INSTALL_COMMAND), " (", tx("guide:"), " ", h("code", null, tx("docs/GUIDE.md")), ").")
-          : backendInstance
-            ? tx("The KlippEye service does not answer: on the Raspberry run  klippeye --instance {name} restart .", { name: backendInstance })
-            : tx("The KlippEye service does not answer: on the Raspberry run  klippeye restart ."),
+        backendInstance
+          ? tx("The KlippEye service does not answer: on the Raspberry run  klippeye --instance {name} restart .", { name: backendInstance })
+          : tx("The KlippEye service does not answer: on the Raspberry run  klippeye restart ."),
       ),
       h(InfoLine, { label: tx("Dashboard (this page)"), value: dashboardRelease() }),
     );
@@ -329,7 +327,7 @@ function SoftwarePage({ active, menu, updates, printing, actions }) {
         h(InfoLine, { label: tx("Service up for"), value: formatUptime(info.uptime) }),
         Number(info.api) < BACKEND_API_LEVEL && h(InfoLine, { label: tx("Service interface"), value: tx("{api} ({needed} needed)", { api: info.api, needed: BACKEND_API_LEVEL }), warn: true }),
       ),
-      // 1.74: the service runs on Flask's own server when waitress is missing (an installation from before 1.74)
+      // 1.74: the service runs on Flask's own server when waitress is missing
       info.server === "flask" &&
         h(
           "div",
@@ -378,7 +376,7 @@ function SoftwarePage({ active, menu, updates, printing, actions }) {
     h(ChannelBlock, { channel, printing }),
     h(
       SettingsGroup,
-      { title: tx("Android app"), note: tx("GitHub builds the app when you upload the android/ folder; it reaches the Raspberry with «Update KlippEye» and from here you install it on the phone.") },
+      { title: tx("Android app"), note: tx("On the phone, open this page and tap the button to install the app. When a new version comes out, the same page updates it.") },
       h(AppBlock, { app, installed: readInstalledApp() }),
     ),
     h(
@@ -410,7 +408,6 @@ function SoftwarePage({ active, menu, updates, printing, actions }) {
 
 /** One line for the menu list: the release, and a sign when a newer one is waiting (KlippEye first, else the Android app). */
 function softwareSummary(version, update, appWaiting) {
-  if (version.state === "old") return tx("KlippEye service to update");
   if (version.state === "down") return tx("KlippEye service not reachable");
   if (version.state !== "ok") return tx("Release and updates");
   const waiting = update.phase === "ok" && Number(update.raw.commits_behind_count) > 0;

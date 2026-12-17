@@ -137,9 +137,10 @@ _dk = tmp()
 _bk = load_brain(NEW_BRAIN, _dk, fake, brain_json={"values": {"enabled": False}})
 _ck = _bk.app.test_client()
 _ck.post("/api/ai/config", json={"key": {"provider": "groq", "api_key": "gsk_" + "x" * 40}})
-_was = _ck.get("/api/ai/config").get_json()["configured"]
+_usable = lambda: (lambda g: g["logs"]["usable"] or g["monitor"]["usable"])(_ck.get("/api/ai/config").get_json())
+_was = _usable()
 r = _ck.post("/api/ai/config", json={"key": {"provider": "groq", "delete": True}})
-check("the AI key can be deleted from the dashboard", _was is True and r.status_code == 200 and _ck.get("/api/ai/config").get_json()["configured"] is False)
+check("the AI key can be deleted from the dashboard", _was is True and r.status_code == 200 and _usable() is False)
 
 print("== 1.20.0: notifications without Firebase (ntfy)")
 import threading as _th

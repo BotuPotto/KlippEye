@@ -63,7 +63,6 @@ const PRINTER_STATE_TEXT = () => ({
 const PRINTER_PEEK_ERRORS = () => ({
   unreachable: tx("Not reachable"),
   locked: tx("Protected by a password"),
-  old: tx("Its KlippEye is older: update it"),
   not_klippeye: tx("No KlippEye at this address"),
   outside: tx("Not an address of your network"),
   address: tx("Not an address"),
@@ -89,7 +88,6 @@ function openPrinter(printer, here) {
     bridge.switchPrinter(JSON.stringify({ host: printer.host, name: printer.name || "" }), ...appSecretArgs());
     return;
   }
-  if (IN_APP_WEBVIEW) toast.notice(tx("It opens in the browser: update the KlippEye app to open it here"), 4000); // an app before 1.6.0
   window.location.href = printerBaseUrl(printer.host) + "/" + from;
 }
 

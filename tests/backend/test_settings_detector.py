@@ -186,7 +186,7 @@ j = r.get_json()
 mode = stat.S_IMODE(os.stat(os.path.join(dk, "ai.json")).st_mode)
 check("saving the AI key: it goes into ai.json with permissions 600", r.status_code == 200 and j["saved_to"] == [os.path.join(dk, "ai.json")] and mode == 0o600, (j, oct(mode)))
 g = ck.get("/api/ai/config").get_json()
-check("... and the key never comes out whole", g["configured"] and "k" * 30 not in json.dumps(g) and g["provider"] == "groq", g)
+check("... and the key never comes out whole", g["logs"]["usable"] and "k" * 30 not in json.dumps(g) and g["logs"]["provider"] == "groq", g)
 def ai_key(brain):   # 1.157.1: what load_ai_config gave, now read the way the code reads it
     cfg = brain.ai_services.normalize(brain._read_ai_file())
     return cfg["keys"].get(cfg["logs"]["provider"], "")

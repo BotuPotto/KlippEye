@@ -40,19 +40,6 @@ const storage = {
   },
 };
 
-/** Before KlippEye the keys of this device's storage began with "vz_": a value found under the old name is moved to the new one (once). */
-(function moveOldStorageKeys() {
-  try {
-    Object.keys(localStorage)
-      .filter((key) => key.indexOf("vz_") === 0)
-      .forEach((oldKey) => {
-        const newKey = "ke_" + oldKey.slice(3);
-        if (localStorage.getItem(newKey) === null) localStorage.setItem(newKey, localStorage.getItem(oldKey));
-        localStorage.removeItem(oldKey);
-      });
-  } catch (e) {}
-})();
-
 /** Scroll the page back to the top (used when switching tab). */
 function scrollPageToTop() {
   try {

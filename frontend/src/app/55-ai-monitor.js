@@ -159,10 +159,6 @@ function useAiMonitor() {
   useEffect(() => {
     let cancelled = false;
     let firstPollDone = false;
-    try {
-      storage.remove(STORAGE_KEYS.lastAiAnalysis); // the copy kept by releases before 1.25: the backend is the only one now
-      storage.remove(STORAGE_KEYS.lastAiAnalysisTime);
-    } catch (e) {}
 
     const poll = async () => {
       try {

@@ -15,7 +15,7 @@ function useAiServices(active) {
     try {
       const response = await fetchFresh("/api/ai/config", { timeout: BACKEND_READ_TIMEOUT_MS });
       const data = await response.json();
-      setState(response.ok && isPlainObject(data) && Array.isArray(data.services) ? { phase: "ok", data } : { phase: "old", data: null });
+      setState(response.ok && isPlainObject(data) && Array.isArray(data.services) ? { phase: "ok", data } : { phase: "down", data: null });
     } catch (error) {
       setState((previous) => (previous.phase === "ok" ? previous : { phase: "down", data: null }));
     }
@@ -371,7 +371,6 @@ function AiKeysList({ ai }) {
 /** Everything for one use: the notice while reading, the service and model, the keys. */
 function AiServicesPanel({ use, ai }) {
   if (ai.phase === "loading") return h("div", { className: "set-status" }, h("span", { className: "set-status__dot" }), tx("Reading the AI settings…"));
-  if (ai.phase === "old") return h("div", { className: "set-status set-status--warn" }, h("span", { className: "set-status__dot" }), tx("The KlippEye service on the Raspberry is older than the dashboard: update KlippEye to choose the AI service and model."));
   if (ai.phase !== "ok") return h("div", { className: "set-status set-status--warn" }, h("span", { className: "set-status__dot" }), tx("The KlippEye service does not answer."));
   const current = ai.data[use] || {};
   return h(

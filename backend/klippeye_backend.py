@@ -1697,7 +1697,7 @@ def api_ai_config():
     POST: see ai_services.apply (a key, the service and model of the logs or of the monitor, the address of "custom")."""
     if request.method == "GET":
         out = ai_services.summary(_read_ai_file())
-        if not out["configured"]:
+        if not (out["logs"]["usable"] or out["monitor"]["usable"]):
             out["message"] = bt(AI_SETUP_HINT, _lang())
         return _no_store(jsonify(out))
     body = request.get_json(force=True, silent=True) or {}

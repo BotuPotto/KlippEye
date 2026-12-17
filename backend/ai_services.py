@@ -294,8 +294,7 @@ def error_detail(response):
 
 def summary(cfg):
     """What the dashboard may see: the services (with whether a key is saved and its last 4 characters, never the key),
-    the two uses with their default models. `configured`, `provider` and `key_preview` stay only while the dashboard's AI
-    monitor settings still read them (they go with the dashboard cleanup)."""
+    the two uses with their default models."""
     cfg = normalize(cfg)
     services = []
     for pid in ORDER:
@@ -310,16 +309,13 @@ def summary(cfg):
         spec = PROVIDERS.get(one["provider"]) if one["provider"] else None
         usable = bool(one["provider"]) and (bool(cfg["keys"].get(one["provider"])) or bool(spec and spec.get("key_optional")))
         uses[use] = {"provider": one["provider"], "model": one["model"], "default_model": spec[use] if spec else "", "usable": usable}
-    logs = uses["logs"]
     backups = []
     for one in cfg["monitor_backups"]:
         spec = PROVIDERS[one["provider"]]
         backups.append({"provider": one["provider"], "model": one["model"], "default_model": spec["monitor"],
                         "usable": bool(cfg["keys"].get(one["provider"])) or bool(spec.get("key_optional"))})
     return {"version": 2, "services": services, "logs": uses["logs"], "monitor": uses["monitor"], "custom_base": cfg["custom_base"],
-            "monitor_backups": backups, "second_opinion": cfg["second_opinion"], "max_backups": MAX_BACKUPS,
-            "configured": logs["usable"] or uses["monitor"]["usable"], "provider": logs["provider"] or uses["monitor"]["provider"],
-            "key_preview": ("…" + cfg["keys"].get(logs["provider"], "")[-4:]) if cfg["keys"].get(logs["provider"]) else ""}
+            "monitor_backups": backups, "second_opinion": cfg["second_opinion"], "max_backups": MAX_BACKUPS}
 
 
 def apply(cfg, body):
