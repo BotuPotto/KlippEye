@@ -118,14 +118,14 @@ with sync_playwright() as p:
     ok("app: no page errors", not [e for e in P.errors if "pageerror" in e], P.errors[:3])
     P.close()
 
-    # ---------------------------------------------------------------- another WebView: told to update, nothing happens silently
+    # ---------------------------------------------------------------- another WebView: told to open the app or the browser, nothing happens silently
     for label, extra in (("app without marker", ""),):
         P = fresh(init=ua(extra))
         open_menu(P, "printer.cfg"); pick(P, "Scarica")
-        ok(label + ": config download explains", "aggiornala" in toast(P) and len(P.downloads) == 0, toast(P))
+        ok(label + ": config download explains", "apri la dashboard" in toast(P) and len(P.downloads) == 0, toast(P))
         P.pg.wait_for_timeout(300)
         log_download(P, "klippy.log", back=False)
-        ok(label + ": log download explains, nothing downloaded", "aggiornala" in toast(P) and len(P.downloads) == 0 and len(P.ctx.pages) == 1, (toast(P), len(P.downloads)))
+        ok(label + ": log download explains, nothing downloaded", "apri la dashboard" in toast(P) and len(P.downloads) == 0 and len(P.ctx.pages) == 1, (toast(P), len(P.downloads)))
         P.pg.locator(".bottom-nav__tab[data-tab=config]").click(); P.pg.wait_for_timeout(900)
         P.close()
 
