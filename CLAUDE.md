@@ -419,4 +419,4 @@ Status only. The history of every change is in `CHANGELOG.md` and in the plans; 
 
 ### Open PRs
 Check with `gh api "repos/BotuPotto/KlippEye/pulls?state=open" --jq '.[]|"\(.number) \(.head.ref) \(.title)"'`; a
-stacked PR says «Built on #N» on its first line. Update this line in any PR that opens or closes others. At the time of writing (17 Dec, 1.198.8): #291 (1.198.4 to 1.198.6) and the PR of this note (1.198.7 and 1.198.8), merge #291 first.
+stacked PR says «Built on #N» on its first line. Update this line in any PR that opens or closes others. At the time of writing (17 Dec, 1.198.8): none is open besides the one of this note.
