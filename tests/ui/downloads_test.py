@@ -1,4 +1,4 @@
-"""Download of config files, logs and images: in a browser, in the app that can save files (KlippEyeApp/3), in older apps."""
+"""Download of config files, logs and images: in a browser, in the app that can save files (KlippEyeApp/3), in a WebView without the app's marker."""
 import sys, os, re, urllib.request
 from playwright.sync_api import sync_playwright
 from lib import *
@@ -118,8 +118,8 @@ with sync_playwright() as p:
     ok("app: no page errors", not [e for e in P.errors if "pageerror" in e], P.errors[:3])
     P.close()
 
-    # ---------------------------------------------------------------- older apps: told to update, nothing happens silently
-    for label, extra in (("app without marker", ""), ("app KlippEyeApp/2", " KlippEyeApp/2")):
+    # ---------------------------------------------------------------- another WebView: told to update, nothing happens silently
+    for label, extra in (("app without marker", ""),):
         P = fresh(init=ua(extra))
         open_menu(P, "printer.cfg"); pick(P, "Scarica")
         ok(label + ": config download explains", "aggiornala" in toast(P) and len(P.downloads) == 0, toast(P))
@@ -127,10 +127,6 @@ with sync_playwright() as p:
         log_download(P, "klippy.log", back=False)
         ok(label + ": log download explains, nothing downloaded", "aggiornala" in toast(P) and len(P.downloads) == 0 and len(P.ctx.pages) == 1, (toast(P), len(P.downloads)))
         P.pg.locator(".bottom-nav__tab[data-tab=config]").click(); P.pg.wait_for_timeout(900)
-        if extra:
-            card(P).locator("button:has-text('Nuovo')").click(); P.pg.wait_for_selector(".oui-menu")
-            it = P.pg.locator(".oui-menu__item", has_text="Carica file")
-            ok(label + ": upload still enabled", it.is_enabled(), it.inner_text())
         P.close()
 
     b.close()

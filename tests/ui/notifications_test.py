@@ -161,18 +161,12 @@ with sync_playwright() as p:
     ok("1.58: coming back with everything set up: the steps are folded, the test is at hand", P.pg.locator('[data-phone-steps="folded"]:not([open])').count() == 1 and P.pg.locator('[data-phone-action="proof-quick"]').is_visible() and not P.pg.locator('[data-phone-action="battery"]').is_visible())
     P.pg.locator('[data-phone-action="stop"]').click(); P.settle(1500)
     ok("'Non ricevere su questo telefono': the app stops listening", P.pg.evaluate("() => window.__app.s.receive") is False and wait_until(lambda: P.pg.locator('[data-phone="off"]').count() == 1))
-    ok("app: no store links and no ntfy:// button inside the app (the app cannot open them)", P.pg.locator(".nt-links a").count() == 0 and P.pg.locator("[data-ntfy-link]").count() == 0)
     P.close()
 
     # the maintainer's installation: Firebase set up on the Raspberry -> the app subscribes to the Firebase topic it is given
     P = open_notifications(b, app=6, firebase_on=True)
     ok("Firebase on the Raspberry: the app receives the Firebase topic, and receives without any step (as with app 1.2.0)", wait_until(lambda: P.pg.evaluate("() => window.__app.s.firebaseTopic") == "klippeye-fb-secret0000000000") and wait_until(lambda: P.pg.locator('[data-phone="on"]').count() == 1) and "Firebase" in body(P), body(P)[:400])
     ok("... no invitation, and only three steps (no private address, no battery)", P.pg.locator("[data-notify-invite]").count() == 0 and P.pg.locator(".nt-phone-step").count() == 3)
-    P.close()
-
-    # an older app (1.2.0, KlippEyeApp/5): asked to update
-    P = open_notifications(b, app=5)
-    ok("app 1.2.0: the page asks to update the app to receive without ntfy", P.pg.locator('[data-phone="old-app"]').count() == 1 and P.pg.locator("[data-notify-invite]").count() == 0)
     P.close()
 
     # a browser: Firebase is not mentioned when it is not set up, the KlippEye app is

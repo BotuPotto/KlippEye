@@ -4,10 +4,10 @@
    apk/version.json) and Moonraker brings version.json to the Raspberry with the update of KlippEye; the backend offers it:
    GET /api/app/version says which version it is and whether the file is whole, /app/KlippEye.apk is the file (fetched
    from the release the first time). What the block does depends on where the dashboard is open:
-     · in the Android app of release 5 or later (user agent KlippEyeApp/5): the app knows its own version
+     · in the Android app (user agent KlippEyeApp/<n>): the app knows its own version
        (window.KlippEyeApp.appInfo()) and installs the update itself (window.KlippEyeApp.updateApp(path, version, sha256, size));
        it reports back by calling window.klippeyeAppUpdate({ stato: "scarico" | "permesso" | "installazione" | "errore", ... });
-     · in an older app (KlippEyeApp/3 or 4): it can only save the APK into Download, to be installed by hand, once;
+     · in another WebView (or an app whose appInfo fails): it can only save the APK into Download, to be installed by hand;
      · in a browser: a plain download (to be opened on the phone).
    Android always asks the user to confirm an installation, and installs only an APK signed with the key of the app it
    replaces: this block cannot do more than ask.
@@ -54,10 +54,10 @@ function useAppRelease(active = true) {
   return app;
 }
 
-/** The installed app according to the app itself: { version, code, canInstall }; null in a browser, in an app older than release 5 or if the bridge fails. */
+/** The installed app according to the app itself: { version, code, canInstall }; null in a browser or if the bridge fails. */
 function readInstalledApp() {
   const bridge = nativeBridge();
-  if (!APP_CAN_UPDATE || !bridge || typeof bridge.appInfo !== "function") return null;
+  if (!bridge || typeof bridge.appInfo !== "function") return null;
   try {
     const info = JSON.parse(bridge.appInfo());
     if (!isPlainObject(info) || typeof info.version !== "string" || !Number.isFinite(Number(info.code))) return null;
@@ -67,7 +67,7 @@ function readInstalledApp() {
   }
 }
 
-/** A newer app is on the Raspberry than the one installed here (only an app of release 5 can tell). */
+/** A newer app is on the Raspberry than the one installed here (only the app can tell). */
 const appUpdateWaiting = (app, installed) => Boolean(installed) && app.state === "ok" && app.info.available && installed.code < Number(app.info.code);
 
 /** What the app says about the update it is running (window.klippeyeAppUpdate), as a { phase, ... } of this page; null if it is not understood. */
@@ -200,7 +200,7 @@ function AppBlock({ app, installed }) {
       h(
         "p",
         { className: "set-group__note" },
-        APP_CAN_SAVE_FILES ? tx("The file goes into the Download folder: open it (from the phone's Files app) to install it. ") : tx("This app cannot download: open {url} in the phone's browser. ", { url: location.origin + APP_APK_URL }),
+        APP_CAN_PICK_FILES ? tx("The file goes into the Download folder: open it (from the phone's Files app) to install it. ") : tx("This app cannot download: open {url} in the phone's browser. ", { url: location.origin + APP_APK_URL }),
         tx("If Android says the app conflicts with the one already installed, uninstall the old one first (the settings are on the Raspberry)."),
       ),
     );

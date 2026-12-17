@@ -9407,34 +9407,30 @@ function PluginPageButton({ id, label, className = "oui-btn oui-btn--sm" }) {
    The dashboard also runs inside the KlippEye Android app, which is a WebView. A
    plain WebView does not open a file chooser for a file input and does not
    download anything, so the app does both itself and says so by adding
-   "KlippEyeApp/<n>" to its user agent, n being what it can do for the page:
-     2  the file chooser ("Carica file" in the config card)
-     3  saving files into the phone's Download folder (window.KlippEyeApp.saveUrl)
-     4  using the addresses of the settings menu (window.KlippEyeApp.setAddresses / getAddresses, see app/16-settings.js)
-     5  updating itself with the APK the backend offers (window.KlippEyeApp.appInfo / updateApp, see app/59c-app-update.js)
-   10 the secret: setCertificate, setAddresses and switchPrinter take window.__klippeyeSecret as their last argument
+   "KlippEyeApp/<n>" to its user agent (window.KlippEyeApp: saveUrl, setAddresses /
+   getAddresses, appInfo / updateApp, notifySetup / notifyState, setFullscreen, ...).
+   The calls that change where the app goes (setCertificate, setAddresses, switchPrinter) take
+   window.__klippeyeSecret as their last argument.
    A WebView without that marker still shows "; wv)" in its user agent.
    ========================================================================== */
 
 const APP_VERSION = Number((/KlippEyeApp\/(\d+)/.exec(navigator.userAgent) || [])[1]) || 0;
 /** The object the app puts in the page (null in a browser). */
 const nativeBridge = () => window.KlippEyeApp || null;
-const IN_APP_WEBVIEW = /; wv\)/.test(navigator.userAgent) || APP_VERSION > 0;
-const APP_CAN_PICK_FILES = !IN_APP_WEBVIEW || APP_VERSION >= 2;
-const APP_CAN_SAVE_FILES = !IN_APP_WEBVIEW || APP_VERSION >= 3;
-const APP_KNOWS_ADDRESSES = APP_VERSION >= 4;
-const APP_CAN_UPDATE = APP_VERSION >= 5;
-const APP_CHECKS_SECRET = APP_VERSION >= 10; // app 1.10.0: setCertificate, setAddresses and switchPrinter need the secret it writes into the page
-/** The last argument of those three calls: the app's secret, or nothing for an older app. */
-const appSecretArgs = () => (APP_CHECKS_SECRET ? [String(window.__klippeyeSecret || "")] : []);
-const APP_CAN_NOTIFY = APP_VERSION >= 6;
-const APP_CAN_FULLSCREEN = APP_VERSION >= 8; // hides Android's bars and turns the screen for the camera (app 1.5.0)
-const APP_OPENS_LINKS = APP_VERSION >= 7; // links to other sites, stores and ntfy:// open outside the app (app 1.4.0) // receives the notifications by itself (app 1.3.0: notifySetup / notifyState, 59i)
+/** The KlippEye app (it adds "KlippEyeApp/<n>" to its user agent); any other WebView only shows "; wv)". */
+const IN_APP = APP_VERSION > 0;
+const IN_APP_WEBVIEW = /; wv\)/.test(navigator.userAgent) || IN_APP;
+/** File chooser and saving files: the app and browsers do it, another WebView does not. */
+const APP_CAN_PICK_FILES = !IN_APP_WEBVIEW || IN_APP;
+/** Links to other sites, stores and ntfy:// open outside the app. */
+const APP_OPENS_LINKS = !IN_APP_WEBVIEW || IN_APP;
+/** The last argument of setCertificate, setAddresses and switchPrinter: the app's secret. */
+const appSecretArgs = () => [String(window.__klippeyeSecret || "")];
 
 /**
  * Saves a file of the Raspberry as `name`. `url` is an address on this server ("/server/files/config/printer.cfg").
  * A browser downloads it through a link; the app saves it into Download by itself (and tells the user where).
- * A WebView of an older app can do neither, so it is told to update.
+ * Another WebView can do neither, so it is told to open the browser.
  */
 function downloadFile(url, name) {
   const bridge = nativeBridge();
@@ -9442,7 +9438,7 @@ function downloadFile(url, name) {
     bridge.saveUrl(url, name);
     return;
   }
-  if (!APP_CAN_SAVE_FILES) {
+  if (!APP_CAN_PICK_FILES) {
     toast.action(tx("Downloads do not work in this version of the app: update it or open the dashboard in the browser"));
     return;
   }
@@ -10627,7 +10623,7 @@ async function tellAppCertificate() {
 function tellApp(settings) {
   tellAppCertificate();
   const bridge = nativeBridge();
-  if (!APP_KNOWS_ADDRESSES || !bridge || typeof bridge.setAddresses !== "function") return;
+  if (!bridge || typeof bridge.setAddresses !== "function") return;
   const [local, external] = appPair(settings);
   if (local + "|" + external === lastTold) return;
   lastTold = local + "|" + external;
@@ -10650,7 +10646,7 @@ function appAddressesState(settings) {
   }
 }
 
-if (APP_KNOWS_ADDRESSES) {
+if (IN_APP) {
   // called by the KlippEye app
   window.klippeyeSetAddresses = async (local, external) => {
     const cleanLocal = cleanHost(local);
@@ -14998,7 +14994,7 @@ function useViewportSize() {
 function useScreenTakeover(box, onLeft) {
   useEffect(() => {
     const bridge = nativeBridge();
-    if (APP_CAN_FULLSCREEN && bridge && bridge.setFullscreen) {
+    if (bridge && bridge.setFullscreen) {
       try {
         bridge.setFullscreen(true, true);
       } catch (e) {}
@@ -26646,7 +26642,7 @@ function EditorScreen({ session, onClose, inline, onDirtyChange }) {
   const savedStatuses = [SAVE_STATUS.saved].concat(restartTarget ? [restartedStatus(restartTarget.label), restartByHandStatus(restartTarget.label)] : []);
   const sections = useMemo(() => (isGcode ? [] : configSections(text)), [text, isGcode]);
   const docsUrl = isGcode ? null : configDocsUrl(path, (sectionAtLine(sections, caretLine) || {}).name);
-  const canOpenLinks = !IN_APP_WEBVIEW || APP_OPENS_LINKS;
+  const canOpenLinks = APP_OPENS_LINKS;
   const keepsVersions = !readOnly && !isGcode && !session.onSave && root === CONFIG_ROOT;
 
   useBodyScrollLock(!inline);
@@ -34588,10 +34584,10 @@ function softwareSummary(version, update, appWaiting) {
    apk/version.json) and Moonraker brings version.json to the Raspberry with the update of KlippEye; the backend offers it:
    GET /api/app/version says which version it is and whether the file is whole, /app/KlippEye.apk is the file (fetched
    from the release the first time). What the block does depends on where the dashboard is open:
-     · in the Android app of release 5 or later (user agent KlippEyeApp/5): the app knows its own version
+     · in the Android app (user agent KlippEyeApp/<n>): the app knows its own version
        (window.KlippEyeApp.appInfo()) and installs the update itself (window.KlippEyeApp.updateApp(path, version, sha256, size));
        it reports back by calling window.klippeyeAppUpdate({ stato: "scarico" | "permesso" | "installazione" | "errore", ... });
-     · in an older app (KlippEyeApp/3 or 4): it can only save the APK into Download, to be installed by hand, once;
+     · in another WebView (or an app whose appInfo fails): it can only save the APK into Download, to be installed by hand;
      · in a browser: a plain download (to be opened on the phone).
    Android always asks the user to confirm an installation, and installs only an APK signed with the key of the app it
    replaces: this block cannot do more than ask.
@@ -34638,10 +34634,10 @@ function useAppRelease(active = true) {
   return app;
 }
 
-/** The installed app according to the app itself: { version, code, canInstall }; null in a browser, in an app older than release 5 or if the bridge fails. */
+/** The installed app according to the app itself: { version, code, canInstall }; null in a browser or if the bridge fails. */
 function readInstalledApp() {
   const bridge = nativeBridge();
-  if (!APP_CAN_UPDATE || !bridge || typeof bridge.appInfo !== "function") return null;
+  if (!bridge || typeof bridge.appInfo !== "function") return null;
   try {
     const info = JSON.parse(bridge.appInfo());
     if (!isPlainObject(info) || typeof info.version !== "string" || !Number.isFinite(Number(info.code))) return null;
@@ -34651,7 +34647,7 @@ function readInstalledApp() {
   }
 }
 
-/** A newer app is on the Raspberry than the one installed here (only an app of release 5 can tell). */
+/** A newer app is on the Raspberry than the one installed here (only the app can tell). */
 const appUpdateWaiting = (app, installed) => Boolean(installed) && app.state === "ok" && app.info.available && installed.code < Number(app.info.code);
 
 /** What the app says about the update it is running (window.klippeyeAppUpdate), as a { phase, ... } of this page; null if it is not understood. */
@@ -34784,7 +34780,7 @@ function AppBlock({ app, installed }) {
       h(
         "p",
         { className: "set-group__note" },
-        APP_CAN_SAVE_FILES ? tx("The file goes into the Download folder: open it (from the phone's Files app) to install it. ") : tx("This app cannot download: open {url} in the phone's browser. ", { url: location.origin + APP_APK_URL }),
+        APP_CAN_PICK_FILES ? tx("The file goes into the Download folder: open it (from the phone's Files app) to install it. ") : tx("This app cannot download: open {url} in the phone's browser. ", { url: location.origin + APP_APK_URL }),
         tx("If Android says the app conflicts with the one already installed, uninstall the old one first (the settings are on the Raspberry)."),
       ),
     );
@@ -38195,15 +38191,15 @@ function NtfyPairing({ ntfy, store, onPhone }) {
           "li",
           null,
           h("b", null, tx("Install the free ntfy app on the phone")),
-          IN_APP_WEBVIEW && !APP_OPENS_LINKS
+          !APP_OPENS_LINKS
             ? h("p", { className: "set-group__note" }, tx("Look for «ntfy» in Google Play, F-Droid or the App Store."))
             : h("div", { className: "nt-links" }, NTFY_APPS.map((app) => h("a", { key: app.id, className: "oui-btn oui-btn--sm", href: app.href, target: "_blank", rel: "noopener noreferrer" }, app.label))),
         ),
         h(
           "li",
           null,
-          h("b", null, onPhone && (!IN_APP_WEBVIEW || APP_OPENS_LINKS) ? tx("Tap «Open in the ntfy app»: it subscribes by itself") : tx("Scan this code with the phone's camera: the ntfy app opens and subscribes")),
-          h("div", { className: "nt-pair" }, h(QrCode, { text: ntfy.link }), onPhone && (!IN_APP_WEBVIEW || APP_OPENS_LINKS) && h("a", { className: "oui-btn oui-btn--primary", href: ntfy.link, "data-ntfy-link": "1" }, tx("Open in the ntfy app"))),
+          h("b", null, onPhone && APP_OPENS_LINKS ? tx("Tap «Open in the ntfy app»: it subscribes by itself") : tx("Scan this code with the phone's camera: the ntfy app opens and subscribes")),
+          h("div", { className: "nt-pair" }, h(QrCode, { text: ntfy.link }), onPhone && APP_OPENS_LINKS && h("a", { className: "oui-btn oui-btn--primary", href: ntfy.link, "data-ntfy-link": "1" }, tx("Open in the ntfy app"))),
           h(
             "p",
             { className: "set-group__note" },
@@ -38410,7 +38406,7 @@ const PROOF_WAIT_MS = 30000;
 /** What the app says about the notifications of this phone (PushSettings.state in the app), or null outside the app. */
 function readAppNotifyState() {
   const bridge = nativeBridge();
-  if (!APP_CAN_NOTIFY || !bridge || typeof bridge.notifyState !== "function") return null;
+  if (!IN_APP || !bridge || typeof bridge.notifyState !== "function") return null;
   try {
     return JSON.parse(bridge.notifyState());
   } catch (error) {
@@ -38421,7 +38417,7 @@ function readAppNotifyState() {
 /** Gives the app what the Raspberry says (ntfy topic, Firebase topic where it is set up) plus `extra` ({ricevi: true|false}). */
 async function syncAppNotifications(extra) {
   const bridge = nativeBridge();
-  if (!APP_CAN_NOTIFY || !bridge || typeof bridge.notifySetup !== "function") return null;
+  if (!IN_APP || !bridge || typeof bridge.notifySetup !== "function") return null;
   try {
     const response = await fetchFresh("/api/notifications/app", { timeout: BACKEND_READ_TIMEOUT_MS });
     const data = await response.json();
@@ -38435,7 +38431,7 @@ async function syncAppNotifications(extra) {
 /** In the app: keep it in step with the Raspberry (a new ntfy address, ntfy turned off...) at start, on return and every 10 minutes. */
 function useAppNotifySync() {
   useEffect(() => {
-    if (!APP_CAN_NOTIFY) return undefined;
+    if (!IN_APP) return undefined;
     syncAppNotifications();
     const timer = setInterval(() => syncAppNotifications(), 10 * 60 * 1000);
     const stop = onResume(() => syncAppNotifications());
@@ -38454,7 +38450,7 @@ window.klippeyeNotifyState = (fresh) => notifyStateListeners.forEach((listener) 
 function useAppNotifyState(active) {
   const [state, setState] = useState(readAppNotifyState);
   useEffect(() => {
-    if (!active || !APP_CAN_NOTIFY) return undefined;
+    if (!active || !IN_APP) return undefined;
     const read = () => setState(readAppNotifyState());
     notifyStateListeners.add(setState);
     read();
@@ -38483,7 +38479,7 @@ function PhoneNotifications({ store }) {
   const [proofText, setProofText] = useState("");
   const [busy, setBusy] = useState(false);
   const readyAtOpen = useRef(null);
-  if (!APP_CAN_NOTIFY) {
+  if (!IN_APP) {
     return h("div", { className: "set-status set-status--warn", "data-phone": "old-app" }, h("span", { className: "set-status__dot" }), tx("Update the KlippEye app (Settings → Updates → Android app) to receive the notifications in the app itself, without ntfy."));
   }
   if (!state || store.phase !== "ok") return h("div", { className: "set-status" }, h("span", { className: "set-status__dot" }), tx("Checking the Raspberry…"));
@@ -38612,7 +38608,7 @@ function PhoneNotifications({ store }) {
 
 /** In the app, once: "receive the notifications on this phone?" until the person sets it up or says "not now". */
 function NotifyInvite({ onOpen }) {
-  const [state] = useAppNotifyState(APP_CAN_NOTIFY);
+  const [state] = useAppNotifyState(IN_APP);
   const [closed, setClosed] = useState(() => storage.get(NOTIFY_INVITE_KEY) === "1");
   if (!state || closed || state.chosen || state.mode) return null;
   const close = () => {
@@ -39719,7 +39715,7 @@ function AiKeyRow({ service, ai, customBase }) {
             { className: "oui-btn-row ai-key__actions" },
             h("button", { type: "button", className: "oui-btn oui-btn--sm", "data-ai-key-edit": service.id, onClick: () => setEditing(true) }, custom ? tx("Set the address") : service.key_set ? tx("Change the key") : tx("Enter the key")),
             service.key_set && h("button", { type: "button", className: "oui-btn oui-btn--sm oui-btn--quiet", "data-ai-key-delete": service.id, onClick: () => setAskDelete(true) }, txc("key", "Delete")),
-            service.key_url && (!IN_APP_WEBVIEW || APP_OPENS_LINKS) && h("a", { className: "oui-btn oui-btn--sm oui-btn--quiet", href: service.key_url, target: "_blank", rel: "noopener noreferrer", "data-ai-key-url": service.id }, tx("Get a key") + " ↗"),
+            service.key_url && APP_OPENS_LINKS && h("a", { className: "oui-btn oui-btn--sm oui-btn--quiet", href: service.key_url, target: "_blank", rel: "noopener noreferrer", "data-ai-key-url": service.id }, tx("Get a key") + " ↗"),
           ),
     problem && h("p", { className: "set-field__error", role: "alert" }, problem),
   );

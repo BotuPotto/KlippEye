@@ -14,6 +14,8 @@ Dashboard
 
 - A recording deleted on the Raspberry while its row was still on screen now says «This recording is no longer there»
   when you open it. Before, the page kept saying it was loading.
+- The dashboard no longer checks the app's version number: inside the KlippEye app every feature is there, and any other
+  WebView is treated as before.
 - The Network page no longer has a note for an app too old to take the addresses; a WebView without the app's bridge
   gets the same note as a browser.
 

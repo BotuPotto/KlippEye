@@ -814,7 +814,7 @@ async function tellAppCertificate() {
 function tellApp(settings) {
   tellAppCertificate();
   const bridge = nativeBridge();
-  if (!APP_KNOWS_ADDRESSES || !bridge || typeof bridge.setAddresses !== "function") return;
+  if (!bridge || typeof bridge.setAddresses !== "function") return;
   const [local, external] = appPair(settings);
   if (local + "|" + external === lastTold) return;
   lastTold = local + "|" + external;
@@ -837,7 +837,7 @@ function appAddressesState(settings) {
   }
 }
 
-if (APP_KNOWS_ADDRESSES) {
+if (IN_APP) {
   // called by the KlippEye app
   window.klippeyeSetAddresses = async (local, external) => {
     const cleanLocal = cleanHost(local);
