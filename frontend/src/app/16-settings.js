@@ -823,11 +823,10 @@ function tellApp(settings) {
   } catch (e) {}
 }
 
-/** What the app has made of the addresses of `settings`: "browser" | "old" (an app that cannot) | "waiting" | "ok" | "refused". */
+/** What the app has made of the addresses of `settings`: "browser" (also a WebView without the bridge) | "waiting" | "ok" | "refused". */
 function appAddressesState(settings) {
-  if (!IN_APP_WEBVIEW) return "browser";
   const bridge = nativeBridge();
-  if (!APP_KNOWS_ADDRESSES || !bridge || typeof bridge.getAddresses !== "function") return "old";
+  if (!IN_APP_WEBVIEW || !bridge || typeof bridge.getAddresses !== "function") return "browser";
   const pair = appPair(settings).join("|");
   if (pair !== lastTold) return "waiting";
   try {

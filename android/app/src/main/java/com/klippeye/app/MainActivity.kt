@@ -170,11 +170,7 @@ class MainActivity : AppCompatActivity() {
 
         // The APKs downloaded for an earlier update are no longer needed (those just downloaded stay a few minutes)
         val updates = AppInstaller.folder(this)
-        val oldUpdates = AppInstaller.oldFolder(this)
-        Thread {
-            AppUpdate.clean(updates, CLEAN_APK_AFTER_MS)
-            oldUpdates.deleteRecursively()
-        }.start()
+        Thread { AppUpdate.clean(updates, CLEAN_APK_AFTER_MS) }.start()
     }
 
     private fun chromeClient() = object : WebChromeClient() {

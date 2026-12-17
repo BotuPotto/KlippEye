@@ -82,7 +82,7 @@ function useBackendJson(url, active, ms = RECORDINGS_POLL_MS) {
       try {
         const response = await fetchFresh(url, { timeout: BACKEND_READ_TIMEOUT_MS });
         if (cancelled) return;
-        if (response.status === 404 && url.startsWith("/api/recordings/")) return setState((previous) => (previous.phase === "ok" ? { phase: "gone", data: null } : previous));
+        if (response.status === 404 && url.startsWith("/api/recordings/")) return setState({ phase: "gone", data: null });
         const data = await response.json();
         if (!cancelled) setState(response.ok && isPlainObject(data) ? { phase: "ok", data } : (previous) => ({ ...previous, phase: previous.phase === "ok" ? "ok" : "down" }));
       } catch (error) {

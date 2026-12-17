@@ -24,9 +24,6 @@ import org.json.JSONObject
  * the one on the screen. The main printer stays in the usual keys, the others in "altre" (JSON per printer).
  */
 object PushSettings {
-    // The Firebase topic written inside the apps up to 1.2.0 (it was public in the repository): the app always leaves it.
-    const val OLD_TOPIC = "vzbot-pp3zt27qxb49fw3fsbvv"
-
     // What the dashboard sends: {"ricevi": true|false (optional), "ntfy": {"server","topic","token"} | null, "firebaseTopic": "..." | ""}.
     // "ricevi" ("receive") is a name of the bridge, shared with every dashboard version: it stays.
     private const val FIELD_RECEIVE = "ricevi"

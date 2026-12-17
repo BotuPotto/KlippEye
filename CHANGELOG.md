@@ -1,5 +1,22 @@
 # Changelog (Cosa cambia in ogni release)
 
+## 1.198.7
+
+The Android app drops what only served older dashboards and older installs of itself, and two small dashboard fixes.
+
+Android app 1.10.3
+
+- The bridge no longer has the old `setAddresses` and `setCertificate` calls without the secret.
+- The app no longer empties the `aggiornamenti` cache folder of app 1.7 and earlier at start.
+- The app no longer unsubscribes once from the Firebase topic that was written inside apps up to 1.2.0.
+
+Dashboard
+
+- A recording deleted on the Raspberry while its row was still on screen now says «This recording is no longer there»
+  when you open it. Before, the page kept saying it was loading.
+- The Network page no longer has a note for an app too old to take the addresses; a WebView without the app's bridge
+  gets the same note as a browser.
+
 ## 1.198.6
 
 The dashboard drops what only served older KlippEye services, settings and phones. Nothing changes with the current

@@ -18,12 +18,8 @@ import java.io.File
 object AppInstaller {
     /** The folder in the app's cache where the APK is downloaded; the same as res/xml/file_paths.xml. */
     private const val FOLDER = "updates"
-    /** The folder used up to app 1.7 (it is emptied once, so nothing stays in the cache). */
-    private const val OLD_FOLDER = "aggiornamenti"
 
     fun folder(context: Context): File = File(context.cacheDir, FOLDER)
-
-    fun oldFolder(context: Context): File = File(context.cacheDir, OLD_FOLDER)
 
     /** The version of the installed app: (name, internal number). */
     fun installed(context: Context): Pair<String, Int> {
