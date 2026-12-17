@@ -84,21 +84,6 @@ class DashboardBridge(private val activity: MainActivity) {
      * More printers (app 1.6.0): the dashboard asks to open another printer, {"host": "192.168.1.50[:port]", "name": "..."}.
      * Answers "ok" or "refused" (not an address of a private network).
      */
-    // The shape of dashboards older than 1.197.3, without the secret: only the way back to the main printer, which is
-    // the app's own stored address and never the page's choice.
-    @JavascriptInterface
-    fun switchPrinter(json: String?): String {
-        if (!activity.fromDashboard()) return "refused"
-        val printer = try {
-            Printers.clean(JSONObject(json ?: "{}").optString("host", ""))
-        } catch (e: Exception) {
-            null
-        }
-        if (printer == null || !Printers.isMain(activity, printer)) return "refused"
-        activity.runOnUiThread { activity.detectAndLoad() }
-        return "ok"
-    }
-
     @JavascriptInterface
     fun switchPrinter(json: String?, secret: String?): String {
         if (!activity.fromDashboard() || !activity.rightSecret(secret)) return "refused"

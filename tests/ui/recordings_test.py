@@ -325,7 +325,8 @@ with sync_playwright() as p:
     P = fresh(b, recordings=SESSIONS)
     open_recordings(P)
     P.pg.wait_for_selector(".rec-row")
-    mock.set(recordings=[])   # gone from the Raspberry while its row is still on the screen
+    mock.set(recordings=[])   # gone from the Raspberry while its row is still on screen (the list polls every 10 s, the open took about 3)
+    ok("1.198.7: ... the row is still there when the print is opened", P.pg.locator(".rec-row").count() == 2)
     P.pg.locator(".rec-row").nth(0).click()
     ok("1.198.7: a recording deleted before its first read shows as gone", wait_until(lambda: "non c'è più" in body(P), 4), body(P)[:300])
     P.ctx.close()

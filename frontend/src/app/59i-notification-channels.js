@@ -433,7 +433,7 @@ function PhoneNotifications({ store }) {
   const [busy, setBusy] = useState(false);
   const readyAtOpen = useRef(null);
   if (!IN_APP) {
-    return h("div", { className: "set-status set-status--warn", "data-phone": "old-app" }, h("span", { className: "set-status__dot" }), tx("Update the KlippEye app (Settings → Updates → Android app) to receive the notifications in the app itself, without ntfy."));
+    return h("div", { className: "set-status set-status--warn", "data-phone": "old-app" }, h("span", { className: "set-status__dot" }), tx("This page is not open in the KlippEye app. Open the dashboard in the app to receive the notifications in the app itself, without ntfy."));
   }
   if (!state || store.phase !== "ok") return h("div", { className: "set-status" }, h("span", { className: "set-status__dot" }), tx("Checking the Raspberry…"));
   const { ntfy, firebase } = store.data;

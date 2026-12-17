@@ -195,7 +195,7 @@ function AppBlock({ app, installed }) {
     body = h(
       React.Fragment,
       null,
-      h(AppStatus, { tone: "warn" }, tx("This is an older version of the app and it cannot update itself. Install the new one once: from then on it updates from here.")),
+      h(AppStatus, { tone: "warn" }, tx("This page is not open in the KlippEye app, so it cannot update it. Open the dashboard in the app, or download the new app once.")),
       h(ApkDownloadButton, { info, label: tx("Download the app {version}", { version: info.version }) }),
       h(
         "p",

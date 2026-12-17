@@ -231,7 +231,7 @@ with sync_playwright() as p:
 
     P = fresh(b, app=OFFER, script=bridge(info_raw="'non json'"))
     open_software(P)
-    ok("app: appInfo answers nonsense -> treated as an old app, no crash", wait_until(lambda: "versione precedente dell'app" in block_text(P)) and P.errors == [], (block_text(P), P.errors))
+    ok("app: appInfo answers nonsense -> treated as an old app, no crash", wait_until(lambda: "non è aperta nell'app KlippEye" in block_text(P)) and P.errors == [], (block_text(P), P.errors))
     P.close()
 
     # ====================================================================================== 1.197.3: certificate and secret
