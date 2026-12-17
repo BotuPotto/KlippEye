@@ -1,5 +1,13 @@
 # Changelog (Cosa cambia in ogni release)
 
+## 1.198.8
+
+The docs follow the cleanup of 1.198.3 to 1.198.7. Nothing changes in the program.
+
+- The API list no longer has `/api/calibration/selected`.
+- The app guide says what a dashboard without `updateApp` is (another WebView), not an old app.
+- `CLAUDE.md` says that KlippEye is not distributed yet, so nothing is kept for older releases.
+
 ## 1.198.7
 
 The Android app drops what only served older dashboards and older installs of itself, and two small dashboard fixes.

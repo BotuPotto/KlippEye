@@ -160,8 +160,8 @@ With Samsung's Auto Blocker on the permission cannot be granted (switch it off f
 folder shared with the installer, `res/xml/file_paths.xml`) and is deleted at the next start. After the installation Android closes the
 app: open it again from its icon.
 
-A dashboard opened in an older app (`KlippEyeApp/3` or `/4`) has no `updateApp`: the «Android app» block offers the APK in the Download
-folder, to install by hand, once.
+A dashboard in another WebView, or in an app whose `appInfo` fails, has no `updateApp`: the «Android app» block offers the APK in the
+Download folder, to install by hand.
 
 ## The Raspberry's addresses
 

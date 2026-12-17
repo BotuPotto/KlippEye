@@ -24,7 +24,7 @@ template: `repair.sh --quiet`, `Nice=10`, no `ripara.conf` drop-in).
 | 3. Notifier | done (1.198.5, branch claude/nice-franklin-p4xytd) |
 | 4. Dashboard | done (1.198.6, branch claude/nice-franklin-p4xytd) |
 | 5. Android app | done (1.198.7, app 1.10.3, branch claude/nice-franklin-p4xytd) |
-| 6. Docs and CLAUDE.md | todo |
+| 6. Docs and CLAUDE.md | done (1.198.8, branch claude/nice-franklin-p4xytd) |
 
 ## Global Constraints
 
