@@ -19,7 +19,7 @@ It includes or uses the following third-party works, each under its own license.
 
 | Work | License |
 |---|---|
-| AndroidX Core KTX, AppCompat | Apache License 2.0 |
+| AndroidX Core KTX, AppCompat, WebKit | Apache License 2.0 |
 | Material Components for Android | Apache License 2.0 |
 | kotlinx.coroutines | Apache License 2.0 |
 | Firebase Cloud Messaging (Firebase BoM) | Apache License 2.0 |
@@ -29,7 +29,7 @@ It includes or uses the following third-party works, each under its own license.
 | Work | License |
 |---|---|
 | MobileNetV3-Small network and its ImageNet weights (torchvision), the starting point of `model.onnx` | BSD-3-Clause, Copyright (c) Soumith Chintala 2016, all contributors |
-| The 19 public datasets of 3D print photos it was trained on (Roboflow Universe) | CC BY 4.0 (17), MIT (1), Public Domain (1): each one, with its authors' page, version and licence, is listed in `models/base/CREDITS.md` |
+| The 20 public datasets of 3D print photos it was trained on (Roboflow Universe) | CC BY 4.0 (18), MIT (1), Public Domain (1): each one, with its authors' page, version and licence, is listed in `models/base/CREDITS.md` |
 
 No photo of the datasets is distributed with KlippEye: only the trained weights.
 

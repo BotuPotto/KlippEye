@@ -4,7 +4,8 @@ This is the reference for what you see in the dashboard: every card, what its bu
 install KlippEye and set it up, start from the [user guide](GUIDE.md). *In italiano: [FUNZIONI.md](FUNZIONI.md).*
 
 On a phone the pages are at the bottom of the screen: **Home**, **Control**, **Files**, **Config**,
-**System**. Swipe sideways on a page to go to the next or the previous one. On a computer the same cards are arranged on wider pages, with tabs at the top: **Device**, **Calibration**,
+**System**. Swipe sideways on a page to go to the next or the previous one. On a computer the same cards are arranged on
+wider pages, with tabs at the top: **Device**, **Calibration**,
 **Files**, **Config**, **System**. Below, each card says where to find it on both.
 
 You can move, hide and fold the cards: see [Cards](#cards-and-the-order-of-the-pages).
@@ -49,10 +50,13 @@ button, with Klipper's own message when there was an error.
 *Phone: Home. Computer: Device, under the camera.*
 
 The file name with its thumbnail and the progress. Two large figures give the clock time when the print ends and the time
-left. Below them: the time printed, the layer, the speed and the volumetric flow right now. **More details** shows the estimates one by one (from the file, the
+left. Below them: the time printed, the layer, the speed and the volumetric flow right now. **More details** shows the
+estimates one by one (from the file, the
 filament and the slicer), the total time with the pauses, the filament used, the height, and the speed and flow factors.
 
-**Pause**, **Resume** and **Cancel print** are here. Cancel print is held for about a second: a red fill grows over the button, and the print is cancelled when it is full. A shorter press only shows a hint to hold it. From the keyboard or a screen reader, Cancel opens a confirmation instead.
+**Pause**, **Resume** and **Cancel print** are here. Cancel print is held for about a second: a red fill grows over the
+button, and the print is cancelled when it is full. A shorter press only shows a hint to hold it. From the keyboard or a
+screen reader, Cancel opens a confirmation instead.
 
 ### Before a print starts
 
@@ -98,7 +102,9 @@ closes when the macro is done with it.
 *Phone: Home. Computer: Device, the big panel.*
 
 - **The camera menu**: with more than one camera, choose which one to watch. The choice stays on this device.
-- **All cameras**: with two or more cameras the camera menu has **All cameras**, a grid of every camera (one column on a phone, two on a computer), each at most 5 pictures a second; a tap on a tile makes it the only camera again. Kept on this device.
+- **All cameras**: with two or more cameras the camera menu has **All cameras**, a grid of every camera (one column on a
+  phone, two on a computer), each at most 5 pictures a second; a tap on a tile makes it the only camera again. Kept on
+  this device.
 - **The light button** switches the lights marked *Switched by the round button*; the arrow next to it opens all the
   lights, with brightness, colour and scenes (see [Lights](#lights)).
 - **⋮** (on a phone): full screen and the small window.
@@ -144,7 +150,8 @@ Klipper reports the result the window shows Kp, Ki and Kd, and **Save to config*
 
 ### Fans
 
-*Phone: Home, in the heaters card. Computer: Device.* The part fan and the other fans Klipper controls, with their speed. A lock prevents changing the speed by mistake while
+*Phone: Home, in the heaters card. Computer: Device.* The part fan and the other fans Klipper controls, with their
+speed. A lock prevents changing the speed by mistake while
 scrolling.
 
 ### Devices
@@ -201,7 +208,8 @@ keeps the mesh in use as a profile, **Clear** stops using it. Under Profiles: lo
 
 ### Input shaper
 
-*Phone: Control. Computer: Calibration.* With an accelerometer, **Measure X** and **Measure Y** run Klipper's resonance test (`SHAPER_CALIBRATE`). The result is
+*Phone: Control. Computer: Calibration.* With an accelerometer, **Measure X** and **Measure Y** run Klipper's resonance
+test (`SHAPER_CALIBRATE`). The result is
 drawn as a chart of the vibrations at each frequency, with what is left after the shaper Klipper recommends and the bands
 that matter for your prints. A table compares the shapers (frequency, vibrations left, smoothing, highest acceleration).
 **Save** writes the chosen shaper into the configuration and applies it at once, with its damping ratio in the same
@@ -210,31 +218,31 @@ the top picks the tool that measures (kept on this device). Shake&Tune has its o
 `HZ_PER_SEC`, `ACCEL_PER_HZ`, `SCV`, `MAX_SMOOTHING`, `Z_HEIGHT`; empty means its default), shows its newest graph for the
 axis and its recommendations as choices. Its numbers are read from the console and kept in `tune_results.json`. Measuring and
 saving are refused during a print or pause and while a measurement runs, and a guest can only look.
-With Wobblescope installed (its page found), the switch has a third tool. Chips (all ticked by default), mode (sweep or pulse)
-and four overrides (`freq_start`, `freq_end`, `hz_per_sec`, `accel_per_hz`) are sent to it as one test (`POST /api/wobblescope/tests`);
-the card follows the session every 3 s while it runs, shows an emergency stop behind a confirm, and offers «Analyse in
-Wobblescope» when the session is sealed (the analysis runs in Wobblescope's page). Its saved results are listed, drawn with
-the same chart (one dataset per chip and axis) and saved like the other tools, damping included. The backend forwards only
-`GET status`, `chips`, `results`, `results/<id>`, `sessions/<id>` and `POST tests`, `tests/<id>/emergency-stop`; a guest's
-POST is refused. A plugin that does not answer, or answers 401 or 403, gets one plain line.
+With Wobblescope installed (its page found), the switch has a third tool. You pick the chips (all ticked by default) and the
+mode (sweep or pulse), and can override `freq_start`, `freq_end`, `hz_per_sec` and `accel_per_hz`. The card follows the
+session while it runs, has an emergency stop behind a confirmation, and offers «Analyse in Wobblescope» when the session is
+closed (the analysis itself runs in Wobblescope's page). Its saved results are listed, drawn with the same chart (one line
+per chip and axis) and saved like those of the other tools, damping included. A guest can only look. If the plugin does not
+answer, or answers 401 or 403, the card says so in one plain line.
 
 
 ### Phase correction
 
-*Phone: Control. Computer: Calibration.* Only on printers with the klipper-phase-correction plugin. Shows whether the
+*Phone: Control. Computer: Calibration.* Only on printers with the klipper-phase-correction plugin. It shows whether the
 correction is on and for how many motors. **Turn on** and **Turn off** ask first and are locked during a print. A motor that
 is off shows the plugin's reason next to it. Without a saved calibration the card says so and has no switch. It reads the
-plugin when it opens and after Klipper restarts, then follows it live: no timer of its own. **Calibrate** and **Verify** open
+plugin when it opens and after Klipper restarts, then follows it live. **Calibrate** and **Verify** open
 a dialog: motor, number of points (2 to 15), lowest motor speed, highest test speed (never above what the toolhead limit
 allows), toolhead speed limit, Z height, acceleration, accelerometer, model, «Verify afterwards», repeats and the fine
-sweep. Left empty, the speed fields show the plugin's own default speeds; a line under them lists the speeds the run will
-measure. Only changed settings are sent. It shows the estimated time, asks before it starts and homes first when the
+sweep. Left empty, the speed fields show the plugin's own default speeds, and a line under them lists the speeds the run will
+measure. Only the settings you changed are sent. The dialog shows the estimated time, asks before it starts and homes first when the
 printer is not homed. A run, also one started from the console or the plugin's panel, shows point, speed and time left
 within about a second and locks the buttons while Klipper is busy. It can be stopped after the current point.
-Reports: per motor the newest verification (change in motor vibration with its range, in all vibration, the weakest speed),
+Reports show, for each motor, the newest verification (change in motor vibration with its range, in all vibration, the weakest speed),
 a chart of off and on per speed (log axis, the range as a band) and the plugin's picture in the photo viewer. A report made
 with other tables than the loaded ones says «older tables»; a calibration newer than every verification says «estimate, not
-verified». Read when the card opens and when a run ends, never polled. The panel button opens the plugin's own page, which KlippEye serves at `/server/phase-correction/` on its own address.
+verified». Reports are read when the card opens and when a run ends. The panel button opens the plugin's own page, which
+KlippEye serves at `/server/phase-correction/` on its own address.
 
 ### Endstops and probe
 
@@ -258,7 +266,8 @@ values back.
 
 ### Spools (Spoolman)
 
-*Phone: Home. Computer: Device.* If Moonraker has `[spoolman]`, the **Spool** card shows the spool in use with its colour, maker, material and what is left.
+*Phone: Home. Computer: Device.* If Moonraker has `[spoolman]`, the **Spool** card shows the spool in use with its
+colour, maker, material and what is left.
 **Change spool** lists the spools (the last used first, with a search): tap one and Moonraker counts each print's filament on
 it. **No spool** leaves none selected.
 
@@ -381,32 +390,33 @@ editor, downloads, renames, moves or deletes it. For the files Klipper and Moonr
 Configuration and G-code files open in the dashboard's editor (CodeMirror 6): line numbers, colours for sections, keys,
 pins, values, comments, G-code and the Jinja2 of macros.
 
-- The arrow next to a `[section]` folds it; **Sections of the file** lists them all (tap one to go there).
-- The page button opens the reference for the section the cursor is in: Klipper's Config Reference for `.cfg` files,
-  Moonraker's configuration page for `moonraker.conf`.
-- **Find and replace** (the magnifier or Ctrl+F), **Undo / Redo** (Ctrl+Z / Ctrl+Y), **Comment / Uncomment** (Ctrl+/),
+- The arrow next to a `[section]` folds it. The ⋯ menu can fold or unfold every section, and **Go to the section** lists
+  them all (tap one to jump there).
+- **What this section does (the reference)** (in the ⋯ menu) opens the reference for the section the cursor is in: Klipper's Config
+  Reference for `.cfg` files, Moonraker's configuration page for `moonraker.conf`.
+- **Search and replace** (the magnifier or Ctrl+F), **Undo / Redo** (Ctrl+Z / Ctrl+Y), **Comment / Uncomment** (Ctrl+/),
   **Save** (Ctrl+S) and **Save and restart**.
-- **Versions**: before the editor writes a configuration file, KlippEye keeps the text it had (the last 30). For
-  `printer.cfg` also Klipper's own backups. The list shows what is different from the text in the editor and puts an
-  earlier version back in the editor. Nothing is written until you press Save.
+- **Earlier versions** (in the ⋯ menu): before the editor writes a configuration file, KlippEye keeps the text it had (the
+  last 30). For `printer.cfg` it also lists Klipper's own backups. The list shows what differs from the text in the editor
+  and puts an earlier version back in the editor. Nothing is written until you press Save.
 
 ## System
 
 *Phone and computer: System.*
 
-- **Announcements**: what Moonraker publishes (a Klipper change that needs a step from you, a security note), each with
+- **Moonraker announcements**: what Moonraker publishes (a Klipper change that needs a step from you, a security note), each with
   **Read** (its page, in a new tab) and **Dismiss**. An important one puts a dot on the System tab. Guests can read them,
   not dismiss them. Without announcements, or with a Moonraker that has none, the card is not there.
 - **Plugin pages**: buttons that open the pages of the plugins installed on the printer, in a new tab: the phase
   correction panel and Wobblescope. KlippEye finds their addresses in the web server's sites, so nothing has to be typed.
   The card is at the end of the page, and it is not there when no plugin page is found.
 - **The Raspberry**: processor load and memory.
-- **Firmware**: the versions of the boards (MCU).
+- **MCU and firmware**: the versions of the boards.
 - **Updates of the printer's programs**: Klipper, Moonraker and the others Moonraker manages, with a confirmation, the
   progress and the way back. KlippEye's own update is in *Settings → Updates*.
-- **Logs**: the logs of Klipper, Moonraker and crowsnest. Read one in the editor, download it, or have the AI analyse it
+- **System logs**: the logs of Klipper, Moonraker and crowsnest. Read one in the editor, download it, or have the AI analyse it
   (**Error analysis and suggestions**, with its own AI service and model: the gear next to it).
-- **Devices connected to the Raspberry**: serial ports (the address to write under `[mcu]` in `printer.cfg`), USB devices,
+- **Connected devices**: serial ports (the address to write under `[mcu]` in `printer.cfg`), USB devices,
   cameras and the boards waiting on a CAN network (their `canbus_uuid`). Tap an address to copy it.
 
 ## Settings
@@ -505,7 +515,9 @@ calibration. A number that does nothing with your setup is not shown.
 
 Where they arrive (this phone with the app, other phones with ntfy, and Telegram, Discord, e-mail, Pushover or Gotify behind
 *More services*), which ones, in which language, their texts and your own
-extra notifications. Two more are about the phase correction plugin: one when a calibration or verification ends (with the motor vibration change), one when it switches a motor's correction off or reports a fault. One more notification has no switch here: when the AI monitor cannot see the print for 3 minutes you
+extra notifications. Two more are about the phase correction plugin: one when a calibration or verification ends (with
+the motor vibration change), one when it switches a motor's correction off or reports a fault. One more notification has
+no switch here: when the AI monitor cannot see the print for 3 minutes you
 get one message, and one when it sees again. See the [guide, chapter 6](GUIDE.md#6-notifications-on-your-phone).
 
 ### Appearance
@@ -526,7 +538,8 @@ Colour, look, theme and hints belong to the device you are on.
 
 The main cards have a chevron at the top right that folds them to their title (it stays so on this device). In
 *Appearance → Cards* a small drawing of each page lets you drag a card by its handle (or move it with the arrows), also
-into the other column, and show or hide it with its switch. The phone and the computer each keep their own layout, saved on the Raspberry: every address and every turn of the phone shows the same order. The print
+into the other column, and show or hide it with its switch. The phone and the computer each keep their own layout, saved
+on the Raspberry: every address and every turn of the phone shows the same order. The print
 card stays in its place. *Usual order, everything shown* asks first, then goes back to the start.
 
 On a phone, Home also follows the printer and shows only what helps at that moment.
@@ -555,17 +568,21 @@ Enter work, Escape closes it and gives the focus back to the button. A list with
 
 ### Language
 
-English, Italian, Spanish, German, French, Portuguese (Brazil), Polish, Russian, Ukrainian, Simplified Chinese, Dutch, Czech, Japanese or Turkish, chosen on
+English, Italian, Spanish, German, French, Portuguese (Brazil), Polish, Russian, Ukrainian, Simplified Chinese, Dutch,
+Czech, Japanese or Turkish, chosen on
 each device. *Automatic* follows the device's language.
 
 ### Addresses
 
 Only for using KlippEye away from home with a VPN: the Raspberry's address on your home network and on the VPN. With the
-**ZeroTier guide**, six steps with the commands to copy. See the [guide, chapter 8](GUIDE.md#8-using-it-away-from-home).
+ZeroTier guide (*From outside home with ZeroTier: the guide*), six steps with the commands to copy. See the [guide,
+chapter 8](GUIDE.md#8-using-it-away-from-home).
 
 ### Access
 
-The optional password and the guest password. The button shows a spinner while it saves and a check for 2 seconds after; a wrong password shakes the field that is wrong, on this page and on the sign-in page. See the [guide, chapter 10](GUIDE.md#10-password-security-and-privacy).
+The optional password and the guest password. The button shows a spinner while it saves and a check for 2 seconds after;
+a wrong password shakes the field that is wrong, on this page and on the sign-in page. See the [guide, chapter
+10](GUIDE.md#10-password-security-and-privacy).
 
 ### Home Assistant / MQTT
 

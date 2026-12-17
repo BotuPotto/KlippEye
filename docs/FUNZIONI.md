@@ -3,7 +3,8 @@
 Questo è il riferimento di quello che vedi nella dashboard: ogni card, cosa fanno i suoi pulsanti e le impostazioni che ci
 stanno dietro. Per installare KlippEye e configurarla, parti dalla [guida](GUIDA.md). *In English: [FEATURES.md](FEATURES.md).*
 
-Sul telefono le pagine sono in basso: **Home**, **Controllo**, **File**, **Config**, **Sistema**. Trascina di lato su una pagina per passare alla successiva o alla precedente. Sul computer le stesse card
+Sul telefono le pagine sono in basso: **Home**, **Controllo**, **File**, **Config**, **Sistema**. Trascina di lato su
+una pagina per passare alla successiva o alla precedente. Sul computer le stesse card
 stanno su pagine più larghe, con le schede in alto: **Dispositivo**, **Calibrazione**, **File**, **Config**, **Sistema**. Qui
 sotto, per ogni card c'è scritto dove trovarla nei due casi.
 
@@ -49,10 +50,13 @@ pulsante giusto, con il messaggio di Klipper se c'è stato un errore.
 *Telefono: Home. Computer: Dispositivo, sotto la telecamera.*
 
 Il nome del file con la sua anteprima e l'avanzamento. Due cifre grandi dicono l'ora in cui finisce la stampa e il tempo che
-manca. Sotto: il tempo di stampa, il layer, la velocità e il flusso volumetrico del momento. **Più dettagli** mostra le stime una per una (dal file, dal filamento e dallo
+manca. Sotto: il tempo di stampa, il layer, la velocità e il flusso volumetrico del momento. **Più dettagli** mostra le
+stime una per una (dal file, dal filamento e dallo
 slicer), il tempo totale con le pause, il filamento usato, l'altezza, e i fattori di velocità e flusso.
 
-Qui ci sono **Pausa**, **Riprendi** e **Annulla stampa**. **Annulla stampa** si tiene premuto per circa un secondo: un riempimento rosso cresce sul pulsante e la stampa si annulla quando è pieno. Un tocco più breve mostra solo il suggerimento di tenere premuto. Dalla tastiera o con uno screen reader, Annulla apre invece una conferma.
+Qui ci sono **Pausa**, **Riprendi** e **Annulla stampa**. **Annulla stampa** si tiene premuto per circa un secondo: un
+riempimento rosso cresce sul pulsante e la stampa si annulla quando è pieno. Un tocco più breve mostra solo il
+suggerimento di tenere premuto. Dalla tastiera o con uno screen reader, Annulla apre invece una conferma.
 
 ### Prima che parta una stampa
 
@@ -84,7 +88,8 @@ Mentre quel file è in stampa, **Segui la stampa** mostra il layer corrente, cos
 ### Com'è andata la stampa?
 
 A fine stampa una card in cima alla Home chiede com'è andata: *Andata bene*, oppure *C'era un problema* (di che tipo e da
-quale foto si vedeva: la foto è grande, con il cursore e ‹ › subito sotto, e un tocco la ingrandisce a tutto schermo). È facoltativa: *Salta*, oppure *Non chiedere più*. Le tue risposte aiutano il monitor IA
+quale foto si vedeva: la foto è grande, con il cursore e ‹ › subito sotto, e un tocco la ingrandisce a tutto schermo). È
+facoltativa: *Salta*, oppure *Non chiedere più*. Le tue risposte aiutano il monitor IA
 a imparare e a misurarsi ([guida, capitolo 5](GUIDA.md#insegnargli-comè-la-tua-stampante)).
 
 ### Finestre aperte dalle macro
@@ -98,7 +103,9 @@ la pagina e si chiude quando la macro ha finito.
 *Telefono: Home. Computer: Dispositivo, il riquadro grande.*
 
 - **Il menu della telecamera**: con più telecamere scegli quale guardare. La scelta resta su questo dispositivo.
-- **Tutte le telecamere**: con due o più telecamere il menu ha **Tutte le telecamere**, una griglia con ogni telecamera (una colonna su un telefono, due su un computer), ciascuna al massimo a 5 immagini al secondo; un tocco su un riquadro la rende l'unica telecamera. Resta su questo dispositivo.
+- **Tutte le telecamere**: con due o più telecamere il menu ha **Tutte le telecamere**, una griglia con ogni telecamera
+  (una colonna su un telefono, due su un computer), ciascuna al massimo a 5 immagini al secondo; un tocco su un riquadro
+  la rende l'unica telecamera. Resta su questo dispositivo.
 - **Il pulsante della luce** accende e spegne le luci segnate *Comandata dal pulsante tondo*; la freccia accanto apre tutte
   le luci, con luminosità, colore e scene (vedi [Luci](#luci)).
 - **⋮** (sul telefono): schermo intero e finestra piccola.
@@ -214,21 +221,19 @@ dispositivo). Shake&Tune ha le sue impostazioni (`FREQ_START`, `FREQ_END`, `HZ_P
 `MAX_SMOOTHING`, `Z_HEIGHT`; vuoto vuol dire il suo valore predefinito), mostra l'ultimo grafico dell'asse e i suoi consigli
 come scelte. I suoi numeri si leggono dalla console e restano in `tune_results.json`. Misurare e salvare sono rifiutati
 durante una stampa o una pausa e mentre una misura è in corso; un ospite può solo guardare.
-Con Wobblescope installato (la sua pagina trovata), il selettore ha un terzo strumento. Chip (tutti spuntati di base), modo
-(scansione o impulso) e quattro valori da cambiare (`freq_start`, `freq_end`, `hz_per_sec`, `accel_per_hz`) gli arrivano come
-un'unica prova (`POST /api/wobblescope/tests`); la card segue la sessione ogni 3 s finché gira, mostra un arresto di
-emergenza dietro una conferma e offre «Analizza in Wobblescope» quando la sessione è chiusa (l'analisi si fa nella pagina di
-Wobblescope). I suoi risultati salvati sono elencati, disegnati con lo stesso grafico (un insieme di dati per chip e asse) e
-salvati come con gli altri strumenti, smorzamento compreso. Il backend inoltra solo `GET status`, `chips`, `results`,
-`results/<id>`, `sessions/<id>` e `POST tests`, `tests/<id>/emergency-stop`; il POST di un ospite è rifiutato. Un plugin che non
-risponde, o risponde 401 o 403, ottiene una riga semplice.
+Con Wobblescope installato (la sua pagina trovata), il selettore ha un terzo strumento. Scegli i chip (tutti spuntati di
+base) e il modo (scansione o impulso), e puoi cambiare `freq_start`, `freq_end`, `hz_per_sec` e `accel_per_hz`. La card segue
+la sessione finché gira, ha un arresto di emergenza dietro una conferma e offre «Analizza in Wobblescope» quando la sessione
+è chiusa (l'analisi vera e propria si fa nella pagina di Wobblescope). I suoi risultati salvati sono elencati, disegnati con
+lo stesso grafico (una linea per chip e asse) e salvati come quelli degli altri strumenti, smorzamento compreso. Un ospite
+può solo guardare. Se il plugin non risponde, o risponde 401 o 403, la card lo dice in una riga semplice.
 
 ### Correzione di fase
 
 *Telefono: Controllo. Computer: Calibrazione.* Solo sulle stampanti con il plugin klipper-phase-correction. Mostra se la
 correzione è attiva e su quanti motori. **Attiva** e **Spegni** chiedono conferma e sono bloccati durante una stampa. Un
 motore spento mostra accanto a sé il motivo dato dal plugin. Senza una calibrazione salvata la scheda lo dice e non ha
-interruttore. Legge il plugin quando si apre e dopo il riavvio di Klipper, poi lo segue in diretta: nessun timer proprio. **Calibra** e **Verifica** aprono una
+interruttore. Legge il plugin quando si apre e dopo il riavvio di Klipper, poi lo segue in diretta. **Calibra** e **Verifica** aprono una
 finestra: motore, numero di punti (da 2 a 15), velocità minima del motore, velocità massima di prova (mai sopra ciò che il
 limite della testa permette), limite di velocità della testa, altezza Z, accelerazione, accelerometro, modello, «Verifica
 alla fine», ripetizioni e scansione fine. Lasciati vuoti, i campi di velocità mostrano le velocità predefinite del plugin e
@@ -236,11 +241,11 @@ una riga sotto elenca quelle che la prova misurerà. Viene inviato solo ciò che
 conferma prima di partire e fa prima l'homing se la stampante non lo ha fatto. Una prova, anche se avviata dalla console o
 dal pannello del plugin, mostra punto, velocità e tempo rimasto entro circa un secondo e blocca i pulsanti finché Klipper è
 occupato. Si può fermare dopo il punto in corso.
-Rapporti: per motore l'ultima verifica (variazione della vibrazione del motore con il suo intervallo, di tutte le vibrazioni,
+I rapporti mostrano, per ogni motore, l'ultima verifica (variazione della vibrazione del motore con il suo intervallo, di tutte le vibrazioni,
 la velocità più debole), un grafico di spenta e accesa per velocità (asse logaritmico, l'intervallo come fascia) e l'immagine
 del plugin nel visualizzatore. Un rapporto fatto con tabelle diverse da quelle caricate dice «tabelle precedenti»; una
-calibrazione più recente di ogni verifica dice «stima, non verificata». Letti quando la card si apre e quando una misura
-finisce, mai a intervalli. Il pulsante del pannello apre la pagina del plugin, che KlippEye serve da sé a `/server/phase-correction/` sul proprio indirizzo.
+calibrazione più recente di ogni verifica dice «stima, non verificata». I rapporti si leggono quando la card si apre e quando una
+prova finisce. Il pulsante del pannello apre la pagina del plugin, che KlippEye serve da sé a `/server/phase-correction/` sul proprio indirizzo.
 
 ### Finecorsa e sonda
 
@@ -332,7 +337,8 @@ loro tempi: spostali, toglili, **Avvia la coda**, **Metti in pausa la coda**, **
 
 **Programma la stampa** (nel menu di un file) fa partire una stampa da sola nel giorno e all'ora che scegli. L'elenco lo tiene
 il Raspberry, quindi non serve lasciare aperto niente. Se a quell'ora la stampante è occupata, Klipper non è pronto o KlippEye torna
-disponibile con più di 10 minuti di ritardo (il Pi era spento), la stampa non parte più tardi da sola (il piatto potrebbe non essere libero): la card dice che è saltata e perché.
+disponibile con più di 10 minuti di ritardo (il Pi era spento), la stampa non parte più tardi da sola (il piatto
+potrebbe non essere libero): la card dice che è saltata e perché.
 
 ### Cronologia
 
@@ -389,20 +395,21 @@ impedirebbe alla stampante di partire.
 I file di configurazione e di G-code si aprono nell'editor della dashboard (CodeMirror 6): numeri di riga, colori per
 sezioni, chiavi, pin, valori, commenti, G-code e il Jinja2 delle macro.
 
-- La freccia accanto a una `[sezione]` la chiude; **Sezioni del file** le elenca tutte (toccane una per andarci).
-- Il pulsante con la pagina apre il riferimento della sezione in cui sta il cursore: il Config Reference di Klipper per i
-  file `.cfg`, la pagina di configurazione di Moonraker per `moonraker.conf`.
-- **Trova e sostituisci** (la lente o Ctrl+F), **Annulla / Ripeti** (Ctrl+Z / Ctrl+Y), **Commenta / Decommenta**
+- La freccia accanto a una `[sezione]` la chiude. Il menu ⋯ può chiudere o aprire tutte le sezioni, e **Vai alla sezione**
+  le elenca tutte (toccane una per saltarci).
+- **A cosa serve questa sezione (documentazione)** (nel menu ⋯) apre la documentazione della sezione in cui sta il cursore: il Config
+  Reference di Klipper per i file `.cfg`, la pagina di configurazione di Moonraker per `moonraker.conf`.
+- **Cerca e sostituisci** (la lente o Ctrl+F), **Annulla / Ripeti** (Ctrl+Z / Ctrl+Y), **Commenta / Decommenta**
   (Ctrl+/), **Salva** (Ctrl+S) e **Salva e riavvia**.
-- **Versioni**: prima che l'editor scriva un file di configurazione, KlippEye tiene il testo che aveva (le ultime 30). Per
-  `printer.cfg` anche le copie di sicurezza di Klipper. L'elenco mostra cosa cambia rispetto al testo nell'editor e rimette
-  nell'editor una versione precedente. Non si scrive niente finché non premi Salva.
+- **Versioni precedenti** (nel menu ⋯): prima che l'editor scriva un file di configurazione, KlippEye tiene il testo che
+  aveva (le ultime 30). Per `printer.cfg` elenca anche le copie di sicurezza di Klipper. L'elenco mostra cosa cambia rispetto
+  al testo nell'editor e rimette nell'editor una versione precedente. Non si scrive niente finché non premi Salva.
 
 ## Sistema
 
 *Telefono e computer: Sistema.*
 
-- **Annunci**: quello che Moonraker pubblica (un cambiamento di Klipper che richiede un'azione da parte tua, un avviso di
+- **Annunci di Moonraker**: quello che Moonraker pubblica (un cambiamento di Klipper che richiede un'azione da parte tua, un avviso di
   sicurezza), ciascuno con **Leggi** (la sua pagina, in una nuova scheda) e **Ignora**. Uno importante mette un puntino
   sulla scheda Sistema. Gli ospiti possono leggerli, non ignorarli. Senza annunci, o con un Moonraker che non li ha, la
   card non c'è.
@@ -410,12 +417,12 @@ sezioni, chiavi, pin, valori, commenti, G-code e il Jinja2 delle macro.
   pannello della correzione di fase e Wobblescope. KlippEye trova i loro indirizzi nei siti del server web, quindi non
   serve scrivere nulla. La card è in fondo alla pagina e non c'è se non trova nessuna pagina di plugin.
 - **Il Raspberry**: carico del processore e memoria.
-- **Firmware**: le versioni delle schede (MCU).
+- **MCU e firmware**: le versioni delle schede.
 - **Aggiornamenti dei programmi della stampante**: Klipper, Moonraker e gli altri gestiti da Moonraker, con conferma,
   avanzamento e la possibilità di tornare indietro. L'aggiornamento di KlippEye è in *Impostazioni → Aggiornamenti*.
-- **Log**: i log di Klipper, Moonraker e crowsnest. Leggine uno nell'editor, scaricalo, o fallo analizzare all'IA (**Analisi
+- **Log di sistema**: i log di Klipper, Moonraker e crowsnest. Leggine uno nell'editor, scaricalo, o fallo analizzare all'IA (**Analisi
   errori e suggerimenti**, con un suo servizio e modello di IA: l'ingranaggio accanto).
-- **Dispositivi collegati al Raspberry**: porte seriali (l'indirizzo da scrivere sotto `[mcu]` in `printer.cfg`), dispositivi
+- **Dispositivi collegati**: porte seriali (l'indirizzo da scrivere sotto `[mcu]` in `printer.cfg`), dispositivi
   USB, telecamere e le schede in attesa su una rete CAN (il loro `canbus_uuid`). Tocca un indirizzo per copiarlo.
 
 ## Impostazioni
@@ -505,7 +512,8 @@ La pagina scorre dall'alto in basso questi gruppi:
 - **Il servizio IA**: chi giudica le foto (IA online e modello locale, oppure solo il modello locale), il servizio, il
   modello, le chiavi e i servizi di riserva. Le chiavi mostrano per prime Groq, Gemini, OpenAI e Anthropic, con i servizi che
   usi già; **Altri servizi** ha il resto.
-- **Il modello locale**: i suoi interruttori, l'apprendimento dalle tue stampe, i falsi allarmi imparati e come dimenticarli, e *Prova adesso il modello
+- **Il modello locale**: i suoi interruttori, l'apprendimento dalle tue stampe, i falsi allarmi imparati e come
+  dimenticarli, e *Prova adesso il modello
   locale* sulla foto della telecamera.
 
 La [guida](GUIDA.md#5-il-monitor-ia) spiega come configurarlo.
@@ -519,7 +527,9 @@ senza calibrazione. Un numero che con la tua configurazione non fa niente non vi
 
 Dove arrivano (questo telefono con l'app, altri telefoni con ntfy, e Telegram, Discord, e-mail, Pushover o Gotify dietro
 *Altri servizi*), quali, in che lingua, i loro testi e le tue notifiche in
-più. Altre due riguardano il plugin della correzione di fase: una quando finisce una calibrazione o una verifica (con la variazione di vibrazione del motore), una quando spegne la correzione di un motore o segnala un guasto. Una notifica non ha interruttore qui: quando il monitor IA non vede la stampa per 3 minuti ricevi un messaggio, e un
+più. Altre due riguardano il plugin della correzione di fase: una quando finisce una calibrazione o una verifica (con la
+variazione di vibrazione del motore), una quando spegne la correzione di un motore o segnala un guasto. Una notifica non
+ha interruttore qui: quando il monitor IA non vede la stampa per 3 minuti ricevi un messaggio, e un
 altro quando torna a vedere. Vedi la [guida, capitolo 6](GUIDA.md#6-le-notifiche-sul-telefono).
 
 ### Aspetto
@@ -541,7 +551,8 @@ Colore, stile, tema e suggerimenti valgono per il dispositivo che stai usando.
 Le card principali hanno in alto a destra una freccia che le chiude fino al titolo (restano così su questo dispositivo). In
 *Aspetto → Card* un piccolo disegno di ogni pagina ti fa trascinare una card dalla sua maniglia (o spostarla con le frecce),
 anche nell'altra colonna, e mostrarla o nasconderla con il suo interruttore. Telefono e computer tengono ognuno la
-sua disposizione, salvata sul Raspberry: ogni indirizzo e ogni rotazione del telefono mostrano lo stesso ordine. La card della stampa resta al suo posto. *Ordine predefinito, tutto visibile* chiede conferma, poi torna all'inizio.
+sua disposizione, salvata sul Raspberry: ogni indirizzo e ogni rotazione del telefono mostrano lo stesso ordine. La card
+della stampa resta al suo posto. *Ordine predefinito, tutto visibile* chiede conferma, poi torna all'inizio.
 
 Sul telefono la Home segue anche la stampante e mostra solo quello che serve in quel momento.
 
@@ -571,17 +582,20 @@ frecce, Home, Fine e Invio, Esc lo chiude e ridà il focus al pulsante. Un elenc
 
 ### Lingua
 
-Inglese, italiano, spagnolo, tedesco, francese, portoghese (Brasile), polacco, russo, ucraino, cinese semplificato, olandese, ceco, giapponese o turco, scelta su
+Inglese, italiano, spagnolo, tedesco, francese, portoghese (Brasile), polacco, russo, ucraino, cinese semplificato,
+olandese, ceco, giapponese o turco, scelta su
 ogni dispositivo. *Automatico* segue la lingua del dispositivo.
 
 ### Indirizzi
 
-Solo per usare KlippEye fuori casa con una VPN: l'indirizzo del Raspberry nella rete di casa e nella VPN. Con la **guida di
-ZeroTier**, sei passi con i comandi da copiare. Vedi la [guida, capitolo 8](GUIDA.md#8-usarla-fuori-casa).
+Solo per usare KlippEye fuori casa con una VPN: l'indirizzo del Raspberry nella rete di casa e nella VPN. Con la guida di
+ZeroTier (*Da fuori casa con ZeroTier: la guida*), sei passi con i comandi da copiare. Vedi la [guida, capitolo 8](GUIDA.md#8-usarla-fuori-casa).
 
 ### Accesso
 
-La password facoltativa e la password ospiti. Il pulsante mostra un cerchio che gira mentre salva e una spunta per 2 secondi dopo; una password sbagliata fa tremare il campo sbagliato, in questa pagina e in quella di accesso. Vedi la [guida, capitolo 10](GUIDA.md#10-password-sicurezza-e-privacy).
+La password facoltativa e la password ospiti. Il pulsante mostra un cerchio che gira mentre salva e una spunta per 2
+secondi dopo; una password sbagliata fa tremare il campo sbagliato, in questa pagina e in quella di accesso. Vedi la
+[guida, capitolo 10](GUIDA.md#10-password-sicurezza-e-privacy).
 
 ### Home Assistant / MQTT
 

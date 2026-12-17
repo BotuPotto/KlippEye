@@ -49,7 +49,7 @@ below).
 | POST | `/api/gcode` | `{script: "G28"}` → Moonraker's `/printer/gcode/script` |
 | GET | `/api/macros/list` | the macros with their parameters and defaults |
 | GET | `/api/printer-macros` | the macros KlippEye made (park, wipe, load, unload, lights) |
-| GET | `/api/printer-macros/template?function=` | the macro proposed for a function |
+| GET | `/api/printer-macros/template?kind=` | the macro proposed for a function (`park`, `wipe`, `load`, `unload`, `light_on`, `light_off`) |
 | POST | `/api/printer-macros/macro` | `{name, text}` creates, replaces (`text: null` removes) one |
 | POST | `/api/printer-macros/wraps` | `{names}` macros that announce a filament change |
 | GET | `/api/printers/self` | this printer as another KlippEye shows it: name, logo, state, progress, temperatures |
@@ -83,7 +83,8 @@ below).
 | POST | `/api/print/detector/start`, `/stop`, `/config` | start, stop, change it |
 | GET | `/api/print/last_analysis` | the last AI analysis |
 | POST | `/api/print/last_analysis/answer` | `{answer: "right" \| "false" \| "ignore"}` |
-| GET | `/api/print/alerts`, `/api/print/alerts/history` | the alerts, newest first |
+| GET | `/api/print/alerts` | the picture of the last alarm (base64) with the monitor's figures |
+| GET | `/api/print/alerts/history` | the last alerts, newest first |
 | GET | `/api/print/alerts/image/<name>` | the picture of an alert |
 | POST | `/api/print/alerts/<id>/label` | `{label: "false" \| "right" \| null}` |
 | GET | `/api/print/alerts/precision` | how right the alarms were |
@@ -97,8 +98,9 @@ below).
 
 | Method | Path | What |
 |---|---|---|
-| GET | `/api/notifications/channels` | where the notifications go (ntfy, Firebase) |
-| POST | `/api/notifications/ntfy` | `{enabled, new_topic, server, token, click}` |
+| GET | `/api/notifications/channels` | where the notifications go (ntfy, the other services, Firebase) |
+| POST | `/api/notifications/ntfy` | `{enabled, new_topic, server, token, click}`; only the keys sent change |
+| POST | `/api/notifications/service/<name>` | `{field: value}` or `{remove: true}`; `<name>` is `telegram`, `discord`, `email`, `pushover` or `gotify`; secrets come back as `"set"` |
 | GET | `/api/notifications/app` | the topics the app listens to |
 | POST | `/api/notifications/test` | sends a test through every channel |
 

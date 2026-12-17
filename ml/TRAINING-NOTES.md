@@ -6,14 +6,16 @@ user-facing guide; this file holds the owner's setup (Colab, Kaggle, his Google 
 
 ## Colab (training the base model)
 
-- Free GPU (T4) limited per day: when used up the runtime is cut or no GPU is given → wait for the next day.
+- The free GPU (T4) has a daily limit. When it is used up, the runtime is cut or no GPU is given: wait for the next day.
 - In the built-in browser open `https://colab.research.google.com/github/BotuPotto/KlippEye/blob/<branch>/ml/KlippEye_local_model.ipynb`,
   confirm «Esegui comunque». Add **one-line** code cells (Colab auto-indents typed lines): Escape, `b`, type,
-  Shift+Enter; cells queue, so all steps can be typed at once. Outputs cut by `tail` show only at the end.
-  1. `!git clone -q https://github.com/BotuPotto/KlippEye -b <branch> && pip install -q -r KlippEye/ml/requirements.txt roboflow huggingface_hub && nvidia-smi -L`
+  Shift+Enter; cells queue, so all steps can be typed at once. Output cut by `tail` appears only at the end.
+  1. `!git clone -q https://github.com/BotuPotto/KlippEye -b <branch> && pip install -q -r KlippEye/ml/requirements.txt
+     roboflow huggingface_hub && nvidia-smi -L`
   2. `%cd KlippEye`
   3. `import os; from google.colab import userdata; os.environ["ROBOFLOW_API_KEY"]=userdata.get("ROBOFLOW_API_KEY")`
-  4. `!mkdir -p ml/data/bambu-timelapses && cp models/base/bambu-failed.txt ml/data/bambu-timelapses/failed.txt && python ml/download.py --bambu --model '' 2>&1 | tail -20`
+  4. `!mkdir -p ml/data/bambu-timelapses && cp models/base/bambu-failed.txt ml/data/bambu-timelapses/failed.txt &&
+     python ml/download.py --bambu --model '' 2>&1 | tail -20`
   5. `!python ml/datasets.py --auto ml/data --hard-cases 0.3 --paste 0.2 --mine models/base --out ml/work 2>&1 | tail -25`
   6. `!python ml/train.py --manifest ml/work/manifest.csv --out ml/out/model2 --epochs 15 --workers 2 2>&1 | grep -v Warning | tail -40`
   7. zip `ml/out/model2` with `ml/data/CREDITS.md` and a contact sheet of 40 pasted pictures (`ml/contact_sheet.py`),
@@ -25,10 +27,11 @@ user-facing guide; this file holds the owner's setup (Colab, Kaggle, his Google 
   (MobileNetV3-Small, temperature scaling baked into the head, threshold for ≤3% false alarms, levels, ONNX tidied for
   OpenCV 4.6) → `evaluate.py`.
 
-
 ## History of the training runs (Nov 2026)
+
 - `--paste` (public spaghetti on fine pictures + clean bed pieces as counterweight) comes with #182 (branch
-  `paste-failures`) but the shipped model was trained without it (the patches looked fake). `--paste 0.2` gives ~660 + 660 pictures (20% of ~3,300 whole fine pictures).
+  `paste-failures`) but the shipped model was trained without it (the patches looked fake). `--paste 0.2` gives ~660 +
+  660 pictures (20% of ~3,300 whole fine pictures).
 - **The data is ready** (17 Nov, CPU run): `MyDrive/klippeye-training/prepared.zip` in the owner's Google Drive (7.3 GB,
   `ml/data` + `ml/work`, manifest paths relative; 47,972 pictures: 28,234 failed / 19,738 fine, 658 pasted failures +
   658 clean pieces, 4,403 look-alikes). Do **not** redo steps 4–5 of the Colab part. On 17 Nov Colab gave a GPU only in the evening, on 18 Nov none.
@@ -68,8 +71,8 @@ user-facing guide; this file holds the owner's setup (Colab, Kaggle, his Google 
   failures), restore 20261116-1408 from git (`git show <commit>:models/base/model.onnx`) in a patch release.
 - **Next**: train (the Colab part above) → measure against `models/base` on the owner's recordings → look at the contact sheet
   (pasted pieces must not look fake) → ship only if better (new `models/base/*`, `CREDITS.md`, measurements in
-  `models/base/README.md`, CHANGELOG). Few pasted pictures → raise `--paste`. Distillation only if not enough.
+  `models/base/README.md`, CHANGELOG). With too few pasted pictures, raise `--paste`. Distillation only if not enough.
 
-- Known limit (audit 17 Nov): `ml/train.py` picks the epoch, the temperature and the threshold on the same pictures
-  kept aside, and writes its «measured» from them too: optimistic. Only `ml/evaluate.py` on the owner's prints decides.
+- Known limit (audit 17 Nov): `ml/train.py` picks the epoch, the temperature and the threshold on the same held-out
+  pictures, and writes its «measured» from them too, so the figures are optimistic. Only `ml/evaluate.py` on the owner's prints decides.
 

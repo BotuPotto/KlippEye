@@ -26,7 +26,7 @@ prepared (zipped and shared from Google Drive); it runs in the background, so a 
      [3D Print Failure Detection](https://universe.roboflow.com/om-sakharkar-d0y3z/3d-print-failure-detection-pbxw5);
    - your own prints: copy KlippEye's data folder from the Raspberry (`scp -r pi@ADDRESS:~/printer_data/klippeye ./klippeye-data`):
      the labelled recordings and the answers to «How did the print go?»;
-   - pictures you sorted: a folder with `ok/` and `fail/`.
+   - pictures you sorted: a folder with `ok/` and `fail/`;
    - prints going well, from many printers (1.130): `python ml/download.py --bambu` (or `--bambu-only`, no Roboflow key)
      also downloads the [Bambu Timelapse Dataset](https://huggingface.co/datasets/v2thegreat/bambu-timelapse-dataset)
      (CC BY 4.0, ~3 GB) and takes 8 pictures from each timelapse. A timelapse whose last picture the current model takes

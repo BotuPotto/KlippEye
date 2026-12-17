@@ -14,7 +14,7 @@ Only the latest release receives security fixes. Update from the dashboard (*Set
 
 ## How KlippEye is meant to be used
 
-- KlippEye runs on your home network. Never open its ports (80, 443 and 8085) to the internet on your router. To reach the
+- KlippEye runs on your home network. Never open its ports (80, 443, 8085 and 8443) to the internet on your router. To reach the
   printer from outside, use a VPN such as ZeroTier, Tailscale or WireGuard ([guide, chapter 8](docs/GUIDE.md#8-using-it-away-from-home)).
 - Turn on the optional password (*Settings → Access*, or `klippeye password`) when other people or devices share your network.
   The password protects KlippEye only: Moonraker (port 7125) has its own `[authorization]` settings.

@@ -19,8 +19,8 @@ Measured on 9 prints of that printer it never saw (4 failed, 5 fine, 2.5 hours, 
 | the local model's own asks («monitor») | 10.5 false an hour, 3 of 4 failures | 0 false, 1 of 4 |
 | with the motion triggers recorded live («+ motion») | 4.8 false an hour, 2 of 4 | 0 false, 2 of 4 |
 
-On the fine prints its highest score fell from 0.89–0.94 to 0.04–0.49 (one print under orange light still reaches
-0.94). It catches failures later and fewer of them by itself; with motion detection and the online AI it caught as
+On the fine prints its highest score fell from between 0.89 and 0.94 to between 0.04 and 0.49 (one print under orange light still
+reaches 0.94). It catches failures later and fewer of them by itself; with motion detection and the online AI it caught as
 many. This is one printer and few prints: it is a trial, and `git log models/base` gives the previous model back.
 The small layer each printer learns (Settings → AI monitor → Local model → *Learn from this printer's prints*) adapts
 the model to each camera.
