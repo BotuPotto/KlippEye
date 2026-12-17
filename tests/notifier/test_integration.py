@@ -86,13 +86,13 @@ mset(webhooks="startup"); quiet(0.4); mset(webhooks="ready", print_state="standb
 ok("a restart after the error says nothing more (and the print is not 'interrotta')", google.kinds()[n:] == ["error"], google.kinds()[n:])
 
 n = len(google.kinds()); mset(print_state="printing"); quiet(0.5)
-mset(analysis_action="CONTINUA"); quiet(0.5)
-mset(analysis_action="PAUSA")
-ok("AI: PAUSA verdict -> push with the asked text", wait_for(lambda: google.kinds()[n:] == ["ai_pause"]) and google.bodies()[-1] == "Print defects found, check and pause the print!" and google.messages[-1]["payload"]["message"]["android"]["notification"]["channel_id"] == "avvisi", google.bodies())
-mset(analysis_action="CANCELLA")
-ok("AI: CANCELLA verdict -> push with the asked text", wait_for(lambda: google.kinds()[n:] == ["ai_pause", "ai_cancel"]) and google.bodies()[-1] == "Serious print defects found, check and cancel the print" and google.messages[-1]["payload"]["message"]["android"]["notification"]["channel_id"] == "allarmi", google.bodies())
-mset(analysis_action="CONTINUA"); quiet(0.8)
-ok("AI: back to CONTINUA says nothing", google.kinds()[n:] == ["ai_pause", "ai_cancel"])
+mset(analysis_action="CONTINUE"); quiet(0.5)
+mset(analysis_action="PAUSE")
+ok("AI: PAUSE verdict -> push with the asked text", wait_for(lambda: google.kinds()[n:] == ["ai_pause"]) and google.bodies()[-1] == "Print defects found, check and pause the print!" and google.messages[-1]["payload"]["message"]["android"]["notification"]["channel_id"] == "avvisi", google.bodies())
+mset(analysis_action="CANCEL")
+ok("AI: CANCEL verdict -> push with the asked text", wait_for(lambda: google.kinds()[n:] == ["ai_pause", "ai_cancel"]) and google.bodies()[-1] == "Serious print defects found, check and cancel the print" and google.messages[-1]["payload"]["message"]["android"]["notification"]["channel_id"] == "allarmi", google.bodies())
+mset(analysis_action="CONTINUE"); quiet(0.8)
+ok("AI: back to CONTINUE says nothing", google.kinds()[n:] == ["ai_pause", "ai_cancel"])
 mset(print_state="standby"); quiet(0.5)
 
 # ---------------------------------------------------------------------------------------------- when sending goes wrong
@@ -202,8 +202,8 @@ mset(print_state="standby"); quiet(0.4)
 
 # automatic pause
 db_write("settings", settings_doc(autoPause=True)); quiet(0.8); n = len(google.kinds())
-mset(print_state="printing", analysis_action="CONTINUA"); quiet(0.8)
-mset(analysis_action="PAUSA")
+mset(print_state="printing", analysis_action="CONTINUE"); quiet(0.8)
+mset(analysis_action="PAUSE")
 ok("AUTO PAUSE: the service pauses the print through Moonraker", wait_for(lambda: print_actions() == ["pause"]), print_actions())
 ok("... the push says it was done automatically", wait_for(lambda: google.kinds()[n:] == ["ai_pause"]) and google.bodies()[-1] == "Print defects found: print paused automatically.", google.bodies())
 quiet(2.0)
@@ -212,21 +212,21 @@ ok("... the dashboard is told what the service did", wait_for(lambda: (db_read("
 
 # automatic cancel, Moonraker refuses
 mset(print_state="printing", print_action_fail="Klipper is busy"); db_write("settings", settings_doc(autoCancel=True)); quiet(0.8); n = len(google.kinds())
-mset(analysis_action="CONTINUA"); quiet(0.6); mset(analysis_action="CANCELLA")
+mset(analysis_action="CONTINUE"); quiet(0.6); mset(analysis_action="CANCEL")
 ok("AUTO CANCEL that Moonraker refuses: the ordinary push goes out so the person acts", wait_for(lambda: google.kinds()[n:] == ["ai_cancel"]) and google.bodies()[-1] == "Serious print defects found, check and cancel the print", google.bodies())
 ok("... the attempt was made, and reported as failed to the dashboard", print_actions()[-1] == "cancel" and wait_for(lambda: db_read("notifier")["lastAction"]["ok"] is False), (print_actions(), db_read("notifier")))
 mset(print_action_fail="", print_state="standby"); quiet(0.5)
 
 # automatic cancel works
 db_write("settings", settings_doc(autoPause=True, autoCancel=True)); quiet(0.8); n = len(google.kinds()); acts = len(print_actions())
-mset(print_state="printing", analysis_action="CONTINUA"); quiet(0.8); mset(analysis_action="CANCELLA")
+mset(print_state="printing", analysis_action="CONTINUE"); quiet(0.8); mset(analysis_action="CANCEL")
 ok("AUTO CANCEL: the service cancels the print", wait_for(lambda: print_actions()[acts:] == ["cancel"]), print_actions())
 ok("... one push, 'cancelled automatically', and not the plain 'Print cancelled!' too", wait_for(lambda: google.kinds()[n:] == ["ai_cancel"]) and google.bodies()[-1] == "Serious print defects found: print cancelled automatically." and (quiet(1.5) or google.kinds()[n:] == ["ai_cancel"]), google.bodies())
 
 # nothing stored / garbage stored
 mset(print_state="standby"); quiet(0.4)
 db_write("settings", {"ai": {"autoPause": "yes", "autoCancel": 1}, "notifications": "x"}); quiet(0.8); acts = len(print_actions())
-mset(print_state="printing", analysis_action="CONTINUA"); quiet(0.8); mset(analysis_action="PAUSA"); quiet(1.5)
+mset(print_state="printing", analysis_action="CONTINUE"); quiet(0.8); mset(analysis_action="PAUSE"); quiet(1.5)
 ok("a damaged settings document never switches an automatic action on", print_actions()[acts:] == [], print_actions()[acts:])
 mset(print_state="standby"); quiet(0.4)
 

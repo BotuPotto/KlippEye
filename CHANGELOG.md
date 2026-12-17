@@ -1,5 +1,12 @@
 # Changelog (Cosa cambia in ogni release)
 
+## 1.198.5
+
+The notifier no longer understands the Italian verdict words of releases before 1.6.0. Nothing changes for the current
+backend, which has always sent PAUSE, CANCEL and CONTINUE.
+
+- A verdict that says `PAUSA` or `CANCELLA` is no longer read as a pause or a cancel.
+
 ## 1.198.4
 
 The backend drops what only served data and settings written by old releases. Nothing changes for an install made
