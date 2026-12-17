@@ -1253,8 +1253,6 @@ if scenario("safety"):
     ok("[safety] unknown option: a clear error", r.returncode != 0 and "Unknown option" in (r.stdout + r.stderr), r.stdout + r.stderr)
     r = w.install("--help")
     ok("[safety] --help shows the usage", r.returncode == 0 and "--undo" in r.stdout, r.stdout)
-    r = w.install("--aiuto")
-    ok("[safety] the Italian options of older releases still work (--aiuto)", r.returncode == 0 and "--undo" in r.stdout, r.stdout)
     r = w.install("--keep-data")
     ok("1.137.0: --yes / --keep-data without --uninstall: refused", r.returncode != 0 and "go with --uninstall" in r.stdout, r.stdout)
     # a data folder that is a link (to a USB stick): the link and what it points to stay; the program folder goes

@@ -17,7 +17,6 @@
 #                                                       one more printer on this Raspberry: services klippeye-NAME and
 #                                                       klippeye-notifier-NAME, data in PRINTER_DATA/klippeye, dashboard at PORT;
 #                                                       later runs (--undo, --uninstall...) need only --instance NAME
-#   (the Italian options of older releases still work: --senza-moonraker, --annulla, --aiuto)
 #
 # What it does, in this order:
 #   1. checks Python, git and the modules KlippEye needs, and installs the missing ones with apt, pacman or dnf (asking the password once):
@@ -80,16 +79,16 @@ while [ $# -gt 0 ]; do
         --port) PORT_GIVEN="$value" ;;
       esac ;;
     --channel=stable|--channel=dev) CHANNEL="${arg#--channel=}"; CHANNEL_GIVEN=1 ;;
-    --undo|--annulla) MODE=undo ;;
+    --undo) MODE=undo ;;
     --uninstall) MODE=uninstall ;;
     --yes) YES=1 ;;
     --keep-data) KEEP_DATA=1 ;;
-    --no-moonraker|--senza-moonraker) WITH_MOONRAKER=0 ;;
+    --no-moonraker) WITH_MOONRAKER=0 ;;
     --no-ai) WITH_AI=0 ;;
     --no-packages) WITH_PACKAGES=0 ;;
     --web) WITH_WEB=1; WEB_GIVEN=1 ;;
     --no-web) WITH_WEB=0; WEB_GIVEN=1 ;;
-    -h|--help|--aiuto) usage; exit 0 ;;
+    -h|--help) usage; exit 0 ;;
     *) stop "Unknown option: $arg   (try:  bash $0 --help)" ;;
   esac
 done
