@@ -28,8 +28,9 @@ as the `e2e` job of the Tests workflow (`.github/workflows/tests.yml`), so a rel
 
 Two scripts in `tests/ui/` are not tests but use the same mock:
 
-- `settings_audit.py` opens every settings page in every language, look and mode and reports what reads badly: text cut off
-  or running out of its box, controls on top of each other, text too pale on its background, a page that scrolls sideways.
+- `settings_audit.py` opens every settings page and reports what reads badly: text cut off
+  or running out of its box, controls on top of each other, text too pale on its background, a page that scrolls
+  sideways. It covers every language by default; `--langs`, `--looks` and `--modes` choose others.
   Run it after changing the settings pages (`--help` for the options).
 - `docs_screenshots.py` takes the pictures of the guides (`docs/images`) in English and Italian. Run it after changing a page
   shown there: `cd tests/ui && python3 docs_screenshots.py ../../frontend/klippeye_frontend.html ../../docs/images 9910`.

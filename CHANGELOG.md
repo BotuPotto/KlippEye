@@ -1,5 +1,20 @@
 # Changelog (Cosa cambia in ogni release)
 
+## 1.198.1
+
+Documentation only; the program does not change.
+
+- The guide and the dashboard reference use the names the dashboard really shows: in the configuration editor
+  **Go to the section**, **Earlier versions** and **Search and replace**; on the System page **Moonraker announcements**,
+  **MCU and firmware**, **System logs** and **Connected devices**.
+- The user guide is shorter where it described internals: the input shaper and phase correction parts now say what you
+  do and leave out the plugins' parameter lists. The Italian guide follows it.
+- The ports never to open on the router now include 8443, the optional HTTPS entrance.
+- The API page lists `POST /api/notifications/service/<name>`, says that the macro template takes `?kind=`, and separates
+  the last alarm from the alarm history.
+- Smaller fixes in the developer pages (the test runner's defaults, the end-to-end scenarios, the dashboard's vendored
+  libraries), in the third-party notices (20 training datasets, the AndroidX WebKit library) and typos everywhere.
+
 ## 1.198.0
 
 - **The System page now shows Moonraker's own warnings**, for example a section of `moonraker.conf` that points to a

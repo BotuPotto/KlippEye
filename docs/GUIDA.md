@@ -82,12 +82,12 @@ più recente. Sul telefono e sul computer non si installa niente: basta il brows
 
 3. Se il Raspberry ha nginx (il server web della maggior parte delle immagini per Klipper), l'installatore fa una domanda:
    «Make KlippEye the Raspberry's main page (http://IP, without :8085)?» (KlippEye diventa la pagina principale del
-   Raspberry?). Scrivi `y` o `n`. Se non sei sicuro, rispondi `n`: KlippEye
-   ha un indirizzo suo (porta 8085) e niente di quello che usi oggi si sposta. Invio sceglie la risposta in maiuscolo: sì
-   alla prima installazione, poi la scelta dell'ultima volta. Senza nginx la domanda non c'è e KlippEye è sulla porta 8085.
+   Raspberry?). Scrivi `y` o `n`. Se non sei sicuro, rispondi `n`: KlippEye ha un indirizzo suo (porta 8085) e niente di
+   quello che usi oggi si sposta. Premendo solo Invio si sceglie la lettera maiuscola: sì alla prima installazione, poi la
+   risposta che hai dato l'ultima volta. Senza nginx la domanda non c'è e KlippEye è sulla porta 8085.
 
 4. Aspetta la fine. La prima volta ci vuole qualche minuto, per via di OpenCV. Ogni passo scrive `OK`. Se qualcosa non
-   va compare `WARNING` o `ERROR`, con la spiegazione di cosa fare. Alla fine leggi l'indirizzo della dashboard e
+   va compare `WARNING` o `ERROR`, con scritto cosa fare. Alla fine leggi l'indirizzo della dashboard e
    `Moonraker sees KlippEye`.
 
 5. Apri la dashboard: scrivi nel browser `http://<indirizzo del Raspberry>`, per esempio `http://192.168.1.20`.
@@ -98,10 +98,8 @@ più recente. Sul telefono e sul computer non si installa niente: basta il brows
    dopo, scrivi `klippeye web main` (pagina principale) o `klippeye web restore` (seconda pagina), oppure rilancia
    l'installatore con `--web` o `--no-web`.
 
-   Alcuni plugin di Klipper aggiungono una loro pagina al server web, per esempio un pannello su
-   `http://192.168.1.20/server/...`. KlippEye tiene quelle pagine all'indirizzo principale e serve da sé il pannello di un
-   plugin: se lo installi più tardi non serve rilanciare `klippeye web main`, il suo pulsante nella dashboard punta subito
-   all'indirizzo principale.
+   Le pagine che i plugin di Klipper aggiungono al server web, come un pannello su `http://192.168.1.20/server/...`,
+   restano all'indirizzo principale. Un pannello che installi più tardi funziona senza rilanciare `klippeye web main`.
 
 L'installatore installa quello che manca e crea la cartella dei tuoi dati (`~/printer_data/klippeye`), che gli
 aggiornamenti non toccano mai. Prepara due servizi che partono insieme al Raspberry, `klippeye` (la dashboard) e
@@ -124,24 +122,24 @@ Le opzioni si scrivono dopo `install.sh`:
 | `--web` | fa di KlippEye la pagina principale del Raspberry (porta 80) senza chiedere |
 | `--no-web` | fa di KlippEye una seconda pagina (porta 8085) senza chiedere; se KlippEye aveva la porta 80, la pagina che c'era la riavrà |
 | `--channel=dev` | installa ogni modifica appena pubblicata, invece delle versioni collaudate (vedi [9](#9-aggiornamenti)) |
-| `--moonraker http://HOST:PORTA` | per un Moonraker su un altro computer, o su una porta diversa da 7125. Anche la telecamera viene letta da quel computer. L'editor della configurazione, i log, i file dell'input shaper e le macro delle funzioni della stampante leggono comunque i file di questo Raspberry, quindi funzionano solo se i file della stampante sono qui |
+| `--moonraker http://HOST:PORTA` | per un Moonraker su un altro computer, o su una porta diversa da 7125. Anche la telecamera si legge da quel computer. L'editor della configurazione, i log, i file dell'input shaper e le macro delle funzioni della stampante usano comunque i file di questo Raspberry, quindi funzionano solo se i file della stampante sono qui |
 | `--uninstall` | toglie KlippEye, cartelle comprese (vedi [15](#15-togliere-klippeye)) |
 
-Una seconda stampante sullo stesso Raspberry ha un KlippEye tutto suo. Dagli un nome corto, la cartella dei dati della
-stampante, una porta libera e l'indirizzo del suo Moonraker:
+Una seconda stampante collegata allo stesso Raspberry ha un KlippEye tutto suo. Dagli un nome corto, la cartella dei dati
+della stampante, una porta libera e l'indirizzo del suo Moonraker:
 
 ```
 bash ~/klippeye/scripts/install.sh --instance b --data ~/printer_2_data --port 8086 --moonraker http://127.0.0.1:7126
 ```
 
-La sua dashboard è poi a `http://<raspberry>:8086`, le sue impostazioni in `~/printer_2_data/klippeye`, i suoi servizi
-sono `klippeye-b` e `klippeye-notifier-b`, e il suo ingresso HTTPS usa di base la porta 8444. I comandi del terminale
-vogliono prima `--instance b`, per esempio `klippeye --instance b status` o `klippeye --instance b uninstall`.
-L'installatore permette al Moonraker di quella stampante di riavviare i due servizi ma non lo riavvia: riavvialo una volta
-dalla dashboard della stampante. La porta 80 resta al KlippEye della prima stampante. La cartella del programma è in
-comune e la aggiorna solo la dashboard della prima stampante. Il KlippEye della seconda vede la nuova versione entro un
-minuto e si riavvia da solo, ma solo quando il suo Klipper dice che non c'è nessuna stampa in corso; durante una stampa, o
-finché Moonraker non risponde, aspetta. Fino ad allora la sua dashboard può dire che la pagina è più nuova del servizio.
+La sua dashboard è poi a `http://<raspberry>:8086` e le sue impostazioni sono in `~/printer_2_data/klippeye`. I suoi
+servizi sono `klippeye-b` e `klippeye-notifier-b`. I comandi del terminale vogliono prima `--instance b`, per esempio
+`klippeye --instance b status` o `klippeye --instance b uninstall`. L'installatore non riavvia il Moonraker di quella
+stampante: riavvialo una volta dalla dashboard della stampante. La porta 80 resta al KlippEye della prima stampante.
+
+I due condividono la cartella del programma, e la aggiorna solo la dashboard della prima stampante. Il secondo KlippEye
+vede la nuova versione entro un minuto e si riavvia da solo, ma solo quando sulla sua stampante non c'è nessuna stampa in
+corso. Fino ad allora la sua dashboard può dire che la pagina è più nuova del servizio.
 
 ### Altri sistemi
 
@@ -216,7 +214,8 @@ con accanto l'ultimo giudizio dell'IA online. Un tocco apre il monitor IA.
 <p align="center">
   <img src="images/home-idle-it.jpg" alt="La Home senza stampa: la telecamera, la striscia dell'IA e le prossime stampe" width="260">
   &nbsp;
-  <img src="images/home-done-it.jpg" alt="La Home dopo una stampa: la card di fine stampa con Com'è andata, Stampa di nuovo, Raffredda e Fatto" width="260">
+  <img src="images/home-done-it.jpg" alt="La Home dopo una stampa: la card di fine stampa con Com'è andata, Stampa di
+  nuovo, Raffredda e Fatto" width="260">
   &nbsp;
   <img src="images/ai-strip-it.jpg" alt="La telecamera con la striscia dell'IA sotto, durante una stampa" width="260">
 </p>
@@ -237,59 +236,36 @@ pulsante **Riprova** che rimanda solo quel file. Lo stesso vale per i file di co
 
 **Controllo** (sul computer, **Calibrazione**) ha una card Input shaper per le stampanti con un accelerometro. **Misura X** e
 **Misura Y** lanciano il test delle risonanze di Klipper e disegnano le vibrazioni a ogni frequenza. Scegli uno shaper nella
-tabella e **Salva** lo scrive in `printer.cfg` e lo applica subito: il tipo, la frequenza e il rapporto di smorzamento, tutti
-nella stessa sezione `[input_shaper]`. Lo smorzamento salvato è quello con cui gli shaper sono stati calcolati: 0,1 per il
-risultato di Klipper, oppure quello misurato sulla curva.
+tabella e **Salva** lo scrive in `printer.cfg` e lo applica subito. Una misura viene rifiutata durante una stampa o una
+pausa. Un ospite può guardare ma non misurare né salvare.
 
-Se Shake&Tune è installato, un selettore in cima alla card ti fa scegliere lo strumento che misura: **Klipper** o
-**Shake&Tune**. La scelta resta su questo dispositivo. La freccia accanto a **Misura X** apre le impostazioni dello
-strumento (per Shake&Tune: frequenza iniziale e finale, velocità di scansione, accelerazione per Hz, velocità negli angoli,
-smussatura massima e altezza di misura); quello che lasci vuoto è il valore predefinito dello strumento. Dopo una prova con
-Shake&Tune la card mostra il suo grafico per l'asse e i suoi consigli come scelte (per poche vibrazioni, per le prestazioni).
-Shake&Tune dice i suoi numeri solo nella console di Klipper, quindi KlippEye li conserva: un risultato resta qui anche dopo
-il riavvio di Klipper. Una misura viene rifiutata durante una stampa o una pausa e mentre ne gira un'altra. Un ospite può
-guardare ma non misurare né salvare.
+Se Shake&Tune o Wobblescope sono installati, un selettore in cima alla card ti fa scegliere lo strumento che misura. La
+freccia accanto a **Misura X** apre le impostazioni di quello strumento; quello che lasci vuoto resta al valore predefinito
+dello strumento. Il grafico e i consigli di Shake&Tune restano nella card anche dopo il riavvio di Klipper.
 
-Se Wobblescope è installato e la sua pagina viene trovata, il selettore ha un terzo strumento, **Wobblescope**. Registra la
-prova con uno o più accelerometri insieme. Sotto il selettore spunti i chip che registrano (tutti, di base), scegli
-**Scansione** o **Impulso**, e la freccia accanto a **Misura X** apre frequenza iniziale e finale, velocità di scansione e
-accelerazione per Hz. La finestra dice che la testa si muove e la stampante vibra; la stampante deve avere già fatto
-l'homing. Mentre la prova gira la card la mostra con un **Arresto di emergenza** (ferma Klipper come il pulsante di arresto
-di emergenza, quindi dopo serve riavviare il firmware). KlippEye non sa analizzare una prova: l'analisi si fa nella pagina di
-Wobblescope. Quando la prova finisce, **Analizza in Wobblescope** apre quella pagina; analizza la prova e salva lì il
-risultato. Il risultato compare poi nell'elenco **Risultato salvato**, disegnato con lo stesso grafico, con i suoi consigli
-come scelte (per poche vibrazioni, per le prestazioni) e **Salva**, che scrive tipo, frequenza e smorzamento come gli altri
-strumenti. Se Wobblescope non risponde, la card lo dice in una riga e gli altri strumenti continuano a funzionare.
+Wobblescope fa vibrare la stampante, quindi fai prima l'homing. Mentre una prova gira la card ha un **Arresto di
+emergenza**, che ferma Klipper come il pulsante di arresto di emergenza (dopo serve riavviare il firmware). KlippEye non sa
+analizzare una prova di Wobblescope: quando finisce, **Analizza in Wobblescope** apre la sua pagina, dove analizzi la prova e
+salvi il risultato. Il risultato compare poi nell'elenco **Risultato salvato**, pronto da salvare con **Salva** come gli
+altri. Se Wobblescope non risponde, la card lo dice e gli altri strumenti continuano a funzionare.
 
 ### Correzione di fase
 
-Se la tua stampante usa il plugin klipper-phase-correction, **Controllo** (sul computer, **Calibrazione**) ha una card Correzione
-di fase. Dice se la correzione è attiva e su quanti motori. Un motore spento mostra accanto a sé il motivo dato dal plugin.
-**Attiva** e **Spegni** chiedono conferma e sono bloccati durante una stampa o una misura. Finché non c'è una calibrazione
-salvata la card lo dice e non ha interruttore. Se la pagina del pannello viene trovata, un pulsante la apre: lì si calibra. La
-card legge il plugin quando si apre e dopo il riavvio di Klipper. Un ospite può guardare ma non cambiare.
+Se la tua stampante usa il plugin klipper-phase-correction, **Controllo** (sul computer, **Calibrazione**) ha una card
+Correzione di fase. Dice se la correzione è attiva e su quanti motori; un motore spento mostra il motivo dato dal plugin.
+**Attiva** e **Spegni** chiedono conferma e sono bloccati durante una stampa o una misura. Se la pagina del pannello del
+plugin viene trovata, un pulsante la apre. Un ospite può guardare ma non cambiare la correzione.
 
-**Calibra** e **Verifica** aprono una finestra con le impostazioni, già riempite con i valori della stampante: viene inviato
-solo ciò che cambi. *Motore* è tutti o uno. *Numero di punti* va da 2 a 15. *Velocità minima del
-motore* serve se non stampi mai piano: alzala e la prova dura meno. *Velocità massima di prova* non può superare ciò che il
-limite della testa permette: il suggerimento sotto il campo dice quanto. Se lasci vuoti i tre campi il plugin usa le sue
-velocità predefinite, elencate sotto i campi. Sono velocità del motore, in accelerazione e nei
-movimenti in diagonale un motore va più piano della testa, e sotto il punto più basso la correzione mantiene i valori più
-bassi misurati. *Limite di velocità della testa* limita la velocità massima. Calibra ha anche l'altezza Z, l'accelerazione,
-l'accelerometro (se sono due o più) e il modello; **Verifica alla fine** esegue la verifica dopo una buona calibrazione.
-Verifica ha le ripetizioni e la scansione fine, che ha un intervallo suo. La finestra mostra il tempo stimato. **Avvia**
-chiede conferma, perché tutto il piatto deve essere libero, e fa l'homing se la stampante non lo ha fatto. Mentre va, la card
-mostra il punto, la velocità e il tempo rimasto, entro circa un secondo anche se la prova è partita dalla console o dal
-pannello del plugin, e **Ferma dopo questo punto** la interrompe. Durante una stampa non parte
-nulla.
+**Calibra** e **Verifica** aprono una finestra con le impostazioni già riempite con i valori della stampante; viene inviato
+solo ciò che cambi, e la finestra mostra il tempo stimato. Se lasci vuoti i campi delle velocità, il plugin usa le sue
+velocità predefinite. **Avvia** chiede conferma, perché tutto il piatto deve essere libero, e fa l'homing se la stampante non
+lo ha fatto. Mentre va, la card mostra il punto, la velocità e il tempo rimasto, e **Ferma dopo questo punto** la interrompe.
+Durante una stampa non parte nulla.
 
-**Rapporti.** Sotto i pulsanti la card mostra cosa ha trovato l'ultima verifica del plugin per ogni motore: la variazione
-della vibrazione del motore con il suo intervallo, per esempio «Vibrazione del motore −84 % (da −88 a −80)», la variazione di
-tutte le vibrazioni e la velocità a cui la correzione ha aiutato meno. Un grafico disegna la vibrazione a ogni velocità con la
-correzione spenta e accesa; la fascia colorata è l'intervallo del risultato. **Apri l'immagine** mostra il grafico del plugin.
-«Tabelle precedenti» vuol dire che la correzione è stata calibrata di nuovo dopo quel rapporto, che descrive quindi tabelle non
-più caricate. Una calibrazione più recente di ogni verifica dice «stima, non verificata»: esegui Verifica per misurarla. I
-rapporti si leggono quando la card si apre e quando una misura finisce.
+Sotto i pulsanti la card mostra cosa ha trovato l'ultima verifica per ogni motore, per esempio «Vibrazione del motore −84 %
+(da −88 a −80)», con un grafico della vibrazione a ogni velocità con la correzione spenta e accesa. **Apri l'immagine**
+mostra il grafico del plugin. «Tabelle precedenti» vuol dire che la correzione è stata calibrata di nuovo dopo quel
+rapporto. Una calibrazione più recente di ogni verifica dice «stima, non verificata»: esegui Verifica per misurarla.
 
 ## 4. La telecamera
 
@@ -304,7 +280,10 @@ un'altra telecamera, scrivi lì l'indirizzo della sua foto singola.
 Con più telecamere, la card della telecamera ha un menu per scegliere quale guardare. Il monitor IA guarda sempre quella di
 **Impostazioni → Telecamera**.
 
-Con due o più telecamere, **Tutte le telecamere** nel menu della card (i tre puntini, oppure il nome della telecamera sul computer) le mostra tutte insieme: una sotto l'altra su un telefono, due affiancate su un computer. Ognuna è un'immagine che si aggiorna al massimo cinque volte al secondo, per non affaticare il Raspberry. Tocca una telecamera per guardare solo quella. La scelta resta su questo dispositivo.
+Con due o più telecamere, **Tutte le telecamere** nel menu della card (i tre puntini, oppure il nome della telecamera
+sul computer) le mostra tutte insieme: una sotto l'altra su un telefono, due affiancate su un computer. Ognuna è
+un'immagine che si aggiorna al massimo cinque volte al secondo, per non affaticare il Raspberry. Tocca una telecamera
+per guardare solo quella. La scelta resta su questo dispositivo.
 
 Se la telecamera resta nera, controlla metodo e indirizzo in **Impostazioni → Telecamera**, oppure premi di nuovo *Importa
 dalla stampante*. Se apri KlippEye da fuori casa, vedi il capitolo [8](#8-usarla-fuori-casa).
@@ -336,9 +315,9 @@ riconosce.
 
 #### Impara dai falsi allarmi
 
-Segna un allarme come *Falso allarme* (sulla scheda della stampa o nell'elenco degli
-allarmi) e il modello locale si ricorda quella scena: una foto simile, con un voto non molto più alto, non conta più come
-dubbio o come certezza, quindi niente allarme, niente pausa e niente domanda all'IA online. Quando l'IA online non trova
+Segna un allarme come *Falso allarme* (sulla card della stampa o nell'elenco degli allarmi) e il modello locale si ricorda
+quella scena: una foto simile non conta più come dubbio, quindi niente allarme, niente pausa e niente domanda all'IA
+online. Quando l'IA online non trova
 niente dove il modello locale aveva un dubbio, la scena viene ricordata per qualche ora. Quello che ha imparato è salvato a
 parte dalle registrazioni (cancellarle non fa dimenticare niente) e resta anche con un modello locale nuovo. *Problema
 reale* sullo stesso allarme dimentica la scena; **Impostazioni → Monitor IA → Modello locale → Dimentica i falsi allarmi
@@ -346,16 +325,16 @@ imparati** li dimentica tutti.
 
 #### Lo spurgo viene nascosto
 
-Con la telecamera calibrata, KlippEye confronta il piatto quando parte la stampa con il
-piatto quando comincia la stampa vera. Quello che è comparso fuori dai pezzi (una linea di spurgo, anche quella adattiva
+Con la telecamera calibrata, KlippEye confronta il piatto quando parte la stampa con il piatto quando comincia la stampa
+vera. Quello che è comparso fuori dai pezzi (una linea di spurgo, anche quella adattiva
 accanto all'area di stampa, un blob) viene coperto con il piatto vuoto prima che il modello locale guardi, e OpenCV lo
 ignora.
 
 #### Aspetta la stampa vera
 
-Il monitor comincia a controllare solo quando l'ugello è alla sua temperatura, la stampa è
-avanzata almeno del 2% e sono passati 90 secondi dall'inizio. Il riscaldamento, la mesh e una linea di spurgo nello start
-gcode vengono prima, quindi non vengono giudicati. Se il tuo start gcode è lungo, alza **Attesa dopo l'inizio della
+Il monitor comincia a controllare solo quando l'ugello è alla sua temperatura, la stampa è avanzata almeno del 2% e sono
+passati 90 secondi dall'inizio. Il riscaldamento, la mesh e una linea di spurgo nel tuo start G-code vengono prima, quindi
+non vengono giudicati. Se il tuo start G-code è lungo, alza **Attesa dopo l'inizio della
 stampa** e **Avanzamento minimo** (**Regolazioni fini → Quando comincia a controllare**).
 
 Cosa succede dopo dipende dalla tua scelta in **Impostazioni → Monitor IA → Il servizio IA → Chi giudica le foto**:
@@ -410,24 +389,21 @@ guasto vero è ancora lì.
 - Se il secondo parere non vede niente ma il modello locale è sicuro del guasto su quella stessa foto nuova, lo stop resta.
 - Se la stampa finisce durante l'attesa, non si ferma niente.
 - Il giudizio «piatto vuoto» (il pezzo si è staccato) è il più facile da sbagliare. Conta solo se l'IA ha visto il pezzo
-  nella foto di prima e lo vede sparito in quella nuova, ne è sicura almeno all'85%, la stampa è già alta 2 mm e il pezzo
-  misura almeno 2 cm.
-- All'IA viene detto quanto è grande il pezzo e, con la telecamera calibrata, dove dovrebbe trovarsi nell'immagine. Finché
-  la testina sta davanti al pezzo l'IA non viene interpellata: si aspetta che si sposti.
+  nella foto di prima, lo vede sparito in quella nuova e ne è sicura almeno all'85%.
+- Finché la testina sta davanti al pezzo l'IA non viene interpellata: si aspetta che si sposti.
 
 #### Il modello locale da solo
 
-Finché l'IA online risponde, il giudizio del solo modello locale non mette mai in pausa né
-annulla: ricevi la notifica e la stampa continua. Il modello locale giudica da solo in due casi: l'IA online è spenta (*Solo
+Finché l'IA online risponde, il giudizio del solo modello locale non mette mai in pausa né annulla: ricevi la notifica e la
+stampa continua. Il modello locale giudica da solo in due casi: l'IA online è spenta (*Solo
 il modello locale*), oppure nessun servizio della tua catena può rispondere (niente chiave, limite del giorno finito). Allora
 tre sguardi «sicuro» di fila valgono come un giudizio, e la pausa e l'annullamento automatici lo trattano come quello
 dell'IA online: agiscono se li hai accesi, altrimenti ti avvisano e basta.
 
 #### Quando il monitor non vede
 
-Se la telecamera o Moonraker restano mute per 3 minuti durante una stampa, la striscia
-dell'IA lo dice e il telefono riceve una notifica. Ne riceve un'altra quando il monitor torna a vedere. Per questo non si
-mette in pausa niente.
+Se la telecamera o Moonraker restano mute per 3 minuti durante una stampa, la striscia dell'IA lo dice e il telefono riceve
+una notifica. Ne riceve un'altra quando il monitor torna a vedere. Per questo la stampa non va in pausa.
 
 Quando l'IA dà un allarme, la card della stampa ti chiede: **Problema reale**, **Falso allarme** o **Ignora**. La tua
 risposta chiude l'allarme e aiuta a misurare il monitor.
@@ -493,9 +469,8 @@ A fine stampa una card chiede **Com'è andata la stampa?**. Rispondi *Andata ben
 in cui è comparso): ci vuole un secondo. Con **Impara dalle stampe di questa stampante** acceso (Impostazioni → Monitor IA →
 Modello locale), il modello locale usa le tue risposte per imparare com'è la tua stampante. Impara sul Raspberry, e le foto
 non escono mai da lì. Comincia a contare quando ha almeno 5 foto di stampe fallite e 20 di stampe riuscite. Una piccola
-copia di ogni foto che diventa un esempio viene salvata a parte, anche con l'interruttore spento: cancellare le
-registrazioni, o le risposte più vecchie che se ne vanno (si tengono le ultime 60 stampe), non toglie niente a quello che
-impara.
+copia di ogni foto da cui impara viene salvata a parte, anche con l'interruttore spento, quindi cancellare le registrazioni,
+o le risposte più vecchie che escono dall'elenco (si tengono le ultime 60 stampe), non gli fa dimenticare niente.
 
 ### Misurarlo
 
@@ -516,15 +491,16 @@ monitor su quelle stampe e ti dice quanti allarmi all'ora avresti, quanti erano 
 | l'IA segnala problemi dubbi | alza *Fiducia minima dell'IA* dal 70% all'80% |
 | un guasto vero passa inosservato | calibra la telecamera; in *Soglie del monitor* scegli *Nota di più*; in *Registrazioni* guarda gli allarmi: uno arancione vuol dire che la fiducia era troppo alta |
 | la striscia dice «nessuna immagine dalla telecamera» | l'indirizzo dello snapshot non risponde: **Impostazioni → Telecamera → Snapshot → Prova: scatta una foto** |
-| "AI error 429" su un allarme | il servizio online rifiuta altre richieste (il suo limite al minuto o al giorno). Alza *Pausa tra due analisi dell'IA*, spegni *Manda all'IA anche la foto di prima*, aggiungi un servizio di riserva, oppure usa *Solo il modello locale* |
+| «AI error 429» su un allarme | il servizio online rifiuta altre richieste (il suo limite al minuto o al giorno). Alza *Pausa tra due analisi dell'IA*, spegni *Manda all'IA anche la foto di prima*, aggiungi un servizio di riserva, oppure usa *Solo il modello locale* |
 | il monitor non chiama mai l'IA | controlla la chiave e il modello; controlla che OpenCV sia installato (`sudo apt install python3-opencv`) e che *Monitor attivo* sia acceso |
 
 ## 6. Le notifiche sul telefono
 
-KlippEye avvisa il telefono quando una stampa finisce, si ferma per un errore, va in pausa, resta senza
-filamento, quando l'IA vede un problema, quando finisce una prova della correzione di fase o il plugin spegne un motore, o quando il monitor IA non riesce a vedere la stampa per 3 minuti (la camera o
-Moonraker non risponde). Le notifiche viaggiano con [ntfy](https://ntfy.sh), un servizio gratuito
-senza account e senza chiavi: KlippEye crea un indirizzo privato che conoscono solo i tuoi telefoni. Possono arrivare
+KlippEye avvisa il telefono quando una stampa finisce, si ferma per un errore, va in pausa o resta senza filamento,
+quando l'IA vede un problema, quando finisce una prova della correzione di fase o il plugin spegne un motore, e quando il
+monitor IA non riesce a vedere la stampa per 3 minuti (la telecamera o Moonraker non rispondono). Le notifiche viaggiano
+con [ntfy](https://ntfy.sh), un servizio gratuito senza account e senza chiavi: KlippEye crea un indirizzo privato che
+conoscono solo i tuoi telefoni. Possono arrivare
 anche su Telegram, Discord, e-mail, Pushover o Gotify.
 
 ### Con l'app KlippEye (Android)
@@ -554,7 +530,7 @@ codice. Se dovesse sfuggire, **Nuovo indirizzo** ne crea un altro (i telefoni co
 
 Se usi già uno di questi, KlippEye può scrivere anche lì, insieme a ntfy o al suo posto. Apri **Impostazioni →
 Notifiche**, tocca **Altri servizi**, apri il servizio, compila i suoi campi e tocca **Salva**, poi **Invia una prova**.
-Telegram, Discord, Pushover e l'e-mail ricevono anche una foto dalla camera. Cosa chiede ognuno:
+Telegram, Discord, Pushover e l'e-mail ricevono anche una foto dalla telecamera. Cosa chiede ognuno:
 
 - **Telegram**: in Telegram scrivi a @BotFather, manda `/newbot` e copia il token che ti dà. Manda un messaggio al tuo
   nuovo bot, poi chiedi il tuo chat ID a @userinfobot.
@@ -595,8 +571,8 @@ L'app mostra la dashboard a schermo intero, riceve le notifiche, scarica i file 
   confermare.
 - Il tasto **indietro** del telefono chiude la finestra aperta o torna alla pagina precedente. I link ad altri siti si aprono
   nel browser.
-- La pagina di un plugin su un'altra porta dello stesso Raspberry (per esempio Wobblescope su `:7140`) si apre nella
-  finestra dell'app, non nel browser; il tasto indietro riporta alla dashboard.
+- La pagina di un plugin su un'altra porta dello stesso Raspberry si apre nella finestra dell'app, non nel browser; il
+  tasto indietro riporta alla dashboard.
 
 Se Android rifiuta di installare un aggiornamento, permetti *Installa app sconosciute* per KlippEye. Sui telefoni Samsung
 l'*Auto Blocker* deve essere spento (Impostazioni → Sicurezza e privacy → Auto Blocker).
@@ -613,7 +589,7 @@ non invia notifiche: per quelle usa l'app ntfy (sezione 6).
 
 ## 8. Usarla fuori casa
 
-KlippEye è pensata per la rete di casa. **Non aprire mai le sue porte (80, 443, 8085) su internet dal router.** Per
+KlippEye è pensata per la rete di casa. **Non aprire mai le sue porte (80, 443, 8085, 8443) su internet dal router.** Per
 raggiungere la stampante da fuori usa una VPN, una rete privata tra i tuoi dispositivi: ZeroTier e Tailscale sono gratuiti
 per l'uso in casa e si configurano in pochi minuti.
 
@@ -722,7 +698,7 @@ diagnostica**, oppure `klippeye diagnose --save` sul Raspberry. Non contiene pas
 ### Dopo un calo di corrente
 
 Un calo di corrente mentre il Raspberry scrive può lasciare un file rovinato. KlippEye si ripara da sola, senza internet:
-prima di ogni avvio confronta i suoi file con la copia che tiene git e rimette a posto quelli danneggiati. Le tue
+prima di ogni avvio confronta i suoi file con la copia originale e rimette a posto quelli danneggiati. Le tue
 impostazioni e la configurazione della stampante non vengono mai toccate. `klippeye repair log` ti dice cosa è stato
 ripristinato.
 
@@ -782,7 +758,7 @@ programma se i tuoi dati sono lì dentro e hai chiesto di tenerli.
 | `~/klippeye` | il programma, una copia di questo repository. Non cambiarlo a mano: Moonraker si rifiuterebbe di aggiornarlo |
 | `~/printer_data/klippeye` | i tuoi dati: impostazioni del monitor, chiavi, password (solo l'impronta), notifiche, allarmi, registrazioni, copie di sicurezza. Copia questa cartella per avere un backup |
 | i servizi `klippeye` e `klippeye-notifier` | partono all'avvio. Non rinominare `klippeye`: Moonraker lo riavvia dopo un aggiornamento |
-| il database di Moonraker, namespace `klippeye` | le impostazioni della dashboard condivise da tutti i tuoi dispositivi |
+| il database di Moonraker | le impostazioni della dashboard condivise da tutti i tuoi dispositivi |
 
 L'installatore aggiunge questa sezione a `moonraker.conf`:
 
@@ -819,7 +795,7 @@ comandi sono in inglese, ma i vecchi nomi italiani (`stato`, `riavvia`, `aggiorn
 | `klippeye access host-add NOME` | permette un altro nome per la dashboard (anche `host-remove`, `network-checks on/off`, `status`) |
 | `klippeye diagnose` · `diagnose --save` | il rapporto da allegare quando chiedi aiuto |
 | `klippeye benchmark` | quanto processore e memoria usano i programmi della stampante |
-| `klippeye replay` | fa rigirare il monitor IA sulle stampe registrate (opzioni in cima a `scripts/replay.py`) |
+| `klippeye replay` | fa rigirare il monitor IA sulle stampe registrate (vedi [Misurarlo](#misurarlo)) |
 | `klippeye web main` · `web restore` · `web status` | KlippEye all'indirizzo principale del Raspberry, o di nuovo sulla porta 8085 |
 | `klippeye uninstall` · `uninstall --keep-data` | toglie KlippEye e le sue cartelle · tiene la cartella dei dati |
 | `klippeye --instance b status` | qualsiasi comando, per il KlippEye della seconda stampante (vedi [2](#2-installazione)) |

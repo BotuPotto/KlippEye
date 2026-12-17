@@ -12,8 +12,8 @@ pieces wherever possible:
 * a fake **Google** (`tests/notifier/fake_google.py`) for the notifications' Firebase sign-in.
 
 Each scenario starts from a fresh world in `tests/e2e/.work/worlds/<scenario>` (a fake home folder with `printer_data/`).
-Nothing outside `tests/e2e/.work/` is touched, but the test uses the ports 7125 (Moonraker), 8085 and 8086 (backends), 7391 and
-7455: stop a real KlippEye or Moonraker on the same computer first.
+Nothing outside `tests/e2e/.work/` is touched, but the test uses the ports 7125 (Moonraker), 8085 and 8086 (backends), 7391,
+7455 and 7456: stop a real KlippEye or Moonraker on the same computer first.
 
 | Scenario | What it checks |
 |---|---|
@@ -24,6 +24,7 @@ Nothing outside `tests/e2e/.work/` is touched, but the test uses the ports 7125 
 | `channel` | the stable channel offers only tagged releases; the dashboard switches to `dev`; `--channel=stable` |
 | `fails` | a backend that does not start: the installer says so and takes its service off again |
 | `no-um` | a `moonraker.conf` without `[update_manager]` |
+| `deps` | what is missing is installed with apt (numpy, OpenCV, waitress); `--no-ai`, `--no-packages`, an apt that fails |
 | `printing` | while printing the installer does not restart Moonraker |
 | `ui` | the real dashboard in Chromium: update, go back, recover, restart the backend, AI monitor thresholds |
 | `app` | the Android app's way: GitHub builds the APK, Moonraker brings it, the backend offers it, the dashboard and the app's own Kotlin code download it |

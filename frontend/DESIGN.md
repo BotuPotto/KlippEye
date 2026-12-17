@@ -38,12 +38,12 @@ keeps it readable).
   logs, code and technical values; numbers `tabular-nums`; no ALL-CAPS labels; text never under 12 px
   (`a11y_test.py` checks every page and menu page). Sizes (1.133): 12, 13, 14, 15, 17, 20, 24, 28, 34, 48 px only;
   form fields stay 16 px (iOS zooms on a smaller one). No `text-transform: uppercase` anywhere (1.158.0).
-- **Dropdowns (1.159.0, rule R2)**: the top bar's printer switch (`.app-header__switch`) has no outline, the owner's choice (1.163.3), checked by `dropdown_test.py`. One component, `useDropdown` + `DropdownMenu` + `MenuItem` in `app/21-dropdown.js`, and
+- **Dropdowns (1.159.0, rule R2)**: one component, `useDropdown` + `DropdownMenu` + `MenuItem` in `app/21-dropdown.js`, and
   `DropdownSelect` (a choice field that opens it: `options` [{id, label}], `value`, `onChange`) for a pick from a list. It flips upward
   when there is no room, arrows / Home / End / Enter work, Escape and Tab give the focus back to the trigger, more than 10 items
   adds a search field (`MENU_SEARCH_FROM`), 150 ms (`--oui-dur-fast`). A new menu uses it; never a second one. Native `<select>`
-  stay only where tests and many call sites rely on them (AI services and models, other settings): moving them is not done.
-  Test `tests/ui/dropdown_test.py`.
+  stay only where tests and many call sites rely on them (AI services and models, other settings); they have not been moved.
+  The top bar's printer switch (`.app-header__switch`) has no outline (1.163.3, the owner's choice). Test: `tests/ui/dropdown_test.py`.
 - **Components** (use them, do not invent classes): `Card` (with `cardId` it can fold to its header), `CardHeader`,
   `SectionTitle`, `PageTitle`, `ConfirmDialog`, `Presence`, `Collapse`, `HelpButton`, `Icons.*` (stroke SVG icons)
   in `src/app/20-ui-primitives.js` / `22-motion.js`; CSS components in `15-surfaces.css`, `16-controls.css`:
@@ -79,7 +79,7 @@ keeps it readable).
   schedule dialog (already starts in an hour with quick choices), materials (new one starts at 200/60), the macro picker (has search),
   fine adjustments of the monitor (already folded), page-wide status lines in settings.
 - **Inline styles** only for values that come from data (a bar's width, a level's colour); everything else is a class.
-  The compiled Tailwind in `vendor/` keeps only classes in use: a new class with no rule does nothing — write it in
+  The compiled Tailwind in `vendor/` keeps only classes in use: a new class with no rule does nothing, so write it in
   `src/css/` (the browser tests fail on a class with no rule).
 - **Motion** (1.134, chosen by the owner after demos: «Mac» feel, the current look): things that arrive or move use
   the spring `--oui-spring` (`linear()` of a spring, response 0.55 s, damping 0.8: a barely visible bounce) over
@@ -89,7 +89,8 @@ keeps it readable).
   scale 0.6; a MutationObserver in `app/22-motion.js` sets their transform-origin) and shrink back into it; every new
   dialog/sheet is wrapped in `Presence` (or is a `ConfirmDialog`). Tab change (1.194.0, every look): the marker stretches
   (placed by `left`/`right`, the edge on the side it goes to moves faster: `data-dir` from `useMoveDirection`,
-  `app/33-bottom-nav.js`), the new page's cards rise from below one after another (45 ms apart), progress bars grow in. Home's cards slide to new places
+  `app/33-bottom-nav.js`), the new page's cards rise from below one after another (45 ms apart), progress bars grow in.
+  Home's cards slide to new places
   (`useCardMorph`, keyed by `data-slot`). 1.134.1: the side menu, its pages and rows, and `Collapse` use the spring
   too; a folded card animates its height (`Card` + `foldCard` in `app/20-ui-primitives.js`: the height at the
   chevron's tap → the new one, content kept by `is-folding` while it folds, folding at half the spring's time).
@@ -115,10 +116,13 @@ keeps it readable).
   product in a look's label or text.
 - **Home follows the moment** (1.134; the computer too since 1.163.0): `homeMoment` (alarm / pause / heat / print / idle) and
   `HOME_MOMENTS` in `app/99-main.js` filter the cards; the order and hidden cards stay the person's (Settings →
-  Appearance → Cards; since 1.188.0 kept on the Raspberry in the dashboard setting `layout`, per phone / computer, no tablet); an alarm puts the camera first and dims the rest except the print card. 1.163.0: cards that exist
-  for one moment only (`HOME_ONLY`, `app/45b-home-cards.js`): `next` (idle), `filament` (pause), `speed` (print); the AI
+  Appearance → Cards; since 1.188.0 kept on the Raspberry in the dashboard setting `layout`, per phone / computer, no
+  tablet); an alarm puts the camera first and dims the rest except the print card. 1.163.0: cards that exist
+  for one moment only (`HOME_ONLY` in `app/99-main.js`, the cards in `app/45b-home-cards.js`): `next` (idle), `filament`
+  (pause), `speed` (print); the AI
   strip under the camera (`AiStrip`, card `ai`); heaters folded while printing. On the computer `DesktopDevicePage`
-  follows the moment and puts the cards set aside at the end of the side column. The «finished» moment (`done`, 1.167.0: `DoneCard`, dismissed with the
+  follows the moment and puts the cards set aside at the end of the side column. The «finished» moment (`done`, 1.167.0:
+  `DoneCard`, dismissed with the
   one key `ke_done_dismissed`) follows a print for 30 minutes. The camera can go into
   a small window above the tab bar (`CameraMini`, `cameraMiniStore` in `app/41-camera.js`); on a phone full screen and
   the small window are in the «⋮» menu next to the light (`CameraMoreMenu`, 1.134.1).
@@ -141,7 +145,7 @@ keeps it readable).
 
 ## How the sources are laid out
 
-`src/app/` and `src/css/` share their numbering: the fans are `42-fans.js` and `42-fans.css`. A module that grows next to
+`src/app/` and `src/css/` mostly share their numbering: the fans are `42-fans.js` and `42-fans.css`. A module that grows next to
 another takes the same number with a letter (`44a-bed-tools.js`); the file-name order loads it right after the main one,
 and its CSS has the same name. Rough ranges of `src/app/`:
 
@@ -154,11 +158,13 @@ and its CSS has the same name. Rough ranges of `src/app/`:
 | 40-49 | Home, Control and Files pages: camera, fans, heaters, movement, print progress, console, files, extruder, tune, queue, schedule |
 | 50-58 | Config and System pages: config files and editor, image viewer, AI views, logs, AI monitor, system, calibration, shaper, bed mesh |
 | 59 | settings menu: `59-settings` is the side panel, each other `59x` file is one page of it |
+| 62 | Moonraker announcements (`62b-announcements`) and host warnings (`62c-host-warnings`) |
 | 70-71 | desktop layout: `70-desktop-shell`, `71-desktop-pages` |
 | 99 | `99-main.js`: the root component and the start |
 
-CSS files with no JS twin: `00-tokens` (every design value), `05-light`, `10-base`, `15-surfaces` and `16-controls` (the
-`oui-*` components), `17-utilities` (the few layout utilities the compiled Tailwind lacks), `20-layout`, `30-dialogs`,
+CSS files that belong to no single module: `00-tokens` (every design value), `02-wordmark-font`, `05-light`, `10-base`,
+`15-surfaces` and `16-controls` (the
+`oui-*` components), `17-utilities` (the few layout utilities the compiled Tailwind lacks), `20-layout`, `25-pull-refresh`, `30-dialogs`,
 `60-system`, `61-screens` (full-screen editor and viewer), `62-sheets`, `65-settings`, `70-desktop`, `90-looks`.
 A new `.css` file must sort after the ones it overrides.
 

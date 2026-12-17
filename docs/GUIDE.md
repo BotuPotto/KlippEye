@@ -81,11 +81,12 @@ Nothing is installed on your phone or computer: a browser is enough.
 
 3. If the Raspberry runs nginx (the web server of most Klipper images), the installer asks one question: «Make
    KlippEye the Raspberry's main page (http://IP, without :8085)?». Type `y` or `n`. If you are not sure, answer `n`:
-   KlippEye gets its own address (port 8085) and nothing you use today moves. Enter takes the choice in capitals: yes on
-   the first install, then what you chose last time. Without nginx there is no question and KlippEye is at port 8085.
+   KlippEye gets its own address (port 8085) and nothing you use today moves. Pressing Enter alone picks the capital
+   letter: yes on the first install, later the answer you gave last time. Without nginx there is no question and KlippEye
+   is at port 8085.
 
 4. Wait for the end. The first time it takes a few minutes, because of OpenCV. Each step prints `OK`. If something is
-   wrong you see `WARNING` or `ERROR` with an explanation of what to do. At the end you read the address of the dashboard and
+   wrong you see `WARNING` or `ERROR`, with what to do about it. At the end you read the address of the dashboard and
    `Moonraker sees KlippEye`.
 
 5. Open the dashboard: type `http://<address of the Raspberry>` in your browser, for example `http://192.168.1.20`.
@@ -95,9 +96,8 @@ Nothing is installed on your phone or computer: a browser is enough.
    is at port **8085** (`http://192.168.1.20:8085`), which always works. To change your mind later, run `klippeye web main`
    (main page) or `klippeye web restore` (second page), or run the installer again with `--web` or `--no-web`.
 
-   Some Klipper plugins add their own page to the web server, for example a panel at `http://192.168.1.20/server/...`.
-   KlippEye keeps those pages at the main address, and serves a plugin's panel itself, so a panel installed later needs
-   no new `klippeye web main`: its button in the dashboard points to the main address at once.
+   Pages that Klipper plugins add to the web server, such as a panel at `http://192.168.1.20/server/...`, stay at the main
+   address. A panel you install later works without running `klippeye web main` again.
 
 The installer installs what is missing and creates the folder of your data (`~/printer_data/klippeye`), which updates never
 touch. It sets up two services that start with the Raspberry, `klippeye` (the dashboard) and `klippeye-notifier` (the
@@ -119,24 +119,24 @@ Options (add them after `install.sh`):
 | `--web` | makes KlippEye the Raspberry's main page (port 80) without asking |
 | `--no-web` | makes KlippEye a second page (port 8085) without asking; if KlippEye had port 80, the page that was there gets it back |
 | `--channel=dev` | installs every change as soon as it is published, instead of the tested releases (see [9](#9-updates)) |
-| `--moonraker http://HOST:PORT` | for a Moonraker on another computer, or on a port other than 7125. The camera is then read from that computer too. The configuration editor, the logs, the input shaper files and the printer functions' macros still read the files on this Raspberry, so they work only when the printer's files are here |
+| `--moonraker http://HOST:PORT` | for a Moonraker on another computer, or on a port other than 7125. The camera is read from that computer too. The configuration editor, the logs, the input shaper files and the macros of the printer functions still use the files on this Raspberry, so they work only when the printer's files are here |
 | `--uninstall` | removes KlippEye, its folders included (see [15](#15-removing-klippeye)) |
 
-A second printer on the same Raspberry gets a KlippEye of its own. Give it a short name, the printer's data folder, a
-free port and the address of its Moonraker:
+A second printer connected to the same Raspberry gets a KlippEye of its own. Give it a short name, the printer's data
+folder, a free port and the address of its Moonraker:
 
 ```
 bash ~/klippeye/scripts/install.sh --instance b --data ~/printer_2_data --port 8086 --moonraker http://127.0.0.1:7126
 ```
 
-Its dashboard is then at `http://<raspberry>:8086`, its settings in `~/printer_2_data/klippeye`, its services are
-`klippeye-b` and `klippeye-notifier-b`, and its HTTPS entrance defaults to port 8444. The terminal commands take
-`--instance b` first, for example `klippeye --instance b status` or `klippeye --instance b uninstall`. The installer lets
-that printer's Moonraker restart the two services but does not restart that Moonraker: restart it once from the
-printer's dashboard. Port 80 stays with the first printer's KlippEye. The program folder is shared, and only the first
-printer's dashboard updates it. The second printer's KlippEye notices the new release within a minute and restarts by
-itself, but only when its Klipper says no print is running; during a print, or while Moonraker does not answer, it waits.
-Until then its dashboard may say that the page is newer than the service.
+Its dashboard is then at `http://<raspberry>:8086` and its settings are in `~/printer_2_data/klippeye`. Its services are
+`klippeye-b` and `klippeye-notifier-b`. The terminal commands take `--instance b` first, for example
+`klippeye --instance b status` or `klippeye --instance b uninstall`. The installer does not restart that printer's
+Moonraker: restart it once from the printer's own dashboard. Port 80 stays with the first printer's KlippEye.
+
+The two share the program folder, and only the first printer's dashboard updates it. The second KlippEye notices the new
+release within a minute and restarts by itself, but only when no print is running on its printer. Until then its dashboard
+may say that the page is newer than the service.
 
 ### Other systems
 
@@ -226,58 +226,36 @@ that sends only that file. The same works for the configuration files in **Confi
 ### Input shaper
 
 **Control** (on a computer, **Calibration**) has an Input shaper card for printers with an accelerometer. **Measure X** and
-**Measure Y** run Klipper's resonance test and draw the vibrations at each frequency. Pick a shaper in the table and **Save**
-writes it in `printer.cfg` and applies it at once: the type, the frequency and the damping ratio, all in the same
-`[input_shaper]` section. The damping saved is the one the shapers were fitted with, 0.1 for Klipper's own result or the
-one measured on the curve.
+**Measure Y** run Klipper's resonance test and draw the vibrations at each frequency. Pick a shaper in the table and
+**Save** writes it in `printer.cfg` and applies it at once. A measurement is refused during a print or a pause. A guest
+can look but not measure or save.
 
-If Shake&Tune is installed, a switch at the top of the card lets you choose the tool that measures: **Klipper** or
-**Shake&Tune**. The choice is kept on this device. The arrow next to **Measure X** opens the settings of the tool (for
-Shake&Tune: start and end frequency, sweep speed, acceleration per Hz, square corner velocity, max smoothing and the
-measuring height); what you leave empty is the tool's own default. After a Shake&Tune run the card shows its graph for the
-axis and its recommendations as choices (for low vibrations, for performance). Shake&Tune says its numbers only in
-Klipper's console, so KlippEye keeps them: a result stays here after Klipper restarts. A measurement is refused during a
-print or a pause, and while another one runs. A guest can look but not measure or save.
+If Shake&Tune or Wobblescope is installed, a switch at the top of the card lets you choose the tool that measures. The
+arrow next to **Measure X** opens that tool's settings; what you leave empty keeps the tool's own default. Shake&Tune's
+graph and recommendations stay in the card even after Klipper restarts.
 
-If Wobblescope is installed and its page is found, the switch has a third tool, **Wobblescope**. It records the test with
-one or more accelerometers at once. Under the switch you tick the chips that record (all by default), pick **Sweep** or
-**Pulse**, and the arrow next to **Measure X** opens the start and end frequency, the sweep speed and the acceleration per
-Hz. The dialog says that the toolhead moves and the printer shakes; the printer must be homed first. While the test runs the
-card shows it and an **Emergency stop** (it stops Klipper like the emergency stop button, so the firmware needs a restart
-afterwards). KlippEye cannot analyse a test: that happens in Wobblescope's page. When the test ends, **Analyse in
-Wobblescope** opens that page; analyse the test and save the result there. The result then appears in the **Saved result**
-list, drawn with the same chart, with its recommendations as choices (for low vibrations, for performance) and **Save**,
-which writes type, frequency and damping ratio like the other tools. If Wobblescope does not answer, the card says so in
-one line and the other tools keep working.
+Wobblescope shakes the printer, so home it first. While a test runs the card has an **Emergency stop**, which stops Klipper
+like the emergency stop button (the firmware needs a restart afterwards). KlippEye cannot analyse a Wobblescope test: when
+it ends, **Analyse in Wobblescope** opens its page, where you analyse the test and save the result. The result then shows in
+the **Saved result** list, ready to **Save** like the others. If Wobblescope does not answer, the card says so and the other
+tools keep working.
 
 ### Phase correction
 
-If your printer uses the klipper-phase-correction plugin, **Control** (on a computer, **Calibration**) has a Phase correction card.
-It says whether the correction is on and for how many motors. A motor that is off shows the plugin's reason next to it. **Turn
-on** and **Turn off** ask you first, and they are locked while a print or a measurement runs. Until a calibration is saved the
-card says so and has no switch. If the panel's page is found, a button opens it; that is where you calibrate. The card reads
-the plugin when it opens and after Klipper restarts. A guest can look but not switch it.
+If your printer uses the klipper-phase-correction plugin, **Control** (on a computer, **Calibration**) has a Phase
+correction card. It says whether the correction is on and for how many motors; a motor that is off shows the plugin's
+reason. **Turn on** and **Turn off** ask you first and are locked while a print or a measurement runs. If the plugin's
+panel is found, a button opens it. A guest can look but not switch the correction.
 
-**Calibrate** and **Verify** open a dialog with the settings, filled with the printer's own values; only what you change is
-sent. *Motor* is all or one. *Number of points* is from 2 to 15. *Lowest motor speed* matters if you
-never print slowly: raise it and the run is shorter. *Highest test speed* cannot go above what the toolhead limit allows;
-the hint under it says how much that is. Leave the three empty and the plugin uses its own default speeds, listed under
-the fields. These are motor speeds, a motor runs slower than the toolhead in
-accelerations and diagonal moves, and below the lowest point the correction keeps the lowest measured values. *Toolhead
-speed limit* caps the top speed. Calibrate also has the Z height, the acceleration, the accelerometer (when there are two or
-more) and the model; **Verify afterwards** runs the verification after a good calibration. Verify has the repeats and the
-fine sweep, which has its own range. The dialog shows the estimated time. **Start** asks first, because the whole bed must
-be clear, and homes the printer if it is not homed. While it runs the card shows the point, the speed and the time left,
-within about a second even when the run was started from the console or the plugin's panel, and **Stop after this point**
-ends it. Nothing starts during a print.
+**Calibrate** and **Verify** open a dialog with the settings already filled in with the printer's own values; only what you
+change is sent, and the dialog shows the estimated time. If you leave the speed fields empty, the plugin uses its default
+speeds. **Start** asks first, because the whole bed must be clear, and homes the printer if it is not homed. While it runs
+the card shows the point, the speed and the time left, and **Stop after this point** ends it. Nothing starts during a print.
 
-**Reports.** Under the buttons the card shows what the plugin's newest verification found for each motor: the change in
-motor vibration with its range, for example «Motor vibration −84 % (−88 to −80)», the change in all vibration, and the speed
-where the correction helped least. A chart draws the vibration at each speed with the correction off and on; the shaded band
-is the range of the result. **Open the picture** shows the plugin's own graph. «Older tables» means the correction has been
-calibrated again since that report, so it describes tables that are no longer loaded. A calibration newer than every
-verification says «estimate, not verified»: run Verify to measure it. The reports are read when the card opens and when a run
-ends.
+Under the buttons the card shows what the newest verification found for each motor, for example «Motor vibration −84 %
+(−88 to −80)», with a chart of the vibration at each speed with the correction off and on. **Open the picture** shows the
+plugin's own graph. «Older tables» means the correction was calibrated again after that report. A calibration newer than
+every verification says «estimate, not verified»: run Verify to measure it.
 
 ## 4. The camera
 
@@ -292,10 +270,13 @@ write the address of its single photo there.
 With more than one camera, the camera card has a menu to choose which one you watch. The AI monitor always watches the one
 in **Settings → Camera**.
 
-With two or more cameras, **All cameras** in the camera card's menu (the three dots, or the camera name on a computer) shows them all at once: one under the other on a phone, two side by side on a computer. Each one is a picture that refreshes up to five times a second, to spare the Raspberry. Tap a camera to watch only that one. The choice stays on this device.
+With two or more cameras, **All cameras** in the camera card's menu (the three dots, or the camera name on a computer)
+shows them all at once: one under the other on a phone, two side by side on a computer. Each one is a picture that
+refreshes up to five times a second, to spare the Raspberry. Tap a camera to watch only that one. The choice stays on
+this device.
 
-The camera stays black? Check the method and the address in **Settings → Camera**, or press *Import from the
-printer* again. If you open KlippEye from outside your home, see [8](#8-using-it-away-from-home).
+The camera stays black? Check the address in **Settings → Camera**, or press *Import from the printer* again. If you
+open KlippEye from outside your home, see [8](#8-using-it-away-from-home).
 
 ## 5. The AI monitor
 
@@ -323,24 +304,24 @@ the camera's picture there and then: put something in front of the camera and se
 
 #### It learns from its false alarms
 
-Mark an alarm as *False alarm* (on the print card or in the alarm list) and the local
-model remembers that scene: a picture like it, rated not much higher, no longer counts as a doubt or as sure, so no alarm,
-no pause and no online question. When the online AI finds nothing where the local model had a doubt, the scene is
-remembered for a few hours. What it learned is kept apart from the recordings (deleting them forgets nothing) and
+Mark an alarm as *False alarm* (on the print card or in the alarm list) and the local model remembers that scene: a
+similar picture no longer counts as a doubt, so there is no alarm, no pause and no online question. When the online AI
+finds nothing where the local model had a doubt, the scene is remembered for a few hours. What it learned is kept apart
+from the recordings (deleting them forgets nothing) and
 survives a new local model. *Real problem* on the same alarm forgets the scene; **Settings → AI monitor → Local model →
 Forget the false alarms it learned** forgets them all.
 
 #### The purge is hidden
 
-With a calibrated camera, KlippEye compares the bed when the print starts with the bed when the
-real print starts. What appeared outside the parts (a purge line, also an adaptive one next to the print area, a blob)
+With a calibrated camera, KlippEye compares the bed when the print starts with the bed when the real print starts. What
+appeared outside the parts (a purge line, also an adaptive one next to the print area, a blob)
 is covered with the empty bed before the local model looks, and OpenCV ignores it.
 
 #### It waits for the real print
 
-The monitor starts checking only when the nozzle is at its temperature, the print has
-progressed at least 2% and 90 seconds have passed since it began. The heating, the mesh and a purge line in your start
-G-code come before that, so they are not judged. If your start G-code is long, raise **Wait after the print starts** and
+The monitor starts checking only when the nozzle is at its temperature, the print has progressed at least 2% and 90
+seconds have passed since it began. The heating, the mesh and a purge line in your start G-code come before that, so they
+are not judged. If your start G-code is long, raise **Wait after the print starts** and
 **Minimum progress** (**Fine adjustments → When it starts checking**).
 
 What happens next depends on your choice in **Settings → AI monitor → The AI service → Who judges the pictures**:
@@ -394,23 +375,21 @@ only if it sees the problem again. A reflection or the toolhead passing by is go
 - If the second opinion sees nothing but the local model is sure of the failure on that same new picture, the stop holds.
 - If the print ends during the wait, nothing is stopped.
 - An «empty bed» verdict (the part came off) is the easiest to get wrong. It counts only when the AI saw the part on the
-  earlier picture and sees it gone on the new one, is at least 85% sure, the print is already 2 mm high and the part is at
-  least 2 cm across.
-- The AI is told how big the part is and, with a calibrated camera, where it should be in the picture. While the toolhead
-  is in front of the part, the AI is not asked until the head moves away.
+  earlier picture, sees it gone on the new one and is at least 85% sure.
+- While the toolhead is in front of the part, the AI is not asked until the head moves away.
 
 #### The local model alone
 
-While the online AI answers, a verdict of the local model alone never pauses or cancels: you
-get the notification and the print goes on. The local model judges alone in two cases: the online AI is switched
+While the online AI answers, a verdict of the local model alone never pauses or cancels: you get the notification and the
+print goes on. The local model judges alone in two cases: the online AI is switched
 off (*Local model only*), or no service in your chain can answer (no key, daily limit used up). Then three «sure» looks in
 a row count as a verdict, and the automatic pause and cancel treat it as they treat the online AI's: they act if you
 switched them on, and only notify you if not.
 
 #### When the monitor cannot see
 
-If the camera or Moonraker stays silent for 3 minutes during a print, the AI strip says so
-and your phone gets one notification. It gets one more when the monitor sees again. Nothing is paused because of it.
+If the camera or Moonraker stays silent for 3 minutes during a print, the AI strip says so and your phone gets one
+notification. It gets one more when the monitor sees again. Nothing is paused because of it.
 
 When the AI raises an alarm, the print card asks you: **Real problem**, **False alarm** or **Ignore**. Your answer clears
 the alarm and helps measure the monitor.
@@ -476,8 +455,8 @@ At the end of each print a card asks **How did the print go?**. Answer *Went fin
 moment it appeared): it takes a second. With **Learn from this printer's prints** switched on (Settings → AI monitor →
 Local model), the local model uses your answers to learn what your printer looks like. It learns on the Raspberry, and the
 pictures never leave it. It starts counting once it has at least 5 failed and 20 good pictures. A small copy of every
-picture that becomes an example is kept apart, also while this switch is off: deleting recordings, or the oldest answers
-going (the last 60 prints are kept), takes nothing away from what it learns.
+picture it learns from is kept apart, even while this switch is off, so deleting recordings, or the
+oldest answers dropping out (the last 60 prints are kept), does not make it forget.
 
 ### Measuring it
 
@@ -498,15 +477,15 @@ prints and tells you how many alarms per hour you'd get, how many were false and
 | the AI reports doubtful problems | raise *Minimum AI confidence* from 70% to 80% |
 | a real failure goes unnoticed | calibrate the camera; in *Monitor thresholds* choose *Notices more*; in *Recordings* look at the alarms: an orange one means the confidence was too high |
 | the strip says «no picture from the camera» | the snapshot address does not answer: **Settings → Camera → Snapshot → Try: take a photo** |
-| "AI error 429" on an alarm | the online service is refusing more requests (its limit per minute or per day). Raise *Pause between two AI analyses*, switch off *Also send the earlier picture*, add a backup service, or use *Local model only* |
+| «AI error 429» on an alarm | the online service is refusing more requests (its limit per minute or per day). Raise *Pause between two AI analyses*, switch off *Also send the earlier picture*, add a backup service, or use *Local model only* |
 | the monitor never calls the AI | check the key and the model; check that OpenCV is installed (`sudo apt install python3-opencv`) and that *Monitor on* is switched on |
 
 ## 6. Notifications on your phone
 
-KlippEye tells your phone when a print finishes, stops with an error, pauses, runs out of filament,
-when the AI sees a problem, when a phase correction run ends or the plugin switches a motor off, or when the AI monitor cannot see the print for 3 minutes (the camera or Moonraker does not
-answer). The notifications travel through [ntfy](https://ntfy.sh), a free service with no account and
-no key: KlippEye creates a private address that only your phones know. They can also go to Telegram, Discord, e-mail,
+KlippEye tells your phone when a print finishes, stops with an error, pauses or runs out of filament, when the AI sees a
+problem, when a phase correction run ends or the plugin switches a motor off, and when the AI monitor cannot see the print
+for 3 minutes (the camera or Moonraker does not answer). The notifications travel through [ntfy](https://ntfy.sh), a free
+service with no account and no key: KlippEye creates a private address that only your phones know. They can also go to Telegram, Discord, e-mail,
 Pushover or Gotify.
 
 ### With the KlippEye app (Android)
@@ -576,8 +555,8 @@ The app shows the dashboard full screen, receives the notifications, downloads f
 - Updates: when a new app is available, **Settings → Updates → Android app → Update the app**. Android always asks
   you to confirm.
 - The phone's back button closes the open window or goes back one page. Links to other websites open in the browser.
-- A plugin's page on another port of the same Raspberry (Wobblescope on `:7140`, for example) opens in the app's own
-  window, not in the browser; the back button brings you back to the dashboard.
+- A plugin's page on another port of the same Raspberry opens in the app's own window, not in the browser; the back
+  button brings you back to the dashboard.
 
 If Android refuses to install an update, allow *Install unknown apps* for KlippEye. On Samsung phones, *Auto Blocker* must
 be off (Settings → Security and privacy → Auto Blocker).
@@ -594,7 +573,7 @@ does not send notifications on an iPhone; use the ntfy app for those (section 6)
 
 ## 8. Using it away from home
 
-KlippEye is meant for your home network. **Never open its ports (80, 443, 8085) on your router to the internet.** To reach
+KlippEye is meant for your home network. **Never open its ports (80, 443, 8085, 8443) on your router to the internet.** To reach
 the printer from outside, use a VPN, a private network between your devices: ZeroTier and Tailscale are free for home use
 and easy to set up.
 
@@ -689,7 +668,7 @@ diagnostic report**, or `klippeye diagnose --save` on the Raspberry. It contains
 | the dashboard doesn't open | on the Raspberry: `klippeye status`, then `klippeye restart`. `klippeye log` shows the last lines of the log |
 | «Reconnecting…» at the top | nothing to do: the dashboard gets its connection back by itself, and reloads the page if needed (never with unsaved changes in the editor) |
 | «The printer does not answer: trying again…» | the Raspberry can't be reached: check that it is on and on the network; the dashboard comes back by itself |
-| "this name is not allowed" | open it with the IP address, or allow the name: `klippeye access host-add NAME` |
+| «this name is not allowed» | open it with the IP address, or allow the name: `klippeye access host-add NAME` |
 | Moonraker doesn't know KlippEye | run `bash ~/klippeye/scripts/install.sh` again, then restart Moonraker |
 | the camera stays black | see [4](#4-the-camera) |
 | no notifications | `klippeye notify check` and `klippeye notify test` |
@@ -700,7 +679,7 @@ diagnostic report**, or `klippeye diagnose --save` on the Raspberry. It contains
 ### After a power cut
 
 A power cut while the Raspberry is writing can leave a file broken. KlippEye repairs itself, without internet: before each
-start it compares its program files with the copy git keeps and puts back the damaged ones. Your settings and your
+start it compares its program files with the original copy and puts back the damaged ones. Your settings and your
 printer's configuration are never touched. `klippeye repair log` tells you what was restored.
 
 If you change the program files by hand on purpose, first create the file `~/printer_data/klippeye/no-repair`, otherwise the
@@ -759,7 +738,7 @@ and you asked to keep the data.
 | `~/klippeye` | the program, a copy of this repository. Don't change it by hand: Moonraker would refuse to update it |
 | `~/printer_data/klippeye` | your data: settings of the monitor, keys, password (only its hash), notifications, alarms, recordings, backups. Copy this folder to keep a backup |
 | the services `klippeye` and `klippeye-notifier` | started at boot. Don't rename `klippeye`: Moonraker restarts it after an update |
-| Moonraker's database, `klippeye` namespace | the dashboard settings shared by all your devices |
+| Moonraker's database | the dashboard settings shared by all your devices |
 
 The installer adds this section to `moonraker.conf`:
 
@@ -795,7 +774,7 @@ Type them on the Raspberry. You won't need them often: everyday things happen in
 | `klippeye access host-add NAME` | allows another name for the dashboard (also `host-remove`, `network-checks on/off`, `status`) |
 | `klippeye diagnose` · `diagnose --save` | the report to attach when asking for help |
 | `klippeye benchmark` | how much processor and memory the printer's programs use |
-| `klippeye replay` | replays the AI monitor on the recorded prints (options at the top of `scripts/replay.py`) |
+| `klippeye replay` | replays the AI monitor on the recorded prints (see [Measuring it](#measuring-it)) |
 | `klippeye web main` · `web restore` · `web status` | KlippEye on the Raspberry's main address, or back to port 8085 |
 | `klippeye uninstall` · `uninstall --keep-data` | removes KlippEye and its folders · keeps the data folder |
 | `klippeye --instance b status` | any command, for the second printer's KlippEye (see [2](#2-install)) |

@@ -27,7 +27,7 @@ di Colab (compressi e condivisi da Google Drive); gira in background, quindi una
      [3D Print Failure Detection](https://universe.roboflow.com/om-sakharkar-d0y3z/3d-print-failure-detection-pbxw5);
    - le tue stampe: copia la cartella dei dati di KlippEye dal Raspberry (`scp -r pi@ADDRESS:~/printer_data/klippeye ./klippeye-data`):
      le registrazioni con etichetta e le risposte a «Com'è andata la stampa?»;
-   - foto che hai già diviso: una cartella con `ok/` e `fail/`.
+   - foto che hai già diviso: una cartella con `ok/` e `fail/`;
    - stampe andate bene, da tante stampanti (1.130): `python ml/download.py --bambu` (o `--bambu-only`, senza chiave
      Roboflow) scarica anche il [Bambu Timelapse Dataset](https://huggingface.co/datasets/v2thegreat/bambu-timelapse-dataset)
      (CC BY 4.0, ~3 GB) e prende 8 foto da ogni timelapse. Un timelapse la cui ultima foto il modello attuale prende per

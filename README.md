@@ -23,7 +23,7 @@ when it sees spaghetti, a part torn off the bed or a layer shift.
 - A print monitor with AI. A small model runs on the Raspberry and needs no internet. If you want, an online AI (Google
   Gemini and Groq have free plans) checks the doubtful pictures. You decide whether it only warns you or also pauses the
   print. Only the pictures of an alarm are sent, and with the local model alone nothing leaves the Raspberry.
-- Notifications on your phone: print finished, error, pause, filament run out, AI alarms, and a warning when the monitor
+- Notifications on your phone: print finished, error, pause, filament runout, AI alarms, and a warning when the monitor
   cannot see the print. They arrive through the KlippEye Android app or the free ntfy app (Android and iPhone), with no
   account and no key.
 - An Android app: the dashboard full screen, with notifications, and updates you install from the dashboard.
@@ -51,7 +51,8 @@ bash ~/klippeye/scripts/install.sh
 
 The installer adds whatever is missing, sets up the services and connects KlippEye to Moonraker's update manager. If the
 Raspberry runs nginx it asks one question: whether KlippEye should be the main page (port 80) or a second page (port 8085).
-Then open `http://<address of your Raspberry>` in a browser. A guided set-up takes you through the rest in a few minutes.
+Then open `http://<address of your Raspberry>` in a browser (add `:8085` if you chose the second page). A guided set-up
+takes you through the rest in a few minutes.
 To remove KlippEye, run `klippeye uninstall`.
 
 The [guide](docs/GUIDE.md) explains every step, with what to do if something does not go as expected.

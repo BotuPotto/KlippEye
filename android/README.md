@@ -1,6 +1,6 @@
 # KlippEye Android app
 
-To install and use the app, see the [user guide, chapter 7](../docs/GUIDE.md#7-the-android-app). This page is for those who
+To install and use the app, see the [user guide, chapter 7](../docs/GUIDE.md#7-the-android-app). This page is for people who
 build or change it.
 
 The app is a full-screen window (WebView) on the dashboard that runs on the Raspberry, with the KlippEye icon and splash,
@@ -9,8 +9,8 @@ push notifications, file downloads and updates that install from the dashboard. 
 
 ```
 android/
-  VERSION                 the version number: the ONLY place where it changes
-  build.gradle, settings.gradle, gradle.properties, gradlew, gradle/   the Gradle project (gradlew = always the same Gradle, 8.5)
+  VERSION                 the version number: the only place the version is set
+  build.gradle, settings.gradle, gradle.properties, gradlew, gradle/   the Gradle project (`gradlew` pins Gradle 8.5)
   app/build.gradle        versionName and versionCode come from VERSION; signs when it finds the key (see "Signing")
   app/src/main/java/com/klippeye/app/
       MainActivity.kt     the window, the search for an address, the update
@@ -46,7 +46,7 @@ python3 tools/strings_source.py
 
 ## Version
 
-`VERSION` holds three numbers from 0 to 99 (`1.0.0`, `1.0.1`, `1.2.0`...). Gradle derives from it:
+`VERSION` holds three numbers from 0 to 99 (`1.0.0`, `1.0.1`, `1.2.0`, …). Gradle derives from it:
 
 * `versionName` = the text (`1.0.0`);
 * `versionCode` = `major × 10000 + minor × 100 + patch` (`1.0.0` → 10000, `1.2.3` → 10203): it grows with every version, and it is what
@@ -70,9 +70,12 @@ To build your own app from a fork (GitHub builds it for free in a public reposit
 1. Fork the repository on GitHub and install KlippEye from your fork (`git clone https://github.com/<you>/KlippEye.git ~/klippeye`).
 2. Signing key password. Android updates an app only if it is signed with the same key. GitHub creates the key the first time and
    encrypts it with a password you choose: in your repository go to **Settings → Secrets and variables → Actions → New repository
-   secret**, name **`KLIPPEYE_CHIAVE_PASSWORD`**, value a long random password (at least 16 characters, on one line; for example the output of `openssl rand -base64 24`). Keep it somewhere safe.
-3. **Settings → Actions → General → Workflow permissions → Read and write permissions**, so that the workflow can make the release and save `apk/version.json`.
-4. **Actions → Android app → Run workflow.** After 5 to 10 minutes the app is in the release `app-v<version>` of your fork. Update KlippEye from the dashboard and install
+   secret**, name **`KLIPPEYE_CHIAVE_PASSWORD`**, value a long random password (at least 16 characters, on one line; for
+   example the output of `openssl rand -base64 24`). Keep it somewhere safe.
+3. **Settings → Actions → General → Workflow permissions → Read and write permissions**, so that the workflow can make
+   the release and save `apk/version.json`.
+4. **Actions → Android app → Run workflow.** After 5 to 10 minutes the app is in the release `app-v<version>` of your
+   fork. Update KlippEye from the dashboard and install
    the app from *Settings → Updates → Android app* (uninstall first an app signed with a different key).
 5. For a new version of the app, raise the number in `android/VERSION` (for example `1.8.1`); GitHub builds it by itself.
 
@@ -80,7 +83,7 @@ When the workflow stops, it explains why in plain words (a missing secret, a sho
 
 **With Android Studio (to try a change).** *File → Open* and choose this folder (`android`); *Build → Build APK(s)*. Without the key the
 APK is a debug one, signed with Android Studio's key: it **cannot** be installed over the one built by GitHub (different signatures),
-so that one must be uninstalled first. `app/google-services.json` (from the Firebase console) is needed only for Firebase notifications;
+so the other one must be uninstalled first. `app/google-services.json` (from the Firebase console) is needed only for Firebase notifications;
 it must not be committed (it is in `.gitignore`): GitHub's APK uses the secret `GOOGLE_SERVICES_JSON`.
 
 ## Signing
@@ -93,13 +96,15 @@ secret keep their first names: renaming them would break the repositories that a
 to the steps that use it (the one that checks the key and the one that builds), and its third-party actions are pinned to a commit.
 
 **The limit of this setup.** Anyone can download the encrypted file, from the repository or from its history, and try passwords on it at
-home. A random password of 24 characters or more makes that hopeless; a sentence a person can remember does not. A password found
-would let whoever found it sign an update that phones accept, though the APK still has to reach the phone through the Raspberry.
+home. A random password of 24 characters or more makes that hopeless; a sentence a person can remember does not. A guessed password
+would let whoever guessed it sign an update that phones accept, though the APK still has to reach the phone through the Raspberry.
 
-**Moving the key into a GitHub secret** is the maintainer's decision. It is not done in the code, and it needs repository secrets only the maintainer can set. Two ways:
+**Moving the key into a GitHub secret** is the maintainer's decision. It is not done in the code, and it needs
+repository secrets only the maintainer can set. Two ways:
 
 1. *Keep the key, change its password.* On a trusted computer, copy `android/chiave/klippeye.p12` and run
-   `keytool -importkeystore -srckeystore klippeye.p12 -destkeystore new.p12 -srcstoretype PKCS12 -deststoretype PKCS12 -srcalias klippeye -destalias klippeye`
+   `keytool -importkeystore -srckeystore klippeye.p12 -destkeystore new.p12 -srcstoretype PKCS12 -deststoretype PKCS12
+   -srcalias klippeye -destalias klippeye`
    (the old password, then a new random one, the same for the store and the key). Put `new.p12` in `android/chiave/klippeye.p12` and
    write the new password in the secret `KLIPPEYE_CHIAVE_PASSWORD`. Phones keep updating. It does not help against someone who already
    has the old file: it stays in the history with its old password.
@@ -144,14 +149,14 @@ What the app checks **before** installing (`AppUpdate.kt`, tested by `AppUpdateT
 1. the address is the backend it is connected to (same protocol, address and port) and the path is exactly `/app/KlippEye.apk`;
 2. the version is newer than the installed one;
 3. the downloaded file has the announced size and SHA-256 fingerprint; a different, cut or bigger file is thrown away (nothing half-written);
-4. a file already downloaded and identical (while the permission was being granted, say) is used again.
-
+4. a file already downloaded and identical (while the permission was being granted, say) is used again;
 5. the file is this app (app 1.10.0): the same package name, the announced version and the same signing key as the installed app
    (`AppInstaller.isUpdateOf`). Android itself compares signatures only within one package name, so without this check an APK
    with another name would install as a separate app. A file that fails is deleted and the dashboard says it is damaged.
 
-Then Android always asks to confirm before installing. The «Install unknown apps»
-permission (`REQUEST_INSTALL_PACKAGES`) is granted once: the app opens the right Android page and, back from it, goes on by itself.
+
+Then Android always asks to confirm before installing. The «Install unknown apps» permission
+(`REQUEST_INSTALL_PACKAGES`) is granted once: the app opens the right Android page and, back from it, goes on by itself.
 With Samsung's Auto Blocker on the permission cannot be granted (switch it off first). The downloaded APK is in `cache/updates/` (the only
 folder shared with the installer, `res/xml/file_paths.xml`) and is deleted at the next start. After the installation Android closes the
 app: open it again from its icon.
@@ -174,8 +179,8 @@ For each address the app looks for KlippEye in this order: `https://address/` an
 (app 1.9.0: an http answer at a pinned address is not the Raspberry); otherwise `http://address/` (without a port: KlippEye 1.94 with nginx)
 and `http://address:8085/`, which is always there. If HTTPS is switched off on the Raspberry while the app has its certificate, the app does not
 fall back to http by itself: saving the addresses in the app's «Addresses» window forgets the certificates, and the dashboard gives it again
-over http if HTTPS is still on. An address counts only
-when `api/auth/status` answers as KlippEye (a JSON with `enabled`): another page may be at the address without a port. The other
+over http if HTTPS is still on. An address counts only when `api/auth/status` answers as KlippEye (a JSON with
+`enabled`): another page may be at the address without a port. The other
 printers without a written port are looked for the same way.
 
 ## HTTPS (`Certificates.kt`)
@@ -198,7 +203,8 @@ for the app's update. Another certificate is refused.
 ## Choosing and saving files
 
 * **Upload file**: Android's file picker (`onShowFileChooser`, no extra permission).
-* **Download**: `window.KlippEyeApp.saveUrl(address, name)` downloads from the dashboard's own origin (same scheme, host and port since app 1.10.0; no other sites or services, `blob:`
+* **Download**: `window.KlippEyeApp.saveUrl(address, name)` downloads from the dashboard's own origin (same scheme, host
+  and port since app 1.10.0; no other sites or services, `blob:`
   or `data:`) and saves in **Download** (Android 10+ through MediaStore, no permission; a name already taken becomes `name (1).ext`).
   Before Android 10 it goes into `Android/data/com.klippeye.app/files/Download`.
 
