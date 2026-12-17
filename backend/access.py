@@ -12,7 +12,7 @@ Used by the backend (import) and from the terminal, for example through `klippey
     python3 access.py guest-remove              removes the guest password (guests are logged out)
     python3 access.py host-add NAME             allows one more host name (e.g. printer.example.com)
     python3 access.py host-remove NAME
-    python3 access.py network-checks on|off     turns the host/origin checks on or off (off = behaviour before 1.2.0)
+    python3 access.py network-checks on|off     turns the host/origin checks on or off (off = no host or origin checks)
 
 Data lives in <data dir>/access.json (mode 600): never the password, only its salted PBKDF2 hash.
 Standard library only: nothing to install.

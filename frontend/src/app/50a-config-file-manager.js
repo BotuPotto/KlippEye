@@ -291,7 +291,7 @@ function ConfigNewMenuButton({ manager }) {
       h(MenuItem, {
         icon: h(Icons.Upload),
         title: tx("Upload files"),
-        subtitle: APP_CAN_PICK_FILES ? tx("From this device, also several at once") : tx("Not available in this version of the app: update it or use the browser"),
+        subtitle: APP_CAN_PICK_FILES ? tx("From this device, also several at once") : tx("Not available here: open the dashboard in the KlippEye app or use the browser"),
         disabled: !APP_CAN_PICK_FILES,
         onClick: choose(manager.chooseFiles),
       }),

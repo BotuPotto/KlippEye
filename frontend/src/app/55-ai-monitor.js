@@ -54,7 +54,7 @@ const AI_BADGES = {
 
 /**
  * The detector's status line, written by the backend in English (1.7.0), in the page's language. Technical words
- * (idle, scanning, TRIGGERED, cooldown) stay as they are; an Italian line of an older backend passes unchanged.
+ * (idle, scanning, TRIGGERED, cooldown) stay as they are; a line that matches none of the patterns below passes unchanged.
  */
 const DETECTOR_STATUS_TEXTS = [
   [/^idle - waiting for a print$/, () => tx("idle - waiting for a print")],

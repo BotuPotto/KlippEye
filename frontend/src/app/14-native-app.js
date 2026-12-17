@@ -35,7 +35,7 @@ function downloadFile(url, name) {
     return;
   }
   if (!APP_CAN_PICK_FILES) {
-    toast.action(tx("Downloads do not work in this version of the app: update it or open the dashboard in the browser"));
+    toast.action(tx("Downloads do not work here: open the dashboard in the KlippEye app or in the browser"));
     return;
   }
   const link = document.createElement("a");

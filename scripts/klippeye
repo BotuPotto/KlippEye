@@ -163,9 +163,6 @@ PY
     shift
     exec bash "$REPO/scripts/install.sh" --uninstall ${INSTANCE:+--instance "$INSTANCE"} "$@"
     ;;
-  undo-install)  # services, commands and update manager entry only; kept for older guides, out of the help
-    exec bash "$REPO/scripts/install.sh" --undo ${INSTANCE:+--instance "$INSTANCE"}
-    ;;
   *)
     cat <<'HELP'
 klippeye status              are the services running, does the backend answer
@@ -185,7 +182,6 @@ klippeye web main            KlippEye at the Raspberry's own address (http://IP,
 klippeye web restore         give the Raspberry's own address back to the previous page   (also: status)
 klippeye uninstall [--keep-data]   take KlippEye off this Raspberry, its folders included
 klippeye --instance NAME COMMAND   the same commands for another printer's KlippEye (install.sh --instance NAME)
-The Italian names of older releases still work (stato, riavvia, aggiorna...).
 HELP
     ;;
 esac

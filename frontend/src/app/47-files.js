@@ -324,7 +324,7 @@ function FilesCard({ list, onPrint, onMenu, selectedPath, onSelect }) {
       { title: tx("Print files") },
       h(
         "button",
-        { type: "button", className: "oui-btn oui-btn--sm oui-btn--accent-soft", "data-files-upload": "", disabled: !APP_CAN_PICK_FILES, title: APP_CAN_PICK_FILES ? undefined : tx("Not available in this version of the app: update it or use the browser"), onClick: () => picker.current && picker.current.click() },
+        { type: "button", className: "oui-btn oui-btn--sm oui-btn--accent-soft", "data-files-upload": "", disabled: !APP_CAN_PICK_FILES, title: APP_CAN_PICK_FILES ? undefined : tx("Not available here: open the dashboard in the KlippEye app or use the browser"), onClick: () => picker.current && picker.current.click() },
         h(Icons.Upload, { size: 16 }),
         tx("Upload"),
       ),
