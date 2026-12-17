@@ -5,7 +5,7 @@
 The notifier no longer understands the Italian verdict words of releases before 1.6.0. Nothing changes for the current
 backend, which has always sent PAUSE, CANCEL and CONTINUE.
 
-- A verdict that says `PAUSA` or `CANCELLA` is no longer read as a pause or a cancel.
+- A verdict that says `PAUSA` is no longer read as a pause. The backend has sent only CONTINUE, PAUSE and CANCEL since 1.6.0.
 
 ## 1.198.4
 
