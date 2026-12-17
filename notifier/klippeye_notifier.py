@@ -137,8 +137,8 @@ MESSAGES = {
         "ai_pause_auto": "Difetti di stampa rilevati: stampa messa in pausa automaticamente.",
         "ai_cancel_auto": "Difetti gravi di stampa rilevati: stampa annullata automaticamente.",
         "test": "Notifica di prova: tutto funziona!",
-        "monitor_blind": "Il monitor AI non vede la stampa (nessuna immagine dalla camera). Controlla la camera.",
-        "monitor_back": "Il monitor AI vede di nuovo la stampa.",
+        "monitor_blind": "Il monitor IA non vede la stampa (nessuna immagine dalla telecamera). Controlla la telecamera.",
+        "monitor_back": "Il monitor IA vede di nuovo la stampa.",
         # 1.180.0: the phase correction plugin
         "phase_done": "Correzione di fase: calibrazione finita",
         "phase_done_change": "Correzione di fase: calibrazione finita, vibrazione del motore {message}",

@@ -157,7 +157,7 @@ Installali a mano, poi rilancia `bash ~/klippeye/scripts/install.sh`.
 La prima volta che apri la dashboard parte la **configurazione guidata**. Passa in rassegna le impostazioni importanti una
 alla volta, con un paio di righe di spiegazione ciascuna:
 
-1. **Benvenuto**: la lingua e il tema (scuro o chiaro).
+1. **Benvenuto**: la lingua e il tema (scuro, chiaro o come il dispositivo).
 2. **Nome e logo** della stampante.
 3. **Telecamera**: KlippEye la prende dalle impostazioni della stampante; tu controlli di vederla.
 4. **Funzioni della stampante**: cosa fanno i pulsanti che usano le tue macro (parcheggio, pulizia dell'ugello, carico del
@@ -194,7 +194,7 @@ Ogni passo si può saltare. La rifai quando vuoi da **Impostazioni → Configura
 Sul telefono la Home mostra quello che serve in quel momento. Le card si nascondono e si riordinano in **Impostazioni →
 Aspetto → Card**.
 
-- **Niente in stampa**: la telecamera, poi una card con il prossimo lavoro della coda e i tre file più recenti, ognuno con
+- **Nessuna stampa in corso**: la telecamera, poi una card con il prossimo lavoro della coda e i tre file più recenti, ognuno con
   un pulsante **Stampa**. Chiede conferma prima di partire.
 - **In stampa**: per prima la card della stampa, con l'ora di fine e il tempo che resta in cifre grandi. Le temperature dei
   riscaldatori si piegano in una riga (toccala per aprirli). Compare una card con i fattori di velocità e flusso.
@@ -687,7 +687,7 @@ diagnostica**, oppure `klippeye diagnose --save` sul Raspberry. Non contiene pas
 | la dashboard non si apre | sul Raspberry: `klippeye status`, poi `klippeye restart`. `klippeye log` mostra le ultime righe del log |
 | «Riconnessione…» in alto | niente da fare: la dashboard riprende la connessione da sola, e se serve ricarica la pagina (mai con modifiche non salvate nell'editor) |
 | «La stampante non risponde: riprovo…» | il Raspberry non è raggiungibile: controlla che sia acceso e in rete; la dashboard torna da sola |
-| «questo nome non è permesso» | aprila con l'indirizzo IP, oppure permetti il nome: `klippeye access host-add NOME` |
+| «KlippEye risponde solo se lo chiami con l'indirizzo IP del Raspberry…» | aprila con l'indirizzo IP, oppure permetti il nome: `klippeye access host-add NOME` |
 | Moonraker non conosce KlippEye | rilancia `bash ~/klippeye/scripts/install.sh`, poi riavvia Moonraker |
 | la telecamera resta nera | vedi il capitolo [4](#4-la-telecamera) |
 | nessuna notifica | `klippeye notify check` e `klippeye notify test` |
