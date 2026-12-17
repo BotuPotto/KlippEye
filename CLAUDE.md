@@ -286,6 +286,11 @@ is the record that survives between chats.
 Status only. The history of every change is in `CHANGELOG.md` and in the plans; do not copy it here.
 
 ### Plans
+- **Full audit of 17 Dec** (`docs/audits/2026-12-17-full-audit.md`, plan `docs/superpowers/plans/2026-12-17-full-audit-fixes.md`):
+  70 findings (7 Must: the monitor blind when the online AI is unreachable, an unconfirmed CANCEL on a paused print, the
+  camera behind the password on port 80, a guest SSRF, unlimited request bodies, the Kaggle notebook on a branch without
+  the kept-out filter, pull-to-refresh over unsaved edits). 13 tasks and one optional (O1, the backend split); none
+  started, waiting for the owner's review of the plan.
 - **Missing features** (`docs/superpowers/plans/2026-12-01-missing-features.md`, the owner's list of 1 Dec): 13 tasks
   (pad labels at 320 px, last hand colours, Klipper config warnings, Moonraker announcements, «finished» moment on Home,
   web manifest, PID button, all cameras at once, more notification services, other Moonraker address / several
@@ -411,7 +416,8 @@ Status only. The history of every change is in `CHANGELOG.md` and in the plans; 
   `KLIPPEYE_CHIAVE_PASSWORD` is random (else a new key with the workflow's `new_key`), delete the secret `VZBOT_CHIAVE_PASSWORD`, decide where the app's
   signing key lives (`android/README.md`, «Signing»), delete the branch `secure-name` and, if he wants, the stale ones
   (`calibrate-without-printing`, `shaper-v2`, `visual-pass`, `model-trial`, `claude/nifty-ritchie-8f6i6g`,
-  `phase-2b-notifications`, `phase-6c-gcode-files`).
+  `phase-2b-notifications`, `phase-6c-gcode-files`, and `paste-failures`, which the Kaggle notebook cloned until the
+  17 Dec audit).
 - Someone who never saw KlippEye should follow the install chapter on a real Raspberry. (The owner approved the Italian
   guide's tone on 1 Dec.)
 - Not KlippEye: the Logitech C920 case (claude.ai chat, Fusion 360 script `C920_M12_progetto.py`) needs the lens holder
