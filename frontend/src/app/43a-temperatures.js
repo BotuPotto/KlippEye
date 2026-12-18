@@ -23,6 +23,7 @@ const TEMP_COLORS = [1, 2, 3, 4, 5, 6, 7, 8].map((i) => "var(--oui-chart-" + i +
 /* ---------------------------------------------------------------------------
    Which objects, and their names
    ------------------------------------------------------------------------- */
+// Rule written twice: PRINTER_TEMP_OBJECT in backend/klippeye_backend.py (what /api/printer?with= accepts); change both.
 const TEMP_OBJECT = /^(extruder\d*|heater_bed|heater_generic \S+|temperature_sensor \S+|temperature_fan \S+)$/;
 const isTempObject = (name) => TEMP_OBJECT.test(name) && !/^\S+ _/.test(name);
 /** Has a target (and a power): the heaters and the temperature fans. */
@@ -104,14 +105,15 @@ const tempHistory = (() => {
       maxTemp = {};
       for (const name of names) if (settings[name] && settings[name].max_temp) maxTemp[name] = Number(settings[name].max_temp);
     } catch (error) {}
+    printerSnapshot.sensors = names.filter((name) => name !== "extruder" && name !== "heater_bed"); // these two are in every snapshot
     set({ ...state, names, times, data, maxTemp, ready: true, error: null });
   }
 
-  async function sample() {
+  /** One reading from the printer snapshot (the same read as the heaters' tiles; 1.198.15: no read of its own). */
+  async function sample(snapshot) {
     const { names } = state;
-    if (!names.length) return;
-    const query = names.map((name) => encodeURIComponent(name) + "=" + (hasTarget(name) ? "temperature,target" + (hasPower(name) ? ",power" : "") : "temperature")).join("&");
-    const status = await moonraker.queryObjects(query);
+    const status = snapshot.raw || {};
+    if (!names.length || (printerSnapshot.sensors.length && !printerSnapshot.sensors.some((name) => status[name]))) return; // the sensors of a new list come with the next read
     const now = Date.now();
     if (now - lastSample > TEMP_GAP_MS && lastSample) return load().then(() => (lastSample = Date.now()));
     lastSample = now;
@@ -139,6 +141,7 @@ const tempHistory = (() => {
     use() {
       users++;
       if (users === 1) {
+        let loading = null;
         const start = async () => {
           try {
             if (!state.ready || Date.now() - lastSample > TEMP_GAP_MS) await load();
@@ -147,14 +150,24 @@ const tempHistory = (() => {
             set({ ...state, error: error.message || tx("Error") });
           }
         };
-        let started = start();
-        stopPolling = startPolling(() => started.then(() => (state.ready ? sample() : (started = start()))), TEMP_POLL_MS);
+        let lastTry = 0;
+        const look = (snapshot) => {
+          if (loading) return;
+          if (!state.ready) {
+            if (Date.now() - lastTry < TEMP_POLL_MS - 200) return; // not read yet: a new try every TEMP_POLL_MS
+            lastTry = Date.now();
+            loading = start().finally(() => (loading = null));
+          } else if (Date.now() - lastSample >= TEMP_POLL_MS - 200) loading = sample(snapshot).catch(noop).finally(() => (loading = null)); // a reading every TEMP_POLL_MS
+        };
+        loading = start().finally(() => (loading = null));
+        stopPolling = printerSnapshot.subscribe(look);
       }
       return () => {
         users--;
         if (users === 0 && stopPolling) {
           stopPolling();
           stopPolling = null;
+          printerSnapshot.sensors = [];
         }
       };
     },

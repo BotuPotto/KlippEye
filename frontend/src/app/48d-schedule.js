@@ -30,46 +30,26 @@ const scheduleApi = {
 };
 
 /** One store for the page: { loaded, entries, error }, read every few seconds while a part of the page shows it. */
-const scheduleStore = (() => {
-  const listeners = new Set();
-  let state = { loaded: false, entries: [], error: null };
-  let users = 0;
-  let stop = null;
-  const set = (next) => {
-    // a print that was waiting and now is missed: said once, on the devices that are open
-    if (state.loaded)
-      for (const entry of next.entries) {
-        const before = state.entries.find((old) => old.id === entry.id);
-        if (before && before.status === "waiting" && entry.status === "missed") toast.action(tx("Scheduled print not started: {name}", { name: scheduleFileName(entry) }) + " · " + scheduleReason(entry));
-      }
-    state = next;
-    listeners.forEach((fn) => fn());
-  };
-  const refresh = async () => {
+const scheduleStore = polledStore(
+  { loaded: false, entries: [], error: null },
+  SCHEDULE_POLL_MS,
+  async (state, set) => {
     try {
       const { entries } = await scheduleApi.list();
       set({ loaded: true, entries, error: null });
     } catch (error) {
       set({ ...state, error: error.message || tx("Error") });
     }
-  };
-  return {
-    subscribe: (fn) => (listeners.add(fn), () => listeners.delete(fn)),
-    snapshot: () => state,
-    refresh,
-    use() {
-      users++;
-      if (users === 1) stop = startPolling(refresh, SCHEDULE_POLL_MS);
-      return () => {
-        users--;
-        if (users === 0 && stop) {
-          stop();
-          stop = null;
-        }
-      };
-    },
-  };
-})();
+  },
+  (state, next) => {
+    // a print that was waiting and now is missed: said once, on the devices that are open
+    if (state.loaded)
+      for (const entry of next.entries) {
+        const before = state.entries.find((old) => old.id === entry.id);
+        if (before && before.status === "waiting" && entry.status === "missed") toast.action(tx("Scheduled print not started: {name}", { name: scheduleFileName(entry) }) + " · " + scheduleReason(entry));
+      }
+  },
+);
 
 function useSchedule() {
   useEffect(() => scheduleStore.use(), []);

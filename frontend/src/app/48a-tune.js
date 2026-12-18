@@ -12,7 +12,7 @@
    written to printer.cfg: a restart of Klipper brings the config values back.
    ========================================================================== */
 
-const TUNE_POLL_MS = 2000;
+const TUNE_POLL_MS = 4000;
 const TUNE_SEND_DELAY_MS = 500; // taps on − / + within this time are sent once
 const TUNE_HOLD_MS = 4000; // after a change the field keeps the value typed until Klipper reports it (or this time passes)
 const TUNE_QUERY =
@@ -101,24 +101,15 @@ function tuneClamp(row, value) {
 
 const tuneText = (row, value) => (value === null || value === undefined ? "–" : Number(value).toFixed(row.decimals)); // the text of the field: always a point
 
-/** What Klipper uses now, polled while the card is on screen. `null` until it answers. */
+/** What Klipper uses now, polled while the card is on screen (one read, however many cards show it). `null` until it answers. */
+const tuneStore = polledStore(null, TUNE_POLL_MS, async (state, set) => {
+  const status = await moonraker.queryObjects(TUNE_QUERY).catch(() => null);
+  if (status) set(readTuneStatus(status));
+});
+
 function useTuneStatus() {
-  const [values, setValues] = useState(null);
-  const [tick, setTick] = useState(0);
-  useEffect(() => {
-    let cancelled = false;
-    const poll = async () => {
-      const status = await moonraker.queryObjects(TUNE_QUERY).catch(() => null);
-      if (!cancelled && status) setValues(readTuneStatus(status));
-    };
-    poll();
-    const timer = setInterval(poll, TUNE_POLL_MS);
-    return () => {
-      cancelled = true;
-      clearInterval(timer);
-    };
-  }, [tick]);
-  return { values, refresh: () => setTick((n) => n + 1) };
+  useEffect(() => tuneStore.use(), []);
+  return { values: useSyncExternalStore(tuneStore.subscribe, tuneStore.snapshot), refresh: tuneStore.refresh };
 }
 
 /** One value: label, what printer.cfg says, − / field / +, and the button back to printer.cfg. */

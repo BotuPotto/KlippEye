@@ -10,7 +10,7 @@
    Without [job_queue] in moonraker.conf none of this shows.
    ========================================================================== */
 
-const QUEUE_POLL_MS = 4000;
+const QUEUE_POLL_MS = 8000;
 const QUEUE_COPIES_MAX = 50;
 
 const jobQueueApi = {
@@ -43,42 +43,16 @@ const jobQueueApi = {
 };
 
 /** One store for the page: { available (null: not asked yet), jobs, state }, read while a part of the page needs it. */
-const jobQueueStore = (() => {
-  const listeners = new Set();
-  let state = { available: null, jobs: [], state: "", error: null };
-  let users = 0;
-  let stop = null;
-  const set = (next) => {
-    state = next;
-    listeners.forEach((fn) => fn());
-  };
-  const refresh = async () => {
-    try {
-      if (!(await moonrakerComponents()).has("job_queue")) return set({ available: false, jobs: [], state: "", error: null });
-      const result = await jobQueueApi.status();
-      if (result === null) set({ available: false, jobs: [], state: "", error: null });
-      else set({ available: true, jobs: Array.isArray(result.queued_jobs) ? result.queued_jobs : [], state: result.queue_state || "", error: null });
-    } catch (error) {
-      set({ ...state, error: error.message || tx("Error") });
-    }
-  };
-  return {
-    subscribe: (fn) => (listeners.add(fn), () => listeners.delete(fn)),
-    snapshot: () => state,
-    refresh,
-    use() {
-      users++;
-      if (users === 1) stop = startPolling(refresh, QUEUE_POLL_MS);
-      return () => {
-        users--;
-        if (users === 0 && stop) {
-          stop();
-          stop = null;
-        }
-      };
-    },
-  };
-})();
+const jobQueueStore = polledStore({ available: null, jobs: [], state: "", error: null }, QUEUE_POLL_MS, async (state, set) => {
+  try {
+    if (!(await moonrakerComponents()).has("job_queue")) return set({ available: false, jobs: [], state: "", error: null });
+    const result = await jobQueueApi.status();
+    if (result === null) set({ available: false, jobs: [], state: "", error: null });
+    else set({ available: true, jobs: Array.isArray(result.queued_jobs) ? result.queued_jobs : [], state: result.queue_state || "", error: null });
+  } catch (error) {
+    set({ ...state, error: error.message || tx("Error") });
+  }
+});
 
 function useJobQueue() {
   useEffect(() => jobQueueStore.use(), []);

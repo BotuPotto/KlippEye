@@ -9,7 +9,7 @@
    A name starting with _ stays hidden. Nothing to show: no card.
    ========================================================================== */
 
-const DEVICES_POLL_MS = 3000;
+const DEVICES_POLL_MS = 10000; // 1.198.15: a change made here is shown at once (patch) and read again; other changes wait up to this long
 const DEVICE_SLIDER_SEND_MS = 250;
 
 const powerApi = {
@@ -36,15 +36,7 @@ const prettyName = (name) => {
  * kind, detected, enabled }], ready }. Read every DEVICES_POLL_MS while the card is on screen.
  */
 const devicesStore = (() => {
-  const listeners = new Set();
-  let state = { power: null, pins: [], sensors: [], ready: false };
-  let users = 0;
-  let stop = null;
   let layout = null; // { pins, sensors } from the objects and the configuration, read once
-  const set = (next) => {
-    state = next;
-    listeners.forEach((fn) => fn());
-  };
   async function readLayout() {
     const objects = (await moonraker.objectsList()).filter(visibleObject);
     let settings = {};
@@ -61,7 +53,7 @@ const devicesStore = (() => {
     const sensors = objects.filter((object) => /^filament_(switch|motion)_sensor /.test(object)).map((object) => ({ object, name: objectName(object), kind: object.split(" ")[0] }));
     return { pins, sensors };
   }
-  async function refresh() {
+  async function read(state, set) {
     if (!layout) layout = await readLayout();
     const components = await moonrakerComponents();
     let power = null;
@@ -81,26 +73,7 @@ const devicesStore = (() => {
       ready: true,
     });
   }
-  return {
-    subscribe: (fn) => (listeners.add(fn), () => listeners.delete(fn)),
-    snapshot: () => state,
-    refresh: () => refresh().catch(noop),
-    /** Shows a change at once (the next reading confirms it). */
-    patch(fn) {
-      set(fn(state));
-    },
-    use() {
-      users++;
-      if (users === 1) stop = startPolling(refresh, DEVICES_POLL_MS);
-      return () => {
-        users--;
-        if (users === 0 && stop) {
-          stop();
-          stop = null;
-        }
-      };
-    },
-  };
+  return polledStore({ power: null, pins: [], sensors: [], ready: false }, DEVICES_POLL_MS, read);
 })();
 
 function useDevices() {

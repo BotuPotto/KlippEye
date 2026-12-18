@@ -417,13 +417,17 @@ function friendlyUpdateError(message) {
 function useUpdateDialog() {
   const [dialog, setDialog] = useState(CLOSED_DIALOG);
   const target = useRef({ name: null, full: false, ownProgram: false });
-  const pollTimer = useRef(null);
+  const pollTimer = useRef(null); // the function that stops the update's watch (startPolling), or null
+  const stopWatching = () => {
+    if (pollTimer.current) pollTimer.current();
+    pollTimer.current = null;
+  };
 
   const patch = (changes) => setDialog((previous) => ({ ...previous, ...changes }));
   const log = (message) => setDialog((previous) => ({ ...previous, log: [...(previous.log || []), "[" + localTimeString() + "] " + message] }));
   const progress = (percent, text) => patch({ progress: percent, ...(text ? { sub: text } : {}) });
   const close = () => {
-    clearInterval(pollTimer.current);
+    stopWatching();
     setDialog(CLOSED_DIALOG);
   };
 
@@ -431,7 +435,7 @@ function useUpdateDialog() {
     updateSocket.onProgress = log;
     return () => {
       updateSocket.onProgress = noop;
-      clearInterval(pollTimer.current);
+      stopWatching();
     };
   }, []);
 
@@ -454,19 +458,22 @@ function useUpdateDialog() {
   const watchUpdate = () => {
     let percent = 35;
     const startedAt = Date.now();
-    pollTimer.current = setInterval(async () => {
-      if (Date.now() - startedAt > UPDATE_POLL_LIMIT_MS) {
-        clearInterval(pollTimer.current);
+    let first = true; // startPolling reads at once: the update has not been seen busy yet, so the first run waits
+    pollTimer.current = startPolling(async () => {
+      if (first) return void (first = false);
+      const status = await fetchResult("/machine/update/status");
+      // the limit counts after a read: a phone that slept through the update (no polling while hidden) still sees it finished
+      if ((!status || status.busy) && Date.now() - startedAt > UPDATE_POLL_LIMIT_MS) {
+        stopWatching();
         patch({ cancel: { text: tx("Close") } }); // still running: let the user leave the dialog
         return;
       }
-      const status = await fetchResult("/machine/update/status");
       if (!status) return;
       if (status.busy) {
         percent = Math.min(90, percent + 2);
         return progress(percent, tx("Busy..."));
       }
-      clearInterval(pollTimer.current);
+      stopWatching();
       progress(100, tx("Completed!"));
       log(tx("Completed!"));
       showDone(h(ResultBox, { tone: "ok", title: tx("Update completed"), text: tx("Restarting the services...") }));

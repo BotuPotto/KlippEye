@@ -298,7 +298,23 @@ const moonraker = {
 /* ---------------------------------------------------------------------------
    backend — KlippEye backend
    ------------------------------------------------------------------------- */
+/** 1.198.15: the last /api/printer snapshot, shared. The temperature chart and the paper-test watch read it instead of
+ * asking Moonraker again; `sensors` are the chart's extra heaters and sensors the next read must carry. */
+const printerSnapshot = (() => {
+  const listeners = new Set();
+  return {
+    sensors: [],
+    publish: (snapshot) => listeners.forEach((fn) => fn(snapshot)),
+    subscribe: (fn) => (listeners.add(fn), () => listeners.delete(fn)),
+  };
+})();
+
 const backendApi = {
   /** Aggregated printer snapshot { heater_bed, extruder, raw: {...} }. */
-  printer: () => fetchJson("/api/printer?with=" + ["idle_timeout"].concat(capabilitiesStore.get().phaseCorrection ? ["phase_correction"] : []).join(",")), // 1.185.0: what the tuning cards follow
+  printer() {
+    const capabilities = capabilitiesStore.get();
+    // 1.185.0: what the tuning cards follow; 1.198.15: the paper test and the screws round, and the chart's sensors
+    const names = ["idle_timeout", "manual_probe"].concat(capabilities.phaseCorrection ? ["phase_correction"] : [], capabilities.bedScrewLayout && capabilities.bedScrewLayout.length ? ["bed_screws"] : [], printerSnapshot.sensors.map(encodeURIComponent));
+    return fetchJson("/api/printer?with=" + names.join(","));
+  },
 };

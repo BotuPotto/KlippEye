@@ -439,4 +439,15 @@ fake.state["moonraker_conf"] = "[server]\n"
 check("without a klippeye entry in moonraker.conf: GET says not listed, POST 409", cg.get("/api/update/channel").get_json()["listed"] is False and cg.post("/api/update/channel", json={"channel": "dev"}).status_code == 409)
 fake.state["moonraker_conf"] = None
 
+_tok = {"X-KlippEye-Token": internal}
+_st = ba.app.test_client().get("/api/print/detector/status?with=last_analysis", headers=_tok).get_json()
+check("1.198.15: the detector status carries the last analysis when asked (one call for the Home strip)", _st["ok"] and _st["last"]["ok"] and "last" not in ba.app.test_client().get("/api/print/detector/status", headers=_tok).get_json(), _st.get("last"))
+check("1.198.15: /api/printer takes the paper test and the chart's sensors, and only real temperature objects",
+      ba.printer_extras("manual_probe,temperature_sensor chamber,gcode_macro X,extruder1,bed_screws") == {"manual_probe": ["is_active"], "temperature_sensor chamber": ["temperature", "target", "power"], "extruder1": ["temperature", "target", "power"], "bed_screws": ["is_active"]}, ba.printer_extras("manual_probe,temperature_sensor chamber,gcode_macro X,extruder1,bed_screws"))
+
+_old = ba.detector.last_analysis
+ba.detector.last_analysis = {"analysis": {}, "raw": None}
+check("1.198.15: an analysis with raw None does not break the status call or the last analysis", ba.app.test_client().get("/api/print/detector/status?with=last_analysis", headers=_tok).get_json()["last"]["ok"] and ba.app.test_client().get("/api/print/last_analysis", headers=_tok).status_code == 200)
+ba.detector.last_analysis = _old
+
 finish()

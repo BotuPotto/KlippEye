@@ -81,6 +81,7 @@ Home Assistant / MQTT, updates, guided set-up. A help button (`HelpButton`) next
 - `backend/camera_snapshot.py` ↔ `frontend/src/app/16-settings.js` (the default snapshot);
 - `--oui-dur-exit` in `00-tokens.css` ↔ `LAYER_EXIT_MS` in `app/22-motion.js`;
 - `guess_z_moves` in `backend/camera_calibration.py` ↔ `guessZMoves` in `frontend/src/app/13-capabilities.js`;
+- `PRINTER_TEMP_OBJECT` (backend) ↔ `TEMP_OBJECT` in `frontend/src/app/43a-temperatures.js`;
 - `CONFIG_SPEC` (backend) ↔ its translations and the settings page (`59a-detector-settings.js`);
 - the monitor's `stats["status"]` lines (`klippeye_backend.py`, `monitor_core.py`) ↔ `DETECTOR_STATUS_TEXTS` in
   `app/55-ai-monitor.js` (`tests/backend/test_status_texts.py` checks them).
@@ -291,7 +292,7 @@ Status only. The history of every change is in `CHANGELOG.md` and in the plans; 
   70 findings (7 Must: the monitor blind when the online AI is unreachable, an unconfirmed CANCEL on a paused print, the
   camera behind the password on port 80, a guest SSRF, unlimited request bodies, the Kaggle notebook on a branch without
   the kept-out filter, pull-to-refresh over unsaved edits). 13 tasks and one optional (O1, the backend split); approved
-  by the owner on 18 Dec; tasks 1 to 6 done (1.198.9 to 1.198.14).
+  by the owner on 18 Dec; tasks 1 to 7 done (1.198.9 to 1.198.15).
 - **Missing features** (`docs/superpowers/plans/2026-12-01-missing-features.md`, the owner's list of 1 Dec): 13 tasks
   (pad labels at 320 px, last hand colours, Klipper config warnings, Moonraker announcements, «finished» moment on Home,
   web manifest, PID button, all cameras at once, more notification services, other Moonraker address / several
