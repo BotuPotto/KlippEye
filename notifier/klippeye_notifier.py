@@ -1112,7 +1112,7 @@ class Watcher:
     def _level(self, verdict: AiVerdict) -> int:
         """0 nothing, 1 pause, 2 cancel: what the verdict recommends once the dashboard's filters have been applied."""
         action = verdict.action.upper()
-        first = re.match(r"\W*(CANCEL|PAUSE)", action)  # 1.198.9: the first word only, as the backend reads it
+        first = re.match(r"\W*(CANCEL|PAUSE)", action)  # 1.198.9: the first word only; written twice with normalize_action in backend/ai_verdict.py
         level = {"CANCEL": 2, "PAUSE": 1}.get(first.group(1), 0) if first else 0
         ai = self.dash["ai"]
         if level and not all(ai["defects"].values()) and verdict.defects:  # without details (plain words): nothing to filter on

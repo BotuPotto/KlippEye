@@ -212,6 +212,10 @@ for _why, _post in (("the connection is refused", lambda *a, **k: (_ for _ in ()
     check("1.198.9: %s: the service is left alone, three sure looks give a local PAUSE «unavailable»" % _why,
           _det._online_ai_usable() is False and _r == [False, False, False] and ((_det.last_analysis or {}).get("analysis") or {}).get("local_reason") == "unavailable", (_r, _det.last_analysis, _det.ai_quota))
 _det.ai_quota = {}
+_lb.requests.post = lambda *a, **k: (_ for _ in ()).throw(_lb.requests.ReadTimeout("slow"))
+_det._ask_chain(_chain, _jpg, None, None, 50, "printing", "x.gcode", 10, 210, "en", None)
+check("1.198.9: a read timeout does not rest the service (asked again at the next question)", _det.ai_quota == {} and _det._online_ai_usable() is True, _det.ai_quota)
+_det.ai_quota = {}
 check("... after the pause the service is asked again", _det._online_ai_usable() is True)
 _det.last_analysis = None
 _det.local_enabled = False

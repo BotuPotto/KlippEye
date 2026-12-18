@@ -2689,7 +2689,7 @@ class LightDetector(FrameJudge):
             r = ask(used_reference)
         except requests.RequestException as error:   # 1.104: down, too slow: the next service of the chain is asked
             print(f"[OPENCV] {target['name']} does not answer: {error}")
-            return {"ok": False, "status": 0, "error": "%s: %s" % (target["name"], str(error)[:200])}
+            return {"ok": False, "status": 0, "down": isinstance(error, requests.ConnectionError), "error": "%s: %s" % (target["name"], str(error)[:200])}
         if r.status_code == 429:
             # 1.26.1: too many requests (the limits of the AI service's plan, per minute or per day). A short wait asked
             # by the service: wait it and ask once more; a long one (daily limit): give up, and (1.102) leave the AI
@@ -2709,7 +2709,7 @@ class LightDetector(FrameJudge):
             try:
                 r = ask(False)
             except requests.RequestException as error:
-                return {"ok": False, "status": 0, "error": "%s: %s" % (target["name"], str(error)[:200])}
+                return {"ok": False, "status": 0, "down": isinstance(error, requests.ConnectionError), "error": "%s: %s" % (target["name"], str(error)[:200])}
         if not r.ok:
             print(f"[OPENCV] IA error {r.status_code}: {r.text[:500]}")
             return {"ok": False, "status": r.status_code, "error": ai_services.error_detail(r)}
@@ -2767,8 +2767,8 @@ class LightDetector(FrameJudge):
             if self.ai_quota.get(target["provider"] + "/" + target["model"], 0) > time.time():
                 continue
             result = self._ask_ai(target, *args)
-            if not result["ok"] and result["status"] in (0, 401, 403):
-                # 1.198.9: no connection or a key refused: left alone as after a 429, so the local model can judge alone
+            if not result["ok"] and (result.get("down") or result["status"] in (401, 403)):
+                # 1.198.9: no connection (a read timeout is not) or a key refused: left alone as after a 429, so the local model can judge alone
                 self.ai_quota[target["provider"] + "/" + target["model"]] = time.time() + AI_QUOTA_PAUSE_S
             if result["ok"] and result["parsed"] is not None:
                 return result, target, errors
