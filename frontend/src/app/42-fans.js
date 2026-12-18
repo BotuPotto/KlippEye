@@ -74,13 +74,13 @@ async function fetchObjectNames() {
 
 /** Printer configuration (for each fan's max_power), or null when unavailable. */
 async function fetchPrinterConfig() {
-  for (const url of ["/printer/objects/query?configfile=config", "/printer/config"]) {
+  for (const url of ["/printer/objects/query?configfile=settings", "/printer/config"]) {
     try {
       const response = await fetchFresh(url);
       if (!response.ok) continue;
       const result = (await response.json()).result || {};
       const configfile = (result.status && result.status.configfile) || {};
-      const config = configfile.config || configfile.settings || result.config || result.status;
+      const config = configfile.settings || configfile.config || result.config || result.status;
       if (config) return config;
     } catch (e) {}
   }

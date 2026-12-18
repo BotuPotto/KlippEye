@@ -474,6 +474,10 @@ check("1.198.11: a guest may not make the Raspberry fetch an address (?url=), no
       and not access.guest_may("GET", "/server/files/list", {"root": "gcodes"}, "root=gcodes&root=config")
       and not access.guest_may("GET", "/printer/objects/query", {"configfile": ""}, "configfile")
       and not access.guest_may("GET", "/printer/objects/query", {"configfile": "config"}, "configfile=config")
+      and not access.guest_may("GET", "/printer/objects/query", {"configfile": "config"}, "configfile=config")
+      and not access.guest_may("GET", "/printer/objects/query", {"configfile": "settings,config"}, "configfile=settings,config")
+      and access.guest_may("GET", "/printer/objects/query", {"configfile": "settings"}, "configfile=settings")
+      and access.guest_may("GET", "/printer/objects/query", {"webhooks": "state", "configfile": "save_config_pending"}, "webhooks=state&configfile=save_config_pending")
       and access.guest_may("GET", "/printer/objects/query", {"extruder": ""}, "extruder")
       and access.guest_may("GET", "/server/files/list", {"root": "gcodes"}, "root=gcodes"))
 for query in ("/api/camera/snapshot?url=http://192.168.1.30/snap.jpg", "/server/files/list?root=gcodes&root:str=config", "/printer/objects/query?configfile=config"):
@@ -482,6 +486,9 @@ via_nginx = dict(H, **{"X-Original-Method": "GET", "X-Original-URI": "/server/fi
 check("1.198.11: ... also behind nginx's auth_request", device(guest).get("/api/auth/check", headers=via_nginx).status_code == 403)
 check("1.198.11: ... and a guest still sees the printer's objects", device(guest).get("/printer/objects/query?extruder", headers=H).status_code != 403)
 
+kb.requests.request = lambda *a, **k: Photo()
+check("1.198.11: ... an upload path with a suffix (/api/filesX) is not exempt from the size limit",
+      device(admin).post("/api/filesX", data=b"{" + b"1" * (9 * 1024 * 1024), content_type="application/json", headers=H).status_code == 413)
 big = b"{" + b"1" * (9 * 1024 * 1024)
 r = kb.app.test_client().post("/api/auth/login", data=big, content_type="application/json", headers=H)
 check("1.198.11: 9 MB to the public login is refused with 413 before any parsing (finding 6)", r.status_code == 413, r.status_code)

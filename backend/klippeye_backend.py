@@ -345,7 +345,7 @@ def _access_guard():
     internal = _is_internal()
     method, path, args, raw_query = _asked()
     # 1.198.11: nobody, logged in or not, makes the Pi read a huge body into memory (waitress takes up to 1 GiB)
-    if (request.content_length or 0) > MAX_BODY and not request.path.startswith(UPLOAD_PATHS):
+    if (request.content_length or 0) > MAX_BODY and not any(request.path == p or request.path.startswith(p + "/") for p in UPLOAD_PATHS):
         return _refuse(413, "too_large", bt("The request is too large.", _lang()))
     if settings.get("network_checks", True) and not internal:
         if not access.host_allowed(request.host, settings.get("allowed_hosts")):
@@ -1292,9 +1292,9 @@ def webcam_proxy(path="", number=None):
     try:
         headers = dict(local_headers(url), **{CAMERA_HOP: "1"})
         if request.method == "POST":
-            upstream = requests.post(url, data=request.get_data(), headers=dict(headers, **{"Content-Type": request.content_type or "application/json"}), timeout=15, stream=True)
+            upstream = requests.post(url, data=request.get_data(), headers=dict(headers, **{"Content-Type": request.content_type or "application/json"}), timeout=15, stream=True, allow_redirects=False)
         else:
-            upstream = requests.get(url, headers=headers, timeout=15, stream=True)
+            upstream = requests.get(url, headers=headers, timeout=15, stream=True, allow_redirects=False)
         response = relay(upstream)
     except requests.RequestException as error:
         release()
@@ -1907,7 +1907,8 @@ def fetch_picture(url, timeout=4):
     and any answer is read in pieces up to a size and a total time. -> (ok, status_code, headers, content) like requests;
     raises requests.RequestException."""
     deadline = time.time() + 2 * timeout
-    with requests.get(url, timeout=timeout, stream=True, headers=local_headers(url)) as answer:
+    headers = local_headers(url)
+    with requests.get(url, timeout=timeout, stream=True, headers=headers, allow_redirects=not headers) as answer:   # the token never follows a redirect
         if answer.headers.get("Content-Type", "").lower().startswith("multipart/"):
             raise requests.RequestException("this is a video stream, not a photo address")
         pieces, size = [], 0

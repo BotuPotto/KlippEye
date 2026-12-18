@@ -13,6 +13,8 @@ Access: the camera works behind the password on port 80, and guests, big request
 - At most four camera views are served at once, and the next one gets a clear 503 instead of freezing the others. The
   single photo of `/api/print/snapshot` is read as one photo, never a stream that does not end. A second phone asking for the app while one
   download runs gets a 503 at once, not after two minutes.
+- A guest may ask Klipper for `configfile` only with named fields (`settings`, `save_config_pending`), never the raw file text.
+  The dashboard now asks for those fields, so a guest page loads as before.
 - The login page and the access messages are now in all 13 languages (Dutch, Czech, Japanese and Turkish were missing).
 - The public status page no longer lists the allowed host names. Asking the AI about a log or the print works with POST
   only, so a page elsewhere cannot spend your quota by opening an address. Two saves of the password or the
