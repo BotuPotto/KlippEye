@@ -1,5 +1,19 @@
 # Changelog (Cosa cambia in ogni release)
 
+## 1.198.9
+
+The AI monitor no longer goes blind when the internet or an AI key fails, and it stops less often on weak evidence.
+
+- When the internet is down, or an online AI service refuses its key (401, 403), that service is left alone for ten
+  minutes, as after a «limit used up» answer. The local model then judges alone, and three sure looks propose a pause.
+  Before, every question failed and the monitor said nothing for the rest of the print.
+- When the second look cannot be made, a proposed cancel becomes a pause. If you paused the print yourself during that
+  wait, the monitor writes «the print was paused before the second look» and does nothing more.
+- A stop with no defect details is now downgraded to continue when a minimum confidence is set, as the setting says.
+- The notifier counts a defect only at or above that minimum. With «empty bed» switched off, a weak spaghetti guess next
+  to a strong empty bed no longer pauses the print.
+- The notifier reads the first word of the verdict, so «CONTINUE (do not cancel)» is no longer a cancel.
+
 ## 1.198.8
 
 The docs follow the cleanup of 1.198.3 to 1.198.7, and the last leftovers go.

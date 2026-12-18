@@ -187,6 +187,32 @@ _with_scores([0.95, 0.95, 0.95])
 [_det._local_look(_frame, 9000.0 + 15 * k, False) for k in range(3)]
 check("... and «off» (the online AI switched off)", ((_det.last_analysis or {}).get("analysis") or {}).get("local_reason") == "off", _det.last_analysis)
 _det.ai_online = True
+import ai_services as _ais  # noqa: E402
+
+
+class _Refused:   # an answer of 401: the key is not accepted
+    ok, status_code, text = False, 401, "bad key"
+
+    def json(self):
+        return {"error": {"message": "bad key"}}
+
+
+_ai_json = os.path.join(tmp(), "ai.json")
+json.dump({"keys": {"groq": "k" * 30}}, open(_ai_json, "w"))
+_lb.AI_CONFIG_PATH = _ai_json   # a key is there: only the connection or the key can keep the online AI from answering
+_jpg = os.path.join(tmp(), "look.jpg")
+open(_jpg, "wb").write(fakes.jpeg(_frame))
+for _why, _post in (("the connection is refused", lambda *a, **k: (_ for _ in ()).throw(_lb.requests.ConnectionError("no route"))), ("the key is refused (401)", lambda *a, **k: _Refused())):
+    _det.ai_quota, _det.last_analysis, _det.last_ai_call = {}, None, 0
+    _chain = _ais.resolve_chain(_lb._read_ai_file(), "monitor")
+    _lb.requests.post = _post
+    _det._ask_chain(_chain, _jpg, None, None, 50, "printing", "x.gcode", 10, 210, "en", None)
+    _with_scores([0.95, 0.95, 0.95])
+    _r = [_det._local_look(_frame, 12000.0 + 15 * k, False) for k in range(3)]
+    check("1.198.9: %s: the service is left alone, three sure looks give a local PAUSE «unavailable»" % _why,
+          _det._online_ai_usable() is False and _r == [False, False, False] and ((_det.last_analysis or {}).get("analysis") or {}).get("local_reason") == "unavailable", (_r, _det.last_analysis, _det.ai_quota))
+_det.ai_quota = {}
+check("... after the pause the service is asked again", _det._online_ai_usable() is True)
 _det.last_analysis = None
 _det.local_enabled = False
 _with_scores([0.95])

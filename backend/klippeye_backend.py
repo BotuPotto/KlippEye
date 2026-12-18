@@ -2767,6 +2767,9 @@ class LightDetector(FrameJudge):
             if self.ai_quota.get(target["provider"] + "/" + target["model"], 0) > time.time():
                 continue
             result = self._ask_ai(target, *args)
+            if not result["ok"] and result["status"] in (0, 401, 403):
+                # 1.198.9: no connection or a key refused: left alone as after a 429, so the local model can judge alone
+                self.ai_quota[target["provider"] + "/" + target["model"]] = time.time() + AI_QUOTA_PAUSE_S
             if result["ok"] and result["parsed"] is not None:
                 return result, target, errors
             if result["ok"]:   # 1.149.0: an answer that cannot be read is no answer: the next service is asked
@@ -2876,6 +2879,12 @@ class LightDetector(FrameJudge):
                     record_alert({"outcome": "print ended before the second look", "score": score, "model": final_model,
                                   "action": parsed.get("action"), "summary": parsed.get("summary")}, img_path, ref_path)
                     return
+                if still == "paused":
+                    # 1.198.9: the person paused it meanwhile: nothing left to pause, and a CANCEL must not follow
+                    print("[OPENCV] second look not made: the print is paused")
+                    record_alert({"outcome": "print paused before the second look", "score": score, "model": final_model,
+                                  "action": parsed.get("action"), "summary": parsed.get("summary")}, img_path, ref_path)
+                    return
                 again = self._ai_picture("confirm") if still == "printing" else None
                 if again:
                     # 1.124: the local model's opinion of the new picture goes with the question (not the old one's)
@@ -2913,6 +2922,7 @@ class LightDetector(FrameJudge):
                 "image_path": img_path,
                 "with_reference": used_reference,
                 "analysis": parsed,
+                "min_confidence": self.ai_min_confidence,  # 1.198.9: the notifier counts a defect only at or above it
                 "raw": answer
             }
             self.stats["status"] = f"AI: {parsed.get('action','?')} - {str(parsed.get('summary',''))[:40]}"
@@ -3709,6 +3719,7 @@ def api_print_last_analysis():
             "progress": la.get("progress"),
             "filename": la.get("filename"),
             "analysis": la.get("analysis"),
+            "min_confidence": la.get("min_confidence"),
             "raw": la.get("raw","")[:1000],
             "alert_id": la.get("alert_id"),
             "image": la.get("image"),

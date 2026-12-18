@@ -1367,6 +1367,7 @@
  "Not saved: {error}": "保存されませんでした:{error}",
  "Not started": "未開始",
  "Not stopped: the print ended before the second look.": "停止しませんでした:2回目の確認の前に印刷が終了しました。",
+ "Not stopped: the print was paused before the second look.": "停止しませんでした:2回目の確認の前に印刷が一時停止されました。",
  "Not used": "未使用",
  "Not used now: the camera is calibrated, so the monitor watches the whole bed outside the parts. These are used again only if the calibration is lost or the whole-bed watching is switched off.": "今は使いません。カメラがキャリブレーション済みなので、モニターはパーツ以外のベッド全体を監視します。キャリブレーションが失われたとき、またはベッド全体の監視をオフにしたときにだけ、再び使われます。",
  "Not used: the button is hidden.": "使われません:ボタンは非表示です。",

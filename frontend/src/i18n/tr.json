@@ -1367,6 +1367,7 @@
  "Not saved: {error}": "Kaydedilmedi: {error}",
  "Not started": "Başlamadı",
  "Not stopped: the print ended before the second look.": "Durdurulmadı: baskı ikinci bakıştan önce bitti.",
+ "Not stopped: the print was paused before the second look.": "Durdurulmadı: baskı ikinci bakıştan önce duraklatıldı.",
  "Not used": "Kullanılmıyor",
  "Not used now: the camera is calibrated, so the monitor watches the whole bed outside the parts. These are used again only if the calibration is lost or the whole-bed watching is switched off.": "Şimdi kullanılmıyor: kamera kalibre edildi, bu yüzden monitör parçaların dışındaki tüm tablayı izler. Bunlar yalnızca kalibrasyon kaybolursa ya da tüm tabla izleme kapatılırsa yeniden kullanılır.",
  "Not used: the button is hidden.": "Kullanılmıyor: düğme gizli.",

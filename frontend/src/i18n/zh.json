@@ -1341,6 +1341,7 @@
  "Not saved: {error}": "未保存：{error}",
  "Not started": "未开始",
  "Not stopped: the print ended before the second look.": "未停止：打印在第二次查看前已结束。",
+ "Not stopped: the print was paused before the second look.": "未停止:第二次检查之前打印已被暂停。",
  "Not used": "未使用",
  "Not used now: the camera is calibrated, so the monitor watches the whole bed outside the parts. These are used again only if the calibration is lost or the whole-bed watching is switched off.": "现在未使用：摄像头已校准，所以监控会观察零件之外的整个热床。只有在校准丢失或整床观察被关闭时才会再次使用这些设置。",
  "Not used: the button is hidden.": "未使用：按钮已隐藏。",

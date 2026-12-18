@@ -1367,6 +1367,7 @@
  "Not saved: {error}": "Niet opgeslagen: {error}",
  "Not started": "Niet gestart",
  "Not stopped: the print ended before the second look.": "Niet gestopt: de print eindigde vóór de tweede blik.",
+ "Not stopped: the print was paused before the second look.": "Niet gestopt: de print was gepauzeerd vóór de tweede blik.",
  "Not used": "Niet gebruikt",
  "Not used now: the camera is calibrated, so the monitor watches the whole bed outside the parts. These are used again only if the calibration is lost or the whole-bed watching is switched off.": "Nu niet gebruikt: de camera is gekalibreerd, dus de monitor bewaakt het hele bed buiten de onderdelen. Deze worden pas weer gebruikt als de kalibratie verloren gaat of het bewaken van het hele bed wordt uitgezet.",
  "Not used: the button is hidden.": "Niet gebruikt: de knop is verborgen.",

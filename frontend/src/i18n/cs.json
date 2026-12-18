@@ -1367,6 +1367,7 @@
  "Not saved: {error}": "Neuloženo: {error}",
  "Not started": "Nespuštěno",
  "Not stopped: the print ended before the second look.": "Nezastaveno: tisk skončil před druhým pohledem.",
+ "Not stopped: the print was paused before the second look.": "Nezastaveno: tisk byl pozastaven před druhým pohledem.",
  "Not used": "Nepoužívá se",
  "Not used now: the camera is calibrated, so the monitor watches the whole bed outside the parts. These are used again only if the calibration is lost or the whole-bed watching is switched off.": "Teď se nepoužívá: kamera je zkalibrovaná, takže monitor sleduje celý stůl mimo díly. Použijí se znovu, jen když se ztratí kalibrace nebo se vypne sledování celého stolu.",
  "Not used: the button is hidden.": "Nepoužívá se: tlačítko je skryté.",

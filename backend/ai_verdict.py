@@ -150,9 +150,12 @@ def confirm_stop(first, second, language="en"):
     """A stop proposed by the AI holds only if a second look, AI_CONFIRM_DELAY_S later on a new picture, proposes a stop
     too (1.102): a real failure stays (spaghetti grows, a part stays off the bed), a reflection, a shadow or the head
     passing over do not. `second` None: the second look could not be made (an error of the service): the first stands,
-    so a real failure is never let go for that. -> the verdict that counts."""
+    so a real failure is never let go for that; a CANCEL becomes PAUSE (1.198.9: nobody looked at it twice). -> the verdict that counts."""
     if second is None:
-        return dict(first, confirmed=None)
+        out = dict(first, confirmed=None)
+        if normalize_action(first.get("action")) == "CANCEL":
+            out["action"] = "PAUSE"
+        return out
     if normalize_action(second.get("action")) in ("PAUSE", "CANCEL"):
         out = dict(first, confirmed=True)
         if normalize_action(second.get("action")) == "PAUSE" and normalize_action(first.get("action")) == "CANCEL":
@@ -261,8 +264,6 @@ def apply_min_confidence(parsed, minimum, language="en"):
     if minimum <= 0 or action not in ("PAUSE", "CANCEL"):
         return parsed, False
     defects = [v for k, v in parsed.items() if k in AI_DEFECT_KEYS and isinstance(v, dict)]
-    if not defects:
-        return parsed, False  # an answer without details cannot be filtered
     for d in defects:
         confidence = d.get("confidence")
         if d.get("detected") is True and isinstance(confidence, (int, float)) and not isinstance(confidence, bool) and confidence >= minimum:

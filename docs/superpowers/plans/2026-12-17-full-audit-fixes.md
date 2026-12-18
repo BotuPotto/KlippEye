@@ -18,7 +18,7 @@ its task).
 
 | Task | What | Findings | Status |
 |---|---|---|---|
-| 1. Monitor verdicts: AI unreachable, unconfirmed CANCEL, confidence rules | backend + notifier | 1, 7, 10, 11, 57 | todo |
+| 1. Monitor verdicts: AI unreachable, unconfirmed CANCEL, confidence rules | backend + notifier | 1, 7, 10, 11, 57 | done (1.198.9, branch claude/bold-maxwell-gwsyiq) |
 | 2. Monitor between prints: counters, the rest after an alarm, recordings, the put-off question, the Home strip | backend + dashboard | 8, 9, 12, 13, 14, 66, 67 | todo |
 | 3. Access: the camera behind the password, guests, body size, threads, locks | backend | 2, 3, 6, 15, 16, 19, 47, 48, 49, 51 | todo |
 | 4. Web front and small backend limits | `scripts/web_front.py`, backend | 17, 18, 50, 52, 53, 54, 55 | todo |
