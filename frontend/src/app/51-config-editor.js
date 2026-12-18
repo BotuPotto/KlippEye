@@ -724,10 +724,10 @@ function EditorScreen({ session, onClose, inline, onDirtyChange }) {
           }),
       ),
     h("div", { className: "editor-body", ref: hostRef }),
-    versionsOpen && createPortal(h(ConfigVersionsDialog, { path, current: viewRef.current ? viewRef.current.state.doc.toString() : text, onRestore: restoreVersion, onClose: () => setVersionsOpen(false) }), document.body),
+    createPortal(h(Presence, null, versionsOpen && h(ConfigVersionsDialog, { path, current: viewRef.current ? viewRef.current.state.doc.toString() : text, onRestore: restoreVersion, onClose: () => setVersionsOpen(false) })), document.body),
     h(ConfirmDialog, {
       open: confirmingDiscard,
-      zIndex: 10002,
+      overScreen: true,
       icon: h(Icons.CancelCircle),
       title: tx("Unsaved changes"),
       subtitle: path,
@@ -738,7 +738,7 @@ function EditorScreen({ session, onClose, inline, onDirtyChange }) {
     }),
     h(ConfirmDialog, {
       open: Boolean(restartAsk),
-      zIndex: 10002,
+      overScreen: true,
       icon: h(Icons.CancelCircle),
       title: tx("Restart Klipper anyway?"),
       subtitle: path,
@@ -755,7 +755,7 @@ function EditorScreen({ session, onClose, inline, onDirtyChange }) {
     }),
     h(ConfirmDialog, {
       open: Boolean(conflict),
-      zIndex: 10002,
+      overScreen: true,
       icon: h(Icons.CancelCircle),
       title: tx("The file has changed"),
       subtitle: path,

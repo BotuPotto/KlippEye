@@ -1,5 +1,20 @@
 # Changelog (Cosa cambia in ogni release)
 
+## 1.198.16
+
+Dialogs now work with the keyboard and a screen reader, and they all share one piece of code.
+
+- When a dialog or a sheet opens, the focus moves into it. Tab stays inside, Escape closes it, and the focus goes back to
+  the button you used. Before, Tab walked on behind the dialog. The full-screen views (camera, console, the viewers,
+  the guided set-up) and a macro's prompt window do not keep Tab inside yet.
+- Every dialog, sheet and menu panel says that it is a dialog and gives its name to a screen reader. The confirmations
+  (Cancel print, Save config, Start the queue) did not.
+- The list of earlier versions of a config file now leaves with the same short animation as the other dialogs.
+- The window a macro opens with a prompt now lies above the sheets, as its comment always said. It was drawn below them.
+- Nothing else looks different. Under the surface, 34 dialogs that each had their own copy of the backdrop, the scroll
+  lock and the back button now use one `Layer`, and the stacking order comes from five named levels instead of numbers
+  written by hand.
+
 ## 1.198.15
 
 The dashboard asks the printer for less when it sits idle, and a camera nobody watches stops streaming.

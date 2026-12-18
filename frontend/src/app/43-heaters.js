@@ -137,7 +137,6 @@ function TemperatureDialog({ dialog, onChange, onClose, onConfirm, onMaterial, o
   const materials = settings.materials || [];
   const spool = useActiveSpoolTemps(); // 1.113: the spool in use (Spoolman), when its filament has temperatures
   const inputRef = useRef(null);
-  useBackHandler(() => (onClose(), true), dialog.open);
   useEffect(() => {
     if (!dialog.open) return;
     const timer = setTimeout(() => inputRef.current && inputRef.current.focus(), 100);
@@ -147,8 +146,8 @@ function TemperatureDialog({ dialog, onChange, onClose, onConfirm, onMaterial, o
   if (!dialog.open) return null;
   const spec = HEATERS[dialog.kind];
   return h(
-    "div",
-    { className: "modal", onClick: (e) => e.target === e.currentTarget && onClose() },
+    Layer,
+    { className: "modal", label: spec.label, onClose: onClose },
     h(
       "div",
       { className: "modal-card", onClick: (e) => e.stopPropagation() },

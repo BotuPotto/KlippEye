@@ -1150,7 +1150,6 @@ function SettingsHome({ menu }) {
 }
 
 function SettingsDrawer({ menu, updates, printing, lockReason, homedAxes, busy, actions }) {
-  useBodyScrollLock(true);
   const { settings } = useSettings();
   const { page } = menu;
   const wide = useIsDesktop();
@@ -1222,11 +1221,11 @@ function SettingsDrawer({ menu, updates, printing, lockReason, homedAxes, busy, 
   if (wide) {
     const inside = page && pageRoot(page) !== page; // a page inside another one: the arrow goes back to it
     return h(
-      "div",
-      { className: "drawer-overlay drawer-overlay--panel", onClick: (event) => event.target === event.currentTarget && menu.close() },
+      Layer,
+      { className: "drawer-overlay drawer-overlay--panel", label: tx("Settings"), back: false, onClose: () => menu.close() },
       h(
         "aside",
-        { className: "drawer drawer--panel", role: "dialog", "aria-modal": "true", "aria-label": tx("Settings") },
+        { className: "drawer drawer--panel" },
         h(
           "nav",
           { className: "drawer__side", "aria-label": tx("Settings") },
@@ -1252,12 +1251,12 @@ function SettingsDrawer({ menu, updates, printing, lockReason, homedAxes, busy, 
     );
   }
   return h(
-    "div",
-    { className: "drawer-overlay", onClick: (event) => event.target === event.currentTarget && menu.close() },
+    Layer,
+    { className: "drawer-overlay", label: tx("Settings"), back: false, onClose: () => menu.close() },
     h(
       "aside",
       // 1.65: on a phone a page fills the screen (the list is the side panel)
-      { className: cx("drawer", page && "drawer--full"), ref: panelRef, role: "dialog", "aria-modal": "true", "aria-label": tx("Settings"), onTouchStart, onTouchMove, onTouchEnd, onTouchCancel },
+      { className: cx("drawer", page && "drawer--full"), ref: panelRef, onTouchStart, onTouchMove, onTouchEnd, onTouchCancel },
       h(
         "div",
         { className: "drawer__head" },

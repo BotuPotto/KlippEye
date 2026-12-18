@@ -15,8 +15,8 @@
   color: var(--oui-text);
   font-family: var(--oui-font);
 }
-.screen--editor { z-index: 10000; }
-.screen--viewer { z-index: 10001; }
+.screen--editor { z-index: var(--oui-z-screen); }
+.screen--viewer { z-index: calc(var(--oui-z-screen) + 1); }
 
 .screen-bar {
   display: flex;

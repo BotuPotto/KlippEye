@@ -438,10 +438,6 @@ function AiPanelLayer({ monitor, onSettings }) {
     aiPanelListeners.add(setOpen);
     return () => aiPanelListeners.delete(setOpen);
   }, []);
-  useBackHandler(() => {
-    closeAiPanel();
-    return true;
-  }, open);
   useEffect(() => {
     if (!open) return undefined;
     const onKey = (event) => event.key === "Escape" && !document.querySelector(".photo-viewer") && closeAiPanel();
@@ -453,11 +449,11 @@ function AiPanelLayer({ monitor, onSettings }) {
     null,
     open &&
       h(
-        "div",
-        { className: "help-overlay ai-panel-overlay", onClick: (event) => event.target === event.currentTarget && closeAiPanel() },
+        Layer,
+        { className: "help-overlay ai-panel-overlay", label: tx("AI monitoring"), onClose: () => closeAiPanel() },
         h(
           "div",
-          { className: "help-sheet ai-panel", role: "dialog", "aria-modal": "true", "aria-label": tx("AI monitoring"), "data-ai-panel": "1" },
+          { className: "help-sheet ai-panel", "data-ai-panel": "1" },
           h(
             "div",
             { className: "help-sheet__head" },

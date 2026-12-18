@@ -119,7 +119,6 @@ const versionDate = (seconds) => new Date(seconds * 1000).toLocaleString(LOCALE,
  * (`current`): the lines that would go (−) and those that would come back (+).
  */
 function ConfigVersionsDialog({ path, current, onRestore, onClose }) {
-  useBackHandler(onClose, true);
   const [entries, setEntries] = useState(null);
   const [error, setError] = useState(null);
   const [chosen, setChosen] = useState(null); // { entry, content } or { entry, loading }
@@ -150,11 +149,11 @@ function ConfigVersionsDialog({ path, current, onRestore, onClose }) {
   const label = (entry) => (entry.kind === "kept" ? tx("Before a save from here") : tx("Klipper's backup (SAVE_CONFIG)"));
 
   return h(
-    "div",
-    { className: "confirm-overlay", style: { zIndex: 10002 }, onClick: (event) => event.target === event.currentTarget && onClose() },
+    Layer,
+    { className: "confirm-overlay confirm-overlay--over-screen", label: tx("Earlier versions"), onClose: onClose },
     h(
       "div",
-      { className: "confirm-card cfg-versions", role: "dialog", "aria-label": tx("Earlier versions") },
+      { className: "confirm-card cfg-versions" },
       h("div", { className: "dialog-head" }, h("div", { className: "dialog-head__icon" }, h(Icons.Clock, { size: 22 })), h("div", null, h("div", { className: "dialog-title" }, tx("Earlier versions")), h("div", { className: "dialog-sub" }, path))),
       !chosen &&
         h(

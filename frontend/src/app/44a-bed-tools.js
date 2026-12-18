@@ -347,13 +347,11 @@ function ScrewRow({ id, result, layout }) {
 }
 
 function ScrewsSheet({ controller }) {
-  useBodyScrollLock(true);
-  useBackHandler(() => (controller.closeScrews(), true), true);
   const { screws, screwLayout } = controller;
   const ids = Object.keys(screws.results).sort((a, b) => screwNumber(a) - screwNumber(b));
   return h(
-    "div",
-    { className: "sheet-overlay sheet-overlay--screws", onClick: (event) => event.target === event.currentTarget && controller.closeScrews() },
+    Layer,
+    { className: "sheet-overlay sheet-overlay--screws", label: tx("Bed screws"), onClose: () => controller.closeScrews() },
     h(
       "div",
       { className: "sheet-card sheet-card--column" },
@@ -392,7 +390,6 @@ function ScrewsSheet({ controller }) {
 const BED_SCREWS_POLL_MS = 1000;
 
 function BedScrewsSheet({ controller }) {
-  useBodyScrollLock(true);
   const layout = controller.bedScrewLayout;
   const [status, setStatus] = useState(null); // the bed_screws object
   const [busy, setBusy] = useState(""); // the command being sent
@@ -441,8 +438,8 @@ function BedScrewsSheet({ controller }) {
   const active = status && status.is_active && !finished;
 
   return h(
-    "div",
-    { className: "sheet-overlay sheet-overlay--screws", "data-calibration": "bed-screws", onClick: (event) => event.target === event.currentTarget && !running && close() },
+    Layer,
+    { className: "sheet-overlay sheet-overlay--screws", "data-calibration": "bed-screws", label: tx("Bed screws"), back: false, onClose: () => !running && close() },
     h(
       "div",
       { className: "sheet-card sheet-card--column bed-screws", "data-state": finished ? "done" : active ? status.state || "adjust" : "waiting" },
@@ -509,7 +506,6 @@ const MANUAL_PROBE_TOOL = { short: "Manual probe", generic: true };
 const TESTZ_STEPS = [-1, -0.1, -0.05, -0.01, 0.01, 0.05, 0.1, 1];
 
 function ManualProbeSheet({ controller }) {
-  useBodyScrollLock(true);
   const { tool, baseline, since, generic } = controller.manualProbe;
   const [probe, setProbe] = useState(null); // the manual_probe object
   const [busy, setBusy] = useState("");
@@ -564,8 +560,8 @@ function ManualProbeSheet({ controller }) {
   const z = probe && typeof probe.z_position === "number" ? formatNumber(probe.z_position, 3) : "–";
 
   return h(
-    "div",
-    { className: "sheet-overlay sheet-overlay--screws", "data-calibration": generic ? "manual-probe" : "twist", onClick: (event) => event.target === event.currentTarget && !active && close() },
+    Layer,
+    { className: "sheet-overlay sheet-overlay--screws", "data-calibration": generic ? "manual-probe" : "twist", label: generic ? tx("Nozzle height") : tx("Axis ") + tool.axis, back: false, onClose: () => !active && close() },
     h(
       "div",
       { className: "sheet-card sheet-card--column manual-probe", "data-state": active ? "active" : "waiting" },

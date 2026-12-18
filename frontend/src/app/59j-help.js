@@ -436,10 +436,6 @@ function HelpSection({ section, highlight }) {
 /** The guide over everything (also over the settings menu). */
 function HelpLayer() {
   const state = useHelpState();
-  useBackHandler(() => {
-    closeHelp();
-    return true;
-  }, Boolean(state));
   useEffect(() => {
     if (!state) return undefined;
     const onKey = (event) => event.key === "Escape" && (event.stopPropagation(), closeHelp());
@@ -452,11 +448,11 @@ function HelpLayer() {
     null,
     guide &&
       h(
-        "div",
-        { className: "help-overlay", onClick: (event) => event.target === event.currentTarget && closeHelp() },
+        Layer,
+        { className: "help-overlay", label: guide.title, onClose: () => closeHelp() },
         h(
           "div",
-          { className: "help-sheet", role: "dialog", "aria-modal": "true", "aria-label": guide.title, "data-help-open": state.page },
+          { className: "help-sheet", "data-help-open": state.page },
           h("div", { className: "help-sheet__head" }, h("span", { className: "help-sheet__mark", "aria-hidden": "true" }, "?"), h("div", { className: "help-sheet__title" }, guide.title), h("button", { type: "button", className: "header-btn drawer__btn", "aria-label": tx("Close"), onClick: closeHelp }, h(Icons.Close))),
           h("div", { className: "help-sheet__body" }, guide.sections.map((section) => h(HelpSection, { key: section.id, section, highlight: state.section === section.id }))),
         ),

@@ -11,7 +11,7 @@
 .confirm-overlay {
   position: fixed;
   inset: 0;
-  z-index: 9999;
+  z-index: var(--oui-z-layer);
   display: flex;
   justify-content: center;
   background: rgba(var(--oui-black-rgb), 0.5);
@@ -82,6 +82,10 @@
   font-size: 14px;
 }
 .dialog-close:hover { background: var(--oui-surface-3); color: var(--oui-text); }
+/* a Layer takes the focus itself (app/20-ui-primitives.js): no ring around the whole screen */
+[role="dialog"][tabindex="-1"]:focus { outline: none; }
+/* a confirmation opened from a full-screen view (the editor) lies above it */
+.confirm-overlay--over-screen { z-index: var(--oui-z-over-screen); }
 /* number fields of the dialogs: big enough that iOS does not zoom in */
 .modal-input { min-height: 56px; font-size: 20px; font-weight: 600; }
 
@@ -90,7 +94,7 @@
   position: fixed;
   bottom: calc(var(--oui-nav-h) + 30px + env(safe-area-inset-bottom, 0px));
   left: 50%;
-  z-index: 99999;
+  z-index: var(--oui-z-top);
   width: max-content; /* as wide as its text (left: 50% alone would squeeze it into half the screen), up to the margin below */
   max-width: calc(100% - 32px);
   padding: 12px 20px;

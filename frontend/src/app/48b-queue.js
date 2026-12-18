@@ -74,7 +74,6 @@ async function queueAction(run, done) {
    Adding a file
    ------------------------------------------------------------------------- */
 function QueueAddDialog({ item, onClose }) {
-  useBackHandler(onClose, true);
   const queue = useSyncExternalStore(jobQueueStore.subscribe, jobQueueStore.snapshot);
   const [count, setCount] = useState(1);
   const [idle, setIdle] = useState(null); // the printer is free: with the queue ready, the first job starts at once
@@ -95,11 +94,11 @@ function QueueAddDialog({ item, onClose }) {
   };
   const clampCount = (value) => Math.max(1, Math.min(QUEUE_COPIES_MAX, value));
   return h(
-    "div",
-    { className: "confirm-overlay", onClick: (e) => e.target === e.currentTarget && onClose() },
+    Layer,
+    { className: "confirm-overlay", label: tx("Add to the queue"), onClose: onClose },
     h(
       "div",
-      { className: "confirm-card queue-add", role: "dialog", "aria-label": tx("Add to the queue"), onClick: (e) => e.stopPropagation() },
+      { className: "confirm-card queue-add", onClick: (e) => e.stopPropagation() },
       h("div", { className: "dialog-head" }, h("div", { className: "dialog-head__icon" }, h(Icons.Queue, { size: 22 })), h("div", null, h("div", { className: "dialog-title" }, tx("Add to the queue")), h("div", { className: "dialog-sub" }, item.fileName))),
       h(
         "div",

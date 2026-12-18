@@ -354,21 +354,66 @@ function useBodyScrollLock(active) {
   useEffect(() => (active ? acquireScrollLock() : undefined), [active]);
 }
 
+const FOCUSABLE = 'a[href], button:not([disabled]), input:not([disabled]):not([type="hidden"]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])';
+
+/**
+ * 1.198.16: the one overlay of every dialog, sheet and full-screen view. Use it inside a Presence:
+ *   h(Presence, null, open && h(Layer, { className: "confirm-overlay", label: tx("Title"), onClose }, card))
+ * `className` is the overlay's own classes (they give it its place and its z-index token). It sets role="dialog" and the
+ * name, closes on a tap on the backdrop, locks the page's scroll, answers the phone's back button and Escape with `onClose`
+ * (`back={false}`: the caller registers its own), moves the focus in (to an autofocus field, else to the overlay itself, so
+ * no keyboard pops up), keeps Tab inside and gives the focus back to what had it. Other props go to the overlay's div.
+ */
+function Layer({ className, label, onClose, back = true, children, ...rest }) {
+  const ref = useRef(null);
+  const before = useRef(undefined);
+  if (before.current === undefined) before.current = document.activeElement; // read before React moves it (autoFocus)
+  useBodyScrollLock(true);
+  useBackHandler(() => (onClose(), true), back);
+  useEffect(() => {
+    const layer = ref.current;
+    if (layer && !layer.contains(document.activeElement)) layer.focus({ preventScroll: true });
+    return () => {
+      // not when the focus already went to another layer opened meanwhile (a sheet that hands over to its details)
+      const now = document.activeElement;
+      const from = before.current;
+      if ((!now || now === document.body) && from && from.isConnected && from.focus) from.focus({ preventScroll: true });
+    };
+  }, []);
+  const keepTab = (event) => {
+    if (event.key !== "Tab" || event.defaultPrevented) return; // a layer inside this one handled it
+    const items = [...ref.current.querySelectorAll(FOCUSABLE)].filter((item) => item.getClientRects().length);
+    const first = items[0];
+    const last = items[items.length - 1];
+    const here = document.activeElement;
+    if (!first || here === ref.current) {
+      event.preventDefault();
+      ((event.shiftKey ? last : first) || ref.current).focus();
+    } else if (event.shiftKey ? here === first : here === last) {
+      event.preventDefault();
+      (event.shiftKey ? last : first).focus();
+    }
+  };
+  return h(
+    "div",
+    { ...rest, ref, className, role: "dialog", "aria-modal": "true", "aria-label": label, tabIndex: -1, onKeyDown: keepTab, onClick: (e) => e.target === e.currentTarget && onClose() },
+    children,
+  );
+}
+
 /**
  * Yes/no confirmation card used by SAVE_CONFIG and CANCEL PRINT.
  * `tone` picks the colour set: "neutral" (blue confirm) or "danger" (red confirm).
+ * `overScreen`: it opens from a full-screen view (the editor), so it lies above it.
  */
-function ConfirmDialog({ open, tone = "neutral", icon, title, subtitle, message, confirmLabel, cancelLabel = tx("Cancel"), onConfirm, onCancel, zIndex }) {
-  useBodyScrollLock(open);
-  // 1.153.0: the phone's back button and Escape (15a-back.js) cancel it, like the tap outside
-  useBackHandler(() => (onCancel(), true), open);
+function ConfirmDialog({ open, tone = "neutral", icon, title, subtitle, message, confirmLabel, cancelLabel = tx("Cancel"), onConfirm, onCancel, overScreen }) {
   return h(
     Presence,
     null,
     open &&
       h(
-        "div",
-        { className: "confirm-overlay", style: zIndex ? { zIndex } : undefined, onClick: (e) => e.target === e.currentTarget && onCancel() },
+        Layer,
+        { className: cx("confirm-overlay", overScreen && "confirm-overlay--over-screen"), label: title, onClose: onCancel },
         h(
           "div",
           { className: cx("confirm-card", tone === "danger" && "confirm-card--danger"), onClick: (e) => e.stopPropagation() },

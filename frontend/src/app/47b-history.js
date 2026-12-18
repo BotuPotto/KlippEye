@@ -496,8 +496,6 @@ function HistoryNote({ value, onSave }) {
 }
 
 function HistoryJobSheet({ job, history, onClose, onPrint }) {
-  useBodyScrollLock(true);
-  useBackHandler(onClose, true);
   const [confirming, setConfirming] = useState(false);
   const thumbnail = jobThumbnail(job);
   const remove = async () => {
@@ -513,11 +511,11 @@ function HistoryJobSheet({ job, history, onClose, onPrint }) {
     }
   };
   return h(
-    "div",
-    { className: "sheet-overlay sheet-overlay--details", onClick: (e) => e.target === e.currentTarget && onClose() },
+    Layer,
+    { className: "sheet-overlay sheet-overlay--details", label: jobName(job), onClose: onClose },
     h(
       "div",
-      { className: "sheet-card sheet-card--column file-details history-job", role: "dialog", "aria-label": jobName(job) },
+      { className: "sheet-card sheet-card--column file-details history-job" },
       h("div", { className: "sheet-header sheet-header--bar" }, h("div", { className: "dialog-title file-details__title" }, jobName(job)), h("button", { className: "dialog-close", onClick: onClose, "aria-label": tx("Close") }, "✕")),
       h(
         "div",
@@ -553,7 +551,7 @@ function HistoryJobSheet({ job, history, onClose, onPrint }) {
     h(ConfirmDialog, {
       open: confirming,
       tone: "danger",
-      zIndex: 10002,
+      overScreen: true,
       icon: h(Icons.Trash),
       title: tx("Remove from the history?"),
       subtitle: jobName(job),

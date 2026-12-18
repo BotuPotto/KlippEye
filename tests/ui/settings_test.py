@@ -151,7 +151,7 @@ with sync_playwright() as p:
     open_menu(P)
     box = pg.locator(".drawer").bounding_box()
     ok("it slides in from the left, at most 420 px wide and never covering the whole page (1.195: floating 10 px from the edges)", box["x"] == 10 and box["y"] == 10 and box["width"] <= 420 and box["width"] <= 390 - 40, box)
-    ok("it is a dialog with a name", pg.locator(".drawer").get_attribute("role") == "dialog" and pg.locator(".drawer").get_attribute("aria-label") == "Impostazioni")
+    ok("it is a dialog with a name (1.198.16: the role is on the layer around the panel)", pg.locator(".drawer-overlay").get_attribute("role") == "dialog" and pg.locator(".drawer-overlay").get_attribute("aria-label") == "Impostazioni")
     titles = pg.locator(".set-entry .oui-row__name").all_inner_texts()
     ok("the guided set-up first, then the pages in five groups (1.60: printer / camera and AI / notifications and appearance / go to / system)", titles == ["Configurazione guidata", "Le tue stampanti", "Funzioni della stampante", "Macro", "Movimento e Z-offset", "Materiali", "Telecamera", "Monitor IA", "Notifiche", "Aspetto", "Lingua", "Indirizzi", "Accesso", "Home Assistant / MQTT", "Aggiornamenti"], titles)
     summaries = pg.locator(".set-entry__meta").all_inner_texts()

@@ -115,7 +115,6 @@ function PidDialogs({ pid, heater }) {
   const spec = HEATERS[pid.kind];
   const running = pid.phase === "running";
   const target = parseInt(pid.target) || 0;
-  useBackHandler(() => (pid.close(), true), pid.open);
   return h(
     React.Fragment,
     null,
@@ -124,8 +123,8 @@ function PidDialogs({ pid, heater }) {
       null,
       pid.open &&
         h(
-          "div",
-          { className: "modal", "data-pid-dialog": "", onClick: (e) => e.target === e.currentTarget && pid.close() },
+          Layer,
+          { className: "modal", "data-pid-dialog": "", label: tx("Calibrate PID") + " · " + spec.label.toLowerCase(), onClose: () => pid.close() },
           h(
             "div",
             { className: "modal-card", onClick: (e) => e.stopPropagation() },

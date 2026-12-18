@@ -33,7 +33,7 @@
 .help-overlay {
   position: fixed;
   inset: 0;
-  z-index: 9996; /* above the menu (9990) and the guided set-up (9992), below the confirmations (9999) */
+  z-index: calc(var(--oui-z-layer) - 3); /* above the menu and the guided set-up, below the confirmations */
   display: flex;
   align-items: flex-end;
   justify-content: center;
@@ -77,7 +77,7 @@
 .setup-overlay {
   position: fixed;
   inset: 0;
-  z-index: 9992;
+  z-index: calc(var(--oui-z-layer) - 7);
   display: flex;
   justify-content: center;
   background: rgba(var(--oui-black-rgb), 0.55);

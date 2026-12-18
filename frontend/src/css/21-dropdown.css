@@ -7,11 +7,11 @@
 .menu-chevron { display: inline-flex; transition: transform var(--oui-dur-base) var(--oui-ease); }
 .menu-chevron.is-open { transform: rotate(180deg); }
 
-.oui-menu-scrim { position: fixed; inset: 0; z-index: 199990; } /* 1.63: on the body, above every layer (a menu is opened from the topmost one) */
+.oui-menu-scrim { position: fixed; inset: 0; z-index: var(--oui-z-menu); } /* 1.63: on the body, above every layer (a menu is opened from the topmost one) */
 
 .oui-menu {
   position: fixed;
-  z-index: 199991;
+  z-index: calc(var(--oui-z-menu) + 1);
   box-sizing: border-box;
   --oui-pad: 8px;
   --oui-r-in: calc(var(--oui-r-tile) - var(--oui-bw) - var(--oui-pad));

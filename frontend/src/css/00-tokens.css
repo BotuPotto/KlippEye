@@ -15,6 +15,14 @@
   --oui-bg: #040507;
   --oui-backdrop-rgb: 122, 92, 255;             /* the dark violet of the logo's tile: pools of it fade to the black above */
 
+  /* ---- stacking (1.198.16): the layers from the lowest; a new one takes a token, never a number ---- */
+  --oui-z-page: 900;            /* bars floating over the page */
+  --oui-z-layer: 9999;          /* dialogs, sheets and confirmations; the menu panel, guide and full views lie a few below */
+  --oui-z-screen: 10000;        /* full-screen editor (viewers one above) */
+  --oui-z-over-screen: 10002;   /* a dialog opened from a full-screen view, a macro's window */
+  --oui-z-top: 99999;           /* toasts, the connection strip, pull to refresh */
+  --oui-z-menu: 199990;         /* dropdown menus: above every layer (the menu itself one more) */
+
   /* ---- glass surfaces (white at low alpha over the backdrop) ---- */
   --oui-surface: rgba(255, 255, 255, 0.058);    /* cards */
   --oui-surface-2: rgba(255, 255, 255, 0.082);  /* tiles, fields and rows inside a card */

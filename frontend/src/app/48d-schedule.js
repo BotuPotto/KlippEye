@@ -105,7 +105,6 @@ function scheduleQuickChoices() {
 
 /** «Schedule the print»: a day and a time, a word about the bed, «Schedule». */
 function ScheduleDialog({ item, onClose }) {
-  useBackHandler(onClose, true);
   const start = scheduleQuickChoices()[0].date;
   const [day, setDay] = useState(toDateInput(start));
   const [time, setTime] = useState(toTimeInput(start));
@@ -132,11 +131,11 @@ function ScheduleDialog({ item, onClose }) {
     }
   };
   return h(
-    "div",
-    { className: "confirm-overlay", onClick: (e) => e.target === e.currentTarget && onClose() },
+    Layer,
+    { className: "confirm-overlay", label: tx("Schedule the print"), onClose: onClose },
     h(
       "div",
-      { className: "confirm-card schedule-add", role: "dialog", "aria-label": tx("Schedule the print"), onClick: (e) => e.stopPropagation() },
+      { className: "confirm-card schedule-add", onClick: (e) => e.stopPropagation() },
       h("div", { className: "dialog-head" }, h("div", { className: "dialog-head__icon" }, h(Icons.Clock, { size: 22 })), h("div", null, h("div", { className: "dialog-title" }, tx("Schedule the print")), h("div", { className: "dialog-sub" }, item.fileName))),
       h(
         "div",

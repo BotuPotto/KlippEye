@@ -25,7 +25,7 @@ its task).
 | 5. Notifier and install | notifier, `scripts/` | 20, 21, 22, 56, 58, 59, 60, 64 | done (1.198.13, branch claude/bold-maxwell-gwsyiq) |
 | 6. Dashboard bugs | dashboard | 5, 29, 33, 35, 36, part of 70 (end time, log race) | done (1.198.14, branch claude/bold-maxwell-gwsyiq) |
 | 7. Dashboard load | dashboard (+ `/api/printer`) | 30, 31, 34, 45 | done (1.198.15, branch claude/bold-maxwell-gwsyiq) |
-| 8. Dialogs: one `Layer`, focus, roles, z-index tokens | dashboard | 32, part of 70 (z-index, versions dialog) | todo |
+| 8. Dialogs: one `Layer`, focus, roles, z-index tokens | dashboard | 32, part of 70 (z-index, versions dialog) | done (1.198.16, branch claude/bold-maxwell-gwsyiq) |
 | 9. The look: desktop duplicates, file grid, motion, touch, colours | dashboard | 37, 38, rest of 70 | todo |
 | 10. Android app 1.10.4: bridge secret everywhere, renderer, background | app + dashboard | 24, 25, 26, 68 | todo |
 | 11. Training data guard | `ml/` | 4, 27, 28, 69 | todo |

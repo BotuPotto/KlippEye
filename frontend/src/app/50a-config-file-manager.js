@@ -303,8 +303,6 @@ function ConfigNewMenuButton({ manager }) {
    UI: the menu of a row
    ------------------------------------------------------------------------- */
 function ConfigActionSheet({ manager }) {
-  useBodyScrollLock(true);
-  useBackHandler(() => (manager.closeMenu(), true), true);
   const ignoreEarlyClick = useEarlyClickGuard();
   const item = manager.menuItem;
   const isFolder = item.type === "folder";
@@ -320,8 +318,8 @@ function ConfigActionSheet({ manager }) {
       ? { icon: h(Icons.Image), title: tx("View image"), subtitle: tx("Full-screen preview") }
       : { icon: h(Icons.Code), title: tx("Open in the editor"), subtitle: tx("Read and edit the text") };
   return h(
-    "div",
-    { className: "sheet-overlay sheet-overlay--actions", onClickCapture: ignoreEarlyClick, onClick: (e) => e.target === e.currentTarget && manager.closeMenu() },
+    Layer,
+    { className: "sheet-overlay sheet-overlay--actions", onClickCapture: ignoreEarlyClick, label: item.name, onClose: () => manager.closeMenu() },
     h(
       "div",
       { className: "sheet-card" },
@@ -358,8 +356,6 @@ function ConfigNameDialog({ manager }) {
   const dialog = manager.nameDialog;
   const inputRef = useRef(null);
   const isOpen = Boolean(dialog);
-  useBodyScrollLock(isOpen);
-  useBackHandler(() => (manager.closeName(), true), isOpen);
 
   useEffect(() => {
     if (!isOpen) return;
@@ -380,8 +376,8 @@ function ConfigNameDialog({ manager }) {
   const title = dialog.mode === "rename" ? (dialog.item.type === "folder" ? tx("Rename folder") : tx("Rename file")) : spec.title;
   const submit = () => canSubmit && !manager.busy && manager.submitName();
   return h(
-    "div",
-    { className: "modal", onClick: (e) => e.target === e.currentTarget && manager.closeName() },
+    Layer,
+    { className: "modal", label: title, onClose: () => manager.closeName() },
     h(
       "div",
       { className: "modal-card", onClick: (e) => e.stopPropagation() },
@@ -431,8 +427,6 @@ function PickRow({ icon, glyph, name, meta, onClick }) {
 }
 
 function ConfigMoveSheet({ manager }) {
-  useBodyScrollLock(true);
-  useBackHandler(() => (manager.closeMove(), true), true);
   const item = manager.moveItem;
   const [browse, setBrowse] = useState(parentPath(item.path)); // the folder being looked into: the item goes there
   const [listing, setListing] = useState({ entries: null, error: "" });
@@ -470,8 +464,8 @@ function ConfigMoveSheet({ manager }) {
     );
 
   return h(
-    "div",
-    { className: "sheet-overlay sheet-overlay--folders", onClick: (e) => e.target === e.currentTarget && manager.closeMove() },
+    Layer,
+    { className: "sheet-overlay sheet-overlay--folders", label: tx("Move to…"), onClose: () => manager.closeMove() },
     h(
       "div",
       { className: "sheet-card sheet-card--column" },

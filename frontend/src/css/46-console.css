@@ -46,7 +46,7 @@
 .console-full {
   position: fixed;
   inset: 0;
-  z-index: 9995;
+  z-index: calc(var(--oui-z-layer) - 4);
   display: flex;
   flex-direction: column;
   gap: 12px;

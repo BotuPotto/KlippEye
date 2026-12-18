@@ -235,6 +235,14 @@ img, video { max-width: 100%; height: auto; }
   --oui-bg: #040507;
   --oui-backdrop-rgb: 122, 92, 255;             /* the dark violet of the logo's tile: pools of it fade to the black above */
 
+  /* ---- stacking (1.198.16): the layers from the lowest; a new one takes a token, never a number ---- */
+  --oui-z-page: 900;            /* bars floating over the page */
+  --oui-z-layer: 9999;          /* dialogs, sheets and confirmations; the menu panel, guide and full views lie a few below */
+  --oui-z-screen: 10000;        /* full-screen editor (viewers one above) */
+  --oui-z-over-screen: 10002;   /* a dialog opened from a full-screen view, a macro's window */
+  --oui-z-top: 99999;           /* toasts, the connection strip, pull to refresh */
+  --oui-z-menu: 199990;         /* dropdown menus: above every layer (the menu itself one more) */
+
   /* ---- glass surfaces (white at low alpha over the backdrop) ---- */
   --oui-surface: rgba(255, 255, 255, 0.058);    /* cards */
   --oui-surface-2: rgba(255, 255, 255, 0.082);  /* tiles, fields and rows inside a card */
@@ -624,7 +632,7 @@ details[open] > summary::after { transform: translateY(2px) rotate(-135deg); }
   position: fixed;
   top: calc(env(safe-area-inset-top, 0px) + var(--oui-header-h) + 8px); /* just under the header */
   left: 50%;
-  z-index: 99999;
+  z-index: var(--oui-z-top);
   width: max-content;
   max-width: calc(100% - 32px);
   padding: 9px 18px;
@@ -1100,7 +1108,7 @@ select.oui-field option { background: var(--oui-glass-solid); color: var(--oui-t
   position: fixed;
   left: 50%;
   bottom: calc(14px + env(safe-area-inset-bottom, 0px));
-  z-index: 900; /* above the page and the top bar, below every dialog, sheet and full-screen layer (9999+) */
+  z-index: var(--oui-z-page); /* above the page and the top bar, below every dialog, sheet and full-screen layer */
   display: flex;
   align-items: stretch;
   gap: 2px;
@@ -1177,11 +1185,11 @@ body:has(.modal, .confirm-overlay, .sheet-overlay, .screen) .bottom-nav { opacit
 .menu-chevron { display: inline-flex; transition: transform var(--oui-dur-base) var(--oui-ease); }
 .menu-chevron.is-open { transform: rotate(180deg); }
 
-.oui-menu-scrim { position: fixed; inset: 0; z-index: 199990; } /* 1.63: on the body, above every layer (a menu is opened from the topmost one) */
+.oui-menu-scrim { position: fixed; inset: 0; z-index: var(--oui-z-menu); } /* 1.63: on the body, above every layer (a menu is opened from the topmost one) */
 
 .oui-menu {
   position: fixed;
-  z-index: 199991;
+  z-index: calc(var(--oui-z-menu) + 1);
   box-sizing: border-box;
   --oui-pad: 8px;
   --oui-r-in: calc(var(--oui-r-tile) - var(--oui-bw) - var(--oui-pad));
@@ -1542,7 +1550,7 @@ body.is-tab-swiping .bottom-nav__pill { transition: none; }
   top: 0;
   left: 0;
   right: 0;
-  z-index: 999999;
+  z-index: var(--oui-z-top);
   display: flex;
   align-items: center;
   justify-content: center;
@@ -1591,7 +1599,7 @@ body.is-pulling { overscroll-behavior-y: none; }
 .confirm-overlay {
   position: fixed;
   inset: 0;
-  z-index: 9999;
+  z-index: var(--oui-z-layer);
   display: flex;
   justify-content: center;
   background: rgba(var(--oui-black-rgb), 0.5);
@@ -1662,6 +1670,10 @@ body.is-pulling { overscroll-behavior-y: none; }
   font-size: 14px;
 }
 .dialog-close:hover { background: var(--oui-surface-3); color: var(--oui-text); }
+/* a Layer takes the focus itself (app/20-ui-primitives.js): no ring around the whole screen */
+[role="dialog"][tabindex="-1"]:focus { outline: none; }
+/* a confirmation opened from a full-screen view (the editor) lies above it */
+.confirm-overlay--over-screen { z-index: var(--oui-z-over-screen); }
 /* number fields of the dialogs: big enough that iOS does not zoom in */
 .modal-input { min-height: 56px; font-size: 20px; font-weight: 600; }
 
@@ -1670,7 +1682,7 @@ body.is-pulling { overscroll-behavior-y: none; }
   position: fixed;
   bottom: calc(var(--oui-nav-h) + 30px + env(safe-area-inset-bottom, 0px));
   left: 50%;
-  z-index: 99999;
+  z-index: var(--oui-z-top);
   width: max-content; /* as wide as its text (left: 50% alone would squeeze it into half the screen), up to the margin below */
   max-width: calc(100% - 32px);
   padding: 12px 20px;
@@ -1896,7 +1908,7 @@ body.is-pulling { overscroll-behavior-y: none; }
 
 /* ---- 1.35: full screen (app/41-camera.js CameraFullscreen) ---- */
 .camera-head-actions { display: flex; align-items: center; gap: 8px; }
-.camera-full { position: fixed; inset: 0; z-index: 9995; overflow: hidden; background: var(--oui-black); }
+.camera-full { position: fixed; inset: 0; z-index: calc(var(--oui-z-layer) - 4); overflow: hidden; background: var(--oui-black); }
 .camera-full__stage { position: absolute; inset: 0; }
 .camera-full__stage.is-rotated { inset: auto; top: 50%; left: 50%; transform: translate(-50%, -50%) rotate(90deg); }
 .camera-full__video { display: block; width: 100%; height: 100%; border: 0; background: var(--oui-black); object-fit: contain; }
@@ -2661,7 +2673,7 @@ body.is-pulling { overscroll-behavior-y: none; }
 .console-full {
   position: fixed;
   inset: 0;
-  z-index: 9995;
+  z-index: calc(var(--oui-z-layer) - 4);
   display: flex;
   flex-direction: column;
   gap: 12px;
@@ -2713,7 +2725,7 @@ body.is-pulling { overscroll-behavior-y: none; }
    Windows opened by macros (app/46b-macro-prompt.js)
    ========================================================================== */
 
-.macro-prompt-overlay { z-index: 260; } /* over the other sheets: a macro is waiting for it */
+.macro-prompt-overlay { z-index: var(--oui-z-over-screen); } /* over the other sheets: a macro is waiting for it */
 .macro-prompt { display: flex; flex-direction: column; width: min(440px, calc(100vw - 32px)); max-height: calc(100dvh - 48px); }
 .macro-prompt .dialog-head { position: relative; padding-right: 40px; }
 .macro-prompt .dialog-close { position: absolute; top: 0; right: 0; }
@@ -3894,7 +3906,7 @@ button.ai-header-badge { cursor: pointer; font: inherit; color: inherit; }
 .zoom-photo img { display: block; width: 100%; height: 100%; object-fit: cover; }
 .zoom-photo__hint { position: absolute; right: 4px; bottom: 4px; display: grid; place-items: center; width: 22px; height: 22px; border-radius: 50%; background: rgba(var(--oui-black-rgb), 0.55); color: var(--oui-white); }
 /* 1.67: the picture over the whole screen, like the camera's full screen */
-.photo-viewer { position: fixed; inset: 0; z-index: 10001; overflow: hidden; background: var(--oui-black); }
+.photo-viewer { position: fixed; inset: 0; z-index: calc(var(--oui-z-screen) + 1); overflow: hidden; background: var(--oui-black); }
 .photo-viewer__stage { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; }
 .photo-viewer__stage img { display: block; width: 100%; height: 100%; object-fit: contain; touch-action: pinch-zoom; }
 .photo-viewer__stage.is-rotated { inset: auto; top: 50%; left: 50%; transform: translate(-50%, -50%) rotate(90deg); }
@@ -4096,8 +4108,8 @@ button.ai-header-badge { cursor: pointer; font: inherit; color: inherit; }
   color: var(--oui-text);
   font-family: var(--oui-font);
 }
-.screen--editor { z-index: 10000; }
-.screen--viewer { z-index: 10001; }
+.screen--editor { z-index: var(--oui-z-screen); }
+.screen--viewer { z-index: calc(var(--oui-z-screen) + 1); }
 
 .screen-bar {
   display: flex;
@@ -4255,7 +4267,7 @@ button.ai-header-badge { cursor: pointer; font: inherit; color: inherit; }
 /* the defaults weigh nothing (:where), so a variant set in an earlier file (.sheet-overlay--details in 47-files.css…)
    still wins over them: before 1.42 these came later and undid the sizes of those variants */
 :where(.sheet-overlay) {
-  --sheet-z: 9999;
+  --sheet-z: var(--oui-z-layer);
   --sheet-gutter: 16px;
   --sheet-width: 420px;
   --sheet-max-height: none;
@@ -4273,12 +4285,12 @@ button.ai-header-badge { cursor: pointer; font: inherit; color: inherit; }
   backdrop-filter: blur(14px);
 }
 .sheet-overlay--params {
-  --sheet-z: 100000;
+  --sheet-z: var(--oui-z-over-screen);
   --sheet-width: 480px;
   --sheet-max-height: 85vh;
 }
 .sheet-overlay--picker {
-  --sheet-z: 99999;
+  --sheet-z: var(--oui-z-over-screen);
   --sheet-width: 640px;
   --sheet-max-height: 88vh;
 
@@ -4735,7 +4747,7 @@ button.ai-header-badge { cursor: pointer; font: inherit; color: inherit; }
 .drawer-overlay {
   position: fixed;
   inset: 0;
-  z-index: 9990; /* above the page and the top bar; the confirmations (9999) lie above it */
+  z-index: calc(var(--oui-z-layer) - 9); /* above the page and the top bar; the confirmations lie above it */
   background: rgba(var(--oui-black-rgb), 0.5);
   -webkit-backdrop-filter: blur(14px);
   backdrop-filter: blur(14px);
@@ -5375,7 +5387,7 @@ html[data-mode="light"] .drawer .oui-list { box-shadow: inset 0 0 0 1px var(--ou
 .nt-phone-step__body p { margin: 0; }
 
 /* the invitation, once, in the app */
-.nt-invite { position: fixed; left: 50%; transform: translateX(-50%); bottom: calc(var(--oui-nav-h) + 26px + env(safe-area-inset-bottom, 0px)); z-index: 950;
+.nt-invite { position: fixed; left: 50%; transform: translateX(-50%); bottom: calc(var(--oui-nav-h) + 26px + env(safe-area-inset-bottom, 0px)); z-index: calc(var(--oui-z-page) + 50);
   width: min(calc(100% - 2 * var(--oui-gutter)), 520px); box-sizing: border-box; display: flex; flex-wrap: wrap; align-items: center; gap: 10px;
   padding: 12px 14px; border-radius: 16px; background: var(--oui-glass); -webkit-backdrop-filter: blur(var(--oui-blur)); backdrop-filter: blur(var(--oui-blur));
   border: 1px solid var(--oui-stroke-strong); box-shadow: var(--oui-shadow-float); }
@@ -5451,7 +5463,7 @@ body:has(.modal, .confirm-overlay, .sheet-overlay, .screen, .drawer) .nt-invite 
 .help-overlay {
   position: fixed;
   inset: 0;
-  z-index: 9996; /* above the menu (9990) and the guided set-up (9992), below the confirmations (9999) */
+  z-index: calc(var(--oui-z-layer) - 3); /* above the menu and the guided set-up, below the confirmations */
   display: flex;
   align-items: flex-end;
   justify-content: center;
@@ -5495,7 +5507,7 @@ body:has(.modal, .confirm-overlay, .sheet-overlay, .screen, .drawer) .nt-invite 
 .setup-overlay {
   position: fixed;
   inset: 0;
-  z-index: 9992;
+  z-index: calc(var(--oui-z-layer) - 7);
   display: flex;
   justify-content: center;
   background: rgba(var(--oui-black-rgb), 0.55);
@@ -10940,7 +10952,7 @@ function usePrinterFunctions() {
    ========================================================================== */
 
 /** Written by build.py from the VERSION file of the release; stays as it is when the page is built by hand. */
-const DASHBOARD_RELEASE = "1.198.15";
+const DASHBOARD_RELEASE = "1.198.16";
 const dashboardRelease = () => (DASHBOARD_RELEASE.startsWith("__") ? "sviluppo" : DASHBOARD_RELEASE);
 
 /** The interface level this page needs from the backend (the backend says its own in /api/version). */
@@ -12030,21 +12042,66 @@ function useBodyScrollLock(active) {
   useEffect(() => (active ? acquireScrollLock() : undefined), [active]);
 }
 
+const FOCUSABLE = 'a[href], button:not([disabled]), input:not([disabled]):not([type="hidden"]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])';
+
+/**
+ * 1.198.16: the one overlay of every dialog, sheet and full-screen view. Use it inside a Presence:
+ *   h(Presence, null, open && h(Layer, { className: "confirm-overlay", label: tx("Title"), onClose }, card))
+ * `className` is the overlay's own classes (they give it its place and its z-index token). It sets role="dialog" and the
+ * name, closes on a tap on the backdrop, locks the page's scroll, answers the phone's back button and Escape with `onClose`
+ * (`back={false}`: the caller registers its own), moves the focus in (to an autofocus field, else to the overlay itself, so
+ * no keyboard pops up), keeps Tab inside and gives the focus back to what had it. Other props go to the overlay's div.
+ */
+function Layer({ className, label, onClose, back = true, children, ...rest }) {
+  const ref = useRef(null);
+  const before = useRef(undefined);
+  if (before.current === undefined) before.current = document.activeElement; // read before React moves it (autoFocus)
+  useBodyScrollLock(true);
+  useBackHandler(() => (onClose(), true), back);
+  useEffect(() => {
+    const layer = ref.current;
+    if (layer && !layer.contains(document.activeElement)) layer.focus({ preventScroll: true });
+    return () => {
+      // not when the focus already went to another layer opened meanwhile (a sheet that hands over to its details)
+      const now = document.activeElement;
+      const from = before.current;
+      if ((!now || now === document.body) && from && from.isConnected && from.focus) from.focus({ preventScroll: true });
+    };
+  }, []);
+  const keepTab = (event) => {
+    if (event.key !== "Tab" || event.defaultPrevented) return; // a layer inside this one handled it
+    const items = [...ref.current.querySelectorAll(FOCUSABLE)].filter((item) => item.getClientRects().length);
+    const first = items[0];
+    const last = items[items.length - 1];
+    const here = document.activeElement;
+    if (!first || here === ref.current) {
+      event.preventDefault();
+      ((event.shiftKey ? last : first) || ref.current).focus();
+    } else if (event.shiftKey ? here === first : here === last) {
+      event.preventDefault();
+      (event.shiftKey ? last : first).focus();
+    }
+  };
+  return h(
+    "div",
+    { ...rest, ref, className, role: "dialog", "aria-modal": "true", "aria-label": label, tabIndex: -1, onKeyDown: keepTab, onClick: (e) => e.target === e.currentTarget && onClose() },
+    children,
+  );
+}
+
 /**
  * Yes/no confirmation card used by SAVE_CONFIG and CANCEL PRINT.
  * `tone` picks the colour set: "neutral" (blue confirm) or "danger" (red confirm).
+ * `overScreen`: it opens from a full-screen view (the editor), so it lies above it.
  */
-function ConfirmDialog({ open, tone = "neutral", icon, title, subtitle, message, confirmLabel, cancelLabel = tx("Cancel"), onConfirm, onCancel, zIndex }) {
-  useBodyScrollLock(open);
-  // 1.153.0: the phone's back button and Escape (15a-back.js) cancel it, like the tap outside
-  useBackHandler(() => (onCancel(), true), open);
+function ConfirmDialog({ open, tone = "neutral", icon, title, subtitle, message, confirmLabel, cancelLabel = tx("Cancel"), onConfirm, onCancel, overScreen }) {
   return h(
     Presence,
     null,
     open &&
       h(
-        "div",
-        { className: "confirm-overlay", style: zIndex ? { zIndex } : undefined, onClick: (e) => e.target === e.currentTarget && onCancel() },
+        Layer,
+        { className: cx("confirm-overlay", overScreen && "confirm-overlay--over-screen"), label: title, onClose: onCancel },
         h(
           "div",
           { className: cx("confirm-card", tone === "danger" && "confirm-card--danger"), onClick: (e) => e.stopPropagation() },
@@ -13518,8 +13575,6 @@ function ServiceRow({ service, menu }) {
 }
 
 function PowerSheet({ menu, klipper }) {
-  useBodyScrollLock(true);
-  useBackHandler(() => (menu.close(), true), true);
   const { services } = menu;
   const view = klipper.view;
   const noKlipper = Boolean(view) && !view.restart && view.phase === "disconnected";
@@ -13531,11 +13586,11 @@ function PowerSheet({ menu, klipper }) {
   else serviceList = h("div", { className: "oui-list" }, services.list.map((service) => h(ServiceRow, { key: service.name, service, menu })));
 
   return h(
-    "div",
-    { className: "sheet-overlay sheet-overlay--power", onClick: (e) => e.target === e.currentTarget && menu.close() },
+    Layer,
+    { className: "sheet-overlay sheet-overlay--power", label: tx("Power and services"), onClose: () => menu.close() },
     h(
       "div",
-      { className: "sheet-card sheet-card--column", role: "dialog", "aria-label": tx("Power and services") },
+      { className: "sheet-card sheet-card--column" },
       h(
         "div",
         { className: "power-sheet__head" },
@@ -13764,18 +13819,16 @@ function PrinterTile({ label, host, peek, self, onOpen }) {
 }
 
 function PrintersOverview({ onClose }) {
-  useBodyScrollLock(true);
-  useBackHandler(onClose, true);
   const { settings } = useSettings();
   const printers = settings.printers;
   const peeks = usePrinterPeeks(printers, true);
   const here = printerName(settings.printer);
   return h(
-    "div",
-    { className: "sheet-overlay sheet-overlay--details sheet-overlay--printers", onClick: (event) => event.target === event.currentTarget && onClose() },
+    Layer,
+    { className: "sheet-overlay sheet-overlay--details sheet-overlay--printers", label: txc("printers", "Overview"), onClose: onClose },
     h(
       "div",
-      { className: "sheet-card sheet-card--column printers-overview", role: "dialog", "aria-label": txc("printers", "Overview") },
+      { className: "sheet-card sheet-card--column printers-overview" },
       h("div", { className: "sheet-header sheet-header--bar" }, h("div", { className: "dialog-title" }, tx("Your printers")), h("button", { className: "dialog-close", onClick: onClose, "aria-label": tx("Close") }, "✕")),
       h(
         "div",
@@ -14710,8 +14763,6 @@ function LightRow({ light, view, detail, controller }) {
 }
 
 function LightsPanel({ controller, onClose }) {
-  useBodyScrollLock(true);
-  useBackHandler(onClose, true);
   const { settings, update } = useSettings();
   const details = useLightDetails(controller.lights);
   const scenes = settings.functions.lights.scenes;
@@ -14753,11 +14804,11 @@ function LightsPanel({ controller, onClose }) {
   };
 
   return h(
-    "div",
-    { className: "sheet-overlay sheet-overlay--lights", onClick: (event) => event.target === event.currentTarget && onClose() },
+    Layer,
+    { className: "sheet-overlay sheet-overlay--lights", label: tx("Lights"), onClose: onClose },
     h(
       "div",
-      { className: "sheet-card sheet-card--column lights-panel", role: "dialog", "aria-label": tx("Lights") },
+      { className: "sheet-card sheet-card--column lights-panel" },
       h("div", { className: "sheet-header sheet-header--bar" }, h("div", { className: "dialog-title" }, tx("Lights")), h("button", { className: "dialog-close", onClick: onClose, "aria-label": tx("Close") }, "✕")),
       h(
         "div",
@@ -16243,7 +16294,6 @@ function TemperatureDialog({ dialog, onChange, onClose, onConfirm, onMaterial, o
   const materials = settings.materials || [];
   const spool = useActiveSpoolTemps(); // 1.113: the spool in use (Spoolman), when its filament has temperatures
   const inputRef = useRef(null);
-  useBackHandler(() => (onClose(), true), dialog.open);
   useEffect(() => {
     if (!dialog.open) return;
     const timer = setTimeout(() => inputRef.current && inputRef.current.focus(), 100);
@@ -16253,8 +16303,8 @@ function TemperatureDialog({ dialog, onChange, onClose, onConfirm, onMaterial, o
   if (!dialog.open) return null;
   const spec = HEATERS[dialog.kind];
   return h(
-    "div",
-    { className: "modal", onClick: (e) => e.target === e.currentTarget && onClose() },
+    Layer,
+    { className: "modal", label: spec.label, onClose: onClose },
     h(
       "div",
       { className: "modal-card", onClick: (e) => e.stopPropagation() },
@@ -16715,7 +16765,6 @@ function TemperatureChart({ history, view, colors }) {
    The list and the target editor
    ------------------------------------------------------------------------- */
 function TempTargetDialog({ name, value, max, onClose }) {
-  useBackHandler(onClose, true);
   const [text, setText] = useState(value > 0 ? String(Math.round(value)) : "");
   const number = Number(String(text).replace(",", "."));
   const valid = text !== "" && isFinite(number) && number >= 0 && (!max || number <= max);
@@ -16724,11 +16773,11 @@ function TempTargetDialog({ name, value, max, onClose }) {
     onClose();
   };
   return h(
-    "div",
-    { className: "confirm-overlay", onClick: (e) => e.target === e.currentTarget && onClose() },
+    Layer,
+    { className: "confirm-overlay", label: tempLabel(name), onClose: onClose },
     h(
       "div",
-      { className: "confirm-card temp-target", role: "dialog", "aria-label": tempLabel(name), onClick: (e) => e.stopPropagation() },
+      { className: "confirm-card temp-target", onClick: (e) => e.stopPropagation() },
       h("div", { className: "dialog-title" }, tempLabel(name)),
       h("div", { className: "dialog-sub" }, max ? tx("Target, up to {max} °C", { max }) : tx("Target")),
       h(
@@ -16980,7 +17029,6 @@ function PidDialogs({ pid, heater }) {
   const spec = HEATERS[pid.kind];
   const running = pid.phase === "running";
   const target = parseInt(pid.target) || 0;
-  useBackHandler(() => (pid.close(), true), pid.open);
   return h(
     React.Fragment,
     null,
@@ -16989,8 +17037,8 @@ function PidDialogs({ pid, heater }) {
       null,
       pid.open &&
         h(
-          "div",
-          { className: "modal", "data-pid-dialog": "", onClick: (e) => e.target === e.currentTarget && pid.close() },
+          Layer,
+          { className: "modal", "data-pid-dialog": "", label: tx("Calibrate PID") + " · " + spec.label.toLowerCase(), onClose: () => pid.close() },
           h(
             "div",
             { className: "modal-card", onClick: (e) => e.stopPropagation() },
@@ -17480,7 +17528,6 @@ function MovementCard({ position, homedAxes, motion, bedTools, lockReason }) {
    ------------------------------------------------------------------------- */
 function PositionDialog({ dialog, onChange, onClose, onConfirm }) {
   const inputRef = useRef(null);
-  useBackHandler(() => (onClose(), true), dialog.open);
   useEffect(() => {
     if (!dialog.open) return;
     const timer = setTimeout(() => inputRef.current && inputRef.current.focus(), 100);
@@ -17489,8 +17536,8 @@ function PositionDialog({ dialog, onChange, onClose, onConfirm }) {
 
   if (!dialog.open) return null;
   return h(
-    "div",
-    { className: "modal", onClick: (e) => e.target === e.currentTarget && onClose() },
+    Layer,
+    { className: "modal", label: tx("Set ") + dialog.axis + tx(" - Go to position"), onClose: onClose },
     h(
       "div",
       { className: "modal-card", onClick: (e) => e.stopPropagation() },
@@ -17866,13 +17913,11 @@ function ScrewRow({ id, result, layout }) {
 }
 
 function ScrewsSheet({ controller }) {
-  useBodyScrollLock(true);
-  useBackHandler(() => (controller.closeScrews(), true), true);
   const { screws, screwLayout } = controller;
   const ids = Object.keys(screws.results).sort((a, b) => screwNumber(a) - screwNumber(b));
   return h(
-    "div",
-    { className: "sheet-overlay sheet-overlay--screws", onClick: (event) => event.target === event.currentTarget && controller.closeScrews() },
+    Layer,
+    { className: "sheet-overlay sheet-overlay--screws", label: tx("Bed screws"), onClose: () => controller.closeScrews() },
     h(
       "div",
       { className: "sheet-card sheet-card--column" },
@@ -17911,7 +17956,6 @@ function ScrewsSheet({ controller }) {
 const BED_SCREWS_POLL_MS = 1000;
 
 function BedScrewsSheet({ controller }) {
-  useBodyScrollLock(true);
   const layout = controller.bedScrewLayout;
   const [status, setStatus] = useState(null); // the bed_screws object
   const [busy, setBusy] = useState(""); // the command being sent
@@ -17960,8 +18004,8 @@ function BedScrewsSheet({ controller }) {
   const active = status && status.is_active && !finished;
 
   return h(
-    "div",
-    { className: "sheet-overlay sheet-overlay--screws", "data-calibration": "bed-screws", onClick: (event) => event.target === event.currentTarget && !running && close() },
+    Layer,
+    { className: "sheet-overlay sheet-overlay--screws", "data-calibration": "bed-screws", label: tx("Bed screws"), back: false, onClose: () => !running && close() },
     h(
       "div",
       { className: "sheet-card sheet-card--column bed-screws", "data-state": finished ? "done" : active ? status.state || "adjust" : "waiting" },
@@ -18028,7 +18072,6 @@ const MANUAL_PROBE_TOOL = { short: "Manual probe", generic: true };
 const TESTZ_STEPS = [-1, -0.1, -0.05, -0.01, 0.01, 0.05, 0.1, 1];
 
 function ManualProbeSheet({ controller }) {
-  useBodyScrollLock(true);
   const { tool, baseline, since, generic } = controller.manualProbe;
   const [probe, setProbe] = useState(null); // the manual_probe object
   const [busy, setBusy] = useState("");
@@ -18083,8 +18126,8 @@ function ManualProbeSheet({ controller }) {
   const z = probe && typeof probe.z_position === "number" ? formatNumber(probe.z_position, 3) : "–";
 
   return h(
-    "div",
-    { className: "sheet-overlay sheet-overlay--screws", "data-calibration": generic ? "manual-probe" : "twist", onClick: (event) => event.target === event.currentTarget && !active && close() },
+    Layer,
+    { className: "sheet-overlay sheet-overlay--screws", "data-calibration": generic ? "manual-probe" : "twist", label: generic ? tx("Nozzle height") : tx("Axis ") + tool.axis, back: false, onClose: () => !active && close() },
     h(
       "div",
       { className: "sheet-card sheet-card--column manual-probe", "data-state": active ? "active" : "waiting" },
@@ -18568,7 +18611,6 @@ const PhaseField = ({ label, hint, children }) => h("div", { className: "set-fie
 function PhaseRunDialog({ kind, status, reason, homed, onStart, onCancel }) {
   const [choice, setChoice] = useState(() => phaseStartChoice(status));
   const [asking, setAsking] = useState(false);
-  useBackHandler(() => (onCancel(), true), !asking);
   const set = (patch) => setChoice((now) => ({ ...now, ...patch }));
   const calibrate = kind === "calibrate";
   let command = "";
@@ -18598,8 +18640,8 @@ function PhaseRunDialog({ kind, status, reason, homed, onStart, onCancel }) {
     React.Fragment,
     null,
     h(
-      "div",
-      { className: "modal", "data-phase-dialog": "1", onClick: (e) => e.target === e.currentTarget && onCancel() },
+      Layer,
+      { className: "modal", "data-phase-dialog": "1", back: !asking, label: calibrate ? tx("Calibrate the phase correction") : tx("Verify the phase correction"), onClose: () => onCancel() },
         h(
           "div",
           { className: "modal-card", onClick: (e) => e.stopPropagation() },
@@ -19297,7 +19339,6 @@ function ExcludeObjectDialog({ status, onClose }) {
   const [chosen, setChosen] = useState(null);
   const [busy, setBusy] = useState(false);
   const [problem, setProblem] = useState("");
-  useBodyScrollLock(true);
   useBackHandler(() => {
     if (chosen) setChosen(null);
     else onClose();
@@ -19323,11 +19364,11 @@ function ExcludeObjectDialog({ status, onClose }) {
     setBusy(false);
   };
   return h(
-    "div",
-    { className: "confirm-overlay", onClick: (event) => event.target === event.currentTarget && onClose() },
+    Layer,
+    { className: "confirm-overlay", label: tx("Exclude an object"), back: false, onClose: onClose },
     h(
       "div",
-      { className: "confirm-card exclude-card", role: "dialog", "aria-modal": "true", "aria-label": tx("Exclude an object"), "data-exclude-dialog": "1", onClick: (event) => event.stopPropagation() },
+      { className: "confirm-card exclude-card", "data-exclude-dialog": "1", onClick: (event) => event.stopPropagation() },
       h("div", { className: "dialog-head" }, h("div", null, h("div", { className: "dialog-title" }, tx("Exclude an object")), h("div", { className: "dialog-sub" }, tx("The object chosen is not printed any more; the others go on.")))),
       h(
         "svg",
@@ -20169,7 +20210,6 @@ function visibleConsoleEntries(entries, view, order = true) {
 /** Clear, the options (autoscroll, newest on top, temperatures) and full screen: the buttons of a console's title bar. */
 /** 1.78: the lines to hide, kept on this device. */
 function ConsoleFiltersDialog({ onClose }) {
-  useBackHandler(onClose, true);
   const view = useConsoleView();
   const [text, setText] = useState("");
   const filters = view.filters || [];
@@ -20189,11 +20229,11 @@ function ConsoleFiltersDialog({ onClose }) {
     setText("");
   };
   return h(
-    "div",
-    { className: "confirm-overlay", onClick: (event) => event.target === event.currentTarget && onClose() },
+    Layer,
+    { className: "confirm-overlay", label: tx("Hidden lines"), onClose: onClose },
     h(
       "div",
-      { className: "confirm-card console-filters", role: "dialog", "aria-label": tx("Hidden lines") },
+      { className: "confirm-card console-filters" },
       h("div", { className: "dialog-head" }, h("div", { className: "dialog-head__icon" }, h(Icons.Sliders, { size: 22 })), h("div", null, h("div", { className: "dialog-title" }, tx("Hidden lines")), h("div", { className: "dialog-sub" }, "Console"))),
       h("div", { className: "dialog-text" }, tx("Lines with this text are not shown (Klipper still gets and keeps them). Between slashes, a regular expression: /^B:.*T0:/")),
       h(
@@ -21201,11 +21241,10 @@ function FilesCard({ list, onPrint, onMenu, selectedPath, onSelect }) {
    Print confirmation
    ------------------------------------------------------------------------- */
 function PrintConfirmDialog({ job, onConfirm, onCancel }) {
-  useBackHandler(() => (onCancel(), true), Boolean(job));
   if (!job) return null;
   return h(
-    "div",
-    { className: "confirm-overlay", onClick: (e) => e.target === e.currentTarget && onCancel() },
+    Layer,
+    { className: "confirm-overlay", label: tx("Confirm print"), onClose: () => onCancel() },
     h(
       "div",
       { className: "confirm-card", onClick: (e) => e.stopPropagation() },
@@ -21732,8 +21771,6 @@ function HistoryNote({ value, onSave }) {
 }
 
 function HistoryJobSheet({ job, history, onClose, onPrint }) {
-  useBodyScrollLock(true);
-  useBackHandler(onClose, true);
   const [confirming, setConfirming] = useState(false);
   const thumbnail = jobThumbnail(job);
   const remove = async () => {
@@ -21749,11 +21786,11 @@ function HistoryJobSheet({ job, history, onClose, onPrint }) {
     }
   };
   return h(
-    "div",
-    { className: "sheet-overlay sheet-overlay--details", onClick: (e) => e.target === e.currentTarget && onClose() },
+    Layer,
+    { className: "sheet-overlay sheet-overlay--details", label: jobName(job), onClose: onClose },
     h(
       "div",
-      { className: "sheet-card sheet-card--column file-details history-job", role: "dialog", "aria-label": jobName(job) },
+      { className: "sheet-card sheet-card--column file-details history-job" },
       h("div", { className: "sheet-header sheet-header--bar" }, h("div", { className: "dialog-title file-details__title" }, jobName(job)), h("button", { className: "dialog-close", onClick: onClose, "aria-label": tx("Close") }, "✕")),
       h(
         "div",
@@ -21789,7 +21826,7 @@ function HistoryJobSheet({ job, history, onClose, onPrint }) {
     h(ConfirmDialog, {
       open: confirming,
       tone: "danger",
-      zIndex: 10002,
+      overScreen: true,
       icon: h(Icons.Trash),
       title: tx("Remove from the history?"),
       subtitle: jobName(job),
@@ -22608,7 +22645,6 @@ function useMaintenanceWatch() {
 
 /** Add or change a reminder. */
 function MaintenanceDialog({ item, onSave, onRemove, onClose }) {
-  useBackHandler(onClose, true);
   const [name, setName] = useState(item ? item.name : "");
   const [note, setNote] = useState(item ? item.note : "");
   const [every, setEvery] = useState(() => ({ hours: item && item.every.hours ? String(item.every.hours) : "", metres: item && item.every.metres ? String(item.every.metres) : "", days: item && item.every.days ? String(item.every.days) : "" }));
@@ -22642,11 +22678,11 @@ function MaintenanceDialog({ item, onSave, onRemove, onClose }) {
       h("input", { type: "number", inputMode: "decimal", min: 0, step: "any", className: "oui-field set-field__input", "data-every": key, "aria-label": label + " (" + unit + ")", value: every[key], placeholder: unit, onChange: (event) => setEvery({ ...every, [key]: event.target.value }) }),
     );
   return h(
-    "div",
-    { className: "confirm-overlay", onClick: (event) => event.target === event.currentTarget && onClose() },
+    Layer,
+    { className: "confirm-overlay", label: item ? tx("Change the reminder") : tx("New reminder"), onClose: onClose },
     h(
       "div",
-      { className: "confirm-card maintenance-dialog", role: "dialog", "aria-label": item ? tx("Change the reminder") : tx("New reminder") },
+      { className: "confirm-card maintenance-dialog" },
       h("div", { className: "dialog-head" }, h("div", { className: "dialog-head__icon" }, h(Icons.Screw, { size: 22 })), h("div", null, h("div", { className: "dialog-title" }, item ? tx("Change the reminder") : tx("New reminder")), h("div", { className: "dialog-sub" }, tx("Maintenance")))),
       h("label", { className: "set-field" }, h("span", { className: "set-field__label" }, tx("What to do")), h("input", { className: "oui-field set-field__input", "data-maintenance-name": "1", value: name, maxLength: MAINTENANCE_NAME_MAX, placeholder: tx("e.g. Grease the rails"), onChange: (event) => setName(event.target.value) })),
       h("div", { className: "maintenance-dialog__every-title" }, tx("Every (one or more)")),
@@ -23319,7 +23355,6 @@ async function queueAction(run, done) {
    Adding a file
    ------------------------------------------------------------------------- */
 function QueueAddDialog({ item, onClose }) {
-  useBackHandler(onClose, true);
   const queue = useSyncExternalStore(jobQueueStore.subscribe, jobQueueStore.snapshot);
   const [count, setCount] = useState(1);
   const [idle, setIdle] = useState(null); // the printer is free: with the queue ready, the first job starts at once
@@ -23340,11 +23375,11 @@ function QueueAddDialog({ item, onClose }) {
   };
   const clampCount = (value) => Math.max(1, Math.min(QUEUE_COPIES_MAX, value));
   return h(
-    "div",
-    { className: "confirm-overlay", onClick: (e) => e.target === e.currentTarget && onClose() },
+    Layer,
+    { className: "confirm-overlay", label: tx("Add to the queue"), onClose: onClose },
     h(
       "div",
-      { className: "confirm-card queue-add", role: "dialog", "aria-label": tx("Add to the queue"), onClick: (e) => e.stopPropagation() },
+      { className: "confirm-card queue-add", onClick: (e) => e.stopPropagation() },
       h("div", { className: "dialog-head" }, h("div", { className: "dialog-head__icon" }, h(Icons.Queue, { size: 22 })), h("div", null, h("div", { className: "dialog-title" }, tx("Add to the queue")), h("div", { className: "dialog-sub" }, item.fileName))),
       h(
         "div",
@@ -23597,8 +23632,6 @@ function SpoolFacts({ spool }) {
 }
 
 function SpoolPicker({ activeId, onChoose, onClose }) {
-  useBodyScrollLock(true);
-  useBackHandler(onClose, true);
   const [spools, setSpools] = useState(null);
   const [error, setError] = useState(null);
   const [query, setQuery] = useState("");
@@ -23611,11 +23644,11 @@ function SpoolPicker({ activeId, onChoose, onClose }) {
   const needle = query.trim().toLowerCase();
   const shown = (spools || []).filter((spool) => !needle || [spoolName(spool), (spool.filament || {}).material, spool.location, "#" + spool.id].filter(Boolean).join(" ").toLowerCase().includes(needle));
   return h(
-    "div",
-    { className: "sheet-overlay sheet-overlay--details", onClick: (e) => e.target === e.currentTarget && onClose() },
+    Layer,
+    { className: "sheet-overlay sheet-overlay--details", label: tx("Change spool"), onClose: onClose },
     h(
       "div",
-      { className: "sheet-card sheet-card--column spool-picker", role: "dialog", "aria-label": tx("Change spool") },
+      { className: "sheet-card sheet-card--column spool-picker" },
       h("div", { className: "sheet-header sheet-header--bar" }, h("div", { className: "dialog-title" }, tx("Change spool")), h("button", { className: "dialog-close", onClick: onClose, "aria-label": tx("Close") }, "✕")),
       h(
         "div",
@@ -23813,7 +23846,6 @@ function scheduleQuickChoices() {
 
 /** «Schedule the print»: a day and a time, a word about the bed, «Schedule». */
 function ScheduleDialog({ item, onClose }) {
-  useBackHandler(onClose, true);
   const start = scheduleQuickChoices()[0].date;
   const [day, setDay] = useState(toDateInput(start));
   const [time, setTime] = useState(toTimeInput(start));
@@ -23840,11 +23872,11 @@ function ScheduleDialog({ item, onClose }) {
     }
   };
   return h(
-    "div",
-    { className: "confirm-overlay", onClick: (e) => e.target === e.currentTarget && onClose() },
+    Layer,
+    { className: "confirm-overlay", label: tx("Schedule the print"), onClose: onClose },
     h(
       "div",
-      { className: "confirm-card schedule-add", role: "dialog", "aria-label": tx("Schedule the print"), onClick: (e) => e.stopPropagation() },
+      { className: "confirm-card schedule-add", onClick: (e) => e.stopPropagation() },
       h("div", { className: "dialog-head" }, h("div", { className: "dialog-head__icon" }, h(Icons.Clock, { size: 22 })), h("div", null, h("div", { className: "dialog-title" }, tx("Schedule the print")), h("div", { className: "dialog-sub" }, item.fileName))),
       h(
         "div",
@@ -24425,16 +24457,14 @@ function useEarlyClickGuard() {
 }
 
 function FileActionSheet({ item, controller }) {
-  useBodyScrollLock(true);
-  useBackHandler(() => (controller.closeMenu(), true), true);
   const ignoreEarlyClick = useEarlyClickGuard();
   const { file, fileName, thumbnail } = item;
   const queue = useJobQueue();
   const tooLong = (file.size || 0) > GCODE_EDIT_MAX_BYTES;
   const details = [formatBytes(file.size), formatFileDate(file.modified)].filter(Boolean).join(" • ");
   return h(
-    "div",
-    { className: "sheet-overlay sheet-overlay--actions", onClickCapture: ignoreEarlyClick, onClick: (e) => e.target === e.currentTarget && controller.closeMenu() },
+    Layer,
+    { className: "sheet-overlay sheet-overlay--actions", onClickCapture: ignoreEarlyClick, label: fileName, onClose: () => controller.closeMenu() },
     h(
       "div",
       { className: "sheet-card" },
@@ -24495,8 +24525,6 @@ function fileDetailRows(file, meta) {
 }
 
 function FileDetailsSheet({ item, controller, onPrint }) {
-  useBodyScrollLock(true);
-  useBackHandler(controller.closeDetails, true);
   const { file, fileName } = item;
   const [meta, setMeta] = useState(item.meta && Object.keys(item.meta).length ? item.meta : null);
   useEffect(() => {
@@ -24512,11 +24540,11 @@ function FileDetailsSheet({ item, controller, onPrint }) {
   const thumbnail = item.thumbnail || (meta ? thumbnailUrl(file.path, meta) : null);
   const rows = fileDetailRows(file, meta || {});
   return h(
-    "div",
-    { className: "sheet-overlay sheet-overlay--details", onClick: (e) => e.target === e.currentTarget && controller.closeDetails() },
+    Layer,
+    { className: "sheet-overlay sheet-overlay--details", label: tx("Details"), onClose: () => controller.closeDetails() },
     h(
       "div",
-      { className: "sheet-card sheet-card--column file-details", role: "dialog", "aria-label": tx("Details") },
+      { className: "sheet-card sheet-card--column file-details" },
       h("div", { className: "sheet-header sheet-header--bar" }, h("div", { className: "dialog-title file-details__title" }, fileName), h("button", { className: "dialog-close", onClick: controller.closeDetails, "aria-label": tx("Close") }, "✕")),
       h(
         "div",
@@ -25834,8 +25862,6 @@ function ConfigNewMenuButton({ manager }) {
    UI: the menu of a row
    ------------------------------------------------------------------------- */
 function ConfigActionSheet({ manager }) {
-  useBodyScrollLock(true);
-  useBackHandler(() => (manager.closeMenu(), true), true);
   const ignoreEarlyClick = useEarlyClickGuard();
   const item = manager.menuItem;
   const isFolder = item.type === "folder";
@@ -25851,8 +25877,8 @@ function ConfigActionSheet({ manager }) {
       ? { icon: h(Icons.Image), title: tx("View image"), subtitle: tx("Full-screen preview") }
       : { icon: h(Icons.Code), title: tx("Open in the editor"), subtitle: tx("Read and edit the text") };
   return h(
-    "div",
-    { className: "sheet-overlay sheet-overlay--actions", onClickCapture: ignoreEarlyClick, onClick: (e) => e.target === e.currentTarget && manager.closeMenu() },
+    Layer,
+    { className: "sheet-overlay sheet-overlay--actions", onClickCapture: ignoreEarlyClick, label: item.name, onClose: () => manager.closeMenu() },
     h(
       "div",
       { className: "sheet-card" },
@@ -25889,8 +25915,6 @@ function ConfigNameDialog({ manager }) {
   const dialog = manager.nameDialog;
   const inputRef = useRef(null);
   const isOpen = Boolean(dialog);
-  useBodyScrollLock(isOpen);
-  useBackHandler(() => (manager.closeName(), true), isOpen);
 
   useEffect(() => {
     if (!isOpen) return;
@@ -25911,8 +25935,8 @@ function ConfigNameDialog({ manager }) {
   const title = dialog.mode === "rename" ? (dialog.item.type === "folder" ? tx("Rename folder") : tx("Rename file")) : spec.title;
   const submit = () => canSubmit && !manager.busy && manager.submitName();
   return h(
-    "div",
-    { className: "modal", onClick: (e) => e.target === e.currentTarget && manager.closeName() },
+    Layer,
+    { className: "modal", label: title, onClose: () => manager.closeName() },
     h(
       "div",
       { className: "modal-card", onClick: (e) => e.stopPropagation() },
@@ -25962,8 +25986,6 @@ function PickRow({ icon, glyph, name, meta, onClick }) {
 }
 
 function ConfigMoveSheet({ manager }) {
-  useBodyScrollLock(true);
-  useBackHandler(() => (manager.closeMove(), true), true);
   const item = manager.moveItem;
   const [browse, setBrowse] = useState(parentPath(item.path)); // the folder being looked into: the item goes there
   const [listing, setListing] = useState({ entries: null, error: "" });
@@ -26001,8 +26023,8 @@ function ConfigMoveSheet({ manager }) {
     );
 
   return h(
-    "div",
-    { className: "sheet-overlay sheet-overlay--folders", onClick: (e) => e.target === e.currentTarget && manager.closeMove() },
+    Layer,
+    { className: "sheet-overlay sheet-overlay--folders", label: tx("Move to…"), onClose: () => manager.closeMove() },
     h(
       "div",
       { className: "sheet-card sheet-card--column" },
@@ -26924,10 +26946,10 @@ function EditorScreen({ session, onClose, inline, onDirtyChange }) {
           }),
       ),
     h("div", { className: "editor-body", ref: hostRef }),
-    versionsOpen && createPortal(h(ConfigVersionsDialog, { path, current: viewRef.current ? viewRef.current.state.doc.toString() : text, onRestore: restoreVersion, onClose: () => setVersionsOpen(false) }), document.body),
+    createPortal(h(Presence, null, versionsOpen && h(ConfigVersionsDialog, { path, current: viewRef.current ? viewRef.current.state.doc.toString() : text, onRestore: restoreVersion, onClose: () => setVersionsOpen(false) })), document.body),
     h(ConfirmDialog, {
       open: confirmingDiscard,
-      zIndex: 10002,
+      overScreen: true,
       icon: h(Icons.CancelCircle),
       title: tx("Unsaved changes"),
       subtitle: path,
@@ -26938,7 +26960,7 @@ function EditorScreen({ session, onClose, inline, onDirtyChange }) {
     }),
     h(ConfirmDialog, {
       open: Boolean(restartAsk),
-      zIndex: 10002,
+      overScreen: true,
       icon: h(Icons.CancelCircle),
       title: tx("Restart Klipper anyway?"),
       subtitle: path,
@@ -26955,7 +26977,7 @@ function EditorScreen({ session, onClose, inline, onDirtyChange }) {
     }),
     h(ConfirmDialog, {
       open: Boolean(conflict),
-      zIndex: 10002,
+      overScreen: true,
       icon: h(Icons.CancelCircle),
       title: tx("The file has changed"),
       subtitle: path,
@@ -27101,7 +27123,6 @@ const versionDate = (seconds) => new Date(seconds * 1000).toLocaleString(LOCALE,
  * (`current`): the lines that would go (−) and those that would come back (+).
  */
 function ConfigVersionsDialog({ path, current, onRestore, onClose }) {
-  useBackHandler(onClose, true);
   const [entries, setEntries] = useState(null);
   const [error, setError] = useState(null);
   const [chosen, setChosen] = useState(null); // { entry, content } or { entry, loading }
@@ -27132,11 +27153,11 @@ function ConfigVersionsDialog({ path, current, onRestore, onClose }) {
   const label = (entry) => (entry.kind === "kept" ? tx("Before a save from here") : tx("Klipper's backup (SAVE_CONFIG)"));
 
   return h(
-    "div",
-    { className: "confirm-overlay", style: { zIndex: 10002 }, onClick: (event) => event.target === event.currentTarget && onClose() },
+    Layer,
+    { className: "confirm-overlay confirm-overlay--over-screen", label: tx("Earlier versions"), onClose: onClose },
     h(
       "div",
-      { className: "confirm-card cfg-versions", role: "dialog", "aria-label": tx("Earlier versions") },
+      { className: "confirm-card cfg-versions" },
       h("div", { className: "dialog-head" }, h("div", { className: "dialog-head__icon" }, h(Icons.Clock, { size: 22 })), h("div", null, h("div", { className: "dialog-title" }, tx("Earlier versions")), h("div", { className: "dialog-sub" }, path))),
       !chosen &&
         h(
@@ -27213,8 +27234,6 @@ function ConfigVersionsDialog({ path, current, onRestore, onClose }) {
 function ImageViewer({ path, onClose }) {
   const [info, setInfo] = useState(null);
   const url = path ? configFileUrl(path) : "";
-  useBodyScrollLock(!!path);
-  useBackHandler(() => (onClose(), true), !!path);
 
   useEffect(() => {
     setInfo(path ? path + tx(" • loading...") : null);
@@ -27232,8 +27251,8 @@ function ImageViewer({ path, onClose }) {
   const download = () => downloadFile(url, baseName(path) || "image");
 
   return h(
-    "div",
-    { className: "screen screen--viewer", onClick: (e) => e.target === e.currentTarget && onClose() },
+    Layer,
+    { className: "screen screen--viewer", label: baseName(path) || path, onClose: onClose },
     h(
       "div",
       { className: "screen-bar viewer-bar" },
@@ -27242,7 +27261,7 @@ function ImageViewer({ path, onClose }) {
     ),
     h(
       "div",
-      { className: "viewer-stage", onClick: (e) => e.target === e.currentTarget && onClose() },
+      { className: "viewer-stage", onClick: (e) => e.target.classList.contains("viewer-stage") && onClose() },
       h("img", {
         src: url,
         alt: path,
@@ -28875,10 +28894,6 @@ function AiPanelLayer({ monitor, onSettings }) {
     aiPanelListeners.add(setOpen);
     return () => aiPanelListeners.delete(setOpen);
   }, []);
-  useBackHandler(() => {
-    closeAiPanel();
-    return true;
-  }, open);
   useEffect(() => {
     if (!open) return undefined;
     const onKey = (event) => event.key === "Escape" && !document.querySelector(".photo-viewer") && closeAiPanel();
@@ -28890,11 +28905,11 @@ function AiPanelLayer({ monitor, onSettings }) {
     null,
     open &&
       h(
-        "div",
-        { className: "help-overlay ai-panel-overlay", onClick: (event) => event.target === event.currentTarget && closeAiPanel() },
+        Layer,
+        { className: "help-overlay ai-panel-overlay", label: tx("AI monitoring"), onClose: () => closeAiPanel() },
         h(
           "div",
-          { className: "help-sheet ai-panel", role: "dialog", "aria-modal": "true", "aria-label": tx("AI monitoring"), "data-ai-panel": "1" },
+          { className: "help-sheet ai-panel", "data-ai-panel": "1" },
           h(
             "div",
             { className: "help-sheet__head" },
@@ -29583,14 +29598,13 @@ function useUpdateDialog() {
 function UpdateDialog({ controller }) {
   const { dialog } = controller;
   const logRef = useRef(null);
-  useBackHandler(() => (controller.dismissOnBackdrop(), true), dialog.open); // a running update stays: back does nothing
   useEffect(() => {
     if (logRef.current) logRef.current.scrollTop = logRef.current.scrollHeight;
   }, [dialog.log]);
   if (!dialog.open) return null;
   return h(
-    "div",
-    { className: "sheet-overlay", onClick: (e) => e.target === e.currentTarget && controller.dismissOnBackdrop() },
+    Layer,
+    { className: "sheet-overlay", label: dialog.title, onClose: () => controller.dismissOnBackdrop() },
     h(
       "div",
       { className: "sheet-card sheet-card--column" },
@@ -30176,8 +30190,6 @@ function ParamDialog({ macro, onRun, onClose }) {
     return Object.fromEntries(params.map((param) => [param.name, typeof last[param.name] === "string" ? last[param.name] : param.default || ""]));
   });
   const firstInput = useRef(null);
-  useBodyScrollLock(true);
-  useBackHandler(() => (onClose(), true), true);
 
   useEffect(() => {
     const closeOnEscape = (event) => event.key === "Escape" && onClose();
@@ -30202,8 +30214,8 @@ function ParamDialog({ macro, onRun, onClose }) {
   };
 
   return h(
-    "div",
-    { className: "sheet-overlay sheet-overlay--params", onClick: (e) => e.target === e.currentTarget && onClose() },
+    Layer,
+    { className: "sheet-overlay sheet-overlay--params", label: macro.name, onClose: onClose },
     h(
       "div",
       { className: "sheet-card sheet-card--column" },
@@ -30280,8 +30292,6 @@ function MacroPicker({ state, onClose, title }) {
   const [query, setQuery] = useState("");
   // The counter line is worded differently after the list is drawn, after a tick and after "clear all".
   const [lastChange, setLastChange] = useState(null); // null | "toggled" | "cleared"
-  useBodyScrollLock(true);
-  useBackHandler(() => (onClose(), true), true);
   const needle = query.toLowerCase();
   const visible = macros.filter((macro) => pickerSearchText(macro).includes(needle));
   const found = tx("Found ") + macros.length;
@@ -30299,8 +30309,8 @@ function MacroPicker({ state, onClose, title }) {
     clear();
   };
   return h(
-    "div",
-    { className: "sheet-overlay sheet-overlay--picker", onClick: (e) => e.target === e.currentTarget && onClose() },
+    Layer,
+    { className: "sheet-overlay sheet-overlay--picker", label: title || tx("Choose macros"), onClose: onClose },
     h(
       "div",
       { className: "sheet-card sheet-card--column" },
@@ -33604,7 +33614,6 @@ function SettingsHome({ menu }) {
 }
 
 function SettingsDrawer({ menu, updates, printing, lockReason, homedAxes, busy, actions }) {
-  useBodyScrollLock(true);
   const { settings } = useSettings();
   const { page } = menu;
   const wide = useIsDesktop();
@@ -33676,11 +33685,11 @@ function SettingsDrawer({ menu, updates, printing, lockReason, homedAxes, busy, 
   if (wide) {
     const inside = page && pageRoot(page) !== page; // a page inside another one: the arrow goes back to it
     return h(
-      "div",
-      { className: "drawer-overlay drawer-overlay--panel", onClick: (event) => event.target === event.currentTarget && menu.close() },
+      Layer,
+      { className: "drawer-overlay drawer-overlay--panel", label: tx("Settings"), back: false, onClose: () => menu.close() },
       h(
         "aside",
-        { className: "drawer drawer--panel", role: "dialog", "aria-modal": "true", "aria-label": tx("Settings") },
+        { className: "drawer drawer--panel" },
         h(
           "nav",
           { className: "drawer__side", "aria-label": tx("Settings") },
@@ -33706,12 +33715,12 @@ function SettingsDrawer({ menu, updates, printing, lockReason, homedAxes, busy, 
     );
   }
   return h(
-    "div",
-    { className: "drawer-overlay", onClick: (event) => event.target === event.currentTarget && menu.close() },
+    Layer,
+    { className: "drawer-overlay", label: tx("Settings"), back: false, onClose: () => menu.close() },
     h(
       "aside",
       // 1.65: on a phone a page fills the screen (the list is the side panel)
-      { className: cx("drawer", page && "drawer--full"), ref: panelRef, role: "dialog", "aria-modal": "true", "aria-label": tx("Settings"), onTouchStart, onTouchMove, onTouchEnd, onTouchCancel },
+      { className: cx("drawer", page && "drawer--full"), ref: panelRef, onTouchStart, onTouchMove, onTouchEnd, onTouchCancel },
       h(
         "div",
         { className: "drawer__head" },
@@ -39127,10 +39136,6 @@ function HelpSection({ section, highlight }) {
 /** The guide over everything (also over the settings menu). */
 function HelpLayer() {
   const state = useHelpState();
-  useBackHandler(() => {
-    closeHelp();
-    return true;
-  }, Boolean(state));
   useEffect(() => {
     if (!state) return undefined;
     const onKey = (event) => event.key === "Escape" && (event.stopPropagation(), closeHelp());
@@ -39143,11 +39148,11 @@ function HelpLayer() {
     null,
     guide &&
       h(
-        "div",
-        { className: "help-overlay", onClick: (event) => event.target === event.currentTarget && closeHelp() },
+        Layer,
+        { className: "help-overlay", label: guide.title, onClose: () => closeHelp() },
         h(
           "div",
-          { className: "help-sheet", role: "dialog", "aria-modal": "true", "aria-label": guide.title, "data-help-open": state.page },
+          { className: "help-sheet", "data-help-open": state.page },
           h("div", { className: "help-sheet__head" }, h("span", { className: "help-sheet__mark", "aria-hidden": "true" }, "?"), h("div", { className: "help-sheet__title" }, guide.title), h("button", { type: "button", className: "header-btn drawer__btn", "aria-label": tx("Close"), onClick: closeHelp }, h(Icons.Close))),
           h("div", { className: "help-sheet__body" }, guide.sections.map((section) => h(HelpSection, { key: section.id, section, highlight: state.section === section.id }))),
         ),

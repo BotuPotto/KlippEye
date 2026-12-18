@@ -28,7 +28,7 @@
 .drawer-overlay {
   position: fixed;
   inset: 0;
-  z-index: 9990; /* above the page and the top bar; the confirmations (9999) lie above it */
+  z-index: calc(var(--oui-z-layer) - 9); /* above the page and the top bar; the confirmations lie above it */
   background: rgba(var(--oui-black-rgb), 0.5);
   -webkit-backdrop-filter: blur(14px);
   backdrop-filter: blur(14px);
