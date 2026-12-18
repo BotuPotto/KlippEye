@@ -219,7 +219,7 @@ from the dashboard, bridge `KlippEyeApp.notifySetup`) and the person chooses wit
 Notifications → This phone). In `PushSettings.kt` and `NtfyListenerService.kt`:
 
 * **ntfy** (everyone): `NtfyListenerService` is a foreground service (`specialUse`, the ongoing notification «KlippEye is listening» on
-  the `ascolto` channel, the least visible) that reads `<server>/<topics>/json` line by line, reconnects by itself (5 s → 60 s, then it waits for Android to say a network is back) and gets
+  the `ascolto` channel, the least visible) that reads `<server>/<topics>/json` line by line, reconnects by itself (5 s → 60 s, then, with no network at all, it waits for Android to say one is back) and gets
   the missed messages with `since=<last id>` (one topic) or `since=<time of the last message of that server>` (more topics). It starts again with the phone and after an update (`BootReceiver`). The Android channel
   comes from the ntfy priority (5 alarms, 4 warnings, 3 print: the same table as `KIND_NTFY` in the notifier). A server over plain
   `http://` is used only on a private network (app 1.10.0): elsewhere it must be `https://`, so the access token never crosses the
@@ -229,7 +229,7 @@ Notifications → This phone). In `PushSettings.kt` and `NtfyListenerService.kt`
   For the maintainer: `google-services.json` of the Firebase project (Android app `com.klippeye.app`) in the secret
   `GOOGLE_SERVICES_JSON`; the service account key of the same project is `~/printer_data/klippeye/service-account.json` on their own
   Raspberry, with `"topic"` in `notifier.json`. Without Firebase the app is built anyway and uses ntfy.
-* Bridge: `notifySetup(json)`, `notifyState()`, `askNotificationPermission()`, `askBatteryExemption()`, `openNotificationSettings()`;
+* Bridge (every call also takes the secret as its last argument): `notifySetup(json)`, `notifyState()`, `askNotificationPermission()`, `askBatteryExemption()`, `openNotificationSettings()`;
   the app tells the page with `window.klippeyeNotifyState(state)`.
 * Channels (Settings → Apps → KlippEye → Notifications): `allarmi`, `avvisi`, `stampa`, `ascolto`. Their ids are those of the
   notifier and Android keeps the person's settings under them, so they never change; their names follow the phone's language.

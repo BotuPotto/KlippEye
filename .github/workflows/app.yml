@@ -96,7 +96,7 @@ jobs:
         env:
           # The key is in android/chiave/klippeye.p12 (encrypted); its password is the secret created on GitHub.
           # (The folder and the secret keep their first names: renaming them would break the repositories that build the app.)
-          # Only this step and the two before the build get the password; apksigner is the only program in it that reads it.
+          # Only this step, the one that decides and the one that makes the key get the password; apksigner is the only program here that reads it.
           KLIPPEYE_KEYSTORE_PASSWORD: ${{ secrets.KLIPPEYE_CHIAVE_PASSWORD }}
         run: python3 ci/app_ci.py sign
 

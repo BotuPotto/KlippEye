@@ -47,6 +47,18 @@ class PushSettingsTest {
     @Test
     fun lastAtKeyIsPerServer() {
         assertNotEquals(PushSettings.lastAtKey(main), PushSettings.lastAtKey(other))
-        assertNotEquals("ultima_alle", PushSettings.lastAtKey(main))
+        val stored = HashMap<String, Long>()
+        stored[PushSettings.lastAtKey(main)] = 1L
+        stored[PushSettings.lastAtKey(other)] = 2L
+        assertEquals(mapOf(PushSettings.lastAtKey(main) to 1L, PushSettings.lastAtKey(other) to 2L), stored)
+    }
+
+    @Test
+    fun waitsForTheNetworkOnlyWhenThereIsNone() {
+        val max = 60_000L
+        assertEquals(true, waitsForNetwork(max, max, noNetwork = true, callbackRegistered = true))
+        assertEquals("a network is there: the server is the problem, retry every minute", false, waitsForNetwork(max, max, noNetwork = false, callbackRegistered = true))
+        assertEquals("not at the longest back-off yet", false, waitsForNetwork(5_000L, max, noNetwork = true, callbackRegistered = true))
+        assertEquals("no callback registered: it would never be woken", false, waitsForNetwork(max, max, noNetwork = true, callbackRegistered = false))
     }
 }

@@ -37,10 +37,12 @@ class NtfyListenerService : Service() {
     private val seen = LinkedHashSet<String>() // the ids of the last messages: guarded by itself
     @Volatile private var listening: Map<String, Pair<String, String>> = emptyMap() // what the threads were started for
 
-    // App 1.10.4: at the longest back-off a listener sleeps until Android says a network is back, not every minute
+    // App 1.10.4: at the longest back-off, with no network at all, a listener sleeps until Android says one is back
     private val networkBack = Object()
+    private var networkCount = 0 // guarded by networkBack: a callback between a failed connection and the wait is not lost
+    @Volatile private var callbackRegistered = false
     private val networkCallback = object : ConnectivityManager.NetworkCallback() {
-        override fun onAvailable(network: Network) = synchronized(networkBack) { networkBack.notifyAll() }
+        override fun onAvailable(network: Network) = synchronized(networkBack) { networkCount++; networkBack.notifyAll() }
     }
 
     override fun onBind(intent: Intent?): IBinder? = null
@@ -49,6 +51,7 @@ class NtfyListenerService : Service() {
         super.onCreate()
         try {
             (getSystemService(Context.CONNECTIVITY_SERVICE) as ConnectivityManager).registerDefaultNetworkCallback(networkCallback)
+            callbackRegistered = true
         } catch (e: Exception) {
             // without it the listener keeps trying every MAX_WAIT_MS
             Log.w(TAG, "No network callback", e)
@@ -117,6 +120,7 @@ class NtfyListenerService : Service() {
         var wait = FIRST_WAIT_MS
         while (generation == mine) {
             val group = PushSettings.byServer(this)[server] ?: break
+            val networkBefore = synchronized(networkBack) { networkCount }
             try {
                 connect(server, group.first, group.second, mine)
                 wait = FIRST_WAIT_MS // it was connected: next time it tries again soon
@@ -128,9 +132,9 @@ class NtfyListenerService : Service() {
             PushSettings.noteConnected(this, false)
             if (generation != mine) break
             try {
-                if (wait >= MAX_WAIT_MS) {
-                    // several failures in a row: the network is probably away; the timeout covers a callback that never comes
-                    synchronized(networkBack) { networkBack.wait(NETWORK_WAIT_MS) }
+                val noNetwork = (getSystemService(Context.CONNECTIVITY_SERVICE) as ConnectivityManager).activeNetwork == null
+                if (waitsForNetwork(wait, MAX_WAIT_MS, noNetwork, callbackRegistered)) {
+                    synchronized(networkBack) { if (networkCount == networkBefore) networkBack.wait(NETWORK_WAIT_MS) }
                     wait = FIRST_WAIT_MS
                 } else {
                     Thread.sleep(wait)
@@ -205,6 +209,10 @@ class NtfyListenerService : Service() {
         const val SEEN_MAX = 200
     }
 }
+
+/** The longest back-off is reached and Android has no network at all (and told us it would say when one is back): wait for it. */
+fun waitsForNetwork(wait: Long, longest: Long, noNetwork: Boolean, callbackRegistered: Boolean): Boolean =
+    wait >= longest && noNetwork && callbackRegistered
 
 /** When the phone starts and after an update of the app, listening starts again by itself (when it was chosen). */
 class BootReceiver : BroadcastReceiver() {

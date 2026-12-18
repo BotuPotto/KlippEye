@@ -90,6 +90,9 @@ class MainActivity : AppCompatActivity() {
     private var secretOrigin: String? = null
     // The search for an address going on: a new search cancels it, so only the latest one loads anything (app 1.10.1)
     private var search: Job? = null
+    // App 1.10.4: visible (between onStart and onStop), and when the renderer died last (a loop of deaths stops the recovery)
+    private var started = false
+    private val rendererDeaths = ArrayDeque<Long>()
     // App 1.10.1: hosts whose https certificate is no longer the one remembered (renewed on the Raspberry)
     private val certificateChanged = java.util.Collections.synchronizedSet(HashSet<String>())
     private val scope = CoroutineScope(Dispatchers.Main + SupervisorJob())
@@ -217,6 +220,12 @@ class MainActivity : AppCompatActivity() {
          */
         override fun onRenderProcessGone(view: WebView?, detail: RenderProcessGoneDetail?): Boolean {
             if (view !== webView) return true
+            val now = System.currentTimeMillis()
+            rendererDeaths.addLast(now)
+            while (rendererDeaths.isNotEmpty() && now - rendererDeaths.first() > RENDERER_LOOP_MS) rendererDeaths.removeFirst()
+            fileChooserCallback?.onReceiveValue(null)
+            fileChooserCallback = null
+            pageUrl = null
             val parent = webView.parent as ViewGroup
             val index = parent.indexOfChild(webView)
             val layout = webView.layoutParams
@@ -227,8 +236,10 @@ class MainActivity : AppCompatActivity() {
             secretScript = null // it belonged to the old WebView
             secretOrigin = null
             setUpWebView()
+            if (!started) webView.onPause() // died in the background: the new one stays paused until onStart
             showSplash(getString(R.string.status_searching_local), busy = true)
-            loadDashboard(currentUrl)
+            // three deaths within a minute: no more reloading, the person can try again by hand
+            if (rendererDeaths.size >= RENDERER_MAX_DEATHS) showFailure() else loadDashboard(currentUrl)
             return true
         }
 
@@ -740,19 +751,30 @@ class MainActivity : AppCompatActivity() {
         waitingForPermission?.let { outState.putStringArray(KEY_PENDING_UPDATE, arrayOf(it.url.toString(), it.version, it.code.toString(), it.sha256, it.size.toString())) }
     }
 
-    override fun onPause() {
-        super.onPause()
-        // App 1.10.4: the page is told it is hidden, so its pollers and the camera stream stop with the phone in a pocket
+    // App 1.10.4: the page is told it is hidden only when the activity is no longer visible (onStop, not onPause: in split
+    // screen the dashboard stays visible and keeps running), so its pollers and the camera stream stop with the phone in a pocket
+    override fun onStop() {
+        super.onStop()
+        started = false
         webView.onPause()
         webView.pauseTimers()
+    }
+
+    override fun onStart() {
+        super.onStart()
+        started = true
+        webView.onResume()
+        webView.resumeTimers()
+    }
+
+    override fun onPause() {
+        super.onPause()
         // The login cookie stays saved even if Android closes the app right after: no password to type again
         CookieManager.getInstance().flush()
     }
 
     override fun onResume() {
         super.onResume()
-        webView.onResume()
-        webView.resumeTimers()
         // Back from Android's settings (permission, battery): the guided set-up sees at once how it went
         sendNotificationState()
         // Back from Android's permission page: when KlippEye can now install, the update goes on by itself
@@ -793,6 +815,8 @@ class MainActivity : AppCompatActivity() {
 
     private companion object {
         /** The APKs downloaded for an update are thrown away at the app's start when older than 10 minutes. */
+        const val RENDERER_LOOP_MS = 60_000L
+        const val RENDERER_MAX_DEATHS = 3
         const val CLEAN_APK_AFTER_MS = 10 * 60 * 1000L
         /** ZeroTier and VPNs sometimes take a couple of seconds to answer the first time. */
         const val PROBE_TIMEOUT_MS = 2500
