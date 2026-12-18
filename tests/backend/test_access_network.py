@@ -151,9 +151,6 @@ check("1.198.12: auth_request at server level, off only in the auth location and
       and not any("auth_request /" in b for b in cams), _plain)
 _incl = web_front.site_text(web_front.kept_locations("server {\n    include /etc/nginx/snippets/wobblescope.conf;\n}\n"))
 check("1.198.12: an include copied into the site sits under the server-level check", "include /etc/nginx/snippets/wobblescope.conf;" in _incl and _incl.index("auth_request /_klippeye_auth;") < _incl.index("wobblescope.conf"), _incl)
-# the same site read again from an older one that had the line in every block gives the same text
-_old_style = site2.replace("    location /webcam2/ {\n", "    location /webcam2/ {\n        auth_request /_klippeye_auth;\n")
-check("1.198.12: a site written by an earlier release (a line in each block) is rewritten without it", web_front.site_text(web_front.kept_locations(_old_style)) == site2)
 
 # 1.198.12: «main» with the moved site second keeps its plugin pages (the inner list of moved ports overwrote the set)
 _ng2 = tempfile.mkdtemp(prefix="nginx_moved_")

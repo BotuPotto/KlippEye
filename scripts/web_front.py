@@ -137,13 +137,11 @@ def site_text(cameras, https=None):
         tls = ("    listen 443 ssl default_server;\n    listen [::]:443 ssl default_server;\n"
                "    ssl_certificate %s;\n    ssl_certificate_key %s;\n    ssl_protocols TLSv1.2 TLSv1.3;\n"
                "    ssl_session_cache shared:klippeye:1m;\n    ssl_session_timeout 1d;\n") % https
-    # 1.147.0: the camera is behind the password too (a copied block had no check of its own; one copied from an earlier
-    # KlippEye site already has it and keeps its one)
+    # 1.147.0: the camera is behind the password too; 1.198.12: the check is once at server level, so it covers every
+    # copied block (a plugin's page, an include) without a line of its own
     if not any(LOCATION_RE.match(block) and "/webcam" in block.split("{", 1)[0] for block in cameras):
         cameras = ["    location /webcam/ {\n        proxy_pass http://127.0.0.1:8080/;\n    }"] + cameras
-    # 1.198.12: the check is once at server level, so a block copied from an old page or a plugin (an include too) is
-    # covered; a line an earlier KlippEye site put inside a block goes, the server level says it
-    camera = "\n\n".join(re.sub(r"^[ \t]*auth_request /_klippeye_auth;\n", "", block, flags=re.MULTILINE) for block in cameras)
+    camera = "\n\n".join(cameras)
     # 1.133.1: these go past the KlippEye service, so nginx asks it first (password, guests look only, other sites)
     to_moonraker = ("        proxy_pass http://%s;\n        proxy_http_version 1.1;\n        proxy_set_header Host $http_host;\n"
                     "        proxy_set_header X-Real-IP $remote_addr;\n        proxy_set_header X-Forwarded-For $remote_addr;\n"

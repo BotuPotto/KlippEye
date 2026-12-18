@@ -103,7 +103,7 @@ class PrinterMacros:
         else:
             names, text = clean_macro(text)
             known = self._known()
-            mine = {n.upper() for text in self.macros.values() for n in SECTION.findall(text)}  # 1.198.12: helper sections of its own macros too
+            mine = {n.upper() for n in SECTION.findall(self.macros.get(key, ""))}  # 1.198.12: the helper sections this macro already has
             taken = [n for n in names if n in known and n not in self.macros and n not in mine]
             if taken:
                 raise MacroError("{name} already exists in your configuration: choose another name", name=taken[0])

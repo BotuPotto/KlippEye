@@ -125,6 +125,12 @@ try:
 except _mb.printer_macros.MacroError as _e:
     _again = str(_e)
 check("1.198.12: a KlippEye macro with a helper section can be saved again once Klipper knows both", _again is True, _again)
+try:
+    _hms.set_macro("KLIPPEYE_B", "[gcode_macro KLIPPEYE_B]\ngcode:\n  G28\n\n[gcode_macro _KLIPPEYE_HELPER]\ngcode:\n  G28\n")
+    _dup = False
+except _mb.printer_macros.MacroError:
+    _dup = True
+check("1.198.12: ... but another macro cannot claim that helper (Klipper would not start with it twice)", _dup)
 check("1.143.0: printer.cfg kept as a link into a config repository stays a link and the repository's file gets the include",
       os.path.islink(os.path.join(_lk, "config", "printer.cfg")) and "klippeye_macros" in open(os.path.join(_lk, "repo", "printer.cfg")).read())
 _pp.forget()
