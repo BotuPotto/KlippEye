@@ -204,6 +204,13 @@ class Recorder:
             self.last_trigger = (self.session["id"], now, frame, time.time())
             self._save()
 
+    def note_ask(self, now):
+        """1.198.10: a question to the AI or a verdict of the local model: an alert is linked to this frame. Not a live
+        alarm of the motion detection, so `live_triggers` (compared by scripts/replay.py) stays as it is."""
+        with self.lock:
+            if self.session:
+                self.last_trigger = (self.session["id"], now, self.session["frames"], time.time())
+
     def note_zone(self, zone):
         """The objects of the print (phase 4c: where the part is expected), so that the replay can use them too."""
         with self.lock:

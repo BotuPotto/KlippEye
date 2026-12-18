@@ -407,6 +407,79 @@ r = mm.app.test_client().post("/api/backend/config", json={"values": {"persist_c
 check("... values out of range: 400 with one error per entry", r.status_code == 400 and set(r.get_json()["errors"]) == {"persist_checks", "reference_seconds", "global_change", "ai_min_confidence"}, r.get_json())
 
 
+print("== 1.198.10: between prints")
+import labelled_prints as _lp  # noqa: E402
+import recorder as _recm  # noqa: E402
+import ai_precision as _aip  # noqa: E402
+_d = b_ai.detector
+_d.in_print, _d.trigger_count = False, 2
+_d.local_state.update(sure_run=2, doubt_run=1, next=5.0)
+_d._follow_print("printing")
+check("1.198.10: a new print starts without the last one's runs of sure looks and motion count",
+      not any(k in _d.local_state for k in ("sure_run", "doubt_run", "next")) and _d.trigger_count == 0, _d.local_state)
+_rec = _recm.Recorder(os.path.join(tmp(), "recordings"))
+_rec.configure(True, 100)
+_saved = (b_ai.recorder, b_ai.reviews)
+b_ai.recorder = _rec
+_d.in_print, _d.last_analysis, _d.purge, _d.print_real_at, _d.print_seen = False, None, None, None, None
+_d._follow_state({"state": "printing", "filename": "a.gcode", "total_duration": 300})
+_first = _rec.session and _rec.session["id"]
+_d.last_analysis, _d.purge, _d.print_real_at = {"analysis": {}}, {"marks": 1}, 12345.0
+_d._follow_state({"state": "printing", "filename": "b.gcode", "total_duration": 4})   # the queue started it inside the rest
+check("1.198.10: a new file inside the rest: the verdict, the purge and the warm-up are cleared and a new recording starts",
+      _d.last_analysis is None and _d.purge is None and _d.print_real_at is None and _rec.session and _rec.session["id"] != _first, (_first, _rec.session))
+_first = _rec.session["id"]
+time.sleep(1.1)   # a recording's name has the second in it
+_d._follow_state({"state": "printing", "filename": "b.gcode", "total_duration": 2})   # the same file again: total_duration went down
+check("... the same file, total_duration down while still printing: also a new print", _rec.session["id"] != _first)
+_rec.session["frames"] = 5
+_rec.note_trigger(100.0)
+_rec.session["frames"] = 9
+_rec.note_ask(200.0)
+_event = {"id": "20261218-100000"}
+_rec.attach_alert(_event)
+check("1.198.10: a question with no motion trigger links its alert to its own frame; live_triggers stays motion only",
+      _event.get("frame") == 9 and len(_rec.session["live_triggers"]) == 1, (_event, _rec.session["live_triggers"]))
+b_ai.recorder, b_ai.reviews = _saved
+_d.ai_online, _d.ask_waiting, _d.ask_local = True, None, None
+_d.local_state.update(at=7000.0, score=90.0, why="local_sure")
+_hide = {"on": True}
+_d._hides_part = lambda: _hide["on"]
+_d._put_off_when_hidden(True, 7000.0)
+_hide["on"] = False
+_d.local_state["at"] = 7003.0   # the model did not look again this round
+_go = _d._put_off_when_hidden(False, 7006.0)
+check("1.198.10: a question put off 6 s keeps the local model's score for the prompt",
+      _go is True and not _d._local_dict(7006.0) and (_d.ask_local or {}).get("score") == 90.0, _d.ask_local)
+del _d._hides_part
+_d.ask_waiting = _d.ask_local = None
+_calls = []
+_orig_lines = _lp._json_lines
+_lp._json_lines = lambda path: (_calls.append(path), _orig_lines(path))[1]
+_dd = tmp()
+for _name, _label in (("20261201-000000", None), ("20261202-000000", {"outcome": "ok"})):
+    os.makedirs(os.path.join(_dd, "recordings", _name))
+    json.dump({"id": _name, "label": _label}, open(os.path.join(_dd, "recordings", _name, "session.json"), "w"))
+    open(os.path.join(_dd, "recordings", _name, "frames.jsonl"), "w").write("")
+_lp.prints_of(_dd)
+_lp._json_lines = _orig_lines
+check("1.198.10: prints_of reads the frames of a judged recording only", len(_calls) == 1 and "20261202" in _calls[0], _calls)
+_rows = [{"id": "1", "action": "PAUSE", "label": "right"}, {"id": "2", "action": "PAUSE", "label": "right", "trigger": "local_alone"}]
+check("1.198.10: the precision table leaves out the local model's own verdicts", _aip.precision(_rows, 70)["judged"] == 1)
+_cal = b_ai.camera_cal
+_old = (_cal.saved, _cal.watch, _cal.last_watch)
+_cal.saved, _cal.last_watch = {"shift_fix": None}, 0
+_cal.watch = {"state": "ok"}
+_cal.check_moved = lambda: None
+_same = _cal.maybe_check()
+_cal.last_watch = 0
+_cal.check_moved = lambda: setattr(_cal, "watch", {"state": "moved"})
+_changed = _cal.maybe_check()
+_cal.saved, _cal.watch, _cal.last_watch = _old
+del _cal.check_moved
+check("1.198.10: the camera check says «changed» only when the state or the correction changed", _same is False and _changed is True, (_same, _changed))
+
+
 # ---------------------------------------------------------------------------------------------------------------------
 
 finish()

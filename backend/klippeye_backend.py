@@ -2016,6 +2016,9 @@ class LightDetector(FrameJudge):
         self.in_print = False  # a print (printing or paused) was running at the last look
         self.meta = {}  # what the printer was doing at the last round (layer, position, progress): goes with the recorded picture
         self.next_cool_frame = 0.0
+        self.print_seen = None   # 1.198.10: (file, total_duration) at the last look
+        self.next_state_read = 0.0
+        self.ask_local = None    # 1.198.10: the local model's look of a question put off while the toolhead hides the part
         self.cpu_mark = None  # (wall time, process CPU time) at the start of the current measuring window
         self.check_ms = None
         self.zone = {}  # phase 4c: {"file", "source": "exclude_object" | "gcode" | None, "objects": [...], "why"}
@@ -2045,14 +2048,33 @@ class LightDetector(FrameJudge):
             self.reset_peak()
             self.purge = None   # 1.125: each print has its purge
             self.stats["purge"] = None
-            for key in ("peak", "doubt_until", "views", "best", "change_seen", "known", "known_looks"):
+            # 1.198.10: the runs of sure / doubtful looks and the motion count belong to one print too
+            for key in ("peak", "doubt_until", "views", "best", "change_seen", "known", "known_looks", "sure_run", "doubt_run", "next"):
                 self.local_state.pop(key, None)
+            self.trigger_count = 0
+            self.print_real_at = None   # the warm-up, the objects and the background are the new print's own
+            self.zone, self.zone_reading = {}, None
+            self._reset_reference()
             self._local_stats()
         if printing != self.in_print:
             if self.last_analysis is not None:
                 print("[OPENCV] print %s: the last AI alarm is closed" % ("started" if printing else "ended"))
             self.last_analysis = None
             self.in_print = printing
+
+    def _follow_state(self, ps):
+        """1.198.10: print_stats read once per pass, rest after an alarm included (a queued print starts inside it):
+        follows the print and the recordings. A new file, or a total_duration that went back down while still printing,
+        is a new print: the old one ends first."""
+        state, name, duration = ps.get("state", ""), ps.get("filename", ""), ps.get("total_duration") or 0
+        last, self.print_seen = self.print_seen, (name, duration)
+        if state in ("printing", "paused") and self.in_print and last and (name != last[0] or duration < last[1]):
+            self._follow_print("standby")
+            recorder.observe("standby", name, time.time())
+            reviews.observe("standby", name, time.time())
+        self._follow_print(state)
+        recorder.observe(state, name, time.time(), backend_config.snapshot())
+        reviews.observe(state, name, time.time())  # 1.103: «how did it go?» at the end
 
     def _record_during_cooldown(self):
         """After an alarm the monitor rests, but the recording goes on (a replay with a shorter pause needs those pictures)."""
@@ -2185,6 +2207,12 @@ class LightDetector(FrameJudge):
                 # Cooldown check
                 if time.time() < self.cooldown_until:
                     self.stats["status"] = f"cooldown {int(self.cooldown_until - time.time())}s"
+                    if time.time() >= self.next_state_read:   # 1.198.10: a print that starts inside the rest is followed
+                        self.next_state_read = time.time() + max(self.check_interval, 3)
+                        try:
+                            self._follow_state(moonraker_status("print_stats").get("print_stats") or {})
+                        except Exception as error:  # a help only
+                            print(f"[DETECTOR] print state during the rest: {error}")
                     self._record_during_cooldown()
                     self._nap(generation, 1)
                     continue
@@ -2193,9 +2221,7 @@ class LightDetector(FrameJudge):
                     status = moonraker_status("print_stats&extruder&display_status&virtual_sdcard&toolhead&heater_bed&motion_report=live_position&exclude_object=objects")
                     ps = status.get("print_stats") or {}
                     state = ps.get("state", "")
-                    self._follow_print(state)
-                    recorder.observe(state, ps.get("filename", ""), time.time(), backend_config.snapshot())
-                    reviews.observe(state, ps.get("filename", ""), time.time())  # 1.103: «how did it go?» at the end
+                    self._follow_state(ps)
                     if camera_cal.maybe_check():  # has the camera moved since its calibration? (every 10 minutes)
                         _view_changed()   # 1.156.0: a correction changes where the bed is in the picture
 
@@ -2293,18 +2319,20 @@ class LightDetector(FrameJudge):
                 if triggered:
                     recorder.note_trigger(now)
                 if ask:
+                    recorder.note_ask(now)   # 1.198.10: the alert is linked to this frame, motion or not
                     # the picture just judged goes to the AI, in the background (the loop does not wait)
                     try:
                         prune_alert_images(keep=20)  # now + before of the last alarms
                         full_path = write_ai_picture(frame, alert_picture_path())
                         self.last_alert_img_path = full_path
                         ref_path, ref_age = self._save_reference(full_path)
-                        local = ({"score": self.local_state.get("score"), "why": self.local_state.get("why"), "vector": self.local_vec,
-                                  "model": memory_version()} if self.local_state.get("at") == now else None)
+                        local = self._local_dict(now) or self.ask_local   # 1.198.10: a put-off question keeps its original look
                         threading.Thread(target=self.call_ai_analysis, args=(full_path, ref_path, ref_age), kwargs={"local": local}, daemon=True).start()
                     except Exception as e:
                         print(f"[OPENCV] save alert fail: {e}")
 
+                if self.ask_waiting is None:
+                    self.ask_local = None
                 self._nap(generation, self.check_interval)  # a check every 3 s by default (dashboard: Monitor thresholds > How often it looks at the camera)
 
             except Exception as e:
@@ -2529,6 +2557,7 @@ class LightDetector(FrameJudge):
     def _local_verdict(self, score, frame):
         """The local model is sure and no online AI can answer or the online AI is switched off: a pause
         proposed by the local model alone, as the AI's verdicts are (the notifier and the automatic pause act on it)."""
+        recorder.note_ask(time.time())   # 1.198.10: the alert of this verdict is linked to this frame
         language = shared_language()
         if self.ai_online:
             summary = bt("The local model is sure there is a failure ({score}%) and no online AI can answer: check the print.", language, score="%.0f" % score)
@@ -2599,6 +2628,11 @@ class LightDetector(FrameJudge):
         hidden = self._part_hidden()
         return hidden is not None and hidden >= PART_HIDDEN
 
+    def _local_dict(self, now):
+        """What the local model said at this check (for the prompt), or None when it did not look now."""
+        return ({"score": self.local_state.get("score"), "why": self.local_state.get("why"), "vector": self.local_vec,
+                 "model": memory_version()} if self.local_state.get("at") == now else None)
+
     def _put_off_when_hidden(self, ask, now):
         """1.123: a question for the online AI while the toolhead hides the part is put off (the AI would see an empty
         bed, and the call is spent for nothing) and asked at the first round the part shows again, within HIDDEN_WAIT_S.
@@ -2608,16 +2642,17 @@ class LightDetector(FrameJudge):
         if ask:
             if self._hides_part():
                 self.ask_waiting = self.ask_waiting or now
+                self.ask_local = self.ask_local or self._local_dict(now)
                 # 1.132.4: the rest starts when the question goes: during it the loop does not look, the question would be lost
                 self.cooldown_until = min(self.cooldown_until, now)
                 self.stats["ai_put_off"] = self.stats.get("ai_put_off", 0) + 1
                 self.stats["status"] = "the toolhead hides the part: the AI is asked when it moves"
                 return False
-            self.ask_waiting = None
+            self.ask_waiting = self.ask_local = None
             return True
         if self.ask_waiting is not None:
             if now - self.ask_waiting > HIDDEN_WAIT_S:
-                self.ask_waiting = None
+                self.ask_waiting = self.ask_local = None
             elif not self._hides_part():
                 self.ask_waiting = None
                 self.cooldown_until = max(self.cooldown_until, now + self.cooldown_sec)
@@ -3644,6 +3679,8 @@ def api_detector_status():
         "last_alert_img": detector.last_alert_img_path,
         "local_available": local_ai.model is not None,   # 1.124: the dashboard shows the local model's score next to OpenCV's
         "local_enabled": detector.local_enabled,
+        "local_doubt": detector.local_doubt,   # 1.198.10: the Home strip needs only these two, not the model's page
+        "local_sure": detector.local_sure,
         "score_threshold": detector.limits()[0],
     })
 
