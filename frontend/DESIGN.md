@@ -89,7 +89,9 @@ keeps it readable).
   scale 0.6; a MutationObserver in `app/22-motion.js` sets their transform-origin) and shrink back into it; every new
   dialog/sheet is wrapped in `Presence` (or is a `ConfirmDialog`). Every layer is a `Layer` (1.198.16, `app/20-ui-primitives.js`): it sets
   `role="dialog"` and the name, closes on the backdrop, locks the scroll, answers back and Escape, moves the focus in, keeps
-  Tab inside and gives the focus back; never write an overlay with its own backdrop click. Stacking order: the `--oui-z-*` tokens
+  Tab inside and gives the focus back; never write an overlay with its own backdrop click. Not yet a `Layer`: the
+  full-screen views (camera, console, timelapse, G-code and photo viewers, guided set-up) and the macro prompt, which must
+  not close on the backdrop; they have their role but no focus trap. Stacking order: the `--oui-z-*` tokens
   (`00-tokens.css`: page, layer, screen, over-screen, top, menu); never a z-index number of 100 or more (`tests/test_layers.py`). Tab change (1.194.0, every look): the marker stretches
   (placed by `left`/`right`, the edge on the side it goes to moves faster: `data-dir` from `useMoveDirection`,
   `app/33-bottom-nav.js`), the new page's cards rise from below one after another (45 ms apart), progress bars grow in.

@@ -12076,7 +12076,7 @@ function Layer({ className, label, onClose, back = true, children, ...rest }) {
     const here = document.activeElement;
     if (!first || here === ref.current) {
       event.preventDefault();
-      (event.shiftKey ? last : first || ref.current).focus();
+      ((event.shiftKey ? last : first) || ref.current).focus();
     } else if (event.shiftKey ? here === first : here === last) {
       event.preventDefault();
       (event.shiftKey ? last : first).focus();

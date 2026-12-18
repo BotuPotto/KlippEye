@@ -5,7 +5,8 @@
 Dialogs now work with the keyboard and a screen reader, and they all share one piece of code.
 
 - When a dialog or a sheet opens, the focus moves into it. Tab stays inside, Escape closes it, and the focus goes back to
-  the button you used. Before, Tab walked on behind the dialog.
+  the button you used. Before, Tab walked on behind the dialog. The full-screen views (camera, console, the viewers,
+  the guided set-up) and a macro's prompt window do not keep Tab inside yet.
 - Every dialog, sheet and menu panel says that it is a dialog and gives its name to a screen reader. The confirmations
   (Cancel print, Save config, Start the queue) did not.
 - The list of earlier versions of a config file now leaves with the same short animation as the other dialogs.
