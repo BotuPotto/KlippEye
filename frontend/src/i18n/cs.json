@@ -3240,5 +3240,7 @@
  "Live": "Živě",
  "Probe": "Sonda",
  "{count} behind": "o {count} pozadu",
- "{count} updates": "{count} aktualizací"
+ "{count} updates": "{count} aktualizací",
+ "Not reloaded: you have unsaved changes.": "Nenačteno znovu: jsou neuložené změny.",
+ "Warping": "Borcení (warping)"
 }

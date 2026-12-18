@@ -3240,5 +3240,7 @@
  "Live": "Зараз",
  "Probe": "Датчик",
  "{count} behind": "відстає на {count}",
- "{count} updates": "Оновлень: {count}"
+ "{count} updates": "Оновлень: {count}",
+ "Not reloaded: you have unsaved changes.": "Сторінку не перезавантажено: є незбережені зміни.",
+ "Warping": "Деформація (warping)"
 }

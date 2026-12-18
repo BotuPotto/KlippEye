@@ -351,21 +351,25 @@ with sync_playwright() as p:
     ok("... with FIRMWARE_RESTART when nothing waits for SAVE_CONFIG", wait_until(lambda: ["printer/firmware_restart", ""] in [list(a) for a in st()["actions"]], 8) and "SAVE_CONFIG" not in mock.gcode(), (st()["actions"][-2:], mock.gcode()[-3:]))
     P.close()
 
-    # 1.198.14: a pull to refresh never throws away unsaved edits
+    # 1.198.14: a pull to refresh never throws away unsaved edits. First with the editor's layer open (the pull must not
+    # start), then with the layer's class taken off so that only the hold (holdPage) stands in the way of the reload
     P = open_cfg(b, "printer.cfg")
     P.pg.evaluate("(t) => { const v = %s; v.dispatch({changes: {from: v.state.doc.length, insert: t}}); window.__marker = 1; }" % VIEW, "\n# unsaved edit")
     PULL = """() => new Promise((done) => { const el = document.querySelector('.editor-bar'); const r = el.getBoundingClientRect();
       const mk = (type, y) => { const t = new Touch({ identifier: 1, target: el, clientX: r.left + 150, clientY: y });
         return new TouchEvent(type, { bubbles: true, cancelable: true, touches: type === 'touchend' ? [] : [t], changedTouches: [t] }); };
+      let pulling = false;
       el.dispatchEvent(mk('touchstart', r.top + 10));
-      [40, 90, 150, 230, 300].forEach((dy, i) => setTimeout(() => el.dispatchEvent(mk('touchmove', r.top + 10 + dy)), 30 * (i + 1)));
-      setTimeout(() => { el.dispatchEvent(mk('touchend', r.top + 310)); done(); }, 250); })"""
-    P.pg.evaluate(PULL)
+      [40, 90, 150, 230, 300].forEach((dy, i) => setTimeout(() => { el.dispatchEvent(mk('touchmove', r.top + 10 + dy)); pulling = pulling || document.body.classList.contains('is-pulling'); }, 30 * (i + 1)));
+      setTimeout(() => { el.dispatchEvent(mk('touchend', r.top + 310)); done(pulling); }, 250); })"""
+    started = P.pg.evaluate(PULL)
     P.pg.wait_for_timeout(1200)
-    ok("1.198.14: a pull down over a dirty editor does not reload: the text stays", P.pg.evaluate("() => window.__marker === 1") and "# unsaved edit" in value(P), P.pg.evaluate("() => window.__marker"))
-    P.pg.evaluate("() => typeof reloadPage === 'function' && reloadPage()")
-    P.pg.wait_for_timeout(1000)
-    ok("... nor does reloadPage() while the editor holds the page", P.pg.evaluate("() => window.__marker === 1") and "# unsaved edit" in value(P))
+    ok("1.198.14: a pull down inside the open editor does not start", started is False and P.pg.evaluate("() => window.__marker === 1"), started)
+    P.pg.evaluate("() => document.querySelector('.screen--editor').classList.remove('screen')")
+    started = P.pg.evaluate(PULL)
+    P.pg.wait_for_timeout(1200)
+    ok("1.198.14: a pull past the threshold while unsaved changes hold the page does not reload", P.pg.evaluate("() => window.__marker === 1") and "# unsaved edit" in value(P), started)
+    ok("... and says why", P.pg.locator(".toast, [class*=toast]", has_text="Pagina non ricaricata").count() >= 1)
     P.close()
 
     # 1.198.14: «restart Klipper anyway?» during a print is the dashboard's own question, not the browser's

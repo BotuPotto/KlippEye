@@ -3240,5 +3240,7 @@
  "Live": "リアルタイム",
  "Probe": "プローブ",
  "{count} behind": "{count} 件遅れ",
- "{count} updates": "更新 {count} 件"
+ "{count} updates": "更新 {count} 件",
+ "Not reloaded: you have unsaved changes.": "再読み込みしませんでした：未保存の変更があります。",
+ "Warping": "反り"
 }

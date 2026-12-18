@@ -3240,5 +3240,7 @@
  "Live": "In diretta",
  "Probe": "Sonda",
  "{count} behind": "{count} indietro",
- "{count} updates": "{count} aggiornamenti"
+ "{count} updates": "{count} aggiornamenti",
+ "Not reloaded: you have unsaved changes.": "Pagina non ricaricata: ci sono modifiche non salvate.",
+ "Warping": "Warping"
 }

@@ -3240,5 +3240,7 @@
  "Live": "实时",
  "Probe": "探针",
  "{count} behind": "落后 {count}",
- "{count} updates": "{count} 个更新"
+ "{count} updates": "{count} 个更新",
+ "Not reloaded: you have unsaved changes.": "未重新加载：有未保存的更改。",
+ "Warping": "翘边"
 }

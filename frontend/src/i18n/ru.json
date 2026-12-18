@@ -3240,5 +3240,7 @@
  "Live": "Сейчас",
  "Probe": "Датчик",
  "{count} behind": "отстаёт на {count}",
- "{count} updates": "Обновлений: {count}"
+ "{count} updates": "Обновлений: {count}",
+ "Not reloaded: you have unsaved changes.": "Страница не перезагружена: есть несохранённые изменения.",
+ "Warping": "Коробление"
 }

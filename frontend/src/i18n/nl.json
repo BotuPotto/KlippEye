@@ -3240,5 +3240,7 @@
  "Live": "Live",
  "Probe": "Sonde",
  "{count} behind": "{count} achter",
- "{count} updates": "{count} updates"
+ "{count} updates": "{count} updates",
+ "Not reloaded: you have unsaved changes.": "Niet herladen: er zijn niet-opgeslagen wijzigingen.",
+ "Warping": "Kromtrekken (warping)"
 }

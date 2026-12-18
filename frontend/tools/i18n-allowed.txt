@@ -110,7 +110,6 @@
 "WS call timeout"
 "WS timeout"
 "WS unavailable"
-"Warping"
 "WebRTC (camera-streamer)"
 "Z tilt"
 "Z tilt adjust"

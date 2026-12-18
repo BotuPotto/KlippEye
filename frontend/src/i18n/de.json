@@ -3240,5 +3240,7 @@
  "Live": "Live",
  "Probe": "Sonde",
  "{count} behind": "{count} zurück",
- "{count} updates": "{count} Updates"
+ "{count} updates": "{count} Updates",
+ "Not reloaded: you have unsaved changes.": "Nicht neu geladen: Es gibt ungespeicherte Änderungen.",
+ "Warping": "Warping"
 }

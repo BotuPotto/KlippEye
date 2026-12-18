@@ -3240,5 +3240,7 @@
  "Live": "Canlı",
  "Probe": "Prob",
  "{count} behind": "{count} geride",
- "{count} updates": "{count} güncelleme"
+ "{count} updates": "{count} güncelleme",
+ "Not reloaded: you have unsaved changes.": "Yeniden yüklenmedi: kaydedilmemiş değişiklikler var.",
+ "Warping": "Çarpılma (warping)"
 }

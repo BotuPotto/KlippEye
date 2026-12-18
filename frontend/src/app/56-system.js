@@ -505,7 +505,7 @@ function useUpdateDialog() {
     }
     progress(100, tx("Completed!"));
     log(tx("Completed!"));
-    showDone(h(ResultBox, { tone: "ok", title: doneTitle, text: tx("Release {release}: reloading the page...", { release: result.info.release }) }));
+    showDone(h(ResultBox, { tone: "ok", title: doneTitle, text: pageHolds.size ? tx("Not reloaded: you have unsaved changes.") : tx("Release {release}: reloading the page...", { release: result.info.release }) }));
     return setTimeout(reloadPage, BACKEND_RELOAD_DELAY_MS);
   };
 

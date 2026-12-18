@@ -3240,5 +3240,7 @@
  "Live": "En vivo",
  "Probe": "Sonda",
  "{count} behind": "{count} por detrás",
- "{count} updates": "{count} actualizaciones"
+ "{count} updates": "{count} actualizaciones",
+ "Not reloaded: you have unsaved changes.": "No se recargó: hay cambios sin guardar.",
+ "Warping": "Alabeo (warping)"
 }
