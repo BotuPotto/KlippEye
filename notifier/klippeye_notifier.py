@@ -802,7 +802,8 @@ class Watcher:
         self.blind_told = False
         self.phase: Optional[Dict[str, Any]] = None  # 1.180.0: the last phase_correction status; None until the first one (that one is only remembered)
         self._actions: List[Action] = []
-        self._results: List[Tuple[str, bool]] = []
+        self._results: List[Tuple[str, Optional[bool]]] = []
+        self.pending_action: Dict[str, float] = {}  # 1.198.13: kind -> when its answer was lost
         self._lock = threading.Lock()
 
     # -- helpers
@@ -904,23 +905,38 @@ class Watcher:
                      fresh["ai"]["confirmations"])
         self.dash = fresh
 
+    ACTION_GRACE_S = 120.0  # 1.198.13: how long a pause / cancel with no answer may still turn out to have worked
+
     def _results_of_actions(self, now: float, out: List[Notice]) -> None:
         with self._lock:
             results, self._results = self._results, []
         for kind, ok in results:
-            unknown = ok is None  # 1.198.13: the answer did not come in time: the macro may still be running
-            ok = bool(ok)
-            # Klipper may answer late or with an error although the macro did its job: what the print is doing now decides
-            if not ok and self.print_state in (("paused",) if kind == "pause" else ("cancelled", "standby")):
-                ok = True
-            self.last_action = {"kind": kind, "ok": ok, "at": int(time.time())}
-            if ok:
-                self._emit("ai_cancel" if kind == "cancel" else "ai_pause", now, out, "ai_cancel_auto" if kind == "cancel" else "ai_pause_auto", repeat=True)
+            if ok is None:  # no answer in time (or the connection died after the POST): the macro may still be running, the state decides
+                self.pending_action[kind] = now
             else:
-                LOG.error("The automatic action '%s' failed: over to you", kind)
-                self.auto_done[kind] = unknown  # a later verdict may try again, unless the answer is only late (then the state decides)
-                self.ai_levels = []  # 1.198.13: the verdicts that led here are spent
-                self._emit("ai_cancel" if kind == "cancel" else "ai_pause", now, out, repeat=True)  # the ordinary notice: "verify and ..."
+                self._action_result(kind, ok, now, out)
+        for kind, since in list(self.pending_action.items()):
+            if self._action_shown(kind):
+                del self.pending_action[kind]
+                self._action_result(kind, True, now, out)
+            elif now - since >= self.ACTION_GRACE_S:
+                del self.pending_action[kind]
+                self._action_result(kind, False, now, out)
+
+    def _action_shown(self, kind: str) -> bool:
+        return self.print_state in (("paused",) if kind == "pause" else ("cancelled", "standby"))
+
+    def _action_result(self, kind: str, ok: bool, now: float, out: List[Notice]) -> None:
+        # Klipper may answer late or with an error although the macro did its job: what the print is doing now decides
+        ok = ok or self._action_shown(kind)
+        self.last_action = {"kind": kind, "ok": ok, "at": int(time.time())}
+        if ok:
+            self._emit("ai_cancel" if kind == "cancel" else "ai_pause", now, out, "ai_cancel_auto" if kind == "cancel" else "ai_pause_auto", repeat=True)
+        else:
+            LOG.error("The automatic action '%s' failed: over to you", kind)
+            self.auto_done[kind] = False  # a later verdict may try again
+            self.ai_levels = []  # 1.198.13: the verdicts that led here are spent
+            self._emit("ai_cancel" if kind == "cancel" else "ai_pause", now, out, repeat=True)  # the ordinary notice: "verify and ..."
 
     def _klippy(self, snap: Snapshot, now: float, out: List[Notice]) -> None:
         if snap.klippy is None:
@@ -1142,7 +1158,8 @@ class Watcher:
             self.ai_ready = True
             self.ai_key = verdict.key
             # 1.198.13: a verdict made while this service restarted is told (never acted on): the person decides
-            if verdict.age is not None and verdict.age < 60 and self.print_state in ("printing", "paused"):
+            # (a clock stepped back gives a negative age: not fresh)
+            if verdict.age is not None and 0 <= verdict.age < 60 and self.print_state in ("printing", "paused"):
                 level = self._level(verdict)
                 if level:
                     self._emit("ai_cancel" if level == 2 else "ai_pause", now, out)
@@ -2141,8 +2158,8 @@ def run(config: Dict[str, Any], dry_run: bool, stop: threading.Event, outbox_sen
         try:
             done = reader.act(action.kind)
         except Exception as error:  # 1.198.13: IncompleteRead, BadStatusLine...: a failure like any other, never silent
-            LOG.error("Action '%s' failed: %s", action.kind, error)
-            done = False
+            LOG.error("Action '%s': no clear answer (%s): the print's state will tell", action.kind, error)
+            done = None  # the POST may have been done: unknown, as for a timeout
         watcher.report_action(action.kind, done)
 
     try:

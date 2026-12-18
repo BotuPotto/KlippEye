@@ -96,9 +96,11 @@ PY
     # 1.198.13: on the stable channel Moonraker moves the checkout (still on the branch) to the newest release tag, never past it
     target="origin/$branch"
     conf="$(dirname "$DATA")/config/moonraker.conf"
-    if [ "$(awk '/^\[/ {on = ($0 ~ /^\[update_manager +klippeye\]/)} on && /^[ \t]*channel[ \t]*[:=]/ {sub(/^[^:=]*[:=][ \t]*/, ""); gsub(/[ \t\r]/, ""); print}' "$conf" 2>/dev/null)" = stable ]; then
+    # the channel as the backend reads it (update_channel_of): inline comment cut, any case, spaces and CR tolerated
+    channel="$(awk '/^\[/ {h = $0; sub(/[ \t\r]+$/, "", h); on = (h ~ /^\[update_manager +klippeye\]$/)} on && /^[ \t]*channel[ \t]*[:=]/ {v = $0; sub(/#.*/, "", v); sub(/^[^:=]*[:=][ \t]*/, "", v); sub(/[ \t\r].*/, "", v); print tolower(v); exit}' "$conf" 2>/dev/null)"
+    if [ "$channel" = stable ]; then
       tag="$(git -C "$REPO" tag --list 'v*' --merged "origin/$branch" --sort=-v:refname | grep -E '^v[0-9]+\.[0-9]+\.[0-9]+$' | head -n 1)"
-      [ -n "$tag" ] && target="$tag"
+      if [ -n "$tag" ]; then target="$tag"; else echo "Stable channel, but no release tag was found: using the newest commit of $branch."; fi
     fi
     git -C "$REPO" reset --hard "$target" --quiet && echo "Updated to release $(release)."
     $SUDO $SYSTEMCTL restart $SVC && echo "Backend restarted."

@@ -651,6 +651,12 @@ if scenario("channel"):
     r = w.run([os.path.join(w.bin, "klippeye"), "update"])
     ok("1.198.13: [channel] klippeye update on stable goes to the newest tag (1.0.2), not to the untagged 1.0.3", r.returncode == 0 and "Updated to release 1.0.2" in r.stdout, r.stdout + r.stderr)
     wait(lambda: backend_release() == "1.0.2", 90)  # the command restarted the backend
+    conf_text = open(conf_path).read()
+    open(conf_path, "w").write(conf_text.replace("channel: stable", "channel: Stable  # the tested releases"))
+    r = w.run([os.path.join(w.bin, "klippeye"), "update"])
+    ok("1.198.13: [channel] 'channel: Stable  # comment' is read as stable", "Updated to release 1.0.2" in r.stdout, r.stdout + r.stderr)
+    open(conf_path, "w").write(conf_text)
+    wait(lambda: backend_release() == "1.0.2", 90)
     st, body = http("POST", BACKEND + "/api/update/channel", {"channel": "dev"}, timeout=20)
     ok("[channel] the dashboard switches to dev: moonraker.conf changed (with a copy) and Moonraker restarted", st == 200 and body.get("changed") is True and "channel: dev" in open(conf_path).read()
        and any(n.startswith("moonraker.conf-") for n in os.listdir(os.path.join(w.data, "backup"))), (st, body))

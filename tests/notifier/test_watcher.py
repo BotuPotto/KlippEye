@@ -763,23 +763,6 @@ except ValueError:
 ok("1.198.13: a damaged notifier.json: the running service starts with the defaults, --check still says no", _c["poll_seconds"] == vn.DEFAULT_CONFIG["poll_seconds"] and _strict)
 
 import http.client as _hc
-_snaps = [vn.Snapshot(klippy="ready", print_state="standby", settings=doc(autoPause=True)),
-          vn.Snapshot(klippy="ready", print_state="printing", settings=doc(autoPause=True)),
-          vn.Snapshot(klippy="ready", print_state="printing", settings=doc(autoPause=True), ai=verdict("a", "CONTINUE")),
-          vn.Snapshot(klippy="ready", print_state="printing", settings=doc(autoPause=True), ai=verdict("b", "PAUSE"))]
-_sent = []; _stop = threading.Event(); _real = (vn.PrinterReader.snapshot, vn.PrinterReader.act)
-def _next(self, now):
-    return _snaps.pop(0) if len(_snaps) > 1 else _snaps[0]
-def _raises(self, kind): raise _hc.IncompleteRead(b"")
-vn.PrinterReader.snapshot, vn.PrinterReader.act = _next, _raises
-_c2 = cfg(poll_seconds=0.2)
-_t = threading.Thread(target=lambda: vn.run(_c2, False, _stop, outbox_sender=lambda n: _sent.append(n.kind)), daemon=True); _t.start()
-for _ in range(60):
-    if "ai_pause" in _sent: break
-    _time.sleep(0.2)
-_stop.set(); _t.join(5); vn.PrinterReader.snapshot, vn.PrinterReader.act = _real
-ok("1.198.13: an action that dies with IncompleteRead sends the 'failed, over to you' notice", "ai_pause" in _sent, _sent)
-
 s = Sim2(); s.settings = doc(autoCancel=True, confirmations=1); s.printing()
 s.step(ai=verdict("c1", "CANCEL")); s.w.report_action("cancel", None); s.step()
 s.step(ai=verdict("c2", "CANCEL"))
@@ -797,6 +780,34 @@ s = Sim2(); s.settings = doc(autoPause=True, confirmations=1); s.step(); s.step(
 ok("... one that is old is not told", s.step(ai=vn.AiVerdict(key="r0", action="PAUSE", age=600.0)) == [])
 _now = _time.time()
 ok("... the backend's timestamp gives the age", abs(vn.ai_age({"timestamp": _time.strftime("%Y-%m-%d %H:%M:%S", _time.localtime(_now - 30))}) - 30) < 3 and vn.ai_age({}) is None)
+
+# ---- 1.198.13 fix round: an answer that did not come is unknown, the print's state decides
+s = Sim2(); s.settings = doc(autoCancel=True, confirmations=1); s.printing()
+s.step(ai=verdict("u1", "CANCEL")); s.w.report_action("cancel", None)
+_quiet = s.step()
+_la = s.w.last_action
+s.step(state="cancelled"); _done = s.step()
+ok("1.198.13: a timeout says nothing at once; when the print then cancels it is the success notice, not 'failed'",
+   _quiet == [] and _la is None and "ai_cancel" in [x[1] for x in s.log] and s.w.last_action["ok"] is True and "Serious" not in "" and s.log[-1][2] == USER_TEXTS["ai_cancel_auto"], (_quiet, _la, s.log[-2:]))
+s = Sim2(); s.settings = doc(autoCancel=True, confirmations=1); s.printing()
+s.step(ai=verdict("u1", "CANCEL")); s.w.report_action("cancel", None)
+s.step(); _early = s.step(dt=60); _late = s.step(dt=70); _again = s.step(dt=10)
+ok("... still printing after the 120 s grace: 'failed' once, last_action not ok", _early == [] and _late == ["ai_cancel"] and _again == [] and s.w.last_action["ok"] is False and s.log[-1][2] != USER_TEXTS["ai_cancel_auto"], (_early, _late, _again))
+_got2 = []; _stop2 = threading.Event(); _snaps = [vn.Snapshot(klippy="ready", print_state="standby", settings=doc(autoPause=True)), vn.Snapshot(klippy="ready", print_state="printing", settings=doc(autoPause=True)), vn.Snapshot(klippy="ready", print_state="printing", settings=doc(autoPause=True), ai=verdict("a", "CONTINUE")), vn.Snapshot(klippy="ready", print_state="printing", settings=doc(autoPause=True), ai=verdict("b", "PAUSE"))]
+_real = (vn.PrinterReader.snapshot, vn.PrinterReader.act)
+vn.PrinterReader.snapshot = lambda self, now: _snaps.pop(0) if len(_snaps) > 1 else _snaps[0]
+vn.PrinterReader.act = lambda self, kind: (_ for _ in ()).throw(_hc.IncompleteRead(b""))
+_watchers = []
+_oldW = vn.Watcher
+class _W(_oldW):
+    def __init__(self, c): super().__init__(c); _watchers.append(self)
+vn.Watcher = _W
+_t = threading.Thread(target=lambda: vn.run(cfg(poll_seconds=0.2), False, _stop2, outbox_sender=lambda n: _got2.append(n.kind)), daemon=True); _t.start()
+_time.sleep(3); _stop2.set(); _t.join(5); vn.Watcher = _oldW; vn.PrinterReader.snapshot, vn.PrinterReader.act = _real
+ok("... an IncompleteRead from act takes the same unknown path: no notice at once, a pending action", _got2 == [] and "pause" in _watchers[0].pending_action, (_got2, _watchers[0].pending_action))
+_future = _time.strftime("%Y-%m-%d %H:%M:%S", _time.localtime(_time.time() + 3600))
+s = Sim2(); s.settings = doc(autoPause=True, confirmations=1); s.step(); s.step(state="printing")
+ok("... a verdict stamped an hour ahead (a clock stepped back) is not fresh: no notice", s.step(ai=vn.AiVerdict(key="f", action="PAUSE", age=vn.ai_age({"timestamp": _future}))) == [])
 
 print("\nFAILED: %d %s" % (len(FAILS), FAILS) if FAILS else "\nALL PASS")
 sys.exit(1 if FAILS else 0)
