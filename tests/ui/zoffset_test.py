@@ -32,7 +32,7 @@ with sync_playwright() as p:
 
     P = fresh(**PRINT)
     z = zcard(P)
-    ok("initial", readout(P) == "0,000" and "Live" in z.inner_text() and "Nessuna correzione" in z.inner_text(), readout(P))
+    ok("initial", readout(P) == "0,000" and "In diretta" in z.inner_text() and "Nessuna correzione" in z.inner_text(), readout(P))
     ok("apply + reset disabled with zero offset while printing", z.locator("button:has-text('Salva offset')").is_disabled() and z.locator("button:has-text('Azzera')").is_disabled())
     ok("hint", "a fine stampa" in z.inner_text().lower())
     # two quick taps -> one command

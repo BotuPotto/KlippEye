@@ -174,7 +174,7 @@ function useQueuedMeta(paths) {
 
 function QueueRow({ job, index, total, meta, leaving, onMove, onFront, onRemove }) {
   const name = String(job.filename || "").split("/").pop();
-  const thumbnail = meta ? largestThumbnailUrl(meta) : null;
+  const thumbnail = meta ? thumbnailUrl(job.filename, meta) : null;
   return h(
     "div",
     { className: cx("queue-row", leaving && "is-leaving"), "data-queue-job": job.job_id, ref: leaving ? rowExitRef : undefined },

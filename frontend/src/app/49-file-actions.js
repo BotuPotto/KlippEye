@@ -284,7 +284,7 @@ function FileDetailsSheet({ item, controller, onPrint }) {
       cancelled = true;
     };
   }, [file.path]);
-  const thumbnail = item.thumbnail || (meta ? largestThumbnailUrl(meta) : null);
+  const thumbnail = item.thumbnail || (meta ? thumbnailUrl(file.path, meta) : null);
   const rows = fileDetailRows(file, meta || {});
   return h(
     "div",

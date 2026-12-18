@@ -608,7 +608,7 @@ function BedMeshCard({ onGcode, lockReason, homedAxes }) {
         h("button", { type: "button", className: which === "probed" ? "is-selected" : "", "aria-pressed": which === "probed", onClick: () => setWhich("probed") }, tx("Probed")),
         h("button", { type: "button", className: which === "mesh" ? "is-selected" : "", "aria-pressed": which === "mesh", onClick: () => setWhich("mesh") }, tx("Interpolated")),
       ),
-      !homed && h("button", { type: "button", onClick: () => run("G28", "Homing G28"), disabled: Boolean(lockReason), className: "icon-btn", title: "Homing G28", "aria-label": "Homing G28" }, h(Icons.House, { size: 16 })),
+      !homed && h("button", { type: "button", onClick: () => run("G28", tx("Homing G28")), disabled: Boolean(lockReason), className: "icon-btn", title: tx("Homing G28"), "aria-label": tx("Homing G28") }, h(Icons.House, { size: 16 })),
     ),
     !stats
       ? h("div", { className: "mesh-well oui-well mesh-empty" }, loading ? tx("Loading...") : tx("No mesh loaded: calibrate, or load a profile."))

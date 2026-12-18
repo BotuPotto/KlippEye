@@ -997,7 +997,7 @@ def files_list():
     if root == "timelapse":
         return jsonify(result=[{"path": p, "modified": m, "size": 2400000 if p.endswith(".mp4") else 50000, "permissions": "rw"} for p, m in S["timelapse_files"].items()])
     if root == "gcodes":
-        return jsonify(result=[{"path": p, "modified": m, "size": s, "permissions": "rw"} for p, m, s in GCODES if p not in S.get("deleted", [])])
+        return jsonify(result=[{"path": p, "modified": m, "size": s, "permissions": "rw"} for p, m, s in GCODES + [tuple(g) for g in S.get("extra_gcodes", [])] if p not in S.get("deleted", [])])
     files = S["cfg"]["files"]
     return jsonify(result=[{"path": p, "modified": f["modified"], "size": f["size"], "permissions": "rw"} for p, f in files.items()])
 @app.route("/server/files/metadata")

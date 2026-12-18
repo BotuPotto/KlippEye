@@ -3229,5 +3229,16 @@
  "Forgot the password? On the Raspberry: <code>klippeye password remove</code>": "Parolayı unuttunuz mu? Raspberry'de: <code>klippeye password remove</code>",
  "The request is too large.": "İstek çok büyük.",
  "Too many camera views are open: close one and try again.": "Çok fazla kamera görüntüsü açık: birini kapatıp tekrar deneyin.",
- "The app is being downloaded for another phone: try again in a minute.": "Uygulama başka bir telefon için indiriliyor: bir dakika sonra tekrar deneyin."
+ "The app is being downloaded for another phone: try again in a minute.": "Uygulama başka bir telefon için indiriliyor: bir dakika sonra tekrar deneyin.",
+ "1 update": "1 güncelleme",
+ "Busy...": "Meşgul...",
+ "Camera {n}": "Kamera {n}",
+ "Editor": "Düzenleyici",
+ "Endstop": "Limit anahtarı",
+ "Home {axes}": "{axes} eve",
+ "Homing G28": "Eve gönderme G28",
+ "Live": "Canlı",
+ "Probe": "Prob",
+ "{count} behind": "{count} geride",
+ "{count} updates": "{count} güncelleme"
 }

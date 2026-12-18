@@ -75,7 +75,7 @@ function CameraRow({ page, title, meta, icon, menu, off }) {
 /** A free name for a new webcam: "Camera 2", "Camera 3"… */
 function freeWebcamName(list) {
   const names = new Set(list.map((cam) => String(cam.name || "").toLowerCase()));
-  for (let n = list.length + 1; ; n += 1) if (!names.has(("camera " + n).toLowerCase())) return "Camera " + n;
+  for (let n = list.length + 1; ; n += 1) if (!names.has(tx("Camera {n}", { n }).toLowerCase())) return tx("Camera {n}", { n });
 }
 
 function CamerasPage({ menu }) {

@@ -96,7 +96,7 @@ function ConsoleDock({ entries }) {
       open &&
         h(
           "div",
-          { className: "desk-drawer", role: "region", "aria-label": "Console" },
+          { className: "desk-drawer", role: "region", "aria-label": tx("Console") },
           h(
             "div",
             { className: "oui-card__head" },
@@ -110,7 +110,7 @@ function ConsoleDock({ entries }) {
     h(
       "div",
       { className: "desk-dock" },
-      h("button", { className: "desk-dock__title", onClick: () => setOpen(!open), "aria-expanded": open }, h(Icons.Code, { size: 18 }), "Console"),
+      h("button", { className: "desk-dock__title", onClick: () => setOpen(!open), "aria-expanded": open }, h(Icons.Code, { size: 18 }), tx("Console")),
       h(
         "div",
         { className: "desk-dock__log" },

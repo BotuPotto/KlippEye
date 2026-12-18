@@ -3229,5 +3229,16 @@
  "Forgot the password? On the Raspberry: <code>klippeye password remove</code>": "Zapomněli jste heslo? Na Raspberry: <code>klippeye password remove</code>",
  "The request is too large.": "Požadavek je příliš velký.",
  "Too many camera views are open: close one and try again.": "Je otevřeno příliš mnoho pohledů z kamery: jeden zavřete a zkuste to znovu.",
- "The app is being downloaded for another phone: try again in a minute.": "Aplikace se právě stahuje pro jiný telefon: zkuste to znovu za minutu."
+ "The app is being downloaded for another phone: try again in a minute.": "Aplikace se právě stahuje pro jiný telefon: zkuste to znovu za minutu.",
+ "1 update": "1 aktualizace",
+ "Busy...": "Zaneprázdněno...",
+ "Camera {n}": "Kamera {n}",
+ "Editor": "Editor",
+ "Endstop": "Koncový spínač",
+ "Home {axes}": "Domů {axes}",
+ "Homing G28": "Najetí domů G28",
+ "Live": "Živě",
+ "Probe": "Sonda",
+ "{count} behind": "o {count} pozadu",
+ "{count} updates": "{count} aktualizací"
 }

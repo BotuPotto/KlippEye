@@ -228,7 +228,7 @@ function describeComponent(key, info) {
   let badge = { tone: "ok", text: tx("Up to date") };
   if (info.corrupt) badge = { tone: "error", text: tx("Corrupt") };
   else if (!isSystem && info.is_valid === false) badge = { tone: "error", text: tx("Invalid") };
-  else if (hasUpdate) badge = { tone: "update", text: isSystem ? info.package_count + " update" : "Update" };
+  else if (hasUpdate) badge = { tone: "update", text: isSystem ? (info.package_count === 1 ? tx("1 update") : tx("{count} updates", { count: info.package_count })) : txc("noun", "Update") };
   return {
     key,
     raw: info,
@@ -394,7 +394,7 @@ function confirmationFor(kind, subject) {
     confirmText: tx("Update"),
     view: {
       title: tx("Update {name}?", { name: subject.key }),
-      sub: subject.current + " -> " + subject.remote + " " + (subject.behind ? "• " + subject.behind + " behind" : ""),
+      sub: subject.current + " -> " + subject.remote + " " + (subject.behind ? "• " + tx("{count} behind", { count: subject.behind }) : ""),
       info: h(
         InfoBox,
         { className: "update-info--versions" },
@@ -464,13 +464,13 @@ function useUpdateDialog() {
       if (!status) return;
       if (status.busy) {
         percent = Math.min(90, percent + 2);
-        return progress(percent, "BUSY...");
+        return progress(percent, tx("Busy..."));
       }
       clearInterval(pollTimer.current);
       progress(100, tx("Completed!"));
       log(tx("Completed!"));
       showDone(h(ResultBox, { tone: "ok", title: tx("Update completed"), text: tx("Restarting the services...") }));
-      setTimeout(() => location.reload(), UPDATE_RELOAD_DELAY_MS);
+      setTimeout(reloadPage, UPDATE_RELOAD_DELAY_MS);
     }, UPDATE_POLL_MS);
   };
 
@@ -506,7 +506,7 @@ function useUpdateDialog() {
     progress(100, tx("Completed!"));
     log(tx("Completed!"));
     showDone(h(ResultBox, { tone: "ok", title: doneTitle, text: tx("Release {release}: reloading the page...", { release: result.info.release }) }));
-    return setTimeout(() => location.reload(), BACKEND_RELOAD_DELAY_MS);
+    return setTimeout(reloadPage, BACKEND_RELOAD_DELAY_MS);
   };
 
   const runUpdate = async (name, full, ownProgram) => {
@@ -544,7 +544,7 @@ function useUpdateDialog() {
       if (ownProgram) return finishAfterBackendRestart(before, tx("Previous release restored"), async () => true);
       progress(100, tx("Finished"));
       showDone(null);
-      return setTimeout(() => location.reload(), ROLLBACK_RELOAD_DELAY_MS);
+      return setTimeout(reloadPage, ROLLBACK_RELOAD_DELAY_MS);
     } catch (error) {
       if (ownProgram && isCutConnection(error)) return finishAfterBackendRestart(before, tx("Previous release restored"), async () => true);
       log(tx("Failure: ") + error.message);
@@ -601,7 +601,7 @@ function useUpdateDialog() {
       else if (dialog.mode === "confirm-full") runUpdate(null, true, ownProgram);
       else if (dialog.mode === "progress-done") {
         close();
-        location.reload();
+        reloadPage();
       }
     },
     /** Tapping the backdrop closes the confirmation steps only (never a running update). */
@@ -736,7 +736,7 @@ function UpdateRow({ component, onUpdate, onRollback, checking }) {
     : component.current +
     (component.remote ? " -> " + component.remote : "") +
     " " +
-    (component.behind ? " • " + component.behind + " behind" : "") +
+    (component.behind ? " • " + tx("{count} behind", { count: component.behind }) : "") +
     " " +
     (component.packageSummary ? " • " + component.packageSummary : "");
   return h(

@@ -1,5 +1,24 @@
 # Changelog (Cosa cambia in ogni release)
 
+## 1.198.14
+
+The dashboard no longer throws away your work, and a few broken or untranslated things are fixed.
+
+- Pull-to-refresh, the reload after a Klipper restart and the reload after an update no longer run while the config
+  editor holds unsaved changes. You get the unsaved-changes notice instead. A pull does not start inside a dialog or a
+  sheet any more.
+- A file in a folder with a space, `#`, `%` or `?` in its name now shows its thumbnail on Files, Home, the queue and the
+  file panel.
+- A Spoolman spool with no weight is shown as unknown. It no longer says «0 g left» or warns that the file needs more.
+- Restarting Klipper from the editor during a print asks in the dashboard's own dialog, not the browser's. A log that
+  cannot be opened shows a notice instead of a browser alert.
+- Two quick taps on two logs open the one you tapped last, not the one that loaded last.
+- The print's end time follows your device's format, not always `HH:MM DD/MM`.
+- Translated at last: the update badges and the «behind» count, «Busy...», the home buttons, «Homing G28», «Endstop»,
+  «Probe», «Live», «Console», «Editor» and the default name of a new camera. `Home` and Klipper's tool names stay in
+  English on purpose.
+- `i18n.py check` now fails on a new visible text outside `tx()` unless it is listed in `frontend/tools/i18n-allowed.txt`.
+
 ## 1.198.13
 
 The notifier and the installer no longer fail quietly.

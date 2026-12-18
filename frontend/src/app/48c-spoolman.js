@@ -44,10 +44,10 @@ const spoolName = (spool) => {
 /** What is left, as a fraction of the full spool (null when Spoolman does not know). */
 function spoolLeft(spool) {
   const full = Number(spool.initial_weight) || Number((spool.filament || {}).weight) || 0;
-  const left = Number(spool.remaining_weight);
+  const left = spool.remaining_weight == null ? NaN : Number(spool.remaining_weight); // null is unknown, not 0
   return full > 0 && isFinite(left) ? Math.max(0, Math.min(1, left / full)) : null;
 }
-const grams = (value) => (isFinite(Number(value)) ? (Number(value) >= 1000 ? formatNumber(Number(value) / 1000, 2) + " kg" : Math.round(Number(value)) + " g") : "--");
+const grams = (value) => (value != null && isFinite(Number(value)) ? (Number(value) >= 1000 ? formatNumber(Number(value) / 1000, 2) + " kg" : Math.round(Number(value)) + " g") : "--");
 
 function useSpoolman() {
   const [state, setState] = useState({ available: null, connected: true, activeId: null, active: null, error: null });
@@ -196,7 +196,7 @@ function PrintSpoolRow({ path }) {
   }, [path]);
   if (!spoolman.available || !spoolman.connected) return null;
   const spool = spoolman.active;
-  const left = spool ? Number(spool.remaining_weight) : NaN;
+  const left = spool && spool.remaining_weight != null ? Number(spool.remaining_weight) : NaN;
   const material = spool && spool.filament ? String(spool.filament.material || "") : "";
   const warnings = [];
   if (spool && needs && needs.grams > 0 && isFinite(left) && needs.grams > left) warnings.push(tx("The file needs {need}, the spool has {left} left.", { need: grams(needs.grams), left: grams(left) }));
@@ -208,7 +208,7 @@ function PrintSpoolRow({ path }) {
       "div",
       { className: "print-spool__row" },
       h(SpoolSwatch, { spool, size: 32 }),
-      h("div", { className: "print-spool__text" }, h("div", { className: "print-spool__name" }, spool ? spoolName(spool) : tx("No spool in use")), h("div", { className: "print-spool__meta" }, spool ? [material, grams(spool.remaining_weight) + " " + tx("left")].filter(Boolean).join(" · ") : tx("The filament of this print is not counted on any spool."))),
+      h("div", { className: "print-spool__text" }, h("div", { className: "print-spool__name" }, spool ? spoolName(spool) : tx("No spool in use")), h("div", { className: "print-spool__meta" }, spool ? [material, spool.remaining_weight != null && grams(spool.remaining_weight) + " " + tx("left")].filter(Boolean).join(" · ") : tx("The filament of this print is not counted on any spool."))),
       h("button", { type: "button", className: "oui-btn oui-btn--sm print-spool__change", onClick: () => setPicking(true) }, txc("spool", "Change")),
     ),
     warnings.map((text) => h("div", { key: text, className: "print-spool__warn" }, h(Icons.Warning, { size: 14 }), text)),

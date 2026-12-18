@@ -143,7 +143,7 @@ function createKlipperWatch(publish) {
     if ((phase === "ready" || (done.anyAnswer && phase === "disconnected")) && done.sawDown) {
       if (done.reload) {
         finishing = tx("Klipper is ready again: reloading the page");
-        setTimeout(() => location.reload(), KLIPPER_RELOAD_DELAY_MS);
+        setTimeout(reloadPage, KLIPPER_RELOAD_DELAY_MS);
       } else announceReady();
     }
   };

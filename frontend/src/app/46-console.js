@@ -740,8 +740,8 @@ function ConsoleFullscreen({ entries, onClose }) {
   };
   return h(
     "div",
-    { className: "console-full", role: "dialog", "aria-label": "Console" },
-    h("div", { className: "console-full__head" }, h("div", { className: "console-full__title" }, h(Icons.Code, { size: 20 }), "Console"), h(ConsoleTools, { entries, fullscreen: true, onFullscreen: onClose })),
+    { className: "console-full", role: "dialog", "aria-label": tx("Console") },
+    h("div", { className: "console-full__head" }, h("div", { className: "console-full__title" }, h(Icons.Code, { size: 20 }), tx("Console")), h(ConsoleTools, { entries, fullscreen: true, onFullscreen: onClose })),
     h(ConsoleLog, { entries, onPick: pick, className: "console-full__log" }),
     h(
       "div",
@@ -768,7 +768,7 @@ function ConsoleCard({ entries }) {
   return h(
     Card,
     { cardId: "console" },
-    h(CardHeader, { title: "Console" }, h(ConsoleTools, { entries, fullscreen: false, onFullscreen: () => setFullscreen(true) })),
+    h(CardHeader, { title: tx("Console") }, h(ConsoleTools, { entries, fullscreen: false, onFullscreen: () => setFullscreen(true) })),
     h(ConsoleLog, { entries, onPick: pick }),
     h(Presence, null, fullscreen && h(ConsoleFullscreen, { entries, onClose: () => setFullscreen(false) })),
     h(

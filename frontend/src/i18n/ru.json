@@ -3229,5 +3229,16 @@
  "Forgot the password? On the Raspberry: <code>klippeye password remove</code>": "Забыли пароль? На Raspberry: <code>klippeye password remove</code>",
  "The request is too large.": "Запрос слишком большой.",
  "Too many camera views are open: close one and try again.": "Открыто слишком много видов с камеры: закройте один и повторите.",
- "The app is being downloaded for another phone: try again in a minute.": "Приложение сейчас скачивается для другого телефона: повторите через минуту."
+ "The app is being downloaded for another phone: try again in a minute.": "Приложение сейчас скачивается для другого телефона: повторите через минуту.",
+ "1 update": "1 обновление",
+ "Busy...": "Занято...",
+ "Camera {n}": "Камера {n}",
+ "Editor": "Редактор",
+ "Endstop": "Концевик",
+ "Home {axes}": "Домой {axes}",
+ "Homing G28": "Возврат домой G28",
+ "Live": "Сейчас",
+ "Probe": "Датчик",
+ "{count} behind": "отстаёт на {count}",
+ "{count} updates": "Обновлений: {count}"
 }

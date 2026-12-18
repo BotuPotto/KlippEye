@@ -236,6 +236,19 @@ with sync_playwright() as p:
     ok("1.153.0: 12 pointer moves in the viewer do not scan the segments again each time", scans < 12, scans)
     P.close()
 
+    # 1.198.14: a thumbnail's path is relative to the file's folder and each segment is encoded, on every page that shows one
+    SPECIAL = "my parts #2/cube.gcode"
+    THUMB = "my%20parts%20%232/.thumbs/thumb-300x300.png"
+    P = fresh(b, "files", 2400, extra_gcodes=[[SPECIAL, time.time() + 5000, 20000]], queue_on=True, queue=[{"filename": SPECIAL, "job_id": "0000000001", "time_added": time.time() - 60}])
+    srcs = lambda sel: P.pg.evaluate("(s) => [...document.querySelectorAll(s)].map((i) => i.getAttribute('src') || '')", sel)
+    ok("1.198.14: Files: the thumbnail of a file in a folder with # and a space loads", wait_until(lambda: any(THUMB in u for u in srcs(".file-card img"))), srcs(".file-card img"))
+    ok("... the queue row too", wait_until(lambda: any(THUMB in u for u in srcs(".queue-row img"))), srcs(".queue-row img"))
+    ok("... and the pictures arrive (not broken)", P.pg.evaluate("() => [...document.querySelectorAll('.file-card img, .queue-row img')].filter((i) => (i.getAttribute('src') || '').includes('%232')).every((i) => i.complete && i.naturalWidth > 0)"))
+    P.close()
+    P = fresh(b, "home", 3000, extra_gcodes=[[SPECIAL, time.time() + 5000, 20000]])
+    ok("... Home: the recent file's thumbnail", wait_until(lambda: any(THUMB in u for u in srcs("[data-home-recent] img"))), srcs("[data-home-recent] img"))
+    P.close()
+
     b.close()
 
 print("\n%d failed" % len(FAILS))

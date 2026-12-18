@@ -3229,5 +3229,16 @@
  "Forgot the password? On the Raspberry: <code>klippeye password remove</code>": "Esqueceu a senha? No Raspberry: <code>klippeye password remove</code>",
  "The request is too large.": "O pedido é grande demais.",
  "Too many camera views are open: close one and try again.": "Há vistas da câmera demais abertas: feche uma e tente de novo.",
- "The app is being downloaded for another phone: try again in a minute.": "O app está sendo baixado para outro celular: tente de novo em um minuto."
+ "The app is being downloaded for another phone: try again in a minute.": "O app está sendo baixado para outro celular: tente de novo em um minuto.",
+ "1 update": "1 atualização",
+ "Busy...": "Ocupado...",
+ "Camera {n}": "Câmera {n}",
+ "Editor": "Editor",
+ "Endstop": "Fim de curso",
+ "Home {axes}": "Origem {axes}",
+ "Homing G28": "Origem G28",
+ "Live": "Ao vivo",
+ "Probe": "Sonda",
+ "{count} behind": "{count} atrás",
+ "{count} updates": "{count} atualizações"
 }

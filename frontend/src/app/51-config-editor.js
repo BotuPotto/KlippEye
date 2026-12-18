@@ -350,7 +350,7 @@ function restartTargetOf(path) {
  * Restarts what the file belongs to: a service through Moonraker; Klipper with SAVE_CONFIG when it holds changes to save
  * (they would be lost), otherwise FIRMWARE_RESTART. While a print runs, Klipper restarts only if confirmed.
  */
-async function restartForFile(target) {
+async function restartForFile(target, confirmRestart) {
   if (target.kind === "service") {
     const response = await moonraker.serviceAction("restart", target.service);
     if (!response.ok) throw new Error("HTTP " + response.status);
@@ -361,7 +361,7 @@ async function restartForFile(target) {
   const state = (status.print_stats || {}).state;
   // 1.138.0: a read that failed does not mean "no print": ask
   const question = read ? ((state === "printing" || state === "paused") && tx("A print is running: it will fail!")) : tx("Cannot tell if a print is running.");
-  if (question && !window.confirm(question + " " + tx("Restart Klipper anyway?"))) throw new Error("cancelled");
+  if (question && !(await confirmRestart(question))) throw new Error("cancelled");
   if ((status.configfile || {}).save_config_pending) return sendSaveConfig();
   const response = await moonraker.firmwareRestart();
   if (!response.ok) throw new Error("HTTP " + response.status);
@@ -460,6 +460,7 @@ function EditorScreen({ session, onClose, inline, onDirtyChange }) {
   const [historyDepth, setHistoryDepth] = useState({ undo: 0, redo: 0 });
   const [caretLine, setCaretLine] = useState(1);
   const [confirmingDiscard, setConfirmingDiscard] = useState(false);
+  const [restartAsk, setRestartAsk] = useState(null); // { question, resolve } while «restart Klipper anyway?» waits for the answer
   const [conflict, setConflict] = useState(null); // 1.146.0: the Raspberry's newer text, while Save waits for the answer
   const [versionsOpen, setVersionsOpen] = useState(false); // 1.81: the earlier versions of the file
   const hostRef = useRef(null);
@@ -657,7 +658,7 @@ function EditorScreen({ session, onClose, inline, onDirtyChange }) {
     if (alsoSaveConfig && restartTarget) {
       setStatus(restartingStatus(restartTarget.label));
       try {
-        await restartForFile(restartTarget);
+        await restartForFile(restartTarget, (question) => new Promise((resolve) => setRestartAsk({ question, resolve })));
         setStatus(restartedStatus(restartTarget.label));
         await linger(EDITOR_AFTER_SAVE_CONFIG_MS);
       } catch (error) {
@@ -734,6 +735,23 @@ function EditorScreen({ session, onClose, inline, onDirtyChange }) {
       confirmLabel: tx("Close"),
       onConfirm: onClose,
       onCancel: () => setConfirmingDiscard(false),
+    }),
+    h(ConfirmDialog, {
+      open: Boolean(restartAsk),
+      zIndex: 10002,
+      icon: h(Icons.CancelCircle),
+      title: tx("Restart Klipper anyway?"),
+      subtitle: path,
+      message: restartAsk ? restartAsk.question : "",
+      confirmLabel: tx("Restart"),
+      onConfirm: () => {
+        restartAsk.resolve(true);
+        setRestartAsk(null);
+      },
+      onCancel: () => {
+        restartAsk.resolve(false);
+        setRestartAsk(null);
+      },
     }),
     h(ConfirmDialog, {
       open: Boolean(conflict),
