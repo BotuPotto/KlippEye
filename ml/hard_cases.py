@@ -125,8 +125,8 @@ def make(rows, out, share, cv2, np, seed=11, on_failed=0.15):
 def paste(rows, out, share, cv2, np, seed=13):
     """1.134: failures in new places: the spaghetti cut out of the public photos («yolo-crop») pasted on a share of the
     whole fine pictures, with soft round edges, labelled failed; as many pieces of clean bed («yolo-bg») pasted the same
-    way, labelled fine, so that the model cannot learn «a pasted piece = failure». Each new row keeps the group of the
-    piece pasted (its photo is never in training and measuring both). -> the new rows."""
+    way, labelled fine, so that the model cannot learn «a pasted piece = failure». 1.198.19: each new row has the group
+    of the picture it was pasted on, so a near-copy of a training picture is never in measuring. -> the new rows."""
     os.makedirs(out, exist_ok=True)
     rng = random.Random(seed)
     targets = [r for r in rows if r[1] == 0 and r[3] not in ("yolo-bg", "yolo-crop") and not r[3].startswith(("hard-", "paste-"))]
@@ -136,7 +136,8 @@ def paste(rows, out, share, cv2, np, seed=13):
     picked = [(r, 1) for r in rng.sample(failed, count)] + [(r, 0) for r in rng.choices(clean, k=count)] if count else []
     new = []
     for n, (piece_row, label) in enumerate(picked):
-        image, piece = cv2.imread(rng.choice(targets)[0]), cv2.imread(piece_row[0])
+        target = rng.choice(targets)
+        image, piece = cv2.imread(target[0]), cv2.imread(piece_row[0])
         if image is None or piece is None or min(image.shape[:2]) < 96:
             continue
         h, w = image.shape[:2]
@@ -154,5 +155,5 @@ def paste(rows, out, share, cv2, np, seed=13):
         drawn = _blend(image, layer, mask, cv2, np, softness=max(5, side * 0.15))
         path = os.path.join(out, "%06d_%s.jpg" % (n, "failed" if label else "clean"))
         cv2.imwrite(path, drawn, [cv2.IMWRITE_JPEG_QUALITY, 90])
-        new.append((path, label, piece_row[2], "paste-" + ("failed" if label else "clean")))
+        new.append((path, label, target[2], "paste-" + ("failed" if label else "clean")))
     return new

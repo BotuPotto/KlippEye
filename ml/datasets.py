@@ -38,7 +38,9 @@ import glob
 import json
 import os
 import random
+import hashlib
 import re
+import subprocess
 import sys
 import time
 
@@ -333,6 +335,35 @@ def is_kept_out(print_id, prefixes, within=300):
     return any(str(print_id).startswith(p) or (when is not None and _id_time(p) is not None and abs(when - _id_time(p)) < within) for p in prefixes)
 
 
+def kept_out_rows(rows, prefixes):
+    """1.198.19: the listed prints found in a list of rows, by the /recordings/<id>/ or /reviews/<id>/ in their path:
+    the guard of every way to build the list (--folders, --frames, --classes and --yolo have no print id of their own)."""
+    found = set()
+    for row in rows:
+        for print_id in re.findall(r"[/\\](?:recordings|reviews)[/\\]([^/\\]+)", str(row[0])):
+            if is_kept_out(print_id, prefixes):
+                found.add(print_id)
+    return sorted(found)
+
+
+def provenance(manifest, seed, data_dir=None):
+    """1.198.19: what model.json keeps of where a model came from: the git commit, the seed, the manifest's SHA-256 and
+    the version of each downloaded dataset (ml/data/*/klippeye-source.json)."""
+    try:
+        commit = subprocess.run(["git", "rev-parse", "HEAD"], cwd=os.path.dirname(os.path.abspath(__file__)), capture_output=True,
+                                text=True, timeout=10).stdout.strip() or None
+    except (OSError, subprocess.SubprocessError):   # a help only: no git in the runtime
+        commit = None
+    with open(manifest, "rb") as handle:
+        digest = hashlib.sha256(handle.read()).hexdigest()
+    versions = {}
+    for path in sorted(glob.glob(os.path.join(data_dir or os.path.join(os.path.dirname(os.path.abspath(__file__)), "data"), "*", "klippeye-source.json"))):
+        with open(path, encoding="utf-8") as handle:
+            source = json.load(handle)
+        versions[source.get("slug", os.path.basename(os.path.dirname(path)))] = source.get("version")
+    return {"git_commit": commit, "seed": seed, "manifest_sha256": digest, "datasets": versions}
+
+
 def from_klippeye(root, kept_out=None):
     """The prints judged in the dashboard (labelled recordings, answers to «How did the print go?»): a fine picture in
     OK_EVERY of a recording, every failed one; a failed print without a moment gives nothing (which pictures show it
@@ -438,6 +469,11 @@ def main(argv=None):
     weights = mine(rows, args.mine, cv2) if args.mine and cv2 is not None else {}
     if not rows:
         print("No pictures found: see --help for the folders each source expects.")
+        return 1
+    listed = kept_out_rows(rows, kept_out_prefixes())   # 1.198.19: whichever source the rows came from
+    if listed:
+        print("STOP: pictures of prints kept for measuring are in the list (%s): they must never be trained on. Take them out "
+              "of the folders (models/base/kept-out.txt)." % ", ".join(listed))
         return 1
     groups = sorted({r[2] for r in rows})
     random.Random(args.seed).shuffle(groups)

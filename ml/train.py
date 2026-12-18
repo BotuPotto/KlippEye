@@ -26,6 +26,8 @@ from torch import nn
 from torch.utils.data import DataLoader, Dataset, WeightedRandomSampler
 from torchvision import models, transforms
 
+import datasets
+
 MEAN, STD = [0.485, 0.456, 0.406], [0.229, 0.224, 0.225]
 WANTED_PRECISION = 0.9   # the threshold: the lowest that keeps 9 alarms out of 10 right on the pictures kept aside
 WANTED_FALSE_ALARMS = 0.03   # 1.130: ... and that takes at most 3 fine pictures in 100 for a failure
@@ -223,6 +225,10 @@ def main(argv=None):
     random.seed(args.seed)
     torch.manual_seed(args.seed)
     train_rows, val_rows, row_weights = read_manifest(args.manifest)
+    listed = datasets.kept_out_rows(train_rows + val_rows, datasets.kept_out_prefixes())   # 1.198.19: a manifest made elsewhere (prepared.zip)
+    if listed:
+        print("STOP: the manifest holds prints kept for measuring (%s): make it again with ml/datasets.py." % ", ".join(listed))
+        return 1
     if not train_rows or not val_rows:
         print("The manifest has no pictures for training or for measuring: run ml/datasets.py first.")
         return 1
@@ -303,7 +309,8 @@ def main(argv=None):
             "temperature": round(temperature, 3),
             # 1.130: where the monitor's «in doubt» and «sure» start with this model (KlippEye uses them while the person
             # has not changed those settings): sure at the threshold, in doubt about 10 points below it
-            "levels": levels_for(best["threshold"])}
+            "levels": levels_for(best["threshold"]),
+            "provenance": datasets.provenance(args.manifest, args.seed)}   # 1.198.19: where this model came from
     ok = export(model, args.size, args.out, info)
     print("model written to %s: threshold %.2f, %s" % (args.out, best["threshold"], best))
     return 0 if ok else 2

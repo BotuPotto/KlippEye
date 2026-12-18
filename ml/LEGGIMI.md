@@ -30,9 +30,11 @@ di Colab (compressi e condivisi da Google Drive); gira in background, quindi una
    - foto che hai già diviso: una cartella con `ok/` e `fail/`;
    - stampe andate bene, da tante stampanti (1.130): `python ml/download.py --bambu` (o `--bambu-only`, senza chiave
      Roboflow) scarica anche il [Bambu Timelapse Dataset](https://huggingface.co/datasets/v2thegreat/bambu-timelapse-dataset)
-     (CC BY 4.0, ~3 GB) e prende 8 foto da ogni timelapse. Un timelapse la cui ultima foto il modello attuale prende per
-     un guasto viene escluso da solo (`doubtful.txt`); scrivine altri in `ml/data/bambu-timelapses/failed.txt` dopo aver
-     guardato `last-pictures/` (`python ml/contact_sheet.py ml/data/bambu-timelapses/last-pictures` le mette su fogli
+     (la licenza è letta dalla scheda del dataset, e se non è aperta il dataset viene escluso; ~3 GB) e prende
+     8 foto da ogni timelapse; uno trovato due volte conta una volta. Nessun modello giudica i timelapse se non passi
+     `--model CARTELLA` (un timelapse la cui ultima foto quel modello prende per un guasto va in `doubtful.txt`): il
+     modello che stai sostituendo sceglierebbe da solo una parte dei propri dati. Scrivi quelli falliti in
+     `ml/data/bambu-timelapses/failed.txt` dopo aver guardato `last-pictures/` (`python ml/contact_sheet.py ml/data/bambu-timelapses/last-pictures` le mette su fogli
      numerati). `--auto` le legge come stampe andate bene.
 
    Il modello base, quello distribuito a tutti, è addestrato su foto pubbliche e varie e, dalla 1.135.0, su alcune
@@ -45,7 +47,12 @@ di Colab (compressi e condivisi da Google Drive); gira in background, quindi una
 
    Stampe tenute per misurare (1.150.0): `models/base/kept-out.txt` le elenca, l'inizio di un id per riga. `datasets.py
    --klippeye` salta ognuna e la risposta data sulla stessa stampa, e dice quante ne ha saltate. Anche una stampa
-   registrata e con risposta ora conta come una sola, come in `evaluate.py`.
+   registrata e con risposta ora conta come una sola, come in `evaluate.py`. 1.198.19: la protezione vale per ogni
+   fonte: se il percorso di una foto contiene `/recordings/<id>/` o `/reviews/<id>/` di una stampa in elenco (una copia
+   delle registrazioni data a `--folders`, per esempio), `datasets.py` si ferma prima di scrivere l'elenco, e
+   `train.py` rifiuta un elenco che ne contiene una (un `prepared.zip` fatto altrove). Una foto incollata (`--paste`)
+   prende il gruppo della foto su cui è incollata, così una quasi copia di una foto di addestramento non finisce mai
+   tra le foto tenute da parte. Il notebook di Kaggle clona `main`.
 2. L'elenco delle foto: `pip install -r ml/requirements.txt` poi
    `python ml/datasets.py --yolo ./spaghetti --klippeye ./klippeye-data --out ml/work`
    (`--fail-classes a,b` per nominare le classi di guasto di una raccolta; `--empty-is-ok` quando le sue foto senza riquadri
@@ -65,9 +72,12 @@ di Colab (compressi e condivisi da Google Drive); gira in background, quindi una
    il modello: un 70% è giusto circa 7 volte su 10), e la soglia è la più bassa che tiene 9 allarmi su 10 giusti prendendo
    per guasti al massimo 3 foto buone su 100.
 4. Misura: `python ml/evaluate.py --model ml/out/model --data ./klippeye-data` dà, per varie soglie, i falsi allarmi
-   all'ora sulle stampe andate bene e le stampe fallite prese (e con quanto ritardo). Gira anche sul Raspberry. Se il
-   modello ha imparato da quelle stampe, aggiungi `--trained`: avvisa che i numeri sono troppo buoni, e il rapporto lo
-   dice. Il notebook di Colab lo fa, perché misura sulle stampe su cui ha appena addestrato.
+   all'ora sulle stampe andate bene e le stampe fallite prese (e con quanto ritardo). Gira anche sul Raspberry. Dalla
+   1.198.19 scrive una tabella per le stampe tenute da parte (`models/base/kept-out.txt`, in nessun elenco di
+   addestramento: la misura di cui fidarsi) e una per le altre, che il modello può aver visto (numeri troppo buoni),
+   senza opzioni da ricordare. Le righe «monitor» e «+ motion» sono la regola del solo modello: la memoria dei falsi
+   allarmi e lo strato personale, che il monitor sul Raspberry aggiunge, non ci sono. `model.json` conserva una voce
+   `provenance` (commit git, seed, SHA-256 dell'elenco di foto, versione di ogni dataset scaricato).
 
 `ml/tests/test_tools.py` (senza PyTorch, parte di `tests/run_all.sh`) e `ml/tests/smoke_train.py` (il job «Local model»
 della CI) controllano la catena su foto sintetiche.

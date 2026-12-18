@@ -18,7 +18,8 @@ seen from the printer's own camera, no key needed: pip install huggingface_hub) 
 timelapse: pictures of prints going well, from many printers and filaments, which the public collections lack. The
 timelapses have no label: a print that failed is recognised by its last picture (the current model scores it; above
 --bambu-doubt it is left out) and you can leave out more by name in ml/data/bambu-timelapses/failed.txt (one file name
-per line; ml/data/bambu-timelapses/last-pictures/ has the last picture of each, to look at).
+per line; ml/data/bambu-timelapses/last-pictures/ has the last picture of each, to look at). 1.198.19: no model
+scores them unless you pass --model: the model being replaced would choose part of its own training data.
 """
 import argparse
 import glob
@@ -74,7 +75,7 @@ def main(argv=None):
     parser.add_argument("--bambu", action="store_true", help="also the Bambu Timelapse Dataset (Hugging Face, CC BY 4.0, ~3 GB)")
     parser.add_argument("--bambu-only", action="store_true", help="only the Bambu Timelapse Dataset (no Roboflow key needed)")
     parser.add_argument("--bambu-doubt", type=float, default=BAMBU_DOUBT)
-    parser.add_argument("--model", default=os.path.join(HERE, "..", "models", "base"), help="the model that scores the last pictures")
+    parser.add_argument("--model", default="", help="a model folder that scores the last pictures (none by default: failed.txt is by hand)")
     args = parser.parse_args(argv)
     if args.bambu_only:
         return 0 if bambu(args.out, args.model, args.bambu_doubt) else 1
@@ -160,6 +161,17 @@ def frames_of(video, count, start, end, cv2):
     return out, (last if ok else (out[-1] if out else None))
 
 
+def bambu_licence(folder):
+    """1.198.19: the licence the dataset's own card (README.md, «license:» in its header) states, not one written here."""
+    path = os.path.join(folder, "source", "README.md")
+    if os.path.isfile(path):
+        with open(path, encoding="utf-8", errors="replace") as handle:
+            for line in handle:
+                if line.lower().startswith("license:"):
+                    return line.split(":", 1)[1].strip()
+    return ""
+
+
 def bambu(out, model_dir, doubt, videos=None):
     """The Bambu Timelapse Dataset as pictures of prints going well: <out>/bambu-timelapses/frames/<video>/*.jpg.
     videos: the timelapse files (tests); by default downloaded from Hugging Face. -> its CREDITS line, or None."""
@@ -179,6 +191,10 @@ def bambu(out, model_dir, doubt, videos=None):
         # train/timelapses/<contributor>/*.mp4 (the card speaks of originals/timelapses: both are looked at)
         videos = sorted(glob.glob(os.path.join(folder, "source", "*", "timelapses", "**", "*.*"), recursive=True))
         videos = [v for v in videos if v.lower().endswith((".mp4", ".avi", ".mkv", ".mov"))]
+    licence = bambu_licence(folder)
+    if not licence_is_open(licence):
+        print("Bambu timelapses: its licence (%s) is not known to let the model be shared: left out" % (licence or "not found"))
+        return None
     sys.path.insert(0, os.path.join(HERE, "..", "backend"))
     import local_model
 
@@ -186,9 +202,12 @@ def bambu(out, model_dir, doubt, videos=None):
     frames_dir, last_dir = os.path.join(folder, "frames"), os.path.join(folder, "last-pictures")
     os.makedirs(frames_dir, exist_ok=True)
     os.makedirs(last_dir, exist_ok=True)
-    doubtful, kept = [], 0
+    doubtful, kept, seen = [], 0, set()
     for video in videos:
         name = re.sub(r"[^A-Za-z0-9_.-]+", "_", os.path.relpath(video, os.path.dirname(os.path.dirname(video))))[:120]
+        if name in seen:   # 1.198.19: the card's train/ and originals/ hold the same timelapse twice: counted once
+            continue
+        seen.add(name)
         target = os.path.join(frames_dir, name)
         if os.path.isdir(target) and os.listdir(target):
             kept += 1
@@ -211,9 +230,9 @@ def bambu(out, model_dir, doubt, videos=None):
         with open(failed, "w", encoding="utf-8") as handle:
             handle.write("# timelapses that failed, one name per line (as in last-pictures/, without .jpg): left out\n")
     with open(os.path.join(folder, "klippeye-source.json"), "w", encoding="utf-8") as handle:
-        json.dump({"slug": BAMBU_REPO, "type": "timelapse-frames", "format": "frames-fine", "licence": "CC BY 4.0"}, handle)
+        json.dump({"slug": BAMBU_REPO, "type": "timelapse-frames", "format": "frames-fine", "licence": licence}, handle)
     print("Bambu timelapses: %d kept as prints going well, %d left out (their end looks like a failure: doubtful.txt)" % (kept, len(doubtful)))
-    return ("- [Bambu Timelapse Dataset](https://huggingface.co/datasets/%s) (timelapses, %d prints): CC BY 4.0" % (BAMBU_REPO, kept)) if kept else None
+    return ("- [Bambu Timelapse Dataset](https://huggingface.co/datasets/%s) (timelapses, %d prints): %s" % (BAMBU_REPO, kept, licence)) if kept else None
 
 
 if __name__ == "__main__":

@@ -1,5 +1,22 @@
 # Changelog (Cosa cambia in ogni release)
 
+## 1.198.19
+
+Training and measuring tools: the prints kept for measuring can no longer end up in a training list.
+
+- The Kaggle notebook cloned an old branch that had no kept-out filter, so following it put all 9 kept-out prints into
+  the training list. It now clones `main`.
+- `ml/datasets.py` stops with an error when any list, from any source (`--folders`, `--frames`, `--classes`, `--yolo`),
+  holds a picture of a kept-out print. `ml/train.py` refuses a list made elsewhere that holds one.
+- `ml/evaluate.py` reports the kept-out prints and the others in two tables and no longer needs `--trained`. The other
+  prints are marked as too good. The «monitor» rows say they leave out the false-alarm memory and the personal layer.
+- A pasted failure (`--paste`) now belongs to the group of the picture it was pasted on. Before, it carried the group of
+  the pasted piece, so a near-copy of a training picture could land in the pictures kept aside and flatter the numbers.
+- `ml/download.py --bambu` no longer scores the timelapses with the model being replaced unless you pass `--model`.
+  It reads the licence from the dataset's own card, leaves the dataset out when that licence is not open, and counts a
+  timelapse found in two folders once.
+- `model.json` now keeps the git commit, the seed, the SHA-256 of the list of pictures and the version of each dataset.
+
 ## 1.198.18
 
 Android app 1.10.4. Update it from Settings → Updates → Android app once KlippEye is updated.

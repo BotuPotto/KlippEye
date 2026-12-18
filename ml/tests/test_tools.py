@@ -5,6 +5,7 @@ import csv
 import json
 import os
 import sys
+import shutil
 import tempfile
 
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -76,9 +77,9 @@ os.symlink(cls_root, os.path.join(auto_root, "b__cls"))
 rows = datasets.from_auto(auto_root, os.path.join(root, "w3"), set(), False, cv2)
 check("--auto: each downloaded dataset read as what it is (YOLO, class folders)", {r[3] for r in rows} == {"yolo", "yolo-crop", "yolo-bg", "classes"}, {r[3] for r in rows})
 pasted = hard_cases.paste(rows, os.path.join(root, "pasted"), 1.0, cv2, np)
-_crop_groups = {r[2] for r in rows if r[3] in ("yolo-crop", "yolo-bg")}
-check("1.134: paste: as many public failures (failed) as pieces of clean bed (fine), each with its piece's group, the picture changed",
-      pasted and sum(r[1] for r in pasted) * 2 == len(pasted) and {r[2] for r in pasted} <= _crop_groups
+_target_groups = {r[2] for r in rows if r[1] == 0 and r[3] not in ("yolo-bg", "yolo-crop")}
+check("1.134: paste: as many public failures (failed) as pieces of clean bed (fine), each in its target's group (1.198.19), the picture changed",
+      pasted and sum(r[1] for r in pasted) * 2 == len(pasted) and {r[2] for r in pasted} <= _target_groups
       and all(cv2.imread(r[0]) is not None for r in pasted), [(r[1], r[3]) for r in pasted])
 
 rows = datasets.from_folders(paths["sorted"])
@@ -252,14 +253,29 @@ class Judge:
 real_load = local_model.load
 local_model.load = lambda folder, cv2_, np_: Judge()
 data = os.path.join(root, "data")
-line = download.bambu(data, root, 0.5, videos=videos)
+# 1.198.19: the licence is the dataset card's own; the same timelapse found twice (train/ and originals/) counts once
+twin = os.path.join(root, "videos2", "contributor", "printA.avi")
+os.makedirs(os.path.dirname(twin), exist_ok=True)
+shutil.copy(videos[0], twin)
+check("1.198.19: Bambu: no licence on the dataset card, no pictures taken", download.bambu(data, root, 0.5, videos=videos + [twin]) is None
+      and not os.path.exists(os.path.join(data, download.BAMBU_FOLDER, "frames")))
+os.makedirs(os.path.join(data, download.BAMBU_FOLDER, "source"))
+open(os.path.join(data, download.BAMBU_FOLDER, "source", "README.md"), "w").write("---\nlicense: cc-by-4.0\n---\n")
+line = download.bambu(data, root, 0.5, videos=videos + [twin])
 local_model.load = real_load
+check("1.198.19: ... read from the card, a timelapse found twice counted once", line and "cc-by-4.0" in line and "2 prints" in line, line)
+given = []
+real_bambu = download.bambu
+download.bambu = lambda out, model_dir, doubt, videos=None: given.append(model_dir) or "line"
+download.main(["--bambu-only", "--out", os.path.join(root, "nomodel")])
+download.bambu = real_bambu
+check("1.198.19: download.py --bambu scores nothing with a model unless --model is given", given == [""], given)
 frames = os.path.join(data, download.BAMBU_FOLDER, "frames")
 kept = sorted(os.listdir(frames))
 check("Bambu: %d pictures from each timelapse, the last one kept apart to look at, a print whose end looks failed left out" % download.BAMBU_FRAMES,
       len(kept) == 2 and all(len(os.listdir(os.path.join(frames, k))) == download.BAMBU_FRAMES for k in kept)
       and len(os.listdir(os.path.join(data, download.BAMBU_FOLDER, "last-pictures"))) == 3 and "printC" in open(os.path.join(data, download.BAMBU_FOLDER, "doubtful.txt")).read()
-      and line and "CC BY 4.0" in line, (kept, line))
+      and line and "cc-by-4.0" in line, (kept, line))
 with open(os.path.join(data, download.BAMBU_FOLDER, "failed.txt"), "a") as handle:
     handle.write(kept[0] + "\n")
 rows = datasets.from_auto(data, os.path.join(root, "work2"), set(), False, cv2)
@@ -325,12 +341,47 @@ check("... nothing left: said, not an empty list", datasets.main(["--klippeye", 
 import contextlib  # noqa: E402
 import io  # noqa: E402
 
-for trained in (False, True):
-    report, buffer = os.path.join(root, "report-%s.json" % trained), io.StringIO()
-    with contextlib.redirect_stdout(buffer):
-        evaluate.main(["--model", os.path.join(HERE, "..", "..", "models", "base"), "--data", paths["klippeye"], "--every", "20", "--json", report] + (["--trained"] if trained else []))
-    check("1.150.0: evaluate.py%s: %s" % (" --trained" if trained else "", "a warning that the numbers are not independent, said in the report too" if trained else "no warning"),
-          ("WARNING" in buffer.getvalue()) == trained and json.load(open(report))["independent"] == (not trained))
+# 1.198.19: evaluate.py tells the kept-out prints (never trained on) from the others by itself, no --trained
+mixed2 = os.path.join(root, "mixed2")
+judged(mixed2, "recording", "20261113-164121-benchy", 1793500000)
+judged(mixed2, "recording", "20261121-100000-vase", 1794000000)
+report, buffer = os.path.join(root, "report.json"), io.StringIO()
+with contextlib.redirect_stdout(buffer):
+    evaluate.main(["--model", os.path.join(HERE, "..", "..", "models", "base"), "--data", mixed2, "--every", "20", "--json", report])
+details = json.load(open(report))
+check("1.198.19: evaluate.py reports the kept-out print apart from the other one, with no --trained",
+      [p["id"][:15] for p in details["kept_out"]["prints"]] == ["20261113-164121"]
+      and [p["id"][:15] for p in details["other"]["prints"]] == ["20261121-100000"]
+      and "WARNING" in buffer.getvalue() and details["kept_out"]["table"] and details["other"]["table"], buffer.getvalue()[:300])
+check("... and the «monitor» row says what it leaves out", "false-alarm memory" in buffer.getvalue() and "personal layer" in buffer.getvalue())
+
+# 1.198.19: a manifest never holds a kept-out print, whichever way it was built
+guard = os.path.join(root, "guard")
+for sid in ("20261113-164121-benchy", "20261121-100000-vase"):
+    for kind in ("ok", "fail"):
+        os.makedirs(os.path.join(guard, "recordings", sid, kind), exist_ok=True)
+        cv2.imwrite(os.path.join(guard, "recordings", sid, kind, "a.jpg"), np.zeros((20, 20, 3), np.uint8))
+out = os.path.join(root, "work-guard")
+with contextlib.redirect_stdout(io.StringIO()) as said:
+    code = datasets.main(["--folders", guard, "--out", out])
+check("1.198.19: --folders over a kept-out print stops with an error and writes no manifest",
+      code != 0 and not os.path.exists(os.path.join(out, "manifest.csv")) and "20261113-164121" in said.getvalue(), (code, said.getvalue()))
+
+# 1.198.19: a pasted picture is in the group of the picture it was pasted on, not of the piece
+base = []
+for n in range(4):
+    pic = os.path.join(root, "base%d.jpg" % n)
+    cv2.imwrite(pic, np.full((200, 300, 3), 90, np.uint8))
+    base.append((pic, 0, "print:%d" % n, "folders"))
+piece = os.path.join(root, "piece.jpg")
+cv2.imwrite(piece, np.full((60, 80, 3), 200, np.uint8))
+pieces = [(piece, 1, "photo:crop", "yolo-crop"), (piece, 0, "photo:bg", "yolo-bg")]
+pasted = hard_cases.paste(base + pieces, os.path.join(root, "pasted"), 1.0, cv2, np)
+check("1.198.19: a model's provenance holds the git commit, the seed, the manifest's SHA-256 and the dataset versions",
+      (lambda p: p["seed"] == 7 and len(p["manifest_sha256"]) == 64 and p["git_commit"] and p["datasets"].get("w/open") == 1)(
+          datasets.provenance(os.path.join(root, "work-kept", "manifest.csv"), 7, dl_out)), datasets.provenance(os.path.join(root, "work-kept", "manifest.csv"), 7, dl_out))
+check("1.198.19: paste() gives each new row the group of its target picture",
+      pasted and all(r[2] in {b[2] for b in base} for r in pasted), [r[2] for r in pasted])
 
 print("%d FAIL" % len(FAILS))
 sys.exit(1 if FAILS else 0)

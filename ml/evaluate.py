@@ -31,6 +31,7 @@ import labelled_prints  # noqa: E402
 import monitor_core  # noqa: E402  (1.157.1: the rule of when the model asks is written once, there)
 from labelled_prints import same_print_once  # noqa: E402  (1.150.0: moved there, datasets.py counts a print the same way)
 import local_model  # noqa: E402
+import datasets  # noqa: E402  (the kept-out list, one reader for training and measuring)
 
 THRESHOLDS = (0.5, 0.6, 0.7, 0.8, 0.9, 0.95)
 FAILED_AFTER = labelled_prints.FAILED_AFTER
@@ -143,7 +144,6 @@ def main(argv=None):
     parser.add_argument("--every-s", type=float, default=15, help="«monitor» row: how often the local model looks by itself (local_every)")
     parser.add_argument("--warmup", type=float, default=300, help="«monitor» row: the first seconds of a print, with a stricter rule")
     parser.add_argument("--json", help="write the details here")
-    parser.add_argument("--trained", action="store_true", help="these prints were in the training: the numbers are not an independent measure")
     parser.add_argument("--box", default="", help="x,y,w,h in fractions: judge only that part of each picture (the bed)")
     args = parser.parse_args(argv)
     box = None
@@ -165,8 +165,8 @@ def main(argv=None):
         print("No labelled print in %s: label some (Recordings, or «How did the print go?») and copy the folder again." % args.data)
         return 1
     print("model %s (threshold %.2f), %d labelled prints" % (model.version, model.threshold, len(prints)))
-    if args.trained:   # 1.150.0
-        print("WARNING: the model learned from these prints, so these numbers are too good. Measure on prints it has not seen.")
+    prefixes = datasets.kept_out_prefixes()   # 1.198.19: only these prints were never trained on
+    print("WARNING: only the prints in models/base/kept-out.txt are kept from training; the numbers of the others are too good.")
     results = []
     for one in prints:
         pictures = one["pictures"][:: args.every] if one["kind"] == "recording" else one["pictures"]
@@ -182,36 +182,51 @@ def main(argv=None):
         one.pop("pictures")
         results.append(one)
         print("  %-40s %-6s %4d pictures, highest score %.2f" % (one["id"][:40], one["outcome"], len(scored), max([s for _, s in scored] or [0])))
-    thresholds = sorted(set(THRESHOLDS + (round(model.threshold, 2),)))
-    print("\nthreshold | false alarms/hour on fine prints | failures caught | median delay")
-    table = []
-    for threshold in thresholds:
-        per_hour, false_alarms, fine_hours, caught, failed, median = count(
-            results, lambda scored, threshold=threshold: alarms(scored, threshold, args.consecutive, args.cooldown))
-        mark = " ← the model's" if abs(threshold - model.threshold) < 1e-6 else ""
-        print("   %.2f   | %6.2f (%d in %.1f h)               | %d of %d        | %s%s" % (
-            threshold, per_hour, false_alarms, fine_hours, caught, failed, ("%.0f s" % median) if median is not None else "-", mark))
-        table.append({"threshold": threshold, "false_alarms_per_hour": round(per_hour, 3), "false_alarms": false_alarms, "fine_hours": round(fine_hours, 2),
-                      "caught": caught, "failed": failed, "median_delay_s": median})
     doubt, sure = levels_of(model.info, model.threshold)
-    by_scored = {id(one["scored"]): dict(one, fine_until=None if one["outcome"] == "ok" else (one["failed_at"] or 0) - 30)
-                 for one in results}
-    per_hour, false_alarms, fine_hours, caught, failed, median = count(
-        results, lambda scored: monitor_asks(scored, doubt, sure, args.every_s, args.warmup, args.cooldown))
-    print(" monitor  | %6.2f (%d in %.1f h)               | %d of %d        | %s  (in doubt %.0f%%, sure %.0f%%, a look every %.0f s, warm-up %.0f s)" % (
-        per_hour, false_alarms, fine_hours, caught, failed, ("%.0f s" % median) if median is not None else "-", doubt, sure, args.every_s, args.warmup))
-    table.append({"monitor": True, "doubt": doubt, "sure": sure, "every_s": args.every_s, "warmup_s": args.warmup,
-                  "false_alarms_per_hour": round(per_hour, 3), "false_alarms": false_alarms, "fine_hours": round(fine_hours, 2),
-                  "caught": caught, "failed": failed, "median_delay_s": median})
-    per_hour, false_alarms, fine_hours, caught, failed, median = count(results, lambda scored: whole_asks(
-        scored, by_scored[id(scored)]["triggers"], doubt, sure, by_scored[id(scored)]["fine_until"], args.every_s, args.warmup, args.cooldown))
-    print(" + motion |  %6.2f (%d in %.1f h)               | %d of %d        | %s  (and the motion triggers recorded live, an online «fine» kept 10 min)" % (
-        per_hour, false_alarms, fine_hours, caught, failed, ("%.0f s" % median) if median is not None else "-"))
-    table.append({"monitor_and_motion": True, "false_alarms_per_hour": round(per_hour, 3), "false_alarms": false_alarms,
-                  "fine_hours": round(fine_hours, 2), "caught": caught, "failed": failed, "median_delay_s": median})
+
+    def report(group):
+        """The table of one group of prints (1.198.19: the kept-out prints and the others are never mixed)."""
+        thresholds = sorted(set(THRESHOLDS + (round(model.threshold, 2),)))
+        print("\nthreshold | false alarms/hour on fine prints | failures caught | median delay")
+        table = []
+        for threshold in thresholds:
+            per_hour, false_alarms, fine_hours, caught, failed, median = count(
+                group, lambda scored, threshold=threshold: alarms(scored, threshold, args.consecutive, args.cooldown))
+            mark = " ← the model's" if abs(threshold - model.threshold) < 1e-6 else ""
+            print("   %.2f   | %6.2f (%d in %.1f h)               | %d of %d        | %s%s" % (
+                threshold, per_hour, false_alarms, fine_hours, caught, failed, ("%.0f s" % median) if median is not None else "-", mark))
+            table.append({"threshold": threshold, "false_alarms_per_hour": round(per_hour, 3), "false_alarms": false_alarms, "fine_hours": round(fine_hours, 2),
+                          "caught": caught, "failed": failed, "median_delay_s": median})
+        by_scored = {id(one["scored"]): dict(one, fine_until=None if one["outcome"] == "ok" else (one["failed_at"] or 0) - 30)
+                     for one in group}
+        per_hour, false_alarms, fine_hours, caught, failed, median = count(
+            group, lambda scored: monitor_asks(scored, doubt, sure, args.every_s, args.warmup, args.cooldown))
+        print(" monitor  | %6.2f (%d in %.1f h)               | %d of %d        | %s  (in doubt %.0f%%, sure %.0f%%, a look every %.0f s, warm-up %.0f s)" % (
+            per_hour, false_alarms, fine_hours, caught, failed, ("%.0f s" % median) if median is not None else "-", doubt, sure, args.every_s, args.warmup))
+        table.append({"monitor": True, "doubt": doubt, "sure": sure, "every_s": args.every_s, "warmup_s": args.warmup,
+                      "false_alarms_per_hour": round(per_hour, 3), "false_alarms": false_alarms, "fine_hours": round(fine_hours, 2),
+                      "caught": caught, "failed": failed, "median_delay_s": median})
+        per_hour, false_alarms, fine_hours, caught, failed, median = count(group, lambda scored: whole_asks(
+            scored, by_scored[id(scored)]["triggers"], doubt, sure, by_scored[id(scored)]["fine_until"], args.every_s, args.warmup, args.cooldown))
+        print(" + motion |  %6.2f (%d in %.1f h)               | %d of %d        | %s  (and the motion triggers recorded live, an online «fine» kept 10 min)" % (
+            per_hour, false_alarms, fine_hours, caught, failed, ("%.0f s" % median) if median is not None else "-"))
+        table.append({"monitor_and_motion": True, "false_alarms_per_hour": round(per_hour, 3), "false_alarms": false_alarms,
+                      "fine_hours": round(fine_hours, 2), "caught": caught, "failed": failed, "median_delay_s": median})
+        return table
+
+    kept_out = [one for one in results if datasets.is_kept_out(one["id"], prefixes)]
+    other = [one for one in results if one not in kept_out]
+    details = {}
+    for name, group, note in (("kept_out", kept_out, "KEPT-OUT PRINTS: no training list holds them (models/base/kept-out.txt), the measure to trust"),
+                              ("other", other, "THE OTHER PRINTS: the model may have learned from them, these numbers are too good")):
+        if group:
+            print("\n== %s (%d prints) ==" % (note, len(group)))
+            details[name] = {"table": report(group), "prints": group}
+    print("\nThe «monitor» and «+ motion» rows leave out the false-alarm memory and the personal layer, which the monitor "
+          "on the Raspberry adds: they are the model's own rule only.")
     if args.json:
         with open(args.json, "w", encoding="utf-8") as handle:
-            json.dump({"model": model.info, "table": table, "prints": results, "independent": not args.trained}, handle)
+            json.dump(dict(details, model=model.info), handle)
         print("details in %s" % args.json)
     return 0
 
