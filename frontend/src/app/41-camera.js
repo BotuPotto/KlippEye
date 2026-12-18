@@ -730,11 +730,11 @@ function useScreenTakeover(box, onLeft) {
     const bridge = nativeBridge();
     if (bridge && bridge.setFullscreen) {
       try {
-        bridge.setFullscreen(true, true);
+        bridge.setFullscreen(true, true, ...appSecretArgs11());
       } catch (e) {}
       return () => {
         try {
-          bridge.setFullscreen(false, false);
+          bridge.setFullscreen(false, false, ...appSecretArgs11());
         } catch (e) {}
       };
     }

@@ -1,5 +1,26 @@
 # Changelog (Cosa cambia in ogni release)
 
+## 1.198.18
+
+Android app 1.10.4. Update it from Settings → Updates → Android app once KlippEye is updated.
+
+The app stops a camera frame from changing your alerts, survives Android killing its web view, and stops working in the pocket.
+
+- A camera set to «Web page» shows another site's page inside the dashboard. That page could call the app's alert and address
+  functions and point your alerts at its own server. Every call from the dashboard to the app now carries a secret that only
+  the dashboard's own page can read.
+- When Android was short of memory after hours of live video, it killed the page's engine and the whole app went down with it,
+  and the alert listener stopped until you opened the app again. The app now builds a new page view and loads the dashboard
+  again.
+- With the app in the background, the page kept polling and the camera kept streaming. The page is now paused and starts again
+  when you come back.
+- The alert listener remembers when the last message arrived for each ntfy server. A server that was away no longer starts from
+  another one's time, so it does not lose messages or ring an old one again. With no network it waits for Android to say the
+  network is back instead of retrying every minute.
+- A link to another port of the Raspberry opens outside the app, as links to other sites do.
+- The Android build no longer gives Gradle and its libraries the signing password: the app is built unsigned and signed in a
+  step of its own, and the workflow's checkout does not keep GitHub's token.
+
 ## 1.198.17
 
 The look: the speed and flow rows appear once, file names stay whole, small buttons are easier to hit, and the page does less work while it moves.

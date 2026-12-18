@@ -42,4 +42,11 @@ class PushSettingsTest {
         assertEquals(null, PushSettings.idToStore(other, ""))
         assertEquals(null, PushSettings.idToStore("", "b9"))
     }
+
+    /** App 1.10.4: the time of the last message is per server too (a server that was away is not asked from another's time). */
+    @Test
+    fun lastAtKeyIsPerServer() {
+        assertNotEquals(PushSettings.lastAtKey(main), PushSettings.lastAtKey(other))
+        assertNotEquals("ultima_alle", PushSettings.lastAtKey(main))
+    }
 }

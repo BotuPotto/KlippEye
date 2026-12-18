@@ -13,7 +13,9 @@ import android.os.Bundle
 import android.provider.Settings
 import android.text.InputType
 import android.view.View
+import android.view.ViewGroup
 import android.webkit.CookieManager
+import android.webkit.RenderProcessGoneDetail
 import android.webkit.SslErrorHandler
 import android.webkit.URLUtil
 import android.webkit.ValueCallback
@@ -113,7 +115,6 @@ class MainActivity : AppCompatActivity() {
         sendNotificationState()
     }
 
-    @SuppressLint("SetJavaScriptEnabled")
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         setContentView(R.layout.activity_main)
@@ -130,25 +131,7 @@ class MainActivity : AppCompatActivity() {
             runCatching { AppUpdate.Request(URL(it[0]), it[1], it[2].toInt(), it[3], it[4].toLong()) }.getOrNull()
         }
 
-        with(webView.settings) {
-            javaScriptEnabled = true
-            domStorageEnabled = true
-            mediaPlaybackRequiresUserGesture = false // the camera's live video starts by itself
-            allowFileAccess = false // the dashboard comes from the Raspberry: the phone's own files are never opened as pages
-            allowContentAccess = false // nor content:// addresses (app 1.10.0)
-            // Tells the dashboard it is inside this app. The number is the app's level: 10 = setCertificate, setAddresses and
-            // switchPrinter need the secret the app writes into the page (window.__klippeyeSecret) as their last argument.
-            userAgentString = "$userAgentString KlippEyeApp/10"
-        }
-
-        // Downloads: the WebView does not download by itself. The dashboard calls window.KlippEyeApp.saveUrl(address, name);
-        // a link the WebView turns into a download goes through the listener instead.
-        webView.addJavascriptInterface(DashboardBridge(this), "KlippEyeApp")
-        webView.setDownloadListener { url, _, contentDisposition, mimeType, _ ->
-            downloadFile(url, URLUtil.guessFileName(url, contentDisposition, mimeType))
-        }
-        webView.webChromeClient = chromeClient()
-        webView.webViewClient = pageClient()
+        setUpWebView()
 
         // The back key goes to the dashboard first (see onBack)
         onBackPressedDispatcher.addCallback(this, object : OnBackPressedCallback(true) {
@@ -166,6 +149,30 @@ class MainActivity : AppCompatActivity() {
         // The APKs downloaded for an earlier update are no longer needed (those just downloaded stay a few minutes)
         val updates = AppInstaller.folder(this)
         Thread { AppUpdate.clean(updates, CLEAN_APK_AFTER_MS) }.start()
+    }
+
+    /** The WebView's settings, bridge and clients: at the start, and again after Android took its renderer away. */
+    @SuppressLint("SetJavaScriptEnabled")
+    private fun setUpWebView() {
+        with(webView.settings) {
+            javaScriptEnabled = true
+            domStorageEnabled = true
+            mediaPlaybackRequiresUserGesture = false // the camera's live video starts by itself
+            allowFileAccess = false // the dashboard comes from the Raspberry: the phone's own files are never opened as pages
+            allowContentAccess = false // nor content:// addresses (app 1.10.0)
+            // Tells the dashboard it is inside this app. The number is the app's level: 11 = every call but appInfo needs the
+            // secret the app writes into the page (window.__klippeyeSecret) as its last argument.
+            userAgentString = "$userAgentString KlippEyeApp/11"
+        }
+
+        // Downloads: the WebView does not download by itself. The dashboard calls window.KlippEyeApp.saveUrl(address, name);
+        // a link the WebView turns into a download goes through the listener instead.
+        webView.addJavascriptInterface(DashboardBridge(this), "KlippEyeApp")
+        webView.setDownloadListener { url, _, contentDisposition, mimeType, _ ->
+            downloadFile(url, URLUtil.guessFileName(url, contentDisposition, mimeType))
+        }
+        webView.webChromeClient = chromeClient()
+        webView.webViewClient = pageClient()
     }
 
     private fun chromeClient() = object : WebChromeClient() {
@@ -197,10 +204,31 @@ class MainActivity : AppCompatActivity() {
             if (request == null || !request.isForMainFrame) return false
             val uri = request.url
             val scheme = (uri.scheme ?: "").lowercase()
-            // the same scheme too: from a pinned https page, an http page of the same address is not the Raspberry
-            if ((scheme == "http" || scheme == "https") && uri.host == hostOf(currentUrl) && scheme == schemeOf(currentUrl)) return false
+            // the same origin (scheme, host and port): another port of the Raspberry is not the dashboard (app 1.10.4)
+            if (Addresses.sameOrigin(uri.toString(), currentUrl)) return false
             if (scheme == "about" || scheme == "data" || scheme == "blob" || scheme == "javascript") return false
             openOutside(uri)
+            return true
+        }
+
+        /**
+         * App 1.10.4: Android killed the WebView's renderer (low memory after hours of video). Returning false would crash the
+         * whole app, and the ntfy listener with it: the dead WebView is replaced and the dashboard loads again.
+         */
+        override fun onRenderProcessGone(view: WebView?, detail: RenderProcessGoneDetail?): Boolean {
+            if (view !== webView) return true
+            val parent = webView.parent as ViewGroup
+            val index = parent.indexOfChild(webView)
+            val layout = webView.layoutParams
+            parent.removeView(webView)
+            webView.destroy()
+            webView = WebView(this@MainActivity).also { it.id = R.id.webview; it.layoutParams = layout }
+            parent.addView(webView, index)
+            secretScript = null // it belonged to the old WebView
+            secretOrigin = null
+            setUpWebView()
+            showSplash(getString(R.string.status_searching_local), busy = true)
+            loadDashboard(currentUrl)
             return true
         }
 
@@ -302,8 +330,6 @@ class MainActivity : AppCompatActivity() {
         }
         return String(buffer, 0, read, Charsets.UTF_8)
     }
-
-    private fun schemeOf(url: String?): String? = try { Uri.parse(url ?: "").scheme?.lowercase() } catch (e: Exception) { null }
 
     /** The bridge's calls come from the page of the dashboard's own origin only (see [pageUrl]). */
     internal fun fromDashboard(): Boolean = Addresses.sameOrigin(pageUrl, currentUrl)
@@ -716,12 +742,17 @@ class MainActivity : AppCompatActivity() {
 
     override fun onPause() {
         super.onPause()
+        // App 1.10.4: the page is told it is hidden, so its pollers and the camera stream stop with the phone in a pocket
+        webView.onPause()
+        webView.pauseTimers()
         // The login cookie stays saved even if Android closes the app right after: no password to type again
         CookieManager.getInstance().flush()
     }
 
     override fun onResume() {
         super.onResume()
+        webView.onResume()
+        webView.resumeTimers()
         // Back from Android's settings (permission, battery): the guided set-up sees at once how it went
         sendNotificationState()
         // Back from Android's permission page: when KlippEye can now install, the update goes on by itself

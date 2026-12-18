@@ -32,7 +32,7 @@ android/
 
 ## Name
 
-The internal name is `com.klippeye.app` and the bridge with the dashboard is `KlippEyeApp` (`KlippEyeApp/10` in the user agent).
+The internal name is `com.klippeye.app` and the bridge with the dashboard is `KlippEyeApp` (`KlippEyeApp/11` in the user agent).
 
 ## Languages
 
@@ -93,7 +93,7 @@ Android installs an update only when it is signed with the **same key** as the a
 password** in the secret `KLIPPEYE_CHIAVE_PASSWORD` (at least 16 characters). The file is in the (public) repository because every build
 needs it: the password is what protects it, so it must be long and random and must never be written in the repository. The folder and the
 secret keep their first names: renaming them would break the repositories that already build the app. The workflow gives the password only
-to the steps that use it (the one that checks the key and the one that builds), and its third-party actions are pinned to a commit.
+to the steps that use it (the one that checks the key and the one that signs the APK: Gradle builds it unsigned, so its dependencies never see the password), the checkout does not leave the token in `.git/config`, and its third-party actions are pinned to a commit.
 
 **The limit of this setup.** Anyone can download the encrypted file, from the repository or from its history, and try passwords on it at
 home. A random password of 24 characters or more makes that hopeless; a sentence a person can remember does not. A guessed password
@@ -129,16 +129,18 @@ The bridge the app gives the page (`window.KlippEyeApp`):
 | Call | What it does |
 |---|---|
 | `appInfo()` | answers `{"version":"1.0.0","code":10000,"canInstall":true}` (`canInstall`: Android already allows «Install unknown apps») |
-| `updateApp(path, version, sha256, size)` | downloads `/app/KlippEye.apk` from the backend and opens Android's installer; all values are the backend's, as text |
+| `updateApp(path, version, sha256, size, secret)` | downloads `/app/KlippEye.apk` from the backend and opens Android's installer; all values are the backend's, as text |
 | `window.klippeyeAppUpdate({stato, ...})` | the answer, called by the app: `scarico` (downloading, `fatto` and `totale` in bytes), `permesso` (waiting for the permission), `installazione` (installer open), `errore` (`messaggio`, in the phone's language) |
 
 The names of the bridge (calls, fields, values) are shared with every dashboard version, old and new: they never change.
 
 From app 1.9.0 every call is refused (it answers `refused` or `{}`) unless the window's page has the origin of the address the app
 connected to: same scheme, host and port. A redirect or a link that leaves the dashboard no longer keeps the bridge working. Android gives the
-bridge to every frame and does not say which one calls. So from app 1.10.0 (`KlippEyeApp/10`) the three calls that change where the
-app goes, `setCertificate(fingerprint, secret)`, `setAddresses(local, external, secret)` and `switchPrinter(json, secret)`, also need
-a secret: a random value made once per app process, which the app writes into the dashboard's page as `window.__klippeyeSecret` before
+bridge to every frame and does not say which one calls. So from app 1.10.0 the three calls that change where the app goes,
+`setCertificate(fingerprint, secret)`, `setAddresses(local, external, secret)` and `switchPrinter(json, secret)`, also need a secret,
+and from app 1.10.4 (`KlippEyeApp/11`) every call but `appInfo` takes it as its last argument (`saveUrl`, `getAddresses`, `updateApp`,
+`notifySetup`, `notifyState`, `setFullscreen`, …). The dashboard sends it to the other calls only at level 11 and up, so an older app can still
+be asked to update. The secret is a random value made once per app process, which the app writes into the dashboard's page as `window.__klippeyeSecret` before
 the page's own scripts run (`androidx.webkit`'s document-start script, limited to the dashboard's origin; on an older WebView it is
 written when the page starts and finishes loading). A page in a cross-origin frame (the «Web page» camera) cannot read it. A
 same-origin frame (the proxied `/webcam` page) can, which is accepted: it is the Raspberry's own page.
@@ -193,6 +195,9 @@ for the app's update. Another certificate is refused.
 
 * Only the Raspberry's pages stay in the window: a link to another site, to a store, to `ntfy://` or `intent://` opens in the right
   Android app (`shouldOverrideUrlLoading`, for the main page only: a camera in a frame stays inside).
+* App 1.10.4: when Android kills the WebView's renderer (low memory after hours of video) the app replaces the WebView and loads the
+  dashboard again instead of crashing, so the ntfy listener keeps running. In the background the WebView is paused (`onPause`,
+  `pauseTimers`), so the page's pollers and the camera stream stop; they start again when the app comes back.
 * The phone's back key asks the dashboard first (`window.klippeyeBack()`): it closes the open guide or dialog, goes back to the previous
   page of the menu or step of the guided set-up; only when there is nothing to close does it go back in the WebView or leave the app.
 * `allowBackup="false"`: the app's data (addresses, login cookie) do not end up in Google's backups. The WebView does not open the
@@ -214,8 +219,8 @@ from the dashboard, bridge `KlippEyeApp.notifySetup`) and the person chooses wit
 Notifications → This phone). In `PushSettings.kt` and `NtfyListenerService.kt`:
 
 * **ntfy** (everyone): `NtfyListenerService` is a foreground service (`specialUse`, the ongoing notification «KlippEye is listening» on
-  the `ascolto` channel, the least visible) that reads `<server>/<topics>/json` line by line, reconnects by itself (5 s → 60 s) and gets
-  the missed messages with `since=<last id>`. It starts again with the phone and after an update (`BootReceiver`). The Android channel
+  the `ascolto` channel, the least visible) that reads `<server>/<topics>/json` line by line, reconnects by itself (5 s → 60 s, then it waits for Android to say a network is back) and gets
+  the missed messages with `since=<last id>` (one topic) or `since=<time of the last message of that server>` (more topics). It starts again with the phone and after an update (`BootReceiver`). The Android channel
   comes from the ntfy priority (5 alarms, 4 warnings, 3 print: the same table as `KIND_NTFY` in the notifier). A server over plain
   `http://` is used only on a private network (app 1.10.0): elsewhere it must be `https://`, so the access token never crosses the
   internet in clear text.
