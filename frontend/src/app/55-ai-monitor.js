@@ -109,6 +109,7 @@ function describeDetector(json) {
     boost: stats.boost === true,
     // 1.124: the local model, next to OpenCV: null = not in use (no model, or switched off)
     local: json.local_available && json.local_enabled !== false ? { score: Number.isFinite(local.score) ? local.score : null, peak: Number(local.peak) || 0, best: local.best || "", known: local.known || null } : null,
+    levels: { doubt: Number(json.local_doubt) || 0, sure: Number(json.local_sure) || 0 }, // 1.198.10: the model's two levels, for the Home strip
     purge: Number(stats.purge) || 0, // 1.125: the share of the bed the purge marks take (hidden from the local model)
     localMissing: json.local_available === false,
     checks: stats.frames_checked || 0,
@@ -132,7 +133,7 @@ function stripKind(enabled, status) {
 /* ---------------------------------------------------------------------------
    Polling
    ------------------------------------------------------------------------- */
-const IDLE_DETECTOR = { kind: "waiting", state: "idle", score: "0%", peak: 0, local: null, checks: 0, dot: "idle", pill: { text: tx("Waiting for a print"), tone: "waiting" }, realStarted: undefined, realReason: "" };
+const IDLE_DETECTOR = { kind: "waiting", state: "idle", score: "0%", peak: 0, local: null, checks: 0, dot: "idle", pill: { text: tx("Waiting for a print"), tone: "waiting" }, realStarted: undefined, realReason: "", levels: { doubt: 0, sure: 0 } };
 
 function verdictOf(response) {
   return { verdict: response.analysis, model: response.model, progress: response.progress, timestamp: response.timestamp, alertId: response.alert_id || "", image: response.image || "", answer: response.answer || "" };
@@ -487,9 +488,8 @@ function AiStrip({ monitor }) {
   const { detector, latest } = monitor;
   const text = AI_STRIP_TEXTS()[detector.kind] || AI_STRIP_TEXTS().waiting;
   const local = detector.local;
-  const levels = useBackendJson("/api/local_model", Boolean(local), 60000);
-  const doubt = (levels.data && levels.data.levels && Number(levels.data.levels.doubt)) || DEFAULT_LOCAL_LEVELS.doubt;
-  const sure = (levels.data && levels.data.levels && Number(levels.data.levels.sure)) || DEFAULT_LOCAL_LEVELS.sure;
+  const doubt = detector.levels.doubt || DEFAULT_LOCAL_LEVELS.doubt;
+  const sure = detector.levels.sure || DEFAULT_LOCAL_LEVELS.sure;
   const score = local && local.score !== null ? clamp(local.score, 0, 100) : null;
   const level = score === null ? "" : score >= sure ? "danger" : score >= doubt ? "warn" : "ok";
   const showScore = Boolean(local) && (detector.kind === "watching" || detector.kind === "paused");

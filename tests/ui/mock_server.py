@@ -1866,7 +1866,8 @@ def ai_models():
 @app.route("/api/print/detector/status")
 def det_status():
     return jsonify(ok=True, enabled=S.get("detector_enabled", True), running=True, stats=dict({"status": S["detector_status"], "last_score": 12, "frames_checked": 34}, **S["detector_extra"]),
-                   real_print_started=True, progress=42, local_available=bool(S["local_model"].get("available")), local_enabled=True)
+                   real_print_started=True, progress=42, local_available=bool(S["local_model"].get("available")), local_enabled=True,
+                   local_doubt=(S["local_model"].get("levels") or {}).get("doubt", 35), local_sure=(S["local_model"].get("levels") or {}).get("sure", 80))
 @app.route("/api/print/last_analysis")
 def last_analysis():
     if not S["has_analysis"]:

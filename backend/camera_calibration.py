@@ -916,13 +916,15 @@ class CameraCalibration:
 
     def maybe_check(self):
         """Called often by the monitor: looks again every WATCH_EVERY_S seconds (1.127: every WATCH_SOON_S while a small move
-        waits to be confirmed). 1.156.0: -> True when it looked (the correction may have changed the view)."""
+        waits to be confirmed). 1.156.0: -> True when the watch state or the correction changed (the view may have changed)."""
         every = WATCH_SOON_S if self.moves else WATCH_EVERY_S
         if self.saved and time.time() - self.last_watch > every:
             self.last_watch = time.time()
             try:
+                before = (self.watch.get("state"), (self.saved or {}).get("shift_fix"))
                 self.check_moved()
-                return True
+                # 1.198.10: only a real change refreshes the personal layer and the false-alarm memory
+                return before != (self.watch.get("state"), (self.saved or {}).get("shift_fix"))
             except Exception as error:
                 print("[CAMERA] check not done: %s" % error)
         return False

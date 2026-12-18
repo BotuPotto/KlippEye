@@ -409,6 +409,7 @@ _r = _lc.post("/api/local_model", json={"test": True})
 check("... without a model: said so", _r.status_code == 409 and _r.get_json()["error"], _r.get_json())
 _s = _lc.get("/api/print/detector/status").get_json()
 check("1.124: the status says whether the local model is there, and the highest OpenCV score", _s["local_available"] is False and "peak_score" in _s["stats"], _s)
+check("1.198.10: ... and its two levels, so the Home strip needs no other call", (_s["local_doubt"], _s["local_sure"]) == (35, 80), _s)
 
 print("== 1.125: the purge is hidden, false alarms are learned live")
 import cv2  # noqa: E402

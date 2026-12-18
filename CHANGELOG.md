@@ -1,5 +1,22 @@
 # Changelog (Cosa cambia in ogni release)
 
+## 1.198.10
+
+The AI monitor starts each print clean, links its alarms to the right moment and stops reading every recording.
+
+- A new print no longer inherits the last one's count of «sure» looks or motion checks. Before, the first layer could
+  complete a count left over from the print before and propose a pause at once.
+- A print that the queue starts during the rest after an alarm is now followed from its first second. It no longer keeps
+  the old verdict, purge marks and warm-up, and its pictures go into their own recording.
+- An alarm raised by the local model alone is linked to the recording frame of its own question. Before, it pointed at
+  an old motion alarm or at nothing, so labelling and the precision page lost it.
+- A question put off while the toolhead hides the part keeps the local model's score in the prompt.
+- The precision page no longer counts the local model's own verdicts with the online AI's.
+- The camera check reports a change only when the camera's state or its correction changed, so the personal layer and
+  the false-alarm memory are not rebuilt in the middle of a print.
+- The Home strip reads the local model's two levels from the monitor's status and no longer asks for the model page
+  every minute. Listing the judged prints reads the pictures of judged recordings only.
+
 ## 1.198.9
 
 The AI monitor no longer goes blind when the internet or an AI key fails, and it stops less often on weak evidence.

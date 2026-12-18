@@ -44,7 +44,8 @@ def _verdict(alert):
 def precision(alerts, current=None):
     """-> {judged, no_verdict, enough, stop_right, stop_wrong, continue_right, continue_wrong, correct_pct, stop_pct,
     caught_pct, thresholds: [{threshold, judged, false_stops, missed, correct_pct}], current, advice}."""
-    rows = [a for a in alerts if a.get("label") in ("right", "false")]
+    # 1.198.10: the local model's own verdicts are not the online AI's
+    rows = [a for a in alerts if a.get("label") in ("right", "false") and a.get("trigger") != "local_alone"]
     judged = [a for a in rows if _verdict(a)]
     out = {"judged": len(judged), "no_verdict": len(rows) - len(judged), "enough": len(judged) >= ENOUGH,
            "stop_right": 0, "stop_wrong": 0, "continue_right": 0, "continue_wrong": 0}
