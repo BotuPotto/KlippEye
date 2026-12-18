@@ -165,7 +165,7 @@ class MoonrakerLive:
     def want(self, names):
         names = {name for name in names if name and name not in NOT_LIVE}
         with self.lock:
-            new = names - self.wanted
+            new = names - self.wanted - self.subscribed  # 1.198.12: a name Klipper did not return is not asked again until the next subscription
             if not new or len(self.wanted) >= MAX_OBJECTS:
                 return
             self.wanted |= set(list(new)[: MAX_OBJECTS - len(self.wanted)])
@@ -233,6 +233,7 @@ class MoonrakerLive:
                 with self.lock:
                     self.status = {name: dict(fields) for name, fields in (result.get("status") or {}).items()}
                     self.subscribed = set(self.pending_subscription)
+                    self.wanted &= set(result.get("status") or {})  # 1.198.12: names Klipper does not have are dropped (a guest could fill the list)
                     self.eventtime = result.get("eventtime", self.eventtime)
                     self.ready = True
             else:  # Klipper not ready: try again in a moment

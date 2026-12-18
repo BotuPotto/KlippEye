@@ -43,6 +43,7 @@ MAX_EXAMPLES = 3000     # at most this many in one training (every failed one, t
 EXPORT_MAX = 600        # pictures in an export (the failed ones first, then the fine ones)
 EXPORT_WIDTH = 320      # their width (the recordings' pictures are made smaller)
 IMPORT_MAX = 2 * EXPORT_MAX         # an import keeps at most this many pictures ...
+IMPORT_LABELS_MAX = 2 * 1024 * 1024  # labels.json: IMPORT_MAX names and labels fit well inside this
 IMPORT_PICTURE_MAX = 2 * 1024 * 1024  # ... each at most this big (a crafted zip cannot fill the Raspberry's card)
 ORIGIN_RE = re.compile(r"[^A-Za-z0-9_.-]+")
 KEPT_MAX = 4000         # 1.125: copies kept apart at most: every failed one, the oldest fine ones go first
@@ -405,6 +406,8 @@ class PersonalLayer:
         origin = ORIGIN_RE.sub("_", origin or "printer").strip("_")[:40] or "printer"
         try:
             archive = zipfile.ZipFile(io.BytesIO(data))
+            if archive.getinfo("labels.json").file_size > IMPORT_LABELS_MAX:  # its declared size, before unpacking it
+                raise ValueError
             labels = json.loads(archive.read("labels.json"))
         except (zipfile.BadZipFile, KeyError, ValueError):
             raise ValueError("not a file exported by KlippEye") from None

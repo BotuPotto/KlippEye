@@ -1461,7 +1461,10 @@ def api_config_versions():
     try:
         if request.method == "POST":
             body = request.get_json(silent=True) or {}
-            version = config_versions_store.add(body.get("path"), body.get("content"), body.get("reason") or "save")
+            path = config_versions.clean_path(body.get("path"))
+            if not os.path.isfile(os.path.join(_config_dir(), path)):  # 1.198.12: only a file the config folder has (no folder for any name)
+                raise config_versions.VersionError("path")
+            version = config_versions_store.add(path, body.get("content"), body.get("reason") or "save")
             return jsonify({"ok": True, "version": version})
         return jsonify({"ok": True, "versions": config_versions_store.list(request.args.get("path"))})
     except config_versions.VersionError as error:
@@ -5188,7 +5191,7 @@ def _mqtt_read_lights():
 
 def _mqtt_print_action(word):
     try:
-        r = requests.post(f"{MOONRAKER_URL}/printer/print/{word}", timeout=10)
+        r = requests.post(f"{MOONRAKER_URL}/printer/print/{word}", timeout=PRINT_ACTION_WAIT)  # 1.198.12: a pause that parks takes longer than 10 s
         return r.ok
     except Exception as error:  # noqa: BLE001
         print(f"[MQTT] {word} not sent: {error}")

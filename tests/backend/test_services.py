@@ -113,6 +113,18 @@ os.makedirs(os.path.join(_lk, "config"))
 open(os.path.join(_lk, "repo", "printer.cfg"), "w").write("[printer]\nkinematics: corexy\n")
 os.symlink(os.path.join(_lk, "repo", "printer.cfg"), os.path.join(_lk, "config", "printer.cfg"))
 _mb.printer_macros.PrinterMacros(tmp(), lambda: os.path.join(_lk, "config"), lambda: []).set_macro("KLIPPEYE_PARK", t["text"])
+# 1.198.12: after a restart Klipper knows the helper section of a saved macro; saving that macro again is not «already exists»
+_hm = "[gcode_macro KLIPPEYE_PARK]\ngcode:\n  _KLIPPEYE_HELPER\n\n[gcode_macro _KLIPPEYE_HELPER]\ngcode:\n  G28\n"
+_hms = _mb.printer_macros.PrinterMacros(tmp(), lambda: os.path.join(_lk, "config"), lambda: _hknown)
+_hknown = []
+_hms.set_macro("KLIPPEYE_PARK", _hm)
+_hknown += ["KLIPPEYE_PARK", "_KLIPPEYE_HELPER"]
+try:
+    _hms.set_macro("KLIPPEYE_PARK", _hm.replace("G28", "G28 X"))
+    _again = True
+except _mb.printer_macros.MacroError as _e:
+    _again = str(_e)
+check("1.198.12: a KlippEye macro with a helper section can be saved again once Klipper knows both", _again is True, _again)
 check("1.143.0: printer.cfg kept as a link into a config repository stays a link and the repository's file gets the include",
       os.path.islink(os.path.join(_lk, "config", "printer.cfg")) and "klippeye_macros" in open(os.path.join(_lk, "repo", "printer.cfg")).read())
 _pp.forget()
@@ -429,6 +441,12 @@ _ba._shaper_console_lines, _ba._shaper_log_lines, _ba._config_dir = _tune_saved
 os.remove(os.path.join(_ba.DATA_DIR, "tune_results.json"))
 
 # 1.81: the earlier versions of the config files (backend/config_versions.py)
+_cvdir = tmp()
+os.makedirs(os.path.join(_cvdir, "macros"))
+for _n in ("printer.cfg", "big.cfg", "macros/park.cfg"):
+    open(os.path.join(_cvdir, _n), "w").write("[x]\n")
+_cv_saved = _ba._config_dir
+_ba._config_dir = lambda: _cvdir
 r = _ca.post("/api/config/versions", json={"path": "printer.cfg", "content": "[printer]\nkinematics: corexy\n"})
 _v1 = r.get_json()["version"]
 check("1.81: a version kept: id, size, 2 lines", r.status_code == 200 and _v1["size"] == 29 and _v1["lines"] == 2 and _v1["reason"] == "save", r.get_json())
@@ -448,7 +466,11 @@ for _i in range(_cv.MAX_VERSIONS + 5):
     _store.add("a.cfg", "text %d" % _i)
 check("1.81: only the last %d versions are kept (files too)" % _cv.MAX_VERSIONS, len(_store.list("a.cfg")) == _cv.MAX_VERSIONS and _store.read("a.cfg", _store.list("a.cfg")[0]["id"]) == "text %d" % (_cv.MAX_VERSIONS + 4)
       and len([n for n in os.listdir(_store._folder("a.cfg")) if n.endswith(".txt")]) == _cv.MAX_VERSIONS)
+_nv = len(os.listdir(_ba.config_versions_store.root))
+_bogus = [_ca.post("/api/config/versions", json={"path": n, "content": "x"}).status_code for n in ("nothere.cfg", "macros", "a/b/c.cfg")]
+check("1.198.12: a version of a path that is not an existing config file is refused, and no folder is made", _bogus == [400, 400, 400] and len(os.listdir(_ba.config_versions_store.root)) == _nv, _bogus)
 check("1.81: too large a text refused", _ca.post("/api/config/versions", json={"path": "big.cfg", "content": "x" * (_cv.MAX_BYTES + 1)}).status_code == 413)
+_ba._config_dir = _cv_saved
 
 # 1.82: the guest password (backend/access.py): roles in the tokens, what a guest may ask
 import access as _acc
@@ -513,6 +535,7 @@ _lc.get("/printer/objects/query?extruder=temperature,target&fan&nothere")
 _ok = wait_for(lambda: _lb._LIVE["live"].query({"nothere": None}) is not None, 3)
 _r = _lc.get("/printer/objects/query?extruder=temperature,target&fan&nothere")
 check("1.92: then answered from the live copy: the fields asked, an unknown object left out as Moonraker does", _ok and _r.status_code == 200 and _r.get_json()["result"]["status"] == {"extruder": {"temperature": 24.5, "target": 0.0}, "fan": {"speed": 0.25}}, _r.get_json())
+check("1.198.12: a name Klipper did not return is dropped from the list kept for the next subscription", "nothere" not in _lb._LIVE["live"].wanted and "fan" in _lb._LIVE["live"].wanted, sorted(_lb._LIVE["live"].wanted))
 _fws.update({"extruder": {"temperature": 210.0, "target": 210.0}})
 check("1.92: Moonraker's notifications keep it up to date", wait_for(lambda: _lc.get("/printer/objects/query?extruder=temperature").get_json()["result"]["status"].get("extruder", {}).get("temperature") == 210.0, 3))
 _lc.get("/api/printer")
@@ -648,8 +671,8 @@ check("1.94: «main»: the page on port 80 moved to the next free port (81 is ta
 check("1.94: KlippEye's site: the camera as the previous page had it, Moonraker's WebSocket and uploads straight to Moonraker, the rest to the service",
       "proxy_pass http://mjpgstreamer1/;" in _ks and "location /websocket" in _ks and "location = /server/files/upload" in _ks and "location /api/files/" in _ks
       and "proxy_pass http://127.0.0.1:8085;" in _ks and "X-Forwarded-Proto $scheme" in _ks and "listen 443" not in _ks)
-check("1.133.1: ... nginx asks KlippEye before the WebSocket, the two upload paths and (1.147.0) the camera (password, guests)",
-      _ks.count("auth_request /_klippeye_auth;") == 4 and "location = /_klippeye_auth" in _ks and "proxy_pass http://127.0.0.1:8085/api/auth/check;" in _ks, _ks[:600])
+check("1.133.1: ... nginx asks KlippEye before the WebSocket, the two upload paths and (1.147.0) the camera (password, guests); 1.198.12: once, at server level",
+      _ks.count("auth_request /_klippeye_auth;") == 1 and _ks.count("auth_request off;") == 2 and "location = /_klippeye_auth" in _ks and "proxy_pass http://127.0.0.1:8085/api/auth/check;" in _ks, _ks[:600])
 _r2 = _web("main", "--https", os.path.join(_ng, "c.pem"), os.path.join(_ng, "k.pem")) if not _nginx else None
 if _nginx:  # the real nginx checks the certificate files: a real one
     _hc_cert, _hc_key = _hr.ensure_certificate(os.path.join(_ng, "cert"), names=["printer"], addresses=[])
@@ -663,7 +686,7 @@ open(_wsite, "w").write(_wtext.replace("    location / {", "    location ^~ /ser
 _r5 = _web("main")
 _ks = open(_kpath).read() if os.path.exists(_kpath) else ""
 check("1.175.1: a panel added later to the page that had port 80 is on KlippEye's site after «main» again (nginx accepts it)",
-      _r5.returncode == 0 and "location ^~ /server/phase-correction/ {\n        auth_request /_klippeye_auth;\n        alias %s/;" % _ng in _ks and _ks.count("location /webcam/") == 1, _r5.stdout + _r5.stderr + _ks)
+      _r5.returncode == 0 and "location ^~ /server/phase-correction/ {\n        alias %s/;" % _ng in _ks and _ks.count("location /webcam/") == 1, _r5.stdout + _r5.stderr + _ks)
 _r3 = _web("restore")
 check("1.94: «restore»: the previous page back on port 80, KlippEye's site and the copies gone",
       _r3.returncode == 0 and "listen 80 default_server;" in open(os.path.join(_ng, "sites-available", "webui")).read() and not os.path.exists(os.path.join(_ng, "sites-available", "klippeye"))
@@ -730,6 +753,12 @@ check("1.100.1: /api/gcode: {script}, {gcode}, plain text, ?script=; nothing to 
 import printer_lights as _pl  # noqa: E402
 import mqtt_bridge as _mb  # noqa: E402
 import mqtt_client as _mq  # noqa: E402
+try:
+    _mq.read_packet(__import__("io").BytesIO(b"\x30\xff\xff\xff\x7f" + b"\x00" * 100))  # a length of 268 MB
+    _big = False
+except _mq.MqttError as _e:
+    _big = "too large" in str(_e)  # refused for its size, not because the short stream ended
+check("1.198.12: read_packet refuses a packet over 64 KB (it does not wait for 268 MB)", _big)
 from fake_mqtt_broker import FakeBroker  # noqa: E402
 
 _objs = ["neopixel LUCI", "output_pin case_light", "output_pin buzzer", "led_effect idle", "extruder"]

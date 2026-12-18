@@ -128,7 +128,7 @@ cams = web_front.kept_locations("server {\n    location /webcam/ {\n        prox
 site2 = web_front.site_text(cams)
 blocks = [b for b in cams] + [site.split("# the camera and the plugins' pages, as the previous page had them")[1].split("# everything else")[0]]
 check("1.147.0: nginx asks KlippEye before every camera block (the one made here and the copied ones), with the real method and address",
-      site2.count("auth_request /_klippeye_auth;") == 5 and "location /webcam2/ {\n        auth_request /_klippeye_auth;" in site2 and "auth_request /_klippeye_auth;" in blocks[-1]
+      site2.count("auth_request /_klippeye_auth;") == 1 and "location /webcam2/ {\n        proxy_pass http://m2/;" in site2 and "location /webcam/" in blocks[-1]
       and "proxy_set_header X-Original-Method $request_method;" in site and "proxy_set_header X-Original-URI $request_uri;" in site, site2[:900])
 
 
@@ -140,7 +140,35 @@ def auth_counts(text):
 again = web_front.site_text(web_front.kept_locations(site2))
 again_https = web_front.site_text(web_front.kept_locations(web_front.site_text(cams, ("c.pem", "k.pem"))), ("c.pem", "k.pem"))
 check("1.147.0: the site made again from its own text (run again, port 80 and HTTPS): no location holds two auth_request lines",
-      max(auth_counts(again) + auth_counts(again_https)) == 1 and again.count("auth_request /_klippeye_auth;") == 5 and "listen 443 ssl" in again_https, auth_counts(again))
+      max(auth_counts(again) + auth_counts(again_https)) <= 1 and again.count("auth_request /_klippeye_auth;") == 1 and again == site2 and "listen 443 ssl" in again_https, auth_counts(again))
+
+# 1.198.12: the check is once at server level; KlippEye's own location and the check itself are the two without it, so
+# a copied block or an include (Wobblescope's, POST included) cannot be open
+_head, _loc = site2.split("    location = /_klippeye_auth", 1)
+_plain = [m.group(1) for m in re.finditer(r"location ([^{]*)\{[^}]*auth_request off;", site2)]
+check("1.198.12: auth_request at server level, off only in the auth location and in location /; copied blocks carry no line of their own",
+      "    auth_request /_klippeye_auth;" in _head and [x.strip() for x in _plain] == ["= /_klippeye_auth", "/"]
+      and not any("auth_request /" in b for b in cams), _plain)
+_incl = web_front.site_text(web_front.kept_locations("server {\n    include /etc/nginx/snippets/wobblescope.conf;\n}\n"))
+check("1.198.12: an include copied into the site sits under the server-level check", "include /etc/nginx/snippets/wobblescope.conf;" in _incl and _incl.index("auth_request /_klippeye_auth;") < _incl.index("wobblescope.conf"), _incl)
+# the same site read again from an older one that had the line in every block gives the same text
+_old_style = site2.replace("    location /webcam2/ {\n", "    location /webcam2/ {\n        auth_request /_klippeye_auth;\n")
+check("1.198.12: a site written by an earlier release (a line in each block) is rewritten without it", web_front.site_text(web_front.kept_locations(_old_style)) == site2)
+
+# 1.198.12: «main» with the moved site second keeps its plugin pages (the inner list of moved ports overwrote the set)
+_ng2 = tempfile.mkdtemp(prefix="nginx_moved_")
+os.makedirs(os.path.join(_ng2, "conf.d"))
+_saved = (web_front.NGINX, web_front.TEST, web_front.RELOAD)
+web_front.NGINX, web_front.TEST, web_front.RELOAD = _ng2, "true", "true"
+open(os.path.join(_ng2, "conf.d", "a.conf"), "w").write("server {\n    listen 81;\n    location / { return 200; }\n}\n")
+open(os.path.join(_ng2, "conf.d", "b.conf"), "w").write("server {\n    listen 80;\n    location ^~ /server/phase-correction/ {\n        alias /home/pi/pc/web/;\n    }\n}\n")
+web_front.main()  # b.conf moves to 82
+_b = open(os.path.join(_ng2, "conf.d", "b.conf")).read()  # a plugin installed later adds its page to the moved site
+open(os.path.join(_ng2, "conf.d", "b.conf"), "w").write(_b.replace("    location ^~", "    location /late/ {\n        alias /home/pi/late/;\n    }\n    location ^~", 1))
+web_front.main()
+_k = open(os.path.join(_ng2, "conf.d", "klippeye.conf")).read()
+web_front.NGINX, web_front.TEST, web_front.RELOAD = _saved
+check("1.198.12: «main» again copies what a plugin added to the moved site, when it is the second file", "alias /home/pi/late/;" in _k and "alias /home/pi/pc/web/;" in _k, _k)
 
 # 1.175.1: a plugin's page added to the site that had port 80 (a static panel under /server/…, an include of a snippet
 # with its markers) is kept on KlippEye's site; the old page's own locations are not
@@ -179,7 +207,7 @@ old_page = """server {
 """
 plug = web_front.site_text(web_front.merged(site2, old_page))
 check("1.175.1: KlippEye's site keeps a plugin's panel and include from the previous page (with the password check), not its own page, cache or Moonraker rules",
-      "location ^~ /server/phase-correction/ {\n        auth_request /_klippeye_auth;\n        alias /home/pi/klipper-phase-correction/web/;" in plug
+      "location ^~ /server/phase-correction/ {\n        alias /home/pi/klipper-phase-correction/web/;" in plug
       and "return 301 /server/phase-correction/;" in plug
       and "    # BEGIN wobblescope\n    include /etc/nginx/snippets/wobblescope.conf;\n    # END wobblescope" in plug
       and "try_files" not in plug and "expires" not in plug and "apiserver" not in plug and "location = /index.html" not in plug

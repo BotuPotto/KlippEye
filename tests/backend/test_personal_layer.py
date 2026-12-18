@@ -169,6 +169,16 @@ for name, bad in (("not a zip", b"hello"), ("a zip without labels", None), ("lab
 
 buffer = io.BytesIO()
 with zipfile.ZipFile(buffer, "w") as z:
+    z.writestr("00000.jpg", b"\xff\xd8xx")
+    z.writestr("labels.json", json.dumps({"format": 1, "pictures": {"00000.jpg": 1}, "pad": "x" * (pl.IMPORT_LABELS_MAX + 1)}))
+try:
+    target.import_zip(buffer.getvalue(), "x")
+    check("1.198.12: a labels.json over its size limit is refused", False)
+except ValueError:
+    check("1.198.12: a labels.json over its size limit is refused", True)
+
+buffer = io.BytesIO()
+with zipfile.ZipFile(buffer, "w") as z:
     z.writestr("../../evil.jpg", b"\xff\xd8evil")
     z.writestr("00001.jpg", b"not a jpeg")
     z.writestr("labels.json", json.dumps({"format": 1, "printer": "../x", "pictures": {"../../evil.jpg": 1, "00001.jpg": 1}}))

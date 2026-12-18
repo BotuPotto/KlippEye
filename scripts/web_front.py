@@ -141,11 +141,11 @@ def site_text(cameras, https=None):
     # KlippEye site already has it and keeps its one)
     if not any(LOCATION_RE.match(block) and "/webcam" in block.split("{", 1)[0] for block in cameras):
         cameras = ["    location /webcam/ {\n        proxy_pass http://127.0.0.1:8080/;\n    }"] + cameras
-    camera = "\n\n".join(block if "auth_request" in block or not LOCATION_RE.match(block)
-                          else re.sub(r"\{", "{\n        auth_request /_klippeye_auth;", block, count=1) for block in cameras)
+    # 1.198.12: the check is once at server level, so a block copied from an old page or a plugin (an include too) is
+    # covered; a line an earlier KlippEye site put inside a block goes, the server level says it
+    camera = "\n\n".join(re.sub(r"^[ \t]*auth_request /_klippeye_auth;\n", "", block, flags=re.MULTILINE) for block in cameras)
     # 1.133.1: these go past the KlippEye service, so nginx asks it first (password, guests look only, other sites)
-    to_moonraker = ("        auth_request /_klippeye_auth;\n"
-                    "        proxy_pass http://%s;\n        proxy_http_version 1.1;\n        proxy_set_header Host $http_host;\n"
+    to_moonraker = ("        proxy_pass http://%s;\n        proxy_http_version 1.1;\n        proxy_set_header Host $http_host;\n"
                     "        proxy_set_header X-Real-IP $remote_addr;\n        proxy_set_header X-Forwarded-For $remote_addr;\n"
                     "        proxy_set_header X-Forwarded-Proto $scheme;\n") % MOONRAKER
     return """%s KlippEye at the Raspberry's own address. `klippeye web restore` puts back what was here.
@@ -159,10 +159,12 @@ server {
     listen [::]:80 default_server;
 %s    server_name _;
     client_max_body_size 0;
+    auth_request /_klippeye_auth;
 
     # the KlippEye service says whether the request may go on to Moonraker (204) or not (401 / 403)
     location = /_klippeye_auth {
         internal;
+        auth_request off;
         proxy_pass http://%s/api/auth/check;
         proxy_pass_request_body off;
         proxy_set_header Content-Length "";
@@ -194,6 +196,7 @@ server {
 
     # everything else: the KlippEye service (the dashboard, its API, Moonraker's API through it)
     location / {
+        auth_request off;  # KlippEye checks its own requests (and serves the login page, the APK and /api/auth/*)
         proxy_pass http://%s;
         proxy_http_version 1.1;
         proxy_set_header Host $http_host;
@@ -297,11 +300,11 @@ def main(https=None):
         if 80 in ports_in(text) or path in moved:
             sites.append(text)
         new = text
-        moved = []
+        done = []
         for port, start in ((80, 81), (443, 8444)) if https else ((80, 81),):
             new, to = move_ports(path, new, port, used, start)
             if to:
-                moved.append("%d→%d" % (port, to))
+                done.append("%d→%d" % (port, to))
         if new != text:
             saved = os.path.join(backup_dir(), os.path.basename(path))
             if not os.path.exists(saved):
@@ -310,7 +313,7 @@ def main(https=None):
                     handle.write(path)
             write(path, new)
             changed.append(path)
-            report.append("%s: %s" % (os.path.basename(path), ", ".join(moved)))
+            report.append("%s: %s" % (os.path.basename(path), ", ".join(done)))
     write(available, site_text(merged(*sites), https))
     if enabled and not os.path.lexists(enabled):
         os.symlink(available, enabled)

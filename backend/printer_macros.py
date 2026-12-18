@@ -103,7 +103,8 @@ class PrinterMacros:
         else:
             names, text = clean_macro(text)
             known = self._known()
-            taken = [n for n in names if n in known and n not in self.macros]
+            mine = {n.upper() for text in self.macros.values() for n in SECTION.findall(text)}  # 1.198.12: helper sections of its own macros too
+            taken = [n for n in names if n in known and n not in self.macros and n not in mine]
             if taken:
                 raise MacroError("{name} already exists in your configuration: choose another name", name=taken[0])
             if key not in names:

@@ -21,7 +21,7 @@ its task).
 | 1. Monitor verdicts: AI unreachable, unconfirmed CANCEL, confidence rules | backend + notifier | 1, 7, 10, 11, 57 | done (1.198.9, branch claude/bold-maxwell-gwsyiq) |
 | 2. Monitor between prints: counters, the rest after an alarm, recordings, the put-off question, the Home strip | backend + dashboard | 8, 9, 12, 13, 14, 66, 67 | done (1.198.10, branch claude/bold-maxwell-gwsyiq) |
 | 3. Access: the camera behind the password, guests, body size, threads, locks | backend | 2, 3, 6, 15, 16, 19, 47, 48, 49, 51 | done (1.198.11, branch claude/bold-maxwell-gwsyiq) |
-| 4. Web front and small backend limits | `scripts/web_front.py`, backend | 17, 18, 50, 52, 53, 54, 55 | todo |
+| 4. Web front and small backend limits | `scripts/web_front.py`, backend | 17, 18, 50, 52, 53, 54, 55 | done (1.198.12, branch claude/bold-maxwell-gwsyiq) |
 | 5. Notifier and install | notifier, `scripts/` | 20, 21, 22, 56, 58, 59, 60, 64 | todo |
 | 6. Dashboard bugs | dashboard | 5, 29, 33, 35, 36, part of 70 (end time, log race) | todo |
 | 7. Dashboard load | dashboard (+ `/api/printer`) | 30, 31, 34, 45 | todo |
