@@ -228,11 +228,14 @@ function LogsCard({ onEditFile }) {
     if (logs.result.kind === "done" && logs.result.scope === "single" && resultRef.current) resultRef.current.scrollIntoView({ behavior: "smooth", block: "nearest" });
   }, [logs.result]);
 
+  const lastOpen = useRef(0); // two quick taps: only the last log tapped opens, even when the first answers later
   const openLog = async (name) => {
+    const mine = ++lastOpen.current;
     try {
-      onEditFile(name, await logsApi.content(name), { readOnly: true }); // 1.146.0: a log is read, never saved into the config folder
+      const content = await logsApi.content(name);
+      if (mine === lastOpen.current) onEditFile(name, content, { readOnly: true }); // 1.146.0: a log is read, never saved into the config folder
     } catch (error) {
-      window.alert(tx("Error opening: ") + error.message);
+      if (mine === lastOpen.current) toast.notice(tx("Error opening: ") + error.message, 5000);
     }
   };
   // the AI settings of the logs (1.27): at the top of the card, opened by the gear or when the key is missing

@@ -3229,5 +3229,18 @@
  "Forgot the password? On the Raspberry: <code>klippeye password remove</code>": "Забули пароль? На Raspberry: <code>klippeye password remove</code>",
  "The request is too large.": "Запит завеликий.",
  "Too many camera views are open: close one and try again.": "Відкрито забагато видів з камери: закрийте один і повторіть.",
- "The app is being downloaded for another phone: try again in a minute.": "Застосунок зараз завантажується для іншого телефона: повторіть за хвилину."
+ "The app is being downloaded for another phone: try again in a minute.": "Застосунок зараз завантажується для іншого телефона: повторіть за хвилину.",
+ "1 update": "1 оновлення",
+ "Busy...": "Зайнято...",
+ "Camera {n}": "Камера {n}",
+ "Editor": "Редактор",
+ "Endstop": "Кінцевик",
+ "Home {axes}": "Додому {axes}",
+ "Homing G28": "Повернення додому G28",
+ "Live": "Зараз",
+ "Probe": "Датчик",
+ "{count} behind": "відстає на {count}",
+ "{count} updates": "Оновлень: {count}",
+ "Not reloaded: you have unsaved changes.": "Сторінку не перезавантажено: є незбережені зміни.",
+ "Warping": "Деформація (warping)"
 }

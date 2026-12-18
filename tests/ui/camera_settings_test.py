@@ -104,7 +104,7 @@ with sync_playwright() as p:
     # ------------------------------------------------------------------ add and remove
     n = len(posts())
     pg.locator("[data-webcam-add]").click()
-    ok("Add a camera: a new webcam in Moonraker, and its page opens", wait_until(lambda: len(posts()) == n + 1 and "uid" not in posts()[-1]) and wait_until(lambda: title(P) == "Camera 4"), (posts()[-1:], title(P)))
+    ok("Add a camera: a new webcam in Moonraker, and its page opens", wait_until(lambda: len(posts()) == n + 1 and "uid" not in posts()[-1]) and wait_until(lambda: title(P) == "Telecamera 4"), (posts()[-1:], title(P)))
     pg.locator("[data-webcam-delete]").click(); P.settle(400)
     pg.locator(".confirm-card").get_by_role("button", name="Rimuovi", exact=True).click(); P.settle(900)
     ok("Remove: deleted from Moonraker, back to the list", wait_until(lambda: state()["webcam_log"][-1][0] == "delete") and wait_until(lambda: pg.locator("[data-webcams] .set-entry").count() == 3), state()["webcam_log"][-1])

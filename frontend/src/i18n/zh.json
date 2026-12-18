@@ -3229,5 +3229,18 @@
  "Forgot the password? On the Raspberry: <code>klippeye password remove</code>": "忘记密码？在 Raspberry 上：<code>klippeye password remove</code>",
  "The request is too large.": "请求太大。",
  "Too many camera views are open: close one and try again.": "打开的摄像头画面太多：请关闭一个后重试。",
- "The app is being downloaded for another phone: try again in a minute.": "正在为另一部手机下载应用：请一分钟后重试。"
+ "The app is being downloaded for another phone: try again in a minute.": "正在为另一部手机下载应用：请一分钟后重试。",
+ "1 update": "1 个更新",
+ "Busy...": "忙碌中...",
+ "Camera {n}": "摄像头 {n}",
+ "Editor": "编辑器",
+ "Endstop": "限位开关",
+ "Home {axes}": "{axes} 回零",
+ "Homing G28": "回零 G28",
+ "Live": "实时",
+ "Probe": "探针",
+ "{count} behind": "落后 {count}",
+ "{count} updates": "{count} 个更新",
+ "Not reloaded: you have unsaved changes.": "未重新加载：有未保存的更改。",
+ "Warping": "翘边"
 }

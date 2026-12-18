@@ -77,12 +77,14 @@ function layerText(printInfo, displayMessage, meta, progress) {
   return "-/-";
 }
 
-/** URL of the largest thumbnail Moonraker extracted from the G-code, or null. */
-function largestThumbnailUrl(meta) {
-  if (!meta.thumbnails || meta.thumbnails.length === 0) return null;
+/** URL of the largest thumbnail Moonraker extracted from the G-code file `filename` (its path under gcodes), or null.
+ * Moonraker gives the thumbnail's path relative to the file's folder; each segment is encoded (`#`, `%`, `?`, spaces). */
+function thumbnailUrl(filename, meta) {
+  if (!meta || !meta.thumbnails || meta.thumbnails.length === 0) return null;
   const best = meta.thumbnails.slice().sort((a, b) => (b.width || 0) - (a.width || 0))[0];
-  if (best.relative_path) return "/server/files/gcodes/" + best.relative_path;
-  return best.absolute_path || null;
+  if (!best.relative_path) return null;
+  const folder = String(filename || "").includes("/") ? filename.split("/").slice(0, -1).join("/") + "/" : "";
+  return "/server/files/gcodes/" + encodeRemotePath(folder + best.relative_path);
 }
 
 /**
@@ -164,16 +166,16 @@ const IDLE_PRINT_STATUS = {
   axisLimits: DEFAULT_AXIS_LIMITS,
 };
 
-/** "14:32", or "tomorrow 02:10" / "05/11 02:10" when it ends another day. */
+/** "14:32", or "tomorrow 02:10" / "05/11 02:10" (in the device's format) when it ends another day. */
 function formatEndTime(secondsFromNow, now = Date.now()) {
   if (secondsFromNow === null || !isFinite(secondsFromNow)) return null;
   const end = new Date(now + secondsFromNow * 1000);
-  const time = String(end.getHours()).padStart(2, "0") + ":" + String(end.getMinutes()).padStart(2, "0");
+  const time = end.toLocaleTimeString(LOCALE, { hour: "2-digit", minute: "2-digit" });
   const today = new Date(now);
   const days = Math.round((new Date(end.getFullYear(), end.getMonth(), end.getDate()) - new Date(today.getFullYear(), today.getMonth(), today.getDate())) / 86400000);
   if (days === 0) return time;
   if (days === 1) return tx("tomorrow {time}", { time });
-  return String(end.getDate()).padStart(2, "0") + "/" + String(end.getMonth() + 1).padStart(2, "0") + " " + time;
+  return end.toLocaleDateString(LOCALE, { day: "2-digit", month: "2-digit" }) + " " + time;
 }
 
 /** The objects of exclude_object, each with whether it is excluded or being printed now. */
@@ -238,7 +240,7 @@ function usePrintStatus(capabilities) {
         time: formatDuration(printDuration),
         remaining: remaining ? formatDuration(remaining) : "--:--",
         layer: layerText(stats.info, display.message, meta, progress),
-        thumbnail: meta ? largestThumbnailUrl(meta) : previous.thumbnail,
+        thumbnail: meta ? thumbnailUrl(filename, meta) : previous.thumbnail,
         eta: remaining ? formatEndTime(remaining) : null,
         speed: liveSpeed !== null || number(move.speed) !== null ? { live: liveSpeed, requested: number(move.speed) !== null ? (move.speed / 60) * (speedFactor || 1) : null } : null,
         flow: liveExtrude !== null ? Math.max(0, liveExtrude) * Math.PI * (diameter / 2) ** 2 : null,

@@ -42,7 +42,7 @@ with sync_playwright() as p:
     c = card(P); press_update(P, c)
     rows = c.locator(".endstops-body .oui-row")
     txt = [rows.nth(i).inner_text().replace("\n", " ") for i in range(rows.count())]
-    ok("row contents", txt[0].startswith("X") and "Attivato" in txt[0] and "Aperto" in txt[1] and "Probe" in txt[3] and "cartographer" in txt[3] and "Attivato" in txt[3], txt)
+    ok("row contents", txt[0].startswith("X") and "Attivato" in txt[0] and "Aperto" in txt[1] and "Sonda" in txt[3] and "cartographer" in txt[3] and "Attivato" in txt[3], txt)
     ok("badge classes", c.locator(".oui-badge--danger").count() == 2 and c.locator(".oui-badge--ok").count() == 2)
     c.screenshot(path=f"{out}/states.png", animations="disabled")
     # refresh picks up new state

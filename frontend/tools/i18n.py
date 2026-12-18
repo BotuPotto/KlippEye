@@ -10,7 +10,7 @@ Translation helpers for the dashboard (see app/02-i18n.js).
                                                     becomes tx("English text") and src/i18n/it.json gets "English text": "original text".
                                                     A value of null leaves that literal alone (it is not shown to people).
 
-`check` exits with 1 when a translation is missing, so the tests can use it.
+`check` exits with 1 when a translation is missing or a visible literal outside tx() is not in tools/i18n-allowed.txt, so the tests can use it.
 """
 import glob
 import json
@@ -22,6 +22,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.dirname(HERE)
 IT = os.path.join(ROOT, "src", "i18n", "it.json")
 BACKEND = os.path.join(os.path.dirname(ROOT), "backend", "klippeye_backend.py")
+ALLOWED = os.path.join(HERE, "i18n-allowed.txt")   # 1.198.14: literals that look like text but are not translated on purpose
 AI_VERDICT = os.path.join(os.path.dirname(ROOT), "backend", "ai_verdict.py")   # 1.196.3: bt() texts moved here
 
 LITERAL = re.compile(r'"((?:[^"\\\n]|\\.)*)"()')   # the sources use double quotes for text (Prettier)
@@ -177,12 +178,19 @@ def check():
             text = unescape(m.group(1) if m.group(1) is not None else m.group(2))
             if visible(text) and text not in used:
                 left.append((os.path.basename(path), text))
+    try:
+        allowed = {json.loads(line) for line in read(ALLOWED).splitlines() if line}   # one JSON string per line
+    except OSError:
+        allowed = set()
+    fresh = sorted({text for _, text in left} - allowed)   # a new visible literal outside tx() fails the check
     unused = sorted(set(table) - used)
     print("%d texts in tx()/txc(), %d Italian translations, %d missing, %d unused, %d literals outside tx() that might be text (list: check -v)" % (len(used), len(table), len(missing), len(unused), len(left)))
     for name, key in missing:
         print("  MISSING  %s: %r" % (name, key))
     for key in unused:
         print("  unused   %r" % key)
+    for text in fresh:
+        print("  NOT TRANSLATED  %r: put it in tx(), or in tools/i18n-allowed.txt if it is not text for people" % text)
     if "-v" in sys.argv:
         for name, text in left:
             print("  left     %s: %r" % (name, text))
@@ -205,7 +213,7 @@ def check():
         for key in wrong:
             print("  PLACEHOLDERS  %s: %r -> %r" % (lang, key, other[key]))
         others += len(lacking) + len(wrong)
-    return 1 if missing or others else 0
+    return 1 if missing or others or fresh else 0
 
 
 if __name__ == "__main__":

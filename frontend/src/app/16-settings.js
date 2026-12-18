@@ -84,7 +84,7 @@ const AI_DEFECTS = [
   { id: "spaghetti", title: "Spaghetti", detail: tx("The filament does not stick and piles up") },
   { id: "empty_bed", title: tx("Empty bed"), detail: tx("The part came off or is gone") },
   { id: "layer_shift", title: tx("Layer shift"), detail: tx("The layers shift") },
-  { id: "warping", title: "Warping", detail: tx("The corners lift from the bed") },
+  { id: "warping", title: tx("Warping"), detail: tx("The corners lift from the bed") },
 ];
 const AI_CONFIRMATIONS = [1, 2, 3];
 

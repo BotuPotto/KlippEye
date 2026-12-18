@@ -163,10 +163,7 @@ function formatJobDate(unixSeconds) {
 function jobThumbnail(job) {
   const meta = job.metadata || {};
   if (!job.exists || !Array.isArray(meta.thumbnails) || meta.thumbnails.length === 0) return null;
-  const best = meta.thumbnails.slice().sort((a, b) => (b.width || 0) - (a.width || 0))[0];
-  if (!best.relative_path) return null;
-  const folder = String(job.filename || "").includes("/") ? job.filename.split("/").slice(0, -1).join("/") + "/" : "";
-  return "/server/files/gcodes/" + encodeRemotePath(folder + best.relative_path);
+  return thumbnailUrl(job.filename, meta);
 }
 
 /**

@@ -351,6 +351,48 @@ with sync_playwright() as p:
     ok("... with FIRMWARE_RESTART when nothing waits for SAVE_CONFIG", wait_until(lambda: ["printer/firmware_restart", ""] in [list(a) for a in st()["actions"]], 8) and "SAVE_CONFIG" not in mock.gcode(), (st()["actions"][-2:], mock.gcode()[-3:]))
     P.close()
 
+    # 1.198.14: a pull to refresh never throws away unsaved edits. First with the editor's layer open (the pull must not
+    # start), then with the layer's class taken off so that only the hold (holdPage) stands in the way of the reload
+    P = open_cfg(b, "printer.cfg")
+    P.pg.evaluate("(t) => { const v = %s; v.dispatch({changes: {from: v.state.doc.length, insert: t}}); window.__marker = 1; }" % VIEW, "\n# unsaved edit")
+    PULL = """() => new Promise((done) => { const el = document.querySelector('.editor-bar'); const r = el.getBoundingClientRect();
+      const mk = (type, y) => { const t = new Touch({ identifier: 1, target: el, clientX: r.left + 150, clientY: y });
+        return new TouchEvent(type, { bubbles: true, cancelable: true, touches: type === 'touchend' ? [] : [t], changedTouches: [t] }); };
+      let pulling = false;
+      el.dispatchEvent(mk('touchstart', r.top + 10));
+      [40, 90, 150, 230, 300].forEach((dy, i) => setTimeout(() => { el.dispatchEvent(mk('touchmove', r.top + 10 + dy)); pulling = pulling || document.body.classList.contains('is-pulling'); }, 30 * (i + 1)));
+      setTimeout(() => { el.dispatchEvent(mk('touchend', r.top + 310)); done(pulling); }, 250); })"""
+    started = P.pg.evaluate(PULL)
+    P.pg.wait_for_timeout(1200)
+    ok("1.198.14: a pull down inside the open editor does not start", started is False and P.pg.evaluate("() => window.__marker === 1"), started)
+    P.pg.evaluate("() => document.querySelector('.screen--editor').classList.remove('screen')")
+    started = P.pg.evaluate(PULL)
+    P.pg.wait_for_timeout(1200)
+    ok("1.198.14: a pull past the threshold while unsaved changes hold the page does not reload", P.pg.evaluate("() => window.__marker === 1") and "# unsaved edit" in value(P), started)
+    ok("... and says why", P.pg.locator(".toast, [class*=toast]", has_text="Pagina non ricaricata").count() >= 1)
+    P.close()
+
+    # 1.198.14: «restart Klipper anyway?» during a print is the dashboard's own question, not the browser's
+    mock.reset()
+    mock.set(printing=True)
+    P = Page(b, mock, 390, 844)
+    CUR[0] = P
+    P.goto("config", 1800)
+    native = []
+    P.pg.on("dialog", lambda d: native.append(d.message))   # Playwright dismisses a dialog nobody handles
+    P.pg.locator(".cfg-row", has=P.pg.locator(".cfg-row__name", has_text=re.compile("^printer.cfg$"))).first.locator(".cfg-row__main").click()
+    P.pg.wait_for_selector(".screen--editor .cm-editor")
+    P.pg.wait_for_timeout(500)
+    P.pg.locator(".cm-content").click(); P.pg.keyboard.type("#")
+    P.pg.locator('.editor-save[data-restarts]').click()
+    ok("1.198.14: restarting Klipper during a print opens the dashboard's confirm", wait_until(lambda: P.pg.locator(".confirm-card").count() == 1) and not native, native)
+    P.pg.locator(".confirm-card .oui-btn:not(.oui-btn--primary)").click()
+    wait_until(lambda: P.pg.locator(".confirm-card").count() == 0)
+    st = lambda: json.loads(urllib.request.urlopen(mock.base + "/__mock/state").read())
+    P.pg.wait_for_timeout(600)
+    ok("... Cancel: Klipper is not restarted", ["printer/firmware_restart", ""] not in [list(a) for a in st()["actions"]] and "SAVE_CONFIG" not in mock.gcode())
+    P.close()
+
     # ------------------------------------------------------------------ computer: the editor inline
     mock.reset()
     P = Page(b, mock, 1440, 900)
@@ -467,6 +509,18 @@ with sync_playwright() as p:
     P.pg.wait_for_selector(".screen--editor .cm-editor")
     ok("1.146.0: a system log opens read-only: badge, no Save", P.pg.locator(".editor-title-row .oui-badge", has_text="Solo lettura").count() == 1 and P.pg.locator(".editor-save").count() == 0)
     P.close()
+    # 1.198.14: two quick taps on two logs: the last one tapped opens, even when the first answers later
+    mock.reset()
+    P = Page(b, mock, 390, 844)
+    CUR[0] = P
+    P.ctx.add_init_script("const f = window.fetch; window.fetch = (u, o) => /logs\\/content.*klippy/.test(String(u)) ? new Promise((r) => setTimeout(r, 1500)).then(() => f(u, o)) : f(u, o);")
+    P.goto("sistema", 2000)
+    P.pg.locator(".log-row", has_text="klippy.log").first.locator("button", has_text="Apri").click()
+    P.pg.locator(".log-row", has_text="moonraker.log").first.locator("button", has_text="Apri").click()
+    P.pg.wait_for_timeout(3500)
+    ok("1.198.14: the second log tapped is the one open", P.pg.locator(".editor-title").inner_text() == "moonraker.log", P.pg.locator(".editor-title").all_inner_texts())
+    P.close()
+
     b.close()
 
 print("\n%d failure(s)" % len(FAILS) + (": " + ", ".join(FAILS) if FAILS else ""))

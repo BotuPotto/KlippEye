@@ -107,8 +107,7 @@ function useFileList(active, metadataLimit = FILES_METADATA_LIMIT, pollMs = POLL
             fetchedVersion.current[file.path] = file.modified;
             setMeta((previous) => ({ ...previous, [file.path]: result }));
             if (result.thumbnails && result.thumbnails.length > 0) {
-              const thumbnail = result.thumbnails[result.thumbnails.length - 1];
-              setThumbs((previous) => ({ ...previous, [file.path]: "/server/files/gcodes/" + thumbnail.relative_path }));
+              setThumbs((previous) => ({ ...previous, [file.path]: thumbnailUrl(file.path, result) }));
             }
           } catch (e) {}
         }

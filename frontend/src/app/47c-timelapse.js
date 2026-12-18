@@ -561,7 +561,7 @@ function TimelapseRecheck() {
       try {
         const json = await fetchJson("/server/info", { timeout: 3000 });
         const components = ((json && json.result) || {}).components || [];
-        if (components.includes("timelapse")) return window.location.reload();
+        if (components.includes("timelapse")) return reloadPage();
         if (json && json.result && ++answered >= 3) return setPhase("missing"); // Moonraker is back, without it
       } catch (error) {}
       await new Promise((resolve) => setTimeout(resolve, 1500));

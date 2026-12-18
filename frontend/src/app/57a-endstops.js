@@ -71,8 +71,8 @@ function EndstopsSection({ capabilities, lockReason }) {
       content = h(
         "div",
         { className: "oui-list" },
-        endstops.map((endstop) => h(EndstopRow, { key: endstop.name, icon: h(Icons.Endstop), name: endstop.name.toUpperCase(), detail: "Endstop", triggered: endstop.triggered })),
-        probe && h(EndstopRow, { key: "probe", icon: h(Icons.Probe), name: "Probe", detail: probe.name, triggered: probe.triggered }),
+        endstops.map((endstop) => h(EndstopRow, { key: endstop.name, icon: h(Icons.Endstop), name: endstop.name.toUpperCase(), detail: tx("Endstop"), triggered: endstop.triggered })),
+        probe && h(EndstopRow, { key: "probe", icon: h(Icons.Probe), name: tx("Probe"), detail: probe.name, triggered: probe.triggered }),
       );
     // the caption says how old what is shown is (nothing is read on its own)
     const caption = !endstops ? (error ? tx("Reading failed") : tx("Not read yet")) : error ? tx("Last refresh failed: ") + error : tx("Updated at ") + updatedAt;

@@ -115,7 +115,7 @@ function ZOffsetCard({ zOffset: controller, printing }) {
   return h(
     Card,
     { cardId: "zoffset" },
-    h(CardHeader, { title: "Z-offset" }, h("span", { className: cx("oui-badge", printing ? "oui-badge--info" : "oui-badge--warn") }, printing ? "Live" : tx("At the end of the print"))),
+    h(CardHeader, { title: "Z-offset" }, h("span", { className: cx("oui-badge", printing ? "oui-badge--info" : "oui-badge--warn") }, printing ? tx("Live") : tx("At the end of the print"))),
     h(
       "div",
       { className: "zoffset-readout" },

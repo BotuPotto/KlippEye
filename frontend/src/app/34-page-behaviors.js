@@ -181,6 +181,7 @@ function PullToRefresh() {
       if (e.touches.length !== 1) return;
       const target = e.target;
       if (target.closest && target.closest("input, textarea, button, [contenteditable]")) return;
+      if (document.querySelector(TAB_SWIPE_LAYERS)) return; // a drag inside a dialog or sheet is not a refresh
       scrollers = scrollableAncestors(target);
       if (!allAtTop(scrollers)) return;
       startY = e.touches[0].clientY;
@@ -219,12 +220,13 @@ function PullToRefresh() {
       }
       bar.classList.remove("is-dragging");
       bar.style.transition = "transform var(--oui-dur-base) var(--oui-ease)";
-      if (lastPull >= PULL.THRESHOLD) {
+      if (lastPull >= PULL.THRESHOLD && !pageHolds.size) {
         bar.style.transform = "translateY(0)";
         bar.classList.add("is-ready");
         text.textContent = tx("Refreshing...");
-        setTimeout(() => window.location.reload(), PULL.RELOAD_DELAY_MS);
+        setTimeout(reloadPage, PULL.RELOAD_DELAY_MS);
       } else {
+        if (lastPull >= PULL.THRESHOLD) reloadPage(); // held by unsaved changes: says so, does not reload
         bar.style.transform = "translateY(-100%)";
         setTimeout(() => {
           bar.classList.remove("is-ready");
@@ -235,7 +237,7 @@ function PullToRefresh() {
     };
 
     const onMouseDown = (e) => {
-      if (e.clientY > PULL.MOUSE_ZONE || (window.scrollY || 0) > 2) return;
+      if (e.clientY > PULL.MOUSE_ZONE || (window.scrollY || 0) > 2 || document.querySelector(TAB_SWIPE_LAYERS)) return;
       mouseDown = true;
       startY = e.clientY;
       scrollers = [window, document.documentElement];

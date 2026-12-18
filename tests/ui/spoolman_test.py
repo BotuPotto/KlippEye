@@ -105,6 +105,16 @@ with sync_playwright() as p:
     ok("... the confirmation is still open", P.pg.locator(".confirm-card .print-spool").count() == 1)
     P.close()
 
+    # 1.198.14: a spool with no weight is unknown, not 0 g: no «0 g left» and no false warning
+    NO_WEIGHT = [{"id": 1, "filament": {"id": 1, "name": "PLA Plain", "material": "PLA", "color_hex": "1a1a1a", "diameter": 1.75, "weight": 1000},
+                  "remaining_weight": None, "initial_weight": None, "remaining_length": 0, "used_weight": 0, "location": "", "last_used": None, "archived": False}]
+    P = fresh(b, spoolman_on=True, spools=NO_WEIGHT, spool_id=1)
+    P.goto("files", 2200)
+    P.pg.locator(".file-card", has_text="Benchy").locator('button[aria-label="Avvia stampa"]').first.click()
+    row = P.pg.locator(".confirm-card .print-spool")
+    ok("1.198.14: a spool with no remaining weight: named, no «0 g», no warning", wait_until(lambda: row.count() == 1 and "PLA Plain" in row.inner_text()) and " 0 g" not in " " + row.inner_text() and "richiede" not in row.inner_text(), row.inner_text() if row.count() else "")
+    P.close()
+
     P = fresh(b, 1440, 900, spoolman_on=True)
     ok("desktop: the card with the fans", wait_until(lambda: P.pg.locator(".desk-slot--spool .spool-card").count() == 1 and "PETG" in P.pg.locator(".spool-card").inner_text()))
     ok("desktop: no page errors", not errs(P), errs(P)[:2])

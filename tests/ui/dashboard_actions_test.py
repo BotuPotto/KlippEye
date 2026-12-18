@@ -186,8 +186,8 @@ with sync_playwright() as p:
     open_printer_cfg(P)
     P.pg.route(re.compile(r".*/printer/objects/query\?print_stats.*"), lambda r: r.abort())
     P.pg.locator('.editor-save[data-restarts="klipper"]').click()
-    P.pg.wait_for_timeout(2500)
-    ok("1.138.0: when the print state cannot be read, «Save and restart» asks first", len([d for d in P.dialogs if d[0] == "confirm"]) == 1, P.dialogs)
+    # 1.198.14: the question is the dashboard's own dialog now, not the browser's confirm()
+    ok("1.138.0: when the print state cannot be read, «Save and restart» asks first", wait_until(lambda: P.pg.locator(".confirm-card").count() == 1, 5) and not [d for d in P.dialogs if d[0] == "confirm"], P.dialogs)
     P.close()
 
     P = fresh(b, pending={"probe": {"z_offset": 1.2}})

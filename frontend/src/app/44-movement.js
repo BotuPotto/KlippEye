@@ -349,10 +349,10 @@ function PositionReadout({ position, homedAxes, onPickAxis }) {
 }
 
 const HOME_BUTTONS = [
-  { axes: "X", label: "Home X" },
-  { axes: "Y", label: "Home Y" },
-  { axes: "XY", label: "Home XY" },
-  { axes: "Z", label: "Home Z" },
+  { axes: "X" },
+  { axes: "Y" },
+  { axes: "XY" },
+  { axes: "Z" },
 ];
 
 /** Motors off, and the calibration menu when the printer has something to offer there. */
@@ -381,7 +381,7 @@ function MovementCard({ position, homedAxes, motion, bedTools, lockReason }) {
       "div",
       { className: "grid grid-cols-4" },
       HOME_BUTTONS.map((spec) =>
-        h("button", { key: spec.axes, onClick: () => motion.homeAxes(spec.axes), className: "home-btn" }, h(Icons.House, { size: 18 }), h("span", null, spec.label)),
+        h("button", { key: spec.axes, onClick: () => motion.homeAxes(spec.axes), className: "home-btn" }, h(Icons.House, { size: 18 }), h("span", null, tx("Home {axes}", { axes: spec.axes }))),
       ),
     ),
     h(MovementActions, { motion, bedTools, lockReason }),

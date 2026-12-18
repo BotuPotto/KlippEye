@@ -307,7 +307,7 @@ function FileDetail({ file, list, fileActions, onPrint }) {
   }, [file.path, file.modified, haveMeta]);
 
   const meta = (haveMeta ? known : fetched) || {};
-  const thumbnail = list.thumbs[file.path] || (fetched ? largestThumbnailUrl(fetched) : null);
+  const thumbnail = list.thumbs[file.path] || (fetched ? thumbnailUrl(file.path, fetched) : null);
   const item = { file, fileName, meta, thumbnail };
   const queue = useJobQueue();
   const chips = [meta.filament_type, meta.layer_height ? meta.layer_height + " mm" : "", meta.object_height ? "h " + Math.round(meta.object_height) + " mm" : ""].filter(Boolean);
@@ -335,7 +335,7 @@ function FileDetail({ file, list, fileActions, onPrint }) {
       queue.available && h("button", { className: "oui-btn oui-btn--sm desk-detail__queue", onClick: () => fileActions.openQueueItem(item) }, h(Icons.Queue, { size: 16 }), tx("Queue")),
       h("button", { className: "oui-btn oui-btn--sm desk-detail__schedule", onClick: () => fileActions.openScheduleItem(item) }, h(Icons.Clock, { size: 16 }), tx("Schedule")),
       h("button", { className: "oui-btn oui-btn--sm desk-detail__layers", onClick: () => gcodeViewerStore.open(file.path) }, h(Icons.Layers, { size: 16 }), tx("Layers")),
-      h("button", { className: "oui-btn oui-btn--sm", onClick: () => fileActions.openItemInEditor(item) }, h(Icons.Code, { size: 16 }), "Editor"),
+      h("button", { className: "oui-btn oui-btn--sm", onClick: () => fileActions.openItemInEditor(item) }, h(Icons.Code, { size: 16 }), tx("Editor")),
       h("button", { className: "oui-btn oui-btn--sm oui-btn--danger-soft", onClick: () => fileActions.askDeleteItem(item) }, h(Icons.Trash, { size: 16 }), tx("Delete")),
     ),
   );

@@ -70,6 +70,16 @@ function holdPage(key, on) {
   else pageHolds.delete(key);
 }
 
+/** Reloads the page unless unsaved changes hold it (then it says so). Every reload the dashboard starts by itself goes through here. -> whether it reloads. */
+function reloadPage() {
+  if (pageHolds.size) {
+    toast.notice(tx("Not reloaded: you have unsaved changes."), 5000);
+    return false;
+  }
+  window.location.reload();
+  return true;
+}
+
 const resumeListeners = new Set();
 let hiddenAt = 0; // when the page went to the background (0: it is in front, or was never seen going away)
 
