@@ -45,6 +45,7 @@ def fresh(b, tab="home"):
 
 
 def long_press(pg, text):
+    pg.locator(".file-card", has_text=text).first.scroll_into_view_if_needed()   # 1.198.17: two columns, the card can be below the fold
     box = pg.locator(".file-card", has_text=text).first.bounding_box()
     pg.mouse.move(box["x"] + 40, box["y"] + 40)
     pg.mouse.down()
