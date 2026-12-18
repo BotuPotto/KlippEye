@@ -58,6 +58,7 @@ function usePrinterStatus() {
         const snapshot = await backendApi.printer();
         if (cancelled) return;
         if (snapshot.error) throw new Error(snapshot.error); // the backend could not read Moonraker: not a reading, the last one stays
+        printerSnapshot.publish(snapshot);
         const toolhead = (snapshot.raw && snapshot.raw.toolhead) || snapshot.toolhead || {};
         const position = positionFromSnapshot(snapshot);
         setStatus((previous) => ({

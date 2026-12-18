@@ -78,6 +78,30 @@ with sync_playwright() as p:
         P.pg.wait_for_timeout(100)
     ok("[temperature] still follows within 1.5 s", time.time() - t0 <= 1.5, round(time.time() - t0, 1))
     P.close()
+
+    # ---- 1.198.15: the same limit on desktop, and with queue, Spoolman, power and timelapse on
+    for label, width, height, extra in (("desktop", 1440, 900, {}), ("phone with components", 390, 844, {"queue_on": True, "spoolman_on": True, "power_on": True, "timelapse_on": True}),
+                                        ("desktop with components", 1440, 900, {"queue_on": True, "spoolman_on": True, "power_on": True, "timelapse_on": True})):
+        mock.reset(); mock.set(**extra); P = Page(b, mock, width, height); socket_handler(P, True); P.goto("home", 3500)
+        reqs, c = rate(P, 20)
+        print("   ", dict(c))
+        ok("1.198.15: [idle home, %s] total requests <= 5 per second" % label, len(reqs) / 20 <= 5.0, round(len(reqs) / 20, 2))
+        ok("1.198.15: [idle home, %s] no page errors" % label, not [e for e in P.errors if "pageerror" in e or "console.error" in e], P.errors[:2])
+        if label == "desktop":
+            ok("1.198.15: [idle home] the chart and the paper test have no read of their own", not [r for r in reqs if r["u"].startswith("/printer/objects/query?extruder=temperature") or r["u"].startswith("/printer/objects/query?manual_probe")], len(reqs))
+            ok("1.198.15: [idle home] one call for the AI status and last analysis", c["/api/print/detector/status"] + c["/api/print/last_analysis"] <= 6, (c["/api/print/detector/status"], c["/api/print/last_analysis"]))
+        P.close()
+
+    # ---- 1.198.15: a camera page nobody looks at is taken away (its last picture stays) and comes back with the page
+    mock.reset(); P = Page(b, mock, 390, 844); P.goto("home", 3000)
+    shown = P.pg.evaluate("() => document.querySelectorAll('iframe').length")
+    P.pg.evaluate("() => { Object.defineProperty(document, 'hidden', { value: true, configurable: true }); document.dispatchEvent(new Event('visibilitychange')); }")
+    P.pg.wait_for_timeout(600)
+    ok("1.198.15: [hidden page] the camera frame is gone", shown >= 1 and P.pg.evaluate("() => document.querySelectorAll('iframe').length") == 0, shown)
+    P.pg.evaluate("() => { Object.defineProperty(document, 'hidden', { value: false, configurable: true }); document.dispatchEvent(new Event('visibilitychange')); }")
+    P.pg.wait_for_timeout(600)
+    ok("1.198.15: [page back] the camera frame is back", P.pg.evaluate("() => document.querySelectorAll('iframe').length") == shown, shown)
+    P.close()
     b.close()
 print("\nFAILS:", FAILS if FAILS else "none")
 sys.exit(1 if FAILS else 0)

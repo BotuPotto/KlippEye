@@ -163,12 +163,12 @@ function useAiMonitor() {
 
     const poll = async () => {
       try {
-        const status = await fetchJson("/api/print/detector/status");
+        const status = await fetchJson("/api/print/detector/status?with=last_analysis");
         if (cancelled || !status.ok) return;
         statsRef.current = status.stats || {};
         setDetector(describeDetector(status));
-        const fresh = await fetchJson("/api/print/last_analysis");
-        if (cancelled || !fresh.ok) return;
+        const fresh = status.last;
+        if (cancelled || !fresh || !fresh.ok) return;
         if (!fresh.has_analysis) {
           // the backend closed the alarm (a print started or ended): nothing to show any more
           if (latestRef.current) show(null);

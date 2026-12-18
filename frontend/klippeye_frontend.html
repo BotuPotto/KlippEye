@@ -9060,9 +9060,25 @@ const moonraker = {
 /* ---------------------------------------------------------------------------
    backend — KlippEye backend
    ------------------------------------------------------------------------- */
+/** 1.198.15: the last /api/printer snapshot, shared. The temperature chart and the paper-test watch read it instead of
+ * asking Moonraker again; `sensors` are the chart's extra heaters and sensors the next read must carry. */
+const printerSnapshot = (() => {
+  const listeners = new Set();
+  return {
+    sensors: [],
+    publish: (snapshot) => listeners.forEach((fn) => fn(snapshot)),
+    subscribe: (fn) => (listeners.add(fn), () => listeners.delete(fn)),
+  };
+})();
+
 const backendApi = {
   /** Aggregated printer snapshot { heater_bed, extruder, raw: {...} }. */
-  printer: () => fetchJson("/api/printer?with=" + ["idle_timeout"].concat(capabilitiesStore.get().phaseCorrection ? ["phase_correction"] : []).join(",")), // 1.185.0: what the tuning cards follow
+  printer() {
+    const capabilities = capabilitiesStore.get();
+    // 1.185.0: what the tuning cards follow; 1.198.15: the paper test and the screws round, and the chart's sensors
+    const names = ["idle_timeout", "manual_probe"].concat(capabilities.phaseCorrection ? ["phase_correction"] : [], capabilities.bedScrewLayout && capabilities.bedScrewLayout.length ? ["bed_screws"] : [], printerSnapshot.sensors.map(encodeURIComponent));
+    return fetchJson("/api/printer?with=" + names.join(","));
+  },
 };
 
 /* ============================================================================
@@ -9684,6 +9700,41 @@ function watchAnswers(resumed) {
     probes += 1;
     if (answers) resumed(quiet);
   }, LIVE_WATCH_MS);
+}
+
+/**
+ * 1.198.15: a store read every `ms` while at least one part of the page uses it (`use()`, from an effect). `read(state, set)`
+ * asks for the data and calls `set(next)`; `onSet(before, next)` sees every change first. `refresh()` reads at once; `patch(fn)`
+ * shows a change before the next reading confirms it. Read it with useSyncExternalStore(store.subscribe, store.snapshot).
+ */
+function polledStore(initial, ms, read, onSet) {
+  const listeners = new Set();
+  let state = initial;
+  let users = 0;
+  let stop = null;
+  const set = (next) => {
+    if (onSet) onSet(state, next);
+    state = next;
+    listeners.forEach((fn) => fn());
+  };
+  const refresh = () => Promise.resolve(read(state, set)).catch(noop);
+  return {
+    subscribe: (fn) => (listeners.add(fn), () => listeners.delete(fn)),
+    snapshot: () => state,
+    refresh,
+    patch: (fn) => set(fn(state)),
+    use() {
+      users++;
+      if (users === 1) stop = startPolling(() => read(state, set), ms);
+      return () => {
+        users--;
+        if (users === 0 && stop) {
+          stop();
+          stop = null;
+        }
+      };
+    },
+  };
 }
 
 /**
@@ -10888,7 +10939,7 @@ function usePrinterFunctions() {
    ========================================================================== */
 
 /** Written by build.py from the VERSION file of the release; stays as it is when the page is built by hand. */
-const DASHBOARD_RELEASE = "1.198.14";
+const DASHBOARD_RELEASE = "1.198.15";
 const dashboardRelease = () => (DASHBOARD_RELEASE.startsWith("__") ? "sviluppo" : DASHBOARD_RELEASE);
 
 /** The interface level this page needs from the backend (the backend says its own in /api/version). */
@@ -12799,7 +12850,7 @@ function useCardMorph(listRef, moment) {
 
 /** How often Klipper is asked how it is, by situation (ms). */
 const KLIPPER_WATCH_MS = {
-  ready: 4000, // all is well: now and then (a shutdown line in the console and the emergency stop ask at once)
+  ready: 8000, // all is well: now and then (a shutdown line in the console and the emergency stop ask at once)
   fault: 2000, // Klipper is not ready: a quicker rhythm
   restarting: 1000, // a restart is under way
   alert: 500, // just after something that may shut Klipper down
@@ -14295,6 +14346,7 @@ function usePrinterStatus() {
         const snapshot = await backendApi.printer();
         if (cancelled) return;
         if (snapshot.error) throw new Error(snapshot.error); // the backend could not read Moonraker: not a reading, the last one stays
+        printerSnapshot.publish(snapshot);
         const toolhead = (snapshot.raw && snapshot.raw.toolhead) || snapshot.toolhead || {};
         const position = positionFromSnapshot(snapshot);
         setStatus((previous) => ({
@@ -14599,11 +14651,10 @@ function useLightDetails(lights) {
       if (cancelled || !status) return;
       setDetails(Object.fromEntries(direct.map((light) => [light.id, lightDetails(status, light)]).filter(([, value]) => value)));
     };
-    read();
-    const timer = setInterval(read, LIGHT_DETAILS_POLL_MS);
+    const stop = startPolling(read, LIGHT_DETAILS_POLL_MS);
     return () => {
       cancelled = true;
-      clearInterval(timer);
+      stop();
     };
   }, [query]);
   return details;
@@ -14844,9 +14895,48 @@ const flipStyle = (camera) => {
 /** Says that the picture is not coming; the camera is tried again by itself. */
 const CameraNote = ({ text }) => h("div", { className: "camera-note", role: "status" }, text || tx("Camera not reachable…"));
 
+/**
+ * 1.198.15: a stream left open in a page nobody looks at is a stream the Pi keeps feeding. While the page is in the
+ * background the last picture stays (`still`: a data address, "" when it cannot be taken) and the stream is closed; it
+ * opens again when the page is back (`still` is null then). `ref` goes on the element that plays; `grab` takes its picture.
+ */
+function useCameraStill(grab) {
+  const ref = useRef(null);
+  const [still, setStill] = useState(null);
+  useEffect(() => {
+    const look = () => {
+      let picture = "";
+      if (document.hidden) {
+        try {
+          picture = grab(ref.current) || "";
+        } catch (error) {} // a picture from another address cannot be read: the box stays black
+      }
+      setStill(document.hidden ? picture : null);
+    };
+    document.addEventListener("visibilitychange", look);
+    return () => document.removeEventListener("visibilitychange", look);
+  }, []);
+  return [ref, still];
+}
+
+/** The current picture of an <img> or <video> as a JPEG address. */
+function pictureOf(element) {
+  if (!element) return "";
+  const canvas = document.createElement("canvas");
+  canvas.width = element.naturalWidth || element.videoWidth || 0;
+  canvas.height = element.naturalHeight || element.videoHeight || 0;
+  if (!canvas.width) return "";
+  canvas.getContext("2d").drawImage(element, 0, 0);
+  return canvas.toDataURL("image/jpeg", 0.8);
+}
+
+/** What stands in the camera's place while the page is hidden: its last picture, or a black box. */
+const cameraStill = (className, still, style) => (still ? h("img", { key: "still", className: cx(className, "camera-img"), src: still, alt: tx("Camera"), style }) : h("div", { key: "still", className: cx(className, "camera-img") }));
+
 /** MJPEG: the browser keeps the stream open. A stream that breaks is asked for again after a moment. */
 function CameraStream({ className, url, style }) {
   const [attempt, setAttempt] = useState(0);
+  const [ref, still] = useCameraStill(pictureOf);
   const [failed, setFailed] = useState(false);
   useEffect(() => {
     if (!failed) return undefined;
@@ -14859,8 +14949,8 @@ function CameraStream({ className, url, style }) {
   return h(
     React.Fragment,
     null,
-    h("img", { key: attempt, className: cx(className, "camera-img"), src: url, alt: tx("Camera"), style, onLoad: () => setFailed(false), onError: () => setFailed(true) }),
-    failed && h(CameraNote),
+    still !== null ? cameraStill(className, still, style) : h("img", { key: attempt, ref, className: cx(className, "camera-img"), src: url, alt: tx("Camera"), style, onLoad: () => setFailed(false), onError: () => setFailed(true) }),
+    failed && still === null && h(CameraNote),
   );
 }
 
@@ -14946,7 +15036,14 @@ function CameraMedia({ className, reloads }) {
   // 1.134.1: a WebRTC page of the printer comes from the dashboard's own address, so that its player can be made a clean picture
   // (only when the chosen address is this page's own machine: Settings → Addresses can send the camera elsewhere)
   const own = camera.method === "webrtc" && /^\/webcam\d*\//.test(camera.address || "") && sameHost(url);
-  return h("iframe", { key: camera.method + reloads + url, className, src: own ? window.location.origin + camera.address : url, style, allow: "autoplay; fullscreen", loading: "eager", title: camera.name, onLoad: own ? (event) => cleanCameraPage(event.currentTarget) : undefined });
+  return h(CameraWebRtc, { key: camera.method + reloads + url, className, src: own ? window.location.origin + camera.address : url, style, title: camera.name, own });
+}
+
+/** The camera's own page (WebRTC) in a frame; hidden, it is taken away and its last picture stays (only a page of this address can be read). */
+function CameraWebRtc({ className, src, style, title, own }) {
+  const [ref, still] = useCameraStill((frame) => pictureOf(frame && frame.contentDocument && frame.contentDocument.querySelector("video")));
+  if (still !== null) return cameraStill(className, still, style);
+  return h("iframe", { ref, className, src, style, allow: "autoplay; fullscreen", loading: "eager", title, onLoad: own ? (event) => cleanCameraPage(event.currentTarget) : undefined });
 }
 
 const sameHost = (url) => {
@@ -15825,15 +15922,7 @@ const prettyName = (name) => {
  * kind, detected, enabled }], ready }. Read every DEVICES_POLL_MS while the card is on screen.
  */
 const devicesStore = (() => {
-  const listeners = new Set();
-  let state = { power: null, pins: [], sensors: [], ready: false };
-  let users = 0;
-  let stop = null;
   let layout = null; // { pins, sensors } from the objects and the configuration, read once
-  const set = (next) => {
-    state = next;
-    listeners.forEach((fn) => fn());
-  };
   async function readLayout() {
     const objects = (await moonraker.objectsList()).filter(visibleObject);
     let settings = {};
@@ -15850,7 +15939,7 @@ const devicesStore = (() => {
     const sensors = objects.filter((object) => /^filament_(switch|motion)_sensor /.test(object)).map((object) => ({ object, name: objectName(object), kind: object.split(" ")[0] }));
     return { pins, sensors };
   }
-  async function refresh() {
+  async function read(state, set) {
     if (!layout) layout = await readLayout();
     const components = await moonrakerComponents();
     let power = null;
@@ -15870,26 +15959,7 @@ const devicesStore = (() => {
       ready: true,
     });
   }
-  return {
-    subscribe: (fn) => (listeners.add(fn), () => listeners.delete(fn)),
-    snapshot: () => state,
-    refresh: () => refresh().catch(noop),
-    /** Shows a change at once (the next reading confirms it). */
-    patch(fn) {
-      set(fn(state));
-    },
-    use() {
-      users++;
-      if (users === 1) stop = startPolling(refresh, DEVICES_POLL_MS);
-      return () => {
-        users--;
-        if (users === 0 && stop) {
-          stop();
-          stop = null;
-        }
-      };
-    },
-  };
+  return polledStore({ power: null, pins: [], sensors: [], ready: false }, DEVICES_POLL_MS, read);
 })();
 
 function useDevices() {
@@ -16368,14 +16438,15 @@ const tempHistory = (() => {
       maxTemp = {};
       for (const name of names) if (settings[name] && settings[name].max_temp) maxTemp[name] = Number(settings[name].max_temp);
     } catch (error) {}
+    printerSnapshot.sensors = names.filter((name) => name !== "extruder" && name !== "heater_bed"); // these two are in every snapshot
     set({ ...state, names, times, data, maxTemp, ready: true, error: null });
   }
 
-  async function sample() {
+  /** One reading from the printer snapshot (the same read as the heaters' tiles; 1.198.15: no read of its own). */
+  async function sample(snapshot) {
     const { names } = state;
-    if (!names.length) return;
-    const query = names.map((name) => encodeURIComponent(name) + "=" + (hasTarget(name) ? "temperature,target" + (hasPower(name) ? ",power" : "") : "temperature")).join("&");
-    const status = await moonraker.queryObjects(query);
+    const status = snapshot.raw || {};
+    if (!names.length || (printerSnapshot.sensors.length && !printerSnapshot.sensors.some((name) => status[name]))) return; // the sensors of a new list come with the next read
     const now = Date.now();
     if (now - lastSample > TEMP_GAP_MS && lastSample) return load().then(() => (lastSample = Date.now()));
     lastSample = now;
@@ -16403,6 +16474,7 @@ const tempHistory = (() => {
     use() {
       users++;
       if (users === 1) {
+        let loading = null;
         const start = async () => {
           try {
             if (!state.ready || Date.now() - lastSample > TEMP_GAP_MS) await load();
@@ -16411,14 +16483,19 @@ const tempHistory = (() => {
             set({ ...state, error: error.message || tx("Error") });
           }
         };
-        let started = start();
-        stopPolling = startPolling(() => started.then(() => (state.ready ? sample() : (started = start()))), TEMP_POLL_MS);
+        const look = (snapshot) => {
+          if (loading || (state.ready && Date.now() - lastSample < TEMP_POLL_MS - 200)) return; // a reading every TEMP_POLL_MS
+          loading = (state.ready ? sample(snapshot) : start()).catch(noop).finally(() => (loading = null));
+        };
+        loading = start().finally(() => (loading = null));
+        stopPolling = printerSnapshot.subscribe(look);
       }
       return () => {
         users--;
         if (users === 0 && stopPolling) {
           stopPolling();
           stopPolling = null;
+          printerSnapshot.sensors = [];
         }
       };
     },
@@ -17637,13 +17714,13 @@ function useBedTools({ capabilities, homedAxes, lockReason, onSaveConfig }) {
         busy = false;
       }
     };
-    const timer = setInterval(check, BED_TOOL_POLL_MS);
+    const stopTimer = startPolling(check, BED_TOOL_POLL_MS);
     const stopWatching = onConsoleStore((store) => {
       const error = consoleErrorSince(store, run.since);
       if (error) fail(run, error.message);
     });
     return () => {
-      clearInterval(timer);
+      stopTimer();
       stopWatching();
     };
   }, [run]);
@@ -17653,22 +17730,15 @@ function useBedTools({ capabilities, homedAxes, lockReason, onSaveConfig }) {
   // until «Accept» or «Abort».
   const openRef = useRef(false);
   openRef.current = Boolean(run || bedScrews || manualProbe);
-  const hasBedScrews = Boolean(capabilities.bedScrewLayout && capabilities.bedScrewLayout.length);
   useEffect(() => {
-    let alive = true;
-    const look = async () => {
-      if (openRef.current || document.hidden) return;
-      const status = await moonraker.queryObjects(hasBedScrews ? "manual_probe&bed_screws" : "manual_probe").catch(() => null);
-      if (!alive || !status || openRef.current) return;
-      if (status.bed_screws && status.bed_screws.is_active) setBedScrews(true);
-      else if (status.manual_probe && status.manual_probe.is_active) setManualProbe({ tool: MANUAL_PROBE_TOOL, generic: true, since: consoleClock.current });
-    };
-    const stop = startPolling(look, ACTIVE_CALIBRATION_POLL_MS);
-    return () => {
-      alive = false;
-      stop();
-    };
-  }, [hasBedScrews]);
+    // 1.198.15: the answer comes with the printer snapshot every page already reads (no read of its own)
+    return printerSnapshot.subscribe((snapshot) => {
+      if (openRef.current) return;
+      const raw = snapshot.raw || {};
+      if (raw.bed_screws && raw.bed_screws.is_active) setBedScrews(true);
+      else if (raw.manual_probe && raw.manual_probe.is_active) setManualProbe({ tool: MANUAL_PROBE_TOOL, generic: true, since: consoleClock.current });
+    });
+  }, []);
 
   const start = async (tool) => {
     if (runRef.current || lockedReason || tool.unavailable || bedScrews || manualProbe) return;
@@ -17852,11 +17922,10 @@ function BedScrewsSheet({ controller }) {
       // over: «the bed is level» when this device gave the last «Accept»; ended elsewhere (another device, an abort): closes
       else if (seenActive.current) lastAnswer.current === "LAST_ACCEPT" ? setFinished(true) : controller.closeBedScrews();
     };
-    poll();
-    const timer = setInterval(poll, BED_SCREWS_POLL_MS);
+    const stop = startPolling(poll, BED_SCREWS_POLL_MS);
     return () => {
       cancelled = true;
-      clearInterval(timer);
+      stop();
     };
   }, []);
 
@@ -17946,7 +18015,6 @@ function BedScrewsSheet({ controller }) {
    height, ABORT stops. After the last point the values wait for SAVE_CONFIG.
    ------------------------------------------------------------------------- */
 const MANUAL_PROBE_POLL_MS = 800;
-const ACTIVE_CALIBRATION_POLL_MS = 2500; // how often every page looks for a paper test waiting for an answer
 const MANUAL_PROBE_GONE_MS = 6000; // a paper test opened by itself closes when Klipper has not asked again for this long
 /** A paper test not started from this sheet's menu (PROBE_CALIBRATE, Z_ENDSTOP_CALIBRATE, a macro…): which one is unknown. */
 const MANUAL_PROBE_TOOL = { short: "Manual probe", generic: true };
@@ -17972,8 +18040,7 @@ function ManualProbeSheet({ controller }) {
       else if (generic && Date.now() - lastActive.current > MANUAL_PROBE_GONE_MS) return controller.closeManualProbe();
       setProbe(next);
     };
-    poll();
-    const timer = setInterval(poll, MANUAL_PROBE_POLL_MS);
+    const stopTimer = startPolling(poll, MANUAL_PROBE_POLL_MS);
     const stopWatching = onConsoleStore((store) => {
       const error = consoleErrorSince(store, since);
       if (error && !cancelled) {
@@ -17984,7 +18051,7 @@ function ManualProbeSheet({ controller }) {
     });
     return () => {
       cancelled = true;
-      clearInterval(timer);
+      stopTimer();
       stopWatching();
     };
   }, []);
@@ -19424,9 +19491,7 @@ function usePrintReview(printing) {
       setState((old) => ({ ...old, review: null }));
       return undefined;
     }
-    load();
-    const timer = setInterval(load, REVIEW_POLL_MS);
-    return () => clearInterval(timer);
+    return startPolling(load, REVIEW_POLL_MS);
   }, [printing, load]);
   return { ...state, reload: load, clear: () => setState((old) => ({ ...old, review: null })) };
 }
@@ -23007,24 +23072,15 @@ function tuneClamp(row, value) {
 
 const tuneText = (row, value) => (value === null || value === undefined ? "–" : Number(value).toFixed(row.decimals)); // the text of the field: always a point
 
-/** What Klipper uses now, polled while the card is on screen. `null` until it answers. */
+/** What Klipper uses now, polled while the card is on screen (one read, however many cards show it). `null` until it answers. */
+const tuneStore = polledStore(null, TUNE_POLL_MS, async (state, set) => {
+  const status = await moonraker.queryObjects(TUNE_QUERY).catch(() => null);
+  if (status) set(readTuneStatus(status));
+});
+
 function useTuneStatus() {
-  const [values, setValues] = useState(null);
-  const [tick, setTick] = useState(0);
-  useEffect(() => {
-    let cancelled = false;
-    const poll = async () => {
-      const status = await moonraker.queryObjects(TUNE_QUERY).catch(() => null);
-      if (!cancelled && status) setValues(readTuneStatus(status));
-    };
-    poll();
-    const timer = setInterval(poll, TUNE_POLL_MS);
-    return () => {
-      cancelled = true;
-      clearInterval(timer);
-    };
-  }, [tick]);
-  return { values, refresh: () => setTick((n) => n + 1) };
+  useEffect(() => tuneStore.use(), []);
+  return { values: useSyncExternalStore(tuneStore.subscribe, tuneStore.snapshot), refresh: tuneStore.refresh };
 }
 
 /** One value: label, what printer.cfg says, − / field / +, and the button back to printer.cfg. */
@@ -23225,42 +23281,16 @@ const jobQueueApi = {
 };
 
 /** One store for the page: { available (null: not asked yet), jobs, state }, read while a part of the page needs it. */
-const jobQueueStore = (() => {
-  const listeners = new Set();
-  let state = { available: null, jobs: [], state: "", error: null };
-  let users = 0;
-  let stop = null;
-  const set = (next) => {
-    state = next;
-    listeners.forEach((fn) => fn());
-  };
-  const refresh = async () => {
-    try {
-      if (!(await moonrakerComponents()).has("job_queue")) return set({ available: false, jobs: [], state: "", error: null });
-      const result = await jobQueueApi.status();
-      if (result === null) set({ available: false, jobs: [], state: "", error: null });
-      else set({ available: true, jobs: Array.isArray(result.queued_jobs) ? result.queued_jobs : [], state: result.queue_state || "", error: null });
-    } catch (error) {
-      set({ ...state, error: error.message || tx("Error") });
-    }
-  };
-  return {
-    subscribe: (fn) => (listeners.add(fn), () => listeners.delete(fn)),
-    snapshot: () => state,
-    refresh,
-    use() {
-      users++;
-      if (users === 1) stop = startPolling(refresh, QUEUE_POLL_MS);
-      return () => {
-        users--;
-        if (users === 0 && stop) {
-          stop();
-          stop = null;
-        }
-      };
-    },
-  };
-})();
+const jobQueueStore = polledStore({ available: null, jobs: [], state: "", error: null }, QUEUE_POLL_MS, async (state, set) => {
+  try {
+    if (!(await moonrakerComponents()).has("job_queue")) return set({ available: false, jobs: [], state: "", error: null });
+    const result = await jobQueueApi.status();
+    if (result === null) set({ available: false, jobs: [], state: "", error: null });
+    else set({ available: true, jobs: Array.isArray(result.queued_jobs) ? result.queued_jobs : [], state: result.queue_state || "", error: null });
+  } catch (error) {
+    set({ ...state, error: error.message || tx("Error") });
+  }
+});
 
 function useJobQueue() {
   useEffect(() => jobQueueStore.use(), []);
@@ -23701,46 +23731,26 @@ const scheduleApi = {
 };
 
 /** One store for the page: { loaded, entries, error }, read every few seconds while a part of the page shows it. */
-const scheduleStore = (() => {
-  const listeners = new Set();
-  let state = { loaded: false, entries: [], error: null };
-  let users = 0;
-  let stop = null;
-  const set = (next) => {
-    // a print that was waiting and now is missed: said once, on the devices that are open
-    if (state.loaded)
-      for (const entry of next.entries) {
-        const before = state.entries.find((old) => old.id === entry.id);
-        if (before && before.status === "waiting" && entry.status === "missed") toast.action(tx("Scheduled print not started: {name}", { name: scheduleFileName(entry) }) + " · " + scheduleReason(entry));
-      }
-    state = next;
-    listeners.forEach((fn) => fn());
-  };
-  const refresh = async () => {
+const scheduleStore = polledStore(
+  { loaded: false, entries: [], error: null },
+  SCHEDULE_POLL_MS,
+  async (state, set) => {
     try {
       const { entries } = await scheduleApi.list();
       set({ loaded: true, entries, error: null });
     } catch (error) {
       set({ ...state, error: error.message || tx("Error") });
     }
-  };
-  return {
-    subscribe: (fn) => (listeners.add(fn), () => listeners.delete(fn)),
-    snapshot: () => state,
-    refresh,
-    use() {
-      users++;
-      if (users === 1) stop = startPolling(refresh, SCHEDULE_POLL_MS);
-      return () => {
-        users--;
-        if (users === 0 && stop) {
-          stop();
-          stop = null;
-        }
-      };
-    },
-  };
-})();
+  },
+  (state, next) => {
+    // a print that was waiting and now is missed: said once, on the devices that are open
+    if (state.loaded)
+      for (const entry of next.entries) {
+        const before = state.entries.find((old) => old.id === entry.id);
+        if (before && before.status === "waiting" && entry.status === "missed") toast.action(tx("Scheduled print not started: {name}", { name: scheduleFileName(entry) }) + " · " + scheduleReason(entry));
+      }
+  },
+);
 
 function useSchedule() {
   useEffect(() => scheduleStore.use(), []);
@@ -28583,12 +28593,12 @@ function useAiMonitor() {
 
     const poll = async () => {
       try {
-        const status = await fetchJson("/api/print/detector/status");
+        const status = await fetchJson("/api/print/detector/status?with=last_analysis");
         if (cancelled || !status.ok) return;
         statsRef.current = status.stats || {};
         setDetector(describeDetector(status));
-        const fresh = await fetchJson("/api/print/last_analysis");
-        if (cancelled || !fresh.ok) return;
+        const fresh = status.last;
+        if (cancelled || !fresh || !fresh.ok) return;
         if (!fresh.has_analysis) {
           // the backend closed the alarm (a print started or ended): nothing to show any more
           if (latestRef.current) show(null);
@@ -29362,13 +29372,17 @@ function friendlyUpdateError(message) {
 function useUpdateDialog() {
   const [dialog, setDialog] = useState(CLOSED_DIALOG);
   const target = useRef({ name: null, full: false, ownProgram: false });
-  const pollTimer = useRef(null);
+  const pollTimer = useRef(null); // the function that stops the update's watch (startPolling), or null
+  const stopWatching = () => {
+    if (pollTimer.current) pollTimer.current();
+    pollTimer.current = null;
+  };
 
   const patch = (changes) => setDialog((previous) => ({ ...previous, ...changes }));
   const log = (message) => setDialog((previous) => ({ ...previous, log: [...(previous.log || []), "[" + localTimeString() + "] " + message] }));
   const progress = (percent, text) => patch({ progress: percent, ...(text ? { sub: text } : {}) });
   const close = () => {
-    clearInterval(pollTimer.current);
+    stopWatching();
     setDialog(CLOSED_DIALOG);
   };
 
@@ -29376,7 +29390,7 @@ function useUpdateDialog() {
     updateSocket.onProgress = log;
     return () => {
       updateSocket.onProgress = noop;
-      clearInterval(pollTimer.current);
+      stopWatching();
     };
   }, []);
 
@@ -29399,9 +29413,11 @@ function useUpdateDialog() {
   const watchUpdate = () => {
     let percent = 35;
     const startedAt = Date.now();
-    pollTimer.current = setInterval(async () => {
+    let first = true; // startPolling reads at once: the update has not been seen busy yet, so the first run waits
+    pollTimer.current = startPolling(async () => {
+      if (first) return void (first = false);
       if (Date.now() - startedAt > UPDATE_POLL_LIMIT_MS) {
-        clearInterval(pollTimer.current);
+        stopWatching();
         patch({ cancel: { text: tx("Close") } }); // still running: let the user leave the dialog
         return;
       }
@@ -29411,7 +29427,7 @@ function useUpdateDialog() {
         percent = Math.min(90, percent + 2);
         return progress(percent, tx("Busy..."));
       }
-      clearInterval(pollTimer.current);
+      stopWatching();
       progress(100, tx("Completed!"));
       log(tx("Completed!"));
       showDone(h(ResultBox, { tone: "ok", title: tx("Update completed"), text: tx("Restarting the services...") }));
@@ -40953,9 +40969,7 @@ function HomeAutomationPage() {
     }
   }, []);
   useEffect(() => {
-    load();
-    const timer = setInterval(load, 5000); // the connection's state, while the page is open
-    return () => clearInterval(timer);
+    return startPolling(load, 5000); // the connection's state, while the page is open
   }, [load]);
 
   if (!info) return h("div", { className: "set-status" }, h("span", { className: "set-status__dot" }), tx("Reading…"));

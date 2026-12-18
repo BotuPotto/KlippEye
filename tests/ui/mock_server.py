@@ -963,10 +963,10 @@ def api_printer():
         return Response(stalled(), mimetype="application/json")
     st = status_for(["heater_bed","extruder","print_stats","toolhead","virtual_sdcard","display_status","gcode_move","output_pin caselight"])
     S.setdefault("printer_with", []).append(request.args.get("with", ""))   # 1.185.0: what the dashboard asked besides the usual objects
-    extra = status_for([n for n in request.args.get("with", "").split(",") if n in ("phase_correction", "idle_timeout")])
+    extra = status_for([n for n in request.args.get("with", "").split(",") if n in ("phase_correction", "idle_timeout", "manual_probe", "bed_screws") or n in EXTRA_TEMPS])
     return jsonify(state=S["webhooks"], heater_bed=st["heater_bed"], extruder=st["extruder"], print_stats=st["print_stats"],
                    toolhead=st["toolhead"], virtual_sdcard=st["virtual_sdcard"], display_status=st["display_status"],
-                   raw={"toolhead": st["toolhead"], "gcode_move": st["gcode_move"], "output_pin": {"caselight": st["output_pin caselight"]}, **extra})
+                   raw={"extruder": st["extruder"], "heater_bed": st["heater_bed"], "toolhead": st["toolhead"], "gcode_move": st["gcode_move"], "output_pin": {"caselight": st["output_pin caselight"]}, **extra})
 
 @app.route("/server/gcode_store")
 def gcode_store():
@@ -1865,19 +1865,22 @@ def ai_models():
     return jsonify(ok=True, provider=provider, models=AI_MODELS.get(provider, [{"id": provider + "-model-1", "vision": None}]))
 @app.route("/api/print/detector/status")
 def det_status():
-    return jsonify(ok=True, enabled=S.get("detector_enabled", True), running=True, stats=dict({"status": S["detector_status"], "last_score": 12, "frames_checked": 34}, **S["detector_extra"]),
+    extra = {"last": last_analysis_body()} if request.args.get("with") == "last_analysis" else {}
+    return jsonify(**extra, ok=True, enabled=S.get("detector_enabled", True), running=True, stats=dict({"status": S["detector_status"], "last_score": 12, "frames_checked": 34}, **S["detector_extra"]),
                    real_print_started=True, progress=42, local_available=bool(S["local_model"].get("available")), local_enabled=True,
                    local_doubt=(S["local_model"].get("levels") or {}).get("doubt", 35), local_sure=(S["local_model"].get("levels") or {}).get("sure", 80))
 @app.route("/api/print/last_analysis")
 def last_analysis():
+    return jsonify(last_analysis_body())
+def last_analysis_body():
     if not S["has_analysis"]:
-        return jsonify(ok=True, has_analysis=False)
+        return dict(ok=True, has_analysis=False)
     inner = json.dumps({"spaghetti": {"detected": False, "confidence": 12, "note": "layers regolari"}, "empty_bed": {"detected": False, "confidence": 3},
                         "layer_shift": {"detected": False, "confidence": 5}, "warping": {"detected": S["analysis_action"] != "CONTINUE", "confidence": 61},
                         "action": S["analysis_action"], "summary": "Stampa regolare, nessun difetto rilevato."})
-    return jsonify(ok=True, has_analysis=True, timestamp="2026-10-20 14:00:00", model="llama-vision", progress=42,
-                   analysis={"analysis": inner, "action": S["analysis_action"], "summary": "Stampa regolare." if S["analysis_action"] == "CONTINUE" else "Spaghetti sul piatto, il pezzo si è staccato."},
-                   alert_id="20261020-140000", image="20261020-140000-now.jpg", answer=S["ai_answer"])
+    return dict(ok=True, has_analysis=True, timestamp="2026-10-20 14:00:00", model="llama-vision", progress=42,
+                analysis={"analysis": inner, "action": S["analysis_action"], "summary": "Stampa regolare." if S["analysis_action"] == "CONTINUE" else "Spaghetti sul piatto, il pezzo si è staccato."},
+                alert_id="20261020-140000", image="20261020-140000-now.jpg", answer=S["ai_answer"])
 @app.route("/api/print/last_analysis/answer", methods=["POST"])
 def last_analysis_answer():
     answer = (request.get_json(force=True, silent=True) or {}).get("answer")

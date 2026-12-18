@@ -1165,7 +1165,16 @@ def health():
 
 
 # 1.185.0: objects the dashboard may ask for with ?with= (the cards that follow the 1 s read), and the fields it needs
-PRINTER_EXTRAS = {"phase_correction": ["enabled", "saved", "broken", "progress", "last_run"], "idle_timeout": ["state"]}
+PRINTER_EXTRAS = {"phase_correction": ["enabled", "saved", "broken", "progress", "last_run"], "idle_timeout": ["state"],
+                  "manual_probe": ["is_active"], "bed_screws": ["is_active"]}  # 1.198.15: the paper test and the screws round wait for an answer
+# 1.198.15: the chart's heaters and sensors ride on the same read (the dashboard's TEMP_OBJECT)
+PRINTER_TEMP_OBJECT = re.compile(r"^(extruder\d*|heater_bed|heater_generic \S+|temperature_sensor \S+|temperature_fan \S+)$")
+
+
+def printer_extras(arg):
+    """{object: fields} of the ?with= list: the known extras and the temperature objects (at most 24 names)."""
+    names = [name for name in arg.split(",")[:24] if name]
+    return {name: PRINTER_EXTRAS[name] if name in PRINTER_EXTRAS else ["temperature", "target", "power"] for name in names if name in PRINTER_EXTRAS or PRINTER_TEMP_OBJECT.match(name)}
 
 
 @app.route("/api/printer")
@@ -1175,13 +1184,13 @@ def api_printer():
         return proxy_moonraker("api/printer")
     try:
         objects = {name: None for name in ("heater_bed", "extruder", "print_stats", "heater_fan", "toolhead", "gcode_move", "virtual_sdcard", "display_status", "webhooks")}
-        extras = [name for name in request.args.get("with", "").split(",") if name in PRINTER_EXTRAS]
-        objects.update({name: PRINTER_EXTRAS[name] for name in extras})
+        extras = printer_extras(request.args.get("with", ""))
+        objects.update(extras)
         status = live_query(objects)
         if status is not None:  # 1.92: from the live copy (webhooks.state is what /printer/info says)
             state = (status.pop("webhooks", {}) or {}).get("state", "ready")
         else:
-            url = f"{MOONRAKER_URL}/printer/objects/query?heater_bed&extruder&print_stats&heater_fan&toolhead&gcode_move&virtual_sdcard&display_status&extruder&heater_bed" + "".join("&%s=%s" % (name, ",".join(PRINTER_EXTRAS[name])) for name in extras)
+            url = f"{MOONRAKER_URL}/printer/objects/query?heater_bed&extruder&print_stats&heater_fan&toolhead&gcode_move&virtual_sdcard&display_status&extruder&heater_bed" + "".join("&%s=%s" % (urllib.parse.quote(name), ",".join(fields)) for name, fields in extras.items())
             r = requests.get(url, timeout=3)
             data = r.json()
             status = data.get("result", {}).get("status", {})
@@ -3608,7 +3617,7 @@ def api_detector_stop():
 
 @app.route("/api/print/detector/status", methods=["GET"])
 def api_detector_status():
-    return jsonify({
+    answer = {
         "ok": True,
         "enabled": detector.enabled,
         "running": detector.running,
@@ -3625,7 +3634,10 @@ def api_detector_status():
         "local_doubt": detector.local_doubt,   # 1.198.10: the Home strip needs only these two, not the model's page
         "local_sure": detector.local_sure,
         "score_threshold": detector.limits()[0],
-    })
+    }
+    if request.args.get("with") == "last_analysis":  # 1.198.15: the Home strip asks once, not twice
+        answer["last"] = last_analysis_payload()
+    return jsonify(answer)
 
 @app.route("/api/print/detector/config", methods=["POST"])
 def api_detector_config():
@@ -3684,28 +3696,33 @@ def api_alert_image(name):
     return send_file(path, mimetype="image/jpeg", max_age=0)
 
 
+def last_analysis_payload():
+    """The last AI analysis as the dashboard reads it (also inside the detector status, with=last_analysis)."""
+    if not detector.last_analysis:
+        return {"ok": True, "has_analysis": False, "stats": dict(detector.stats)}
+    la = detector.last_analysis
+    return {
+        "ok": True,
+        "has_analysis": True,
+        "timestamp": la.get("timestamp"),
+        "model": la.get("model"),
+        "progress": la.get("progress"),
+        "filename": la.get("filename"),
+        "analysis": la.get("analysis"),
+        "min_confidence": la.get("min_confidence"),
+        "raw": la.get("raw","")[:1000],
+        "alert_id": la.get("alert_id"),
+        "image": la.get("image"),
+        "answer": la.get("answer"),   # the person's answer from the print card: "right" | "false" | "ignore" | None
+        "stats": dict(detector.stats)
+    }
+
+
 @app.route("/api/print/last_analysis", methods=["GET"])
 def api_print_last_analysis():
     """The last AI analysis as JSON, for the dashboard"""
     try:
-        if not detector.last_analysis:
-            return jsonify({"ok": True, "has_analysis": False, "stats": dict(detector.stats)})
-        la = detector.last_analysis
-        return jsonify({
-            "ok": True,
-            "has_analysis": True,
-            "timestamp": la.get("timestamp"),
-            "model": la.get("model"),
-            "progress": la.get("progress"),
-            "filename": la.get("filename"),
-            "analysis": la.get("analysis"),
-            "min_confidence": la.get("min_confidence"),
-            "raw": la.get("raw","")[:1000],
-            "alert_id": la.get("alert_id"),
-            "image": la.get("image"),
-            "answer": la.get("answer"),   # the person's answer from the print card: "right" | "false" | "ignore" | None
-            "stats": dict(detector.stats)
-        })
+        return jsonify(last_analysis_payload())
     except Exception as e:
         return jsonify({"error": str(e)}), 500
 

@@ -26,9 +26,7 @@ function HomeAutomationPage() {
     }
   }, []);
   useEffect(() => {
-    load();
-    const timer = setInterval(load, 5000); // the connection's state, while the page is open
-    return () => clearInterval(timer);
+    return startPolling(load, 5000); // the connection's state, while the page is open
   }, [load]);
 
   if (!info) return h("div", { className: "set-status" }, h("span", { className: "set-status__dot" }), tx("Reading…"));

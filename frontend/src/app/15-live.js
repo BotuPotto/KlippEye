@@ -235,6 +235,41 @@ function watchAnswers(resumed) {
 }
 
 /**
+ * 1.198.15: a store read every `ms` while at least one part of the page uses it (`use()`, from an effect). `read(state, set)`
+ * asks for the data and calls `set(next)`; `onSet(before, next)` sees every change first. `refresh()` reads at once; `patch(fn)`
+ * shows a change before the next reading confirms it. Read it with useSyncExternalStore(store.subscribe, store.snapshot).
+ */
+function polledStore(initial, ms, read, onSet) {
+  const listeners = new Set();
+  let state = initial;
+  let users = 0;
+  let stop = null;
+  const set = (next) => {
+    if (onSet) onSet(state, next);
+    state = next;
+    listeners.forEach((fn) => fn());
+  };
+  const refresh = () => Promise.resolve(read(state, set)).catch(noop);
+  return {
+    subscribe: (fn) => (listeners.add(fn), () => listeners.delete(fn)),
+    snapshot: () => state,
+    refresh,
+    patch: (fn) => set(fn(state)),
+    use() {
+      users++;
+      if (users === 1) stop = startPolling(() => read(state, set), ms);
+      return () => {
+        users--;
+        if (users === 0 && stop) {
+          stop();
+          stop = null;
+        }
+      };
+    },
+  };
+}
+
+/**
  * Runs `poll` now and then every `ms`, one run at a time, but not while the page is hidden; when the page comes
  * back it runs at once. A failing poll is simply tried again at the next tick. Returns the function that stops it.
  * 1.126: a run that takes far too long (LIVE_RUN_STUCK_MS, or three ticks) is dropped: the next tick runs again.

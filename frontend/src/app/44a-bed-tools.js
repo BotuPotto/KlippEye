@@ -202,13 +202,13 @@ function useBedTools({ capabilities, homedAxes, lockReason, onSaveConfig }) {
         busy = false;
       }
     };
-    const timer = setInterval(check, BED_TOOL_POLL_MS);
+    const stopTimer = startPolling(check, BED_TOOL_POLL_MS);
     const stopWatching = onConsoleStore((store) => {
       const error = consoleErrorSince(store, run.since);
       if (error) fail(run, error.message);
     });
     return () => {
-      clearInterval(timer);
+      stopTimer();
       stopWatching();
     };
   }, [run]);
@@ -218,22 +218,15 @@ function useBedTools({ capabilities, homedAxes, lockReason, onSaveConfig }) {
   // until «Accept» or «Abort».
   const openRef = useRef(false);
   openRef.current = Boolean(run || bedScrews || manualProbe);
-  const hasBedScrews = Boolean(capabilities.bedScrewLayout && capabilities.bedScrewLayout.length);
   useEffect(() => {
-    let alive = true;
-    const look = async () => {
-      if (openRef.current || document.hidden) return;
-      const status = await moonraker.queryObjects(hasBedScrews ? "manual_probe&bed_screws" : "manual_probe").catch(() => null);
-      if (!alive || !status || openRef.current) return;
-      if (status.bed_screws && status.bed_screws.is_active) setBedScrews(true);
-      else if (status.manual_probe && status.manual_probe.is_active) setManualProbe({ tool: MANUAL_PROBE_TOOL, generic: true, since: consoleClock.current });
-    };
-    const stop = startPolling(look, ACTIVE_CALIBRATION_POLL_MS);
-    return () => {
-      alive = false;
-      stop();
-    };
-  }, [hasBedScrews]);
+    // 1.198.15: the answer comes with the printer snapshot every page already reads (no read of its own)
+    return printerSnapshot.subscribe((snapshot) => {
+      if (openRef.current) return;
+      const raw = snapshot.raw || {};
+      if (raw.bed_screws && raw.bed_screws.is_active) setBedScrews(true);
+      else if (raw.manual_probe && raw.manual_probe.is_active) setManualProbe({ tool: MANUAL_PROBE_TOOL, generic: true, since: consoleClock.current });
+    });
+  }, []);
 
   const start = async (tool) => {
     if (runRef.current || lockedReason || tool.unavailable || bedScrews || manualProbe) return;
@@ -417,11 +410,10 @@ function BedScrewsSheet({ controller }) {
       // over: «the bed is level» when this device gave the last «Accept»; ended elsewhere (another device, an abort): closes
       else if (seenActive.current) lastAnswer.current === "LAST_ACCEPT" ? setFinished(true) : controller.closeBedScrews();
     };
-    poll();
-    const timer = setInterval(poll, BED_SCREWS_POLL_MS);
+    const stop = startPolling(poll, BED_SCREWS_POLL_MS);
     return () => {
       cancelled = true;
-      clearInterval(timer);
+      stop();
     };
   }, []);
 
@@ -511,7 +503,6 @@ function BedScrewsSheet({ controller }) {
    height, ABORT stops. After the last point the values wait for SAVE_CONFIG.
    ------------------------------------------------------------------------- */
 const MANUAL_PROBE_POLL_MS = 800;
-const ACTIVE_CALIBRATION_POLL_MS = 2500; // how often every page looks for a paper test waiting for an answer
 const MANUAL_PROBE_GONE_MS = 6000; // a paper test opened by itself closes when Klipper has not asked again for this long
 /** A paper test not started from this sheet's menu (PROBE_CALIBRATE, Z_ENDSTOP_CALIBRATE, a macro…): which one is unknown. */
 const MANUAL_PROBE_TOOL = { short: "Manual probe", generic: true };
@@ -537,8 +528,7 @@ function ManualProbeSheet({ controller }) {
       else if (generic && Date.now() - lastActive.current > MANUAL_PROBE_GONE_MS) return controller.closeManualProbe();
       setProbe(next);
     };
-    poll();
-    const timer = setInterval(poll, MANUAL_PROBE_POLL_MS);
+    const stopTimer = startPolling(poll, MANUAL_PROBE_POLL_MS);
     const stopWatching = onConsoleStore((store) => {
       const error = consoleErrorSince(store, since);
       if (error && !cancelled) {
@@ -549,7 +539,7 @@ function ManualProbeSheet({ controller }) {
     });
     return () => {
       cancelled = true;
-      clearInterval(timer);
+      stopTimer();
       stopWatching();
     };
   }, []);

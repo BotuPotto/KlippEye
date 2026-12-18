@@ -1,5 +1,22 @@
 # Changelog (Cosa cambia in ogni release)
 
+## 1.198.15
+
+The dashboard asks the printer for less when it sits idle, and a camera nobody watches stops streaming.
+
+- The temperature chart and the paper-test watch no longer read Moonraker on their own. They use the one snapshot the
+  heater tiles already read each second, so the Raspberry answers fewer requests. The AI badge asks once for the
+  monitor's state and the last verdict instead of twice.
+- On a desktop screen, and with the queue, Spoolman, power devices and timelapse switched on, the idle dashboard now stays
+  under five requests a second. It used to reach six.
+- Klipper's state is checked every 8 s when all is well (it was 4 s). A shutdown line in the console or the emergency stop
+  still ask at once.
+- Every poll stops while the page is in the background, including the light details, the print review, the tuning
+  card, the bed screws round, the paper test, the Home Assistant status and the update watch. The tuning values are read
+  once even when two cards show them.
+- A camera in MJPEG or WebRTC mode keeps its last picture when you leave the tab, and the stream closes. It opens again
+  when you come back.
+
 ## 1.198.14
 
 The dashboard no longer throws away your work, and a few broken or untranslated things are fixed.

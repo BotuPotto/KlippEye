@@ -49,9 +49,7 @@ function usePrintReview(printing) {
       setState((old) => ({ ...old, review: null }));
       return undefined;
     }
-    load();
-    const timer = setInterval(load, REVIEW_POLL_MS);
-    return () => clearInterval(timer);
+    return startPolling(load, REVIEW_POLL_MS);
   }, [printing, load]);
   return { ...state, reload: load, clear: () => setState((old) => ({ ...old, review: null })) };
 }

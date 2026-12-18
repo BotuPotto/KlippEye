@@ -274,11 +274,10 @@ function useLightDetails(lights) {
       if (cancelled || !status) return;
       setDetails(Object.fromEntries(direct.map((light) => [light.id, lightDetails(status, light)]).filter(([, value]) => value)));
     };
-    read();
-    const timer = setInterval(read, LIGHT_DETAILS_POLL_MS);
+    const stop = startPolling(read, LIGHT_DETAILS_POLL_MS);
     return () => {
       cancelled = true;
-      clearInterval(timer);
+      stop();
     };
   }, [query]);
   return details;
@@ -519,9 +518,48 @@ const flipStyle = (camera) => {
 /** Says that the picture is not coming; the camera is tried again by itself. */
 const CameraNote = ({ text }) => h("div", { className: "camera-note", role: "status" }, text || tx("Camera not reachable…"));
 
+/**
+ * 1.198.15: a stream left open in a page nobody looks at is a stream the Pi keeps feeding. While the page is in the
+ * background the last picture stays (`still`: a data address, "" when it cannot be taken) and the stream is closed; it
+ * opens again when the page is back (`still` is null then). `ref` goes on the element that plays; `grab` takes its picture.
+ */
+function useCameraStill(grab) {
+  const ref = useRef(null);
+  const [still, setStill] = useState(null);
+  useEffect(() => {
+    const look = () => {
+      let picture = "";
+      if (document.hidden) {
+        try {
+          picture = grab(ref.current) || "";
+        } catch (error) {} // a picture from another address cannot be read: the box stays black
+      }
+      setStill(document.hidden ? picture : null);
+    };
+    document.addEventListener("visibilitychange", look);
+    return () => document.removeEventListener("visibilitychange", look);
+  }, []);
+  return [ref, still];
+}
+
+/** The current picture of an <img> or <video> as a JPEG address. */
+function pictureOf(element) {
+  if (!element) return "";
+  const canvas = document.createElement("canvas");
+  canvas.width = element.naturalWidth || element.videoWidth || 0;
+  canvas.height = element.naturalHeight || element.videoHeight || 0;
+  if (!canvas.width) return "";
+  canvas.getContext("2d").drawImage(element, 0, 0);
+  return canvas.toDataURL("image/jpeg", 0.8);
+}
+
+/** What stands in the camera's place while the page is hidden: its last picture, or a black box. */
+const cameraStill = (className, still, style) => (still ? h("img", { key: "still", className: cx(className, "camera-img"), src: still, alt: tx("Camera"), style }) : h("div", { key: "still", className: cx(className, "camera-img") }));
+
 /** MJPEG: the browser keeps the stream open. A stream that breaks is asked for again after a moment. */
 function CameraStream({ className, url, style }) {
   const [attempt, setAttempt] = useState(0);
+  const [ref, still] = useCameraStill(pictureOf);
   const [failed, setFailed] = useState(false);
   useEffect(() => {
     if (!failed) return undefined;
@@ -534,8 +572,8 @@ function CameraStream({ className, url, style }) {
   return h(
     React.Fragment,
     null,
-    h("img", { key: attempt, className: cx(className, "camera-img"), src: url, alt: tx("Camera"), style, onLoad: () => setFailed(false), onError: () => setFailed(true) }),
-    failed && h(CameraNote),
+    still !== null ? cameraStill(className, still, style) : h("img", { key: attempt, ref, className: cx(className, "camera-img"), src: url, alt: tx("Camera"), style, onLoad: () => setFailed(false), onError: () => setFailed(true) }),
+    failed && still === null && h(CameraNote),
   );
 }
 
@@ -621,7 +659,14 @@ function CameraMedia({ className, reloads }) {
   // 1.134.1: a WebRTC page of the printer comes from the dashboard's own address, so that its player can be made a clean picture
   // (only when the chosen address is this page's own machine: Settings → Addresses can send the camera elsewhere)
   const own = camera.method === "webrtc" && /^\/webcam\d*\//.test(camera.address || "") && sameHost(url);
-  return h("iframe", { key: camera.method + reloads + url, className, src: own ? window.location.origin + camera.address : url, style, allow: "autoplay; fullscreen", loading: "eager", title: camera.name, onLoad: own ? (event) => cleanCameraPage(event.currentTarget) : undefined });
+  return h(CameraWebRtc, { key: camera.method + reloads + url, className, src: own ? window.location.origin + camera.address : url, style, title: camera.name, own });
+}
+
+/** The camera's own page (WebRTC) in a frame; hidden, it is taken away and its last picture stays (only a page of this address can be read). */
+function CameraWebRtc({ className, src, style, title, own }) {
+  const [ref, still] = useCameraStill((frame) => pictureOf(frame && frame.contentDocument && frame.contentDocument.querySelector("video")));
+  if (still !== null) return cameraStill(className, still, style);
+  return h("iframe", { ref, className, src, style, allow: "autoplay; fullscreen", loading: "eager", title, onLoad: own ? (event) => cleanCameraPage(event.currentTarget) : undefined });
 }
 
 const sameHost = (url) => {

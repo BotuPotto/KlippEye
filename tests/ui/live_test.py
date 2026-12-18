@@ -123,7 +123,8 @@ with sync_playwright() as p:
     ws0 = P.pg.evaluate("() => __wsCount()")
     vis(P, True); P.pg.wait_for_timeout(1200); vis(P, False); P.pg.wait_for_timeout(1500)
     ok("[1 s away] console socket left alone", P.pg.evaluate("() => __wsCount()") == ws0)
-    ok("[1 s away] camera left alone", P.pg.evaluate("() => document.querySelector('iframe').dataset.mark") == "old")
+    # 1.198.15: a hidden page closes its stream; the camera page is back, new, with the page
+    ok("[1 s away] camera page is back (it was closed while hidden)", P.pg.evaluate("() => { const f = document.querySelector('iframe'); return Boolean(f) && f.dataset.mark !== 'old'; }"))
     ok("[1 s away] no new connection check storm", len([r for r in P.take_reqs() if r["u"].startswith("/printer/info")]) <= 8)
     P.close()
 

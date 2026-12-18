@@ -176,6 +176,8 @@ A new `.css` file must sort after the ones it overrides.
   (page visible again, `pageshow`, `online`, or the clock jumping more than `LIVE_FROZEN_GAP_MS`) the reads still in
   flight are aborted, dead connections are probed, and every poller runs at once. Never use `setInterval` for data:
   `startPolling(poll, ms)` runs one read at a time, not while the page is hidden, and at once on return. Use
+  `polledStore(initial, ms, read)` for data several cards show (one read, however many cards); the temperature chart and
+  the paper-test watch read `printerSnapshot` (the `/api/printer` read), never their own. Use
   `onResume(callback)` for anything else that must start again. A camera page that was away for
   `CAMERA_RELOAD_AFTER_AWAY_MS` is reloaded, and the console WebSocket that crossed a standby is reopened.
   Tests: `tests/ui/live_test.py` (with `blackhole_proxy.py`, which kills open connections as a phone does).

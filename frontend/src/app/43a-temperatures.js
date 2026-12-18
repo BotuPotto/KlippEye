@@ -104,14 +104,15 @@ const tempHistory = (() => {
       maxTemp = {};
       for (const name of names) if (settings[name] && settings[name].max_temp) maxTemp[name] = Number(settings[name].max_temp);
     } catch (error) {}
+    printerSnapshot.sensors = names.filter((name) => name !== "extruder" && name !== "heater_bed"); // these two are in every snapshot
     set({ ...state, names, times, data, maxTemp, ready: true, error: null });
   }
 
-  async function sample() {
+  /** One reading from the printer snapshot (the same read as the heaters' tiles; 1.198.15: no read of its own). */
+  async function sample(snapshot) {
     const { names } = state;
-    if (!names.length) return;
-    const query = names.map((name) => encodeURIComponent(name) + "=" + (hasTarget(name) ? "temperature,target" + (hasPower(name) ? ",power" : "") : "temperature")).join("&");
-    const status = await moonraker.queryObjects(query);
+    const status = snapshot.raw || {};
+    if (!names.length || (printerSnapshot.sensors.length && !printerSnapshot.sensors.some((name) => status[name]))) return; // the sensors of a new list come with the next read
     const now = Date.now();
     if (now - lastSample > TEMP_GAP_MS && lastSample) return load().then(() => (lastSample = Date.now()));
     lastSample = now;
@@ -139,6 +140,7 @@ const tempHistory = (() => {
     use() {
       users++;
       if (users === 1) {
+        let loading = null;
         const start = async () => {
           try {
             if (!state.ready || Date.now() - lastSample > TEMP_GAP_MS) await load();
@@ -147,14 +149,19 @@ const tempHistory = (() => {
             set({ ...state, error: error.message || tx("Error") });
           }
         };
-        let started = start();
-        stopPolling = startPolling(() => started.then(() => (state.ready ? sample() : (started = start()))), TEMP_POLL_MS);
+        const look = (snapshot) => {
+          if (loading || (state.ready && Date.now() - lastSample < TEMP_POLL_MS - 200)) return; // a reading every TEMP_POLL_MS
+          loading = (state.ready ? sample(snapshot) : start()).catch(noop).finally(() => (loading = null));
+        };
+        loading = start().finally(() => (loading = null));
+        stopPolling = printerSnapshot.subscribe(look);
       }
       return () => {
         users--;
         if (users === 0 && stopPolling) {
           stopPolling();
           stopPolling = null;
+          printerSnapshot.sensors = [];
         }
       };
     },
