@@ -3214,5 +3214,20 @@
  "Moonraker could not load the component «{name}».": "O Moonraker não conseguiu carregar o componente «{name}».",
  "Use a stronger power supply or a shorter, thicker cable.": "Use uma fonte de alimentação mais potente ou um cabo mais curto e grosso.",
  "Warnings from Moonraker and the Raspberry": "Avisos do Moonraker e do Raspberry",
- "Warnings on the System page": "Avisos na página Sistema"
+ "Warnings on the System page": "Avisos na página Sistema",
+ "KlippEye only answers when called by the Raspberry's IP address or a home-network name. To use the name '{host}', run on the Raspberry:  klippeye access host-add {host}": "O KlippEye só responde quando é chamado pelo endereço IP do Raspberry ou por um nome da rede de casa. Para usar o nome '{host}', execute no Raspberry:  klippeye access host-add {host}",
+ "Command refused: it comes from a page that is not the KlippEye dashboard ({origin}).": "Comando recusado: vem de uma página que não é o painel do KlippEye ({origin}).",
+ "Request refused: it comes from another site.": "Pedido recusado: vem de outro site.",
+ "Login required: open the dashboard and enter the password.": "É preciso entrar: abra o painel e digite a senha.",
+ "Too many wrong attempts: try again in {seconds} seconds.": "Tentativas erradas demais: tente de novo em {seconds} segundos.",
+ "Wrong password.": "Senha errada.",
+ "Guests can only look: log in with the main password to do this.": "Convidados só podem olhar: para fazer isto, entre com a senha principal.",
+ "The guest password must be different from the main one.": "A senha de convidado precisa ser diferente da senha principal.",
+ "KlippEye · Login": "KlippEye · Entrar",
+ "This printer is protected by a password.": "Esta impressora é protegida por senha.",
+ "Log in": "Entrar",
+ "Forgot the password? On the Raspberry: <code>klippeye password remove</code>": "Esqueceu a senha? No Raspberry: <code>klippeye password remove</code>",
+ "The request is too large.": "O pedido é grande demais.",
+ "Too many camera views are open: close one and try again.": "Há vistas da câmera demais abertas: feche uma e tente de novo.",
+ "The app is being downloaded for another phone: try again in a minute.": "O app está sendo baixado para outro celular: tente de novo em um minuto."
 }

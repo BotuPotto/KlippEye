@@ -74,13 +74,13 @@ async function fetchObjectNames() {
 
 /** Printer configuration (for each fan's max_power), or null when unavailable. */
 async function fetchPrinterConfig() {
-  for (const url of ["/printer/objects/query?configfile=config", "/printer/config"]) {
+  for (const url of ["/printer/objects/query?configfile=settings", "/printer/config"]) {
     try {
       const response = await fetchFresh(url);
       if (!response.ok) continue;
       const result = (await response.json()).result || {};
       const configfile = (result.status && result.status.configfile) || {};
-      const config = configfile.config || configfile.settings || result.config || result.status;
+      const config = configfile.settings || configfile.config || result.config || result.status;
       if (config) return config;
     } catch (e) {}
   }
@@ -93,9 +93,10 @@ function maxPowerFromConfig(fanName, config) {
     const number = parseFloat(value);
     return !isNaN(number) && number > 0 ? number : null;
   };
-  const entry = config[fanName];
+  const find = (name) => config[name] || config[name.toLowerCase()];   // `settings` lowercases its section names
+  const entry = find(fanName);
   if (entry && entry.max_power !== undefined && positive(entry.max_power)) return positive(entry.max_power);
-  const generic = config["fan_generic " + stripFanPrefix(fanName)];
+  const generic = find("fan_generic " + stripFanPrefix(fanName));
   if (generic && generic.max_power !== undefined && positive(generic.max_power)) return positive(generic.max_power);
   return 1.0;
 }

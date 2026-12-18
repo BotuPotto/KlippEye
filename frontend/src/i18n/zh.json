@@ -3214,5 +3214,20 @@
  "Moonraker could not load the component «{name}».": "Moonraker 无法加载组件「{name}」。",
  "Use a stronger power supply or a shorter, thicker cable.": "请使用功率更大的电源，或更短更粗的线缆。",
  "Warnings from Moonraker and the Raspberry": "Moonraker 和 Raspberry 的警告",
- "Warnings on the System page": "“系统”页面上的警告"
+ "Warnings on the System page": "“系统”页面上的警告",
+ "KlippEye only answers when called by the Raspberry's IP address or a home-network name. To use the name '{host}', run on the Raspberry:  klippeye access host-add {host}": "只有通过 Raspberry 的 IP 地址或家庭网络中的名称访问时，KlippEye 才会响应。要使用名称 '{host}'，请在 Raspberry 上运行：  klippeye access host-add {host}",
+ "Command refused: it comes from a page that is not the KlippEye dashboard ({origin}).": "命令被拒绝：它来自一个不是 KlippEye 控制面板的页面（{origin}）。",
+ "Request refused: it comes from another site.": "请求被拒绝：它来自其他网站。",
+ "Login required: open the dashboard and enter the password.": "需要登录：打开控制面板并输入密码。",
+ "Too many wrong attempts: try again in {seconds} seconds.": "错误尝试次数过多：请在 {seconds} 秒后重试。",
+ "Wrong password.": "密码错误。",
+ "Guests can only look: log in with the main password to do this.": "访客只能查看：要执行此操作，请用主密码登录。",
+ "The guest password must be different from the main one.": "访客密码必须与主密码不同。",
+ "KlippEye · Login": "KlippEye · 登录",
+ "This printer is protected by a password.": "这台打印机受密码保护。",
+ "Log in": "登录",
+ "Forgot the password? On the Raspberry: <code>klippeye password remove</code>": "忘记密码？在 Raspberry 上：<code>klippeye password remove</code>",
+ "The request is too large.": "请求太大。",
+ "Too many camera views are open: close one and try again.": "打开的摄像头画面太多：请关闭一个后重试。",
+ "The app is being downloaded for another phone: try again in a minute.": "正在为另一部手机下载应用：请一分钟后重试。"
 }

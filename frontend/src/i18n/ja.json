@@ -3214,5 +3214,20 @@
  "Moonraker could not load the component «{name}».": "Moonraker はコンポーネント「{name}」を読み込めませんでした。",
  "Use a stronger power supply or a shorter, thicker cable.": "より強力な電源か、短く太いケーブルを使ってください。",
  "Warnings from Moonraker and the Raspberry": "Moonraker と Raspberry からの警告",
- "Warnings on the System page": "「システム」ページの警告"
+ "Warnings on the System page": "「システム」ページの警告",
+ "KlippEye only answers when called by the Raspberry's IP address or a home-network name. To use the name '{host}', run on the Raspberry:  klippeye access host-add {host}": "KlippEye は、Raspberry の IP アドレスまたはホームネットワーク内の名前で呼び出されたときだけ応答します。名前 '{host}' を使うには、Raspberry で次を実行してください:  klippeye access host-add {host}",
+ "Command refused: it comes from a page that is not the KlippEye dashboard ({origin}).": "コマンドを拒否しました: KlippEye ダッシュボードではないページから送られています（{origin}）。",
+ "Request refused: it comes from another site.": "リクエストを拒否しました: 別のサイトから送られています。",
+ "Login required: open the dashboard and enter the password.": "ログインが必要です: ダッシュボードを開いてパスワードを入力してください。",
+ "Too many wrong attempts: try again in {seconds} seconds.": "間違いが多すぎます: {seconds} 秒後にもう一度お試しください。",
+ "Wrong password.": "パスワードが違います。",
+ "Guests can only look: log in with the main password to do this.": "ゲストは見ることしかできません: これを行うにはメインのパスワードでログインしてください。",
+ "The guest password must be different from the main one.": "ゲスト用パスワードはメインのパスワードと異なるものにしてください。",
+ "KlippEye · Login": "KlippEye · ログイン",
+ "This printer is protected by a password.": "このプリンターはパスワードで保護されています。",
+ "Log in": "ログイン",
+ "Forgot the password? On the Raspberry: <code>klippeye password remove</code>": "パスワードを忘れましたか？ Raspberry で: <code>klippeye password remove</code>",
+ "The request is too large.": "リクエストが大きすぎます。",
+ "Too many camera views are open: close one and try again.": "開いているカメラ映像が多すぎます: 1つ閉じてからもう一度お試しください。",
+ "The app is being downloaded for another phone: try again in a minute.": "別のスマートフォン向けにアプリをダウンロード中です: 1分後にもう一度お試しください。"
 }

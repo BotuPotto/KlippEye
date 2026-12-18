@@ -12,7 +12,10 @@ below).
   the `klippeye_session` cookie (6 months), to send with every request. Without it: `401` with the header
   `X-KlippEye-Login: 1`.
 * **Guests** (since 1.82): a token from the guest password only reads (printer, camera, G-code files, history); other
-  requests answer `403 {"error": "guest"}`.
+  requests answer `403 {"error": "guest"}`. Since 1.198.11 a guest's query string is read strictly: a repeated key, a key
+  with `:` (`root:str=`), `configfile` in `/printer/objects/*` and `url` in `/api/camera/snapshot` are refused.
+* **Size**: a request body over 8 MB answers `413 {"error": "too_large"}` before anything reads it (1.198.11). Only the
+  uploads are exempt: `/server/files/upload`, `/api/files` and the personal-layer import.
 * **Network checks** (on by default): the service answers only when called by an IP address, the Raspberry's name or a
   home-network name (`.local`, `.lan`…), and refuses commands (POST, DELETE…) coming from pages of other sites
   (`Origin` header). Scripts that send no `Origin` header are not affected. `klippeye access host-add NAME` allows
@@ -21,7 +24,7 @@ below).
 
 | Method | Path | What |
 |---|---|---|
-| GET | `/api/auth/status` | `{enabled, logged_in, role, guest_enabled, network_checks, allowed_hosts, min_length}` |
+| GET | `/api/auth/status` | `{enabled, logged_in, role, guest_enabled, min_length}`; an admin also gets `network_checks` and `allowed_hosts` (1.198.11) |
 | POST | `/api/auth/login` | `{password}` → sets the cookie; `role` is `admin` or `guest` |
 | POST | `/api/auth/logout` | this device goes out |
 | POST | `/api/auth/logout_all` | every other device goes out |
@@ -63,7 +66,7 @@ below).
 |---|---|---|
 | GET/POST | `/api/schedule` | prints that start at a chosen time: `{entries, now}`; POST `{filename, at}` adds one |
 | DELETE | `/api/schedule/<id>` | removes one |
-| GET | `/api/print/snapshot` | a picture from the camera (JPEG) |
+| GET | `/api/print/snapshot` | one picture from the camera (JPEG); a stream address answers `502` |
 
 ## Config files
 
@@ -87,7 +90,7 @@ below).
 | GET | `/api/print/alerts/image/<name>` | the picture of an alert |
 | POST | `/api/print/alerts/<id>/label` | `{label: "false" \| "right" \| null}` |
 | GET | `/api/print/alerts/precision` | how right the alarms were |
-| GET/POST | `/api/print/analyze`, `/api/logs/analyze` | ask the AI about the picture or a log (uses the AI service) |
+| POST | `/api/print/analyze`, `/api/logs/analyze` | ask the AI about the picture or a log (uses the AI service) |
 | GET/POST | `/api/backend/config`, POST `/api/backend/config/reset` | the monitor's thresholds |
 | GET/POST | `/api/ai/config`, GET `/api/ai/models?provider=` | the AI services (keys are never returned) |
 | GET/POST/DELETE | `/api/recordings…` | the pictures kept of the prints, their labels and the measurement of the monitor |

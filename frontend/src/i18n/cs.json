@@ -3214,5 +3214,20 @@
  "Moonraker could not load the component «{name}».": "Moonraker nemohl načíst komponentu «{name}».",
  "Use a stronger power supply or a shorter, thicker cable.": "Použijte silnější zdroj nebo kratší a silnější kabel.",
  "Warnings from Moonraker and the Raspberry": "Varování z Moonrakeru a Raspberry",
- "Warnings on the System page": "Varování na stránce Systém"
+ "Warnings on the System page": "Varování na stránce Systém",
+ "KlippEye only answers when called by the Raspberry's IP address or a home-network name. To use the name '{host}', run on the Raspberry:  klippeye access host-add {host}": "KlippEye odpovídá jen tehdy, když se na něj voláte IP adresou Raspberry nebo názvem z domácí sítě. Chcete-li použít název '{host}', spusťte na Raspberry:  klippeye access host-add {host}",
+ "Command refused: it comes from a page that is not the KlippEye dashboard ({origin}).": "Příkaz odmítnut: pochází ze stránky, která není panel KlippEye ({origin}).",
+ "Request refused: it comes from another site.": "Požadavek odmítnut: pochází z jiného webu.",
+ "Login required: open the dashboard and enter the password.": "Je nutné se přihlásit: otevřete panel a zadejte heslo.",
+ "Too many wrong attempts: try again in {seconds} seconds.": "Příliš mnoho chybných pokusů: zkuste to znovu za {seconds} s.",
+ "Wrong password.": "Nesprávné heslo.",
+ "Guests can only look: log in with the main password to do this.": "Hosté se mohou jen dívat: pro tuto akci se přihlaste hlavním heslem.",
+ "The guest password must be different from the main one.": "Heslo pro hosty se musí lišit od hlavního hesla.",
+ "KlippEye · Login": "KlippEye · Přihlášení",
+ "This printer is protected by a password.": "Tato tiskárna je chráněna heslem.",
+ "Log in": "Přihlásit se",
+ "Forgot the password? On the Raspberry: <code>klippeye password remove</code>": "Zapomněli jste heslo? Na Raspberry: <code>klippeye password remove</code>",
+ "The request is too large.": "Požadavek je příliš velký.",
+ "Too many camera views are open: close one and try again.": "Je otevřeno příliš mnoho pohledů z kamery: jeden zavřete a zkuste to znovu.",
+ "The app is being downloaded for another phone: try again in a minute.": "Aplikace se právě stahuje pro jiný telefon: zkuste to znovu za minutu."
 }

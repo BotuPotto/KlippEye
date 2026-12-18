@@ -29,6 +29,7 @@ for name in os.listdir(os.path.join(ROOT, "backend")):   # the backend and its m
     if name.endswith(".py"):
         shutil.copy(os.path.join(ROOT, "backend", name), os.path.join(repo, "backend", name))
 shutil.copy(html, os.path.join(repo, "frontend", "klippeye_frontend.html"))
+shutil.copytree(os.path.join(ROOT, "frontend", "src", "i18n"), os.path.join(repo, "frontend", "src", "i18n"))   # the access messages come from the dictionaries (1.198.11)
 open(os.path.join(repo, "VERSION"), "w").write("1.2.0\n")
 os.environ["KLIPPEYE_DATA"] = data
 fake = fakes.Fake()

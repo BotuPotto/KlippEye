@@ -20,5 +20,8 @@ Only the latest release receives security fixes. Update from the dashboard (*Set
   The password protects KlippEye only: Moonraker (port 7125) has its own `[authorization]` settings.
 - With the online AI on, the AI monitor sends the pictures of an alarm to the service you configured, and only those. With
   *Local model only*, no picture leaves the Raspberry.
+- With the password on, a guest can only look: the camera address of the snapshot test, repeated or typed query keys and
+  the printer's configuration through `/printer/objects/` are refused for guests. Request bodies over 8 MB are refused
+  (uploads excepted) and no more than four camera views are served at once, so one page cannot tie up the service.
 - Keys and passwords are kept in `~/printer_data/klippeye`, readable only by the user that runs the service. The password is
   stored only as a hash.

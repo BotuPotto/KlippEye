@@ -20,6 +20,7 @@ Groq's 404 and 413) with what release 1.0 and later added:
 import base64
 import copy
 import datetime
+import functools
 import glob
 import gzip
 import hashlib
@@ -159,135 +160,12 @@ ACCESS_THROTTLE = access.Throttle()
 WEB_ICONS = ("icon-192.png", "icon-512.png", "icon-maskable-512.png")   # 1.168.0: frontend/icons/, made by frontend/tools/make_favicon.py
 # 1.168.0: the browser fetches the manifest and its icons without the login cookie, so they are public like the login page
 ACCESS_PUBLIC = {"/login", "/api/auth/status", "/api/auth/login", "/api/app/version", "/app/KlippEye.apk", "/manifest.webmanifest"} | {"/icons/" + n for n in WEB_ICONS}
+MAX_BODY = 8 * 1024 * 1024   # 1.198.11: a request body over this is refused (413), except the routes that really receive files:
+UPLOAD_PATHS = ("/server/files/upload", "/api/files", "/api/local_model/personal/import")   # Moonraker's upload, the slicers' upload, the personal import
 ACCESS_CROSS_SITE_OK = ("/app/",)   # the APK may be downloaded from an outside link
 _CORS_ORIGINS = [o.strip() for o in (os.environ.get("KLIPPEYE_CORS") or "").split(",") if o.strip()]  # development only
 if _CORS_ORIGINS and CORS is not None:
     CORS(app, resources={r"/*": {"origins": _CORS_ORIGINS}})
-
-# Messages of the refusals: English, with the Italian version for Italian browsers (the dashboard shows its own text by "error" code).
-ACCESS_TEXT = {
-    "en": {
-        "host": "KlippEye only answers when called by the Raspberry's IP address or a home-network name. To use the name '%(host)s', run on the Raspberry:  klippeye access host-add %(host)s",
-        "origin_cmd": "Command refused: it comes from a page that is not the KlippEye dashboard (%(origin)s).",
-        "origin_read": "Request refused: it comes from another site.",
-        "login": "Login required: open the dashboard and enter the password.",
-        "wait": "Too many wrong attempts: try again in %(seconds)d seconds.",
-        "password": "Wrong password.",
-        "guest": "Guests can only look: log in with the main password to do this.",
-        "guest_same": "The guest password must be different from the main one.",
-        "title": "KlippEye · Login", "lead": "This printer is protected by a password.", "label": "Password", "button": "Log in",
-        "hint": "Forgot the password? On the Raspberry: <code>klippeye password remove</code>",
-    },
-    "it": {
-        "host": "KlippEye risponde solo se lo chiami con l'indirizzo IP del Raspberry o con un nome della rete di casa. Per usare il nome '%(host)s' scrivi sul Raspberry:  klippeye access host-add %(host)s",
-        "origin_cmd": "Comando rifiutato: arriva da una pagina che non è la dashboard di KlippEye (%(origin)s).",
-        "origin_read": "Richiesta rifiutata: arriva da un altro sito.",
-        "login": "Serve l'accesso: apri la dashboard e inserisci la password.",
-        "wait": "Troppi tentativi sbagliati: riprova tra %(seconds)d secondi.",
-        "password": "Password sbagliata.",
-        "guest": "Gli ospiti possono solo guardare: per farlo entra con la password principale.",
-        "guest_same": "La password degli ospiti deve essere diversa da quella principale.",
-        "title": "KlippEye · Accesso", "lead": "Questa stampante è protetta da una password.", "label": "Password", "button": "Accedi",
-        "hint": "Password dimenticata? Sul Raspberry: <code>klippeye password remove</code>",
-    },
-    "es": {
-        "host": "KlippEye solo responde cuando se le llama con la dirección IP de la Raspberry o con un nombre de la red de casa. Para usar el nombre '%(host)s', ejecuta en la Raspberry:  klippeye access host-add %(host)s",
-        "origin_cmd": "Comando rechazado: viene de una página que no es el panel de KlippEye (%(origin)s).",
-        "origin_read": "Petición rechazada: viene de otro sitio.",
-        "login": "Hay que iniciar sesión: abre el panel e introduce la contraseña.",
-        "wait": "Demasiados intentos fallidos: inténtalo de nuevo dentro de %(seconds)d segundos.",
-        "password": "Contraseña incorrecta.",
-        "guest": "Los invitados solo pueden mirar: para hacer esto entra con la contraseña principal.",
-        "guest_same": "La contraseña de invitados debe ser distinta de la principal.",
-        "title": "KlippEye · Acceso", "lead": "Esta impresora está protegida con una contraseña.", "label": "Contraseña", "button": "Entrar",
-        "hint": "¿Olvidaste la contraseña? En la Raspberry: <code>klippeye password remove</code>",
-    },
-    "de": {
-        "host": "KlippEye antwortet nur, wenn es über die IP-Adresse des Raspberry oder einen Namen des Heimnetzes aufgerufen wird. Um den Namen '%(host)s' zu nutzen, führe auf dem Raspberry aus:  klippeye access host-add %(host)s",
-        "origin_cmd": "Befehl abgelehnt: er kommt von einer Seite, die nicht das KlippEye-Dashboard ist (%(origin)s).",
-        "origin_read": "Anfrage abgelehnt: sie kommt von einer anderen Seite.",
-        "login": "Anmeldung nötig: öffne das Dashboard und gib das Passwort ein.",
-        "wait": "Zu viele falsche Versuche: versuche es in %(seconds)d Sekunden erneut.",
-        "password": "Falsches Passwort.",
-        "guest": "Gäste können nur zusehen: melde dich dafür mit dem Hauptpasswort an.",
-        "guest_same": "Das Gästepasswort muss sich vom Hauptpasswort unterscheiden.",
-        "title": "KlippEye · Anmeldung", "lead": "Dieser Drucker ist mit einem Passwort geschützt.", "label": "Passwort", "button": "Anmelden",
-        "hint": "Passwort vergessen? Auf dem Raspberry: <code>klippeye password remove</code>",
-    },
-    "fr": {
-        "host": "KlippEye ne répond que lorsqu'on l'appelle par l'adresse IP du Raspberry ou par un nom du réseau domestique. Pour utiliser le nom '%(host)s', lancez sur le Raspberry :  klippeye access host-add %(host)s",
-        "origin_cmd": "Commande refusée : elle vient d'une page qui n'est pas le tableau de bord KlippEye (%(origin)s).",
-        "origin_read": "Demande refusée : elle vient d'un autre site.",
-        "login": "Connexion nécessaire : ouvrez le tableau de bord et saisissez le mot de passe.",
-        "wait": "Trop d'essais erronés : réessayez dans %(seconds)d secondes.",
-        "password": "Mot de passe erroné.",
-        "guest": "Les invités peuvent seulement regarder : pour faire cela, connectez-vous avec le mot de passe principal.",
-        "guest_same": "Le mot de passe invités doit être différent du mot de passe principal.",
-        "title": "KlippEye · Connexion", "lead": "Cette imprimante est protégée par un mot de passe.", "label": "Mot de passe", "button": "Se connecter",
-        "hint": "Mot de passe oublié ? Sur le Raspberry : <code>klippeye password remove</code>",
-    },
-    "pt": {
-        "host": "O KlippEye só responde quando é chamado pelo endereço IP do Raspberry ou por um nome da rede de casa. Para usar o nome '%(host)s', execute no Raspberry:  klippeye access host-add %(host)s",
-        "origin_cmd": "Comando recusado: vem de uma página que não é o painel do KlippEye (%(origin)s).",
-        "origin_read": "Pedido recusado: vem de outro site.",
-        "login": "É preciso entrar: abra o painel e digite a senha.",
-        "wait": "Tentativas erradas demais: tente de novo em %(seconds)d segundos.",
-        "password": "Senha errada.",
-        "guest": "Convidados só podem olhar: para fazer isto, entre com a senha principal.",
-        "guest_same": "A senha de convidado precisa ser diferente da senha principal.",
-        "title": "KlippEye · Entrar", "lead": "Esta impressora é protegida por senha.", "label": "Senha", "button": "Entrar",
-        "hint": "Esqueceu a senha? No Raspberry: <code>klippeye password remove</code>",
-    },
-    "pl": {
-        "host": "KlippEye odpowiada tylko, gdy wywołuje się go przez adres IP Raspberry albo nazwę z sieci domowej. Aby używać nazwy '%(host)s', uruchom na Raspberry:  klippeye access host-add %(host)s",
-        "origin_cmd": "Polecenie odrzucone: pochodzi ze strony, która nie jest panelem KlippEye (%(origin)s).",
-        "origin_read": "Żądanie odrzucone: pochodzi z innej strony.",
-        "login": "Wymagane logowanie: otwórz panel i wpisz hasło.",
-        "wait": "Zbyt wiele błędnych prób: spróbuj ponownie za %(seconds)d s.",
-        "password": "Błędne hasło.",
-        "guest": "Goście mogą tylko patrzeć: aby to zrobić, zaloguj się hasłem głównym.",
-        "guest_same": "Hasło gościa musi różnić się od hasła głównego.",
-        "title": "KlippEye · Logowanie", "lead": "Ta drukarka jest chroniona hasłem.", "label": "Hasło", "button": "Zaloguj",
-        "hint": "Nie pamiętasz hasła? Na Raspberry: <code>klippeye password remove</code>",
-    },
-    "zh": {
-        "host": "只有通过 Raspberry 的 IP 地址或家庭网络中的名称访问时，KlippEye 才会响应。要使用名称 '%(host)s'，请在 Raspberry 上运行：  klippeye access host-add %(host)s",
-        "origin_cmd": "命令被拒绝：它来自一个不是 KlippEye 控制面板的页面（%(origin)s）。",
-        "origin_read": "请求被拒绝：它来自其他网站。",
-        "login": "需要登录：打开控制面板并输入密码。",
-        "wait": "错误尝试次数过多：请在 %(seconds)d 秒后重试。",
-        "password": "密码错误。",
-        "guest": "访客只能查看：要执行此操作，请用主密码登录。",
-        "guest_same": "访客密码必须与主密码不同。",
-        "title": "KlippEye · 登录", "lead": "这台打印机受密码保护。", "label": "密码", "button": "登录",
-        "hint": "忘记密码？在 Raspberry 上：<code>klippeye password remove</code>",
-    },
-    "ru": {
-        "host": "KlippEye отвечает, только когда к нему обращаются по IP-адресу Raspberry или по имени из домашней сети. Чтобы использовать имя '%(host)s', выполните на Raspberry:  klippeye access host-add %(host)s",
-        "origin_cmd": "Команда отклонена: она пришла со страницы, которая не является панелью KlippEye (%(origin)s).",
-        "origin_read": "Запрос отклонён: он пришёл с другого сайта.",
-        "login": "Нужен вход: откройте панель и введите пароль.",
-        "wait": "Слишком много неверных попыток: повторите через %(seconds)d с.",
-        "password": "Неверный пароль.",
-        "guest": "Гости могут только смотреть: чтобы сделать это, войдите с основным паролем.",
-        "guest_same": "Гостевой пароль должен отличаться от основного.",
-        "title": "KlippEye · Вход", "lead": "Этот принтер защищён паролем.", "label": "Пароль", "button": "Войти",
-        "hint": "Забыли пароль? На Raspberry: <code>klippeye password remove</code>",
-    },
-    "uk": {
-        "host": "KlippEye відповідає, лише коли до нього звертаються за IP-адресою Raspberry або за назвою з домашньої мережі. Щоб використовувати назву '%(host)s', виконайте на Raspberry:  klippeye access host-add %(host)s",
-        "origin_cmd": "Команду відхилено: вона надійшла зі сторінки, яка не є панеллю KlippEye (%(origin)s).",
-        "origin_read": "Запит відхилено: він надійшов з іншого сайту.",
-        "login": "Потрібен вхід: відкрийте панель і введіть пароль.",
-        "wait": "Забагато неправильних спроб: повторіть через %(seconds)d с.",
-        "password": "Неправильний пароль.",
-        "guest": "Гості можуть лише дивитися: щоб зробити це, увійдіть з основним паролем.",
-        "guest_same": "Гостьовий пароль має відрізнятися від основного.",
-        "title": "KlippEye · Вхід", "lead": "Цей принтер захищено паролем.", "label": "Пароль", "button": "Увійти",
-        "hint": "Забули пароль? На Raspberry: <code>klippeye password remove</code>",
-    },
-}
-
 
 LANG_COOKIE = "klippeye_lang"  # set by the dashboard: the language it is shown in on that device
 
@@ -333,6 +211,17 @@ def _camera_origin():
     return re.sub(r"/webcam/?$", "", CAMERA_NGINX_URL)
 
 
+def local_headers(url):
+    """1.198.11: the internal token for a request to the Raspberry's own nginx (with the password on, port 80 asks for it on the
+    camera too), never for any other address: a camera address chosen by a person may point anywhere."""
+    try:
+        wanted, mine = urllib.parse.urlsplit(url), urllib.parse.urlsplit(_camera_origin())
+        same = [(u.scheme, u.hostname, u.port or (443 if u.scheme == "https" else 80)) for u in (wanted, mine)]
+    except ValueError:
+        return {}
+    return {access.HEADER_INTERNAL: ACCESS.internal_token()} if same[0] == same[1] and mine.hostname in ("127.0.0.1", "localhost", "::1") else {}
+
+
 def snapshot_url(fresh=False):
     """The address the camera's photo is taken from (Settings -> Camera -> Snapshot in the dashboard, see camera_snapshot.py).
     Read from Moonraker's database at most every 30 seconds; the usual crowsnest address until a dashboard has saved one."""
@@ -345,10 +234,6 @@ def snapshot_url(fresh=False):
         except Exception:
             pass
     return camera_snapshot.absolute(_SNAPSHOT["value"], _camera_origin())
-
-
-def _text(key, **values):
-    return (ACCESS_TEXT.get(_lang()) or ACCESS_TEXT["en"])[key] % values if values else (ACCESS_TEXT.get(_lang()) or ACCESS_TEXT["en"])[key]
 
 
 def _secure_data_files():
@@ -431,14 +316,14 @@ def _role(settings):
 
 
 def _asked():
-    """(method, path, query) of the request. Behind nginx's auth_request (scripts/web_front.py) the request is always a GET
+    """(method, path, query, raw query) of the request. Behind nginx's auth_request (scripts/web_front.py) the request is always a GET
     of /api/auth/check; the real method and address are in X-Original-Method and X-Original-URI, which nginx sets itself
     (1.147.0). A client that sends them to port 8085 only gets a 204 that nobody uses."""
     original = request.headers.get("X-Original-URI")
     if request.path == "/api/auth/check" and original:
         parts = urllib.parse.urlsplit(original)
-        return request.headers.get("X-Original-Method", "GET").upper(), urllib.parse.unquote(parts.path), dict(urllib.parse.parse_qsl(parts.query))
-    return request.method, request.path, request.args
+        return request.headers.get("X-Original-Method", "GET").upper(), urllib.parse.unquote(parts.path), dict(urllib.parse.parse_qsl(parts.query)), parts.query
+    return request.method, request.path, request.args, request.query_string.decode("utf-8", "replace")
 
 
 def _logged_in(settings):
@@ -458,27 +343,41 @@ def _refuse(status, code, message):
 def _access_guard():
     settings = _access_settings()
     internal = _is_internal()
-    method, path, args = _asked()
+    method, path, args, raw_query = _asked()
+    # 1.198.11: nobody, logged in or not, makes the Pi read a huge body into memory (waitress takes up to 1 GiB)
+    if (request.content_length or 0) > MAX_BODY and not any(request.path == p or request.path.startswith(p + "/") for p in UPLOAD_PATHS):
+        return _refuse(413, "too_large", bt("The request is too large.", _lang()))
     if settings.get("network_checks", True) and not internal:
         if not access.host_allowed(request.host, settings.get("allowed_hosts")):
-            return _refuse(403, "host", _text("host", host=access.split_host(request.host)))
+            return _refuse(403, "host", bt("KlippEye only answers when called by the Raspberry's IP address or a home-network name. To use the name '{host}', run on the Raspberry:  klippeye access host-add {host}", _lang(), host=access.split_host(request.host)))
         origin = request.headers.get("Origin")
         if method not in ("GET", "HEAD", "OPTIONS") and origin and origin not in _CORS_ORIGINS and not access.origin_matches(origin, request.host):
-            return _refuse(403, "origin", _text("origin_cmd", origin=origin[:80]))
+            return _refuse(403, "origin", bt("Command refused: it comes from a page that is not the KlippEye dashboard ({origin}).", _lang(), origin=origin[:80]))
         if request.headers.get("Sec-Fetch-Site") == "cross-site" and not path.startswith(ACCESS_CROSS_SITE_OK):
             navigation = method == "GET" and request.headers.get("Sec-Fetch-Mode") == "navigate"
             if not navigation:
-                return _refuse(403, "origin", _text("origin_read"))
+                return _refuse(403, "origin", bt("Request refused: it comes from another site.", _lang()))
     if not settings.get("enabled") or internal or request.path in ACCESS_PUBLIC:
         return None
     role = _cookie_role(settings)
     if role == "admin":
         return None
     if role == "guest":  # 1.82: look, never command
-        return None if access.guest_may(method, path, args) else _refuse(403, "guest", _text("guest"))
+        return None if access.guest_may(method, path, args, raw_query) else _refuse(403, "guest", bt("Guests can only look: log in with the main password to do this.", _lang()))
     if request.method == "GET" and request.path == "/":
         return redirect("/login", code=303)
-    return _refuse(401, "login", _text("login"))
+    return _refuse(401, "login", bt("Login required: open the dashboard and enter the password.", _lang()))
+
+
+ACCESS_EDIT = threading.Lock()   # 1.198.11: load, change and save of access.json in one step (not ACCESS.lock: every request reads through it)
+
+
+def _access_edit(route):
+    @functools.wraps(route)
+    def locked(*args, **kwargs):
+        with ACCESS_EDIT:
+            return route(*args, **kwargs)
+    return locked
 
 
 def _set_access_cookie(response, settings, role="admin"):
@@ -493,14 +392,14 @@ def _check_password_or_wait(settings, password, allow_guest=False):
     ip = request.remote_addr or "?"  # the browser's own address also behind the HTTPS entrance or nginx (serve_forever)
     wait = ACCESS_THROTTLE.begin(ip)   # 1.147.0: the try is counted before it is checked
     if wait > 0:
-        return False, _refuse(429, "wait", _text("wait", seconds=wait))
+        return False, _refuse(429, "wait", bt("Too many wrong attempts: try again in {seconds} seconds.", _lang(), seconds=wait))
     if access.verify_password(settings, password):
         ACCESS_THROTTLE.ok(ip)
         return ("admin" if allow_guest else True), None
     if allow_guest and access.verify_guest_password(settings, password):
         ACCESS_THROTTLE.ok(ip)
         return "guest", None
-    return False, _refuse(401, "password", _text("password"))
+    return False, _refuse(401, "password", bt("Wrong password.", _lang()))
 
 
 LOGIN_PAGE = """<!doctype html><html lang="%(lang)s"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
@@ -527,9 +426,11 @@ form.bad{animation:shake 250ms ease-out}form.bad input{border-color:var(--bad);b
 
 
 def _login_page(error="", status=200):
-    t = ACCESS_TEXT.get(_lang()) or ACCESS_TEXT["en"]  # 1.173: the new languages have no sign-in texts yet
-    page = LOGIN_PAGE % {"lang": _lang(), "title": t["title"], "lead": escape(t["lead"]), "label": t["label"], "button": t["button"],
-                         "hint": t["hint"], "error": escape(error), "bad": ' class="bad"' if error else ""}
+    lang = _lang()
+    page = LOGIN_PAGE % {"lang": lang, "title": bt("KlippEye · Login", lang), "lead": escape(bt("This printer is protected by a password.", lang)),
+                         "label": bt("Password", lang), "button": bt("Log in", lang),
+                         "hint": bt("Forgot the password? On the Raspberry: <code>klippeye password remove</code>", lang),
+                         "error": escape(error), "bad": ' class="bad"' if error else ""}
     response = Response(page, status=status, mimetype="text/html")
     response.headers["Cache-Control"] = "no-store"
     response.headers["X-Frame-Options"] = "DENY"
@@ -547,7 +448,7 @@ def access_page():
         return redirect("/", code=303) if _logged_in(settings) else _login_page()
     role, error = _check_password_or_wait(settings, request.form.get("password", ""), allow_guest=True)
     if not role:
-        return _login_page(error.get_json().get("message", _text("password")), status=error.status_code)
+        return _login_page(error.get_json().get("message", bt("Wrong password.", _lang())), status=error.status_code)
     return _set_access_cookie(redirect("/", code=303), settings, role)
 
 
@@ -556,9 +457,9 @@ def access_status():
     settings = _access_settings()
     role = _role(settings)
     response = jsonify({"ok": True, "enabled": bool(settings.get("enabled")), "logged_in": role is not None, "role": role,
-                        "guest_enabled": bool(settings.get("enabled") and settings.get("guest_enabled")),
-                        "network_checks": bool(settings.get("network_checks", True)), "allowed_hosts": list(settings.get("allowed_hosts") or []),
-                        "min_length": access.MIN_PASSWORD})
+                        "guest_enabled": bool(settings.get("enabled") and settings.get("guest_enabled")), "min_length": access.MIN_PASSWORD})
+    if role == "admin":   # 1.198.11: the host names and the network checks are not for whoever is not logged in, nor for a guest
+        response = jsonify(dict(response.get_json(), network_checks=bool(settings.get("network_checks", True)), allowed_hosts=list(settings.get("allowed_hosts") or [])))
     response.headers["Cache-Control"] = "no-store"
     return response
 
@@ -583,6 +484,7 @@ def access_logout():
 
 
 @app.route("/api/auth/password", methods=["POST"])
+@_access_edit
 def access_set_password():
     """Turns the password on or changes it (the current one is needed). The device that changes it stays in, the others are logged out."""
     settings = _access_settings()
@@ -602,6 +504,7 @@ def access_set_password():
 
 
 @app.route("/api/auth/disable", methods=["POST"])
+@_access_edit
 def access_disable():
     settings = _access_settings()
     if not settings.get("enabled"):
@@ -617,11 +520,12 @@ def access_disable():
 
 
 @app.route("/api/auth/guest", methods=["POST"])
+@_access_edit
 def access_set_guest():
     """1.82: sets or changes the guest password (look only); the main password is needed. Guests logged in before log in again."""
     settings = _access_settings()
     if not settings.get("enabled"):
-        return _refuse(409, "no_password", _text("login"))
+        return _refuse(409, "no_password", bt("Login required: open the dashboard and enter the password.", _lang()))
     body = request.get_json(silent=True) or {}
     new = body.get("new", "")
     problem = access.check_new_password(new)
@@ -631,13 +535,14 @@ def access_set_guest():
     if not ok:
         return error
     if access.verify_password(settings, new):
-        return _refuse(400, "same", _text("guest_same"))
+        return _refuse(400, "same", bt("The guest password must be different from the main one.", _lang()))
     ACCESS.save(access.set_guest_password(settings, new))
     print("[ACCESS] guest password set from %s" % request.remote_addr)
     return jsonify({"ok": True, "guest_enabled": True})
 
 
 @app.route("/api/auth/guest/remove", methods=["POST"])
+@_access_edit
 def access_remove_guest():
     settings = _access_settings()
     ok, error = _check_password_or_wait(settings, (request.get_json(silent=True) or {}).get("current", ""))
@@ -655,6 +560,7 @@ def access_check():
 
 
 @app.route("/api/auth/logout_all", methods=["POST"])
+@_access_edit
 def access_logout_all():
     settings = _access_settings()
     cookie = request.cookies.get(access.COOKIE_NAME)
@@ -1358,6 +1264,7 @@ def moonraker_proxy(path=""):
 # 1.134.1: also /webcam2, /webcam3… (the printer's other cameras), and POST: a camera's WebRTC page, shown from the
 # dashboard's own address, starts its stream with POST requests to the same address.
 CAMERA_HOP = "X-KlippEye-Hop"
+CAMERA_STREAMS = threading.BoundedSemaphore(4)   # 1.198.11: each answer sent on as it arrives holds one of waitress's 12 threads; the rest wait for a place
 
 
 @app.route("/webcam/", methods=["GET", "POST"])
@@ -1372,12 +1279,38 @@ def webcam_proxy(path="", number=None):
     url = "%s%s/%s" % (CAMERA_NGINX_URL, "" if number is None else number, path)
     if request.query_string:
         url += "?" + request.query_string.decode()
+    if not CAMERA_STREAMS.acquire(blocking=False):
+        return jsonify({"error": bt("Too many camera views are open: close one and try again.", _lang())}), 503
+    held = [True]
+
+    def release():   # once, whoever comes first: the end of the answer, the browser leaving, an error
+        try:
+            held.pop()
+        except IndexError:
+            return
+        CAMERA_STREAMS.release()
     try:
+        headers = dict(local_headers(url), **{CAMERA_HOP: "1"})
         if request.method == "POST":
-            return relay(requests.post(url, data=request.get_data(), headers={"Content-Type": request.content_type or "application/json", CAMERA_HOP: "1"}, timeout=15, stream=True))
-        return relay(requests.get(url, headers={CAMERA_HOP: "1"}, timeout=15, stream=True))
+            upstream = requests.post(url, data=request.get_data(), headers=dict(headers, **{"Content-Type": request.content_type or "application/json"}), timeout=15, stream=True, allow_redirects=False)
+        else:
+            upstream = requests.get(url, headers=headers, timeout=15, stream=True, allow_redirects=False)
+        response = relay(upstream)
     except requests.RequestException as error:
+        release()
         return jsonify({"error": str(error)}), 502
+    except Exception:
+        release()
+        raise
+
+    def stream(chunks):
+        try:
+            yield from chunks
+        finally:
+            release()
+    response.response = stream(response.response)
+    response.call_on_close(release)
+    return response
 
 
 # === MACROS: the printer's macros with their parameters (backend/macro_catalog.py) =====================================
@@ -1772,7 +1705,7 @@ Answer in {language}, technical but clear, with bullet points and commands ready
 """
 
 
-@app.route("/api/logs/analyze", methods=["POST", "GET"])
+@app.route("/api/logs/analyze", methods=["POST"])
 def api_logs_analyze():
     """Asks the AI service chosen for the logs about one log (?file=klippy.log) or about all of them together."""
     language = _lang()
@@ -1974,7 +1907,8 @@ def fetch_picture(url, timeout=4):
     and any answer is read in pieces up to a size and a total time. -> (ok, status_code, headers, content) like requests;
     raises requests.RequestException."""
     deadline = time.time() + 2 * timeout
-    with requests.get(url, timeout=timeout, stream=True) as answer:
+    headers = local_headers(url)
+    with requests.get(url, timeout=timeout, stream=True, headers=headers, allow_redirects=not headers) as answer:   # the token never follows a redirect
         if answer.headers.get("Content-Type", "").lower().startswith("multipart/"):
             raise requests.RequestException("this is a video stream, not a photo address")
         pieces, size = [], 0
@@ -3435,12 +3369,14 @@ def _read_apk_info_uncached(apk_size):
 
 def _downloaded_apk(info):
     """
-    The release's APK kept in APK_DOWNLOAD_DIR: reused while it matches version.json, else downloaded once (two phones
-    asking at once wait for the same download). -> its path; raises ValueError with the reason (English) when it fails.
+    The release's APK kept in APK_DOWNLOAD_DIR: reused while it matches version.json, else downloaded once (a second
+    phone asking meanwhile gets BlockingIOError: the route answers 503 at once). -> its path; raises ValueError with the reason (English) when it fails.
     A wrong size or fingerprint keeps nothing.
     """
     path = os.path.join(APK_DOWNLOAD_DIR, "KlippEye-%s.apk" % info["version"])
-    with _apk_download_lock:
+    if not _apk_download_lock.acquire(timeout=0):   # 1.198.11: a phone does not wait up to 2 minutes holding one of the 12 threads
+        raise BlockingIOError
+    try:
         try:
             if os.path.getsize(path) == info["size"] and _apk_sha256(path) == info["sha256"]:
                 return path
@@ -3500,6 +3436,8 @@ def _downloaded_apk(info):
                 except OSError:  # a leftover old copy is harmless
                     pass
         return path
+    finally:
+        _apk_download_lock.release()
 
 
 @app.route("/api/app/version", methods=["GET"])
@@ -3528,6 +3466,8 @@ def app_apk():
         try:
             path = _downloaded_apk(info)
             _apk_download_failure.clear()
+        except BlockingIOError:   # another phone is downloading it: no failure to show, the app asks again
+            return jsonify({"ok": False, "error": bt("The app is being downloaded for another phone: try again in a minute.", _lang())}), 503
         except ValueError as error:
             _apk_download_failure.update(asset=info["asset"], why=str(error))
             why = bt(str(error), _lang())
@@ -3655,7 +3595,7 @@ def api_detector_start():
             pass
     set_backend_config(changes)
     detector.start()
-    return jsonify({"ok": True, "enabled": detector.enabled, "stats": detector.stats})
+    return jsonify({"ok": True, "enabled": detector.enabled, "stats": dict(detector.stats)})
 
 @app.route("/api/print/detector/stop", methods=["POST"])
 def api_detector_stop():
@@ -3670,7 +3610,7 @@ def api_detector_status():
         "enabled": detector.enabled,
         "running": detector.running,
         "has_cv2": HAS_CV2,
-        "stats": detector.stats,
+        "stats": dict(detector.stats),
         "real_print_started": detector.stats.get("real_print_started", False),
         "real_print_reason": detector.stats.get("real_print_reason", ""),
         "progress": detector.stats.get("progress", 0),
@@ -3717,8 +3657,8 @@ def api_print_alerts():
         with open(path, "rb") as handle:
             picture = base64.b64encode(handle.read()).decode("ascii")
     except (OSError, TypeError):
-        return jsonify({"ok": True, "has_alert": False, "stats": detector.stats})
-    return jsonify({"ok": True, "has_alert": True, "stats": detector.stats, "image_b64": picture, "image_path": path})
+        return jsonify({"ok": True, "has_alert": False, "stats": dict(detector.stats)})
+    return jsonify({"ok": True, "has_alert": True, "stats": dict(detector.stats), "image_b64": picture, "image_path": path})
 
 
 @app.route("/api/print/alerts/history", methods=["GET"])
@@ -3746,7 +3686,7 @@ def api_print_last_analysis():
     """The last AI analysis as JSON, for the dashboard"""
     try:
         if not detector.last_analysis:
-            return jsonify({"ok": True, "has_analysis": False, "stats": detector.stats})
+            return jsonify({"ok": True, "has_analysis": False, "stats": dict(detector.stats)})
         la = detector.last_analysis
         return jsonify({
             "ok": True,
@@ -3761,7 +3701,7 @@ def api_print_last_analysis():
             "alert_id": la.get("alert_id"),
             "image": la.get("image"),
             "answer": la.get("answer"),   # the person's answer from the print card: "right" | "false" | "ignore" | None
-            "stats": detector.stats
+            "stats": dict(detector.stats)
         })
     except Exception as e:
         return jsonify({"error": str(e)}), 500
@@ -4822,11 +4762,12 @@ def api_notify_test():
 
 @app.route("/api/print/snapshot", methods=["GET"])
 def api_print_snapshot():
-    """The camera's picture, as the camera made it."""
+    """The camera's picture, as the camera made it. 1.198.11: one photo through fetch_picture, never a stream held open."""
     try:
-        return relay(requests.get(snapshot_url(), timeout=5, stream=True))
+        answer = fetch_picture(snapshot_url(), 5)
     except requests.RequestException as error:
         return jsonify({"error": str(error)}), 502
+    return Response(answer.content, status=answer.status_code, content_type=answer.headers.get("Content-Type"))
 
 
 def _camera_jpeg():
@@ -4887,7 +4828,7 @@ Then add a markdown section with a detailed explanation.
 """
 
 
-@app.route("/api/print/analyze", methods=["POST", "GET"])
+@app.route("/api/print/analyze", methods=["POST"])
 def api_print_analyze():
     """The AI's opinion on the print, asked by hand: a camera picture and what the printer is doing, to the monitor's
     AI service. The answer is the AI's text (a JSON verdict and an explanation); the monitor's own alarms are not touched."""

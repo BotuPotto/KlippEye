@@ -3214,5 +3214,20 @@
  "Moonraker could not load the component «{name}».": "Moonraker non è riuscito a caricare il componente «{name}».",
  "Use a stronger power supply or a shorter, thicker cable.": "Usa un alimentatore più potente o un cavo più corto e spesso.",
  "Warnings from Moonraker and the Raspberry": "Avvisi di Moonraker e del Raspberry",
- "Warnings on the System page": "Avvisi nella pagina Sistema"
+ "Warnings on the System page": "Avvisi nella pagina Sistema",
+ "KlippEye only answers when called by the Raspberry's IP address or a home-network name. To use the name '{host}', run on the Raspberry:  klippeye access host-add {host}": "KlippEye risponde solo se lo chiami con l'indirizzo IP del Raspberry o con un nome della rete di casa. Per usare il nome '{host}' scrivi sul Raspberry:  klippeye access host-add {host}",
+ "Command refused: it comes from a page that is not the KlippEye dashboard ({origin}).": "Comando rifiutato: arriva da una pagina che non è la dashboard di KlippEye ({origin}).",
+ "Request refused: it comes from another site.": "Richiesta rifiutata: arriva da un altro sito.",
+ "Login required: open the dashboard and enter the password.": "Serve l'accesso: apri la dashboard e inserisci la password.",
+ "Too many wrong attempts: try again in {seconds} seconds.": "Troppi tentativi sbagliati: riprova tra {seconds} secondi.",
+ "Wrong password.": "Password sbagliata.",
+ "Guests can only look: log in with the main password to do this.": "Gli ospiti possono solo guardare: per farlo entra con la password principale.",
+ "The guest password must be different from the main one.": "La password degli ospiti deve essere diversa da quella principale.",
+ "KlippEye · Login": "KlippEye · Accesso",
+ "This printer is protected by a password.": "Questa stampante è protetta da una password.",
+ "Log in": "Accedi",
+ "Forgot the password? On the Raspberry: <code>klippeye password remove</code>": "Password dimenticata? Sul Raspberry: <code>klippeye password remove</code>",
+ "The request is too large.": "La richiesta è troppo grande.",
+ "Too many camera views are open: close one and try again.": "Troppe viste della camera aperte: chiudine una e riprova.",
+ "The app is being downloaded for another phone: try again in a minute.": "L'app è in scaricamento per un altro telefono: riprova tra un minuto."
 }

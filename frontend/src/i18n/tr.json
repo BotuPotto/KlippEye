@@ -3214,5 +3214,20 @@
  "Moonraker could not load the component «{name}».": "Moonraker «{name}» bileşenini yükleyemedi.",
  "Use a stronger power supply or a shorter, thicker cable.": "Daha güçlü bir güç kaynağı veya daha kısa, kalın bir kablo kullanın.",
  "Warnings from Moonraker and the Raspberry": "Moonraker ve Raspberry uyarıları",
- "Warnings on the System page": "Sistem sayfasındaki uyarılar"
+ "Warnings on the System page": "Sistem sayfasındaki uyarılar",
+ "KlippEye only answers when called by the Raspberry's IP address or a home-network name. To use the name '{host}', run on the Raspberry:  klippeye access host-add {host}": "KlippEye yalnızca Raspberry'nin IP adresiyle veya ev ağındaki bir adla çağrıldığında yanıt verir. '{host}' adını kullanmak için Raspberry'de şunu çalıştırın:  klippeye access host-add {host}",
+ "Command refused: it comes from a page that is not the KlippEye dashboard ({origin}).": "Komut reddedildi: KlippEye panosu olmayan bir sayfadan geliyor ({origin}).",
+ "Request refused: it comes from another site.": "İstek reddedildi: başka bir siteden geliyor.",
+ "Login required: open the dashboard and enter the password.": "Giriş gerekli: panoyu açın ve parolayı girin.",
+ "Too many wrong attempts: try again in {seconds} seconds.": "Çok fazla hatalı deneme: {seconds} saniye sonra tekrar deneyin.",
+ "Wrong password.": "Yanlış parola.",
+ "Guests can only look: log in with the main password to do this.": "Misafirler yalnızca bakabilir: bunu yapmak için ana parolayla giriş yapın.",
+ "The guest password must be different from the main one.": "Misafir parolası ana paroladan farklı olmalıdır.",
+ "KlippEye · Login": "KlippEye · Giriş",
+ "This printer is protected by a password.": "Bu yazıcı bir parolayla korunuyor.",
+ "Log in": "Giriş yap",
+ "Forgot the password? On the Raspberry: <code>klippeye password remove</code>": "Parolayı unuttunuz mu? Raspberry'de: <code>klippeye password remove</code>",
+ "The request is too large.": "İstek çok büyük.",
+ "Too many camera views are open: close one and try again.": "Çok fazla kamera görüntüsü açık: birini kapatıp tekrar deneyin.",
+ "The app is being downloaded for another phone: try again in a minute.": "Uygulama başka bir telefon için indiriliyor: bir dakika sonra tekrar deneyin."
 }

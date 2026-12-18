@@ -11,6 +11,7 @@ and sets them (Settings -> Notifications).
 Everything lives in notifier.json in the data folder, the file the notification service reads (it notices the change by
 itself, no restart). The other entries of the file are kept as they are.
 """
+import functools
 import json
 import os
 import re
@@ -18,6 +19,7 @@ import secrets
 import string
 import subprocess
 import sys
+import threading
 
 NTFY_DEFAULT_SERVER = "https://ntfy.sh"
 TOPIC_PREFIX = "klippeye-"
@@ -67,12 +69,21 @@ def new_topic():
     return TOPIC_PREFIX + "".join(secrets.choice(TOPIC_LETTERS) for _ in range(TOPIC_LENGTH))
 
 
+def _locked(method):
+    @functools.wraps(method)
+    def wrapper(self, *args, **kwargs):
+        with self.lock:
+            return method(self, *args, **kwargs)
+    return wrapper
+
+
 class NotifyChannels:
     def __init__(self, data_dir, repo_dir, write_json):
         self.path = os.path.join(data_dir, "notifier.json")
         self.data_dir = data_dir
         self.repo_dir = repo_dir
         self.write_json = write_json  # write_json_atomic of the backend
+        self.lock = threading.RLock()   # 1.198.11: read, change and write of notifier.json in one step (two saves lose nothing)
 
     def _raw(self):
         """notifier.json as it is ({} when there is none yet). ChannelError when it is damaged."""
@@ -117,6 +128,7 @@ class NotifyChannels:
             services[name] = dict(shown, on=all(one.get(key) for key in READY[name]))
         return {"ntfy": ntfy, "firebase": self._firebase(raw), "services": services, "install_command": "bash " + os.path.join(self.repo_dir, "scripts", "install.sh")}
 
+    @_locked
     def for_app(self):
         """What the KlippEye app (1.3.0+) needs to receive on its own: the ntfy server, topic and token (when ntfy is on) and,
         only where Firebase is set up (the key is on this Raspberry), the Firebase topic. A topic that was public is replaced."""
@@ -135,6 +147,7 @@ class NotifyChannels:
                 self.write_json(self.path, raw, private=True)
         return {"ntfy": ntfy, "firebaseTopic": firebase_topic}
 
+    @_locked
     def set_ntfy(self, body):
         """{enabled: bool, new_topic: bool, server: str, token: str | null, click: str}: only the keys given change.
         Turning ntfy on the first time makes the private topic."""
@@ -164,6 +177,7 @@ class NotifyChannels:
         self.write_json(self.path, raw, private=True)
         return self.summary()
 
+    @_locked
     def set_service(self, name, body):
         """1.171.0: {field: value, ...} of one service (SERVICES; only the fields given change; a secret written as "set",
         what a GET shows, stays as it is), or {remove: true}. KeyError for a service that is not one."""

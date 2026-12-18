@@ -3214,5 +3214,20 @@
  "Moonraker could not load the component «{name}».": "Moonraker no pudo cargar el componente «{name}».",
  "Use a stronger power supply or a shorter, thicker cable.": "Usa una fuente de alimentación más potente o un cable más corto y grueso.",
  "Warnings from Moonraker and the Raspberry": "Avisos de Moonraker y del Raspberry",
- "Warnings on the System page": "Avisos en la página Sistema"
+ "Warnings on the System page": "Avisos en la página Sistema",
+ "KlippEye only answers when called by the Raspberry's IP address or a home-network name. To use the name '{host}', run on the Raspberry:  klippeye access host-add {host}": "KlippEye solo responde cuando se le llama con la dirección IP de la Raspberry o con un nombre de la red de casa. Para usar el nombre '{host}', ejecuta en la Raspberry:  klippeye access host-add {host}",
+ "Command refused: it comes from a page that is not the KlippEye dashboard ({origin}).": "Comando rechazado: viene de una página que no es el panel de KlippEye ({origin}).",
+ "Request refused: it comes from another site.": "Petición rechazada: viene de otro sitio.",
+ "Login required: open the dashboard and enter the password.": "Hay que iniciar sesión: abre el panel e introduce la contraseña.",
+ "Too many wrong attempts: try again in {seconds} seconds.": "Demasiados intentos fallidos: inténtalo de nuevo dentro de {seconds} segundos.",
+ "Wrong password.": "Contraseña incorrecta.",
+ "Guests can only look: log in with the main password to do this.": "Los invitados solo pueden mirar: para hacer esto entra con la contraseña principal.",
+ "The guest password must be different from the main one.": "La contraseña de invitados debe ser distinta de la principal.",
+ "KlippEye · Login": "KlippEye · Acceso",
+ "This printer is protected by a password.": "Esta impresora está protegida con una contraseña.",
+ "Log in": "Entrar",
+ "Forgot the password? On the Raspberry: <code>klippeye password remove</code>": "¿Olvidaste la contraseña? En la Raspberry: <code>klippeye password remove</code>",
+ "The request is too large.": "La petición es demasiado grande.",
+ "Too many camera views are open: close one and try again.": "Hay demasiadas vistas de la cámara abiertas: cierra una e inténtalo de nuevo.",
+ "The app is being downloaded for another phone: try again in a minute.": "La app se está descargando para otro teléfono: inténtalo de nuevo en un minuto."
 }

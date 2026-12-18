@@ -62,7 +62,7 @@ const LIGHT_KINDS = ["output_pin", "led", "neopixel", "dotstar", "pca9533", "pca
  */
 function deriveParts(configfile, commands, objects) {
   const settings = configfile.settings || {};
-  const raw = configfile.config || {};
+  const raw = configfile.config || settings;   // 1.198.11: only the LED effects' `leds` are read from it, and `settings` has it too (a guest cannot ask for `config`)
   const macros = Object.keys(settings)
     .filter((name) => name.startsWith("gcode_macro "))
     .map((name) => name.slice(12).toUpperCase())
@@ -230,7 +230,7 @@ function shaperMeasureDefaults(section) {
 /** Loads the capabilities; resolves null when Klipper does not answer (not ready yet). */
 async function loadCapabilities() {
   try {
-    const [configfile, commands, objects] = await Promise.all([moonraker.configfile(), moonraker.gcodeCommands(), moonraker.objectsList().catch(() => [])]);
+    const [configfile, commands, objects] = await Promise.all([moonraker.configfile("settings"), moonraker.gcodeCommands(), moonraker.objectsList().catch(() => [])]);
     return Object.keys(configfile.settings || {}).length === 0 ? null : { ...deriveCapabilities(configfile, commands), ...deriveParts(configfile, commands, objects) };
   } catch (error) {
     return null;
