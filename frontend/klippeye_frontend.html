@@ -15425,9 +15425,10 @@ function maxPowerFromConfig(fanName, config) {
     const number = parseFloat(value);
     return !isNaN(number) && number > 0 ? number : null;
   };
-  const entry = config[fanName];
+  const find = (name) => config[name] || config[name.toLowerCase()];   // `settings` lowercases its section names
+  const entry = find(fanName);
   if (entry && entry.max_power !== undefined && positive(entry.max_power)) return positive(entry.max_power);
-  const generic = config["fan_generic " + stripFanPrefix(fanName)];
+  const generic = find("fan_generic " + stripFanPrefix(fanName));
   if (generic && generic.max_power !== undefined && positive(generic.max_power)) return positive(generic.max_power);
   return 1.0;
 }
