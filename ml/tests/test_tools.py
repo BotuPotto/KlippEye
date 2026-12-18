@@ -377,6 +377,15 @@ piece = os.path.join(root, "piece.jpg")
 cv2.imwrite(piece, np.full((60, 80, 3), 200, np.uint8))
 pieces = [(piece, 1, "photo:crop", "yolo-crop"), (piece, 0, "photo:bg", "yolo-bg")]
 pasted = hard_cases.paste(base + pieces, os.path.join(root, "pasted"), 1.0, cv2, np)
+odd = os.path.join(root, "odd", "20261113-164121-benchy", "ok")
+os.makedirs(odd)
+cv2.imwrite(os.path.join(odd, "a.jpg"), np.zeros((20, 20, 3), np.uint8))
+with contextlib.redirect_stdout(io.StringIO()):
+    code = datasets.main(["--folders", os.path.join(root, "odd"), "--out", os.path.join(root, "work-odd")])
+check("1.198.19: the guard also finds a kept-out id in any folder name, and in a group", code != 0
+      and datasets.kept_out_rows([("/x/y.jpg", 0, "rec:20261113-164121-benchy", "klippeye")], datasets.kept_out_prefixes()) == ["20261113-164121-benchy"])
+os.makedirs(os.path.join(dl_out, "w__bad"), exist_ok=True)
+open(os.path.join(dl_out, "w__bad", "klippeye-source.json"), "w").write("{broken")
 check("1.198.19: a model's provenance holds the git commit, the seed, the manifest's SHA-256 and the dataset versions",
       (lambda p: p["seed"] == 7 and len(p["manifest_sha256"]) == 64 and p["git_commit"] and p["datasets"].get("w/open") == 1)(
           datasets.provenance(os.path.join(root, "work-kept", "manifest.csv"), 7, dl_out)), datasets.provenance(os.path.join(root, "work-kept", "manifest.csv"), 7, dl_out))

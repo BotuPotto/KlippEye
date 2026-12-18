@@ -166,7 +166,6 @@ def main(argv=None):
         return 1
     print("model %s (threshold %.2f), %d labelled prints" % (model.version, model.threshold, len(prints)))
     prefixes = datasets.kept_out_prefixes()   # 1.198.19: only these prints were never trained on
-    print("WARNING: only the prints in models/base/kept-out.txt are kept from training; the numbers of the others are too good.")
     results = []
     for one in prints:
         pictures = one["pictures"][:: args.every] if one["kind"] == "recording" else one["pictures"]
@@ -217,6 +216,8 @@ def main(argv=None):
     kept_out = [one for one in results if datasets.is_kept_out(one["id"], prefixes)]
     other = [one for one in results if one not in kept_out]
     details = {}
+    if other:
+        print("WARNING: only the prints in models/base/kept-out.txt are kept from training; the numbers of the others are too good.")
     for name, group, note in (("kept_out", kept_out, "KEPT-OUT PRINTS: no training list holds them (models/base/kept-out.txt), the measure to trust"),
                               ("other", other, "THE OTHER PRINTS: the model may have learned from them, these numbers are too good")):
         if group:

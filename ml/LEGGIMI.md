@@ -30,7 +30,7 @@ di Colab (compressi e condivisi da Google Drive); gira in background, quindi una
    - foto che hai già diviso: una cartella con `ok/` e `fail/`;
    - stampe andate bene, da tante stampanti (1.130): `python ml/download.py --bambu` (o `--bambu-only`, senza chiave
      Roboflow) scarica anche il [Bambu Timelapse Dataset](https://huggingface.co/datasets/v2thegreat/bambu-timelapse-dataset)
-     (la licenza è letta dalla scheda del dataset, e se non è aperta il dataset viene escluso; ~3 GB) e prende
+     (la licenza è letta da una riga `license:` del README del dataset, e se manca o non è aperta il dataset viene escluso; ~3 GB) e prende
      8 foto da ogni timelapse; uno trovato due volte conta una volta. Nessun modello giudica i timelapse se non passi
      `--model CARTELLA` (un timelapse la cui ultima foto quel modello prende per un guasto va in `doubtful.txt`): il
      modello che stai sostituendo sceglierebbe da solo una parte dei propri dati. Scrivi quelli falliti in

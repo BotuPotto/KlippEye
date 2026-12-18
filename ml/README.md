@@ -29,7 +29,7 @@ prepared (zipped and shared from Google Drive); it runs in the background, so a 
    - pictures you sorted: a folder with `ok/` and `fail/`;
    - prints going well, from many printers (1.130): `python ml/download.py --bambu` (or `--bambu-only`, no Roboflow key)
      also downloads the [Bambu Timelapse Dataset](https://huggingface.co/datasets/v2thegreat/bambu-timelapse-dataset)
-     (the licence is read from the dataset's own card, and it is left out when that is not an open one; ~3 GB) and takes
+     (the licence is read from a one-line `license:` in the dataset's own README, and the dataset is left out when it is missing or not open; ~3 GB) and takes
      8 pictures from each timelapse; one found twice counts once. No model scores the timelapses unless you pass
      `--model DIR` (a timelapse whose last picture that model takes for a failure goes to `doubtful.txt`): the model
      being replaced would choose part of its own training data. Name the failed ones in

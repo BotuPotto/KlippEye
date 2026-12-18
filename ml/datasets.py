@@ -336,13 +336,12 @@ def is_kept_out(print_id, prefixes, within=300):
 
 
 def kept_out_rows(rows, prefixes):
-    """1.198.19: the listed prints found in a list of rows, by the /recordings/<id>/ or /reviews/<id>/ in their path:
-    the guard of every way to build the list (--folders, --frames, --classes and --yolo have no print id of their own)."""
+    """1.198.19: the listed prints found in a list of rows: any folder name in a picture's path, or its group (rec:<id>,
+    rev:<id>), that is a kept-out id. The guard of every way to build the list, whatever root a copy sits under."""
     found = set()
     for row in rows:
-        for print_id in re.findall(r"[/\\](?:recordings|reviews)[/\\]([^/\\]+)", str(row[0])):
-            if is_kept_out(print_id, prefixes):
-                found.add(print_id)
+        names = re.split(r"[/\\]", str(row[0])) + ([str(row[2]).split(":", 1)[-1]] if len(row) > 2 else [])
+        found.update(n for n in names if _id_time(n) is not None and is_kept_out(n, prefixes))
     return sorted(found)
 
 
@@ -358,9 +357,13 @@ def provenance(manifest, seed, data_dir=None):
         digest = hashlib.sha256(handle.read()).hexdigest()
     versions = {}
     for path in sorted(glob.glob(os.path.join(data_dir or os.path.join(os.path.dirname(os.path.abspath(__file__)), "data"), "*", "klippeye-source.json"))):
-        with open(path, encoding="utf-8") as handle:
-            source = json.load(handle)
-        versions[source.get("slug", os.path.basename(os.path.dirname(path)))] = source.get("version")
+        name = os.path.basename(os.path.dirname(path))
+        try:
+            with open(path, encoding="utf-8") as handle:
+                source = json.load(handle)
+            versions[source.get("slug", name)] = source.get("version")
+        except (OSError, ValueError, AttributeError):   # a help only: a damaged file never stops the training
+            versions[name] = None
     return {"git_commit": commit, "seed": seed, "manifest_sha256": digest, "datasets": versions}
 
 
