@@ -1167,7 +1167,7 @@ def health():
 # 1.185.0: objects the dashboard may ask for with ?with= (the cards that follow the 1 s read), and the fields it needs
 PRINTER_EXTRAS = {"phase_correction": ["enabled", "saved", "broken", "progress", "last_run"], "idle_timeout": ["state"],
                   "manual_probe": ["is_active"], "bed_screws": ["is_active"]}  # 1.198.15: the paper test and the screws round wait for an answer
-# 1.198.15: the chart's heaters and sensors ride on the same read (the dashboard's TEMP_OBJECT)
+# 1.198.15: the chart's heaters and sensors ride on the same read. Rule written twice: TEMP_OBJECT in frontend/src/app/43a-temperatures.js
 PRINTER_TEMP_OBJECT = re.compile(r"^(extruder\d*|heater_bed|heater_generic \S+|temperature_sensor \S+|temperature_fan \S+)$")
 
 
@@ -3636,7 +3636,10 @@ def api_detector_status():
         "score_threshold": detector.limits()[0],
     }
     if request.args.get("with") == "last_analysis":  # 1.198.15: the Home strip asks once, not twice
-        answer["last"] = last_analysis_payload()
+        try:
+            answer["last"] = last_analysis_payload()
+        except Exception as error:  # a bad analysis never breaks the badge's status call
+            answer["last"] = {"ok": False, "error": str(error)}
     return jsonify(answer)
 
 @app.route("/api/print/detector/config", methods=["POST"])
@@ -3710,7 +3713,7 @@ def last_analysis_payload():
         "filename": la.get("filename"),
         "analysis": la.get("analysis"),
         "min_confidence": la.get("min_confidence"),
-        "raw": la.get("raw","")[:1000],
+        "raw": (la.get("raw") or "")[:1000],
         "alert_id": la.get("alert_id"),
         "image": la.get("image"),
         "answer": la.get("answer"),   # the person's answer from the print card: "right" | "false" | "ignore" | None

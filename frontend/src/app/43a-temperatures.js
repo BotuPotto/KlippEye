@@ -23,6 +23,7 @@ const TEMP_COLORS = [1, 2, 3, 4, 5, 6, 7, 8].map((i) => "var(--oui-chart-" + i +
 /* ---------------------------------------------------------------------------
    Which objects, and their names
    ------------------------------------------------------------------------- */
+// Rule written twice: PRINTER_TEMP_OBJECT in backend/klippeye_backend.py (what /api/printer?with= accepts); change both.
 const TEMP_OBJECT = /^(extruder\d*|heater_bed|heater_generic \S+|temperature_sensor \S+|temperature_fan \S+)$/;
 const isTempObject = (name) => TEMP_OBJECT.test(name) && !/^\S+ _/.test(name);
 /** Has a target (and a power): the heaters and the temperature fans. */
@@ -149,9 +150,14 @@ const tempHistory = (() => {
             set({ ...state, error: error.message || tx("Error") });
           }
         };
+        let lastTry = 0;
         const look = (snapshot) => {
-          if (loading || (state.ready && Date.now() - lastSample < TEMP_POLL_MS - 200)) return; // a reading every TEMP_POLL_MS
-          loading = (state.ready ? sample(snapshot) : start()).catch(noop).finally(() => (loading = null));
+          if (loading) return;
+          if (!state.ready) {
+            if (Date.now() - lastTry < TEMP_POLL_MS - 200) return; // not read yet: a new try every TEMP_POLL_MS
+            lastTry = Date.now();
+            loading = start().finally(() => (loading = null));
+          } else if (Date.now() - lastSample >= TEMP_POLL_MS - 200) loading = sample(snapshot).catch(noop).finally(() => (loading = null)); // a reading every TEMP_POLL_MS
         };
         loading = start().finally(() => (loading = null));
         stopPolling = printerSnapshot.subscribe(look);

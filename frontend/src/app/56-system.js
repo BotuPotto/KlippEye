@@ -461,13 +461,14 @@ function useUpdateDialog() {
     let first = true; // startPolling reads at once: the update has not been seen busy yet, so the first run waits
     pollTimer.current = startPolling(async () => {
       if (first) return void (first = false);
-      if (Date.now() - startedAt > UPDATE_POLL_LIMIT_MS) {
+      const status = await fetchResult("/machine/update/status");
+      if (!status) return;
+      // the limit counts after a read: a phone that slept through the update (no polling while hidden) still sees it finished
+      if (status.busy && Date.now() - startedAt > UPDATE_POLL_LIMIT_MS) {
         stopWatching();
         patch({ cancel: { text: tx("Close") } }); // still running: let the user leave the dialog
         return;
       }
-      const status = await fetchResult("/machine/update/status");
-      if (!status) return;
       if (status.busy) {
         percent = Math.min(90, percent + 2);
         return progress(percent, tx("Busy..."));

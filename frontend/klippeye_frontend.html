@@ -9731,6 +9731,7 @@ function polledStore(initial, ms, read, onSet) {
         if (users === 0 && stop) {
           stop();
           stop = null;
+          state = initial; // a new mount must not show what was read long ago
         }
       };
     },
@@ -12850,7 +12851,7 @@ function useCardMorph(listRef, moment) {
 
 /** How often Klipper is asked how it is, by situation (ms). */
 const KLIPPER_WATCH_MS = {
-  ready: 8000, // all is well: now and then (a shutdown line in the console and the emergency stop ask at once)
+  ready: 4000, // all is well: now and then (a shutdown line in the console and the emergency stop ask at once)
   fault: 2000, // Klipper is not ready: a quicker rhythm
   restarting: 1000, // a restart is under way
   alert: 500, // just after something that may shut Klipper down
@@ -15895,7 +15896,7 @@ function FanList() {
    A name starting with _ stays hidden. Nothing to show: no card.
    ========================================================================== */
 
-const DEVICES_POLL_MS = 3000;
+const DEVICES_POLL_MS = 10000; // 1.198.15: a change made here is shown at once (patch) and read again; other changes wait up to this long
 const DEVICE_SLIDER_SEND_MS = 250;
 
 const powerApi = {
@@ -16357,6 +16358,7 @@ const TEMP_COLORS = [1, 2, 3, 4, 5, 6, 7, 8].map((i) => "var(--oui-chart-" + i +
 /* ---------------------------------------------------------------------------
    Which objects, and their names
    ------------------------------------------------------------------------- */
+// Rule written twice: PRINTER_TEMP_OBJECT in backend/klippeye_backend.py (what /api/printer?with= accepts); change both.
 const TEMP_OBJECT = /^(extruder\d*|heater_bed|heater_generic \S+|temperature_sensor \S+|temperature_fan \S+)$/;
 const isTempObject = (name) => TEMP_OBJECT.test(name) && !/^\S+ _/.test(name);
 /** Has a target (and a power): the heaters and the temperature fans. */
@@ -16483,9 +16485,14 @@ const tempHistory = (() => {
             set({ ...state, error: error.message || tx("Error") });
           }
         };
+        let lastTry = 0;
         const look = (snapshot) => {
-          if (loading || (state.ready && Date.now() - lastSample < TEMP_POLL_MS - 200)) return; // a reading every TEMP_POLL_MS
-          loading = (state.ready ? sample(snapshot) : start()).catch(noop).finally(() => (loading = null));
+          if (loading) return;
+          if (!state.ready) {
+            if (Date.now() - lastTry < TEMP_POLL_MS - 200) return; // not read yet: a new try every TEMP_POLL_MS
+            lastTry = Date.now();
+            loading = start().finally(() => (loading = null));
+          } else if (Date.now() - lastSample >= TEMP_POLL_MS - 200) loading = sample(snapshot).catch(noop).finally(() => (loading = null)); // a reading every TEMP_POLL_MS
         };
         loading = start().finally(() => (loading = null));
         stopPolling = printerSnapshot.subscribe(look);
@@ -22983,7 +22990,7 @@ function ExtruderCard({ hotend, onGcode, onEditTemperature }) {
    written to printer.cfg: a restart of Klipper brings the config values back.
    ========================================================================== */
 
-const TUNE_POLL_MS = 2000;
+const TUNE_POLL_MS = 4000;
 const TUNE_SEND_DELAY_MS = 500; // taps on − / + within this time are sent once
 const TUNE_HOLD_MS = 4000; // after a change the field keeps the value typed until Klipper reports it (or this time passes)
 const TUNE_QUERY =
@@ -23248,7 +23255,7 @@ function TuneCard({ capabilities, onGcode }) {
    Without [job_queue] in moonraker.conf none of this shows.
    ========================================================================== */
 
-const QUEUE_POLL_MS = 4000;
+const QUEUE_POLL_MS = 8000;
 const QUEUE_COPIES_MAX = 50;
 
 const jobQueueApi = {
@@ -29416,13 +29423,14 @@ function useUpdateDialog() {
     let first = true; // startPolling reads at once: the update has not been seen busy yet, so the first run waits
     pollTimer.current = startPolling(async () => {
       if (first) return void (first = false);
-      if (Date.now() - startedAt > UPDATE_POLL_LIMIT_MS) {
+      const status = await fetchResult("/machine/update/status");
+      if (!status) return;
+      // the limit counts after a read: a phone that slept through the update (no polling while hidden) still sees it finished
+      if (status.busy && Date.now() - startedAt > UPDATE_POLL_LIMIT_MS) {
         stopWatching();
         patch({ cancel: { text: tx("Close") } }); // still running: let the user leave the dialog
         return;
       }
-      const status = await fetchResult("/machine/update/status");
-      if (!status) return;
       if (status.busy) {
         percent = Math.min(90, percent + 2);
         return progress(percent, tx("Busy..."));

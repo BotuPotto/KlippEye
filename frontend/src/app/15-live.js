@@ -263,6 +263,7 @@ function polledStore(initial, ms, read, onSet) {
         if (users === 0 && stop) {
           stop();
           stop = null;
+          state = initial; // a new mount must not show what was read long ago
         }
       };
     },

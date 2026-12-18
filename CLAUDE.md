@@ -81,6 +81,7 @@ Home Assistant / MQTT, updates, guided set-up. A help button (`HelpButton`) next
 - `backend/camera_snapshot.py` ↔ `frontend/src/app/16-settings.js` (the default snapshot);
 - `--oui-dur-exit` in `00-tokens.css` ↔ `LAYER_EXIT_MS` in `app/22-motion.js`;
 - `guess_z_moves` in `backend/camera_calibration.py` ↔ `guessZMoves` in `frontend/src/app/13-capabilities.js`;
+- `PRINTER_TEMP_OBJECT` (backend) ↔ `TEMP_OBJECT` in `frontend/src/app/43a-temperatures.js`;
 - `CONFIG_SPEC` (backend) ↔ its translations and the settings page (`59a-detector-settings.js`);
 - the monitor's `stats["status"]` lines (`klippeye_backend.py`, `monitor_core.py`) ↔ `DETECTOR_STATUS_TEXTS` in
   `app/55-ai-monitor.js` (`tests/backend/test_status_texts.py` checks them).

@@ -12,7 +12,7 @@
    written to printer.cfg: a restart of Klipper brings the config values back.
    ========================================================================== */
 
-const TUNE_POLL_MS = 2000;
+const TUNE_POLL_MS = 4000;
 const TUNE_SEND_DELAY_MS = 500; // taps on − / + within this time are sent once
 const TUNE_HOLD_MS = 4000; // after a change the field keeps the value typed until Klipper reports it (or this time passes)
 const TUNE_QUERY =

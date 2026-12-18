@@ -18,7 +18,7 @@
 
 /** How often Klipper is asked how it is, by situation (ms). */
 const KLIPPER_WATCH_MS = {
-  ready: 8000, // all is well: now and then (a shutdown line in the console and the emergency stop ask at once)
+  ready: 4000, // all is well: now and then (a shutdown line in the console and the emergency stop ask at once)
   fault: 2000, // Klipper is not ready: a quicker rhythm
   restarting: 1000, // a restart is under way
   alert: 500, // just after something that may shut Klipper down

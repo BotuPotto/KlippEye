@@ -9,13 +9,14 @@ The dashboard asks the printer for less when it sits idle, and a camera nobody w
   monitor's state and the last verdict instead of twice.
 - On a desktop screen, and with the queue, Spoolman, power devices and timelapse switched on, the idle dashboard now stays
   under five requests a second. It used to reach six.
-- Klipper's state is checked every 8 s when all is well (it was 4 s). A shutdown line in the console or the emergency stop
-  still ask at once.
+- The power devices, pins and filament sensors are read every 10 s (it was 3 s). A switch you press here shows at once
+  and is read again. The queue is read every 8 s (4 s before) and the tuning values every 4 s (2 s before).
 - Every poll stops while the page is in the background, including the light details, the print review, the tuning
   card, the bed screws round, the paper test, the Home Assistant status and the update watch. The tuning values are read
   once even when two cards show them.
 - A camera in MJPEG or WebRTC mode keeps its last picture when you leave the tab, and the stream closes. It opens again
-  when you come back.
+  when you come back. The last picture is kept only for a camera on the dashboard's own address; a camera on another
+  port shows a dark box meanwhile.
 
 ## 1.198.14
 

@@ -10,7 +10,7 @@
    Without [job_queue] in moonraker.conf none of this shows.
    ========================================================================== */
 
-const QUEUE_POLL_MS = 4000;
+const QUEUE_POLL_MS = 8000;
 const QUEUE_COPIES_MAX = 50;
 
 const jobQueueApi = {

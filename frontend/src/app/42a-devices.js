@@ -9,7 +9,7 @@
    A name starting with _ stays hidden. Nothing to show: no card.
    ========================================================================== */
 
-const DEVICES_POLL_MS = 3000;
+const DEVICES_POLL_MS = 10000; // 1.198.15: a change made here is shown at once (patch) and read again; other changes wait up to this long
 const DEVICE_SLIDER_SEND_MS = 250;
 
 const powerApi = {
