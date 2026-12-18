@@ -1,5 +1,31 @@
 # Changelog (Cosa cambia in ogni release)
 
+## 1.198.17
+
+The look: the speed and flow rows appear once, file names stay whole, small buttons are easier to hit, and the page does less work while it moves.
+
+- On a computer, during a print, Speed and Flow showed twice: in their own card and again in the Tune card set aside below.
+  The Tune card set aside below now leaves out its Print rows (Speed and Flow) during a print and keeps the others.
+- The file list on a phone has two columns below 420 px wide (three broke names like `Benchy_0.2mm_PLA.gcode` in the
+  middle of a word). During a print, a file's button adds the file to the queue when the printer has one. Without a
+  queue it is off and says that a print is running. It used to offer Print and leave Moonraker to refuse it.
+- The small round button that sets a Tune value back to printer.cfg and the shaper table's «pick» buttons now answer a
+  tap in a 44 px square around them, like the other small buttons.
+- The Extruder card's macro buttons (Wipe and the like) are drawn as buttons of normal height in the middle of the
+  heater's tile, not as one large empty tile.
+- Progress bars fill with a scale instead of a width, and the Aurora look slides its glow with a transform instead of
+  redrawing a background for ever. Both move without reflowing the page, which matters on a Raspberry's browser and a
+  phone. The end of a filled bar is a little flatter.
+- The settings panel on a phone no longer animates its size when a page opens inside it: it switches at once and the
+  page slides in.
+- With «reduce motion» on, the pulsing dots of the AI monitor and of the log, and the loading ring's growing dash,
+  stand still.
+- The tab icon drawn for another brand's logo and the browser bar's colour now read the dashboard's colour tokens. The
+  accent wheel in Appearance is drawn from the same list of colours as the choices beside it. The browser bar now also
+  follows the look you choose.
+- The page carries fewer unused style rules: Tailwind's purge no longer keeps a rule just because its name appears in a
+  comment.
+
 ## 1.198.16
 
 Dialogs now work with the keyboard and a screen reader, and they all share one piece of code.

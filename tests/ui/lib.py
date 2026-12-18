@@ -212,3 +212,25 @@ def is_poll(req):
 
 def is_noise(req):
     return req["u"].endswith(".png") or req["u"] == "/" or "fonts.g" in req["u"]
+
+
+# a 44 px square around each element answers its taps: four points 21 px from the centre hit the element (or its touch area)
+HIT_JS = """(sel) => {
+  const bad = []; let n = 0;
+  for (const el of document.querySelectorAll(sel)) {
+    const cs = getComputedStyle(el); if (cs.display === 'none' || cs.visibility === 'hidden') continue;
+    el.scrollIntoView({ block: 'center' });
+    const r = el.getBoundingClientRect(); if (r.width < 2) continue;
+    n += 1;
+    const cx = r.left + r.width / 2, cy = r.top + r.height / 2;
+    for (const [x, y] of [[cx - 21, cy], [cx + 21, cy], [cx, cy - 21], [cx, cy + 21]]) {
+      const t = document.elementFromPoint(x, y);
+      if (!(t && (t === el || el.contains(t)))) { bad.push((el.getAttribute('aria-label') || el.className) + ' @' + Math.round(x - cx) + ',' + Math.round(y - cy) + ' -> ' + (t && (t.className || t.tagName))); break; }
+    }
+  }
+  return { n, bad };
+}"""
+
+
+def hits(P, sel):
+    return P.pg.evaluate(HIT_JS, sel)

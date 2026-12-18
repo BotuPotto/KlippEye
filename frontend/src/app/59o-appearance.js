@@ -148,7 +148,7 @@ function AccentChoice() {
       h(
         "button",
         { type: "button", role: "radio", "aria-checked": custom, className: cx("accent-swatch", custom && "is-on"), "data-accent": "custom", onClick: () => setWheel(true) },
-        h("span", { className: "accent-swatch__dot accent-swatch__dot--wheel", style: custom ? { background: (accentTokens(current) || {}).accent } : undefined }),
+        h("span", { className: "accent-swatch__dot accent-swatch__dot--wheel", style: { background: custom ? (accentTokens(current) || {}).accent : ACCENT_WHEEL } }),
         h("span", { className: "accent-swatch__name" }, tx("Your own")),
       ),
     ),

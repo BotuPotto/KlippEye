@@ -72,7 +72,7 @@ function DesktopPrintCard({ status, controls, monitor }) {
       h(
         "div",
         { className: "desk-print__bar" },
-        h("div", { className: "oui-progress" }, h("div", { className: "oui-progress__bar", style: { width: status.pct + "%" } })),
+        h("div", { className: "oui-progress" }, h("div", { className: "oui-progress__bar", style: progressStyle(status.pct) })),
         h("span", { className: "oui-badge oui-badge--info print-pct" }, status.pct + "%"),
       ),
       h(
@@ -229,7 +229,7 @@ function DesktopDevicePage({ printStatus, printControls, status, capabilities, m
     mmu: h(MmuCard, { onGcode }),
     devices: h(DevicesCard),
     extruder: printStatus.state !== "printing" && h(ExtruderCard, { hotend: status.hotend, onGcode, onEditTemperature }), // out of the way while a job prints
-    tune: h(TuneCard, { capabilities, onGcode }),
+    tune: h(TuneCard, { capabilities, onGcode, without: moment === "print" ? "print" : null }), // 1.198.17: the moment's own Speed and flow card has those two rows
     next: h(NextPrintsCard, { onPrint }),
     filament: h(FilamentPauseCard, { onGcode }),
     speed: h(SpeedFlowCard, { capabilities, onGcode }),

@@ -94,10 +94,14 @@ def unescape(text):
     return re.sub(r"\\(.)", r"\1", text)
 
 
+# a comment or a string of the sources; only the strings are read (a class named in a comment keeps no rule)
+STRINGS = re.compile(r"//[^\n]*|/\*.*?\*/|\"(?:\\.|[^\"\\\n])*\"|'(?:\\.|[^'\\\n])*'|`(?:\\.|[^`\\])*`", re.S)
+
+
 def used_tokens():
     toks = set()
     for p in glob.glob(os.path.join(SRC_APP, "*.js")):
-        text = read(p)
+        text = " ".join(m for m in STRINGS.findall(read(p)) if m[0] not in "/")
         toks.update(re.findall(r"[^\s\"'`]+", text))
         # tokens glued to template placeholders: `foo ${x} bar` is split already; also cut on ${...}
         for t in list(toks):

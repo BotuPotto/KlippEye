@@ -41,7 +41,6 @@
    Update dialog (confirm → progress → done): uses the .sheet-* frame
    ========================================================================== */
 .dialog-progress { margin-top: 14px; }
-.dialog-progress .oui-progress__bar { transition: width var(--oui-dur-bar) var(--oui-ease); }
 .sheet-body { max-height: 56vh; padding: 0 22px 8px; overflow: auto; }
 .dialog-log-section { margin-top: 14px; }
 .dialog-log { max-height: 220px; padding: 12px; overflow: auto; font-family: var(--oui-font-mono); font-size: 12px; line-height: 1.5; color: var(--oui-text-2); }

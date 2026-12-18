@@ -33,15 +33,6 @@
   --tw-ring-offset-shadow: 0 0 #0000;
   --tw-ring-shadow: 0 0 #0000;
   --tw-shadow: 0 0 #0000;
-  --tw-blur: ;
-  --tw-brightness: ;
-  --tw-contrast: ;
-  --tw-grayscale: ;
-  --tw-hue-rotate: ;
-  --tw-invert: ;
-  --tw-saturate: ;
-  --tw-sepia: ;
-  --tw-drop-shadow: ;
 }
 /*! tailwindcss v3.4.18 | MIT License | https://tailwindcss.com*/
 *, :after, :before { box-sizing: border-box; border: 0 solid #e5e7eb; }
@@ -138,24 +129,7 @@ svg,
 video { display: block; vertical-align: middle; }
 img, video { max-width: 100%; height: auto; }
 [hidden]:where(:not([hidden=until-found])) { display: none; }
-.container { width: 100%; }
-@media (min-width:640px) {
-  .container { max-width: 640px; }
-}
-@media (min-width:768px) {
-  .container { max-width: 768px; }
-}
-@media (min-width:1024px) {
-  .container { max-width: 1024px; }
-}
-@media (min-width:1280px) {
-  .container { max-width: 1280px; }
-}
-@media (min-width:1536px) {
-  .container { max-width: 1536px; }
-}
 .pointer-events-none { pointer-events: none; }
-.visible { visibility: visible; }
 .fixed { position: fixed; }
 .absolute { position: absolute; }
 .relative { position: relative; }
@@ -206,14 +180,11 @@ img, video { max-width: 100%; height: auto; }
 .gap-3 { gap: .75rem; }
 .gap-4 { gap: 1rem; }
 .gap-6 { gap: 1.5rem; }
-.rounded { border-radius: .25rem; }
 .rounded-full { border-radius: 9999px; }
 .border { border-width: 1px; }
 .py-4 { padding-top: 1rem; padding-bottom: 1rem; }
-.uppercase { text-transform: uppercase; }
 .outline { outline-style: solid; }
 .ring { --tw-ring-offset-shadow: var(--tw-ring-inset) 0 0 0 var(--tw-ring-offset-width) var(--tw-ring-offset-color); --tw-ring-shadow: var(--tw-ring-inset) 0 0 0 calc(3px + var(--tw-ring-offset-width)) var(--tw-ring-color); box-shadow: var(--tw-ring-offset-shadow),var(--tw-ring-shadow),var(--tw-shadow,0 0 #0000); }
-.filter { filter: var(--tw-blur) var(--tw-brightness) var(--tw-contrast) var(--tw-grayscale) var(--tw-hue-rotate) var(--tw-invert) var(--tw-saturate) var(--tw-sepia) var(--tw-drop-shadow); }
 @media (min-width:768px) {
   .md\:col-span-2 { grid-column: span 2/span 2; }
 }
@@ -234,6 +205,8 @@ img, video { max-width: 100%; height: auto; }
   /* ---- backdrop ---- */
   --oui-bg: #040507;
   --oui-backdrop-rgb: 122, 92, 255;             /* the dark violet of the logo's tile: pools of it fade to the black above */
+  --oui-logo-tile: #080b11;                     /* 1.198.17: the logo's tile drawn into the tab icon: fixed, in every mode, look and accent */
+  --oui-logo-glow-rgb: 122, 92, 255;
 
   /* ---- stacking (1.198.16): the layers from the lowest; a new one takes a token, never a number ---- */
   --oui-z-page: 900;            /* bars floating over the page */
@@ -753,8 +726,8 @@ button.oui-tile:active { transform: scale(0.985); background: var(--oui-surface-
 .oui-card__fold { display: grid; flex-shrink: 0; place-items: center; width: 36px; height: 36px; padding: 0; border: 0; border-radius: 50%; background: transparent; color: var(--oui-text-3); cursor: pointer; transition: transform var(--oui-dur-fast) var(--oui-ease), background var(--oui-dur-fast) var(--oui-ease); }
 /* 1.154.0: the small round buttons keep their look but answer a tap anywhere in a 44 px square around them (the neighbours keep
    their own space: the square is at most 4 px past a button, and the gaps between them are 6 px or more) */
-.oui-card__fold, .fan-step, .help-btn, .ai-header-badge { position: relative; }
-.oui-card__fold::after, .fan-step::after, .header-btn::after, .help-btn::after, .ai-header-badge::after, .file-card__more::after {
+.oui-card__fold, .fan-step, .help-btn, .ai-header-badge, .tune-reset { position: relative; }
+.oui-card__fold::after, .fan-step::after, .header-btn::after, .help-btn::after, .ai-header-badge::after, .file-card__more::after, .tune-reset::after {
   content: "";
   position: absolute;
   z-index: 1;
@@ -961,11 +934,14 @@ select.oui-field option { background: var(--oui-glass-solid); color: var(--oui-t
   background: var(--oui-inset);
   border-radius: var(--oui-r-pill);
 }
+/* 1.198.17: full width, scaled to the value by progressStyle() (a transform, not a width, so a new value does not relayout) */
 .oui-progress__bar {
+  width: 100%;
   height: 100%;
   border-radius: var(--oui-r-pill);
   background: linear-gradient(90deg, var(--oui-accent-strong), var(--oui-accent-text));
-  transition: width var(--oui-dur-bar) var(--oui-ease);
+  transform-origin: left;
+  transition: transform var(--oui-dur-bar) var(--oui-ease);
 }
 .oui-progress__bar--ok { background: linear-gradient(90deg, color-mix(in srgb, var(--oui-ok) 84%, var(--oui-black)), var(--oui-ok)); }
 .oui-progress__bar--warn { background: linear-gradient(90deg, color-mix(in srgb, var(--oui-warn) 84%, var(--oui-black)), var(--oui-warn)); }
@@ -1473,6 +1449,8 @@ body:has(.modal, .confirm-overlay, .sheet-overlay, .screen) .bottom-nav { opacit
 .oui-switch__knob { transition-timing-function: cubic-bezier(0.34, 1.56, 0.64, 1); }
 @media (prefers-reduced-motion: reduce) {
   .oui-progress--live > .oui-progress__bar::after, .ai-header-badge__dot { animation: none !important; }
+  /* 1.198.17: the pulses of the AI dots, the busy log dot and the loading ring's dash stand still (the ring keeps turning) */
+  .ai-dot--alert, .ai-dot--pulse, .logs-hint--busy .oui-dot, .klipper-state__ring circle { animation: none; }
 }
 
 /* ---- 1.134: Home follows the moment of the print (app/99-main.js) ---- */
@@ -2757,7 +2735,7 @@ body.is-pulling { overscroll-behavior-y: none; }
 .files-sort__icon { display: flex; color: var(--oui-text-2); }
 .files-sort__label { flex: 1; min-width: 0; font-size: 14px; font-weight: 500; color: var(--oui-text-2); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; } /* 1.101: one line, as the other pills */
 .files-hint { margin: -4px 4px 12px; }
-.files-grid { grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 12px; } /* 3 columns on a phone (see the media query below), up to 5 on a wide screen */
+.files-grid { grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 12px; } /* 3 columns on a wide phone, 2 below 420 px (media queries below), up to 5 on a wide screen */
 .files-notice { grid-column: 1 / -1; padding: 12px 4px; }
 
 .file-card {
@@ -2815,7 +2793,7 @@ body.is-pulling { overscroll-behavior-y: none; }
 }
 .file-card__more:active { transform: scale(0.92); }
 
-/* phones: three tiles per row, so the tile is a compact one (two on the narrowest, 1.101) */
+/* phones: three tiles per row, so the tile is a compact one (two below 420 px, 1.198.17) */
 @media (max-width: 600px) {
   .files-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
   .file-card { --oui-pad: 6px; --oui-r-in: calc(var(--oui-r-field) - var(--oui-pad)); gap: 8px; padding: var(--oui-pad) var(--oui-pad) 8px; border-radius: var(--oui-r-field); }
@@ -2856,7 +2834,7 @@ body.is-pulling { overscroll-behavior-y: none; }
 .file-details__list dd { margin: 0; padding: 9px 0; border-top: 1px solid var(--oui-stroke); font-size: 14px; }
 .file-details__list dt { padding-right: 16px; color: var(--oui-text-2); }
 .file-details__list dd { color: var(--oui-text); font-weight: 600; text-align: right; overflow-wrap: anywhere; font-variant-numeric: tabular-nums; }
-@media (max-width: 359px) {
+@media (max-width: 419px) { /* 1.198.17: three columns broke the names inside words at 390 px */
   .files-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
 
@@ -3077,25 +3055,9 @@ body.is-pulling { overscroll-behavior-y: none; }
 .preset-chips { display: grid; grid-template-columns: repeat(auto-fill, minmax(34px, 1fr)); gap: 8px; margin-top: 12px; }
 .preset-chips .oui-chip { min-width: 0; padding: 0; }
 
-/* ---- one-tap macro tiles (also used by the calibration card) ---- */
-.macro-btn {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  min-width: 0;
-  padding: 8px 6px;
-  border: 0;
-  border-radius: var(--oui-r-field);
-  background: var(--oui-surface-2);
-  color: var(--oui-text);
-  font-size: 13px;
-  font-weight: 600;
-  line-height: 1.2;
-  text-align: center;
-  transition: background var(--oui-dur-fast) var(--oui-ease), transform var(--oui-press-dur) var(--oui-press-ease);
-}
-.macro-btn:hover { background: var(--oui-surface-3); }
-.macro-btn:active { transform: scale(0.96); background: var(--oui-accent-soft); color: var(--oui-accent-text); }
+/* ---- one-tap macros next to the hotend: buttons of their own height, in the middle of the heater's tile (1.198.17) ---- */
+.extruder-macros { align-content: center; }
+.extruder-macro { min-width: 0; padding: 0 6px; font-size: 13px; }
 
 /* 1.101: one long word («Extrusionsvorschub») is split at a syllable instead of running out of its half */
 .extruder-fields .oui-label { hyphens: auto; overflow-wrap: break-word; }
@@ -4031,7 +3993,6 @@ button.ai-header-badge { cursor: pointer; font: inherit; color: inherit; }
    Update dialog (confirm → progress → done): uses the .sheet-* frame
    ========================================================================== */
 .dialog-progress { margin-top: 14px; }
-.dialog-progress .oui-progress__bar { transition: width var(--oui-dur-bar) var(--oui-ease); }
 .sheet-body { max-height: 56vh; padding: 0 22px 8px; overflow: auto; }
 .dialog-log-section { margin-top: 14px; }
 .dialog-log { max-height: 220px; padding: 12px; overflow: auto; font-family: var(--oui-font-mono); font-size: 12px; line-height: 1.5; color: var(--oui-text-2); }
@@ -4655,7 +4616,7 @@ button.ai-header-badge { cursor: pointer; font: inherit; color: inherit; }
 .shaper-row { cursor: pointer; }
 .shaper-row:hover { background: var(--oui-surface-2); }
 .shaper-row.is-selected { background: var(--oui-accent-soft); }
-.shaper-row__pick { display: inline-flex; align-items: center; gap: 5px; min-height: 32px; padding: 0; border: 0; background: none; color: var(--oui-text); font: inherit; font-weight: 600; cursor: pointer; }
+.shaper-row__pick { display: inline-flex; align-items: center; gap: 5px; min-height: 44px; min-width: 44px; padding: 0; /* 1.198.17: the table clips an ::after, so the button itself is 44 px */ border: 0; background: none; color: var(--oui-text); font: inherit; font-weight: 600; cursor: pointer; }
 .shaper-row__key { flex: none; width: 8px; height: 8px; border-radius: 3px; }
 .shaper-row__tag { margin-left: 6px; font-size: 12px; }
 .shaper-note { margin-top: 10px; }
@@ -4702,7 +4663,7 @@ button.ai-header-badge { cursor: pointer; font: inherit; color: inherit; }
   .shaper-table thead th { font-size: 12px; font-weight: 400; }
   .shaper-table tbody th, .shaper-table td { font-size: 12px; }
   .shaper-row__tag { display: flex; width: fit-content; min-height: 20px; margin: 0 0 4px 13px; padding: 0 8px; font-size: 12px; }
-  .shaper-row__pick { min-height: 28px; gap: 4px; }
+  .shaper-row__pick { gap: 4px; }
 }
 
 /* 1.181.0: Shake&Tune's graph and its recommendations */
@@ -5009,7 +4970,6 @@ button.ai-header-badge { cursor: pointer; font: inherit; color: inherit; }
 .accent-swatch { display: flex; flex-direction: column; align-items: center; gap: 6px; min-height: 72px; padding: 10px 6px; border: 1px solid var(--oui-stroke); border-radius: var(--oui-r-tile); background: var(--oui-surface-2); color: var(--oui-text-2); font: inherit; font-size: 12px; cursor: pointer; }
 .accent-swatch.is-on { border-color: var(--oui-accent); color: var(--oui-text); box-shadow: inset 0 0 0 1px var(--oui-accent); }
 .accent-swatch__dot { width: 28px; height: 28px; border-radius: 50%; box-shadow: inset 0 0 0 2px rgba(var(--oui-white-rgb), 0.2); }
-.accent-swatch__dot--wheel { background: conic-gradient(var(--oui-red), #ffc06b, #8fdc7a, #5fd4c4, #8ab4ff, #b79cff, #ff9ccf, var(--oui-red)); }
 .accent-swatch__name { text-align: center; }
 .accent-wheel { margin-top: 12px; }
 
@@ -5060,7 +5020,7 @@ button.ai-header-badge { cursor: pointer; font: inherit; color: inherit; }
 .set-entry.is-off .oui-row__name { color: var(--oui-text-3); }
 
 /* ---- 1.65: a page fills the phone's screen; on a computer the menu is one panel in the middle ---- */
-.drawer { transition: width var(--oui-dur-slow) var(--oui-ease), top var(--oui-dur-slow) var(--oui-ease), bottom var(--oui-dur-slow) var(--oui-ease), left var(--oui-dur-slow) var(--oui-ease), border-radius var(--oui-dur-slow) var(--oui-ease); }
+/* 1.198.17: the panel grows into the page at once (no animation of width, top and left, which relayouts the page every frame); the page slides in */
 .drawer.drawer--full { top: 0; bottom: 0; left: 0; width: 100vw; padding-top: env(safe-area-inset-top, 0); border: 0; border-radius: 0; box-shadow: none; }
 
 .drawer-overlay--panel { display: grid; place-items: center; padding: 24px; }
@@ -6087,16 +6047,20 @@ html[data-look="aurora"] {
   --oui-r-card: 30px;
   --oui-r-tile: 24px;
 }
+/* 1.198.17: the gradient is drawn once, 40% larger than the screen, and slides with a transform (it was a background-position
+   animated for ever under blurred cards: a repaint of the whole page every frame) */
 html[data-look="aurora"] body::before {
+  inset: 0 auto auto 0;
+  width: 140%;
+  height: 140%;
   background:
     radial-gradient(60% 45% at 10% 5%, rgba(var(--oui-accent-rgb), 0.38), transparent 70%),
     radial-gradient(55% 40% at 95% 35%, color-mix(in srgb, var(--oui-accent) 40%, rgba(255, 110, 180, 0.4)), transparent 70%),
     radial-gradient(70% 45% at 40% 105%, rgba(var(--oui-backdrop-rgb), 0.35), transparent 70%),
     var(--oui-bg);
-  background-size: 140% 140%;
   animation: aurora-drift 40s ease-in-out infinite alternate;
 }
-@keyframes aurora-drift { from { background-position: 0% 0%; } to { background-position: 100% 60%; } }
+@keyframes aurora-drift { to { transform: translate(-28.57%, -17.14%); } }
 @media (prefers-reduced-motion: reduce) { html[data-look="aurora"] body::before { animation: none; } }
 html[data-look="aurora"] .oui-card { -webkit-backdrop-filter: blur(26px) saturate(1.6); backdrop-filter: blur(26px) saturate(1.6); }
 html[data-mode="light"][data-look="aurora"] {
@@ -10952,7 +10916,7 @@ function usePrinterFunctions() {
    ========================================================================== */
 
 /** Written by build.py from the VERSION file of the release; stays as it is when the page is built by hand. */
-const DASHBOARD_RELEASE = "1.198.16";
+const DASHBOARD_RELEASE = "1.198.17";
 const dashboardRelease = () => (DASHBOARD_RELEASE.startsWith("__") ? "sviluppo" : DASHBOARD_RELEASE);
 
 /** The interface level this page needs from the backend (the backend says its own in /api/version). */
@@ -11283,11 +11247,13 @@ function drawTabIcon(src, size, rounded) {
           ctx.closePath();
           ctx.clip();
         }
-        ctx.fillStyle = "#080b11";
+        const tokens = getComputedStyle(document.documentElement);
+        ctx.fillStyle = tokens.getPropertyValue("--oui-logo-tile").trim();
         ctx.fillRect(0, 0, size, size);
+        const glowRgb = tokens.getPropertyValue("--oui-logo-glow-rgb").trim();
         const glow = ctx.createRadialGradient(size * 0.5, size * 0.36, 0, size * 0.5, size * 0.36, Math.hypot(0.5, 0.64) * size * 0.64);
-        glow.addColorStop(0, "rgba(122,92,255,0.42)");
-        glow.addColorStop(1, "rgba(122,92,255,0)");
+        glow.addColorStop(0, "rgba(" + glowRgb + ",0.42)");
+        glow.addColorStop(1, "rgba(" + glowRgb + ",0)");
         ctx.fillStyle = glow;
         ctx.fillRect(0, 0, size, size);
         const naturalWidth = image.naturalWidth || 100;
@@ -11560,6 +11526,8 @@ const ACCENT_PRESETS = [
   { id: "amber", hex: "#ffc06b" },
   { id: "pink", hex: "#ff9ccf" },
 ];
+/** The accent wheel's swatch: the palette itself, in the order of the hues (red, amber, green, teal, blue, violet, pink). */
+const ACCENT_WHEEL = "conic-gradient(var(--oui-red), " + [...ACCENT_PRESETS.slice(0, -1).reverse(), ACCENT_PRESETS[ACCENT_PRESETS.length - 1]].map((preset) => preset.hex).join(", ") + ", var(--oui-red))";
 const accentLabel = (id) => ({ violet: tx("Violet"), blue: tx("Blue"), teal: tx("Teal"), green: tx("Green"), amber: tx("Amber"), pink: tx("Pink") })[id] || id;
 
 function hexToHsl(hex) {
@@ -11631,8 +11599,14 @@ function applyMode() {
   const root = document.documentElement;
   if (light) root.setAttribute("data-mode", "light");
   else root.removeAttribute("data-mode");
+}
+/** 1.198.17: the browser's bar takes the page's own colour (the token of the mode and the look), read when either changes. */
+function applyBarColour() {
   const meta = document.querySelector('meta[name="theme-color"]');
-  if (meta) meta.setAttribute("content", light ? "#eef0f5" : "#040507");
+  if (!meta) return;
+  const bg = getComputedStyle(document.documentElement).backgroundColor;
+  const rgb = bg.match(/^rgb\((\d+), (\d+), (\d+)\)$/);
+  meta.setAttribute("content", rgb ? rgbHex(rgb.slice(1).map(Number)) : bg);
 }
 
 function applyAccent() {
@@ -11646,6 +11620,7 @@ function applyAccent() {
   set("--oui-accent-text", tokens && tokens.text);
   set("--oui-on-accent", tokens && tokens.onAccent);
   set("--oui-backdrop-rgb", tokens && tokens.backdrop);
+  applyBarColour();
 }
 applyAccent();
 layoutStore.subscribe(applyAccent);
@@ -11682,6 +11657,7 @@ function applyLook() {
   const look = layoutStore.snapshot().look;
   if (LOOKS.includes(look) && look !== "oneui") document.documentElement.setAttribute("data-look", look);
   else document.documentElement.removeAttribute("data-look");
+  applyBarColour();
 }
 applyLook();
 layoutStore.subscribe(applyLook);
@@ -11694,6 +11670,8 @@ layoutStore.subscribe(applyLook);
 
 /** Joins truthy class names. */
 const cx = (...parts) => parts.filter(Boolean).join(" ");
+/** 1.198.17: the style of a progress bar's fill: a scale of its full width, so a new value moves a transform and relayouts nothing. */
+const progressStyle = (percent) => ({ transform: "scaleX(" + Math.max(0, Math.min(100, Number(percent) || 0)) / 100 + ")" });
 
 /* ---------------------------------------------------------------------------
    Layout primitives (look: css/15-surfaces.css and css/16-controls.css)
@@ -12346,7 +12324,7 @@ function UploadRows({ uploads }) {
           "div",
           { className: "upl-row__text" },
           h("span", { className: "upl-row__name" }, row.name),
-          row.state !== "done" && h("div", { className: "oui-progress upl-row__bar", role: "progressbar", "aria-valuemin": 0, "aria-valuemax": 100, "aria-valuenow": percent }, h("div", { className: cx("oui-progress__bar", row.state === "failed" && "oui-progress__bar--danger"), style: { width: percent + "%" } })),
+          row.state !== "done" && h("div", { className: "oui-progress upl-row__bar", role: "progressbar", "aria-valuemin": 0, "aria-valuemax": 100, "aria-valuenow": percent }, h("div", { className: cx("oui-progress__bar", row.state === "failed" && "oui-progress__bar--danger"), style: progressStyle(percent) })),
           h("span", { className: "upl-row__detail", "data-detail": "" }, detail),
         ),
         row.state === "failed" && h("button", { type: "button", className: "oui-btn oui-btn--sm oui-btn--danger-soft", "data-upload-retry": "", onClick: () => uploads.retry(row.id) }, tx("Retry")),
@@ -15876,7 +15854,7 @@ function FanReadout({ fan }) {
     h(
       "div",
       { className: "flex items-center gap-3" },
-      h("div", { className: "oui-progress fan-level" }, h("div", { className: "oui-progress__bar", style: { width: fan.pct + "%" } })),
+      h("div", { className: "oui-progress fan-level" }, h("div", { className: "oui-progress__bar", style: progressStyle(fan.pct) })),
       h("span", { className: "oui-badge fan-pct" }, fan.pct + "%"),
     ),
   );
@@ -19445,7 +19423,7 @@ function PrintProgressCard({ status, controls, monitor }) {
         "div",
         { className: "flex-1 min-w-0" },
         h("div", { className: "print-file" }, status.filename),
-        h("div", { className: cx("oui-progress", status.state === "printing" && "oui-progress--live") }, h("div", { className: "oui-progress__bar", style: { width: status.pct + "%" } })),
+        h("div", { className: cx("oui-progress", status.state === "printing" && "oui-progress--live") }, h("div", { className: "oui-progress__bar", style: progressStyle(status.pct) })),
       ),
     ),
     h(PrintBigFigures, { status }),
@@ -21106,7 +21084,7 @@ function GcodeSortButton({ view }) {
  * `onMenu({ file, fileName, meta, thumbnail })` runs on a long press (or right click) anywhere on the tile, and on its ⋯ button (1.56).
  * On a wide screen a tap also selects the tile (`onSelect`) and the detail panel shows it.
  */
-function FileCard({ file, meta, thumbnail, onPrint, onMenu, selected, onSelect, leaving }) {
+function FileCard({ file, meta, thumbnail, onPrint, onMenu, onQueue, printing, queueAvailable, selected, onSelect, leaving }) {
   const fileName = file.path.split("/").pop();
   const press = useLongPress(() => onMenu({ file, fileName, meta, thumbnail }));
   return h(
@@ -21140,17 +21118,25 @@ function FileCard({ file, meta, thumbnail, onPrint, onMenu, selected, onSelect, 
         h("span", { className: "file-card__fact" }, h(Icons.Spool), formatFilamentWeight(meta)),
       ),
     ),
+    // 1.198.17: while a print runs the button adds to the queue (when there is one), else it is off and says why
     h(
       "button",
-      { onClick: () => onPrint({ path: file.path, fileName, thumbnail }), "aria-label": tx("Start print"), className: "oui-btn oui-btn--accent-soft oui-btn--sm oui-btn--block" },
-      h("span", { className: "file-card__print-long" }, tx("Start print")),
-      h("span", { className: "file-card__print-short" }, txc("verb", "Print")),
+      {
+        onClick: () => (printing ? onQueue({ file, fileName, meta, thumbnail }) : onPrint({ path: file.path, fileName, thumbnail })),
+        "aria-label": printing && queueAvailable ? tx("Add to the queue") : tx("Start print"),
+        disabled: printing && !queueAvailable,
+        title: printing && !queueAvailable ? tx("A print is running") : undefined,
+        className: "oui-btn oui-btn--accent-soft oui-btn--sm oui-btn--block",
+      },
+      h("span", { className: "file-card__print-long" }, printing && queueAvailable ? tx("Add to the queue") : tx("Start print")),
+      h("span", { className: "file-card__print-short" }, printing && queueAvailable ? tx("Queue") : txc("verb", "Print")),
     ),
   );
 }
 
-function FilesCard({ list, onPrint, onMenu, selectedPath, onSelect }) {
+function FilesCard({ list, onPrint, onMenu, onQueue, printing, selectedPath, onSelect }) {
   const view = useGcodeView();
+  const queue = useJobQueue();
   const sort = GCODE_SORTS.find((one) => one.id === view.sort);
   const needsMeta = Boolean(sort && sort.meta);
   useEffect(() => {
@@ -21182,6 +21168,9 @@ function FilesCard({ list, onPrint, onMenu, selectedPath, onSelect }) {
         thumbnail: list.thumbs[row.key] || null,
         onPrint,
         onMenu,
+        onQueue,
+        printing,
+        queueAvailable: queue.available === true,
         selected: selectedPath === row.key,
         onSelect: onSelect ? () => onSelect(row.key) : undefined,
       }),
@@ -22979,7 +22968,7 @@ function ExtruderCard({ hotend, onGcode, onEditTemperature }) {
       h(HeaterTile, { kind: "hotend", heater: hotend, onEdit: () => onEditTemperature("hotend", hotend.target), className: "h-full" }),
       h(
         "div",
-        { className: cx("grid h-full gap-2", buttons.length === 1 ? "grid-cols-1" : "grid-cols-2") }, // 1.101: one macro fills the half
+        { className: cx("extruder-macros grid h-full gap-2", buttons.length === 1 ? "grid-cols-1" : "grid-cols-2") }, // 1.101: one macro fills the half width; 1.198.17: buttons, not tiles as tall as the heater
         buttons.map((macro) =>
           h(
             "button",
@@ -22990,7 +22979,7 @@ function ExtruderCard({ hotend, onGcode, onEditTemperature }) {
                 onGcode(functions[macro.id].command);
                 toast.action(macro.label);
               },
-              className: "macro-btn",
+              className: "oui-btn oui-btn--sm extruder-macro",
             },
             macro.label,
           ),
@@ -23219,7 +23208,7 @@ function TuneRow({ row, value, onSend }) {
 const TUNE_FOLDED = ["limits", "retraction"];
 const TUNE_OPEN_KEY = "ke_tune_open";
 
-function TuneCard({ capabilities, onGcode }) {
+function TuneCard({ capabilities, onGcode, without }) {
   const [opened, setOpened] = useState(() => {
     try {
       const saved = JSON.parse(storage.get(TUNE_OPEN_KEY) || "[]");
@@ -23241,7 +23230,7 @@ function TuneCard({ capabilities, onGcode }) {
   };
   const groups = tuneRows(capabilities)
     .map((group) => ({ ...group, rows: group.rows.filter((row) => values && values[row.id] !== null && values[row.id] !== undefined) }))
-    .filter((group) => group.rows.length);
+    .filter((group) => group.rows.length && group.id !== without);
   // with the minimum cruise ratio (Klipper from 2024) the old accel_to_decel is not shown
   for (const group of groups) if (group.id === "limits" && group.rows.some((row) => row.id === "mcr")) group.rows = group.rows.filter((row) => row.id !== "a2d");
 
@@ -29613,7 +29602,7 @@ function UpdateDialog({ controller }) {
         { className: "sheet-header" },
         h("div", { className: "dialog-title" }, dialog.title),
         h("div", { className: "dialog-sub" }, dialog.sub),
-        dialog.progress !== null && h("div", { className: "oui-progress dialog-progress" }, h("div", { className: "oui-progress__bar", style: { width: dialog.progress + "%" } })),
+        dialog.progress !== null && h("div", { className: "oui-progress dialog-progress" }, h("div", { className: "oui-progress__bar", style: progressStyle(dialog.progress) })),
       ),
       h(
         "div",
@@ -29661,7 +29650,7 @@ function StatBox({ label, value, percent, tone, footnote }) {
     { className: "oui-tile stat-box" },
     h("div", { className: "oui-label" }, label),
     h("div", { className: "stat-box-value" }, value),
-    h("div", { className: "oui-progress stat-bar" }, h("div", { className: cx("oui-progress__bar", tone !== "ok" && "oui-progress__bar--" + tone), style: { width: Math.min(100, percent).toFixed(0) + "%" } })),
+    h("div", { className: "oui-progress stat-bar" }, h("div", { className: cx("oui-progress__bar", tone !== "ok" && "oui-progress__bar--" + tone), style: progressStyle(percent) })),
     footnote && h("div", { className: "oui-caption stat-box-footnote" }, footnote),
   );
 }
@@ -34778,7 +34767,7 @@ function AppUpdateProgress({ progress, offer, onRetry }) {
         React.Fragment,
         null,
         h(AppStatus, { tone: "update" }, tx("Downloading the app {version}… {percent} %", { version: offer.version, percent })),
-        h("div", { className: "oui-progress set-progress", role: "progressbar", "aria-valuemin": 0, "aria-valuemax": 100, "aria-valuenow": percent }, h("div", { className: "oui-progress__bar", style: { width: percent + "%" } })),
+        h("div", { className: "oui-progress set-progress", role: "progressbar", "aria-valuemin": 0, "aria-valuemax": 100, "aria-valuenow": percent }, h("div", { className: "oui-progress__bar", style: progressStyle(percent) })),
       );
     }
     case "permission":
@@ -40497,7 +40486,7 @@ function AccentChoice() {
       h(
         "button",
         { type: "button", role: "radio", "aria-checked": custom, className: cx("accent-swatch", custom && "is-on"), "data-accent": "custom", onClick: () => setWheel(true) },
-        h("span", { className: "accent-swatch__dot accent-swatch__dot--wheel", style: custom ? { background: (accentTokens(current) || {}).accent } : undefined }),
+        h("span", { className: "accent-swatch__dot accent-swatch__dot--wheel", style: { background: custom ? (accentTokens(current) || {}).accent : ACCENT_WHEEL } }),
         h("span", { className: "accent-swatch__name" }, tx("Your own")),
       ),
     ),
@@ -41551,7 +41540,7 @@ function DesktopPrintCard({ status, controls, monitor }) {
       h(
         "div",
         { className: "desk-print__bar" },
-        h("div", { className: "oui-progress" }, h("div", { className: "oui-progress__bar", style: { width: status.pct + "%" } })),
+        h("div", { className: "oui-progress" }, h("div", { className: "oui-progress__bar", style: progressStyle(status.pct) })),
         h("span", { className: "oui-badge oui-badge--info print-pct" }, status.pct + "%"),
       ),
       h(
@@ -41708,7 +41697,7 @@ function DesktopDevicePage({ printStatus, printControls, status, capabilities, m
     mmu: h(MmuCard, { onGcode }),
     devices: h(DevicesCard),
     extruder: printStatus.state !== "printing" && h(ExtruderCard, { hotend: status.hotend, onGcode, onEditTemperature }), // out of the way while a job prints
-    tune: h(TuneCard, { capabilities, onGcode }),
+    tune: h(TuneCard, { capabilities, onGcode, without: moment === "print" ? "print" : null }), // 1.198.17: the moment's own Speed and flow card has those two rows
     next: h(NextPrintsCard, { onPrint }),
     filament: h(FilamentPauseCard, { onGcode }),
     speed: h(SpeedFlowCard, { capabilities, onGcode }),
@@ -42066,7 +42055,7 @@ function App() {
     files: h(FilesPage, {
       desktop,
       belts: { lockReason, homedAxes: status.homedAxes, busy: status.busy },
-      files: { onPrint: setPrintJob, content: desktop ? h(DesktopFilesPage, { list: files, onPrint: setPrintJob, fileActions }) : h(FilesCard, { list: files, onPrint: setPrintJob, onMenu: fileActions.openMenu }) },
+      files: { onPrint: setPrintJob, content: desktop ? h(DesktopFilesPage, { list: files, onPrint: setPrintJob, fileActions }) : h(FilesCard, { list: files, onPrint: setPrintJob, onMenu: fileActions.openMenu, onQueue: fileActions.openQueueItem, printing: printStatus.printing }) },
     }),
     config: desktop
       ? h(DesktopConfigPage, {

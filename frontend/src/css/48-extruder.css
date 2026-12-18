@@ -10,25 +10,9 @@
 .preset-chips { display: grid; grid-template-columns: repeat(auto-fill, minmax(34px, 1fr)); gap: 8px; margin-top: 12px; }
 .preset-chips .oui-chip { min-width: 0; padding: 0; }
 
-/* ---- one-tap macro tiles (also used by the calibration card) ---- */
-.macro-btn {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  min-width: 0;
-  padding: 8px 6px;
-  border: 0;
-  border-radius: var(--oui-r-field);
-  background: var(--oui-surface-2);
-  color: var(--oui-text);
-  font-size: 13px;
-  font-weight: 600;
-  line-height: 1.2;
-  text-align: center;
-  transition: background var(--oui-dur-fast) var(--oui-ease), transform var(--oui-press-dur) var(--oui-press-ease);
-}
-.macro-btn:hover { background: var(--oui-surface-3); }
-.macro-btn:active { transform: scale(0.96); background: var(--oui-accent-soft); color: var(--oui-accent-text); }
+/* ---- one-tap macros next to the hotend: buttons of their own height, in the middle of the heater's tile (1.198.17) ---- */
+.extruder-macros { align-content: center; }
+.extruder-macro { min-width: 0; padding: 0 6px; font-size: 13px; }
 
 /* 1.101: one long word («Extrusionsvorschub») is split at a syllable instead of running out of its half */
 .extruder-fields .oui-label { hyphens: auto; overflow-wrap: break-word; }

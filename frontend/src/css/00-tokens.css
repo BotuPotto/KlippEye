@@ -14,6 +14,8 @@
   /* ---- backdrop ---- */
   --oui-bg: #040507;
   --oui-backdrop-rgb: 122, 92, 255;             /* the dark violet of the logo's tile: pools of it fade to the black above */
+  --oui-logo-tile: #080b11;                     /* 1.198.17: the logo's tile drawn into the tab icon: fixed, in every mode, look and accent */
+  --oui-logo-glow-rgb: 122, 92, 255;
 
   /* ---- stacking (1.198.16): the layers from the lowest; a new one takes a token, never a number ---- */
   --oui-z-page: 900;            /* bars floating over the page */
