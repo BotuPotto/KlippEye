@@ -752,5 +752,51 @@ ok("... an address written in notifier.json wins", _c["moonraker_url"] == "http:
 _c = vn.load_config(os.path.join(_tf.mkdtemp(), "notifier.json"))
 ok("... no server.json: the addresses of always", (_c["moonraker_url"], _c["brain_url"]) == ("http://127.0.0.1:7125", "http://127.0.0.1:8085"))
 
+# ---- 1.198.13: a damaged notifier.json, failed actions of any kind, a late cancel, a verdict made during a restart
+_d = _tf.mkdtemp()
+open(os.path.join(_d, "notifier.json"), "w").write('{"ntfy": {')
+_c = vn.load_config(os.path.join(_d, "notifier.json"), strict=False)
+try:
+    vn.load_config(os.path.join(_d, "notifier.json")); _strict = False
+except ValueError:
+    _strict = True
+ok("1.198.13: a damaged notifier.json: the running service starts with the defaults, --check still says no", _c["poll_seconds"] == vn.DEFAULT_CONFIG["poll_seconds"] and _strict)
+
+import http.client as _hc
+_snaps = [vn.Snapshot(klippy="ready", print_state="standby", settings=doc(autoPause=True)),
+          vn.Snapshot(klippy="ready", print_state="printing", settings=doc(autoPause=True)),
+          vn.Snapshot(klippy="ready", print_state="printing", settings=doc(autoPause=True), ai=verdict("a", "CONTINUE")),
+          vn.Snapshot(klippy="ready", print_state="printing", settings=doc(autoPause=True), ai=verdict("b", "PAUSE"))]
+_sent = []; _stop = threading.Event(); _real = (vn.PrinterReader.snapshot, vn.PrinterReader.act)
+def _next(self, now):
+    return _snaps.pop(0) if len(_snaps) > 1 else _snaps[0]
+def _raises(self, kind): raise _hc.IncompleteRead(b"")
+vn.PrinterReader.snapshot, vn.PrinterReader.act = _next, _raises
+_c2 = cfg(poll_seconds=0.2)
+_t = threading.Thread(target=lambda: vn.run(_c2, False, _stop, outbox_sender=lambda n: _sent.append(n.kind)), daemon=True); _t.start()
+for _ in range(60):
+    if "ai_pause" in _sent: break
+    _time.sleep(0.2)
+_stop.set(); _t.join(5); vn.PrinterReader.snapshot, vn.PrinterReader.act = _real
+ok("1.198.13: an action that dies with IncompleteRead sends the 'failed, over to you' notice", "ai_pause" in _sent, _sent)
+
+s = Sim2(); s.settings = doc(autoCancel=True, confirmations=1); s.printing()
+s.step(ai=verdict("c1", "CANCEL")); s.w.report_action("cancel", None); s.step()
+s.step(ai=verdict("c2", "CANCEL"))
+ok("1.198.13: a cancel that timed out is not sent again while the state still says printing, and the person is told", s.actions == ["cancel"] and "ai_cancel" in [x[1] for x in s.log], (s.actions, s.log))
+s = Sim2(); s.settings = doc(autoCancel=True, confirmations=2); s.printing()
+s.step(ai=verdict("c1", "CANCEL")); s.step(ai=verdict("c2", "CANCEL")); s.w.report_action("cancel", False); s.step()
+s.step(ai=verdict("c3", "CANCEL"))
+ok("... a cancel that failed needs fresh verdicts: one is not enough after it", s.actions == ["cancel"], s.actions)
+
+for _action, _acts, _notified in (("PAUSE", [], ["ai_pause"]), ("CONTINUE", [], [])):
+    s = Sim2(); s.settings = doc(autoPause=True, confirmations=1); s.step(); s.step(state="printing")
+    _v = vn.AiVerdict(key="r0", action=_action, age=20.0)
+    ok("1.198.13: the first verdict after a start, %s, 20 s old: %s, never acted on" % (_action, "notified" if _notified else "nothing"), (s.step(ai=_v), s.actions) == (_notified, _acts), s.log)
+s = Sim2(); s.settings = doc(autoPause=True, confirmations=1); s.step(); s.step(state="printing")
+ok("... one that is old is not told", s.step(ai=vn.AiVerdict(key="r0", action="PAUSE", age=600.0)) == [])
+_now = _time.time()
+ok("... the backend's timestamp gives the age", abs(vn.ai_age({"timestamp": _time.strftime("%Y-%m-%d %H:%M:%S", _time.localtime(_now - 30))}) - 30) < 3 and vn.ai_age({}) is None)
+
 print("\nFAILED: %d %s" % (len(FAILS), FAILS) if FAILS else "\nALL PASS")
 sys.exit(1 if FAILS else 0)

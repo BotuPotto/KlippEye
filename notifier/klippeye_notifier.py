@@ -68,6 +68,7 @@ import os
 import queue
 import re
 import signal
+import socket
 import smtplib
 import ssl
 import sys
@@ -574,15 +575,21 @@ def server_defaults(base: str) -> Dict[str, Any]:
     return defaults
 
 
-def load_config(path: str) -> Dict[str, Any]:
-    """The settings of notifier.json over the defaults. No file yet (1.6): the defaults, so the service runs with no channel."""
+def load_config(path: str, strict: bool = True) -> Dict[str, Any]:
+    """The settings of notifier.json over the defaults. No file yet (1.6): the defaults, so the service runs with no channel.
+    1.198.13: strict=False (the running service) logs a damaged file and uses the defaults too: the automatic pause must not wait for a typo to be fixed."""
     try:
         with open(path, "r", encoding="utf-8") as handle:
             given = json.load(handle)
+        if not isinstance(given, dict):
+            raise ValueError("the file does not hold a JSON object")
     except FileNotFoundError:
         given = {}
-    if not isinstance(given, dict):
-        raise ValueError("the file does not hold a JSON object")
+    except (OSError, ValueError) as error:
+        if strict:
+            raise
+        LOG.error("Cannot read %s (%s): starting with the defaults", path, error)
+        given = {}
     unknown = [key for key in given if key not in DEFAULT_CONFIG and not key.startswith("_")]
     if unknown:
         LOG.warning("Unknown entries in %s (ignored): %s", path, ", ".join(unknown))
@@ -627,6 +634,7 @@ class AiVerdict:
     defects: Optional[Dict[str, Tuple[bool, float]]] = None  # {"spaghetti": (detected, confidence %), ...}; None: the verdict has no details
     local: Optional[str] = None  # 1.141.0: None for an online AI's verdict; for the local model's alone, why no online AI judged ("off", "unavailable", "" if not said)
     min_confidence: int = 0  # 1.198.9: the backend's minimum confidence when the verdict was made; a defect counts only at or above it
+    age: Optional[float] = None  # 1.198.13: seconds since the backend made it (None: not known)
 
 
 @dataclass
@@ -861,8 +869,8 @@ class Watcher:
             actions, self._actions = self._actions, []
         return actions
 
-    def report_action(self, kind: str, ok: bool) -> None:
-        """Called (from any thread) when a pause / cancel has been tried."""
+    def report_action(self, kind: str, ok: Optional[bool]) -> None:
+        """Called (from any thread) when a pause / cancel has been tried (ok None: no answer in time)."""
         with self._lock:
             self._results.append((kind, ok))
 
@@ -900,6 +908,8 @@ class Watcher:
         with self._lock:
             results, self._results = self._results, []
         for kind, ok in results:
+            unknown = ok is None  # 1.198.13: the answer did not come in time: the macro may still be running
+            ok = bool(ok)
             # Klipper may answer late or with an error although the macro did its job: what the print is doing now decides
             if not ok and self.print_state in (("paused",) if kind == "pause" else ("cancelled", "standby")):
                 ok = True
@@ -908,7 +918,8 @@ class Watcher:
                 self._emit("ai_cancel" if kind == "cancel" else "ai_pause", now, out, "ai_cancel_auto" if kind == "cancel" else "ai_pause_auto", repeat=True)
             else:
                 LOG.error("The automatic action '%s' failed: over to you", kind)
-                self.auto_done[kind] = False  # a later verdict may try again
+                self.auto_done[kind] = unknown  # a later verdict may try again, unless the answer is only late (then the state decides)
+                self.ai_levels = []  # 1.198.13: the verdicts that led here are spent
                 self._emit("ai_cancel" if kind == "cancel" else "ai_pause", now, out, repeat=True)  # the ordinary notice: "verify and ..."
 
     def _klippy(self, snap: Snapshot, now: float, out: List[Notice]) -> None:
@@ -1130,6 +1141,11 @@ class Watcher:
         if not self.ai_ready:
             self.ai_ready = True
             self.ai_key = verdict.key
+            # 1.198.13: a verdict made while this service restarted is told (never acted on): the person decides
+            if verdict.age is not None and verdict.age < 60 and self.print_state in ("printing", "paused"):
+                level = self._level(verdict)
+                if level:
+                    self._emit("ai_cancel" if level == 2 else "ai_pause", now, out)
             return
         if verdict.key == self.ai_key:
             return
@@ -1216,6 +1232,14 @@ def ai_min_confidence(response: Dict[str, Any]) -> int:
     """1.198.9: the minimum confidence the backend applied (0 when it says none, as for the local model's verdict)."""
     value = response.get("min_confidence")
     return int(value) if isinstance(value, (int, float)) and not isinstance(value, bool) else 0
+
+
+def ai_age(response: Dict[str, Any]) -> Optional[float]:
+    """1.198.13: seconds since the backend made the verdict (its timestamp is local time), None when it cannot be read."""
+    try:
+        return time.time() - time.mktime(time.strptime(str(response.get("timestamp")), "%Y-%m-%d %H:%M:%S"))
+    except (ValueError, OverflowError):
+        return None
 
 
 def ai_local(response: Dict[str, Any]) -> Optional[str]:
@@ -1425,10 +1449,13 @@ class PrinterReader:
             return {}  # Moonraker answered: there is no such key (yet)
         return None
 
-    def act(self, kind: str) -> bool:
-        """Pauses or cancels the print, as the dashboard buttons do (Moonraker runs the PAUSE / CANCEL_PRINT macro). True when Moonraker said yes."""
+    def act(self, kind: str) -> Optional[bool]:
+        """Pauses or cancels the print, as the dashboard buttons do (Moonraker runs the PAUSE / CANCEL_PRINT macro). True when Moonraker said yes, None when it did not answer in time."""
         try:
             status, answer = http_json("%s/printer/print/%s" % (self.moonraker, kind), "POST", timeout=self.action_timeout)
+        except socket.timeout as error:
+            LOG.error("Action '%s': no answer in time (%s)", kind, error)
+            return None
         except OSError as error:
             LOG.error("Action '%s': Moonraker not reachable (%s)", kind, error)
             return False
@@ -1468,7 +1495,7 @@ class PrinterReader:
             return AiVerdict(key="none", action="")
         key = str(response.get("timestamp")) + "|" + json.dumps(response.get("analysis"), sort_keys=True, ensure_ascii=False)
         return AiVerdict(key=key, action=ai_action(response), defects=ai_defects(response), local=ai_local(response),
-                         min_confidence=ai_min_confidence(response))
+                         min_confidence=ai_min_confidence(response), age=ai_age(response))
 
 
 # ---------------------------------------------------------------------------------------------------------------------
@@ -2111,7 +2138,12 @@ def run(config: Dict[str, Any], dry_run: bool, stop: threading.Event, outbox_sen
             watcher.report_action(action.kind, True)
             return
         LOG.info("Automatic action: %s", action.kind)
-        watcher.report_action(action.kind, reader.act(action.kind))
+        try:
+            done = reader.act(action.kind)
+        except Exception as error:  # 1.198.13: IncompleteRead, BadStatusLine...: a failure like any other, never silent
+            LOG.error("Action '%s' failed: %s", action.kind, error)
+            done = False
+        watcher.report_action(action.kind, done)
 
     try:
         while not stop.is_set():
@@ -2274,7 +2306,7 @@ def main(argv: Optional[List[str]] = None) -> int:
     args = parser.parse_args(argv)
     logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(message)s", datefmt="%H:%M:%S", stream=sys.stdout)
     try:
-        config = load_config(args.config)
+        config = load_config(args.config, strict=bool(args.check or args.test))
     except (OSError, ValueError) as error:
         print("Cannot read %s: %s" % (args.config, error))
         return 2

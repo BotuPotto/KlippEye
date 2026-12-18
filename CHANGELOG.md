@@ -1,5 +1,22 @@
 # Changelog (Cosa cambia in ogni release)
 
+## 1.198.13
+
+The notifier and the installer no longer fail quietly.
+
+- A typo in `notifier.json` no longer stops the notifier for good. It logs the error and runs with the defaults, so the
+  automatic pause keeps working. `klippeye notify check` still reports the file.
+- An automatic pause or cancel that dies on a dropped connection now sends the «over to you» notice. A cancel that gets
+  no answer in 90 seconds is not sent a second time while the print still shows as printing, and a failed action needs
+  fresh verdicts before it tries again.
+- A verdict made while the notifier restarts is no longer lost: if it is under a minute old and not CONTINUE, you get the
+  notice. The notifier never acts on it.
+- Running `install.sh` again no longer removes a working install when the backend is only slow to start. It waits 90
+  seconds instead of 40, and on a re-run it warns and keeps both services.
+- On Arch, the installer uses `pacman -S --needed`, which no longer upgrades only part of the system.
+- `klippeye update` on the stable channel goes to the newest release, not to the newest commit of `main`.
+- The repair at start no longer skips its work because some other git is running: only the lock's age counts.
+
 ## 1.198.12
 
 Port 80 checks every page for the password, and a few small limits.

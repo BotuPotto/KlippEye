@@ -648,6 +648,9 @@ if scenario("channel"):
     entry = mr_program()
     ok("[channel] ... Moonraker says v1.0.2, clean and valid", bool(entry) and str(entry.get("version", "")).startswith("v1.0.2") and entry.get("is_valid") and not entry.get("is_dirty"), entry)
     w.publish("1.0.3", "work in progress 2", tag=False)
+    r = w.run([os.path.join(w.bin, "klippeye"), "update"])
+    ok("1.198.13: [channel] klippeye update on stable goes to the newest tag (1.0.2), not to the untagged 1.0.3", r.returncode == 0 and "Updated to release 1.0.2" in r.stdout, r.stdout + r.stderr)
+    wait(lambda: backend_release() == "1.0.2", 90)  # the command restarted the backend
     st, body = http("POST", BACKEND + "/api/update/channel", {"channel": "dev"}, timeout=20)
     ok("[channel] the dashboard switches to dev: moonraker.conf changed (with a copy) and Moonraker restarted", st == 200 and body.get("changed") is True and "channel: dev" in open(conf_path).read()
        and any(n.startswith("moonraker.conf-") for n in os.listdir(os.path.join(w.data, "backup"))), (st, body))
@@ -686,11 +689,26 @@ if scenario("fails"):
     # broken in the release itself (a file damaged only on disk would be put right by the self-repair)
     w.git("add", "-A", cwd=w.repo)
     w.git("commit", "-q", "-m", "broken release", cwd=w.repo)
-    r = w.install(env_extra={"KLIPPEYE_IGNORE_MISSING": "1"})
+    r = w.install(env_extra={"KLIPPEYE_IGNORE_MISSING": "1", "KLIPPEYE_BACKEND_WAIT": "8"})
     out = r.stdout + r.stderr
     ok("[fails] broken backend: the installer exits with an error and says so", r.returncode != 0 and "ERROR" in out and "does not answer" in out, out)
     ok("[fails] ... the KlippEye service is taken off again", not os.path.exists(os.path.join(w.units, "klippeye.service")) and w.pid("klippeye") is None, os.listdir(w.units))
     ok("[fails] ... moonraker.conf is not touched", "[update_manager klippeye]" not in open(os.path.join(w.pd, "config", "moonraker.conf")).read())
+    w.teardown()
+
+    # 1.198.13: a re-run whose backend does not answer in time (a slow SD card) keeps both units
+    w = World("fails-rerun")
+    w.build()
+    r = w.install()
+    ok("[fails] 1.198.13: a good install first", r.returncode == 0 and backend_release() == "1.0.0", r.stdout + r.stderr)
+    w.systemctl("stop", "klippeye")
+    open(os.path.join(w.repo, "backend", "klippeye_backend.py"), "a").write("\nthis is not python (\n")
+    w.git("add", "-A", cwd=w.repo)
+    w.git("commit", "-q", "-m", "broken release", cwd=w.repo)
+    r = w.install(env_extra={"KLIPPEYE_IGNORE_MISSING": "1", "KLIPPEYE_BACKEND_WAIT": "8"})
+    out = r.stdout + r.stderr
+    ok("[fails] 1.198.13: a re-run whose backend does not answer: it says so and warns that the services stay", r.returncode != 0 and "does not answer" in out and "services stay" in out, out)
+    ok("[fails] ... both units are still there", all(os.path.exists(os.path.join(w.units, n + ".service")) for n in ("klippeye", "klippeye-notifier")), os.listdir(w.units))
     w.teardown()
 
 # ----------------------------------------------------------------------------------- moonraker.conf without [update_manager]
@@ -758,7 +776,7 @@ if scenario("deps"):
     w.teardown()
 
     # 1.172.0: Arch (pacman) and Fedora (dnf); KLIPPEYE_PACKAGE_MANAGERS stands for what the system has (fakebin has all three)
-    for pm, line in (("pacman", "pacman -Sy --needed --noconfirm python-numpy python-opencv\n"), ("dnf", "dnf install -y python3-numpy python3-opencv\n")):
+    for pm, line in (("pacman", "pacman -S --needed --noconfirm python-numpy python-opencv\n"), ("dnf", "dnf install -y python3-numpy python3-opencv\n")):
         w = World("deps", {"PYTHONPATH": HIDE, "KLIPPEYE_TEST_HIDE": "cv2 numpy", "KLIPPEYE_APT_ANY_PYTHON": "1", "KLIPPEYE_PACKAGE_MANAGERS": pm})
         w.build(notifier=False)
         r = w.install()
@@ -1197,6 +1215,18 @@ if scenario("blackout"):
     os.utime(lock, (soon, soon))
     r = w.run(["bash", os.path.join(w.repo, "scripts", "repair.sh")])
     ok("1.142.0: a git lock dated in the future (clock behind), no git running: removed, and the file repaired", not os.path.exists(lock) and open(dash, "rb").read() == good[dash], r.stdout + r.stderr)
+    # 1.198.13: an old lock is judged by its age only: a git running somewhere else (here a stand-in) does not keep the repair away
+    open(lock, "w").close()
+    open(dash, "wb").close()
+    os.utime(lock, (an_hour_ago, an_hour_ago))
+    fake_git = os.path.join(w.tmp, "git")
+    shutil.copy("/bin/sleep", fake_git)
+    busy = subprocess.Popen([fake_git, "60"])
+    try:
+        r = w.run(["bash", os.path.join(w.repo, "scripts", "repair.sh")])
+    finally:
+        busy.kill()
+    ok("1.198.13: an hour-old lock while another git runs: removed, and the file repaired", not os.path.exists(lock) and open(dash, "rb").read() == good[dash], r.stdout + r.stderr)
     # 1.142.0: git's own copy damaged (an empty tree object): it says so instead of «intact»
     mini = os.path.join(w.root, "tree_damaged")
     shutil.rmtree(mini, ignore_errors=True)

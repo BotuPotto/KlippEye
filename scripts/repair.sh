@@ -42,7 +42,7 @@ LOCK="$REPO/.git/index.lock"
 # lock, not a young one.
 lock_busy() {
   AGE=$(( $(date +%s) - $(stat -c %Y "$LOCK" 2>/dev/null || echo 0) ))
-  { [ "$AGE" -ge 0 ] && [ "$AGE" -lt 120 ]; } || pgrep -x git >/dev/null 2>&1
+  [ "$AGE" -ge 0 ] && [ "$AGE" -lt 120 ]  # 1.198.13: by age only: any git running somewhere else must not keep the repair away
 }
 for _ in $(seq 20); do
   [ -e "$LOCK" ] || break
