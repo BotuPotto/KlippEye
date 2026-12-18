@@ -214,6 +214,7 @@ with sync_playwright() as p:
     P.goto("files", 2200)
     pg = P.pg
     card = pg.locator(".file-card", has_text="Bracket").first
+    card.scroll_into_view_if_needed()   # 1.198.17: two columns, the card can be below the fold
     box = card.bounding_box()
     pg.mouse.move(box["x"] + 40, box["y"] + 40)
     pg.mouse.down()
