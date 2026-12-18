@@ -71,6 +71,9 @@ def subscribe_packet(packet_id, topics):
     return packet(0x82, struct.pack("!H", packet_id) + b"".join(_string(t) + b"\x00" for t in topics))
 
 
+MAX_PACKET = 64 * 1024
+
+
 def read_packet(sock_file):
     """(kind byte, body) from a file-like reader; raises MqttError on a closed connection."""
     first = sock_file.read(1)
@@ -85,6 +88,8 @@ def read_packet(sock_file):
         if not byte[0] & 0x80:
             break
         multiplier *= 128
+    if length > MAX_PACKET:  # 1.198.12: a broker (or what answers on its port) cannot make us read 268 MB
+        raise MqttError("the broker sent a packet that is too large")
     body = b""
     while len(body) < length:
         chunk = sock_file.read(length - len(body))

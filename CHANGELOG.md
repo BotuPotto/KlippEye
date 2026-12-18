@@ -1,5 +1,19 @@
 # Changelog (Cosa cambia in ogni release)
 
+## 1.198.12
+
+Port 80 checks every page for the password, and a few small limits.
+
+- With the password on and KlippEye on port 80, nginx now asks KlippEye once for the whole site. A plugin page copied
+  from the old site, such as Wobblescope's, is no longer open to someone without the cookie. The login page, the app
+  download and `/api/auth/*` still work, because KlippEye answers them itself.
+- `klippeye web main` keeps the plugin pages of the old site when that site is not the first file nginx reads.
+- A macro of yours with a helper section can be saved again after a restart, instead of failing with «already exists».
+- Earlier versions of a config file are kept only for files that exist in the config folder.
+- Home Assistant: a pause that parks the head is no longer reported as failed after 10 seconds, and a broker packet over
+  64 KB is refused. A guest can no longer fill the live connection's list of objects with names Klipper does not have.
+- Importing another printer's examples refuses an oversized `labels.json`.
+
 ## 1.198.11
 
 Access: the camera works behind the password on port 80, and guests, big requests and the login page are tighter.
