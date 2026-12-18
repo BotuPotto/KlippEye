@@ -278,8 +278,8 @@ function FileCard({ file, meta, thumbnail, onPrint, onMenu, onQueue, printing, q
         title: printing && !queueAvailable ? tx("A print is running") : undefined,
         className: "oui-btn oui-btn--accent-soft oui-btn--sm oui-btn--block",
       },
-      h("span", { className: "file-card__print-long" }, printing && queueAvailable ? tx("Add to the queue") : tx("Start print")),
-      h("span", { className: "file-card__print-short" }, printing && queueAvailable ? tx("Queue") : txc("verb", "Print")),
+      h("span", { className: "file-card__print-long" }, printing ? (queueAvailable ? tx("Add to the queue") : tx("A print is running")) : tx("Start print")),
+      h("span", { className: "file-card__print-short" }, printing ? (queueAvailable ? tx("Queue") : tx("A print is running")) : txc("verb", "Print")),
     ),
   );
 }

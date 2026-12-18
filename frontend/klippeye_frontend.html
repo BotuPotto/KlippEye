@@ -1450,7 +1450,7 @@ body:has(.modal, .confirm-overlay, .sheet-overlay, .screen) .bottom-nav { opacit
 @media (prefers-reduced-motion: reduce) {
   .oui-progress--live > .oui-progress__bar::after, .ai-header-badge__dot { animation: none !important; }
   /* 1.198.17: the pulses of the AI dots, the busy log dot and the loading ring's dash stand still (the ring keeps turning) */
-  .ai-dot--alert, .ai-dot--pulse, .logs-hint--busy .oui-dot, .klipper-state__ring circle { animation: none; }
+  .ai-dot--alert, .ai-dot--pulse, .logs-hint--busy .oui-dot, .klipper-state__ring circle { animation: none !important; } /* !important: the animations are declared in later files */
 }
 
 /* ---- 1.134: Home follows the moment of the print (app/99-main.js) ---- */
@@ -1515,7 +1515,7 @@ body.is-tab-swiping .app-main, body.is-tab-swipe-back .app-main { transform: tra
 body.is-tab-swipe-back .app-main { transition: transform var(--oui-dur-spring) var(--oui-spring); }
 body.is-tab-swiping .bottom-nav__pill { transition: none; }
 /* 1.193 (Night), every look since 1.194: a progress bar grows in when it appears */
-.oui-progress__bar { transform-origin: left; animation: oui-grow var(--oui-dur-bar) var(--oui-ease) backwards; }
+.oui-progress__bar { animation: oui-grow var(--oui-dur-bar) var(--oui-ease) backwards; }
 @keyframes oui-grow { from { transform: scaleX(0); } }
 
 /* ============================================================================
@@ -3137,6 +3137,8 @@ body.is-pulling { overscroll-behavior-y: none; }
   color: var(--oui-accent-text);
 }
 .tune-reset.is-hidden { visibility: hidden; }
+/* 1.198.17: the 44 px touch area grows away from the «+» next to it (right and up, down), never over it */
+.tune-reset::after { left: 0; transform: translateY(-50%); }
 .tune-note { margin-top: 14px; }
 @media (max-width: 480px) {
   .tune-row { gap: 8px; }
@@ -11604,9 +11606,12 @@ function applyMode() {
 function applyBarColour() {
   const meta = document.querySelector('meta[name="theme-color"]');
   if (!meta) return;
-  const bg = getComputedStyle(document.documentElement).backgroundColor;
-  const rgb = bg.match(/^rgb\((\d+), (\d+), (\d+)\)$/);
-  meta.setAttribute("content", rgb ? rgbHex(rgb.slice(1).map(Number)) : bg);
+  // a look may make the colour with color-mix(): the computed value can be color(srgb …), so a 1×1 canvas turns it into #rrggbb
+  const ctx = document.createElement("canvas").getContext("2d");
+  ctx.canvas.width = ctx.canvas.height = 1;
+  ctx.fillStyle = getComputedStyle(document.documentElement).backgroundColor;
+  ctx.fillRect(0, 0, 1, 1);
+  meta.setAttribute("content", rgbHex(Array.from(ctx.getImageData(0, 0, 1, 1).data.slice(0, 3))));
 }
 
 function applyAccent() {
@@ -21128,8 +21133,8 @@ function FileCard({ file, meta, thumbnail, onPrint, onMenu, onQueue, printing, q
         title: printing && !queueAvailable ? tx("A print is running") : undefined,
         className: "oui-btn oui-btn--accent-soft oui-btn--sm oui-btn--block",
       },
-      h("span", { className: "file-card__print-long" }, printing && queueAvailable ? tx("Add to the queue") : tx("Start print")),
-      h("span", { className: "file-card__print-short" }, printing && queueAvailable ? tx("Queue") : txc("verb", "Print")),
+      h("span", { className: "file-card__print-long" }, printing ? (queueAvailable ? tx("Add to the queue") : tx("A print is running")) : tx("Start print")),
+      h("span", { className: "file-card__print-short" }, printing ? (queueAvailable ? tx("Queue") : tx("A print is running")) : txc("verb", "Print")),
     ),
   );
 }
@@ -41675,6 +41680,8 @@ function DesktopDevicePage({ printStatus, printControls, status, capabilities, m
   useLayout(); // 1.66: the computer's own layout (Settings → Appearance → Cards)
   const done = useLastJob(printStatus, status);
   const moment = homeMoment(printStatus, status, aiMonitor.badge, done.lastJob, done.now);
+  // the Speed and flow card is the moment's own while printing, unless the reader hid it: then Tune keeps its Print rows
+  const speedShown = moment === "print" && ["main", "side"].some((column) => layoutStore.shown("home", column).includes("speed"));
   const main = {
     done: moment === "done" && h(DoneCard, { job: done.lastJob, state: printStatus.state, thumbnail: printStatus.thumbnail, onPrint, onGcode, onDismiss: done.dismiss }),
     camera: h(CameraPanel),
@@ -41697,7 +41704,7 @@ function DesktopDevicePage({ printStatus, printControls, status, capabilities, m
     mmu: h(MmuCard, { onGcode }),
     devices: h(DevicesCard),
     extruder: printStatus.state !== "printing" && h(ExtruderCard, { hotend: status.hotend, onGcode, onEditTemperature }), // out of the way while a job prints
-    tune: h(TuneCard, { capabilities, onGcode, without: moment === "print" ? "print" : null }), // 1.198.17: the moment's own Speed and flow card has those two rows
+    tune: h(TuneCard, { capabilities, onGcode, without: speedShown ? "print" : null }), // 1.198.17: the moment's own Speed and flow card has those two rows
     next: h(NextPrintsCard, { onPrint }),
     filament: h(FilamentPauseCard, { onGcode }),
     speed: h(SpeedFlowCard, { capabilities, onGcode }),

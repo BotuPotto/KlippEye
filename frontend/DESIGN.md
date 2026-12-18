@@ -50,7 +50,7 @@ keeps it readable).
   `oui-card(--flush, __head)`, `oui-tile(--warn/--danger/--ok)`, `oui-list(__row)`, `oui-well`,
   `oui-btn(--primary/--danger/--danger-soft/--accent-soft/--quiet/--sm/--block/--icon)`, `oui-btn-row`,
   `oui-chip(.is-selected)`, `oui-segmented`, `oui-field(--num)`, `oui-badge(--ok/--warn/--danger/--info)`, `oui-dot`,
-  `oui-progress(__bar)`, `oui-check`, `oui-switch`. Settings pages use `SettingsGroup` (title, note, help).
+  `oui-progress(__bar)` (the fill is full width and `progressStyle(percent)` sets its `scaleX`, never a width), `oui-check`, `oui-switch`. Settings pages use `SettingsGroup` (title, note, help).
   **Uploads** (1.160.0, R3, `app/20b-uploads.js`, `css/49b-uploads.css`): `useUploads({ send, onSettled })` (one row per file, two at a time,
   the File kept for «Retry», rows clear 4 s after all succeed), `UploadRows`, `useFileDrop` + `UploadAnswer` (the answer before the drop;
   a browser gives the name and size only after the drop, so a real drag shows the count), `sendFormWithProgress` (XMLHttpRequest:

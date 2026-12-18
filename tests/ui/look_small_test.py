@@ -4,6 +4,7 @@
 shows the strip at once and keeps the last temperatures instead of zeros. Against the mock.
 Usage: look_small_test.py <html> <outdir> <port>"""
 import os
+import re
 import sys
 import time
 from playwright.sync_api import sync_playwright
@@ -155,8 +156,44 @@ with sync_playwright() as p:
     ok("1.198.17: ... with the queue, it opens «Add to the queue»", wait_until(lambda: P.pg.locator(".queue-add").count() == 1), P.pg.locator(".confirm-card").count())
     P.close()
     P = fresh(b, 390, 844, tab="controllo")
-    res = hits(P, ".tune-reset")
-    ok("1.198.17: the Tune reset buttons answer a tap 22 px from their centre (%d found)" % res["n"], res["n"] >= 1 and not res["bad"], res)
+    # the reset's 44 px area grows right, up and down, never over the «+» beside it
+    res = P.pg.evaluate("""() => {
+      const bad = []; let n = 0;
+      for (const reset of document.querySelectorAll('.tune-reset:not(.is-hidden)')) {
+        reset.scrollIntoView({ block: 'center' });
+        const r = reset.getBoundingClientRect(), plus = [...reset.parentElement.querySelectorAll('.tune-step')].pop();
+        const p = plus.getBoundingClientRect(); n += 1;
+        const mine = (x, y) => { const t = document.elementFromPoint(x, y); return t && (t === reset || reset.contains(t)); };
+        const his = (x, y) => { const t = document.elementFromPoint(x, y); return t && (t === plus || plus.contains(t)); };
+        const cy = r.top + r.height / 2;
+        if (!mine(r.left + 38, cy) || !mine(r.left + r.width / 2, cy - 21) || !mine(r.left + r.width / 2, cy + 21)) bad.push('reset');
+        if (!his(p.right - 2, p.top + p.height / 2)) bad.push('plus edge');
+      }
+      return { n, bad };
+    }""")
+    ok("1.198.17: the Tune reset answers a tap in a 44 px area and the «+» beside it keeps its edge (%d found)" % res["n"], res["n"] >= 1 and not res["bad"], res)
+    P.close()
+    # reduced motion: the pulses and the loading ring stand still (computed style, the rules sit in different files)
+    P = fresh(b, 390, 844)
+    P.pg.emulate_media(reduced_motion="reduce")
+    names = P.pg.evaluate("""() => {
+      const box = document.createElement('div');
+      box.innerHTML = '<span class="ai-dot--alert"></span><span class="ai-dot--pulse"></span><div class="logs-hint--busy"><span class="oui-dot"></span></div><div class="klipper-state__ring"><svg><circle r="5"></circle></svg></div>';
+      document.body.appendChild(box);
+      const out = [...box.querySelectorAll('.ai-dot--alert, .ai-dot--pulse, .oui-dot, circle')].map((e) => getComputedStyle(e).animationName);
+      box.remove();
+      return out;
+    }""")
+    ok("1.198.17: with reduced motion the four pulses have no animation (computed)", names == ["none"] * 4, names)
+    # the browser bar's colour is a #rrggbb in every look, even one made with color-mix()
+    bars = {}
+    for look in ("night", "material"):
+        for mode in ("dark", "light"):
+            P.pg.evaluate("([l, m]) => localStorage.setItem('ke_layout', JSON.stringify({ mode: m, look: l }))", [look, mode])
+            P.pg.reload()
+            P.pg.wait_for_timeout(1500)
+            bars[look + "/" + mode] = P.pg.evaluate("() => document.querySelector('meta[name=theme-color]').getAttribute('content')")
+    ok("1.198.17: the browser bar's colour is #rrggbb in Night and Tint, dark and light", all(re.fullmatch(r"#[0-9a-f]{6}", v or "") for v in bars.values()), bars)
     P.close()
 
     b.close()

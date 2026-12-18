@@ -152,7 +152,7 @@
 @media (prefers-reduced-motion: reduce) {
   .oui-progress--live > .oui-progress__bar::after, .ai-header-badge__dot { animation: none !important; }
   /* 1.198.17: the pulses of the AI dots, the busy log dot and the loading ring's dash stand still (the ring keeps turning) */
-  .ai-dot--alert, .ai-dot--pulse, .logs-hint--busy .oui-dot, .klipper-state__ring circle { animation: none; }
+  .ai-dot--alert, .ai-dot--pulse, .logs-hint--busy .oui-dot, .klipper-state__ring circle { animation: none !important; } /* !important: the animations are declared in later files */
 }
 
 /* ---- 1.134: Home follows the moment of the print (app/99-main.js) ---- */
@@ -217,5 +217,5 @@ body.is-tab-swiping .app-main, body.is-tab-swipe-back .app-main { transform: tra
 body.is-tab-swipe-back .app-main { transition: transform var(--oui-dur-spring) var(--oui-spring); }
 body.is-tab-swiping .bottom-nav__pill { transition: none; }
 /* 1.193 (Night), every look since 1.194: a progress bar grows in when it appears */
-.oui-progress__bar { transform-origin: left; animation: oui-grow var(--oui-dur-bar) var(--oui-ease) backwards; }
+.oui-progress__bar { animation: oui-grow var(--oui-dur-bar) var(--oui-ease) backwards; }
 @keyframes oui-grow { from { transform: scaleX(0); } }

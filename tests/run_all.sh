@@ -12,6 +12,7 @@
 #   i18n      frontend/tools/i18n.py check: every text of the dashboard has its Italian translation
 #   paths     tests/test_no_fixed_paths.py: no fixed home folder (/home/<user>) in the program
 #   colours   tests/test_colours.py: no hex or rgb() colour written by hand in the dashboard's sources
+#   look      tests/test_look.py: the purge, no layout animation, reduced-motion rules of the look
 #   layers    tests/test_layers.py: every layer is a `Layer`, no z-index by hand in the dashboard's sources
 #   docs      tests/test_docs.py: links, pictures and anchors of the documents exist; the Italian ones follow the English
 #   ui        tests/ui/run_all.sh             (browser tests, Playwright + Chromium; skipped with --no-ui)
@@ -39,6 +40,7 @@ step "frontend build is reproducible" bash -c "cp '$ROOT/frontend/klippeye_front
 step "dashboard translations" python3 "$ROOT/frontend/tools/i18n.py" check
 step "no fixed home folders" python3 "$HERE/test_no_fixed_paths.py"
 step "no hand-written colours" python3 "$HERE/test_colours.py"
+step "the look: purge, motion" python3 "$HERE/test_look.py"
 step "layers and z-index tokens" python3 "$HERE/test_layers.py"
 step "documents: links and translations" python3 "$HERE/test_docs.py"
 step "mock routes match the backend" python3 "$HERE/test_mock_routes.py"

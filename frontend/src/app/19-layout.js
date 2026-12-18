@@ -294,9 +294,12 @@ function applyMode() {
 function applyBarColour() {
   const meta = document.querySelector('meta[name="theme-color"]');
   if (!meta) return;
-  const bg = getComputedStyle(document.documentElement).backgroundColor;
-  const rgb = bg.match(/^rgb\((\d+), (\d+), (\d+)\)$/);
-  meta.setAttribute("content", rgb ? rgbHex(rgb.slice(1).map(Number)) : bg);
+  // a look may make the colour with color-mix(): the computed value can be color(srgb …), so a 1×1 canvas turns it into #rrggbb
+  const ctx = document.createElement("canvas").getContext("2d");
+  ctx.canvas.width = ctx.canvas.height = 1;
+  ctx.fillStyle = getComputedStyle(document.documentElement).backgroundColor;
+  ctx.fillRect(0, 0, 1, 1);
+  meta.setAttribute("content", rgbHex(Array.from(ctx.getImageData(0, 0, 1, 1).data.slice(0, 3))));
 }
 
 function applyAccent() {
