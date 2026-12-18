@@ -626,6 +626,7 @@ class AiVerdict:
     action: str  # "CONTINUE" | "PAUSE" | "CANCEL" | ""
     defects: Optional[Dict[str, Tuple[bool, float]]] = None  # {"spaghetti": (detected, confidence %), ...}; None: the verdict has no details
     local: Optional[str] = None  # 1.141.0: None for an online AI's verdict; for the local model's alone, why no online AI judged ("off", "unavailable", "" if not said)
+    min_confidence: int = 0  # 1.198.9: the backend's minimum confidence when the verdict was made; a defect counts only at or above it
 
 
 @dataclass
@@ -1111,10 +1112,12 @@ class Watcher:
     def _level(self, verdict: AiVerdict) -> int:
         """0 nothing, 1 pause, 2 cancel: what the verdict recommends once the dashboard's filters have been applied."""
         action = verdict.action.upper()
-        level = 2 if "CANCEL" in action else 1 if "PAUSE" in action else 0
+        first = re.match(r"\W*(CANCEL|PAUSE)", action)  # 1.198.9: the first word only; written twice with normalize_action in backend/ai_verdict.py
+        level = {"CANCEL": 2, "PAUSE": 1}.get(first.group(1), 0) if first else 0
         ai = self.dash["ai"]
         if level and not all(ai["defects"].values()) and verdict.defects:  # without details (plain words): nothing to filter on
-            counts = [name for name, (detected, _) in verdict.defects.items() if detected and ai["defects"].get(name, True)]
+            counts = [name for name, (detected, confidence) in verdict.defects.items()
+                      if detected and confidence >= verdict.min_confidence and ai["defects"].get(name, True)]
             if not counts:
                 LOG.info("AI verdict '%s' ignored: no defect passes the dashboard's filters", action)
                 return 0
@@ -1207,6 +1210,12 @@ def ai_action(response: Dict[str, Any]) -> str:
         if isinstance(candidate, str) and candidate.strip():
             return candidate.strip().upper()
     return ""
+
+
+def ai_min_confidence(response: Dict[str, Any]) -> int:
+    """1.198.9: the minimum confidence the backend applied (0 when it says none, as for the local model's verdict)."""
+    value = response.get("min_confidence")
+    return int(value) if isinstance(value, (int, float)) and not isinstance(value, bool) else 0
 
 
 def ai_local(response: Dict[str, Any]) -> Optional[str]:
@@ -1458,7 +1467,8 @@ class PrinterReader:
         if not (response.get("ok", True) and response.get("has_analysis")):
             return AiVerdict(key="none", action="")
         key = str(response.get("timestamp")) + "|" + json.dumps(response.get("analysis"), sort_keys=True, ensure_ascii=False)
-        return AiVerdict(key=key, action=ai_action(response), defects=ai_defects(response), local=ai_local(response))
+        return AiVerdict(key=key, action=ai_action(response), defects=ai_defects(response), local=ai_local(response),
+                         min_confidence=ai_min_confidence(response))
 
 
 # ---------------------------------------------------------------------------------------------------------------------

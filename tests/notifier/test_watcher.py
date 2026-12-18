@@ -315,6 +315,12 @@ ok("defect off: a PAUSE caused only by warping is ignored", s.step(ai=verdict("a
 ok("... but spaghetti at the same time counts", s.step(ai=verdict("b", "CANCEL", warping=(True, 90), spaghetti=(True, 80))) == ["ai_cancel"])
 s = printing2(); s.settings = doc(defects={"empty_bed": False, "warping": False})
 ok("defects off together: only enabled defects count", s.step(ai=verdict("a", "PAUSE", empty_bed=(True, 99), warping=(True, 99))) == [] and s.step(ai=verdict("b", "PAUSE", layer_shift=(True, 50))) == ["ai_pause"])
+s = printing2(); s.settings = doc(defects={"empty_bed": False})
+low = vn.AiVerdict(key="a", action="PAUSE", defects={"spaghetti": (True, 30.0), "empty_bed": (True, 90.0)}, min_confidence=50)
+ok("1.198.9: empty bed filtered out, spaghetti at 30 % under the minimum 50: the stop is ignored", s.step(ai=low) == [])
+ok("... spaghetti at the minimum counts", s.step(ai=vn.AiVerdict(key="b", action="PAUSE", defects={"spaghetti": (True, 50.0)}, min_confidence=50)) == ["ai_pause"])
+ok("1.198.9: the minimum is read from the backend's answer (none: 0)", vn.ai_min_confidence({"min_confidence": 70}) == 70 and vn.ai_min_confidence({}) == 0)
+ok("1.198.9: «CONTINUE (do not cancel)» is level 0, «PAUSE (do not cancel)» is 1", s.w._level(ai("c", "CONTINUE (do not cancel)")) == 0 and s.w._level(ai("d", "PAUSE (do not cancel)")) == 1)
 
 # ---- verdicts in a row
 s = printing2(); s.settings = doc(confirmations=2)

@@ -76,6 +76,7 @@ Home Assistant / MQTT, updates, guided set-up. A help button (`HelpButton`) next
 | `ai_verdict.py` | the AI monitor's pure rules: the prompt, the verdict's reading and downgrades, the boxes of the views (1.196.3) |
 
 **Rules written twice (change both)**:
+- `normalize_action` in `backend/ai_verdict.py` ↔ `Watcher._level` in `notifier/klippeye_notifier.py` (the verdict's first word);
 - `backend/printer_lights.py` ↔ `frontend/src/app/13-capabilities.js` (`deriveParts`);
 - `backend/camera_snapshot.py` ↔ `frontend/src/app/16-settings.js` (the default snapshot);
 - `--oui-dur-exit` in `00-tokens.css` ↔ `LAYER_EXIT_MS` in `app/22-motion.js`;
@@ -289,8 +290,8 @@ Status only. The history of every change is in `CHANGELOG.md` and in the plans; 
 - **Full audit of 17 Dec** (`docs/audits/2026-12-17-full-audit.md`, plan `docs/superpowers/plans/2026-12-17-full-audit-fixes.md`):
   70 findings (7 Must: the monitor blind when the online AI is unreachable, an unconfirmed CANCEL on a paused print, the
   camera behind the password on port 80, a guest SSRF, unlimited request bodies, the Kaggle notebook on a branch without
-  the kept-out filter, pull-to-refresh over unsaved edits). 13 tasks and one optional (O1, the backend split); none
-  started, waiting for the owner's review of the plan.
+  the kept-out filter, pull-to-refresh over unsaved edits). 13 tasks and one optional (O1, the backend split); approved
+  by the owner on 18 Dec; task 1 done (1.198.9).
 - **Missing features** (`docs/superpowers/plans/2026-12-01-missing-features.md`, the owner's list of 1 Dec): 13 tasks
   (pad labels at 320 px, last hand colours, Klipper config warnings, Moonraker announcements, «finished» moment on Home,
   web manifest, PID button, all cameras at once, more notification services, other Moonraker address / several

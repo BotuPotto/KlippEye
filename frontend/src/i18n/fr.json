@@ -1341,6 +1341,7 @@
  "Not saved: {error}": "Non enregistré : {error}",
  "Not started": "Non démarrée",
  "Not stopped: the print ended before the second look.": "Pas arrêtée : l'impression s'est terminée avant le second regard.",
+ "Not stopped: the print was paused before the second look.": "Pas arrêtée : l'impression a été mise en pause avant le second regard.",
  "Not used": "Non utilisé",
  "Not used now: the camera is calibrated, so the monitor watches the whole bed outside the parts. These are used again only if the calibration is lost or the whole-bed watching is switched off.": "Non utilisé maintenant : la caméra est calibrée, donc le moniteur surveille tout le plateau en dehors des pièces. Ceux-ci ne servent à nouveau que si la calibration est perdue ou si la surveillance de tout le plateau est désactivée.",
  "Not used: the button is hidden.": "Non utilisé : le bouton est masqué.",

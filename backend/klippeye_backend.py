@@ -2689,7 +2689,7 @@ class LightDetector(FrameJudge):
             r = ask(used_reference)
         except requests.RequestException as error:   # 1.104: down, too slow: the next service of the chain is asked
             print(f"[OPENCV] {target['name']} does not answer: {error}")
-            return {"ok": False, "status": 0, "error": "%s: %s" % (target["name"], str(error)[:200])}
+            return {"ok": False, "status": 0, "down": isinstance(error, requests.ConnectionError), "error": "%s: %s" % (target["name"], str(error)[:200])}
         if r.status_code == 429:
             # 1.26.1: too many requests (the limits of the AI service's plan, per minute or per day). A short wait asked
             # by the service: wait it and ask once more; a long one (daily limit): give up, and (1.102) leave the AI
@@ -2709,7 +2709,7 @@ class LightDetector(FrameJudge):
             try:
                 r = ask(False)
             except requests.RequestException as error:
-                return {"ok": False, "status": 0, "error": "%s: %s" % (target["name"], str(error)[:200])}
+                return {"ok": False, "status": 0, "down": isinstance(error, requests.ConnectionError), "error": "%s: %s" % (target["name"], str(error)[:200])}
         if not r.ok:
             print(f"[OPENCV] IA error {r.status_code}: {r.text[:500]}")
             return {"ok": False, "status": r.status_code, "error": ai_services.error_detail(r)}
@@ -2767,6 +2767,9 @@ class LightDetector(FrameJudge):
             if self.ai_quota.get(target["provider"] + "/" + target["model"], 0) > time.time():
                 continue
             result = self._ask_ai(target, *args)
+            if not result["ok"] and (result.get("down") or result["status"] in (401, 403)):
+                # 1.198.9: no connection (a read timeout is not) or a key refused: left alone as after a 429, so the local model can judge alone
+                self.ai_quota[target["provider"] + "/" + target["model"]] = time.time() + AI_QUOTA_PAUSE_S
             if result["ok"] and result["parsed"] is not None:
                 return result, target, errors
             if result["ok"]:   # 1.149.0: an answer that cannot be read is no answer: the next service is asked
@@ -2876,6 +2879,12 @@ class LightDetector(FrameJudge):
                     record_alert({"outcome": "print ended before the second look", "score": score, "model": final_model,
                                   "action": parsed.get("action"), "summary": parsed.get("summary")}, img_path, ref_path)
                     return
+                if still == "paused":
+                    # 1.198.9: the person paused it meanwhile: nothing left to pause, and a CANCEL must not follow
+                    print("[OPENCV] second look not made: the print is paused")
+                    record_alert({"outcome": "print paused before the second look", "score": score, "model": final_model,
+                                  "action": parsed.get("action"), "summary": parsed.get("summary")}, img_path, ref_path)
+                    return
                 again = self._ai_picture("confirm") if still == "printing" else None
                 if again:
                     # 1.124: the local model's opinion of the new picture goes with the question (not the old one's)
@@ -2913,6 +2922,7 @@ class LightDetector(FrameJudge):
                 "image_path": img_path,
                 "with_reference": used_reference,
                 "analysis": parsed,
+                "min_confidence": self.ai_min_confidence,  # 1.198.9: the notifier counts a defect only at or above it
                 "raw": answer
             }
             self.stats["status"] = f"AI: {parsed.get('action','?')} - {str(parsed.get('summary',''))[:40]}"
@@ -3709,6 +3719,7 @@ def api_print_last_analysis():
             "progress": la.get("progress"),
             "filename": la.get("filename"),
             "analysis": la.get("analysis"),
+            "min_confidence": la.get("min_confidence"),
             "raw": la.get("raw","")[:1000],
             "alert_id": la.get("alert_id"),
             "image": la.get("image"),

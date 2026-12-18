@@ -1341,6 +1341,7 @@
  "Not saved: {error}": "Не сохранено: {error}",
  "Not started": "Не начато",
  "Not stopped: the print ended before the second look.": "Не остановлено: печать закончилась до второго взгляда.",
+ "Not stopped: the print was paused before the second look.": "Не остановлено: печать была поставлена на паузу до второго взгляда.",
  "Not used": "Не используется",
  "Not used now: the camera is calibrated, so the monitor watches the whole bed outside the parts. These are used again only if the calibration is lost or the whole-bed watching is switched off.": "Сейчас не используются: камера откалибрована, поэтому монитор наблюдает весь стол вне деталей. Они снова будут использоваться, только если калибровка потеряется или наблюдение всего стола будет выключено.",
  "Not used: the button is hidden.": "Не используется: кнопка скрыта.",

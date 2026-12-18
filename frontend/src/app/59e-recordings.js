@@ -188,6 +188,7 @@ function alertSummary(alert) {
   }
   if (outcome === "AI answer not readable") return tx("Not analysed: the AI's answer could not be read.");
   if (outcome === "print ended before the second look") return tx("Not stopped: the print ended before the second look.");
+  if (outcome === "print paused before the second look") return tx("Not stopped: the print was paused before the second look.");
   const look = alert.second_look || {};
   // 1.124: the second opinion saw nothing, the local model was sure on the same new picture: the stop held
   if (look.local_decided && Number.isFinite(look.local_score))

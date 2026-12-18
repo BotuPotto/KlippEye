@@ -164,7 +164,11 @@ check("1.102: confirm_stop: the second look sees nothing: CONTINUE, the proposal
       v["action"] == "CONTINUE" and v["original_action"] == "CANCEL" and v["confirmed"] is False and "Non confermato" in v["summary"], v)
 check("... it sees a problem too: the stop holds (the milder of the two); no second look: the first stands",
       b_ai.confirm_stop(_stop, {"action": "PAUSE"})["action"] == "PAUSE" and b_ai.confirm_stop(_stop, {"action": "PAUSE"})["confirmed"] is True
-      and b_ai.confirm_stop(_stop, None)["action"] == "CANCEL" and b_ai.confirm_stop(_stop, None)["confirmed"] is None)
+      and b_ai.confirm_stop(dict(_stop, action="PAUSE"), None)["action"] == "PAUSE" and b_ai.confirm_stop(_stop, None)["confirmed"] is None)
+check("1.198.9: no second look made: a CANCEL becomes the careful PAUSE", b_ai.confirm_stop(_stop, None)["action"] == "PAUSE")
+_bare = {"action": "PAUSE", "summary": "strings"}
+check("1.198.9: a stop with no defect details is no stop when a minimum is set (the original stays written)",
+      b_ai.apply_min_confidence(_bare, 70)[0]["action"] == "CONTINUE" and b_ai.apply_min_confidence(_bare, 70)[0]["original_action"] == "PAUSE")
 
 
 def ai_sequence(actions):
@@ -245,6 +249,20 @@ b_ai, cur, prev = _two_services(post)
 b_ai.detector.call_ai_analysis(cur, prev, 60)
 h0 = b_ai.read_alert_history()[0]
 check("1.104: neither answers (one down, one in error): one alarm, with what each said", calls == ["groq", "gemini"] and h0.get("outcome", "").startswith("AI error") and len(h0.get("tried") or []) == 2, h0)
+post, calls = _chain_post({"groq": ["CANCEL", "CANCEL"], "gemini": ["CANCEL"]})
+b_ai, cur, prev = _two_services(post)
+b_ai.moonraker_status = lambda query, timeout=3: {"print_stats": {"state": "paused", "filename": "x.gcode"}}
+b_ai.detector.last_analysis = None
+b_ai.detector.call_ai_analysis(cur, prev, 60)
+h0 = b_ai.read_alert_history()[0]
+check("1.198.9: the person paused during the second look: no second question, no verdict, written as such",
+      calls == ["groq"] and b_ai.detector.last_analysis is None and h0.get("outcome") == "print paused before the second look", (calls, h0))
+post, calls = _chain_post({"groq": ["CANCEL", "html"], "gemini": ["html"]})
+b_ai, cur, prev = _two_services(post)
+b_ai.detector.call_ai_analysis(cur, prev, 60)
+check("1.198.9: a CANCEL whose second look gets only web pages is a PAUSE, and the minimum confidence travels with the verdict",
+      b_ai.detector.last_analysis["analysis"]["action"] == "PAUSE" and b_ai.detector.last_analysis["min_confidence"] == 70
+      and b_ai.app.test_client().get("/api/print/last_analysis").get_json()["min_confidence"] == 70, b_ai.detector.last_analysis)
 post, calls = _chain_post({"groq": ["PAUSE"], "gemini": ["CONTINUE"]})
 b_ai, cur, prev = _two_services(post)
 b_ai.detector.call_ai_analysis(cur, prev, 60)
