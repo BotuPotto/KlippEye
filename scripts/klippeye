@@ -84,7 +84,7 @@ PY
     $SUDO $SYSTEMCTL restart $svc && echo "Restarted: $svc"
     ;;
   update)
-    # By hand, when the dashboard cannot be opened: the newest commit of the branch (as the dev channel), then a restart.
+    # By hand, when the dashboard cannot be opened: the newest commit of the branch (dev channel) or the newest release (stable), then a restart.
     branch="$(git -C "$REPO" rev-parse --abbrev-ref HEAD 2>/dev/null)"
     [ -n "$branch" ] || { echo "$REPO is not a git repository: nothing to update."; exit 1; }
     if [ -n "$(git -C "$REPO" status --porcelain -uno 2>/dev/null)" ]; then
@@ -92,8 +92,17 @@ PY
       echo "To throw the changes away and update:  klippeye update --force"
       [ "$ARG2" = "--force" ] || exit 1
     fi
-    git -C "$REPO" fetch --quiet origin "$branch" || { echo "Cannot reach the repository (internet?)."; exit 1; }
-    git -C "$REPO" reset --hard "origin/$branch" --quiet && echo "Updated to release $(release)."
+    git -C "$REPO" fetch --quiet --tags origin "$branch" || { echo "Cannot reach the repository (internet?)."; exit 1; }
+    # 1.198.13: on the stable channel Moonraker moves the checkout (still on the branch) to the newest release tag, never past it
+    target="origin/$branch"
+    conf="$(dirname "$DATA")/config/moonraker.conf"
+    # the channel as the backend reads it (update_channel_of): inline comment cut, any case, spaces and CR tolerated
+    channel="$(awk '/^\[/ {h = $0; sub(/[ \t\r]+$/, "", h); on = (h ~ /^\[update_manager +klippeye\]$/)} on && /^[ \t]*channel[ \t]*[:=]/ {v = $0; sub(/#.*/, "", v); sub(/^[^:=]*[:=][ \t]*/, "", v); sub(/[ \t\r].*/, "", v); print tolower(v); exit}' "$conf" 2>/dev/null)"
+    if [ "$channel" = stable ]; then
+      tag="$(git -C "$REPO" tag --list 'v*' --merged "origin/$branch" --sort=-v:refname | grep -E '^v[0-9]+\.[0-9]+\.[0-9]+$' | head -n 1)"
+      if [ -n "$tag" ]; then target="$tag"; else echo "Stable channel, but no release tag was found: using the newest commit of $branch."; fi
+    fi
+    git -C "$REPO" reset --hard "$target" --quiet && echo "Updated to release $(release)."
     $SUDO $SYSTEMCTL restart $SVC && echo "Backend restarted."
     ;;
   notify)
@@ -170,7 +179,7 @@ klippeye version             the installed release
 klippeye log [notifier]      the last lines of the log (of the backend, or of the notifier)
 klippeye restart [backend|notifier|all]
 klippeye repair              check the program files and restore those damaged by a power loss   (repair log: what was done)
-klippeye update [--force]    download the newest version of the branch and restart (the dashboard's Update follows the update channel)
+klippeye update [--force]    download the newest version of the update channel and restart
 klippeye notify test         send a test notification to the phone   (also: check)
 klippeye password [set|remove|status|logout-all]   optional dashboard password ("klippeye password" sets it)
 klippeye password guest-set|guest-remove          a second password for guests, who can look but not command

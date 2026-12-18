@@ -297,11 +297,20 @@ proc = subprocess.Popen([sys.executable, os.path.join(HERE, "..", "..", "notifie
 time.sleep(1.5); mset(print_state="printing"); time.sleep(0.6); mset(print_state="complete"); time.sleep(1.5)
 proc.send_signal(signal.SIGTERM); out, _ = proc.communicate(timeout=8)
 ok("command line --dry-run: prints the notice and sends nothing", "(dry run, not sent) Print completed!" in out and google.kinds() == [] and google.token_requests == 0, (out[-300:], google.kinds()))
-nocfg = subprocess.run([sys.executable, os.path.join(HERE, "..", "..", "notifier", "klippeye_notifier.py"), "--config", os.path.join(TMP, "nope.json"), "--test"], capture_output=True, text=True)
+nocfg = subprocess.run([sys.executable, os.path.join(HERE, "..", "..", "notifier", "klippeye_notifier.py"), "--config", os.path.join(TMP, "nope.json"), "--test"], capture_output=True, text=True, timeout=30)
 ok("command line: no config file yet -> the test says no channel is set up, exit 1", nocfg.returncode == 1 and "no channel is set up" in nocfg.stdout, nocfg.stdout)
 open(os.path.join(TMP, "broken.json"), "w").write("{oops")
-broken = subprocess.run([sys.executable, os.path.join(HERE, "..", "..", "notifier", "klippeye_notifier.py"), "--config", os.path.join(TMP, "broken.json")], capture_output=True, text=True)
-ok("command line: a damaged config file -> clear message, exit 2", broken.returncode == 2 and "Cannot read" in broken.stdout, broken.stdout)
+NOTIFIER = os.path.join(HERE, "..", "..", "notifier", "klippeye_notifier.py")
+broken = subprocess.run([sys.executable, NOTIFIER, "--config", os.path.join(TMP, "broken.json"), "--check"], capture_output=True, text=True, timeout=20)
+ok("command line: --check with a damaged config file -> clear message, exit 2", broken.returncode == 2 and "Cannot read" in broken.stdout, broken.stdout)
+# 1.198.13: the running service survives a typo (the automatic pause must keep working) and logs it
+proc = subprocess.Popen([sys.executable, NOTIFIER, "--config", os.path.join(TMP, "broken.json"), "--dry-run"], stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True)
+time.sleep(1.5); alive = proc.poll() is None
+proc.send_signal(signal.SIGTERM)
+try: out, _ = proc.communicate(timeout=8)
+except subprocess.TimeoutExpired: proc.kill(); out, _ = proc.communicate()
+ok("1.198.13: command line: a damaged config file -> the service keeps running with the defaults, logs the error, exit 0 on SIGTERM",
+   alive and proc.returncode == 0 and "Cannot read" in out and "starting with the defaults" in out and "started" in out, (alive, proc.returncode, out[-300:]))
 
 print("\nFAILED: %d %s" % (len(FAILS), FAILS) if FAILS else "\nALL PASS")
 sys.stdout.flush()   # os._exit skips the flush: piped (CI), the PASS / FAIL lines were lost and only the exit code was left

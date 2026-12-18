@@ -229,7 +229,7 @@ missing_packages() {
 PM=""
 for pm in ${KLIPPEYE_PACKAGE_MANAGERS:-apt-get pacman dnf}; do command -v "$pm" >/dev/null 2>&1 && { PM="$pm"; break; }; done
 case "$PM" in
-  pacman) PM_INSTALL="pacman -Sy --needed --noconfirm" ;;
+  pacman) PM_INSTALL="pacman -S --needed --noconfirm" ;;
   dnf) PM_INSTALL="dnf install -y" ;;
   *) PM_INSTALL="apt install -y" ;;
 esac
@@ -666,6 +666,7 @@ done
 
 # 1.20.0: the notification service always runs. With no channel set up it sends nothing, but it does the automatic
 # pause / cancel of the AI monitor, and it starts sending as soon as ntfy is turned on in the dashboard (no restart needed).
+BACKEND_WAIT="${KLIPPEYE_BACKEND_WAIT:-90}"  # 1.198.13: a 32-bit Pi on an SD card needs more than 40 s to import OpenCV; the e2e test shortens it
 BACKEND_CHANGED=0
 if install_unit klippeye "$SVC" || [ "$SERVER_CHANGED" = 1 ]; then BACKEND_CHANGED=1; fi
 NOTIFIER_CHANGED=0
@@ -675,14 +676,14 @@ sudo_run "$SYSTEMCTL" enable "$SVC" "$NSVC" >/dev/null 2>&1
 
 if [ "$BACKEND_CHANGED" = 1 ] || ! unit_active "$SVC"; then
   sudo_run "$SYSTEMCTL" restart "$SVC" || warn "systemctl restart $SVC gave an error"
-  printf '   ...     waiting for the backend to answer (up to 40 seconds)\n'
-  if NEWREL="$(backend_release 40)"; then
+  printf '   ...     waiting for the backend to answer (up to %s seconds)\n' "$BACKEND_WAIT"
+  if NEWREL="$(backend_release "$BACKEND_WAIT")"; then
     good "The backend answers: release $NEWREL"
   else
     printf '\n   ERROR   The new backend does not answer at %s.\n' "$BACKEND_URL"
     note "Last lines of its log:"
     (journalctl -u "$SVC" -n 12 --no-pager 2>/dev/null || sudo_run journalctl -u "$SVC" -n 12 --no-pager 2>/dev/null) | sed 's/^/           /'
-    stop_new_units
+    if [ "$FIRST_INSTALL" = 1 ]; then stop_new_units; else warn "The services stay: the backend may only be slow to start (an SD card, a 32-bit Pi). See: klippeye status"; fi  # 1.198.13: a re-run never removes a working install
     stop "Installation stopped. If port $PORT is taken by another program, stop it and run this again. If a Python module is missing, see above."
   fi
 else
