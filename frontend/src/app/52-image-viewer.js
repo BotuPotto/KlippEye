@@ -7,8 +7,6 @@
 function ImageViewer({ path, onClose }) {
   const [info, setInfo] = useState(null);
   const url = path ? configFileUrl(path) : "";
-  useBodyScrollLock(!!path);
-  useBackHandler(() => (onClose(), true), !!path);
 
   useEffect(() => {
     setInfo(path ? path + tx(" • loading...") : null);
@@ -26,8 +24,8 @@ function ImageViewer({ path, onClose }) {
   const download = () => downloadFile(url, baseName(path) || "image");
 
   return h(
-    "div",
-    { className: "screen screen--viewer", onClick: (e) => e.target === e.currentTarget && onClose() },
+    Layer,
+    { className: "screen screen--viewer", label: baseName(path) || path, onClose: onClose },
     h(
       "div",
       { className: "screen-bar viewer-bar" },
@@ -36,7 +34,7 @@ function ImageViewer({ path, onClose }) {
     ),
     h(
       "div",
-      { className: "viewer-stage", onClick: (e) => e.target === e.currentTarget && onClose() },
+      { className: "viewer-stage", onClick: (e) => e.target.classList.contains("viewer-stage") && onClose() },
       h("img", {
         src: url,
         alt: path,

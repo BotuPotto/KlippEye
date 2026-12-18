@@ -218,7 +218,6 @@ const PhaseField = ({ label, hint, children }) => h("div", { className: "set-fie
 function PhaseRunDialog({ kind, status, reason, homed, onStart, onCancel }) {
   const [choice, setChoice] = useState(() => phaseStartChoice(status));
   const [asking, setAsking] = useState(false);
-  useBackHandler(() => (onCancel(), true), !asking);
   const set = (patch) => setChoice((now) => ({ ...now, ...patch }));
   const calibrate = kind === "calibrate";
   let command = "";
@@ -248,8 +247,8 @@ function PhaseRunDialog({ kind, status, reason, homed, onStart, onCancel }) {
     React.Fragment,
     null,
     h(
-      "div",
-      { className: "modal", "data-phase-dialog": "1", onClick: (e) => e.target === e.currentTarget && onCancel() },
+      Layer,
+      { className: "modal", "data-phase-dialog": "1", back: !asking, label: calibrate ? tx("Calibrate the phase correction") : tx("Verify the phase correction"), onClose: () => onCancel() },
         h(
           "div",
           { className: "modal-card", onClick: (e) => e.stopPropagation() },

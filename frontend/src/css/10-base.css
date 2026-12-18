@@ -101,7 +101,7 @@ details[open] > summary::after { transform: translateY(2px) rotate(-135deg); }
   position: fixed;
   top: calc(env(safe-area-inset-top, 0px) + var(--oui-header-h) + 8px); /* just under the header */
   left: 50%;
-  z-index: 99999;
+  z-index: var(--oui-z-top);
   width: max-content;
   max-width: calc(100% - 32px);
   padding: 9px 18px;

@@ -76,7 +76,7 @@
   position: fixed;
   left: 50%;
   bottom: calc(14px + env(safe-area-inset-bottom, 0px));
-  z-index: 900; /* above the page and the top bar, below every dialog, sheet and full-screen layer (9999+) */
+  z-index: var(--oui-z-page); /* above the page and the top bar, below every dialog, sheet and full-screen layer */
   display: flex;
   align-items: stretch;
   gap: 2px;

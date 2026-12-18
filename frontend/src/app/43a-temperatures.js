@@ -380,7 +380,6 @@ function TemperatureChart({ history, view, colors }) {
    The list and the target editor
    ------------------------------------------------------------------------- */
 function TempTargetDialog({ name, value, max, onClose }) {
-  useBackHandler(onClose, true);
   const [text, setText] = useState(value > 0 ? String(Math.round(value)) : "");
   const number = Number(String(text).replace(",", "."));
   const valid = text !== "" && isFinite(number) && number >= 0 && (!max || number <= max);
@@ -389,11 +388,11 @@ function TempTargetDialog({ name, value, max, onClose }) {
     onClose();
   };
   return h(
-    "div",
-    { className: "confirm-overlay", onClick: (e) => e.target === e.currentTarget && onClose() },
+    Layer,
+    { className: "confirm-overlay", label: tempLabel(name), onClose: onClose },
     h(
       "div",
-      { className: "confirm-card temp-target", role: "dialog", "aria-label": tempLabel(name), onClick: (e) => e.stopPropagation() },
+      { className: "confirm-card temp-target", onClick: (e) => e.stopPropagation() },
       h("div", { className: "dialog-title" }, tempLabel(name)),
       h("div", { className: "dialog-sub" }, max ? tx("Target, up to {max} °C", { max }) : tx("Target")),
       h(

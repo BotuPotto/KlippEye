@@ -260,7 +260,6 @@ function visibleConsoleEntries(entries, view, order = true) {
 /** Clear, the options (autoscroll, newest on top, temperatures) and full screen: the buttons of a console's title bar. */
 /** 1.78: the lines to hide, kept on this device. */
 function ConsoleFiltersDialog({ onClose }) {
-  useBackHandler(onClose, true);
   const view = useConsoleView();
   const [text, setText] = useState("");
   const filters = view.filters || [];
@@ -280,11 +279,11 @@ function ConsoleFiltersDialog({ onClose }) {
     setText("");
   };
   return h(
-    "div",
-    { className: "confirm-overlay", onClick: (event) => event.target === event.currentTarget && onClose() },
+    Layer,
+    { className: "confirm-overlay", label: tx("Hidden lines"), onClose: onClose },
     h(
       "div",
-      { className: "confirm-card console-filters", role: "dialog", "aria-label": tx("Hidden lines") },
+      { className: "confirm-card console-filters" },
       h("div", { className: "dialog-head" }, h("div", { className: "dialog-head__icon" }, h(Icons.Sliders, { size: 22 })), h("div", null, h("div", { className: "dialog-title" }, tx("Hidden lines")), h("div", { className: "dialog-sub" }, "Console"))),
       h("div", { className: "dialog-text" }, tx("Lines with this text are not shown (Klipper still gets and keeps them). Between slashes, a regular expression: /^B:.*T0:/")),
       h(

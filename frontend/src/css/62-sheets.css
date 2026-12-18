@@ -8,7 +8,7 @@
 /* the defaults weigh nothing (:where), so a variant set in an earlier file (.sheet-overlay--details in 47-files.css…)
    still wins over them: before 1.42 these came later and undid the sizes of those variants */
 :where(.sheet-overlay) {
-  --sheet-z: 9999;
+  --sheet-z: var(--oui-z-layer);
   --sheet-gutter: 16px;
   --sheet-width: 420px;
   --sheet-max-height: none;
@@ -26,12 +26,12 @@
   backdrop-filter: blur(14px);
 }
 .sheet-overlay--params {
-  --sheet-z: 100000;
+  --sheet-z: var(--oui-z-over-screen);
   --sheet-width: 480px;
   --sheet-max-height: 85vh;
 }
 .sheet-overlay--picker {
-  --sheet-z: 99999;
+  --sheet-z: var(--oui-z-over-screen);
   --sheet-width: 640px;
   --sheet-max-height: 88vh;
 

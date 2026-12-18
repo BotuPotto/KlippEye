@@ -65,7 +65,7 @@
 
 /* ---- 1.35: full screen (app/41-camera.js CameraFullscreen) ---- */
 .camera-head-actions { display: flex; align-items: center; gap: 8px; }
-.camera-full { position: fixed; inset: 0; z-index: 9995; overflow: hidden; background: var(--oui-black); }
+.camera-full { position: fixed; inset: 0; z-index: calc(var(--oui-z-layer) - 4); overflow: hidden; background: var(--oui-black); }
 .camera-full__stage { position: absolute; inset: 0; }
 .camera-full__stage.is-rotated { inset: auto; top: 50%; left: 50%; transform: translate(-50%, -50%) rotate(90deg); }
 .camera-full__video { display: block; width: 100%; height: 100%; border: 0; background: var(--oui-black); object-fit: contain; }

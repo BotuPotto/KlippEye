@@ -387,7 +387,6 @@ function ExcludeObjectDialog({ status, onClose }) {
   const [chosen, setChosen] = useState(null);
   const [busy, setBusy] = useState(false);
   const [problem, setProblem] = useState("");
-  useBodyScrollLock(true);
   useBackHandler(() => {
     if (chosen) setChosen(null);
     else onClose();
@@ -413,11 +412,11 @@ function ExcludeObjectDialog({ status, onClose }) {
     setBusy(false);
   };
   return h(
-    "div",
-    { className: "confirm-overlay", onClick: (event) => event.target === event.currentTarget && onClose() },
+    Layer,
+    { className: "confirm-overlay", label: tx("Exclude an object"), back: false, onClose: onClose },
     h(
       "div",
-      { className: "confirm-card exclude-card", role: "dialog", "aria-modal": "true", "aria-label": tx("Exclude an object"), "data-exclude-dialog": "1", onClick: (event) => event.stopPropagation() },
+      { className: "confirm-card exclude-card", "data-exclude-dialog": "1", onClick: (event) => event.stopPropagation() },
       h("div", { className: "dialog-head" }, h("div", null, h("div", { className: "dialog-title" }, tx("Exclude an object")), h("div", { className: "dialog-sub" }, tx("The object chosen is not printed any more; the others go on.")))),
       h(
         "svg",

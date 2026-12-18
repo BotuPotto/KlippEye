@@ -107,8 +107,6 @@ function SpoolFacts({ spool }) {
 }
 
 function SpoolPicker({ activeId, onChoose, onClose }) {
-  useBodyScrollLock(true);
-  useBackHandler(onClose, true);
   const [spools, setSpools] = useState(null);
   const [error, setError] = useState(null);
   const [query, setQuery] = useState("");
@@ -121,11 +119,11 @@ function SpoolPicker({ activeId, onChoose, onClose }) {
   const needle = query.trim().toLowerCase();
   const shown = (spools || []).filter((spool) => !needle || [spoolName(spool), (spool.filament || {}).material, spool.location, "#" + spool.id].filter(Boolean).join(" ").toLowerCase().includes(needle));
   return h(
-    "div",
-    { className: "sheet-overlay sheet-overlay--details", onClick: (e) => e.target === e.currentTarget && onClose() },
+    Layer,
+    { className: "sheet-overlay sheet-overlay--details", label: tx("Change spool"), onClose: onClose },
     h(
       "div",
-      { className: "sheet-card sheet-card--column spool-picker", role: "dialog", "aria-label": tx("Change spool") },
+      { className: "sheet-card sheet-card--column spool-picker" },
       h("div", { className: "sheet-header sheet-header--bar" }, h("div", { className: "dialog-title" }, tx("Change spool")), h("button", { className: "dialog-close", onClick: onClose, "aria-label": tx("Close") }, "✕")),
       h(
         "div",

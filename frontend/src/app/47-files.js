@@ -369,11 +369,10 @@ function FilesCard({ list, onPrint, onMenu, selectedPath, onSelect }) {
    Print confirmation
    ------------------------------------------------------------------------- */
 function PrintConfirmDialog({ job, onConfirm, onCancel }) {
-  useBackHandler(() => (onCancel(), true), Boolean(job));
   if (!job) return null;
   return h(
-    "div",
-    { className: "confirm-overlay", onClick: (e) => e.target === e.currentTarget && onCancel() },
+    Layer,
+    { className: "confirm-overlay", label: tx("Confirm print"), onClose: () => onCancel() },
     h(
       "div",
       { className: "confirm-card", onClick: (e) => e.stopPropagation() },

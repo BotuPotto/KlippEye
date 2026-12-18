@@ -332,8 +332,6 @@ function LightRow({ light, view, detail, controller }) {
 }
 
 function LightsPanel({ controller, onClose }) {
-  useBodyScrollLock(true);
-  useBackHandler(onClose, true);
   const { settings, update } = useSettings();
   const details = useLightDetails(controller.lights);
   const scenes = settings.functions.lights.scenes;
@@ -375,11 +373,11 @@ function LightsPanel({ controller, onClose }) {
   };
 
   return h(
-    "div",
-    { className: "sheet-overlay sheet-overlay--lights", onClick: (event) => event.target === event.currentTarget && onClose() },
+    Layer,
+    { className: "sheet-overlay sheet-overlay--lights", label: tx("Lights"), onClose: onClose },
     h(
       "div",
-      { className: "sheet-card sheet-card--column lights-panel", role: "dialog", "aria-label": tx("Lights") },
+      { className: "sheet-card sheet-card--column lights-panel" },
       h("div", { className: "sheet-header sheet-header--bar" }, h("div", { className: "dialog-title" }, tx("Lights")), h("button", { className: "dialog-close", onClick: onClose, "aria-label": tx("Close") }, "✕")),
       h(
         "div",

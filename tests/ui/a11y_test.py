@@ -172,6 +172,41 @@ with sync_playwright() as p:
     small = [s for s in sizes if s["px"] < 12]
     ok("1.164.2: pad step labels at 320 px are 12 px or more", sizes and not small, small[:4] or "no labels")
     P.close()
+    # 1.198.16: the layers are dialogs for the keyboard and for a screen reader
+    P = Page(b, mock, 390, 844)
+    CUR[0] = P
+    P.goto("home", 2200)
+    pg = P.pg
+    inside = "() => !!document.activeElement.closest('.confirm-overlay')"
+    pg.locator('button[aria-label="Salva configurazione"]').focus()
+    pg.keyboard.press("Enter")
+    ok("1.198.16: the confirmation opens from the keyboard", wait_until(lambda: pg.locator(".confirm-overlay").count() == 1))
+    pg.wait_for_timeout(500)
+    ok("1.198.16: ... focus moves into it", pg.evaluate(inside), pg.evaluate("() => document.activeElement.outerHTML.slice(0, 80)"))
+    for _ in range(7):
+        pg.keyboard.press("Tab")
+    ok("1.198.16: ... Tab stays inside", pg.evaluate(inside))
+    for _ in range(7):
+        pg.keyboard.press("Shift+Tab")
+    ok("1.198.16: ... Shift+Tab stays inside", pg.evaluate(inside))
+    pg.keyboard.press("Escape")
+    ok("1.198.16: ... Escape closes it", wait_until(lambda: pg.locator(".confirm-overlay").count() == 0))
+    ok("1.198.16: ... and focus goes back to the button", pg.evaluate("() => document.activeElement.getAttribute('aria-label') === 'Salva configurazione'"))
+    LAYERS = [
+        ("the power sheet", lambda: pg.click("button[aria-label='Alimentazione e servizi']"), ".sheet-overlay--power"),
+        ("the temperature dialog", lambda: pg.locator(".heater-tile").first.click(), ".modal"),
+        ("the confirmation", lambda: pg.click('button[aria-label="Salva configurazione"]'), ".confirm-overlay"),
+    ]
+    for name, opener, sel in LAYERS:
+        opener()
+        wait_until(lambda: pg.locator(sel).count() == 1)
+        pg.wait_for_timeout(400)
+        layer = pg.locator(sel)
+        ok("1.198.16: %s is a modal dialog with a name" % name, layer.get_attribute("role") == "dialog" and layer.get_attribute("aria-modal") == "true" and bool(layer.get_attribute("aria-label")), layer.evaluate("e => e.outerHTML.slice(0, 160)"))
+        pg.keyboard.press("Escape")
+        wait_until(lambda: pg.locator(sel).count() == 0)
+    ok("1.198.16: no page errors", not errs(P), errs(P)[:2])
+    P.close()
     b.close()
 
 print("\n%d failure(s)" % len(FAILS) + (": " + ", ".join(FAILS) if FAILS else ""))

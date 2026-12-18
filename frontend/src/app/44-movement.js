@@ -393,7 +393,6 @@ function MovementCard({ position, homedAxes, motion, bedTools, lockReason }) {
    ------------------------------------------------------------------------- */
 function PositionDialog({ dialog, onChange, onClose, onConfirm }) {
   const inputRef = useRef(null);
-  useBackHandler(() => (onClose(), true), dialog.open);
   useEffect(() => {
     if (!dialog.open) return;
     const timer = setTimeout(() => inputRef.current && inputRef.current.focus(), 100);
@@ -402,8 +401,8 @@ function PositionDialog({ dialog, onChange, onClose, onConfirm }) {
 
   if (!dialog.open) return null;
   return h(
-    "div",
-    { className: "modal", onClick: (e) => e.target === e.currentTarget && onClose() },
+    Layer,
+    { className: "modal", label: tx("Set ") + dialog.axis + tx(" - Go to position"), onClose: onClose },
     h(
       "div",
       { className: "modal-card", onClick: (e) => e.stopPropagation() },

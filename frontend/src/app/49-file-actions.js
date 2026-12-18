@@ -200,16 +200,14 @@ function useEarlyClickGuard() {
 }
 
 function FileActionSheet({ item, controller }) {
-  useBodyScrollLock(true);
-  useBackHandler(() => (controller.closeMenu(), true), true);
   const ignoreEarlyClick = useEarlyClickGuard();
   const { file, fileName, thumbnail } = item;
   const queue = useJobQueue();
   const tooLong = (file.size || 0) > GCODE_EDIT_MAX_BYTES;
   const details = [formatBytes(file.size), formatFileDate(file.modified)].filter(Boolean).join(" • ");
   return h(
-    "div",
-    { className: "sheet-overlay sheet-overlay--actions", onClickCapture: ignoreEarlyClick, onClick: (e) => e.target === e.currentTarget && controller.closeMenu() },
+    Layer,
+    { className: "sheet-overlay sheet-overlay--actions", onClickCapture: ignoreEarlyClick, label: fileName, onClose: () => controller.closeMenu() },
     h(
       "div",
       { className: "sheet-card" },
@@ -270,8 +268,6 @@ function fileDetailRows(file, meta) {
 }
 
 function FileDetailsSheet({ item, controller, onPrint }) {
-  useBodyScrollLock(true);
-  useBackHandler(controller.closeDetails, true);
   const { file, fileName } = item;
   const [meta, setMeta] = useState(item.meta && Object.keys(item.meta).length ? item.meta : null);
   useEffect(() => {
@@ -287,11 +283,11 @@ function FileDetailsSheet({ item, controller, onPrint }) {
   const thumbnail = item.thumbnail || (meta ? thumbnailUrl(file.path, meta) : null);
   const rows = fileDetailRows(file, meta || {});
   return h(
-    "div",
-    { className: "sheet-overlay sheet-overlay--details", onClick: (e) => e.target === e.currentTarget && controller.closeDetails() },
+    Layer,
+    { className: "sheet-overlay sheet-overlay--details", label: tx("Details"), onClose: () => controller.closeDetails() },
     h(
       "div",
-      { className: "sheet-card sheet-card--column file-details", role: "dialog", "aria-label": tx("Details") },
+      { className: "sheet-card sheet-card--column file-details" },
       h("div", { className: "sheet-header sheet-header--bar" }, h("div", { className: "dialog-title file-details__title" }, fileName), h("button", { className: "dialog-close", onClick: controller.closeDetails, "aria-label": tx("Close") }, "✕")),
       h(
         "div",

@@ -168,18 +168,16 @@ function PrinterTile({ label, host, peek, self, onOpen }) {
 }
 
 function PrintersOverview({ onClose }) {
-  useBodyScrollLock(true);
-  useBackHandler(onClose, true);
   const { settings } = useSettings();
   const printers = settings.printers;
   const peeks = usePrinterPeeks(printers, true);
   const here = printerName(settings.printer);
   return h(
-    "div",
-    { className: "sheet-overlay sheet-overlay--details sheet-overlay--printers", onClick: (event) => event.target === event.currentTarget && onClose() },
+    Layer,
+    { className: "sheet-overlay sheet-overlay--details sheet-overlay--printers", label: txc("printers", "Overview"), onClose: onClose },
     h(
       "div",
-      { className: "sheet-card sheet-card--column printers-overview", role: "dialog", "aria-label": txc("printers", "Overview") },
+      { className: "sheet-card sheet-card--column printers-overview" },
       h("div", { className: "sheet-header sheet-header--bar" }, h("div", { className: "dialog-title" }, tx("Your printers")), h("button", { className: "dialog-close", onClick: onClose, "aria-label": tx("Close") }, "✕")),
       h(
         "div",

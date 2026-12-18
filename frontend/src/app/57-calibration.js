@@ -142,8 +142,6 @@ function ParamDialog({ macro, onRun, onClose }) {
     return Object.fromEntries(params.map((param) => [param.name, typeof last[param.name] === "string" ? last[param.name] : param.default || ""]));
   });
   const firstInput = useRef(null);
-  useBodyScrollLock(true);
-  useBackHandler(() => (onClose(), true), true);
 
   useEffect(() => {
     const closeOnEscape = (event) => event.key === "Escape" && onClose();
@@ -168,8 +166,8 @@ function ParamDialog({ macro, onRun, onClose }) {
   };
 
   return h(
-    "div",
-    { className: "sheet-overlay sheet-overlay--params", onClick: (e) => e.target === e.currentTarget && onClose() },
+    Layer,
+    { className: "sheet-overlay sheet-overlay--params", label: macro.name, onClose: onClose },
     h(
       "div",
       { className: "sheet-card sheet-card--column" },
@@ -246,8 +244,6 @@ function MacroPicker({ state, onClose, title }) {
   const [query, setQuery] = useState("");
   // The counter line is worded differently after the list is drawn, after a tick and after "clear all".
   const [lastChange, setLastChange] = useState(null); // null | "toggled" | "cleared"
-  useBodyScrollLock(true);
-  useBackHandler(() => (onClose(), true), true);
   const needle = query.toLowerCase();
   const visible = macros.filter((macro) => pickerSearchText(macro).includes(needle));
   const found = tx("Found ") + macros.length;
@@ -265,8 +261,8 @@ function MacroPicker({ state, onClose, title }) {
     clear();
   };
   return h(
-    "div",
-    { className: "sheet-overlay sheet-overlay--picker", onClick: (e) => e.target === e.currentTarget && onClose() },
+    Layer,
+    { className: "sheet-overlay sheet-overlay--picker", label: title || tx("Choose macros"), onClose: onClose },
     h(
       "div",
       { className: "sheet-card sheet-card--column" },

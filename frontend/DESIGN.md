@@ -45,7 +45,7 @@ keeps it readable).
   stay only where tests and many call sites rely on them (AI services and models, other settings); they have not been moved.
   The top bar's printer switch (`.app-header__switch`) has no outline (1.163.3, the owner's choice). Test: `tests/ui/dropdown_test.py`.
 - **Components** (use them, do not invent classes): `Card` (with `cardId` it can fold to its header), `CardHeader`,
-  `SectionTitle`, `PageTitle`, `ConfirmDialog`, `Presence`, `Collapse`, `HelpButton`, `Icons.*` (stroke SVG icons)
+  `SectionTitle`, `PageTitle`, `Layer`, `ConfirmDialog`, `Presence`, `Collapse`, `HelpButton`, `Icons.*` (stroke SVG icons)
   in `src/app/20-ui-primitives.js` / `22-motion.js`; CSS components in `15-surfaces.css`, `16-controls.css`:
   `oui-card(--flush, __head)`, `oui-tile(--warn/--danger/--ok)`, `oui-list(__row)`, `oui-well`,
   `oui-btn(--primary/--danger/--danger-soft/--accent-soft/--quiet/--sm/--block/--icon)`, `oui-btn-row`,
@@ -87,7 +87,10 @@ keeps it readable).
   `--oui-ease-in` for exits; linear only for fades; durations 100–550 ms (`--oui-dur-press` 100, `-fast` 150, `-base`
   250, `-slow` 350, `-exit` 150, `-bar` 450, `-spring` 550). Dialogs grow out of the tapped point (`oui-pop` from
   scale 0.6; a MutationObserver in `app/22-motion.js` sets their transform-origin) and shrink back into it; every new
-  dialog/sheet is wrapped in `Presence` (or is a `ConfirmDialog`). Tab change (1.194.0, every look): the marker stretches
+  dialog/sheet is wrapped in `Presence` (or is a `ConfirmDialog`). Every layer is a `Layer` (1.198.16, `app/20-ui-primitives.js`): it sets
+  `role="dialog"` and the name, closes on the backdrop, locks the scroll, answers back and Escape, moves the focus in, keeps
+  Tab inside and gives the focus back; never write an overlay with its own backdrop click. Stacking order: the `--oui-z-*` tokens
+  (`00-tokens.css`: page, layer, screen, over-screen, top, menu); never a z-index number of 100 or more (`tests/test_layers.py`). Tab change (1.194.0, every look): the marker stretches
   (placed by `left`/`right`, the edge on the side it goes to moves faster: `data-dir` from `useMoveDirection`,
   `app/33-bottom-nav.js`), the new page's cards rise from below one after another (45 ms apart), progress bars grow in.
   Home's cards slide to new places

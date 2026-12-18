@@ -621,14 +621,13 @@ function useUpdateDialog() {
 function UpdateDialog({ controller }) {
   const { dialog } = controller;
   const logRef = useRef(null);
-  useBackHandler(() => (controller.dismissOnBackdrop(), true), dialog.open); // a running update stays: back does nothing
   useEffect(() => {
     if (logRef.current) logRef.current.scrollTop = logRef.current.scrollHeight;
   }, [dialog.log]);
   if (!dialog.open) return null;
   return h(
-    "div",
-    { className: "sheet-overlay", onClick: (e) => e.target === e.currentTarget && controller.dismissOnBackdrop() },
+    Layer,
+    { className: "sheet-overlay", label: dialog.title, onClose: () => controller.dismissOnBackdrop() },
     h(
       "div",
       { className: "sheet-card sheet-card--column" },

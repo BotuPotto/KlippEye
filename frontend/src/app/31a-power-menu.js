@@ -149,8 +149,6 @@ function ServiceRow({ service, menu }) {
 }
 
 function PowerSheet({ menu, klipper }) {
-  useBodyScrollLock(true);
-  useBackHandler(() => (menu.close(), true), true);
   const { services } = menu;
   const view = klipper.view;
   const noKlipper = Boolean(view) && !view.restart && view.phase === "disconnected";
@@ -162,11 +160,11 @@ function PowerSheet({ menu, klipper }) {
   else serviceList = h("div", { className: "oui-list" }, services.list.map((service) => h(ServiceRow, { key: service.name, service, menu })));
 
   return h(
-    "div",
-    { className: "sheet-overlay sheet-overlay--power", onClick: (e) => e.target === e.currentTarget && menu.close() },
+    Layer,
+    { className: "sheet-overlay sheet-overlay--power", label: tx("Power and services"), onClose: () => menu.close() },
     h(
       "div",
-      { className: "sheet-card sheet-card--column", role: "dialog", "aria-label": tx("Power and services") },
+      { className: "sheet-card sheet-card--column" },
       h(
         "div",
         { className: "power-sheet__head" },

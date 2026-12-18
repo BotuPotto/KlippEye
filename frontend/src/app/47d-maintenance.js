@@ -136,7 +136,6 @@ function useMaintenanceWatch() {
 
 /** Add or change a reminder. */
 function MaintenanceDialog({ item, onSave, onRemove, onClose }) {
-  useBackHandler(onClose, true);
   const [name, setName] = useState(item ? item.name : "");
   const [note, setNote] = useState(item ? item.note : "");
   const [every, setEvery] = useState(() => ({ hours: item && item.every.hours ? String(item.every.hours) : "", metres: item && item.every.metres ? String(item.every.metres) : "", days: item && item.every.days ? String(item.every.days) : "" }));
@@ -170,11 +169,11 @@ function MaintenanceDialog({ item, onSave, onRemove, onClose }) {
       h("input", { type: "number", inputMode: "decimal", min: 0, step: "any", className: "oui-field set-field__input", "data-every": key, "aria-label": label + " (" + unit + ")", value: every[key], placeholder: unit, onChange: (event) => setEvery({ ...every, [key]: event.target.value }) }),
     );
   return h(
-    "div",
-    { className: "confirm-overlay", onClick: (event) => event.target === event.currentTarget && onClose() },
+    Layer,
+    { className: "confirm-overlay", label: item ? tx("Change the reminder") : tx("New reminder"), onClose: onClose },
     h(
       "div",
-      { className: "confirm-card maintenance-dialog", role: "dialog", "aria-label": item ? tx("Change the reminder") : tx("New reminder") },
+      { className: "confirm-card maintenance-dialog" },
       h("div", { className: "dialog-head" }, h("div", { className: "dialog-head__icon" }, h(Icons.Screw, { size: 22 })), h("div", null, h("div", { className: "dialog-title" }, item ? tx("Change the reminder") : tx("New reminder")), h("div", { className: "dialog-sub" }, tx("Maintenance")))),
       h("label", { className: "set-field" }, h("span", { className: "set-field__label" }, tx("What to do")), h("input", { className: "oui-field set-field__input", "data-maintenance-name": "1", value: name, maxLength: MAINTENANCE_NAME_MAX, placeholder: tx("e.g. Grease the rails"), onChange: (event) => setName(event.target.value) })),
       h("div", { className: "maintenance-dialog__every-title" }, tx("Every (one or more)")),

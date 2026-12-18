@@ -93,7 +93,15 @@ with sync_playwright() as p:
     ok("no version yet: said in words", wait_until(lambda: dialog.locator("[data-versions-empty]").count() == 1), dialog.inner_text())
     ok("the dialog is above the editor", pg.evaluate("() => { const r = document.querySelector('.cfg-versions').getBoundingClientRect(); const e = document.elementFromPoint(r.left + r.width / 2, r.top + 20); return !!(e && e.closest('.cfg-versions')); }"))
     dialog.get_by_role("button", name="Chiudi", exact=True).click()
+    ok("1.198.16: it leaves with the layers' exit animation", pg.locator('[data-presence="leaving"] .cfg-versions').count() == 1)
     ok("closed", wait_until(lambda: dialog.count() == 0))
+    # 1.198.16: the question about unsaved changes lies above the full-screen editor (it was a hand-written z-index)
+    pg.evaluate("() => { const v = %s; v.dispatch({ changes: { from: 0, insert: '# x\\n' } }); }" % VIEW)
+    pg.locator(".editor-close, [data-editor-close]").first.click()
+    ok("1.198.16: the unsaved-changes question lies above the editor", wait_until(lambda: pg.locator(".confirm-card").count() == 1) and pg.evaluate("() => { const r = document.querySelector('.confirm-card').getBoundingClientRect(); const e = document.elementFromPoint(r.left + r.width / 2, r.top + 20); return !!e && !!e.closest('.confirm-card'); }"))
+    pg.keyboard.press("Escape")
+    wait_until(lambda: pg.locator(".confirm-card").count() == 0)
+    pg.evaluate("() => CM.undo(%s)" % VIEW)
 
     # a change, saved: the text the file had is kept first
     pg.evaluate("() => { const v = %s; v.dispatch({ changes: { from: 0, insert: '# a line added by the test\\n' } }); }" % VIEW)
