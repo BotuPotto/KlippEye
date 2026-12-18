@@ -1,5 +1,23 @@
 # Changelog (Cosa cambia in ogni release)
 
+## 1.198.11
+
+Access: the camera works behind the password on port 80, and guests, big requests and the login page are tighter.
+
+- With the password on and KlippEye on port 80, the monitor, the calibration and the notifier's photo get their pictures
+  again. KlippEye now shows its own token to the Raspberry's nginx, and only to it, never to another address.
+- A guest can no longer make the Raspberry fetch an address (`/api/camera/snapshot?url=`), list the config folder with a
+  repeated or typed key (`root:str=config`) or read `printer.cfg` through `/printer/objects/query?configfile`.
+- A request body over 8 MB is refused with 413 before anything reads it. File uploads to Moonraker, the slicers' upload
+  and the import of another printer's examples are not limited.
+- At most four camera views are served at once, and the next one gets a clear 503 instead of freezing the others. The
+  single photo of `/api/print/snapshot` is read as one photo, never a stream that does not end. A second phone asking for the app while one
+  download runs gets a 503 at once, not after two minutes.
+- The login page and the access messages are now in all 13 languages (Dutch, Czech, Japanese and Turkish were missing).
+- The public status page no longer lists the allowed host names. Asking the AI about a log or the print works with POST
+  only, so a page elsewhere cannot spend your quota by opening an address. Two saves of the password or the
+  notification channels from two tabs no longer undo each other.
+
 ## 1.198.10
 
 The AI monitor starts each print clean, links its alarms to the right moment and stops reading every recording.

@@ -27,6 +27,7 @@ import secrets
 import sys
 import threading
 import time
+import urllib.parse
 
 import atomic
 
@@ -267,8 +268,9 @@ GUEST_POST = {"/api/auth/logout"}
 GUEST_FILE_ROOTS = ("gcodes", "timelapse")   # the folders a guest may list or read (never config: it holds keys)
 
 
-def guest_may(method, path, args=None):
-    """True when a guest may make this request. `args`: the query string as a dict."""
+def guest_may(method, path, args=None, raw_query=""):
+    """True when a guest may make this request. `args`: the query string as a dict; `raw_query`: the string itself, to see
+    what a dict hides (1.198.11: Moonraker takes the last of a repeated key and reads `root:str=` as `root`)."""
     args = args or {}
     method = (method or "").upper()
     if method == "POST":
@@ -277,6 +279,13 @@ def guest_may(method, path, args=None):
     if method not in ("GET", "HEAD"):
         return False
     if "/.." in path or "//" in path:
+        return False
+    keys = [key for key, _ in urllib.parse.parse_qsl(raw_query, keep_blank_values=True)] or list(args)
+    if len(keys) != len(set(keys)) or any(":" in key for key in keys):
+        return False
+    if path == "/api/camera/snapshot":   # ?url= makes the Raspberry fetch any address: only Settings -> Camera -> Try does it
+        return "url" not in keys
+    if path.startswith("/printer/objects/") and "configfile" in keys:   # the whole printer.cfg
         return False
     if path == "/server/files/list" or path == "/server/files/content":
         return str(args.get("root") or "gcodes") in GUEST_FILE_ROOTS

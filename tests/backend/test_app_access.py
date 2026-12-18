@@ -146,8 +146,9 @@ answers = []
 both = [threading.Thread(target=lambda: answers.append(ba.app.test_client().get("/app/KlippEye.apk"))) for _ in range(2)]
 [t.start() for t in both]
 [t.join() for t in both]
-check("... two phones at once: one download, both served, the older copy deleted",
-      served["hits"] == 1 and [a.data == apk3 for a in answers] == [True, True] and os.listdir(kept_dir) == ["KlippEye-1.0.2.apk"] and "download_error" not in offre(), (served, os.listdir(kept_dir)))
+check("1.198.11: ... two phones at once: one download, the second gets 503 at once (no thread held), the older copy deleted",
+      served["hits"] == 1 and sorted(a.status_code for a in answers) == [200, 503] and [a.data for a in answers if a.status_code == 200] == [apk3]
+      and os.listdir(kept_dir) == ["KlippEye-1.0.2.apk"] and "download_error" not in offre(), (served, [a.status_code for a in answers], os.listdir(kept_dir)))
 served.update(delay=0, hits=0, trickle=True)  # one byte every 50 ms: the whole file would take hours
 announce(apk2, "1.0.4")
 ba.APK_DOWNLOAD_MAX_S = 0.5

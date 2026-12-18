@@ -3214,5 +3214,20 @@
  "Moonraker could not load the component «{name}».": "Moonraker kon het onderdeel «{name}» niet laden.",
  "Use a stronger power supply or a shorter, thicker cable.": "Gebruik een sterkere voeding of een kortere, dikkere kabel.",
  "Warnings from Moonraker and the Raspberry": "Waarschuwingen van Moonraker en de Raspberry",
- "Warnings on the System page": "Waarschuwingen op de pagina Systeem"
+ "Warnings on the System page": "Waarschuwingen op de pagina Systeem",
+ "KlippEye only answers when called by the Raspberry's IP address or a home-network name. To use the name '{host}', run on the Raspberry:  klippeye access host-add {host}": "KlippEye antwoordt alleen als je het aanroept met het IP-adres van de Raspberry of een naam uit het thuisnetwerk. Om de naam '{host}' te gebruiken, voer je op de Raspberry uit:  klippeye access host-add {host}",
+ "Command refused: it comes from a page that is not the KlippEye dashboard ({origin}).": "Opdracht geweigerd: die komt van een pagina die niet het KlippEye-dashboard is ({origin}).",
+ "Request refused: it comes from another site.": "Verzoek geweigerd: het komt van een andere site.",
+ "Login required: open the dashboard and enter the password.": "Inloggen vereist: open het dashboard en voer het wachtwoord in.",
+ "Too many wrong attempts: try again in {seconds} seconds.": "Te veel foute pogingen: probeer het over {seconds} seconden opnieuw.",
+ "Wrong password.": "Onjuist wachtwoord.",
+ "Guests can only look: log in with the main password to do this.": "Gasten kunnen alleen kijken: log in met het hoofdwachtwoord om dit te doen.",
+ "The guest password must be different from the main one.": "Het gastenwachtwoord moet anders zijn dan het hoofdwachtwoord.",
+ "KlippEye · Login": "KlippEye · Inloggen",
+ "This printer is protected by a password.": "Deze printer is beveiligd met een wachtwoord.",
+ "Log in": "Inloggen",
+ "Forgot the password? On the Raspberry: <code>klippeye password remove</code>": "Wachtwoord vergeten? Op de Raspberry: <code>klippeye password remove</code>",
+ "The request is too large.": "Het verzoek is te groot.",
+ "Too many camera views are open: close one and try again.": "Er zijn te veel camerabeelden open: sluit er een en probeer het opnieuw.",
+ "The app is being downloaded for another phone: try again in a minute.": "De app wordt gedownload voor een andere telefoon: probeer het over een minuut opnieuw."
 }

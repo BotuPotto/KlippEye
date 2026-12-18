@@ -420,5 +420,133 @@ mine2 = access.make_token(kb.ACCESS.load(), now=time.time() - 40)
 device(mine2).post("/api/auth/logout_all", headers=H)
 check("1.147.0: ... only for a few seconds", device(mine2).get("/api/version", headers=H).status_code == 401)
 
+# --- 1.198.11: the camera behind the password, guests, body size, threads, locks, texts ----------------------------------------
+import texts  # noqa: E402
+settings = access.set_guest_password(access.set_password(kb.ACCESS.load(), "segreta123"), "ospite4567")
+kb.ACCESS.save(settings)
+admin = access.make_token(settings)
+guest = access.make_token(settings, role="guest")
+token = kb.ACCESS.internal_token()
+
+
+class Photo:
+    """What requests.get gives for a picture: a context manager with a body."""
+    ok, status_code = True, 200
+
+    def __init__(self, kind="image/jpeg"):
+        self.headers = {"Content-Type": kind}
+
+    def __enter__(self):
+        return self
+
+    def __exit__(self, *a):
+        return False
+
+    def iter_content(self, chunk_size=1):
+        return iter([b"p" * 2000])
+
+    def close(self):
+        pass
+
+
+seen = []
+kb.requests.get = lambda url, **kw: (seen.append((url, kw.get("headers") or {})), Photo())[1]
+kb.fetch_picture("http://127.0.0.1/webcam/?action=snapshot")
+kb.fetch_picture("http://10.0.0.5/x")
+kb.fetch_picture("http://127.0.0.1.evil.example/webcam/")
+kb.fetch_picture("http://127.0.0.1:8085/webcam/")
+check("1.198.11: the internal token goes only to the camera's own address (finding 2)",
+      seen[0][1].get(access.HEADER_INTERNAL) == token and not any(access.HEADER_INTERNAL in h for _, h in seen[1:]), seen)
+seen.clear()
+r = device(admin).get("/webcam/?action=snapshot", headers=H)
+check("1.198.11: the camera on port 8085 sends it too", r.status_code == 200 and seen and seen[-1][1].get(access.HEADER_INTERNAL) == token, (r.status_code, seen))
+seen.clear()
+r = device(guest).get("/api/print/snapshot", headers=H)
+check("1.198.11: /api/print/snapshot reads one picture (not a stream) with the token (findings 2, 16)",
+      r.status_code == 200 and r.get_data() == b"p" * 2000 and seen and seen[-1][1].get(access.HEADER_INTERNAL) == token, (r.status_code, seen))
+kb.requests.get = lambda url, **kw: Photo("multipart/x-mixed-replace")
+check("1.198.11: ... and a stream address gives 502, it does not hold a thread", device(guest).get("/api/print/snapshot", headers=H).status_code == 502)
+
+check("1.198.11: a guest may not make the Raspberry fetch an address (?url=), nor repeat or type a key, nor read configfile (findings 3, 15)",
+      not access.guest_may("GET", "/api/camera/snapshot", {"url": "http://a/"}, "url=http://a/")
+      and access.guest_may("GET", "/api/camera/snapshot", {}, "")
+      and not access.guest_may("GET", "/server/files/list", {"root": "gcodes"}, "root=gcodes&root:str=config")
+      and not access.guest_may("GET", "/server/files/list", {"root": "gcodes"}, "root=gcodes&root=config")
+      and not access.guest_may("GET", "/printer/objects/query", {"configfile": ""}, "configfile")
+      and not access.guest_may("GET", "/printer/objects/query", {"configfile": "config"}, "configfile=config")
+      and access.guest_may("GET", "/printer/objects/query", {"extruder": ""}, "extruder")
+      and access.guest_may("GET", "/server/files/list", {"root": "gcodes"}, "root=gcodes"))
+for query in ("/api/camera/snapshot?url=http://192.168.1.30/snap.jpg", "/server/files/list?root=gcodes&root:str=config", "/printer/objects/query?configfile=config"):
+    check("1.198.11: the guard refuses a guest for " + query, device(guest).get(query, headers=H).status_code == 403)
+via_nginx = dict(H, **{"X-Original-Method": "GET", "X-Original-URI": "/server/files/list?root=gcodes&root=config"})
+check("1.198.11: ... also behind nginx's auth_request", device(guest).get("/api/auth/check", headers=via_nginx).status_code == 403)
+check("1.198.11: ... and a guest still sees the printer's objects", device(guest).get("/printer/objects/query?extruder", headers=H).status_code != 403)
+
+big = b"{" + b"1" * (9 * 1024 * 1024)
+r = kb.app.test_client().post("/api/auth/login", data=big, content_type="application/json", headers=H)
+check("1.198.11: 9 MB to the public login is refused with 413 before any parsing (finding 6)", r.status_code == 413, r.status_code)
+r = device(guest).post("/webcam/x", data=big, content_type="application/json", headers=H)
+check("1.198.11: ... also for a guest's camera POST", r.status_code == 413, r.status_code)
+r = device(admin).post("/server/files/upload", data=big, content_type="application/octet-stream", headers=H)
+check("1.198.11: ... but a file upload to Moonraker is not limited", r.status_code != 413, r.status_code)
+
+status = kb.app.test_client().get("/api/auth/status", headers=H).get_json()
+check("1.198.11: the public status shows no host names and no network setting (finding 49)", "allowed_hosts" not in status and "network_checks" not in status, status)
+status = device(admin).get("/api/auth/status", headers=H).get_json()
+check("1.198.11: ... the admin still sees them", "allowed_hosts" in status and "network_checks" in status, status)
+
+check("1.198.11: the AI is asked by POST only (finding 47)", device(admin).get("/api/logs/analyze", headers=H).status_code == 405
+      and device(admin).get("/api/print/analyze", headers=H).status_code == 405)
+
+for lang in ("nl", "cs", "ja", "tr", "de"):
+    page = kb.app.test_client(use_cookies=False).get("/login", headers=dict(H, Cookie="klippeye_lang=" + lang)).get_data(as_text=True)
+    check("1.198.11: the login page speaks " + lang + " (finding 19)", texts.bt("Log in", lang) != "Log in" and texts.bt("Log in", lang) in page
+          and texts.bt("Wrong password.", lang) != "Wrong password.", lang)
+kb.ACCESS_THROTTLE.failures.clear()
+r = kb.app.test_client(use_cookies=False).post("/api/auth/login", json={"password": "no"}, headers=dict(H, Cookie="klippeye_lang=nl"))
+check("1.198.11: a refusal speaks nl", r.get_json()["message"] == texts.bt("Wrong password.", "nl") != "Wrong password.", r.get_json())
+
+done = []
+kb.ACCESS_EDIT.acquire()
+thread = threading.Thread(target=lambda: (device(admin).post("/api/auth/guest/remove", json={"current": "segreta123"}, headers=H), done.append(1)))
+thread.start()
+time.sleep(0.4)
+waited = not done
+kb.ACCESS_EDIT.release()
+thread.join(5)
+check("1.198.11: changing access.json waits for the lock held over load, change and save (finding 48)", waited and done, (waited, done))
+kb.notify_store.lock.acquire()
+done.clear()
+thread = threading.Thread(target=lambda: (kb.notify_store.set_ntfy({"enabled": False}), done.append(1)))
+thread.start()
+time.sleep(0.4)
+waited = not done
+kb.notify_store.lock.release()
+thread.join(5)
+check("1.198.11: ... and notifier.json the same", waited and done, (waited, done))
+
+kb.requests.get = lambda url, **kw: Photo()
+for _ in range(4):
+    kb.CAMERA_STREAMS.acquire()
+r = device(admin).get("/webcam/?action=stream", headers=H)
+check("1.198.11: a fifth camera stream gets 503 at once (finding 16)", r.status_code == 503, r.status_code)
+for _ in range(4):
+    kb.CAMERA_STREAMS.release()
+r = device(admin).get("/webcam/?action=stream", headers=H)
+r.get_data()
+r.close()
+free = [kb.CAMERA_STREAMS.acquire(blocking=False) for _ in range(4)]
+check("1.198.11: ... and the place is free again when the answer has ended", r.status_code == 200 and all(free), (r.status_code, free))
+for ok in free:
+    if ok:
+        kb.CAMERA_STREAMS.release()
+
+kb.read_apk_info = lambda: {"available": True, "version": "1.0.0", "size": 5, "sha256": "0" * 64, "asset": "https://example.invalid/a.apk"}
+kb._apk_download_lock.acquire()
+started = time.time()
+r = kb.app.test_client().get("/app/KlippEye.apk", headers=H)
+kb._apk_download_lock.release()
+check("1.198.11: the app download is answered 503 at once when another one is running", r.status_code == 503 and time.time() - started < 2, (r.status_code, time.time() - started))
+
 print("\n%d check(s) failed" % len(FAILS) if FAILS else "\nall passed")
 sys.exit(1 if FAILS else 0)

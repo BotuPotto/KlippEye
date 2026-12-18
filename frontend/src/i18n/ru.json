@@ -3214,5 +3214,20 @@
  "Moonraker could not load the component «{name}».": "Moonraker не смог загрузить компонент «{name}».",
  "Use a stronger power supply or a shorter, thicker cable.": "Используйте более мощный блок питания или более короткий и толстый кабель.",
  "Warnings from Moonraker and the Raspberry": "Предупреждения Moonraker и Raspberry",
- "Warnings on the System page": "Предупреждения на странице «Система»"
+ "Warnings on the System page": "Предупреждения на странице «Система»",
+ "KlippEye only answers when called by the Raspberry's IP address or a home-network name. To use the name '{host}', run on the Raspberry:  klippeye access host-add {host}": "KlippEye отвечает, только когда к нему обращаются по IP-адресу Raspberry или по имени из домашней сети. Чтобы использовать имя '{host}', выполните на Raspberry:  klippeye access host-add {host}",
+ "Command refused: it comes from a page that is not the KlippEye dashboard ({origin}).": "Команда отклонена: она пришла со страницы, которая не является панелью KlippEye ({origin}).",
+ "Request refused: it comes from another site.": "Запрос отклонён: он пришёл с другого сайта.",
+ "Login required: open the dashboard and enter the password.": "Нужен вход: откройте панель и введите пароль.",
+ "Too many wrong attempts: try again in {seconds} seconds.": "Слишком много неверных попыток: повторите через {seconds} с.",
+ "Wrong password.": "Неверный пароль.",
+ "Guests can only look: log in with the main password to do this.": "Гости могут только смотреть: чтобы сделать это, войдите с основным паролем.",
+ "The guest password must be different from the main one.": "Гостевой пароль должен отличаться от основного.",
+ "KlippEye · Login": "KlippEye · Вход",
+ "This printer is protected by a password.": "Этот принтер защищён паролем.",
+ "Log in": "Войти",
+ "Forgot the password? On the Raspberry: <code>klippeye password remove</code>": "Забыли пароль? На Raspberry: <code>klippeye password remove</code>",
+ "The request is too large.": "Запрос слишком большой.",
+ "Too many camera views are open: close one and try again.": "Открыто слишком много видов с камеры: закройте один и повторите.",
+ "The app is being downloaded for another phone: try again in a minute.": "Приложение сейчас скачивается для другого телефона: повторите через минуту."
 }

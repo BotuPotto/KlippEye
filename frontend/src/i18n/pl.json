@@ -3214,5 +3214,20 @@
  "Moonraker could not load the component «{name}».": "Moonraker nie mógł wczytać komponentu «{name}».",
  "Use a stronger power supply or a shorter, thicker cable.": "Użyj mocniejszego zasilacza albo krótszego, grubszego kabla.",
  "Warnings from Moonraker and the Raspberry": "Ostrzeżenia Moonraker i Raspberry",
- "Warnings on the System page": "Ostrzeżenia na stronie System"
+ "Warnings on the System page": "Ostrzeżenia na stronie System",
+ "KlippEye only answers when called by the Raspberry's IP address or a home-network name. To use the name '{host}', run on the Raspberry:  klippeye access host-add {host}": "KlippEye odpowiada tylko, gdy wywołuje się go przez adres IP Raspberry albo nazwę z sieci domowej. Aby używać nazwy '{host}', uruchom na Raspberry:  klippeye access host-add {host}",
+ "Command refused: it comes from a page that is not the KlippEye dashboard ({origin}).": "Polecenie odrzucone: pochodzi ze strony, która nie jest panelem KlippEye ({origin}).",
+ "Request refused: it comes from another site.": "Żądanie odrzucone: pochodzi z innej strony.",
+ "Login required: open the dashboard and enter the password.": "Wymagane logowanie: otwórz panel i wpisz hasło.",
+ "Too many wrong attempts: try again in {seconds} seconds.": "Zbyt wiele błędnych prób: spróbuj ponownie za {seconds} s.",
+ "Wrong password.": "Błędne hasło.",
+ "Guests can only look: log in with the main password to do this.": "Goście mogą tylko patrzeć: aby to zrobić, zaloguj się hasłem głównym.",
+ "The guest password must be different from the main one.": "Hasło gościa musi różnić się od hasła głównego.",
+ "KlippEye · Login": "KlippEye · Logowanie",
+ "This printer is protected by a password.": "Ta drukarka jest chroniona hasłem.",
+ "Log in": "Zaloguj",
+ "Forgot the password? On the Raspberry: <code>klippeye password remove</code>": "Nie pamiętasz hasła? Na Raspberry: <code>klippeye password remove</code>",
+ "The request is too large.": "Żądanie jest zbyt duże.",
+ "Too many camera views are open: close one and try again.": "Otwarto zbyt wiele podglądów kamery: zamknij jeden i spróbuj ponownie.",
+ "The app is being downloaded for another phone: try again in a minute.": "Aplikacja jest właśnie pobierana dla innego telefonu: spróbuj ponownie za minutę."
 }
