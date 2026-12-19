@@ -247,6 +247,26 @@ with sync_playwright() as p:
         adr = [c for c in calls if c[0] == "a"]
         ok("1.197.3: setAddresses gets the secret last", adr != [] and adr[0][-1] == "s3", calls)
         P.close()
+    # ====================================================================================== 1.198.18: the secret on every call
+    ALL = ("window.__calls = []; window.__klippeyeSecret = 's4'; const ua = navigator.userAgent + ' KlippEyeApp/%d'; Object.defineProperty(navigator, 'userAgent', { get: () => ua });"
+           "window.KlippEyeApp = Object.fromEntries(['saveUrl', 'getAddresses', 'updateApp', 'notifySetup', 'notifyState', 'askNotificationPermission', 'askBatteryExemption', 'openNotificationSettings']"
+           ".map(n => [n, (...a) => { window.__calls.push([n, ...a]); return '{}'; }]));"
+           "window.KlippEyeApp.appInfo = () => JSON.stringify({ version: '1.0.0', code: 10000, canInstall: true });")
+    for level, secret in ((11, "s4"), (10, None)):
+        P = fresh(b, app=OFFER, script=ALL % level)
+        open_software(P)
+        block(P).locator("button", has_text="Aggiorna l'app").click(); P.settle(300)
+        P.pg.click('.drawer button[aria-label="Indietro"], .drawer button[aria-label="Chiudi"]'); P.settle(500)
+        P.pg.locator('.set-entry[data-page="notifications"]').click(); P.settle(900)
+        for action in ("permission", "battery"):
+            if P.pg.locator('[data-phone-action="%s"]' % action).count(): P.pg.locator('[data-phone-action="%s"]' % action).click(); P.settle(300)
+        calls = P.pg.evaluate("() => window.__calls")
+        names = {c[0] for c in calls}
+        want = {"notifyState", "notifySetup", "updateApp", "askNotificationPermission"}
+        ok("1.198.18: level %d, every call it makes is there (%s)" % (level, sorted(want - names)), want <= names, calls)
+        ok("1.198.18: level %d, the secret is the last argument of every call but appInfo" % level,
+           all((c[-1] == "s4") if secret else (c[-1] != "s4") for c in calls), calls)
+        P.close()
     # ====================================================================================== layout
     for vw, vh in ((360, 740), (1280, 800)):
         P = fresh(b, vw, vh, app={**OFFER, "version": "1.0.12", "code": 10012}, script=bridge())

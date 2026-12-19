@@ -42,4 +42,23 @@ class PushSettingsTest {
         assertEquals(null, PushSettings.idToStore(other, ""))
         assertEquals(null, PushSettings.idToStore("", "b9"))
     }
+
+    /** App 1.10.4: the time of the last message is per server too (a server that was away is not asked from another's time). */
+    @Test
+    fun lastAtKeyIsPerServer() {
+        assertNotEquals(PushSettings.lastAtKey(main), PushSettings.lastAtKey(other))
+        val stored = HashMap<String, Long>()
+        stored[PushSettings.lastAtKey(main)] = 1L
+        stored[PushSettings.lastAtKey(other)] = 2L
+        assertEquals(mapOf(PushSettings.lastAtKey(main) to 1L, PushSettings.lastAtKey(other) to 2L), stored)
+    }
+
+    @Test
+    fun waitsForTheNetworkOnlyWhenThereIsNone() {
+        val max = 60_000L
+        assertEquals(true, waitsForNetwork(max, max, noNetwork = true, callbackRegistered = true))
+        assertEquals("a network is there: the server is the problem, retry every minute", false, waitsForNetwork(max, max, noNetwork = false, callbackRegistered = true))
+        assertEquals("not at the longest back-off yet", false, waitsForNetwork(5_000L, max, noNetwork = true, callbackRegistered = true))
+        assertEquals("no callback registered: it would never be woken", false, waitsForNetwork(max, max, noNetwork = true, callbackRegistered = false))
+    }
 }

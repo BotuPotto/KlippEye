@@ -103,7 +103,7 @@ function useAppUpdater() {
   const start = (offer) => {
     setProgress({ phase: "starting" });
     try {
-      nativeBridge().updateApp(APP_APK_URL, offer.version, offer.sha256, String(offer.size));
+      nativeBridge().updateApp(APP_APK_URL, offer.version, offer.sha256, String(offer.size), ...appSecretArgs11());
     } catch (error) {
       setProgress({ phase: "error", message: tx("the app did not accept the request") });
     }

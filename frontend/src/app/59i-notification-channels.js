@@ -361,7 +361,7 @@ function readAppNotifyState() {
   const bridge = nativeBridge();
   if (!IN_APP || !bridge || typeof bridge.notifyState !== "function") return null;
   try {
-    return JSON.parse(bridge.notifyState());
+    return JSON.parse(bridge.notifyState(...appSecretArgs11()));
   } catch (error) {
     return null;
   }
@@ -375,7 +375,7 @@ async function syncAppNotifications(extra) {
     const response = await fetchFresh("/api/notifications/app", { timeout: BACKEND_READ_TIMEOUT_MS });
     const data = await response.json();
     if (!response.ok || !data.ok) return null;
-    return JSON.parse(bridge.notifySetup(JSON.stringify({ ntfy: data.ntfy || null, firebaseTopic: data.firebaseTopic || "", ...(extra || {}) })));
+    return JSON.parse(bridge.notifySetup(JSON.stringify({ ntfy: data.ntfy || null, firebaseTopic: data.firebaseTopic || "", ...(extra || {}) }), ...appSecretArgs11()));
   } catch (error) {
     return null;
   }
@@ -518,7 +518,7 @@ function PhoneNotifications({ store }) {
         step(
           "permission",
           tx("Allow the notifications"),
-          !state.permission && h("button", { type: "button", className: "oui-btn oui-btn--primary oui-btn--sm", "data-phone-action": "permission", onClick: () => nativeBridge().askNotificationPermission() }, tx("Allow")),
+          !state.permission && h("button", { type: "button", className: "oui-btn oui-btn--primary oui-btn--sm", "data-phone-action": "permission", onClick: () => nativeBridge().askNotificationPermission(...appSecretArgs11()) }, tx("Allow")),
         ),
         !useFirebase &&
           step(
@@ -540,7 +540,7 @@ function PhoneNotifications({ store }) {
             "battery",
             tx("Let KlippEye stay awake"),
             h("p", { className: "set-group__note" }, tx("To receive at once KlippEye keeps a connection open, shown by a small fixed notification «KlippEye is listening» (hold it to hide it). Android puts still apps to sleep: allow KlippEye to run without battery limits.")),
-            !state.battery && h("button", { type: "button", className: "oui-btn oui-btn--primary oui-btn--sm", "data-phone-action": "battery", onClick: () => nativeBridge().askBatteryExemption() }, tx("Allow")),
+            !state.battery && h("button", { type: "button", className: "oui-btn oui-btn--primary oui-btn--sm", "data-phone-action": "battery", onClick: () => nativeBridge().askBatteryExemption(...appSecretArgs11()) }, tx("Allow")),
           ),
         step(
           "proof",
@@ -554,7 +554,7 @@ function PhoneNotifications({ store }) {
       "div",
       { className: "oui-btn-row" },
       receiving && h("button", { type: "button", className: "oui-btn oui-btn--sm oui-btn--quiet", disabled: busy, "data-phone-action": "stop", onClick: () => sync({ ricevi: false }) }, tx("Do not receive on this phone")),
-      h("button", { type: "button", className: "oui-btn oui-btn--sm oui-btn--quiet", onClick: () => nativeBridge().openNotificationSettings() }, tx("Notification settings of Android")),
+      h("button", { type: "button", className: "oui-btn oui-btn--sm oui-btn--quiet", onClick: () => nativeBridge().openNotificationSettings(...appSecretArgs11()) }, tx("Notification settings of Android")),
     ),
   );
 }

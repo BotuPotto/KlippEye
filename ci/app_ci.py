@@ -29,6 +29,8 @@ PACKAGE = "com.klippeye.app"
 KEY_ALIAS = "klippeye"
 VERSION_FORMAT = re.compile(r"^(\d{1,2})\.(\d{1,2})\.(\d{1,2})$")
 MIN_PASSWORD = 16
+# 1.198.18: Gradle builds without the key (its dependencies never see the password) and `sign` signs the result in a step of its own
+UNSIGNED_APK = os.path.join("android", "app", "build", "outputs", "apk", "release", "app-release-unsigned.apk")
 BUILT_APK = os.path.join("android", "app", "build", "outputs", "apk", "release", "app-release.apk")
 # The folder and the secret keep the names they were given at the start (the key is in the repository under that path,
 # and the secret is in the settings of whoever builds the app): renaming them would only break what works.
@@ -198,6 +200,20 @@ def google(p, content):
     return True
 
 
+# ---------------------------------------------------------------------------------------------------- sign
+def sign(p, apksigner, password):
+    """Signs the unsigned release APK with the key of `key`; the password reaches only apksigner's environment."""
+    check_password(password)
+    source = os.path.join(p["root"], UNSIGNED_APK)
+    if not os.path.isfile(source):
+        raise CiError("The build did not produce the APK (%s)." % os.path.basename(source))
+    r = subprocess.run([apksigner, "sign", "--ks", p["key"], "--ks-key-alias", KEY_ALIAS, "--ks-pass", "env:KLIPPEYE_KEYSTORE_PASSWORD",
+                        "--key-pass", "env:KLIPPEYE_KEYSTORE_PASSWORD", "--out", os.path.join(p["root"], BUILT_APK), source],
+                       capture_output=True, text=True, env=dict(os.environ, KLIPPEYE_KEYSTORE_PASSWORD=password))
+    if r.returncode != 0:
+        raise CiError("The APK could not be signed (apksigner: %s)." % ((r.stderr or r.stdout).strip()[:300] or "no answer"))
+
+
 # ---------------------------------------------------------------------------------------------------- publish
 def find_tool(name, extra_folders=()):
     """aapt2 / apksigner: in the build-tools of the Android SDK (the highest version), then in the PATH."""
@@ -357,6 +373,7 @@ def main(argv=None):
     s.add_argument("--event", default=os.environ.get("GITHUB_EVENT_NAME", ""))
     sub.add_parser("key")
     sub.add_parser("google")
+    sub.add_parser("sign")
     s = sub.add_parser("publish")
     s.add_argument("--apk", default=None)
     s.add_argument("--new-key", default="false")
@@ -383,6 +400,9 @@ def main(argv=None):
                 print("Notifications: google-services.json written, the app will have notifications.")
             else:
                 print("::warning title=App without notifications::the secret GOOGLE_SERVICES_JSON is missing: the app is built anyway, without notifications (see %s)" % GUIDE)
+        elif args.command == "sign":
+            sign(p, find_tool("apksigner"), os.environ.get("KLIPPEYE_KEYSTORE_PASSWORD", ""))
+            print("APK signed.")
         elif args.command == "publish":
             apk = args.apk or os.path.join(p["root"], BUILT_APK)
             info = publish(p, apk, find_tool("aapt2"), find_tool("apksigner"), truthy(args.new_key), args.source)

@@ -294,6 +294,19 @@ check("1.197.0: save commits version.json only and drops a tracked APK",
 check("save: push always refused -> a clear error after a few attempts", raises(lambda: ci.save(shallow3, "main", "x", ["extra"], attempts=2), "protected branch"))
 
 
+# 1.198.18: the signing is a step of its own (Gradle and its dependencies never see the password)
+root, p = repo("1.0.0")
+unsigned = os.path.join(root, ci.UNSIGNED_APK)
+os.makedirs(os.path.dirname(unsigned))
+make_apk(unsigned)
+log = tempfile.mkdtemp(prefix="sign-") + "/args"
+signer = stand_in("apksigner", "echo \"$@\" > %s\necho \"$KLIPPEYE_KEYSTORE_PASSWORD\" >> %s\nout=\"\"; while [ $# -gt 0 ]; do [ \"$1\" = --out ] && out=$2; shift; done\ncp %s \"$out\"\n" % (log, log, unsigned))
+check("1.198.18: sign: the APK comes out signed under the name publish reads, the password only in the signer's environment",
+      ci.sign(p, signer, "a very long sentence for the test") is None and os.path.isfile(os.path.join(root, ci.BUILT_APK))
+      and "--ks-pass env:KLIPPEYE_KEYSTORE_PASSWORD" in read(log) and "a very long sentence for the test" in read(log).splitlines()[1] and "a very long sentence" not in read(log).splitlines()[0])
+check("1.198.18: sign: a short password -> error, nothing signed", raises(lambda: ci.sign(p, signer, "short"), "too short"))
+check("1.198.18: sign: no unsigned APK -> a clear error", raises(lambda: ci.sign(repo("1.0.0")[1], signer, "a very long sentence for the test"), "did not produce"))
+
 # ---- command line ----
 def run_main(*arguments):
     """-> (exit code, what was printed)."""
@@ -329,6 +342,9 @@ job_env = re.search(r"^    env:\n((?:      .*\n|\n)*)", workflow, re.M)
 check("1.151.0: workflow: no secret in the job's env (every step and action would see it)", job_env is None or "secrets." not in job_env.group(1), job_env and job_env.group(1))
 check("1.151.0: workflow: the signing password is given only to the steps that need it",
       len(re.findall(r"secrets\.KLIPPEYE_CHIAVE_PASSWORD", workflow)) == 3 and "VZBOT" not in workflow)
+build_step = re.search(r"- name: Build the APK[^\n]*\n(?:(?!      - name:).*\n)*", workflow)
+check("1.198.18: workflow: the Gradle build never gets the password or the key; a step of its own signs", build_step and "KEYSTORE" not in build_step.group(0) and "app_ci.py sign" in workflow, build_step and build_step.group(0))
+check("1.198.18: workflow: the checkout does not leave the token in .git/config", "persist-credentials: false" in workflow)
 unpinned = [u for u in re.findall(r"^\s*(?:- )?uses: (\S+)", workflow, re.M) if not re.search(r"@[0-9a-f]{40}$", u)]
 check("1.151.0: workflow: actions are pinned to a commit", not unpinned, unpinned)
 check("1.197.0: workflow: the app release's tag is on a commit of its own (commit-tree), never on main's tip", "commit-tree" in workflow and "--verify-tag" in workflow and "--target" not in workflow)

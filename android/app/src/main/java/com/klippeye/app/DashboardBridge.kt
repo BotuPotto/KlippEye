@@ -7,14 +7,16 @@ import org.json.JSONObject
  * The bridge for the dashboard (`window.KlippEyeApp`). It runs on a WebView thread, so the work moves to the main thread.
  * The names of its calls and of what they answer never change.
  * Every call is refused ("refused", "{}" or nothing) unless the window's page has the dashboard's own origin (app 1.9.0).
- * Android gives the bridge to every frame and does not say which one calls, so from app 1.10.0 the three calls that change
- * where the app goes (setAddresses, setCertificate, switchPrinter) also need the secret written into the dashboard's page
- * (see [MainActivity.loadDashboard]), which a cross-origin frame cannot read.
+ * Android gives the bridge to every frame and does not say which one calls, so every call but appInfo also needs, as its last
+ * argument, the secret written into the dashboard's page (see [MainActivity.loadDashboard]), which a cross-origin frame
+ * cannot read (app 1.10.0 for three calls, every call from 1.10.4).
  */
 class DashboardBridge(private val activity: MainActivity) {
+    private fun allowed(secret: String?) = activity.fromDashboard() && activity.rightSecret(secret)
+
     @JavascriptInterface
-    fun saveUrl(url: String?, fileName: String?) {
-        if (!activity.fromDashboard()) return
+    fun saveUrl(url: String?, fileName: String?, secret: String?) {
+        if (!allowed(secret)) return
         activity.runOnUiThread { activity.downloadFile(url, fileName) }
     }
 
@@ -25,7 +27,7 @@ class DashboardBridge(private val activity: MainActivity) {
      */
     @JavascriptInterface
     fun setAddresses(local: String?, external: String?, secret: String?): String {
-        if (!activity.fromDashboard() || !activity.rightSecret(secret)) return "refused"
+        if (!allowed(secret)) return "refused"
         if (activity.otherPrinter.isNotEmpty()) return "ok"
         return activity.checkText(Addresses.save(activity.applicationContext, local, external))
     }
@@ -36,7 +38,7 @@ class DashboardBridge(private val activity: MainActivity) {
      */
     @JavascriptInterface
     fun setCertificate(fingerprint: String?, secret: String?): String {
-        if (!activity.fromDashboard() || !activity.rightSecret(secret)) return "refused"
+        if (!allowed(secret)) return "refused"
         val host = activity.hostOf(activity.currentUrl) ?: return "no page"
         if (!Addresses.isPrivate(host)) return "private networks only"
         return if (Certificates.save(activity.applicationContext, host, fingerprint)) "ok" else "invalid fingerprint"
@@ -44,7 +46,7 @@ class DashboardBridge(private val activity: MainActivity) {
 
     /** The addresses the app uses now, as {"local":"...","external":"..."}: the dashboard compares them with its own. */
     @JavascriptInterface
-    fun getAddresses(): String = if (activity.fromDashboard()) Addresses.toJson(Addresses.read(activity.applicationContext)) else "{}"
+    fun getAddresses(secret: String?): String = if (allowed(secret)) Addresses.toJson(Addresses.read(activity.applicationContext)) else "{}"
 
     /** The installed app's version, and whether Android lets it install updates: {"version":"1.0.0","code":10000,"canInstall":true}. */
     @JavascriptInterface
@@ -60,8 +62,8 @@ class DashboardBridge(private val activity: MainActivity) {
      * to the page through window.klippeyeAppUpdate (see [MainActivity.reportUpdate]).
      */
     @JavascriptInterface
-    fun updateApp(path: String?, version: String?, sha256: String?, size: String?) {
-        if (!activity.fromDashboard()) return
+    fun updateApp(path: String?, version: String?, sha256: String?, size: String?, secret: String?) {
+        if (!allowed(secret)) return
         activity.runOnUiThread { activity.updateApp(path, version, sha256, size?.toLongOrNull() ?: 0L) }
     }
 
@@ -69,8 +71,8 @@ class DashboardBridge(private val activity: MainActivity) {
 
     /** How the Raspberry has set up the notifications, and the person's choice: see [PushSettings.update]. Answers the state. */
     @JavascriptInterface
-    fun notifySetup(json: String?): String {
-        if (!activity.fromDashboard()) return "{}"
+    fun notifySetup(json: String?, secret: String?): String {
+        if (!allowed(secret)) return "{}"
         val printer = activity.otherPrinter // the page's printer: its notifications are added to those of the others
         PushSettings.update(activity.applicationContext, json, printer)
         return PushSettings.state(activity.applicationContext, printer)
@@ -78,7 +80,7 @@ class DashboardBridge(private val activity: MainActivity) {
 
     /** {permission, battery, receive, chosen, mode, connected, lastMessageAt, ...}: see [PushSettings.state]. */
     @JavascriptInterface
-    fun notifyState(): String = if (activity.fromDashboard()) PushSettings.state(activity.applicationContext, activity.otherPrinter) else "{}"
+    fun notifyState(secret: String?): String = if (allowed(secret)) PushSettings.state(activity.applicationContext, activity.otherPrinter) else "{}"
 
     /**
      * More printers (app 1.6.0): the dashboard asks to open another printer, {"host": "192.168.1.50[:port]", "name": "..."}.
@@ -86,7 +88,7 @@ class DashboardBridge(private val activity: MainActivity) {
      */
     @JavascriptInterface
     fun switchPrinter(json: String?, secret: String?): String {
-        if (!activity.fromDashboard() || !activity.rightSecret(secret)) return "refused"
+        if (!allowed(secret)) return "refused"
         val printer = try {
             Printers.clean(JSONObject(json ?: "{}").optString("host", ""))
         } catch (e: Exception) {
@@ -98,15 +100,15 @@ class DashboardBridge(private val activity: MainActivity) {
 
     /** Shows Android's window for the notification permission; when Android no longer shows it, opens the app's settings. */
     @JavascriptInterface
-    fun askNotificationPermission() {
-        if (!activity.fromDashboard()) return
+    fun askNotificationPermission(secret: String?) {
+        if (!allowed(secret)) return
         activity.runOnUiThread { activity.askNotificationPermissionNow() }
     }
 
     /** Asks Android not to put KlippEye to sleep (without it the connection to ntfy breaks while the phone is still). */
     @JavascriptInterface
-    fun askBatteryExemption() {
-        if (!activity.fromDashboard()) return
+    fun askBatteryExemption(secret: String?) {
+        if (!allowed(secret)) return
         activity.runOnUiThread { activity.askBatteryExemptionNow() }
     }
 
@@ -116,15 +118,15 @@ class DashboardBridge(private val activity: MainActivity) {
      * With `on` false everything goes back as it was.
      */
     @JavascriptInterface
-    fun setFullscreen(on: Boolean, landscape: Boolean) {
-        if (!activity.fromDashboard()) return
+    fun setFullscreen(on: Boolean, landscape: Boolean, secret: String?) {
+        if (!allowed(secret)) return
         activity.runOnUiThread { activity.fullscreen(on, landscape) }
     }
 
     /** KlippEye's notification settings in Android (to switch them on again or hide the ongoing notification). */
     @JavascriptInterface
-    fun openNotificationSettings() {
-        if (!activity.fromDashboard()) return
+    fun openNotificationSettings(secret: String?) {
+        if (!allowed(secret)) return
         activity.runOnUiThread { activity.openNotificationSettingsNow() }
     }
 }
