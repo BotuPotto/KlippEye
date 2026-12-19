@@ -53,7 +53,7 @@
 .shaper-row { cursor: pointer; }
 .shaper-row:hover { background: var(--oui-surface-2); }
 .shaper-row.is-selected { background: var(--oui-accent-soft); }
-.shaper-row__pick { display: inline-flex; align-items: center; gap: 5px; min-height: 32px; padding: 0; border: 0; background: none; color: var(--oui-text); font: inherit; font-weight: 600; cursor: pointer; }
+.shaper-row__pick { display: inline-flex; align-items: center; gap: 5px; min-height: 44px; min-width: 44px; padding: 0; /* 1.198.17: the table clips an ::after, so the button itself is 44 px */ border: 0; background: none; color: var(--oui-text); font: inherit; font-weight: 600; cursor: pointer; }
 .shaper-row__key { flex: none; width: 8px; height: 8px; border-radius: 3px; }
 .shaper-row__tag { margin-left: 6px; font-size: 12px; }
 .shaper-note { margin-top: 10px; }
@@ -100,7 +100,7 @@
   .shaper-table thead th { font-size: 12px; font-weight: 400; }
   .shaper-table tbody th, .shaper-table td { font-size: 12px; }
   .shaper-row__tag { display: flex; width: fit-content; min-height: 20px; margin: 0 0 4px 13px; padding: 0 8px; font-size: 12px; }
-  .shaper-row__pick { min-height: 28px; gap: 4px; }
+  .shaper-row__pick { gap: 4px; }
 }
 
 /* 1.181.0: Shake&Tune's graph and its recommendations */

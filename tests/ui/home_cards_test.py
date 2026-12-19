@@ -170,6 +170,7 @@ with sync_playwright() as p:
     aside = P.pg.locator("[data-desk-aside]")
     ok("... the cards the print sets aside wait at the end of the side column (spool, devices, tune), not gone", aside.count() == 1 and all(w in aside.get_attribute("data-desk-aside") for w in ("spool", "devices", "tune")), aside.get_attribute("data-desk-aside") if aside.count() else "")
     ok("... and they are there to use", P.pg.locator("[data-desk-aside] .desk-slot--tune").count() == 1 and P.pg.locator("[data-desk-aside] .desk-slot--tune").is_visible())
+    ok("1.198.17: the Tune card set aside keeps the other rows: speed and flow are on the screen once", P.pg.locator("[data-desk-aside] .tune-row[data-tune=pa]").count() == 1 and P.pg.locator('.tune-row[data-tune="speed"]').count() == 1 and P.pg.locator('.tune-row[data-tune="flow"]').count() == 1, P.pg.locator('.tune-row[data-tune="speed"]').count())
     ok("... speed and flow are in the side column", P.pg.locator(".desk-side .desk-slot--speed").count() == 1)
     ov = P.pg.evaluate("() => ({sw: document.documentElement.scrollWidth, cw: document.documentElement.clientWidth})")
     ok("... no sideways scroll", ov["sw"] <= ov["cw"], ov)

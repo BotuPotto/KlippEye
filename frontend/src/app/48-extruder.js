@@ -61,7 +61,7 @@ function ExtruderCard({ hotend, onGcode, onEditTemperature }) {
       h(HeaterTile, { kind: "hotend", heater: hotend, onEdit: () => onEditTemperature("hotend", hotend.target), className: "h-full" }),
       h(
         "div",
-        { className: cx("grid h-full gap-2", buttons.length === 1 ? "grid-cols-1" : "grid-cols-2") }, // 1.101: one macro fills the half
+        { className: cx("extruder-macros grid h-full gap-2", buttons.length === 1 ? "grid-cols-1" : "grid-cols-2") }, // 1.101: one macro fills the half width; 1.198.17: buttons, not tiles as tall as the heater
         buttons.map((macro) =>
           h(
             "button",
@@ -72,7 +72,7 @@ function ExtruderCard({ hotend, onGcode, onEditTemperature }) {
                 onGcode(functions[macro.id].command);
                 toast.action(macro.label);
               },
-              className: "macro-btn",
+              className: "oui-btn oui-btn--sm extruder-macro",
             },
             macro.label,
           ),

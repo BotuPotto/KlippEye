@@ -234,7 +234,7 @@ function GcodeSortButton({ view }) {
  * `onMenu({ file, fileName, meta, thumbnail })` runs on a long press (or right click) anywhere on the tile, and on its ⋯ button (1.56).
  * On a wide screen a tap also selects the tile (`onSelect`) and the detail panel shows it.
  */
-function FileCard({ file, meta, thumbnail, onPrint, onMenu, selected, onSelect, leaving }) {
+function FileCard({ file, meta, thumbnail, onPrint, onMenu, onQueue, printing, queueAvailable, selected, onSelect, leaving }) {
   const fileName = file.path.split("/").pop();
   const press = useLongPress(() => onMenu({ file, fileName, meta, thumbnail }));
   return h(
@@ -268,17 +268,25 @@ function FileCard({ file, meta, thumbnail, onPrint, onMenu, selected, onSelect, 
         h("span", { className: "file-card__fact" }, h(Icons.Spool), formatFilamentWeight(meta)),
       ),
     ),
+    // 1.198.17: while a print runs the button adds to the queue (when there is one), else it is off and says why
     h(
       "button",
-      { onClick: () => onPrint({ path: file.path, fileName, thumbnail }), "aria-label": tx("Start print"), className: "oui-btn oui-btn--accent-soft oui-btn--sm oui-btn--block" },
-      h("span", { className: "file-card__print-long" }, tx("Start print")),
-      h("span", { className: "file-card__print-short" }, txc("verb", "Print")),
+      {
+        onClick: () => (printing ? onQueue({ file, fileName, meta, thumbnail }) : onPrint({ path: file.path, fileName, thumbnail })),
+        "aria-label": printing && queueAvailable ? tx("Add to the queue") : tx("Start print"),
+        disabled: printing && !queueAvailable,
+        title: printing && !queueAvailable ? tx("A print is running") : undefined,
+        className: "oui-btn oui-btn--accent-soft oui-btn--sm oui-btn--block",
+      },
+      h("span", { className: "file-card__print-long" }, printing ? (queueAvailable ? tx("Add to the queue") : tx("A print is running")) : tx("Start print")),
+      h("span", { className: "file-card__print-short" }, printing ? (queueAvailable ? tx("Queue") : tx("A print is running")) : txc("verb", "Print")),
     ),
   );
 }
 
-function FilesCard({ list, onPrint, onMenu, selectedPath, onSelect }) {
+function FilesCard({ list, onPrint, onMenu, onQueue, printing, selectedPath, onSelect }) {
   const view = useGcodeView();
+  const queue = useJobQueue();
   const sort = GCODE_SORTS.find((one) => one.id === view.sort);
   const needsMeta = Boolean(sort && sort.meta);
   useEffect(() => {
@@ -310,6 +318,9 @@ function FilesCard({ list, onPrint, onMenu, selectedPath, onSelect }) {
         thumbnail: list.thumbs[row.key] || null,
         onPrint,
         onMenu,
+        onQueue,
+        printing,
+        queueAvailable: queue.available === true,
         selected: selectedPath === row.key,
         onSelect: onSelect ? () => onSelect(row.key) : undefined,
       }),

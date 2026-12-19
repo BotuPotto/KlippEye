@@ -190,16 +190,20 @@ html[data-look="aurora"] {
   --oui-r-card: 30px;
   --oui-r-tile: 24px;
 }
+/* 1.198.17: the gradient is drawn once, 40% larger than the screen, and slides with a transform (it was a background-position
+   animated for ever under blurred cards: a repaint of the whole page every frame) */
 html[data-look="aurora"] body::before {
+  inset: 0 auto auto 0;
+  width: 140%;
+  height: 140%;
   background:
     radial-gradient(60% 45% at 10% 5%, rgba(var(--oui-accent-rgb), 0.38), transparent 70%),
     radial-gradient(55% 40% at 95% 35%, color-mix(in srgb, var(--oui-accent) 40%, rgba(255, 110, 180, 0.4)), transparent 70%),
     radial-gradient(70% 45% at 40% 105%, rgba(var(--oui-backdrop-rgb), 0.35), transparent 70%),
     var(--oui-bg);
-  background-size: 140% 140%;
   animation: aurora-drift 40s ease-in-out infinite alternate;
 }
-@keyframes aurora-drift { from { background-position: 0% 0%; } to { background-position: 100% 60%; } }
+@keyframes aurora-drift { to { transform: translate(-28.57%, -17.14%); } }
 @media (prefers-reduced-motion: reduce) { html[data-look="aurora"] body::before { animation: none; } }
 html[data-look="aurora"] .oui-card { -webkit-backdrop-filter: blur(26px) saturate(1.6); backdrop-filter: blur(26px) saturate(1.6); }
 html[data-mode="light"][data-look="aurora"] {

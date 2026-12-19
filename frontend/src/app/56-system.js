@@ -636,7 +636,7 @@ function UpdateDialog({ controller }) {
         { className: "sheet-header" },
         h("div", { className: "dialog-title" }, dialog.title),
         h("div", { className: "dialog-sub" }, dialog.sub),
-        dialog.progress !== null && h("div", { className: "oui-progress dialog-progress" }, h("div", { className: "oui-progress__bar", style: { width: dialog.progress + "%" } })),
+        dialog.progress !== null && h("div", { className: "oui-progress dialog-progress" }, h("div", { className: "oui-progress__bar", style: progressStyle(dialog.progress) })),
       ),
       h(
         "div",
@@ -684,7 +684,7 @@ function StatBox({ label, value, percent, tone, footnote }) {
     { className: "oui-tile stat-box" },
     h("div", { className: "oui-label" }, label),
     h("div", { className: "stat-box-value" }, value),
-    h("div", { className: "oui-progress stat-bar" }, h("div", { className: cx("oui-progress__bar", tone !== "ok" && "oui-progress__bar--" + tone), style: { width: Math.min(100, percent).toFixed(0) + "%" } })),
+    h("div", { className: "oui-progress stat-bar" }, h("div", { className: cx("oui-progress__bar", tone !== "ok" && "oui-progress__bar--" + tone), style: progressStyle(percent) })),
     footnote && h("div", { className: "oui-caption stat-box-footnote" }, footnote),
   );
 }

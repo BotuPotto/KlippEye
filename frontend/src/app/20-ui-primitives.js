@@ -6,6 +6,8 @@
 
 /** Joins truthy class names. */
 const cx = (...parts) => parts.filter(Boolean).join(" ");
+/** 1.198.17: the style of a progress bar's fill: a scale of its full width, so a new value moves a transform and relayouts nothing. */
+const progressStyle = (percent) => ({ transform: "scaleX(" + Math.max(0, Math.min(100, Number(percent) || 0)) / 100 + ")" });
 
 /* ---------------------------------------------------------------------------
    Layout primitives (look: css/15-surfaces.css and css/16-controls.css)

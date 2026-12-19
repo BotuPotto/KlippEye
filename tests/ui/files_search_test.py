@@ -91,6 +91,7 @@ with sync_playwright() as p:
 
     # details
     card = pg.locator(".file-card", has_text="Benchy").first
+    card.scroll_into_view_if_needed()   # 1.198.17: two columns, the card can be below the fold
     box = card.bounding_box()
     pg.mouse.move(box["x"] + 40, box["y"] + 40)
     pg.mouse.down()

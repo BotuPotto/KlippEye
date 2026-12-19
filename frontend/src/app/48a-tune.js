@@ -205,7 +205,7 @@ function TuneRow({ row, value, onSend }) {
 const TUNE_FOLDED = ["limits", "retraction"];
 const TUNE_OPEN_KEY = "ke_tune_open";
 
-function TuneCard({ capabilities, onGcode }) {
+function TuneCard({ capabilities, onGcode, without }) {
   const [opened, setOpened] = useState(() => {
     try {
       const saved = JSON.parse(storage.get(TUNE_OPEN_KEY) || "[]");
@@ -227,7 +227,7 @@ function TuneCard({ capabilities, onGcode }) {
   };
   const groups = tuneRows(capabilities)
     .map((group) => ({ ...group, rows: group.rows.filter((row) => values && values[row.id] !== null && values[row.id] !== undefined) }))
-    .filter((group) => group.rows.length);
+    .filter((group) => group.rows.length && group.id !== without);
   // with the minimum cruise ratio (Klipper from 2024) the old accel_to_decel is not shown
   for (const group of groups) if (group.id === "limits" && group.rows.some((row) => row.id === "mcr")) group.rows = group.rows.filter((row) => row.id !== "a2d");
 

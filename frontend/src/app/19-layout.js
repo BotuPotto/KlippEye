@@ -216,6 +216,8 @@ const ACCENT_PRESETS = [
   { id: "amber", hex: "#ffc06b" },
   { id: "pink", hex: "#ff9ccf" },
 ];
+/** The accent wheel's swatch: the palette itself, in the order of the hues (red, amber, green, teal, blue, violet, pink). */
+const ACCENT_WHEEL = "conic-gradient(var(--oui-red), " + [...ACCENT_PRESETS.slice(0, -1).reverse(), ACCENT_PRESETS[ACCENT_PRESETS.length - 1]].map((preset) => preset.hex).join(", ") + ", var(--oui-red))";
 const accentLabel = (id) => ({ violet: tx("Violet"), blue: tx("Blue"), teal: tx("Teal"), green: tx("Green"), amber: tx("Amber"), pink: tx("Pink") })[id] || id;
 
 function hexToHsl(hex) {
@@ -287,8 +289,17 @@ function applyMode() {
   const root = document.documentElement;
   if (light) root.setAttribute("data-mode", "light");
   else root.removeAttribute("data-mode");
+}
+/** 1.198.17: the browser's bar takes the page's own colour (the token of the mode and the look), read when either changes. */
+function applyBarColour() {
   const meta = document.querySelector('meta[name="theme-color"]');
-  if (meta) meta.setAttribute("content", light ? "#eef0f5" : "#040507");
+  if (!meta) return;
+  // a look may make the colour with color-mix(): the computed value can be color(srgb …), so a 1×1 canvas turns it into #rrggbb
+  const ctx = document.createElement("canvas").getContext("2d");
+  ctx.canvas.width = ctx.canvas.height = 1;
+  ctx.fillStyle = getComputedStyle(document.documentElement).backgroundColor;
+  ctx.fillRect(0, 0, 1, 1);
+  meta.setAttribute("content", rgbHex(Array.from(ctx.getImageData(0, 0, 1, 1).data.slice(0, 3))));
 }
 
 function applyAccent() {
@@ -302,6 +313,7 @@ function applyAccent() {
   set("--oui-accent-text", tokens && tokens.text);
   set("--oui-on-accent", tokens && tokens.onAccent);
   set("--oui-backdrop-rgb", tokens && tokens.backdrop);
+  applyBarColour();
 }
 applyAccent();
 layoutStore.subscribe(applyAccent);
@@ -338,6 +350,7 @@ function applyLook() {
   const look = layoutStore.snapshot().look;
   if (LOOKS.includes(look) && look !== "oneui") document.documentElement.setAttribute("data-look", look);
   else document.documentElement.removeAttribute("data-look");
+  applyBarColour();
 }
 applyLook();
 layoutStore.subscribe(applyLook);

@@ -4,6 +4,7 @@
 shows the strip at once and keeps the last temperatures instead of zeros. Against the mock.
 Usage: look_small_test.py <html> <outdir> <port>"""
 import os
+import re
 import sys
 import time
 from playwright.sync_api import sync_playwright
@@ -47,28 +48,6 @@ def fresh(b, w=360, h=780, tab="home", wait=2200, locale="en-US", **st):
     CUR[0] = P
     P.goto(tab, wait)
     return P
-
-
-# a 44 px square around each element answers its taps: four points 21 px from the centre hit the element (or its touch area)
-HIT_JS = """(sel) => {
-  const bad = []; let n = 0;
-  for (const el of document.querySelectorAll(sel)) {
-    const cs = getComputedStyle(el); if (cs.display === 'none' || cs.visibility === 'hidden') continue;
-    el.scrollIntoView({ block: 'center' });
-    const r = el.getBoundingClientRect(); if (r.width < 2) continue;
-    n += 1;
-    const cx = r.left + r.width / 2, cy = r.top + r.height / 2;
-    for (const [x, y] of [[cx - 21, cy], [cx + 21, cy], [cx, cy - 21], [cx, cy + 21]]) {
-      const t = document.elementFromPoint(x, y);
-      if (!(t && (t === el || el.contains(t)))) { bad.push((el.getAttribute('aria-label') || el.className) + ' @' + Math.round(x - cx) + ',' + Math.round(y - cy) + ' -> ' + (t && (t.className || t.tagName))); break; }
-    }
-  }
-  return { n, bad };
-}"""
-
-
-def hits(P, sel):
-    return P.pg.evaluate(HIT_JS, sel)
 
 
 def open_drawer(P, page=None):
@@ -145,6 +124,76 @@ with sync_playwright() as p:
     ok("1.154.0: ... and the nozzle still shows its last temperature, not 0.0", "215.3" in heat() and "0.0°" not in heat().replace("215.3°", ""), heat())
     mock.set(moonraker_down=False)
     ok("1.154.0: when it answers again the strip goes", wait_until(lambda: pg.locator("#live-banner").count() == 0, 8))
+    P.close()
+
+    # ---- 1.198.17: the file grid, the Print button during a print, the touch area of the tune reset
+    P = fresh(b, 390, 844, tab="files")
+    cols = P.pg.evaluate("() => getComputedStyle(document.querySelector('.files-grid')).gridTemplateColumns.split(' ').length")
+    ok("1.198.17: the files are in two columns on a 390 px phone", cols == 2, cols)
+    broken = P.pg.evaluate(r"""() => [...document.querySelectorAll('.file-card__name')].filter((e) => {
+      // a name is broken inside a word when a line ends where the text has no « _ . - » before the break
+      const text = e.textContent, range = document.createRange(), node = [...e.childNodes].filter((n) => n.nodeType === 3);
+      let lastTop = null, prev = '', bad = false;
+      for (const n of node) for (let i = 0; i < n.length; i++) {
+        range.setStart(n, i); range.setEnd(n, i + 1);
+        const top = Math.round(range.getBoundingClientRect().top);
+        if (lastTop !== null && top > lastTop + 2 && !/[_.\-]$/.test(prev) && /\w/.test(prev) && /\w/.test(n.data[i])) bad = true;
+        lastTop = top; prev = n.data.slice(0, i + 1);
+      }
+      return bad;
+    }).map((e) => e.textContent)""")
+    ok("1.198.17: no file name is broken inside a word", not broken, broken)
+    ok("1.198.17: the Print button says Print while the printer is free", P.pg.locator(".file-card .oui-btn").first.is_enabled() and "Start print" in P.pg.locator(".file-card .oui-btn").first.get_attribute("aria-label"))
+    P.close()
+    P = fresh(b, 390, 844, tab="files", printing=True)
+    btn = P.pg.locator(".file-card .oui-btn").first
+    ok("1.198.17: during a print, with no queue, the file's button is disabled and says why", btn.is_disabled() and btn.get_attribute("title") == "A print is running", btn.get_attribute("title"))
+    P.close()
+    P = fresh(b, 390, 844, tab="files", printing=True, queue_on=True)
+    P.pg.wait_for_timeout(600)
+    btn = P.pg.locator(".file-card .oui-btn").first
+    btn.click()
+    ok("1.198.17: ... with the queue, it opens «Add to the queue»", wait_until(lambda: P.pg.locator(".queue-add").count() == 1), P.pg.locator(".confirm-card").count())
+    P.close()
+    P = fresh(b, 390, 844, tab="controllo")
+    # the reset's 44 px area grows right, up and down, never over the «+» beside it
+    res = P.pg.evaluate("""() => {
+      const bad = []; let n = 0;
+      for (const reset of document.querySelectorAll('.tune-reset:not(.is-hidden)')) {
+        reset.scrollIntoView({ block: 'center' });
+        const r = reset.getBoundingClientRect(), plus = [...reset.parentElement.querySelectorAll('.tune-step')].pop();
+        const p = plus.getBoundingClientRect(); n += 1;
+        const mine = (x, y) => { const t = document.elementFromPoint(x, y); return t && (t === reset || reset.contains(t)); };
+        const his = (x, y) => { const t = document.elementFromPoint(x, y); return t && (t === plus || plus.contains(t)); };
+        const cy = r.top + r.height / 2;
+        if (!mine(r.left + 38, cy) || !mine(r.left + r.width / 2, cy - 21) || !mine(r.left + r.width / 2, cy + 21)) bad.push('reset');
+        if (!his(p.right - 2, p.top + p.height / 2)) bad.push('plus edge');
+      }
+      return { n, bad };
+    }""")
+    ok("1.198.17: the Tune reset answers a tap in a 44 px area and the «+» beside it keeps its edge (%d found)" % res["n"], res["n"] >= 1 and not res["bad"], res)
+    P.close()
+    # reduced motion: the pulses and the loading ring stand still (computed style, the rules sit in different files)
+    P = fresh(b, 390, 844)
+    P.pg.emulate_media(reduced_motion="reduce")
+    names = P.pg.evaluate("""() => {
+      const box = document.createElement('div');
+      box.innerHTML = '<span class="ai-dot--alert"></span><span class="ai-dot--pulse"></span><div class="logs-hint--busy"><span class="oui-dot"></span></div><div class="klipper-state__ring"><svg><circle r="5"></circle></svg></div>';
+      document.body.appendChild(box);
+      const out = [...box.querySelectorAll('.ai-dot--alert, .ai-dot--pulse, .oui-dot, circle')].map((e) => getComputedStyle(e).animationName);
+      box.remove();
+      return out;
+    }""")
+    ok("1.198.17: with reduced motion the four pulses have no animation (computed)", names == ["none"] * 4, names)
+    # the browser bar's colour is a #rrggbb in every look, even one made with color-mix()
+    bars = {}
+    for look in ("night", "material"):
+        for mode in ("dark", "light"):
+            P.pg.evaluate("([l, m]) => localStorage.setItem('ke_layout', JSON.stringify({ mode: m, look: l }))", [look, mode])
+            P.pg.reload()
+            P.pg.wait_for_timeout(1500)
+            bars[look + "/" + mode] = P.pg.evaluate("() => document.querySelector('meta[name=theme-color]').getAttribute('content')")
+    ok("1.198.17: the browser bar's colour is #rrggbb in Night and Tint, dark and light", all(re.fullmatch(r"#[0-9a-f]{6}", v or "") for v in bars.values()), bars)
     P.close()
 
     b.close()

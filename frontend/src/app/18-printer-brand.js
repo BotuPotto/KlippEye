@@ -117,11 +117,13 @@ function drawTabIcon(src, size, rounded) {
           ctx.closePath();
           ctx.clip();
         }
-        ctx.fillStyle = "#080b11";
+        const tokens = getComputedStyle(document.documentElement);
+        ctx.fillStyle = tokens.getPropertyValue("--oui-logo-tile").trim();
         ctx.fillRect(0, 0, size, size);
+        const glowRgb = tokens.getPropertyValue("--oui-logo-glow-rgb").trim();
         const glow = ctx.createRadialGradient(size * 0.5, size * 0.36, 0, size * 0.5, size * 0.36, Math.hypot(0.5, 0.64) * size * 0.64);
-        glow.addColorStop(0, "rgba(122,92,255,0.42)");
-        glow.addColorStop(1, "rgba(122,92,255,0)");
+        glow.addColorStop(0, "rgba(" + glowRgb + ",0.42)");
+        glow.addColorStop(1, "rgba(" + glowRgb + ",0)");
         ctx.fillStyle = glow;
         ctx.fillRect(0, 0, size, size);
         const naturalWidth = image.naturalWidth || 100;

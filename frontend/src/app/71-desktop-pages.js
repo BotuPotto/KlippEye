@@ -72,7 +72,7 @@ function DesktopPrintCard({ status, controls, monitor }) {
       h(
         "div",
         { className: "desk-print__bar" },
-        h("div", { className: "oui-progress" }, h("div", { className: "oui-progress__bar", style: { width: status.pct + "%" } })),
+        h("div", { className: "oui-progress" }, h("div", { className: "oui-progress__bar", style: progressStyle(status.pct) })),
         h("span", { className: "oui-badge oui-badge--info print-pct" }, status.pct + "%"),
       ),
       h(
@@ -207,6 +207,8 @@ function DesktopDevicePage({ printStatus, printControls, status, capabilities, m
   useLayout(); // 1.66: the computer's own layout (Settings → Appearance → Cards)
   const done = useLastJob(printStatus, status);
   const moment = homeMoment(printStatus, status, aiMonitor.badge, done.lastJob, done.now);
+  // the Speed and flow card is the moment's own while printing, unless the reader hid it: then Tune keeps its Print rows
+  const speedShown = moment === "print" && ["main", "side"].some((column) => layoutStore.shown("home", column).includes("speed"));
   const main = {
     done: moment === "done" && h(DoneCard, { job: done.lastJob, state: printStatus.state, thumbnail: printStatus.thumbnail, onPrint, onGcode, onDismiss: done.dismiss }),
     camera: h(CameraPanel),
@@ -229,7 +231,7 @@ function DesktopDevicePage({ printStatus, printControls, status, capabilities, m
     mmu: h(MmuCard, { onGcode }),
     devices: h(DevicesCard),
     extruder: printStatus.state !== "printing" && h(ExtruderCard, { hotend: status.hotend, onGcode, onEditTemperature }), // out of the way while a job prints
-    tune: h(TuneCard, { capabilities, onGcode }),
+    tune: h(TuneCard, { capabilities, onGcode, without: speedShown ? "print" : null }), // 1.198.17: the moment's own Speed and flow card has those two rows
     next: h(NextPrintsCard, { onPrint }),
     filament: h(FilamentPauseCard, { onGcode }),
     speed: h(SpeedFlowCard, { capabilities, onGcode }),

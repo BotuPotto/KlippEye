@@ -163,7 +163,7 @@ with sync_playwright() as p:
     ok("app: download 0 %", "Download dell'app 1.0.1… 0 %" in block_text(P), block_text(P))
     emit(P, {"stato": "scarico", "fatto": 3633000, "totale": 8650000})
     bar = block(P).locator(".oui-progress__bar")
-    ok("app: download 42 %: text and bar", "42 %" in block_text(P) and abs(float(bar.evaluate("e => e.style.width").replace("%", "")) - 42) < 1 and block(P).locator("[role=progressbar]").get_attribute("aria-valuenow") == "42", (block_text(P), bar.evaluate("e => e.style.width")))
+    ok("app: download 42 %: text and bar", "42 %" in block_text(P) and abs(bar.evaluate("e => parseFloat(e.style.transform.replace('scaleX(', '')) * 100") - 42) < 1 and block(P).locator("[role=progressbar]").get_attribute("aria-valuenow") == "42", (block_text(P), bar.evaluate("e => e.style.transform")))
     P.shot(out + "/app_downloading.png", tall=False)
     emit(P, {"stato": "scarico", "fatto": 99999999, "totale": 8650000})
     ok("app: a progress beyond the total stops at 100 %", "100 %" in block_text(P))

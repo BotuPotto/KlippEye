@@ -254,6 +254,14 @@ with sync_playwright() as p:
     ok("1.188.3: ... and no two labels touch", chart.evaluate("""e => { const t = [...e.querySelectorAll('svg text.shaper-chart__tick')].map(n => n.getBoundingClientRect()); for (let i = 0; i < t.length; i++) for (let j = i + 1; j < t.length; j++) if (t[i].left < t[j].right - 0.5 && t[j].left < t[i].right - 0.5 && t[i].top < t[j].bottom - 0.5 && t[j].top < t[i].bottom - 0.5) return false; return true; }"""))
     P.close()
 
+    # 1.198.17: the pick buttons of the table answer a tap in a 44 px square (a phone)
+    P = open_page(b, 390, 844, mode="measured")
+    card = P.pg.locator(".shaper-card")
+    wait_until(lambda: card.locator('[data-shaper-row="mzv"]').count() == 1, 20)
+    res = hits(P, ".shaper-row__pick")
+    ok("1.198.17: the shaper table's pick buttons answer a tap 22 px from their centre (%d found)" % res["n"], res["n"] >= 3 and not res["bad"], res)
+    P.close()
+
     # 1.181.0: the damping measured on the curve is saved with a «Measured» choice
     P = open_page(b, 390, 844, mode="measured")
     card = P.pg.locator(".shaper-card")

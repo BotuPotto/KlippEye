@@ -73,6 +73,8 @@
   color: var(--oui-accent-text);
 }
 .tune-reset.is-hidden { visibility: hidden; }
+/* 1.198.17: the 44 px touch area grows away from the «+» next to it (right and up, down), never over it */
+.tune-reset::after { left: 0; transform: translateY(-50%); }
 .tune-note { margin-top: 14px; }
 @media (max-width: 480px) {
   .tune-row { gap: 8px; }

@@ -379,7 +379,7 @@ function FanReadout({ fan }) {
     h(
       "div",
       { className: "flex items-center gap-3" },
-      h("div", { className: "oui-progress fan-level" }, h("div", { className: "oui-progress__bar", style: { width: fan.pct + "%" } })),
+      h("div", { className: "oui-progress fan-level" }, h("div", { className: "oui-progress__bar", style: progressStyle(fan.pct) })),
       h("span", { className: "oui-badge fan-pct" }, fan.pct + "%"),
     ),
   );
