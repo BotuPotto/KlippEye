@@ -1817,7 +1817,7 @@ Nessun errore critico in questo file.
 **5) Conclusione**
 Tutto a posto, solo manutenzione consigliata.
 """
-@app.route("/api/logs/analyze", methods=["GET", "POST"])
+@app.route("/api/logs/analyze", methods=["POST"])
 def logs_analyze():
     if not S["ai_key_ok"]:
         return jsonify(error="Chiave API non configurata", howto="Imposta la key"), 401

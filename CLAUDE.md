@@ -196,7 +196,7 @@ warm-up seconds, minimum progress, hotend at temperature), one check every `chec
   body ending once with the attribution lines); merge with
   `gh api -X PUT repos/BotuPotto/KlippEye/pulls/<n>/merge -f merge_method=merge`.
 - **CI**: watch it after every push and fix failures yourself. «Tests» takes ~1 h («Dashboard in the browser» is the
-  slow job, split in two halves since 1.179.0, `UI_SHARD` in `tests/ui/run_all.sh`). A job cancelled because a newer commit replaced it is not a failure. A random failure: find why, make
+  slow job, split in four parts since 1.198.20, `UI_SHARD` in `tests/ui/run_all.sh`). A job cancelled because a newer commit replaced it is not a failure. A random failure: find why, make
   the test deterministic, do not just rerun.
 - **Honesty**: before saying something works, run it (tests, a simulation, a measurement); say what was not checked.
 
@@ -292,7 +292,7 @@ Status only. The history of every change is in `CHANGELOG.md` and in the plans; 
   70 findings (7 Must: the monitor blind when the online AI is unreachable, an unconfirmed CANCEL on a paused print, the
   camera behind the password on port 80, a guest SSRF, unlimited request bodies, the Kaggle notebook on a branch without
   the kept-out filter, pull-to-refresh over unsaved edits). 13 tasks and one optional (O1, the backend split); approved
-  by the owner on 18 Dec; tasks 1 to 11 done (1.198.9 to 1.198.19, app 1.10.4).
+  by the owner on 18 Dec; tasks 1 to 12 done (1.198.9 to 1.198.20, app 1.10.4).
 - **Missing features** (`docs/superpowers/plans/2026-12-01-missing-features.md`, the owner's list of 1 Dec): 13 tasks
   (pad labels at 320 px, last hand colours, Klipper config warnings, Moonraker announcements, «finished» moment on Home,
   web manifest, PID button, all cameras at once, more notification services, other Moonraker address / several

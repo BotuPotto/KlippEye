@@ -28,7 +28,7 @@ def fresh(w=1440, h=900, tab="home", wait=1800, **state):
 
 
 def go(P, label):
-    P.pg.locator(".header-tabs button", has_text=re.compile("^" + label + "$")).click(); P.pg.wait_for_timeout(700)
+    P.pg.locator(".header-tabs button", has_text=re.compile("^" + label + "$")).click(); P.idle()
 
 
 def tab_stored(P): return P.pg.evaluate("() => localStorage.getItem('ke_current_tab')")
@@ -64,17 +64,17 @@ with sync_playwright() as p:
     # ------------------------------------------------------------------ device page: idle vs printing
     P = fresh()
     ok("idle: Movimento + Estrusore present, Z-offset absent", P.pg.locator(".desk-slot--motion .oui-card-title:text-is('Movimento')").count() == 1 and P.pg.locator(".desk-slot--extruder").count() == 1 and P.pg.locator(".desk-slot--motion .oui-card-title:text-is('Z-offset')").count() == 0)
-    ok("idle: 'Scegli un file da stampare' leads to File", (P.pg.locator(".desk-print__cta").click(), P.pg.wait_for_timeout(600), P.pg.locator(".desk-split--files").count())[2] == 1)
+    ok("idle: 'Scegli un file da stampare' leads to File", (P.pg.locator(".desk-print__cta").click(), P.idle(), P.pg.locator(".desk-split--files").count())[2] == 1)
     P.close()
     P = fresh(printing=True)
     ok("printing: progress card with file name", "Benchy_0.2mm_PLA.gcode" in P.pg.locator(".desk-print").inner_text() and "42%" in P.pg.locator(".desk-print").inner_text(), P.pg.locator(".desk-print").inner_text()[:80])
     ok("printing: Z-offset in place of Movimento, no extruder", P.pg.locator(".desk-slot--motion .oui-card-title:text-is('Z-offset')").count() == 1 and P.pg.locator(".desk-slot--extruder").count() == 0)
-    P.pg.locator(".desk-print button:has-text('Pausa')").click(); P.pg.wait_for_timeout(700)
+    P.pg.locator(".desk-print button:has-text('Pausa')").click(); P.idle()
     ok("Pausa sends PAUSE", any(g.startswith("PAUSE") for g in mock.gcode()), mock.gcode()[-3:])
-    P.pg.locator(".desk-print button:has-text('Annulla stampa')").focus(); P.pg.keyboard.press("Enter"); P.pg.wait_for_timeout(500)  # 1.189.0: a hold cancels, the keyboard asks
+    P.pg.locator(".desk-print button:has-text('Annulla stampa')").focus(); P.pg.keyboard.press("Enter"); P.idle()  # 1.189.0: a hold cancels, the keyboard asks
     ok("Annulla stampa asks first", P.pg.locator(".confirm-overlay").count() == 1)
-    P.pg.locator(".confirm-card .oui-btn").first.click(); P.pg.wait_for_timeout(300)
-    ok("printing: tap on a temperature opens the editor sheet (1.163.0: after opening the folded heaters)", (P.pg.locator(".desk-slot--heaters .oui-card__fold").click(), P.pg.wait_for_timeout(900), P.pg.locator(".desk-slot--heaters .heater-tile").first.click(), P.pg.wait_for_timeout(500), P.pg.locator(".sheet-overlay, .modal-card, .confirm-overlay").count())[4] >= 1)
+    P.pg.locator(".confirm-card .oui-btn").first.click(); P.idle()
+    ok("printing: tap on a temperature opens the editor sheet (1.163.0: after opening the folded heaters)", (P.pg.locator(".desk-slot--heaters .oui-card__fold").click(), P.idle(), P.pg.locator(".desk-slot--heaters .heater-tile").first.click(), P.idle(), P.pg.locator(".sheet-overlay, .modal-card, .confirm-overlay").count())[4] >= 1)
     ok("no errors on the device page", not errs(P), errs(P)[:3]); P.close()
 
     # ------------------------------------------------------------------ 1.67: the camera fills its box; compact print card
@@ -85,14 +85,14 @@ with sync_playwright() as p:
         ok("1.67 %dx%d: no AI strip under the camera (the AI badge at the top does the same)" % (w, hh), P.pg.locator(".desk-ai").count() == 0)
         if w == 1440:
             ok("1.67: the figures on one line (1.163.0: four, the two big ones above them), the buttons on one line", P.pg.locator(".desk-print__stats .print-stat").count() == 4 and len(set(round(b["y"]) for b in [P.pg.locator(".desk-print__stats .print-stat").nth(i).bounding_box() for i in range(4)])) == 1)
-            P.pg.locator("[data-print-more]").click(); P.pg.wait_for_timeout(300)
+            P.pg.locator("[data-print-more]").click(); P.idle()
             ok("1.67: «Più dettagli» opens the details under the buttons", P.pg.locator(".desk-print .print-details").count() == 1 and P.pg.locator("[data-print-more]").get_attribute("aria-expanded") == "true")
             P.shot_vp(out + "/device_printing_1440.png", hh)
         P.close()
     P = fresh(done_print=True, wait=2500)
     again = P.pg.locator("[data-print-again]")
     ok("1.67: a finished print: «Stampa di nuovo» next to «Scegli un file»", again.count() == 1 and again.get_attribute("data-print-again") == "Benchy_0.2mm_PLA.gcode" and "Stampa di nuovo" in again.inner_text())
-    again.click(); P.pg.wait_for_timeout(600)
+    again.click(); P.idle()
     ok("1.67: ... it asks first, like a file of the list", P.pg.locator(".confirm-overlay, .modal-card").count() >= 1 and "Benchy" in P.pg.locator(".confirm-overlay, .modal-card").first.inner_text())
     P.close()
 
@@ -102,14 +102,14 @@ with sync_playwright() as p:
     box = P.pg.locator(".mesh-canvas").first.bounding_box()
     P.pg.mouse.move(box["x"] + box["width"] / 2, min(box["y"] + box["height"] / 2, 600))
     before = col.evaluate("e => e.scrollTop")
-    P.pg.mouse.wheel(0, 250); P.pg.wait_for_timeout(300)
+    P.pg.mouse.wheel(0, 250); P.idle()
     ok("1.64: the wheel over the 3D bed mesh scrolls the column (zoom: Ctrl + wheel)", col.evaluate("e => e.scrollTop") > before, (before, col.evaluate("e => e.scrollTop")))
     P.close()
 
     # ------------------------------------------------------------------ 1.66: history and timelapse scroll in their columns
     P = fresh(1366, 768, tab="files", wait=2500, timelapse_on=True)
     for section in ("history", "timelapse"):
-        P.pg.locator('[data-files-section="%s"]' % section).click(); P.pg.wait_for_timeout(1500)
+        P.pg.locator('[data-files-section="%s"]' % section).click(); P.idle()
         r = P.pg.evaluate("""() => { const p = document.querySelector('.desk-page'); const d = document.querySelector('.desk-dock').getBoundingClientRect(); return { over: p.scrollHeight - p.clientHeight, bottom: p.getBoundingClientRect().bottom, dock: d.top, cols: [...p.querySelectorAll('.desk-col')].map(c => c.getBoundingClientRect().bottom) }; }""")
         ok("1.66: %s on a computer: the page stays above the console bar, its columns scroll" % section, r["over"] <= 1 and r["bottom"] <= r["dock"] and all(c <= r["dock"] for c in r["cols"]), r)
     P.close()
@@ -117,13 +117,13 @@ with sync_playwright() as p:
     # ------------------------------------------------------------------ console bar
     P = fresh()
     inp = P.pg.locator(".desk-dock__input")
-    inp.fill("M105"); inp.press("Enter"); P.pg.wait_for_timeout(500)
+    inp.fill("M105"); inp.press("Enter"); P.idle()
     ok("console bar sends the command with Enter and clears the field", "M105" in gl() and inp.input_value() == "", (gl()[-3:], inp.input_value()))
-    inp.fill("G28 X"); P.pg.locator(".desk-dock__send").click(); P.pg.wait_for_timeout(500)
+    inp.fill("G28 X"); P.pg.locator(".desk-dock__send").click(); P.idle()
     ok("send button sends too", "G28 X" in gl(), gl()[-3:])
     inp.fill("   "); P.pg.locator(".desk-dock__send").click(); P.pg.wait_for_timeout(200)
     ok("empty command is not sent", gl().count("") == 0 and not any(g.strip() == "" for g in gl()))
-    P.pg.locator(".desk-dock__expand").click(); P.pg.wait_for_timeout(500)
+    P.pg.locator(".desk-dock__expand").click(); P.idle()
     ok("arrow opens the full console above the bar", P.pg.locator(".desk-drawer").count() == 1 and P.pg.locator(".desk-drawer .log-time").count() >= 3)
     bb = P.pg.locator(".desk-drawer").bounding_box(); dk = P.pg.locator(".desk-dock").bounding_box()
     ok("drawer sits right above the bar and inside the window", bb["y"] >= 0 and bb["y"] + bb["height"] <= dk["y"] + 1, (bb, dk))
@@ -131,11 +131,11 @@ with sync_playwright() as p:
     ok("1.64: the open console takes its place: the page ends above it, nothing hidden under it", pg_box["y"] + pg_box["height"] <= bb["y"] + 1, (pg_box, bb))
     P.pg.screenshot(path=f"{out}/drawer.png", animations="disabled")
     P.pg.locator(".desk-drawer .log-line, .desk-drawer [class*=log-row], .desk-drawer .oui-mono").first.click(); P.pg.wait_for_timeout(200)
-    P.pg.keyboard.press("Escape"); P.pg.wait_for_timeout(300)
+    P.pg.keyboard.press("Escape"); P.idle()
     ok("Esc closes the drawer", P.pg.locator(".desk-drawer").count() == 0)
-    P.pg.locator(".desk-dock__title").click(); P.pg.wait_for_timeout(300)
+    P.pg.locator(".desk-dock__title").click(); P.idle()
     ok("'Console' title toggles it open", P.pg.locator(".desk-drawer").count() == 1)
-    P.pg.locator(".desk-dock__title").click(); P.pg.wait_for_timeout(300)
+    P.pg.locator(".desk-dock__title").click(); P.idle()
     ok("…and closed again", P.pg.locator(".desk-drawer").count() == 0)
     ok("no errors on the console bar", not errs(P), errs(P)[:3]); P.close()
 
@@ -145,7 +145,7 @@ with sync_playwright() as p:
     ok("files: tiles listed", tiles.count() >= 4, tiles.count())
     ok("files: first file selected by default and detail shown", P.pg.locator(".file-card.is-selected").count() == 1 and P.pg.locator(".desk-detail").count() == 1)
     first_name = P.pg.locator(".desk-detail__name").inner_text()
-    tiles.nth(1).click(); P.pg.wait_for_timeout(500)
+    tiles.nth(1).click(); P.idle()
     ok("files: a click selects another file and the detail follows", P.pg.locator(".desk-detail__name").inner_text() != first_name and P.pg.locator(".file-card.is-selected").count() == 1, (first_name, P.pg.locator(".desk-detail__name").inner_text()))
     ok("files: detail has the facts and the actions (1.40: Dettagli, 1.49: Layer, 1.70: Programma)", P.pg.locator(".desk-fact").count() >= 3 and P.pg.locator(".desk-detail__actions button").all_inner_texts() == ["Scarica", "Dettagli", "Programma", "Layer", "Editor", "Elimina"], P.pg.locator(".desk-detail__actions button").all_inner_texts())
     P.pg.screenshot(path=f"{out}/files_detail.png", animations="disabled")
@@ -154,24 +154,24 @@ with sync_playwright() as p:
         P.pg.locator(".desk-detail__actions button", has_text="Scarica").click()
     ok("files: Scarica downloads the gcode", dl.value.suggested_filename.endswith(".gcode"), dl.value.suggested_filename)
     # print
-    P.pg.locator(".desk-detail__print").click(); P.pg.wait_for_timeout(500)
+    P.pg.locator(".desk-detail__print").click(); P.idle()
     ok("files: Avvia stampa opens the confirmation", P.pg.locator(".confirm-overlay").count() == 1 and ".gcode" in P.pg.locator(".confirm-overlay").inner_text())
-    P.pg.locator(".confirm-card .oui-btn").first.click(); P.pg.wait_for_timeout(400)
+    P.pg.locator(".confirm-card .oui-btn").first.click(); P.idle()
     ok("files: cancelling does not start anything", not any("SDCARD_PRINT_FILE" in g or "print/start" in g for g in mock.gcode()), mock.gcode()[-3:])
     # delete: cancel then confirm
     name_before = P.pg.locator(".desk-detail__name").inner_text()
-    P.pg.locator(".desk-detail__actions button", has_text="Elimina").click(); P.pg.wait_for_timeout(500)
+    P.pg.locator(".desk-detail__actions button", has_text="Elimina").click(); P.idle()
     ok("files: Elimina asks first", P.pg.locator(".confirm-overlay").count() == 1)
-    P.pg.locator(".confirm-card .oui-btn").first.click(); P.pg.wait_for_timeout(400)
+    P.pg.locator(".confirm-card .oui-btn").first.click(); P.idle()
     ok("files: cancel keeps the file", not gl("DELETE:") and P.pg.locator(".desk-detail__name").inner_text() == name_before)
-    P.pg.locator(".desk-detail__actions button", has_text="Elimina").click(); P.pg.wait_for_timeout(500)
-    P.pg.locator(".confirm-card .oui-btn").last.click(); P.pg.wait_for_timeout(1500)
+    P.pg.locator(".desk-detail__actions button", has_text="Elimina").click(); P.idle()
+    P.pg.locator(".confirm-card .oui-btn").last.click(); P.idle()
     ok("files: confirmed delete calls the backend and the detail moves on", len(gl("DELETE:")) == 1 and P.pg.locator(".desk-detail__name").inner_text() != name_before and P.pg.locator(".file-card.is-selected").count() == 1, (gl("DELETE:"), P.pg.locator(".desk-detail__name").inner_text()))
     # editor on a gcode (full-screen overlay, not the inline one)
-    P.pg.locator(".desk-detail__actions button", has_text="Editor").click(); P.pg.wait_for_timeout(1200)
+    P.pg.locator(".desk-detail__actions button", has_text="Editor").click(); P.idle()
     ok("files: Editor opens the gcode in the editor", P.pg.locator(".screen--editor").count() == 1 and P.pg.locator(".screen--editor.screen--inline").count() == 0)
     P.pg.screenshot(path=f"{out}/files_editor.png", animations="disabled")
-    P.pg.locator(".editor-close").click(); P.pg.wait_for_timeout(500)
+    P.pg.locator(".editor-close").click(); P.idle()
     ok("files: editor closes back to the page", P.pg.locator(".screen--editor").count() == 0 and P.pg.locator(".desk-split--files").count() == 1)
     ok("no errors on the files page", not errs(P), errs(P)[:3]); P.close()
 
@@ -185,7 +185,7 @@ with sync_playwright() as p:
     ok("config: placeholder while nothing is open", P.pg.locator(".desk-empty").count() == 1 and P.pg.locator(".screen--editor").count() == 0)
     P.pg.screenshot(path=f"{out}/config_empty.png", animations="disabled")
     def cfg_row(name): return P.pg.locator(".cfg-row", has=P.pg.locator(".cfg-row__name", has_text=re.compile("^" + re.escape(name) + "$"))).first
-    cfg_row("printer.cfg").locator(".cfg-row__main").click(); P.pg.wait_for_timeout(1200)
+    cfg_row("printer.cfg").locator(".cfg-row__main").click(); P.idle()
     ok("config: file opens inline next to the list", P.pg.locator(".desk-editor .screen--inline").count() == 1 and "printer.cfg" in P.pg.locator(".desk-editor .editor-title").inner_text() and P.pg.locator(".desk-empty").count() == 0)
     ok("config: list stays visible beside the editor", cfg_row("moonraker.conf").is_visible())
     ed = P.pg.locator(".cm-content")
@@ -196,48 +196,48 @@ with sync_playwright() as p:
     ok("config: editor fits above the console bar", bb["y"] + bb["height"] <= dk["y"] + 1, (bb, dk))
     P.pg.screenshot(path=f"{out}/config_editor.png", animations="disabled")
     # edit -> dirty
-    ed.click(); P.pg.keyboard.press("Control+End"); P.pg.keyboard.type("\n; prova\n"); P.pg.wait_for_timeout(300)
+    ed.click(); P.pg.keyboard.press("Control+End"); P.pg.keyboard.type("\n; prova\n"); P.idle()
     ok("config: typing enables Salva", P.pg.locator(".editor-save", has_text=re.compile("^Salva$")).is_enabled())
     # another file in the list -> guard
-    cfg_row("moonraker.conf").locator(".cfg-row__main").click(); P.pg.wait_for_timeout(500)
+    cfg_row("moonraker.conf").locator(".cfg-row__main").click(); P.idle()
     ok("guard: opening another file asks first", P.pg.locator(".confirm-overlay").count() == 1 and "Modifiche non salvate" in P.pg.locator(".confirm-overlay").inner_text(), P.pg.locator(".confirm-overlay").inner_text()[:60])
     P.pg.screenshot(path=f"{out}/config_guard.png", animations="disabled")
-    P.pg.locator(".confirm-card .oui-btn").first.click(); P.pg.wait_for_timeout(400)
+    P.pg.locator(".confirm-card .oui-btn").first.click(); P.idle()
     ok("guard: Annulla keeps printer.cfg and the typed text", "printer.cfg" in P.pg.locator(".desk-editor .editor-title").inner_text() and "; prova" in edtext(P))
     # tab switch -> guard
     go(P, "File")
     ok("guard: switching tab asks first and stays", P.pg.locator(".confirm-overlay").count() == 1 and tab_stored(P) == "config", tab_stored(P))
-    P.pg.locator(".confirm-card .oui-btn").first.click(); P.pg.wait_for_timeout(400)
+    P.pg.locator(".confirm-card .oui-btn").first.click(); P.idle()
     ok("guard: Annulla stays on Config with the edit", P.pg.locator(".desk-split--config").count() == 1 and "; prova" in edtext(P))
     # save
-    P.pg.locator(".editor-save", has_text=re.compile("^Salva$")).click(); P.pg.wait_for_timeout(1200)
+    P.pg.locator(".editor-save", has_text=re.compile("^Salva$")).click(); P.idle()
     ok("save: upload to config/printer.cfg", gl("UPLOAD:") and gl("UPLOAD:")[-1] == "UPLOAD:/printer.cfg", gl("UPLOAD:"))
     ok("save: no longer dirty (Salva disabled) and the file stays open", P.pg.locator(".editor-save", has_text=re.compile("^Salva$")).is_disabled() and "printer.cfg" in P.pg.locator(".desk-editor .editor-title").inner_text())
     ok("save: status says Salvato", "Salvato" in P.pg.locator(".editor-status").inner_text(), P.pg.locator(".editor-status").inner_text())
-    P.pg.locator(".cm-content").click(); P.pg.keyboard.press("Control+End"); P.pg.keyboard.type("y"); P.pg.wait_for_timeout(250)
+    P.pg.locator(".cm-content").click(); P.pg.keyboard.press("Control+End"); P.pg.keyboard.type("y"); P.until("() => document.querySelector('.editor-status').innerText === ''")
     ok("typing again clears 'Salvato' and re-enables Salva", P.pg.locator(".editor-status").inner_text() == "" and P.pg.locator(".editor-save", has_text=re.compile("^Salva$")).is_enabled(), P.pg.locator(".editor-status").inner_text())
-    P.pg.locator(".editor-save", has_text="Salva e riavvia").click(); P.pg.wait_for_timeout(1500)
+    P.pg.locator(".editor-save", has_text="Salva e riavvia").click(); P.idle()
     ok("Salva e riavvia: uploads, restarts Klipper (1.63: FIRMWARE_RESTART, nothing waits for SAVE_CONFIG) and stays open", len(gl("UPLOAD:")) == 2 and "Klipper si riavvia" in P.pg.locator(".editor-status").inner_text() and not any("SAVE_CONFIG" in g for g in mock.gcode()) and P.pg.locator(".desk-editor .screen--inline").count() == 1, (gl("UPLOAD:"), mock.gcode()[-3:], P.pg.locator(".editor-status").inner_text()))
-    cfg_row("moonraker.conf").locator(".cfg-row__main").click(); P.pg.wait_for_timeout(900)
+    cfg_row("moonraker.conf").locator(".cfg-row__main").click(); P.idle()
     ok("after saving, another file opens without any question", P.pg.locator(".confirm-overlay").count() == 0 and "moonraker.conf" in P.pg.locator(".desk-editor .editor-title").inner_text(), P.pg.locator(".desk-editor .editor-title").inner_text())
     # dirty again -> Continua really discards
-    ed = P.pg.locator(".cm-content"); ed.click(); P.pg.keyboard.press("Control+End"); P.pg.keyboard.type("x"); P.pg.wait_for_timeout(250)
+    ed = P.pg.locator(".cm-content"); ed.click(); P.pg.keyboard.press("Control+End"); P.pg.keyboard.type("x"); P.idle()
     go(P, "Sistema")
     ok("guard 2: tab switch asks", P.pg.locator(".confirm-overlay").count() == 1)
-    P.pg.locator(".confirm-card .oui-btn").last.click(); P.pg.wait_for_timeout(900)
+    P.pg.locator(".confirm-card .oui-btn").last.click(); P.idle()
     ok("guard 2: Continua goes to Sistema", P.pg.locator(".desk-system").count() == 1 and tab_stored(P) == "sistema", tab_stored(P))
     go(P, "Config")
     ok("coming back to Config shows the placeholder (no stale editor, discarded edit not saved)", P.pg.locator(".desk-empty").count() == 1 and len(gl("UPLOAD:")) == 2, (P.pg.locator(".desk-empty").count(), gl("UPLOAD:")))
     # close button (the editor's own guard)
-    cfg_row("crowsnest.conf").locator(".cfg-row__main").click(); P.pg.wait_for_timeout(900)
+    cfg_row("crowsnest.conf").locator(".cfg-row__main").click(); P.idle()
     P.pg.locator(".cm-content").click(); P.pg.keyboard.type("z"); P.pg.wait_for_timeout(200)
-    P.pg.locator(".editor-close").click(); P.pg.wait_for_timeout(400)
+    P.pg.locator(".editor-close").click(); P.idle()
     ok("close with unsaved edit asks (editor's own dialog)", P.pg.locator(".confirm-overlay").count() == 1, P.pg.locator(".confirm-overlay").count())
-    P.pg.locator(".confirm-card .oui-btn").last.click(); P.pg.wait_for_timeout(500)
+    P.pg.locator(".confirm-card .oui-btn").last.click(); P.idle()
     ok("…and Continua closes the editor back to the placeholder", P.pg.locator(".desk-empty").count() == 1 and P.pg.locator(".screen--editor").count() == 0)
     # image opens full screen (viewer), not inline
-    cfg_row("img").locator(".cfg-row__main").click(); P.pg.wait_for_timeout(600)
-    P.pg.locator(".cfg-row", has=P.pg.locator(".cfg-row__name", has_text="bed.png")).first.locator(".cfg-row__main").click(); P.pg.wait_for_timeout(900)
+    cfg_row("img").locator(".cfg-row__main").click(); P.idle()
+    P.pg.locator(".cfg-row", has=P.pg.locator(".cfg-row__name", has_text="bed.png")).first.locator(".cfg-row__main").click(); P.idle()
     ok("image opens in the viewer, the editor area stays on the placeholder", P.pg.locator(".desk-empty").count() == 1 and P.pg.locator(".viewer-overlay, .image-viewer, [class*=viewer]").count() >= 1)
     ok("no errors on the config page", not errs(P), errs(P)[:3]); P.close()
 
@@ -254,7 +254,8 @@ with sync_playwright() as p:
     # ------------------------------------------------------------------ breakpoint
     P = fresh(1440, 900)
     for w, wide in [(1099, False), (1100, True), (800, False), (390, False), (1600, True), (1280, True)]:
-        P.pg.set_viewport_size({"width": w, "height": 900}); P.pg.wait_for_timeout(500)
+        P.pg.set_viewport_size({"width": w, "height": 900})
+        P.until("([wide]) => (document.querySelectorAll('.desk-app').length === 1) === wide && document.documentElement.classList.contains('is-wide') === wide", [wide]); P.idle()
         has_wide = P.pg.locator(".desk-app").count() == 1
         has_phone = P.pg.locator(".app-main").count() == 1
         isw = P.pg.evaluate("() => document.documentElement.classList.contains('is-wide')")
@@ -262,8 +263,8 @@ with sync_playwright() as p:
         ok(f"breakpoint {w}px -> {'wide' if wide else 'phone'} layout", has_wide == wide and has_phone != wide and isw == wide and ov["sw"] <= ov["cw"], (has_wide, has_phone, isw, ov))
     ok("no errors across resizes", not errs(P), errs(P)[:3])
     # switching layout keeps the tab
-    P.pg.set_viewport_size({"width": 1440, "height": 900}); P.pg.wait_for_timeout(400); go(P, "File")
-    P.pg.set_viewport_size({"width": 390, "height": 844}); P.pg.wait_for_timeout(600)
+    P.pg.set_viewport_size({"width": 1440, "height": 900}); P.idle(); go(P, "File")
+    P.pg.set_viewport_size({"width": 390, "height": 844}); P.idle()
     ok("rotating to phone width keeps the File tab", P.pg.locator(".file-card").count() >= 1 and tab_stored(P) == "files")
     P.close()
 

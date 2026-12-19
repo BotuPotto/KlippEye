@@ -285,14 +285,15 @@ frames_edge = blink(EDGE, 40)
 if QUICK:
     print("  (skipping the comparison at the real 3 s rhythm: --quick)")
 else:
-    t0 = time.time()
-    mo, to = run_scenario(OLD_BRAIN, fake, frames_edge, 22)
-    old_stats = (mo.detector.stats["frames_checked"], mo.detector.stats["anomalies"], mo.detector.stats["last_trigger"] is not None, mo.detector.stats["last_score"])
+    # 1.198.20: the results of the first version of the detector (a 1,675-line copy that took 22 s to run), measured once at the
+    # real 3 s rhythm; the current code must still give them with the usual values
+    OLD_RESULT = {"frames": 5, "anomalies": 3, "triggered": True, "score": 4.28}
     mn, tn = run_scenario(NEW_BRAIN, fake, frames_edge, 22)
     new_stats = (mn.detector.stats["frames_checked"], mn.detector.stats["anomalies"], mn.detector.stats["last_trigger"] is not None, mn.detector.stats["last_score"])
-    print("      old:", old_stats, " new:", new_stats)
-    check("same number of pictures checked, anomalies, score and trigger (old Brain = new with the usual values)",
-          abs(old_stats[0] - new_stats[0]) <= 1 and abs(old_stats[1] - new_stats[1]) <= 1 and old_stats[2] == new_stats[2] and abs(old_stats[3] - new_stats[3]) < 0.01, (old_stats, new_stats))
+    print("      first version:", OLD_RESULT, " now:", new_stats)
+    check("1.198.20: same number of pictures checked, anomalies, score and trigger as the first version of the detector (constants)",
+          abs(OLD_RESULT["frames"] - new_stats[0]) <= 1 and abs(OLD_RESULT["anomalies"] - new_stats[1]) <= 1 and OLD_RESULT["triggered"] == new_stats[2]
+          and abs(OLD_RESULT["score"] - new_stats[3]) < 0.01, (OLD_RESULT, new_stats))
     check("... and detection really triggers (3 anomalies)", new_stats[2] is True and new_stats[1] >= 3, new_stats)
 
 print("== Detector: every threshold does what it says (1 s rhythm)")

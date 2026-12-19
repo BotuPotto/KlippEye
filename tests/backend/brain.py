@@ -3,7 +3,7 @@
 The parts (test_*.py) start with `from brain import *`; test_backend.py runs them all.
 The detector tests use the real OpenCV with synthetic pictures: a white square that appears / disappears at the edge of
 the watched area makes a "movement" of a known size, so each threshold can be checked against what it should do.
---quick (passed on by test_backend.py) skips the two slow runs (original-vs-new comparison at the real 3 s rhythm).
+--quick (passed on by test_backend.py) skips the two slow runs (the comparison with the first detector's results at the real 3 s rhythm).
 """
 import importlib.util
 import json
@@ -25,7 +25,6 @@ import fakes  # noqa: E402
 
 ROOT = os.path.dirname(os.path.dirname(HERE))   # the repository
 NEW_BRAIN = os.path.join(ROOT, "backend", "klippeye_backend.py")
-OLD_BRAIN = os.path.join(HERE, "fixtures", "vzbot_brain_original.py")   # the original VzBot Brain: same detector results with the default values
 QUICK = "--quick" in sys.argv
 
 passed, failed = 0, 0
