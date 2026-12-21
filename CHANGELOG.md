@@ -4,7 +4,7 @@
 
 Nothing changes in how KlippEye works for you. The code is smaller and tidier.
 
-- Old ways in, gone out: the by-hand picture analysis (`/api/print/analyze`), the first monitor's start, stop and settings
+- Removed, because nothing called them any more: the by-hand picture analysis (`/api/print/analyze`), the first monitor's start, stop and settings
   routes, the last-alarm picture route, the Italian answer key and the flat settings file the monitor still accepted, and
   the notifier's readers for verdicts written as text. `/api/gcode` takes only a JSON `script`. The dashboard used none of
   them.
