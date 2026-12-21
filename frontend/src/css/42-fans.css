@@ -67,7 +67,7 @@
   transition: background var(--oui-dur-fast) var(--oui-ease), transform var(--oui-press-dur) var(--oui-press-ease);
 }
 .fan-step:hover { background: var(--oui-surface-3); }
-.fan-step:active { transform: scale(0.9); }
+.fan-step:active { transform: scale(var(--oui-press-small)); }
 
 /* number box */
 .fan-value {

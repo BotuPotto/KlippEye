@@ -33,7 +33,7 @@
   transition: background var(--oui-dur-fast) var(--oui-ease), transform var(--oui-press-dur) var(--oui-press-ease), opacity var(--oui-dur-fast) linear;
 }
 .svc-row__btn:hover { background: var(--oui-surface-3); }
-.svc-row__btn:active { transform: scale(0.9); }
+.svc-row__btn:active { transform: scale(var(--oui-press-small)); }
 .svc-row__btn--stop { color: var(--oui-text-2); }
 .svc-row__btn:disabled { opacity: 0.3; pointer-events: none; }
 .svc-row__btn--none { visibility: hidden; pointer-events: none; }

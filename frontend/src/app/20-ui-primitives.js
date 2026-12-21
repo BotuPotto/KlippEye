@@ -37,7 +37,7 @@ function Card({ className, flush, cardId, foldState, children, ...rest }) {
     if (Math.abs(to - from) < 2) return;
     el.classList.add("is-folding");
     el.style.overflow = "hidden";
-    const timing = collapsed ? { duration: springTiming().duration / 2, easing: "cubic-bezier(0.4, 0, 0.2, 1)" } : springTiming();
+    const timing = collapsed ? { duration: springTiming().duration / 2, easing: motionToken("--oui-ease", "ease") } : springTiming();
     const done = () => {
       el.classList.remove("is-folding");
       el.style.overflow = "";
@@ -277,7 +277,7 @@ const Icons = {
    Toasts
    Two looks exist in the dashboard and both are kept:
      · "action"  — pill above the bottom bar, confirms taps ("Hotend → 200°")
-     · "notice"  — small uppercase pill at the very bottom (fans, save, cancel)
+     · "notice"  — small pill at the very bottom (fans, save, cancel)
    Anything can call toast.action(...) / toast.notice(...); <ToastHost/> shows them.
    ------------------------------------------------------------------------- */
 const toastListeners = new Set();
@@ -316,12 +316,7 @@ function ToastHost() {
   return h(
     React.Fragment,
     null,
-    actionMessage &&
-      h(
-        "div",
-        { className: "toast toast--action" },
-        actionMessage,
-      ),
+    h(Presence, null, actionMessage && h("div", { className: "toast toast--action" }, actionMessage)),
     notice.created && h("div", { className: cx("toast toast--notice", notice.visible && "is-visible") }, notice.message),
   );
 }

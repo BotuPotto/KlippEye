@@ -594,7 +594,7 @@ function GcodeViewer({ path, onClose }) {
     h(
       "div",
       { className: "gcode-stage" },
-      !model && !error && h("div", { className: "gcode-loading" }, h("div", { className: "oui-caption" }, tx("Reading the file… {percent}%", { percent: Math.round(progress * 100) })), h("div", { className: "gcode-loading__bar" }, h("span", { style: { width: progress * 100 + "%" } }))),
+      !model && !error && h("div", { className: "gcode-loading" }, h("div", { className: "oui-caption" }, tx("Reading the file… {percent}%", { percent: Math.round(progress * 100) })), h("div", { className: "gcode-loading__bar" }, h("span", { style: progressStyle(progress * 100) }))),
       error && h("div", { className: "oui-tile oui-tile--danger gcode-error" }, error),
       model && count === 0 && h("div", { className: "oui-caption gcode-error" }, tx("No extrusion in this file: nothing to draw.")),
       model && count > 0 && h("canvas", { ref: canvasRef, className: "gcode-canvas", "data-no-swipe": "", "data-layer": current, "data-layers": count, onPointerDown, onPointerMove, onPointerUp, onPointerCancel: onPointerUp, onDoubleClick: () => setMode(is3d) }),

@@ -26,7 +26,7 @@
   transition: transform var(--oui-press-dur) var(--oui-press-ease), filter var(--oui-dur-fast) var(--oui-ease);
 }
 .jog-home:hover { filter: brightness(1.12); }
-.jog-home:active { transform: translate(-50%, -50%) scale(0.93); }
+.jog-home:active { transform: translate(-50%, -50%) scale(var(--oui-press-small)); }
 
 .z-btn {
   width: 56px;
@@ -43,7 +43,7 @@
 }
 .z-btn:disabled { opacity: 0.4; pointer-events: none; }
 .z-btn:hover { background: rgba(var(--oui-ink-rgb), 0.17); }
-.z-btn:active { transform: scale(0.94); background: var(--oui-accent-soft); color: var(--oui-accent-text); }
+.z-btn:active { transform: scale(var(--oui-press)); background: var(--oui-accent-soft); color: var(--oui-accent-text); }
 .z-btn--big { background: var(--oui-surface-2); color: var(--oui-text-2); }
 .z-divider { width: 32px; height: 2px; margin: 2px 0; background: var(--oui-stroke); border-radius: 3px; }
 
@@ -62,7 +62,7 @@
   transition: background var(--oui-dur-fast) var(--oui-ease), transform var(--oui-press-dur) var(--oui-press-ease);
 }
 .axis-tile:hover { background: var(--oui-surface-3); }
-.axis-tile:active { transform: scale(0.97); }
+.axis-tile:active { transform: scale(var(--oui-press)); }
 .axis-tile__name { font-size: 13px; font-weight: 700; color: var(--oui-text-3); }
 .axis-tile__value { font-size: 17px; font-weight: 600; font-variant-numeric: tabular-nums; }
 .axis-tile.is-homed .axis-tile__name { color: var(--oui-accent-strong); } /* the colour of the jog pad's home button */
@@ -87,7 +87,7 @@
   transition: background var(--oui-dur-fast) var(--oui-ease), transform var(--oui-press-dur) var(--oui-press-ease);
 }
 .home-btn:hover { background: var(--oui-surface-3); }
-.home-btn:active { transform: scale(0.95); background: var(--oui-accent-soft); color: var(--oui-accent-text); }
+.home-btn:active { transform: scale(var(--oui-press)); background: var(--oui-accent-soft); color: var(--oui-accent-text); }
 
 /* 1.31: the part Z moves under the "Z", smaller buttons when there are more steps */
 .z-controls__title { display: flex; flex-direction: column; align-items: center; gap: 1px; line-height: 1.1; }

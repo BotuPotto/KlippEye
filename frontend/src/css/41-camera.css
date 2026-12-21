@@ -55,7 +55,7 @@
   transition: background var(--oui-dur-base) var(--oui-ease), color var(--oui-dur-base) var(--oui-ease), box-shadow var(--oui-dur-base) var(--oui-ease), transform var(--oui-press-dur) var(--oui-press-ease);
 }
 .light-btn:hover { background: var(--oui-surface-3); }
-.light-btn:active { transform: scale(0.92); }
+.light-btn:active { transform: scale(var(--oui-press-small)); }
 .light-btn.is-on {
   background: rgba(var(--oui-gold-rgb), 0.2);
   color: var(--oui-yellow);

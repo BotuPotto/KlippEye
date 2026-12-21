@@ -27,7 +27,7 @@
 
 .logs-hint { display: flex; align-items: center; gap: 8px; margin-top: 10px; font-size: 13px; color: var(--oui-text-2); }
 .logs-hint .oui-dot { width: 7px; height: 7px; color: var(--oui-accent); }
-.logs-hint--busy .oui-dot { animation: oui-pulse 1.4s ease-in-out infinite; }
+.logs-hint--busy .oui-dot { animation: oui-pulse var(--oui-loop-pulse) ease-in-out infinite; }
 .logs-hint--busy { color: var(--oui-accent-text); }
 .logs-hint--done { color: var(--oui-ok); }
 .logs-hint--done .oui-dot { color: var(--oui-ok); }
@@ -56,8 +56,7 @@
 /* busy state */
 .logs-busy { display: flex; align-items: center; gap: 14px; }
 .logs-busy__title { font-size: 14px; font-weight: 600; color: var(--oui-text); overflow-wrap: anywhere; }
-.logs-busy__spinner { flex-shrink: 0; width: 28px; height: 28px; box-sizing: border-box; border: 3px solid var(--oui-surface-3); border-top-color: var(--oui-accent); border-radius: 50%; animation: oui-spin 0.9s linear infinite; }
-@keyframes oui-spin { to { transform: rotate(360deg); } }
+.logs-busy__spinner { flex-shrink: 0; width: 28px; height: 28px; box-sizing: border-box; border: 3px solid var(--oui-surface-3); border-top-color: var(--oui-accent); border-radius: 50%; animation: oui-spin var(--oui-loop-spin) linear infinite; }
 
 /* API key form and messages */
 .logs-key__icon { display: flex; align-items: center; justify-content: center; width: 24px; height: 24px; border-radius: 50%; background: var(--oui-warn-soft); color: var(--oui-warn); font-size: 14px; font-weight: 700; }

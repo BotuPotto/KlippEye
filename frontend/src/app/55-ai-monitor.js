@@ -512,7 +512,7 @@ function AiStrip({ monitor }) {
         h(
           "span",
           { className: "home-ai__bar", role: "img", "aria-label": tx("Local model") + " " + (score === null ? "—" : decimalText(score) + "%") },
-          score !== null && h("span", { className: "home-ai__fill home-ai__fill--" + level, style: { width: score + "%" } }),
+          score !== null && h("span", { className: "home-ai__fill home-ai__fill--" + level, style: progressStyle(score) }),
           h("i", { className: "home-ai__mark", "data-mark": "doubt", style: { left: doubt + "%" } }),
           h("i", { className: "home-ai__mark", "data-mark": "sure", style: { left: sure + "%" } }),
         ),

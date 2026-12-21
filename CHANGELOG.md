@@ -1,5 +1,26 @@
 # Changelog (Cosa cambia in ogni release)
 
+## 1.199.0
+
+The dashboard's motions are tidied up. Nothing new to learn: the same things move, more evenly and with less work for the
+phone.
+
+- Settings: going back from a page, the list comes in from the left, the side you are going back to. Its lines no longer
+  rise one by one again each time; they do that only when the menu opens. Opening the menu moves the panel alone, where
+  before the page inside it also slid in from the right.
+- A folding section and a folding card fade their content out before they close on it, and fade it in once they have
+  opened, so the lines are never squeezed. The content of a section stays until it has finished closing (it went 200 ms
+  early).
+- A switch's knob moves with the same spring as the rest of the dashboard and stretches a little on its way.
+- A menu closes back into its button instead of only fading. The short message above the tab bar slides away instead
+  of vanishing, and the small notice at the bottom rises as it comes.
+- Let go of «Cancel print» before the end and the red fill drains back slowly enough to see.
+- Every spinner turns at the same speed (they turned in 0.7, 0.8 or 0.9 s), and the AI badge and the monitor's dot
+  breathe at the same rhythm. A dot that warns of an alarm pulses twice as fast.
+- A pressed control shrinks by one of three amounts, by its size (there were eight).
+- The AI score bar on Home and the G-code viewer's loading bar grow without making the page lay itself out again, like
+  the other progress bars.
+
 ## 1.198.23
 
 Nothing changes in how KlippEye works for you. The service file is split into parts that are easier to find your way in.

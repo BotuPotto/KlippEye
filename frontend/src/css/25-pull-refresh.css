@@ -35,7 +35,7 @@
   border: 3px solid var(--oui-surface-3);
   border-top-color: var(--oui-accent);
   border-radius: 50%;
-  animation: ke-spin 0.7s linear infinite;
+  animation: oui-spin var(--oui-loop-spin) linear infinite;
 }
 .pull-refresh.is-ready .pull-refresh__spinner { display: block; }
 .pull-refresh.is-ready .pull-refresh__arrow { display: none; }

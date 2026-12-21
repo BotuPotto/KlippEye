@@ -103,7 +103,15 @@ keeps it readable).
   `app/22-motion.js`); the guide / AI panel (`.help-overlay`, `.help-sheet`) and the guided set-up enter and leave like
   the other layers; the notification invite and the connection strip slide in. Every layer added since must get an
   enter rule and a `[data-presence="leaving"]` rule in `css/22-motion.css` (`motion_test.py` checks a few of them).
-  Only opacity and transforms are animated, plus `Collapse` heights, a card's fold and the tab markers' edges. 1.192.0: a pressed control's
+  Only opacity and transforms are animated, plus `Collapse` heights, a card's fold and the tab markers' edges (and, left
+  on purpose, the history's day bars when the chart's measure changes, the camera's watched box and a floating label's width).
+  1.199.0: loops use `--oui-loop-spin` (every spinner, `oui-spin`) and `--oui-loop-pulse` (live dots; an alarm dot at half);
+  a pressed control shrinks by `--oui-press-large` (tiles, cards, rows), `--oui-press` (buttons, chips) or
+  `--oui-press-small` (round icon buttons), never a number of its own. A folding section or card fades its content out
+  before it closes and in once it has opened. A tapped switch's knob stretches (`scale`, app/22-motion.js) while its
+  transform moves with the spring. A settings page comes in from the side of the move (`data-way` on `.drawer__body`,
+  back = from the left); the menu's lines cascade only when the menu opens. A menu closes back into its button; the
+  action toast leaves through `Presence`. 1.192.0: a pressed control's
   transform uses `var(--oui-press-dur) var(--oui-press-ease)` (the spring at rest, `--oui-dur-press` with `--oui-ease` on
   `:active`), so it goes down fast and springs back; a new pressable control uses the same pair. Menu items fade in
   half a stagger apart.

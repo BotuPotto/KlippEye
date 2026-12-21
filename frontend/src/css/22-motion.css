@@ -18,6 +18,7 @@
 @keyframes oui-pop { from { transform: scale(0.6); } }
 @keyframes oui-pop-out { to { transform: scale(0.6); } }
 @keyframes oui-menu-in { from { transform: scale(0.86); } }
+@keyframes oui-menu-out { to { transform: scale(0.86); } }
 @keyframes oui-layer-in { from { transform: translateY(32px); } }
 @keyframes oui-layer-out { to { transform: translateY(24px); } }
 @keyframes oui-rise { from { transform: translateY(14px); } } /* 1.194: from below on every look (1.134 came from the side of the tab) */
@@ -52,7 +53,7 @@
 [data-presence="leaving"] { pointer-events: none; }
 [data-presence="leaving"] :is(.modal, .confirm-overlay, .sheet-overlay, .help-overlay, .setup-overlay) { animation: oui-fade-out var(--oui-dur-exit) linear forwards; }
 [data-presence="leaving"] :is(.modal-card, .confirm-card, .sheet-card, .help-sheet, .camera-full, .console-full, .photo-viewer) { animation: oui-fade-out var(--oui-dur-exit) linear forwards, oui-pop-out var(--oui-dur-exit) var(--oui-ease-in) forwards; }
-[data-presence="leaving"] .oui-menu { animation: oui-fade-out var(--oui-dur-exit) linear forwards; }
+[data-presence="leaving"] .oui-menu { animation: oui-fade-out var(--oui-dur-exit) linear forwards, oui-menu-out var(--oui-dur-exit) var(--oui-ease-in) forwards; } /* 1.199.0: back into its button */
 [data-presence="leaving"] .screen:not(.screen--inline) { animation: oui-fade-out var(--oui-dur-exit) linear forwards, oui-layer-out var(--oui-dur-exit) var(--oui-ease-in) forwards; }
 [data-presence="leaving"] .setup { animation: oui-layer-out var(--oui-dur-exit) var(--oui-ease-in) forwards; }
 [data-presence="leaving"] .desk-drawer { animation: oui-fade-out var(--oui-dur-exit) linear forwards; }
@@ -76,7 +77,12 @@
 /* ---- a section unfolding (app/22-motion.js, Collapse) ---- */
 .oui-collapse { display: grid; grid-template-rows: 0fr; transition: grid-template-rows var(--oui-dur-spring) var(--oui-spring); }
 .oui-collapse.is-open { grid-template-rows: 1fr; }
-.oui-collapse__inner { min-height: 0; overflow: hidden; }
+/* 1.199.0: the content fades out before the section closes on it and fades in once it has room, so its lines never squeeze */
+.oui-collapse__inner { min-height: 0; overflow: hidden; opacity: 0; transition: opacity var(--oui-dur-fast) linear; }
+.oui-collapse.is-open > .oui-collapse__inner { opacity: 1; transition: opacity var(--oui-dur-base) linear var(--oui-dur-fast); }
+/* the same for a card that folds (Card, app/20-ui-primitives.js) */
+.oui-card.is-collapsed.is-folding > :not(.oui-card__head) { animation: oui-fade-out var(--oui-dur-fast) linear forwards; }
+.oui-card:not(.is-collapsed).is-folding > :not(.oui-card__head) { animation: oui-fade var(--oui-dur-base) linear var(--oui-dur-fast) backwards; }
 
 /* ---- the marker that slides from one tab to the next ---- */
 .bottom-nav__pill {
@@ -130,7 +136,7 @@
 }
 @keyframes oui-sweep { 60%, 100% { transform: translateX(100%); } }
 /* the AI badge breathes while the monitor is watching */
-.ai-header-badge:not(.ai-header-badge--idle) .ai-header-badge__dot { animation: oui-breathe 2.4s ease-in-out infinite; }
+.ai-header-badge:not(.ai-header-badge--idle) .ai-header-badge__dot { animation: oui-breathe var(--oui-loop-pulse) ease-in-out infinite; }
 @keyframes oui-breathe { 50% { transform: scale(0.7); opacity: 0.6; } }
 /* the menu's lines come in one after the other */
 .drawer .set-group--menu .set-entry { animation: oui-fade var(--oui-dur-base) linear backwards, oui-rise var(--oui-dur-spring) var(--oui-spring) backwards; }
@@ -138,6 +144,8 @@
 .drawer .set-group--menu:nth-of-type(3) .set-entry { animation-delay: calc(var(--oui-stagger) * 2); }
 .drawer .set-group--menu:nth-of-type(4) .set-entry { animation-delay: calc(var(--oui-stagger) * 3); }
 .drawer .set-group--menu:nth-of-type(n + 5) .set-entry { animation-delay: calc(var(--oui-stagger) * 4); }
+/* 1.199.0: only when the menu opens; back from a page the list just slides in with its page */
+.drawer .drawer__body[data-way] .set-group--menu .set-entry { animation: none; }
 /* 1.192.0: a control goes down fast while pressed and springs back when let go (tokens --oui-press-*) */
 :active { --oui-press-dur: var(--oui-dur-press); --oui-press-ease: var(--oui-ease); }
 /* 1.192.0: a menu's items come in one after the other, half a page's stagger apart (opacity only: the menu itself grows) */
@@ -147,8 +155,8 @@
 .oui-menu__item:nth-child(4) { --oui-i: 3; }
 .oui-menu__item:nth-child(5) { --oui-i: 4; }
 .oui-menu__item:nth-child(n + 6) { --oui-i: 5; }
-/* a switch's knob lands with a small bounce */
-.oui-switch__knob { transition-timing-function: cubic-bezier(0.34, 1.56, 0.64, 1); }
+/* a switch's knob moves with the spring (1.199.0: it had a curve of its own) and stretches on its way (app/22-motion.js) */
+.oui-switch__knob { transition: transform var(--oui-dur-spring) var(--oui-spring), background var(--oui-dur-base) var(--oui-ease); }
 @media (prefers-reduced-motion: reduce) {
   .oui-progress--live > .oui-progress__bar::after, .ai-header-badge__dot { animation: none !important; }
   /* 1.198.17: the pulses of the AI dots, the busy log dot and the loading ring's dash stand still (the ring keeps turning) */
@@ -197,7 +205,7 @@
 /* ---- 1.189.0: hold to confirm (HoldButton, app/22-motion.js) ---- */
 /* the fill is driven by a timer in code, like the progress bar: the transition only draws it, the button decides when it is done */
 .oui-hold { position: relative; touch-action: none; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
-.oui-hold__fill { position: absolute; inset: 0; border-radius: inherit; background: var(--oui-danger-strong); transform: scaleX(0); transform-origin: left; transition: transform var(--oui-dur-exit) var(--oui-ease-in); pointer-events: none; }
+.oui-hold__fill { position: absolute; inset: 0; border-radius: inherit; background: var(--oui-danger-strong); transform: scaleX(0); transform-origin: left; transition: transform var(--oui-dur-slow) var(--oui-ease); pointer-events: none; } /* 1.199.0: let go early, the fill drains back where it can be seen (it vanished in 150 ms) */
 .oui-hold.is-holding .oui-hold__fill { transform: scaleX(1); transition: transform var(--oui-hold-ms) linear; }
 .oui-hold.is-holding { color: var(--oui-white); }
 .oui-hold__label { position: relative; }
