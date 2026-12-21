@@ -52,6 +52,11 @@ settings_css = css("65-settings.css")
 for look in ("block", "visor", "phosphor", "paper", "dusk"):
     check("1.201.0: the %s look has its tokens, its preview in Appearance and its place in the list" % look,
           'html[data-look="%s"] {' % look in looks and ".look-choice__preview--%s " % look in settings_css and '"%s"' % look in layout_js)
+for look in ("block", "visor", "phosphor", "paper", "dusk"):
+    block = looks.split('html[data-look="%s"] {' % look, 1)[1].split("}", 1)[0]
+    check("1.201.1: the %s look sets its own corner for the components that write theirs by hand" % look, "--oui-look-r:" in block)
+check("... the shared rule reaches the light button and keeps its two halves joined",
+      "border-radius: var(--oui-look-r) !important" in looks and ".light-group.is-split > .light-btn { border-radius: var(--oui-look-r) 0 0 var(--oui-look-r); }" in looks)
 
 motion = css("22-motion.css")
 reduced = " ".join(re.findall(r"@media \(prefers-reduced-motion: reduce\) \{(.*?)\n\}", motion, re.S))

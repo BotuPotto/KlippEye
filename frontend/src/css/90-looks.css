@@ -280,6 +280,8 @@ html[data-look="block"] {
   --oui-r-pill: 10px;
   --oui-block-ink: #ece6f7;
   --oui-block-hard: var(--oui-accent-strong); /* black would not show on the dark page */
+  --oui-look-ring: inset 0 0 0 2px var(--oui-block-ink), 3px 3px 0 var(--oui-block-hard);
+  --oui-look-r: 10px;
 }
 html[data-mode="light"][data-look="block"] {
   --oui-bg: #f4f0e6;
@@ -301,12 +303,9 @@ html[data-look="block"] :is(.oui-card, .bottom-nav) {
   backdrop-filter: none;
   box-shadow: 5px 5px 0 var(--oui-block-hard);
 }
-html[data-look="block"] :where(.oui-btn:not(.oui-btn--quiet), .oui-chip, .header-btn, .oui-segmented, .oui-field:not(.files-search__input), .files-search, button.oui-tile, a.oui-tile, .oui-progress) {
-  border: 2px solid var(--oui-block-ink);
-}
-html[data-look="block"] :where(.oui-btn:not(.oui-btn--quiet):not(:disabled), .header-btn) { box-shadow: 3px 3px 0 var(--oui-block-hard); }
-html[data-look="block"] :where(.oui-btn:not(.oui-btn--quiet), .header-btn):active { box-shadow: none; translate: 3px 3px; }
-html[data-look="block"] :is(.oui-page-title, .oui-card-title) { font-weight: 800; letter-spacing: -0.02em; }
+html[data-look="block"] :where(.oui-segmented, .oui-field:not(.files-search__input), .files-search, .oui-progress) { box-shadow: inset 0 0 0 2px var(--oui-block-ink); }
+html[data-look="block"] :where(.oui-btn:not(.oui-btn--quiet), .header-btn, .light-btn, .camera-picker, .fan-step, .icon-btn):active { box-shadow: inset 0 0 0 2px var(--oui-block-ink); translate: 3px 3px; }
+html[data-look="block"] :is(.oui-page-title, .oui-card-title, .dialog-title, .drawer__title, .help-sheet__title) { font-weight: 800; letter-spacing: -0.02em; }
 html[data-look="block"] .oui-segmented > button.is-selected { background: var(--oui-accent-strong); color: var(--oui-on-accent); box-shadow: none; }
 html[data-look="block"] :is(.bottom-nav__pill, .header-tabs__pill) { background: var(--oui-accent-strong); box-shadow: inset 0 0 0 2px var(--oui-block-ink); }
 html[data-look="block"] :is(.bottom-nav__tab, .header-tabs__tab).is-active { color: var(--oui-on-accent); }
@@ -327,6 +326,8 @@ html[data-look="visor"] {
   --oui-r-field: 2px;
   --oui-r-pill: 2px;
   --oui-visor-tick: rgba(var(--oui-accent-rgb), 0.9);
+  --oui-look-ring: inset 0 0 0 1px rgba(var(--oui-accent-rgb), 0.45);
+  --oui-look-r: 2px;
 }
 html[data-mode="light"][data-look="visor"] {
   --oui-bg: #f1f0f7;
@@ -360,10 +361,9 @@ html[data-look="visor"] .oui-card {
     linear-gradient(var(--oui-visor-tick), var(--oui-visor-tick)) 100% 100% / 2px 14px no-repeat,
     var(--oui-surface);
 }
-html[data-look="visor"] :is(.oui-page-title, .oui-card-title) { font-family: var(--oui-font-mono); text-transform: uppercase; letter-spacing: 0.12em; }
+html[data-look="visor"] :is(.oui-page-title, .oui-card-title, .dialog-title, .drawer__title, .help-sheet__title) { font-family: var(--oui-font-mono); text-transform: uppercase; letter-spacing: 0.12em; }
 html[data-look="visor"] .oui-card-title { font-size: 15px; }
 html[data-look="visor"] :is(.oui-value, .print-big__value, .zoffset-readout__value) { font-family: var(--oui-font-mono); font-weight: 500; text-shadow: 0 0 14px rgba(var(--oui-accent-rgb), 0.5); }
-html[data-look="visor"] :where(.oui-btn:not(.oui-btn--quiet), .header-btn:not(.header-btn--danger), .oui-chip) { box-shadow: inset 0 0 0 1px rgba(var(--oui-accent-rgb), 0.45); }
 html[data-look="visor"] :is(.oui-btn--primary:not(:disabled), .oui-segmented > button.is-selected, .bottom-nav__pill, .header-tabs__pill) {
   background: rgba(var(--oui-accent-rgb), 0.18);
   color: var(--oui-accent-text);
@@ -384,6 +384,8 @@ html[data-look="phosphor"] {
   --oui-r-field: 0px;
   --oui-r-row: 0px;
   --oui-r-pill: 0px;
+  --oui-look-ring: inset 0 0 0 1px var(--oui-stroke-strong);
+  --oui-look-r: 0px;
 }
 html[data-look="phosphor"]:not([data-mode="light"]) {
   --oui-bg: #07050c;
@@ -414,8 +416,7 @@ html[data-look="phosphor"] :is(.oui-card, .bottom-nav) {
   backdrop-filter: none;
   box-shadow: none;
 }
-html[data-look="phosphor"] :is(.oui-page-title, .oui-card-title) { text-transform: uppercase; letter-spacing: 0.04em; }
-html[data-look="phosphor"] :where(.oui-btn:not(.oui-btn--quiet), .header-btn:not(.header-btn--danger), .oui-chip) { box-shadow: inset 0 0 0 1px var(--oui-stroke-strong); }
+html[data-look="phosphor"] :is(.oui-page-title, .oui-card-title, .dialog-title, .drawer__title, .help-sheet__title) { text-transform: uppercase; letter-spacing: 0.04em; }
 html[data-look="phosphor"] :is(.oui-btn--primary:not(:disabled), .oui-segmented > button.is-selected, .bottom-nav__pill, .header-tabs__pill) {
   background: var(--oui-accent-strong);
   color: var(--oui-on-accent);
@@ -449,6 +450,7 @@ html[data-look="paper"] {
   --oui-r-field: 4px;
   --oui-r-pill: 6px;
   --oui-paper-serif: Georgia, "Iowan Old Style", "Noto Serif", "Times New Roman", serif;
+  --oui-look-r: 4px;
 }
 html[data-mode="light"][data-look="paper"] {
   --oui-bg: #f1ede3;
@@ -466,7 +468,7 @@ html[data-mode="light"][data-look="paper"] {
 }
 html[data-look="paper"] body::before { background: var(--oui-bg); }
 html[data-look="paper"] :is(.oui-card, .bottom-nav, .app-header) { -webkit-backdrop-filter: none; backdrop-filter: none; box-shadow: none; }
-html[data-look="paper"] :is(.oui-page-title, .oui-card-title, .oui-value, .print-big__value, .zoffset-readout__value) { font-family: var(--oui-paper-serif); }
+html[data-look="paper"] :is(.oui-page-title, .oui-card-title, .dialog-title, .drawer__title, .help-sheet__title, .oui-value, .print-big__value, .zoffset-readout__value) { font-family: var(--oui-paper-serif); }
 html[data-look="paper"] .oui-card-title { font-size: 19px; }
 html[data-look="paper"] .oui-segmented > button.is-selected { background: var(--oui-text); color: var(--oui-surface); box-shadow: none; }
 html[data-look="paper"] .oui-progress__bar:not(.oui-progress__bar--ok, .oui-progress__bar--warn, .oui-progress__bar--danger) { background: var(--oui-accent-strong); }
@@ -486,6 +488,7 @@ html[data-look="dusk"] {
   --oui-r-field: 12px;
   --oui-r-pill: 12px;
   --oui-dusk-pink: #ff5fc8;
+  --oui-look-r: 12px;
 }
 html[data-mode="light"][data-look="dusk"] {
   --oui-bg: #fbf3fb;
@@ -507,7 +510,7 @@ html[data-look="dusk"]:not([data-mode="light"]) .oui-card {
   background: linear-gradient(180deg, rgba(var(--oui-backdrop-rgb), 0.24), rgba(var(--oui-backdrop-rgb), 0.08));
   box-shadow: inset 0 1px 0 rgba(255, 180, 240, 0.16), 0 12px 30px rgba(255, 60, 200, 0.08);
 }
-html[data-look="dusk"] :is(.oui-page-title, .oui-card-title) { text-transform: uppercase; letter-spacing: 0.08em; }
+html[data-look="dusk"] :is(.oui-page-title, .oui-card-title, .dialog-title, .drawer__title, .help-sheet__title) { text-transform: uppercase; letter-spacing: 0.08em; }
 html[data-look="dusk"] .oui-card-title { font-size: 15px; font-weight: 700; }
 html[data-look="dusk"] :is(.oui-btn--primary:not(:disabled), .oui-segmented > button.is-selected, .bottom-nav__pill, .header-tabs__pill) {
   background: linear-gradient(90deg, var(--oui-accent-strong), color-mix(in srgb, var(--oui-accent-strong) 45%, var(--oui-dusk-pink)));
@@ -519,3 +522,42 @@ html[data-look="dusk"] .oui-progress__bar:not(.oui-progress__bar--ok, .oui-progr
   background: linear-gradient(90deg, var(--oui-accent), var(--oui-dusk-pink));
   box-shadow: 0 0 12px rgba(255, 95, 200, 0.6);
 }
+
+/* 1.201.1: what the five looks share. Many components write their own corners (round icon buttons at 50%, pills at
+   999px, the halves of the light button), which kept the old round shapes inside a square look: here every corner
+   takes the look's own (--oui-look-r), save the cards (their token) and the few things that are round by what they
+   show (the colour wheel, a spool, a gate's colour, the spinners, a calibration handle) or square on one side (chart
+   bars, the bottom sheet, the halves of the light button). A radius larger than half the size still draws a circle,
+   so the small dots stay round in Block, Paper and Dusk. */
+:is(html[data-look="block"], html[data-look="visor"], html[data-look="phosphor"], html[data-look="paper"], html[data-look="dusk"])
+  :not(.oui-card, .color-wheel__disc, .color-wheel__dim, .color-wheel__knob, .spool-swatch, .spool-swatch__hole, .mmu-gate__swatch,
+    .pull-refresh__spinner, .logs-busy__spinner, .dialog-spinner, .cal-handle, .history-days__slot, .history-days__bar,
+    .help-sheet, .light-group.is-split > *),
+:is(html[data-look="block"], html[data-look="visor"], html[data-look="phosphor"], html[data-look="paper"], html[data-look="dusk"])
+  :not(.cal-handle)::before,
+:is(html[data-look="block"], html[data-look="visor"], html[data-look="phosphor"], html[data-look="paper"], html[data-look="dusk"])
+  :not(.cal-handle)::after {
+  border-radius: var(--oui-look-r) !important;
+}
+/* the help sheet rises from the bottom edge: only its top corners turn (all four where it floats, on the computer) */
+:is(html[data-look="block"], html[data-look="visor"], html[data-look="phosphor"], html[data-look="paper"], html[data-look="dusk"]) .help-sheet { border-radius: var(--oui-look-r) var(--oui-look-r) 0 0; }
+@media (min-width: 1100px) {
+  :is(html[data-look="block"], html[data-look="visor"], html[data-look="phosphor"], html[data-look="paper"], html[data-look="dusk"]) .help-sheet { border-radius: var(--oui-look-r); }
+}
+/* the halves of the light button keep their joined side square */
+:is(html[data-look="block"], html[data-look="visor"], html[data-look="phosphor"], html[data-look="paper"], html[data-look="dusk"]) .light-group.is-split > .light-btn { border-radius: var(--oui-look-r) 0 0 var(--oui-look-r); }
+:is(html[data-look="block"], html[data-look="visor"], html[data-look="phosphor"], html[data-look="paper"], html[data-look="dusk"]) .light-group.is-split > .light-more { border-radius: 0 var(--oui-look-r) var(--oui-look-r) 0; }
+/* the outline of Block, Visor and Phosphor on every control that stands up, not only the standard buttons (the light
+   button, the fan steps, the camera picker, the rows that open something). In :where(), so a state glow still wins. */
+:is(html[data-look="block"], html[data-look="visor"], html[data-look="phosphor"]) :where(.oui-btn:not(.oui-btn--quiet), .oui-chip,
+  button.oui-tile, a.oui-tile, .header-btn:not(.header-btn--danger), .axis-tile, .z-btn, .home-btn, .tune-step, .dialog-close,
+  .printer-tile, .light-btn, .light-more, .light-group.is-split, .camera-picker, .fan-step, .fan-lock,
+  .temp-row__target:not(.temp-row__target--none), .exclude-list__row, .file-card, .history-row, .timelapse-row,
+  .timelapse-advanced-toggle, .maintenance-row, .queue-row, .schedule-row, .upl-row, .spool-choice, .mmu-gate,
+  .gcode-legend__item, .peripheral-row__copy, .macro-split, .icon-btn, .macro-edit-btn, .accent-swatch, .look-choice,
+  .print-review__problem, .rec-choose, .cal-target, .nt-fold) {
+  box-shadow: var(--oui-look-ring);
+}
+:is(html[data-look="block"], html[data-look="visor"], html[data-look="phosphor"]) .light-group.is-split > * { box-shadow: none; } /* the group has the outline, not its halves */
+html[data-look="block"] .header-btn--danger { box-shadow: var(--oui-look-ring); }
+html[data-look="block"] :where(button:disabled) { box-shadow: inset 0 0 0 2px var(--oui-block-ink); } /* a button that cannot be pressed does not stand up */
