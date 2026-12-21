@@ -230,7 +230,7 @@ class _FakeMeasure:
 mr.subprocess.Popen = _FakeMeasure
 r = cr.post("/api/recordings/measure", json={"ids": [sid]})
 mr.subprocess.Popen = _real_popen
-mr._measure["process"] = None
+mr.routes_monitor._measure["process"] = None
 check("1.26 measure: the chosen recordings go to replay.py as --session", r.status_code == 200 and _popen_seen and _popen_seen[-1][-2:] == ["--session", sid], _popen_seen)
 r = cr.post("/api/recordings/measure")
 check("POST /api/recordings/measure starts the replay", r.status_code == 200 and r.get_json()["state"] == "running", r.get_json())
@@ -245,7 +245,7 @@ class _FakeMeasure2:
 mr.subprocess.Popen = _FakeMeasure2
 cr.post("/api/recordings/measure", json={"compare": True})
 mr.subprocess.Popen = _real_popen2
-mr._measure["process"] = None
+mr.routes_monitor._measure["process"] = None
 check("1.28 measure {compare: true}: replay.py --compare", _seen_cmd and "--compare" in _seen_cmd[-1], _seen_cmd)
 r = cr.post("/api/recordings/measure")
 wait_for(lambda: cr.get("/api/recordings/measure").get_json()["state"] != "running", 90)

@@ -401,10 +401,10 @@ check("diagnose.redact nasconde chiavi, password, token, cookie e credenziali ne
 # ---------------------------------------------------------------------------------------------------------------------
 print("== 1.10.0: canale degli aggiornamenti")
 CONF = "[server]\nhost: 0.0.0.0\n\n# KlippEye: updates\n[update_manager klippeye]\ntype: git_repo\npath: ~/klippeye\nchannel: dev\nmanaged_services: klippeye\n\n[update_manager webui]\ntype: web\nchannel: stable\n"
-check("update_channel_of: reads the channel of the klippeye entry only", bg.update_channel_of(CONF) == "dev" and bg.update_channel_of(CONF.replace("channel: dev\n", "")) == "dev" and bg.update_channel_of("[server]\n") is None)
-c2 = bg.with_update_channel(CONF, "stable")
-check("with_update_channel: changes only the line of the klippeye entry", bg.update_channel_of(c2) == "stable" and c2.count("channel: stable") == 2 and "[update_manager webui]\ntype: web\nchannel: stable" in c2, c2)
-c3 = bg.with_update_channel(CONF.replace("channel: dev\n", ""), "stable")
+check("update_channel_of: reads the channel of the klippeye entry only", bg.routes_updates.update_channel_of(CONF) == "dev" and bg.routes_updates.update_channel_of(CONF.replace("channel: dev\n", "")) == "dev" and bg.routes_updates.update_channel_of("[server]\n") is None)
+c2 = bg.routes_updates.with_update_channel(CONF, "stable")
+check("with_update_channel: changes only the line of the klippeye entry", bg.routes_updates.update_channel_of(c2) == "stable" and c2.count("channel: stable") == 2 and "[update_manager webui]\ntype: web\nchannel: stable" in c2, c2)
+c3 = bg.routes_updates.with_update_channel(CONF.replace("channel: dev\n", ""), "stable")
 check("... and adds it after 'type:' if missing", "type: git_repo\nchannel: stable\npath:" in c3, c3)
 __import__("requests").post = real_post
 bg.requests.post = real_post
@@ -414,7 +414,7 @@ j = cg.get("/api/update/channel").get_json()
 check("GET /api/update/channel: dev, elencato", j["ok"] and j["channel"] == "dev" and j["listed"] is True, j)
 del fake.posts[:]
 r = cg.post("/api/update/channel", json={"channel": "stable"})
-check("POST stable: moonraker.conf riscritto tramite Moonraker e Moonraker riavviato", r.status_code == 200 and r.get_json()["changed"] is True and bg.update_channel_of(fake.state["moonraker_conf"]) == "stable"
+check("POST stable: moonraker.conf riscritto tramite Moonraker e Moonraker riavviato", r.status_code == 200 and r.get_json()["changed"] is True and bg.routes_updates.update_channel_of(fake.state["moonraker_conf"]) == "stable"
       and "/server/files/upload" in fake.posts and "/server/restart" in fake.posts and "[server]\nhost: 0.0.0.0" in fake.state["moonraker_conf"], (r.get_json(), fake.posts, fake.state["moonraker_conf"]))
 check("... with a copy of the earlier file in the data folder", any(n.startswith("moonraker.conf-") for n in os.listdir(os.path.join(dg, "backup"))))
 del fake.posts[:]
@@ -423,7 +423,7 @@ check("same channel: nothing to change, Moonraker does not restart", r.status_co
 check("canale sconosciuto: 400", cg.post("/api/update/channel", json={"channel": "beta"}).status_code == 400)
 fake.state["print_state"] = "printing"
 r = cg.post("/api/update/channel", json={"channel": "dev"})
-check("during a print: 409 and nothing changes", r.status_code == 409 and bg.update_channel_of(fake.state["moonraker_conf"]) == "stable", r.get_json())
+check("during a print: 409 and nothing changes", r.status_code == 409 and bg.routes_updates.update_channel_of(fake.state["moonraker_conf"]) == "stable", r.get_json())
 # 1.142.0: Moonraker printing but slow to answer: «unknown» counts as printing, nothing changes
 real_get_ch = bg.requests.get
 def slow_get(*a, **k):
@@ -433,7 +433,7 @@ del fake.posts[:]
 r = cg.post("/api/update/channel", json={"channel": "dev"})
 bg.requests.get = real_get_ch
 check("1.142.0: the update channel is not changed when Moonraker is too slow to say whether it is printing", r.status_code == 409 and not fake.posts
-      and bg.update_channel_of(fake.state["moonraker_conf"]) == "stable", (r.get_json(), fake.posts))
+      and bg.routes_updates.update_channel_of(fake.state["moonraker_conf"]) == "stable", (r.get_json(), fake.posts))
 fake.state["print_state"] = "standby"
 fake.state["moonraker_conf"] = "[server]\n"
 check("without a klippeye entry in moonraker.conf: GET says not listed, POST 409", cg.get("/api/update/channel").get_json()["listed"] is False and cg.post("/api/update/channel", json={"channel": "dev"}).status_code == 409)

@@ -24,7 +24,7 @@ IT = os.path.join(ROOT, "src", "i18n", "it.json")
 BACKEND = os.path.join(os.path.dirname(ROOT), "backend", "klippeye_backend.py")
 ALLOWED = os.path.join(HERE, "i18n-allowed.txt")   # 1.198.14: literals that look like text but are not translated on purpose
 AI_VERDICT = os.path.join(os.path.dirname(ROOT), "backend", "ai_verdict.py")   # 1.196.3: bt() texts moved here
-BACKEND_PARTS = [os.path.join(os.path.dirname(ROOT), "backend", name + ".py") for name in ("monitor",)]   # 1.198.23: and here
+BACKEND_PARTS = [os.path.join(os.path.dirname(ROOT), "backend", name + ".py") for name in ("monitor", "routes_monitor", "routes_camera", "routes_updates")]   # 1.198.23: and here
 MONITOR_CONFIG = os.path.join(os.path.dirname(ROOT), "backend", "monitor_config.py")   # 1.198.23: the thresholds' names and notes
 
 LITERAL = re.compile(r'"((?:[^"\\\n]|\\.)*)"()')   # the sources use double quotes for text (Prettier)

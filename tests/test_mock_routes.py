@@ -16,12 +16,14 @@ def ok(name, cond, extra=""):
     print(("PASS " if cond else "FAIL ") + name + ((" :: " + str(extra)) if extra != "" and not cond else ""))
 
 
-def rules(path):
+def rules(*paths):
     """{shape of the path: the methods it answers} (a route with no methods= answers GET)"""
-    with open(os.path.join(ROOT, path), encoding="utf-8") as f:
-        text = f.read()
+    text = ""
+    for path in paths:
+        with open(os.path.join(ROOT, path), encoding="utf-8") as f:
+            text += f.read() + "\n"
     found = {}
-    for path_, rest in re.findall(r'@app\.route\(\s*"([^"]+)"([^)]*)\)', text):
+    for path_, rest in re.findall(r'@(?:app|bp)\.route\(\s*"([^"]+)"([^)]*)\)', text):
         methods = re.search(r"methods\s*=\s*\[([^\]]*)\]", rest)
         # <conv:name> and <name> both become <>: only the shape of the path matters
         found.setdefault(re.sub(r"<[^>]*>", "<>", path_), set()).update(re.findall(r'"(\w+)"', methods.group(1)) if methods else ["GET"])
@@ -36,7 +38,8 @@ def shape_matches(call, shapes):
     return False
 
 
-backend = rules("backend/klippeye_backend.py")
+# 1.198.23: the routes of the monitor, the camera and the updates are Blueprints (`@bp.route`) in backend/routes_*.py
+backend = rules("backend/klippeye_backend.py", *["backend/" + n for n in sorted(os.listdir(os.path.join(ROOT, "backend"))) if n.startswith("routes_") and n.endswith(".py")])
 mock = rules("tests/ui/mock_server.py")
 extra = sorted(r for r in mock if r.startswith("/api/") and r not in backend)
 ok("1.196.2: every /api/ route of the mock exists in the backend", not extra, extra)

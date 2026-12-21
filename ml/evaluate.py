@@ -49,7 +49,7 @@ def alarms(scored, threshold, consecutive, cooldown):
 
 
 def monitor_asks(scored, doubt, sure, every=15.0, warmup=300.0, cooldown=120.0):
-    """The times the monitor's local model asks the online AI by itself (klippeye_backend _local_look): scored =
+    """The times the monitor's local model asks the online AI by itself (monitor.py _local_look): scored =
     [(time, score 0..1)], doubt and sure in %."""
     out, sure_run, doubt_run, quiet_until, next_look = [], 0, 0, None, None
     start = scored[0][0] if scored else 0

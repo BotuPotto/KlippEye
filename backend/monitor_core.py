@@ -3,7 +3,7 @@ The judging part of KlippEye's AI print monitor: given the camera pictures of a 
 something suspicious stays in the picture long enough to call the AI (a "trigger").
 
 It is used in two places, so that they always judge the same way:
-  * the backend (klippeye_backend.py, LightDetector), live, on the pictures of the camera;
+  * the backend (monitor.py, LightDetector), live, on the pictures of the camera;
   * the replay (scripts/replay.py), on the pictures recorded during earlier prints (recorder.py), to count how many alarms a
     given set of thresholds would have raised.
 Time is passed in (`now`), never read here, so a replay runs as fast as the computer allows. Needs OpenCV and numpy.
