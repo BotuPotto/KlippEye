@@ -21,7 +21,11 @@ Only the latest release receives security fixes. Update from the dashboard (*Set
 - With the online AI on, the AI monitor sends the pictures of an alarm to the service you configured, and only those. With
   *Local model only*, no picture leaves the Raspberry.
 - With the password on, a guest can only look: the camera address of the snapshot test, repeated or typed query keys and
-  the printer's configuration through `/printer/objects/` are refused for guests. Request bodies over 8 MB are refused
-  (uploads excepted) and no more than four camera views are served at once, so one page cannot tie up the service.
+  the printer's configuration file (`configfile` alone or its `config` text) through `/printer/objects/` are refused for
+  guests. Request bodies over 8 MB are refused (uploads excepted) and no more than four camera views are served at once, so
+  one page cannot tie up the service.
+- Known limit: the web server (waitress) keeps its default body limit of 1 GiB, so a very large body may be written to a
+  temporary file before KlippEye answers 413. Lowering the limit would also cap the G-code files uploaded through port 8085,
+  so it is left as it is. Keep KlippEye on a trusted network and behind the password.
 - Keys and passwords are kept in `~/printer_data/klippeye`, readable only by the user that runs the service. The password is
   stored only as a hash.

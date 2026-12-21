@@ -1067,7 +1067,9 @@ def proxy_moonraker(path):
         url += "?" + request.query_string.decode()
     headers = {name: value for name, value in request.headers if name.lower() not in PROXY_REQUEST_SKIP}
     script = path == "printer/gcode/script" and (request.content_length or 0) <= SMALL_SCRIPT
-    if request.content_length and not script:  # 1.133.1: a G-code of hundreds of MB goes on as it is read, never whole in memory
+    if request.method in ("GET", "HEAD"):  # 1.198.22: a GET carries no body to Moonraker (it could merge it into the query a guest may not ask)
+        body = b""
+    elif request.content_length and not script:  # 1.133.1: a G-code of hundreds of MB goes on as it is read, never whole in memory
         body = SizedBody(request.stream, request.content_length)
     else:
         body = request.get_data()  # no body, or one without a length (chunked): small
@@ -1151,19 +1153,6 @@ def web_icon(name):
     return send_from_directory(os.path.join(REPO_DIR, "frontend", "icons"), name, mimetype="image/png", max_age=86400)
 
 
-@app.route("/api/health")
-def health():
-    """Is the service up, and do Moonraker and the camera answer it?"""
-    def probe(url):
-        try:
-            with requests.get(url, timeout=2, stream=True) as answer:
-                return ("ok (%d)" if answer.ok else "fail %d") % answer.status_code
-        except requests.RequestException as error:
-            return "fail %s" % error
-    live = live_status()
-    return jsonify({"live": live.info() if live else "off", "moonraker": probe(MOONRAKER_URL + "/printer/info"), "camera_snapshot": probe(snapshot_url())})
-
-
 # 1.185.0: objects the dashboard may ask for with ?with= (the cards that follow the 1 s read), and the fields it needs
 PRINTER_EXTRAS = {"phase_correction": ["enabled", "saved", "broken", "progress", "last_run"], "idle_timeout": ["state"],
                   "manual_probe": ["is_active"], "bed_screws": ["is_active"]}  # 1.198.15: the paper test and the screws round wait for an answer
@@ -1211,10 +1200,10 @@ def api_printer():
 
 @app.route("/api/gcode", methods=["POST"])
 def api_gcode():
-    """{script: "G28"} (or {gcode}) to Moonraker's POST /printer/gcode/script."""
+    """{script: "G28"} to Moonraker's POST /printer/gcode/script."""
     body = request.get_json(force=True, silent=True)
     body = body if isinstance(body, dict) else {}
-    script = body.get("script") or body.get("gcode")
+    script = body.get("script")
     if not isinstance(script, str) or not script.strip():
         return jsonify({"error": "no script"}), 400
     try:
@@ -1954,6 +1943,7 @@ class LightDetector(FrameJudge):
         self.local_state = {}  # 1.106: the local model's last look (score, when, runs of sure / doubtful looks, counts)
         self.local_vec = None  # 1.125: how the model described the picture of its last look (the view that counted)
         self.purge = None      # 1.125: {"before", "before_pos", "marks", "done", "share"} of this print
+        self.ai_down = set()  # 1.198.22: the services whose last question found no connection (the status says so, not «limit used up»)
         self.ai_quota = {}  # 1.102/1.104: "service/model" -> the time its limit is used up until (429): not asked before
         self.last_analysis = None  # last AI result, formatted; None again at the start and at the end of every print (1.25)
         self.in_print = False  # a print (printing or paused) was running at the last look
@@ -1995,6 +1985,7 @@ class LightDetector(FrameJudge):
             for key in ("peak", "doubt_until", "views", "best", "change_seen", "known", "known_looks", "sure_run", "doubt_run", "next"):
                 self.local_state.pop(key, None)
             self.trigger_count = 0
+            self.cooldown_until = 0   # 1.198.22: the rest after an alarm was the print before's: a queued print is watched at once
             self.print_real_at = None   # the warm-up, the objects and the background are the new print's own
             self.zone, self.zone_reading = {}, None
             self._reset_reference()
@@ -2743,6 +2734,7 @@ class LightDetector(FrameJudge):
             if self.ai_quota.get(target["provider"] + "/" + target["model"], 0) > time.time():
                 continue
             result = self._ask_ai(target, *args)
+            (self.ai_down.add if result.get("down") else self.ai_down.discard)(target["provider"] + "/" + target["model"])
             if not result["ok"] and (result.get("down") or result["status"] in (401, 403)):
                 # 1.198.9: no connection (a read timeout is not) or a key refused: left alone as after a 429, so the local model can judge alone
                 self.ai_quota[target["provider"] + "/" + target["model"]] = time.time() + AI_QUOTA_PAUSE_S
@@ -2789,7 +2781,8 @@ class LightDetector(FrameJudge):
             if not free:
                 # every service's limit is used up (429): no question until the first is back, no alarm for each check
                 back = time.strftime("%H:%M", time.localtime(min(self.ai_quota.get(t["provider"] + "/" + t["model"], now) for t in chain)))
-                self.stats["status"] = f"AI: the service's limit is used up, back at {back}"
+                unreachable = all(t["provider"] + "/" + t["model"] in self.ai_down for t in chain)
+                self.stats["status"] = f"AI: the service could not be reached, trying again at {back}" if unreachable else f"AI: the service's limit is used up, back at {back}"
                 print(f"[OPENCV] AI not asked: the limit of every service is used up until {back}")
                 return
             if now - self.last_ai_call < self.ai_cooldown:
@@ -5016,7 +5009,7 @@ def _mqtt_read_ai():
 def _mqtt_read_lights():
     """The lights of Settings › Printer functions, resolved as the dashboard does (printer_lights.py)."""
     objects = requests.get(f"{MOONRAKER_URL}/printer/objects/list", timeout=5).json().get("result", {}).get("objects", [])
-    configfile = requests.get(f"{MOONRAKER_URL}/printer/objects/query?configfile=settings,config", timeout=8).json().get("result", {}).get("status", {}).get("configfile", {})
+    configfile = requests.get(f"{MOONRAKER_URL}/printer/objects/query?configfile=settings", timeout=8).json().get("result", {}).get("status", {}).get("configfile", {})
     try:
         commands = requests.get(f"{MOONRAKER_URL}/printer/gcode/help", timeout=5).json().get("result", {})
     except Exception:  # noqa: BLE001

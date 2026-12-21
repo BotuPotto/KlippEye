@@ -62,13 +62,13 @@ const LIGHT_KINDS = ["output_pin", "led", "neopixel", "dotstar", "pca9533", "pca
  */
 function deriveParts(configfile, commands, objects) {
   const settings = configfile.settings || {};
-  const raw = configfile.config || settings;   // 1.198.11: only the LED effects' `leds` are read from it, and `settings` has it too (a guest cannot ask for `config`)
   const macros = Object.keys(settings)
     .filter((name) => name.startsWith("gcode_macro "))
     .map((name) => name.slice(12).toUpperCase())
     .filter((name) => !name.startsWith("_"))
     .sort();
-  const rawSection = (name) => raw[Object.keys(raw).find((key) => key.toLowerCase() === name.toLowerCase())] || {};
+  // 1.198.22: only `settings` (lower-case names), as backend/printer_lights.py reads it; a guest cannot ask for `config`
+  const rawSection = (name) => settings[Object.keys(settings).find((key) => key.toLowerCase() === name.toLowerCase())] || {};
   const lights = objects
     .filter((object) => LIGHT_KINDS.includes(object.split(" ")[0]) && object.includes(" "))
     .map((object) => {

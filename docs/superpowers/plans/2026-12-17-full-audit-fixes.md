@@ -31,6 +31,7 @@ its task).
 | 11. Training data guard | `ml/` | 4, 27, 28, 69 | done (1.198.19, branch claude/bold-maxwell-gwsyiq) |
 | 12. CI and tests | `.github/`, `tests/` | 23, 39, 40, 41, 61, 62, 63, 65 | done (1.198.20, branch claude/bold-maxwell-gwsyiq) |
 | 13. Dead code and duplicates | backend, notifier, dashboard | 42, 44, 46 | done (1.198.21, branch claude/bold-maxwell-gwsyiq) |
+| Final review of the whole branch | all | 13 findings (internal token past nginx, `/api/gcode`, rule pairs, rest after an alarm, reloads, status line, docs, kept-out guard, GET body) | done (1.198.22, branch tf) |
 | O1. Split `klippeye_backend.py` (optional, only when the owner names it) | backend | 43 | todo |
 
 Owner actions (not tasks): delete the branch `paste-failures` (with the other stale branches of CLAUDE.md section 8);

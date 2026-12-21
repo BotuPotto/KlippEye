@@ -561,7 +561,6 @@ _fws.broadcast({"jsonrpc": "2.0", "method": "notify_klippy_ready", "params": []}
 check("1.92: Klipper ready again: subscribed again, answering again", wait_for(lambda: _lb._LIVE["live"].query({"extruder": None}) is not None, 3) and len(_fws.subscriptions) > _hits)
 _fws.drop_all()
 check("1.92: the connection lost: not answering, then connected again by itself", wait_for(lambda: _lb._LIVE["live"].query({"extruder": None}) is None, 2) and wait_for(lambda: _lb._LIVE["live"].query({"extruder": None}) is not None, 6))
-check("1.92: /api/health says it", _lc.get("/api/health").get_json()["live"]["live"] is True)
 _lb._LIVE["live"].stop()
 os.environ["KLIPPEYE_LIVE"] = "0"
 _lb._LIVE["live"] = None
@@ -749,11 +748,11 @@ check("1.100.1: log_tail: the last lines of a big log, the first one read cut ne
 _rc = _rv.app.test_client()
 fake.scripts.clear()
 _rc.post("/api/gcode", json={"script": "M115"})
-_rc.post("/api/gcode", json={"gcode": "G28 X"})
+_rc.post("/api/gcode", json={"gcode": "G28 X"})   # 1.198.22: not a way either
 _rc.post("/api/gcode", data="M400", content_type="text/plain")   # 1.198.21: not a way any more
 _rc.post("/api/gcode?script=M114")
 _empty = _rc.post("/api/gcode", json={"other": 1})
-check("1.198.21: /api/gcode takes {script} or {gcode} only: plain text and ?script= send nothing, nothing to send is refused", fake.scripts == ["M115", "G28 X"] and _empty.status_code == 400, fake.scripts)
+check("1.198.21: /api/gcode takes {script} only: {gcode}, plain text and ?script= send nothing, nothing to send is refused", fake.scripts == ["M115"] and _empty.status_code == 400, fake.scripts)
 
 # 1.100: Home Assistant / MQTT (backend/mqtt_client.py, mqtt_bridge.py, printer_lights.py) against a small broker
 import printer_lights as _pl  # noqa: E402
@@ -768,8 +767,8 @@ check("1.198.12: read_packet refuses a packet over 64 KB (it does not wait for 2
 from fake_mqtt_broker import FakeBroker  # noqa: E402
 
 _objs = ["neopixel LUCI", "output_pin case_light", "output_pin buzzer", "led_effect idle", "extruder"]
-_cf = {"settings": {"gcode_macro luci_on": {}, "gcode_macro luci_off": {}, "gcode_macro _hidden": {}, "gcode_macro park": {}},
-       "config": {"led_effect idle": {"leds": "neopixel:LUCI (1-10)"}}}
+_cf = {"settings": {"gcode_macro luci_on": {}, "gcode_macro luci_off": {}, "gcode_macro _hidden": {}, "gcode_macro park": {},
+                    "led_effect idle": {"leds": "neopixel:LUCI (1-10)"}}}   # 1.198.22: the effects are read from settings, as the dashboard does
 _outs = _pl.outputs_from(_objs, _cf)
 check("1.100: the outputs that may be lights, with the effects drawn on them", [o["object"] for o in _outs] == ["neopixel LUCI", "output_pin case_light", "output_pin buzzer"]
       and _outs[0]["effects"] == ["led_effect idle"], _outs)

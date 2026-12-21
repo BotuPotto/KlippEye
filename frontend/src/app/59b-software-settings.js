@@ -341,7 +341,7 @@ function SoftwarePage({ active, menu, updates, printing, actions }) {
           { className: "set-status set-status--warn" },
           h("span", { className: "set-status__dot" }),
           h("span", null, tx("This page is "), h("b", null, dashboardRelease()), tx(" but the KlippEye service is "), h("b", null, info.release), tx(": reload it to get the new one. ")),
-          h("button", { type: "button", className: "oui-btn oui-btn--sm", onClick: () => location.reload() }, tx("Reload")),
+          h("button", { type: "button", className: "oui-btn oui-btn--sm", onClick: reloadPage }, tx("Reload")),
         ),
     ),
     h(

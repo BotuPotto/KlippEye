@@ -13,9 +13,10 @@ below).
   `X-KlippEye-Login: 1`.
 * **Guests** (since 1.82): a token from the guest password only reads (printer, camera, G-code files, history); other
   requests answer `403 {"error": "guest"}`. Since 1.198.11 a guest's query string is read strictly: a repeated key, a key
-  with `:` (`root:str=`), `configfile` in `/printer/objects/*` and `url` in `/api/camera/snapshot` are refused.
-* **Size**: a request body over 8 MB answers `413 {"error": "too_large"}` before anything reads it (1.198.11). Only the
-  uploads are exempt: `/server/files/upload`, `/api/files` and the personal-layer import.
+  with `:` (`root:str=`), `configfile` alone or with `config` in `/printer/objects/*` (named fields are allowed) and `url` in `/api/camera/snapshot` are refused.
+* **Size**: a request body over 8 MB answers `413 {"error": "too_large"}` before the route reads it (1.198.11). Only the
+  uploads are exempt: `/server/files/upload`, `/api/files` and the personal-layer import. The web server itself keeps its
+  1 GiB default, so a huge body may reach a temporary file first (see SECURITY.md).
 * **Network checks** (on by default): the service answers only when called by an IP address, the Raspberry's name or a
   home-network name (`.local`, `.lan`…), and refuses commands (POST, DELETE…) coming from pages of other sites
   (`Origin` header). Scripts that send no `Origin` header are not affected. `klippeye access host-add NAME` allows
@@ -37,7 +38,6 @@ below).
 
 | Method | Path | What |
 |---|---|---|
-| GET | `/api/health` | the service is up |
 | GET | `/api/version` | `{release, server, frontend, git, python, data_dir, started, uptime, repair…}` |
 | GET | `/api/diagnose` | the diagnostic report (text, no secrets) |
 | GET/POST | `/api/update/channel` | the update channel (`stable` or `dev`) |
@@ -48,7 +48,7 @@ below).
 
 | Method | Path | What |
 |---|---|---|
-| GET | `/api/status`, `/api/printer` | a summary of the printer's state (temperatures, print, position) |
+| GET | `/api/status`, `/api/printer` | a summary of the printer's state (temperatures, print, position). `?with=a,b` adds objects to the one read: `phase_correction`, `idle_timeout`, `manual_probe`, `bed_screws`, and heaters and temperature sensors by name (at most 24) |
 | POST | `/api/gcode` | `{script: "G28"}` → Moonraker's `/printer/gcode/script` |
 | GET | `/api/macros/list` | the macros with their parameters and defaults |
 | GET | `/api/printer-macros` | the macros KlippEye made (park, wipe, load, unload, lights) |
@@ -81,7 +81,7 @@ below).
 
 | Method | Path | What |
 |---|---|---|
-| GET | `/api/print/detector/status` | is it watching, the last checks |
+| GET | `/api/print/detector/status` | is it watching, the last checks. `?with=last_analysis` adds the last AI analysis under `last`, so one call is enough |
 | GET | `/api/print/last_analysis` | the last AI analysis |
 | POST | `/api/print/last_analysis/answer` | `{answer: "right" \| "false" \| "ignore"}` |
 | GET | `/api/print/alerts/history` | the last alerts, newest first |

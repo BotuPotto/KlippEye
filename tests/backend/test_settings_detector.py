@@ -240,6 +240,19 @@ check("review 1.116: the bridge does not pass on the headers of the connection, 
 check("... and Moonraker gets neither KlippEye's session cookie nor its internal token (its own Authorization still passes)",
       "Authorization" in seen["sent"] and not any(name.lower() in ("cookie", "x-klippeye-token", "x-api-key", "host") for name in seen["sent"]), seen["sent"])
 _pr.close()
+
+
+def sent_body(method, url, **kw):
+    seen["body"] = ("data" in kw, kw.get("data"))
+    return PackedResp()
+
+
+bp.requests.request = sent_body
+cp.get("/printer/objects/query", data='{"configfile": ["config"]}', content_type="application/json").close()
+_head = seen["body"]
+cp.post("/printer/gcode/script", json={"script": "M115"}).close()
+check("1.198.22: a GET reaches Moonraker with no body (a JSON body is not merged into its arguments); a POST keeps its own",
+      _head == (True, b"") and seen["body"][1] and b"M115" in seen["body"][1], (_head, seen["body"]))
 bp.requests.request = real_request
 
 # ---------------------------------------------------------------------------------------------------------------------

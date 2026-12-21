@@ -128,7 +128,7 @@ cams = web_front.kept_locations("server {\n    location /webcam/ {\n        prox
 site2 = web_front.site_text(cams)
 blocks = [b for b in cams] + [site.split("# the camera and the plugins' pages, as the previous page had them")[1].split("# everything else")[0]]
 check("1.147.0: nginx asks KlippEye before every camera block (the one made here and the copied ones), with the real method and address",
-      site2.count("auth_request /_klippeye_auth;") == 1 and "location /webcam2/ {\n        proxy_pass http://m2/;" in site2 and "location /webcam/" in blocks[-1]
+      site2.count("auth_request /_klippeye_auth;") == 1 and "location /webcam2/ {\n        proxy_set_header X-KlippEye-Token \"\";\n        proxy_pass http://m2/;" in site2 and "location /webcam/" in blocks[-1]
       and "proxy_set_header X-Original-Method $request_method;" in site and "proxy_set_header X-Original-URI $request_uri;" in site, site2[:900])
 
 
@@ -141,6 +141,13 @@ again = web_front.site_text(web_front.kept_locations(site2))
 again_https = web_front.site_text(web_front.kept_locations(web_front.site_text(cams, ("c.pem", "k.pem"))), ("c.pem", "k.pem"))
 check("1.147.0: the site made again from its own text (run again, port 80 and HTTPS): no location holds two auth_request lines",
       max(auth_counts(again) + auth_counts(again_https)) <= 1 and again.count("auth_request /_klippeye_auth;") == 1 and again == site2 and "listen 443 ssl" in again_https, auth_counts(again))
+
+# 1.198.22: the internal token sent to port 80 is cleared in every copied block (a camera on another device must not get it)
+_lan = web_front.site_text(web_front.kept_locations("server {\n    location /webcam2/ {\n        proxy_pass http://192.168.1.30/;\n    }\n}\n"))
+check("1.198.22: each camera block clears X-KlippEye-Token before proxying, once, also when the site is made again",
+      'location /webcam2/ {\n        proxy_set_header X-KlippEye-Token "";\n        proxy_pass http://192.168.1.30/;' in _lan
+      and 'location /webcam/ {\n        proxy_set_header X-KlippEye-Token "";' in site
+      and web_front.site_text(web_front.kept_locations(_lan)) == _lan, _lan[:600])
 
 # 1.198.12: the check is once at server level; KlippEye's own location and the check itself are the two without it, so
 # a copied block or an include (Wobblescope's, POST included) cannot be open

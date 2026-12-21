@@ -389,6 +389,9 @@ open(os.path.join(dl_out, "w__bad", "klippeye-source.json"), "w").write("{broken
 check("1.198.19: a model's provenance holds the git commit, the seed, the manifest's SHA-256 and the dataset versions",
       (lambda p: p["seed"] == 7 and len(p["manifest_sha256"]) == 64 and p["git_commit"] and p["datasets"].get("w/open") == 1)(
           datasets.provenance(os.path.join(root, "work-kept", "manifest.csv"), 7, dl_out)), datasets.provenance(os.path.join(root, "work-kept", "manifest.csv"), 7, dl_out))
+check("1.198.22: a manifest's old pasted rows (in their piece's group) are found, the new ones (in their target's) are not",
+      len(datasets.old_paste_rows(pieces + [(piece, 1, "photo:crop", "paste-failed")])) == 1 and datasets.old_paste_rows(pieces + pasted) == []
+      and len(datasets.old_paste_rows([("p.jpg", 1, "", "paste-clean")])) == 1)
 check("1.198.19: paste() gives each new row the group of its target picture",
       pasted and all(r[2] in {b[2] for b in base} for r in pasted), [r[2] for r in pasted])
 
