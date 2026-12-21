@@ -203,7 +203,7 @@ if [ "$(id -u)" = "0" ] && [ -z "${KLIPPEYE_ALLOW_ROOT:-}" ]; then
 fi
 PYTHON="${KLIPPEYE_PYTHON:-$(command -v python3 || true)}"
 [ -n "$PYTHON" ] || stop "Python 3 is not installed. Install it with:  sudo apt install -y python3"
-"$PYTHON" -c 'import sys; sys.exit(0 if sys.version_info >= (3, 7) else 1)' || stop "Python 3.7 or newer is needed (here there is $("$PYTHON" --version 2>&1))."
+"$PYTHON" -c 'import sys; sys.exit(0 if sys.version_info >= (3, 9) else 1)' || stop "Python 3.9 or newer is needed (here there is $("$PYTHON" --version 2>&1))."
 good "$("$PYTHON" --version 2>&1) ($PYTHON)"
 # 1.137.0: the checks below are for installing; a broken install must still come off (--undo, --uninstall)
 if [ "$MODE" = install ]; then

@@ -20,9 +20,9 @@ check("the repository's apk/ folder sits next to backend/ (as the workflow write
 r = cl.get("/api/app/version")
 j = r.get_json()
 check("without apk/: 200, available=false and the reason (in English by default)", r.status_code == 200 and j["ok"] and j["available"] is False and "no app published" in j["reason"], j)
-cl.set_cookie("klippeye_lang", "it")
+set_cookie(cl, "klippeye_lang", "it")
 check("... and in Italian for a dashboard in Italian (klippeye_lang cookie)", "nessuna app" in cl.get("/api/app/version").get_json()["reason"])
-cl.delete_cookie("klippeye_lang")
+delete_cookie(cl, "klippeye_lang")
 check("... and the file cannot be downloaded (404 with the reason)", cl.get("/app/KlippEye.apk").status_code == 404 and cl.get("/app/KlippEye.apk").get_json()["ok"] is False)
 
 apk = bytes((i * 7 + 3) % 251 for i in range(300000))

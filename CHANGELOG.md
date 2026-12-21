@@ -1,5 +1,26 @@
 # Changelog (Cosa cambia in ogni release)
 
+## 1.198.20
+
+CI and tests only: nothing changes in KlippEye on your printer.
+
+- The tests now install the same package versions Raspberry Pi OS (Bookworm) has (`ci/requirements-pi.txt`: Flask 2.2,
+  numpy 1.24, OpenCV 4.6). Code that needs a newer library fails in CI and not on the printer.
+- Pushing a new commit to a pull request still cancels its old run, but a run on `main` is no longer cancelled by the next
+  push, so a release is not left untagged.
+- The browser tests run in four parts instead of two. The Android and model jobs run only when a pull request touches their
+  files. Python packages and Chromium are cached. The Android build tools are pinned to a commit, and no job keeps the
+  GitHub token in `.git/config` unless it needs it.
+- The five slowest browser tests wait for the page to settle instead of sleeping for a fixed time, which removes a source
+  of random failures.
+- The 1,675-line copy of the first detector is gone; its results are constants in the detector test, which saves about
+  22 s per run.
+- The test that compares the browser tests' mock server with the backend now also compares HTTP methods, and fails when
+  the dashboard calls an `/api/` route the mock lacks. It found a `GET` the mock allowed on `/api/logs/analyze`, which
+  the backend only answers with `POST`.
+- Three backend test files set a language cookie the Flask 3 way and failed on Flask 2.2, the one on the Raspberry. They now work on both.
+- The oldest Python KlippEye accepts is now 3.9 (the one in Debian 11), in `install.sh`, the guides and ruff's target.
+
 ## 1.198.19
 
 Training and measuring tools: the prints kept for measuring can no longer end up in a training list.

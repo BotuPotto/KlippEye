@@ -54,7 +54,7 @@ What the installer adds by itself, only if it is missing (it asks for your passw
 | `python3-numpy` | the camera calibration and the AI monitor |
 | `python3-opencv` | the AI monitor, to look at the camera's pictures (left out with `--no-ai`) |
 
-KlippEye works on Raspberry Pi OS and the printer images built on it (Debian 11, 12 and 13) with Python 3.7 or newer.
+KlippEye works on Raspberry Pi OS and the printer images built on it (Debian 11, 12 and 13) with Python 3.9 or newer.
 Nothing is installed on your phone or computer: a browser is enough.
 
 ## 2. Install

@@ -55,7 +55,7 @@ Cosa aggiunge da solo l'installatore, solo se manca (ti chiede la password una v
 | `python3-numpy` | la calibrazione della telecamera e il monitor IA |
 | `python3-opencv` | il monitor IA, per guardare le foto della telecamera (non viene installato con `--no-ai`) |
 
-KlippEye funziona su Raspberry Pi OS e sulle immagini per stampanti basate su di esso (Debian 11, 12 e 13), con Python 3.7 o
+KlippEye funziona su Raspberry Pi OS e sulle immagini per stampanti basate su di esso (Debian 11, 12 e 13), con Python 3.9 o
 più recente. Sul telefono e sul computer non si installa niente: basta il browser.
 
 ## 2. Installazione

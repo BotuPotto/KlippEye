@@ -446,9 +446,9 @@ r = cc.post("/api/camera/calibration/jog", json={"dx": 10})
 check("Klipper refuses a command: 409 with Klipper's words", r.status_code == 409 and "Must home axis first" in r.get_json()["error"], r.get_json())
 fake.state["gcode_fail"] = None
 check("jog: at most 50 mm", cc.post("/api/camera/calibration/jog", json={"dz": 80}).status_code == 400)
-cc.set_cookie("klippeye_lang", "it")
+set_cookie(cc, "klippeye_lang", "it")
 _it = cc.post("/api/camera/calibration/goto", json={"target": "x"}).get_json()["error"]
-cc.delete_cookie("klippeye_lang")
+delete_cookie(cc, "klippeye_lang")
 check("the messages are translated (Italian page)", "punto sconosciuto" in _it.lower(), _it)
 
 # --- a printer where Z moves the toolhead: nozzle at two heights
@@ -559,9 +559,9 @@ r = ck.post("/api/camera/shape", json={"toolhead": {"left": 45}, "gantry": {"dep
 j = r.get_json()
 check("POST shape: only the given sizes change; kept in machine_shape.json", r.status_code == 200 and j["shape"]["toolhead"]["left"] == 45.0 and j["shape"]["toolhead"]["right"] == 30.0
       and j["shape"]["gantry"]["depth"] == 25.0 and json.load(open(os.path.join(dmk, "machine_shape.json")))["toolhead"]["left"] == 45.0, j)
-ck.set_cookie("klippeye_lang", "it")
+set_cookie(ck, "klippeye_lang", "it")
 r = ck.post("/api/camera/shape", json={"toolhead": {"top": 900}})
-ck.delete_cookie("klippeye_lang")
+delete_cookie(ck, "klippeye_lang")
 check("a wrong size: 400 with the limits, in Italian", r.status_code == 400 and r.get_json()["error"] == "ogni misura deve essere da 0 a 400 mm", r.get_json())
 ov = ck.get("/api/camera/overlay").get_json()
 check("overlay: the toolhead and the gantry (10 pieces) drawn, with the shape", ov["ok"] and len(ov["toolhead"]) > 2 and len(ov["gantry"]) == 10 and ov["shape"]["toolhead"]["left"] == 45.0, {k: ov.get(k) for k in ("toolhead", "shape")})

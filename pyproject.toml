@@ -1,6 +1,6 @@
 # Lint settings for the Python code (backend, notifier, tools and tests). Run it with:  ruff check .
 [tool.ruff]
-target-version = "py37"  # the oldest Python install.sh accepts
+target-version = "py39"  # the oldest Python install.sh accepts (Debian 11)
 line-length = 320
 extend-exclude = ["tests/backend/fixtures", "tests/e2e/.work", "tests/e2e/shims", "*.ipynb"]
 

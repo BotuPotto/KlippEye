@@ -1,7 +1,7 @@
 #!/bin/bash
 # Runs every browser test of the dashboard against frontend/klippeye_frontend.html (Playwright + Chromium).
 # Usage: bash tests/ui/run_all.sh [output folder]   (screenshots and logs go to the output folder, default /tmp/klippeye-ui)
-# UI_SHARD=k/n runs only every n-th test starting at the k-th (CI splits the ~90 minutes over two jobs).
+# UI_SHARD=k/n runs only every n-th test starting at the k-th (CI splits them over four jobs).
 set -u
 HERE="$(cd "$(dirname "$0")" && pwd)"
 HTML="$HERE/../../frontend/klippeye_frontend.html"

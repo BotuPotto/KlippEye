@@ -60,18 +60,20 @@ with sync_playwright() as p:
         reads = [r for r in P.reqs if r["u"].startswith("/printer/objects/query?phase_correction")]
         ok("1.177.0: " + tag + "one read when the card opens", len(reads) == 1, len(reads))
         ok("1.177.0: " + tag + "no panel button without its page", P.pg.locator(".phase-card [data-plugin-page]").count() == 0)
-        P.pg.locator("[data-phase-switch]").click(); P.pg.wait_for_timeout(500)
+        P.pg.locator("[data-phase-switch]").click(); P.idle()
         ok("1.177.0: " + tag + "Turn off asks first and sends nothing yet", P.pg.locator(".confirm-card").count() == 1 and sent() == [], sent())
-        P.pg.locator(".confirm-card .oui-btn:not(.oui-btn--primary)").click(); P.pg.wait_for_timeout(500)
+        P.pg.locator(".confirm-card .oui-btn:not(.oui-btn--primary)").click(); P.idle()
+        P.pg.wait_for_timeout(1500)   # the wait is what is tested: nothing may appear or be sent meanwhile
         ok("1.177.0: " + tag + "Cancel sends nothing", sent() == [])
-        P.pg.locator("[data-phase-switch]").click(); P.pg.wait_for_timeout(500)
-        P.pg.locator(".confirm-card .oui-btn--primary").click(); P.pg.wait_for_timeout(2200)
+        P.pg.locator("[data-phase-switch]").click(); P.idle()
+        P.pg.locator(".confirm-card .oui-btn--primary").click(); P.idle()
+        P.poll(lambda: P.pg.locator("[data-phase-badge]").inner_text() == "Spenta")   # the read after the switch has been answered
         ok("1.177.0: " + tag + "Turn off sends PHASE_CORRECTION_DISABLE", sent() == ["PHASE_CORRECTION_DISABLE"], sent())
         reads = [r for r in P.reqs if r["u"].startswith("/printer/objects/query?phase_correction")]
         ok("1.177.0: " + tag + "one more read after the switch", len(reads) == 2, len(reads))
         ok("1.177.0: " + tag + "badge says off", P.pg.locator("[data-phase-badge]").inner_text() == "Spenta", P.pg.locator("[data-phase-badge]").inner_text())
-        P.pg.locator("[data-phase-switch]").click(); P.pg.wait_for_timeout(500)
-        P.pg.locator(".confirm-card .oui-btn--primary").click(); P.pg.wait_for_timeout(2200)
+        P.pg.locator("[data-phase-switch]").click(); P.idle()
+        P.pg.locator(".confirm-card .oui-btn--primary").click(); P.idle()
         ok("1.177.0: " + tag + "Turn on sends PHASE_CORRECTION_ENABLE with no FORCE", sent()[-1:] == ["PHASE_CORRECTION_ENABLE"], sent())
         P.close()
 
@@ -104,7 +106,7 @@ with sync_playwright() as p:
         P.close()
 
         P = start(b, width, phase_correction=status(active={"stepper_x": True, "stepper_y": False}, profile_problems={"stepper_y": ["mres 2->3"]}))
-        P.pg.evaluate("() => { document.documentElement.setAttribute('data-mode', 'light'); }"); P.pg.wait_for_timeout(300)
+        P.pg.evaluate("() => { document.documentElement.setAttribute('data-mode', 'light'); }"); P.idle()
         ratio = P.pg.evaluate("""() => {
           const lum = (c) => { const m = c.match(/[\\d.]+/g).map(Number); const f = (v) => { v /= 255; return v <= 0.03928 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4); }; return 0.2126 * f(m[0]) + 0.7152 * f(m[1]) + 0.0722 * f(m[2]); };
           const fg = lum(getComputedStyle(document.querySelector('.phase-motor__off')).color);
@@ -167,7 +169,7 @@ with sync_playwright() as p:
         tag = f"[{width}] "
         P = start(b, width, phase_correction=status())
         ok("1.178.0: " + tag + "Calibrate and Verify buttons", P.pg.locator("[data-phase-calibrate]").count() == 1 and P.pg.locator("[data-phase-verify]").count() == 1)
-        P.pg.locator("[data-phase-calibrate]").click(); P.pg.wait_for_timeout(700)
+        P.pg.locator("[data-phase-calibrate]").click(); P.idle()
         d = P.pg.locator("[data-phase-dialog]")
         ok("1.178.0: " + tag + "the dialog opens with the estimate (12 points x 2 motors x 10 s = about 4 min)", d.count() == 1 and "circa 4 min" in d.inner_text(), d.inner_text() if d.count() else "")
         P.shot(f"{out}/phase_dialog_{width}.png")
@@ -190,25 +192,25 @@ with sync_playwright() as p:
         P.pg.locator("[data-phase-lowest]").fill("300"); P.pg.wait_for_timeout(200)
         ok("1.178.0: " + tag + "a lowest speed above the top shows the reason and blocks Start", P.pg.locator("[data-phase-problem]").count() == 1 and P.pg.locator("[data-phase-start]").is_disabled(), P.pg.locator("[data-phase-dialog]").inner_text())
         P.pg.locator("[data-phase-lowest]").fill("20")
-        P.pg.locator("[data-phase-start]").click(); P.pg.wait_for_timeout(600)
+        P.pg.locator("[data-phase-start]").click(); P.idle()
         ok("1.178.0: " + tag + "Start asks first, sends nothing yet, says what moves", P.pg.locator(".confirm-card").count() == 1 and "300 mm/s" in P.pg.locator(".confirm-card").inner_text() and sent() == [], P.pg.locator(".confirm-card").inner_text() if P.pg.locator(".confirm-card").count() else "")
-        P.pg.locator(".confirm-card .oui-btn--primary").click(); P.pg.wait_for_timeout(800)
+        P.pg.locator(".confirm-card .oui-btn--primary").click(); P.idle()
         ok("1.178.0: " + tag + "homed: the script is the bare command", mock.gcode()[-1:] == ["PHASE_CORRECTION_CALIBRATE"], mock.gcode()[-3:])
         ok("1.184.1: " + tag + "before the first progress the card says it is starting and Calibrate is locked", P.pg.locator("[data-phase-starting]").count() == 1 and P.pg.locator("[data-phase-calibrate]").is_disabled(), text(P))
         P.close()
 
         P = start(b, width, phase_correction=status(), homed="")
-        P.pg.locator("[data-phase-verify]").click(); P.pg.wait_for_timeout(700)
-        P.pg.locator("[data-phase-start]").click(); P.pg.wait_for_timeout(600)
-        P.pg.locator(".confirm-card .oui-btn--primary").click(); P.pg.wait_for_timeout(800)
+        P.pg.locator("[data-phase-verify]").click(); P.idle()
+        P.pg.locator("[data-phase-start]").click(); P.idle()
+        P.pg.locator(".confirm-card .oui-btn--primary").click(); P.idle()
         ok("1.178.0: " + tag + "not homed: the script starts with G28", mock.gcode()[-1:] == ["G28\nPHASE_CORRECTION_VERIFY"], mock.gcode()[-3:])
         P.close()
 
         P = start(b, width, phase_correction=status())
-        P.pg.locator("[data-phase-calibrate]").click(); P.pg.wait_for_timeout(700)
-        mock.set(printing=True); P.pg.wait_for_timeout(5000)
+        P.pg.locator("[data-phase-calibrate]").click(); P.idle()
+        mock.set(printing=True); P.poll(lambda: "durante una stampa" in P.pg.locator("[data-phase-dialog]").inner_text())   # the next poll brings the print state
         ok("1.178.0: " + tag + "a print starts while the dialog is open: Start is refused with the reason", P.pg.locator("[data-phase-start]").is_disabled() and "durante una stampa" in P.pg.locator("[data-phase-dialog]").inner_text(), P.pg.locator("[data-phase-dialog]").inner_text())
-        P.pg.evaluate("() => window.klippeyeBack()"); P.pg.wait_for_timeout(700)
+        P.pg.evaluate("() => window.klippeyeBack()"); P.idle()
         ok("1.178.0: " + tag + "back closes the dialog", P.pg.locator("[data-phase-dialog]").count() == 0)
         P.close()
 
@@ -219,12 +221,12 @@ with sync_playwright() as p:
         P.reqs.clear(); P.pg.wait_for_timeout(5300)
         reads = [r for r in P.reqs if r["u"].startswith("/printer/objects/query?phase_correction")]
         ok("1.185.0: " + tag + "it follows the 1 s printer read: no timer of its own while progress is set", len(reads) == 0, len(reads))
-        P.pg.locator("[data-phase-stop]").click(); P.pg.wait_for_timeout(600)
+        P.pg.locator("[data-phase-stop]").click(); P.idle()
         ok("1.178.0: " + tag + "Stop asks first", P.pg.locator(".confirm-card").count() == 1 and not [r for r in P.reqs if r["u"] == "/printer/phase_correction/stop"])
-        P.pg.locator(".confirm-card .oui-btn--primary").click(); P.pg.wait_for_timeout(600)
+        P.pg.locator(".confirm-card .oui-btn--primary").click(); P.idle()
         ok("1.178.0: " + tag + "Stop posts to the plugin's stop endpoint", [r for r in P.reqs if r["u"] == "/printer/phase_correction/stop" and r["m"] == "POST"] != [], [r["u"] for r in P.reqs][-5:])
         mock.set(phase_correction=status(progress=None, last_run={"mode": "calibration", "started": 1796000100, "finished": 1796000900, "ok": False, "error": "boom", "stopped": True}))
-        P.pg.wait_for_timeout(2600)
+        P.poll(lambda: "fermata" in text(P))
         ok("1.178.0: " + tag + "the run ends: the strip says it was stopped", "fermata" in text(P) and P.pg.locator("[data-phase-run]").count() == 0, text(P))
         P.reqs.clear(); P.pg.wait_for_timeout(5000)
         reads = [r for r in P.reqs if r["u"].startswith("/printer/objects/query?phase_correction")]
@@ -238,18 +240,18 @@ with sync_playwright() as p:
 
         P = start(b, width, phase_correction=status())
         mock.set(phase_correction=status(progress={"mode": "calibration", "stepper": "stepper_x", "index": 2, "total": 12, "speed": 30, "eta": 300}))
-        P.pg.wait_for_timeout(2200)
+        P.poll(lambda: P.pg.locator("[data-phase-run]").count() == 1)
         ok("1.185.0: " + tag + "a run started elsewhere shows its progress and locks the buttons", P.pg.locator("[data-phase-run]").count() == 1 and "Punto 2 di 12" in P.pg.locator("[data-phase-run]").inner_text() and P.pg.locator("[data-phase-calibrate]").is_disabled(), text(P))
         mock.set(phase_correction=status(progress=None, last_run={"mode": "calibration", "started": 1796002000, "finished": 1796002500, "ok": True, "stopped": False}))
-        P.pg.wait_for_timeout(2600)
+        P.poll(lambda: P.pg.locator("[data-phase-result]").count() == 1)
         ok("1.185.0: " + tag + "the card reloads and shows the result", P.pg.locator("[data-phase-run]").count() == 0 and P.pg.locator("[data-phase-result]").count() == 1 and not P.pg.locator("[data-phase-calibrate]").is_disabled(), text(P))
         P.close()
 
         P = start(b, width, phase_correction=status())
         mock.set(phase_correction=status(progress={"mode": "calibration", "stepper": "stepper_x", "index": 2, "total": 12}, last_run={"mode": "calibration", "started": 1796003000}))
-        P.pg.wait_for_timeout(2200)
+        P.poll(lambda: P.pg.locator("[data-phase-run]").count() == 1)
         mock.set(phase_correction=status(progress=None, last_run={"mode": "calibration", "started": 1796003000, "finished": 1796003500, "ok": True, "stopped": False}))
-        P.pg.wait_for_timeout(2600)
+        P.poll(lambda: P.pg.locator("[data-phase-result]").count() == 1)
         ok("1.185.0: " + tag + "a run whose last_run starts with it shows the result once finished", P.pg.locator("[data-phase-run]").count() == 0 and P.pg.locator("[data-phase-result]").count() == 1, text(P))
         P.close()
 
@@ -283,9 +285,9 @@ with sync_playwright() as p:
         ok("1.179.0: " + tag + "the chart fits the card", box and box["width"] > 150 and box["x"] + box["width"] <= card["x"] + card["width"] + 1, [box, card])
         ok("1.179.0: " + tag + "tables that match are not marked", x.locator("[data-phase-older]").count() == 0 and y.locator("[data-phase-older]").count() == 0)
         ok("1.179.0: " + tag + "a calibration older than the verification is not an estimate", P.pg.locator("[data-phase-estimate-only]").count() == 0)
-        y.locator("[data-phase-picture]").click(); P.pg.wait_for_timeout(900)
+        y.locator("[data-phase-picture]").click(); P.idle()
         ok("1.179.0: " + tag + "the picture opens in the photo viewer", P.pg.locator(".photo-viewer img[src*='" + OLD + ".png']").count() == 1)
-        P.pg.keyboard.press("Escape"); P.pg.wait_for_timeout(500)
+        P.pg.keyboard.press("Escape"); P.idle()
         ok("1.179.0: " + tag + "a report without a picture has no button", x.locator("[data-phase-picture]").count() == 0)
         P.shot(f"{out}/phase_reports_{width}.png")
         P.reqs.clear(); P.pg.wait_for_timeout(8000)
@@ -319,7 +321,7 @@ with sync_playwright() as p:
     LISTS = {"max_speed": 300, "calibration": None, "verify": None, "sec_per_speed": {"calibration": 10, "verify": 6},
              "defaults": {"stepper_x": {"un": 0.7071, "period_mm": 0.4, "calibration": CAL09, "verify": [5, 10, 20]}, "stepper_y": {"un": 0.7071, "period_mm": 0.4, "calibration": CAL09, "verify": [5, 10, 20]}}}
     P = start(b, 390, phase_correction=status(speeds=LISTS))
-    P.pg.locator("[data-phase-calibrate]").click(); P.pg.wait_for_timeout(700)
+    P.pg.locator("[data-phase-calibrate]").click(); P.idle()
     sp = P.pg.locator("[data-phase-speeds]").inner_text()
     ph = [P.pg.locator(f"[data-phase-{n}]").get_attribute("placeholder") for n in ("points", "lowest", "highest")]
     ok("1.187.1: nothing typed lists the plugin's own default speeds and takes the placeholders from them", sp == "Velocità: " + " · ".join(str(v).replace(".", ",") for v in CAL09) + " mm/s" or sp.endswith(" · ".join(str(v).replace(".", ",") for v in CAL09) + " mm/s"), sp)
@@ -334,20 +336,20 @@ with sync_playwright() as p:
     P.close()
     cfg = status(speeds=dict(LISTS, calibration=[30, 60, 400, 500]))
     P = start(b, 390, phase_correction=cfg)
-    P.pg.locator("[data-phase-calibrate]").click(); P.pg.wait_for_timeout(700)
+    P.pg.locator("[data-phase-calibrate]").click(); P.idle()
     sp = P.pg.locator("[data-phase-speeds]").inner_text()
     ok("1.187.1: the config list, cut by the limit, is 30 · 60 · 400 (the 500 is dropped)", sp.endswith("30 · 60 · 400 mm/s"), sp)
     P.close()
     P = start(b, 390, phase_correction=status(speeds=LISTS))
-    P.pg.locator("[data-phase-verify]").click(); P.pg.wait_for_timeout(700)
-    P.pg.locator("[data-phase-sweep]").check(); P.pg.wait_for_timeout(300)
+    P.pg.locator("[data-phase-verify]").click(); P.idle()
+    P.pg.locator("[data-phase-sweep]").check(); P.idle()
     sp = P.pg.locator("[data-phase-speeds]").inner_text()
     ok("1.187.1: the bare sweep follows the motor's period (0.4 mm: 8 to 60, every 1 mm/s, 53 speeds)", "8" in sp and "60" in sp and "53" in sp and "16" not in sp, sp)
     P.close()
 
     # 1.187.1: Klipper busy with no run: the lock says the printer is busy; the hint names the top speed that is allowed
     P = start(b, 390, phase_correction=status(), level_busy_until=time.time() + 3600)
-    P.pg.wait_for_timeout(2500)
+    P.idle()
     lock = P.pg.locator("[data-phase-lock]")
     ok("1.187.1: busy without a phase run says the printer is busy", lock.count() == 1 and "occupata" in lock.inner_text(), lock.inner_text() if lock.count() else text(P))
     P.close()

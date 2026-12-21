@@ -29,7 +29,7 @@ its task).
 | 9. The look: desktop duplicates, file grid, motion, touch, colours | dashboard | 37, 38, rest of 70 | done (1.198.17, branch claude/bold-maxwell-gwsyiq) |
 | 10. Android app 1.10.4: bridge secret everywhere, renderer, background | app + dashboard | 24, 25, 26, 68 | done (1.198.18, branch claude/bold-maxwell-gwsyiq) |
 | 11. Training data guard | `ml/` | 4, 27, 28, 69 | done (1.198.19, branch claude/bold-maxwell-gwsyiq) |
-| 12. CI and tests | `.github/`, `tests/` | 23, 39, 40, 41, 61, 62, 63, 65 | todo |
+| 12. CI and tests | `.github/`, `tests/` | 23, 39, 40, 41, 61, 62, 63, 65 | done (1.198.20, branch claude/bold-maxwell-gwsyiq) |
 | 13. Dead code and duplicates | backend, notifier, dashboard | 42, 44, 46 | todo |
 | O1. Split `klippeye_backend.py` (optional, only when the owner names it) | backend | 43 | todo |
 

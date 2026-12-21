@@ -90,6 +90,9 @@ GHOST_JS = r"""
 }
 """
 
+# 1.198.20: true when no finite animation or transition is running (the ones that loop forever, the progress sweep and the AI
+# badge, are left out); wait_for_function asks again on every frame
+QUIET_JS = """() => document.getAnimations().every(a => { try { const t = a.effect && a.effect.getComputedTiming(); return (t && t.iterations === Infinity) || (a.playState !== 'running' && a.playState !== 'pending'); } catch (e) { return true; } })"""
 KILL_ANIM_JS = """() => { for (const a of document.getAnimations()) { try { const t = a.effect && a.effect.getComputedTiming(); if (t && t.iterations === Infinity) a.cancel(); else a.finish(); } catch (e) { try { a.cancel(); } catch (_) {} } } }"""
 
 CLICKABLES_JS = r"""
@@ -140,7 +143,7 @@ class Page:
         if not auto_updates:
             self.ctx.add_init_script("try { if (localStorage.getItem('klippeye.updates.auto') === null) localStorage.setItem('klippeye.updates.auto', '0'); } catch (e) {}")
         self.pg = self.ctx.new_page()
-        self.errors = []; self.reqs = []; self.dialogs = []
+        self.errors = []; self.reqs = []; self.dialogs = []; self.inflight = {}; self.last_request = 0.0
         pg = self.pg
         pg.on("pageerror", lambda e: self.errors.append("pageerror: " + str(e)[:300]))
         # the answer "nothing stored yet" of Moonraker's database is a 404 the browser logs by itself: an expected answer, not an error
@@ -148,6 +151,8 @@ class Page:
         pg.on("console", lambda m: self.errors.append("console." + m.type + ": " + m.text[:200]) if m.type in ("error", "warning") and not expected(m) else None)
         pg.on("dialog", lambda d: (self.dialogs.append((d.type, d.message)), d.accept("test") if d.type == "prompt" else d.accept()))
         pg.on("request", self._on_req)
+        pg.on("requestfinished", lambda r: self.inflight.pop(r, None))
+        pg.on("requestfailed", lambda r: self.inflight.pop(r, None))
         pg.route_web_socket("**/websocket", lambda ws: None)
         pg.route("**/*", self._route)
     def _route(self, route):
@@ -157,6 +162,8 @@ class Page:
         else:
             route.fulfill(status=200, body="<html><body style='background:#111;color:#999'>ext</body></html>" if route.request.resource_type == "document" else "", content_type="text/html" if route.request.resource_type == "document" else "text/plain")
     def _on_req(self, r):
+        if r.resource_type in ("fetch", "xhr") and r.url.startswith(self.mock.base):
+            self.inflight[r] = self.last_request = time.time()
         if not r.url.startswith(self.mock.base):
             self.reqs.append({"m": r.method, "u": "EXT " + r.url.split("?")[0], "b": None}); return
         body = None
@@ -171,6 +178,48 @@ class Page:
             self.pg.evaluate("(t) => { try { localStorage.setItem('ke_current_tab', t) } catch(e){} }", tab)
             self.pg.reload()
         self.pg.wait_for_timeout(wait)
+    def idle(self, timeout=10000):
+        """Waits until what the last action started is over: every fetch it sent answered and every finite animation finished
+        (1.198.20: instead of a fixed wait_for_timeout, too short on a slow runner and too long on a fast one). A fetch that
+        has been out for more than 2 s is not waited for: the page's own polls can sit in the browser's queue for a long time.
+        Returns False when it was not quiet in `timeout` ms (the test's own checks then say what is wrong)."""
+        end = time.time() + timeout / 1000.0
+        while True:
+            try:
+                self.pg.wait_for_function(QUIET_JS, timeout=max(100, int((end - time.time()) * 1000)))
+            except Exception:
+                print("not idle after %d ms: an animation keeps running" % timeout, flush=True)
+                return False
+            # nothing young in flight, and no request started in the last 250 ms (an answer often starts the next fetch)
+            if time.time() - self.last_request > 0.25 and not any(time.time() - started < 2 for started in self.inflight.values()):
+                return True
+            if time.time() > end:
+                print("not idle after %d ms: %d fetch(es) still out" % (timeout, len(self.inflight)), flush=True)
+                return False
+            self.pg.wait_for_timeout(20)
+    def until(self, expression, arg=None, timeout=10000):
+        """Waits until the JavaScript function `expression` (a string, `() => ...`) returns something true. Returns False when it never
+        does, so the test's next check fails with its own message instead of the script stopping."""
+        try:
+            self.pg.wait_for_function(expression, arg=arg, timeout=timeout)
+            return True
+        except Exception:
+            print("condition not met after %d ms: %s" % (timeout, str(expression)[:120]), flush=True)
+            return False
+    def poll(self, predicate, timeout=10000):
+        """Waits until the Python function `predicate` returns true (it may use P.pg and P.reqs); False when it never does."""
+        end = time.time() + timeout / 1000.0
+        while time.time() < end:
+            try:
+                if predicate(): return True
+            except Exception:
+                pass
+            self.pg.wait_for_timeout(50)
+        print("condition not met after %d ms: %s" % (timeout, getattr(predicate, "__name__", "predicate")), flush=True)
+        return False
+    def aged(self, selector, ms=500):
+        """Waits until the element has been on the page for `ms` ms: the file menu ignores taps for 450 ms by design (FILE_MENU_GUARD_MS)."""
+        self.until("([sel, ms]) => { const el = document.querySelector(sel); if (!el) return false; if (!el.__seen) el.__seen = performance.now(); return performance.now() - el.__seen >= ms; }", [selector, ms])
     def settle(self, ms=500):
         self.pg.wait_for_timeout(ms)
         try: self.pg.evaluate(KILL_ANIM_JS)
