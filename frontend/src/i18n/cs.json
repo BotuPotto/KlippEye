@@ -3241,5 +3241,10 @@
  "{count} behind": "o {count} pozadu",
  "{count} updates": "{count} aktualizací",
  "Not reloaded: you have unsaved changes.": "Nenačteno znovu: jsou neuložené změny.",
- "Warping": "Borcení (warping)"
+ "Warping": "Borcení (warping)",
+ "Thick outlines and hard shadows, bold titles, your colour in solid blocks": "Silné obrysy a ostré stíny, tučné nadpisy, tvoje barva v plných blocích",
+ "A dark grid, thin lines with marked corners, glowing numbers": "Tmavá mřížka, tenké čáry s vyznačenými rohy, svítící čísla",
+ "A terminal screen: monospaced text that glows, dashed frames": "Obrazovka terminálu: svítící neproporcionální text, čárkované rámečky",
+ "Warm paper and ink, serif titles, no glow and no shadow": "Teplý papír a inkoust, patkové nadpisy, žádná záře ani stíny",
+ "A violet sky turning pink, glowing buttons from your colour to pink": "Fialové nebe přecházející do růžové, svítící tlačítka od tvé barvy po růžovou"
 }

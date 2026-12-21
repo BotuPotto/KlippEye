@@ -3241,5 +3241,10 @@
  "{count} behind": "落后 {count}",
  "{count} updates": "{count} 个更新",
  "Not reloaded: you have unsaved changes.": "未重新加载：有未保存的更改。",
- "Warping": "翘边"
+ "Warping": "翘边",
+ "Thick outlines and hard shadows, bold titles, your colour in solid blocks": "粗轮廓和硬阴影，粗体标题，你的颜色以实心块呈现",
+ "A dark grid, thin lines with marked corners, glowing numbers": "深色网格，带角标的细线，发光的数字",
+ "A terminal screen: monospaced text that glows, dashed frames": "终端屏幕：发光的等宽文字，虚线边框",
+ "Warm paper and ink, serif titles, no glow and no shadow": "温暖的纸张与墨水，衬线标题，没有光晕也没有阴影",
+ "A violet sky turning pink, glowing buttons from your colour to pink": "由紫转粉的天空，从你的颜色渐变到粉色的发光按钮"
 }

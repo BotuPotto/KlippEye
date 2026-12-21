@@ -256,3 +256,266 @@ html[data-look="night"] .oui-progress__bar { box-shadow: 0 0 12px rgba(var(--oui
   html[data-look="night"] .oui-card { transition: border-color var(--oui-dur-fast) linear, box-shadow var(--oui-dur-fast) linear; }
   html[data-look="night"] .oui-card:hover { border-color: var(--oui-stroke-strong); box-shadow: inset 0 1px 0 rgba(var(--oui-accent-rgb), 0.2), 0 0 24px -8px rgba(var(--oui-accent-rgb), 0.35); }
 }
+
+/* ============================================================================
+   1.201: five looks chosen by the owner on 21 Dec from a survey of UI styles (mockups of the Home in each): Block,
+   Visor, Phosphor, Paper, Dusk. Tokens first, then a few rules on cards, buttons, bars and the tab marker. The wide
+   lists are in :where(), so a component's own state (a lit light, a focus ring, the emergency button) still wins.
+   ========================================================================== */
+
+/* ---- Block: thick outlines and hard shadows that do not blur, bold titles, the colour in solid blocks ---- */
+html[data-look="block"] {
+  --oui-bg: #121016;
+  --oui-surface: #1d1a24;
+  --oui-surface-2: #27232f;
+  --oui-surface-3: #332e3d;
+  --oui-inset: #0d0b10;
+  --oui-stroke: rgba(236, 230, 247, 0.22);
+  --oui-stroke-strong: #ece6f7;
+  --oui-glass: #1d1a24;
+  --oui-glass-solid: #1d1a24;
+  --oui-r-card: 14px;
+  --oui-r-tile: 10px;
+  --oui-r-field: 10px;
+  --oui-r-pill: 10px;
+  --oui-block-ink: #ece6f7;
+  --oui-block-hard: var(--oui-accent-strong); /* black would not show on the dark page */
+}
+html[data-mode="light"][data-look="block"] {
+  --oui-bg: #f4f0e6;
+  --oui-surface: #ffffff;
+  --oui-surface-2: color-mix(in srgb, var(--oui-accent) 10%, #ffffff);
+  --oui-surface-3: color-mix(in srgb, var(--oui-accent) 18%, #ffffff);
+  --oui-inset: #ece7dc;
+  --oui-stroke: rgba(20, 18, 23, 0.25);
+  --oui-stroke-strong: #141217;
+  --oui-glass: #ffffff;
+  --oui-glass-solid: #ffffff;
+  --oui-block-ink: #141217;
+  --oui-block-hard: #141217;
+}
+html[data-look="block"] body::before { background: var(--oui-bg); }
+html[data-look="block"] :is(.oui-card, .bottom-nav) {
+  border: 2px solid var(--oui-block-ink);
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+  box-shadow: 5px 5px 0 var(--oui-block-hard);
+}
+html[data-look="block"] :where(.oui-btn:not(.oui-btn--quiet), .oui-chip, .header-btn, .oui-segmented, .oui-field:not(.files-search__input), .files-search, button.oui-tile, a.oui-tile, .oui-progress) {
+  border: 2px solid var(--oui-block-ink);
+}
+html[data-look="block"] :where(.oui-btn:not(.oui-btn--quiet):not(:disabled), .header-btn) { box-shadow: 3px 3px 0 var(--oui-block-hard); }
+html[data-look="block"] :where(.oui-btn:not(.oui-btn--quiet), .header-btn):active { box-shadow: none; translate: 3px 3px; }
+html[data-look="block"] :is(.oui-page-title, .oui-card-title) { font-weight: 800; letter-spacing: -0.02em; }
+html[data-look="block"] .oui-segmented > button.is-selected { background: var(--oui-accent-strong); color: var(--oui-on-accent); box-shadow: none; }
+html[data-look="block"] :is(.bottom-nav__pill, .header-tabs__pill) { background: var(--oui-accent-strong); box-shadow: inset 0 0 0 2px var(--oui-block-ink); }
+html[data-look="block"] :is(.bottom-nav__tab, .header-tabs__tab).is-active { color: var(--oui-on-accent); }
+html[data-look="block"] .oui-progress__bar { border-radius: 0; }
+
+/* ---- Visor: a dark grid, thin lines and square corners marked at their ends, glowing numbers, titles in capitals ---- */
+html[data-look="visor"] {
+  --oui-bg: #07060d;
+  --oui-surface: rgba(var(--oui-backdrop-rgb), 0.08);
+  --oui-surface-2: rgba(var(--oui-backdrop-rgb), 0.13);
+  --oui-surface-3: rgba(var(--oui-backdrop-rgb), 0.22);
+  --oui-inset: rgba(0, 0, 0, 0.4);
+  --oui-stroke: rgba(var(--oui-accent-rgb), 0.24);
+  --oui-stroke-strong: rgba(var(--oui-accent-rgb), 0.5);
+  --oui-glass: rgba(10, 8, 20, 0.9);
+  --oui-r-card: 3px;
+  --oui-r-tile: 2px;
+  --oui-r-field: 2px;
+  --oui-r-pill: 2px;
+  --oui-visor-tick: rgba(var(--oui-accent-rgb), 0.9);
+}
+html[data-mode="light"][data-look="visor"] {
+  --oui-bg: #f1f0f7;
+  --oui-surface: rgba(255, 255, 255, 0.86);
+  --oui-surface-2: rgba(var(--oui-accent-rgb), 0.07);
+  --oui-surface-3: rgba(var(--oui-accent-rgb), 0.14);
+  --oui-inset: rgba(var(--oui-accent-rgb), 0.06);
+  --oui-stroke: rgba(var(--oui-accent-rgb), 0.3);
+  --oui-stroke-strong: rgba(var(--oui-accent-rgb), 0.55);
+  --oui-glass: rgba(246, 245, 251, 0.94);
+}
+html[data-look="visor"] body::before {
+  background:
+    radial-gradient(90% 40% at 50% -5%, rgba(var(--oui-backdrop-rgb), 0.28), transparent 70%),
+    linear-gradient(rgba(var(--oui-accent-rgb), 0.05) 1px, transparent 1px) 0 0 / 24px 24px,
+    linear-gradient(90deg, rgba(var(--oui-accent-rgb), 0.05) 1px, transparent 1px) 0 0 / 24px 24px,
+    var(--oui-bg);
+}
+html[data-look="visor"] .oui-card {
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+  box-shadow: none;
+  background:
+    linear-gradient(var(--oui-visor-tick), var(--oui-visor-tick)) 0 0 / 14px 2px no-repeat,
+    linear-gradient(var(--oui-visor-tick), var(--oui-visor-tick)) 0 0 / 2px 14px no-repeat,
+    linear-gradient(var(--oui-visor-tick), var(--oui-visor-tick)) 100% 0 / 14px 2px no-repeat,
+    linear-gradient(var(--oui-visor-tick), var(--oui-visor-tick)) 100% 0 / 2px 14px no-repeat,
+    linear-gradient(var(--oui-visor-tick), var(--oui-visor-tick)) 0 100% / 14px 2px no-repeat,
+    linear-gradient(var(--oui-visor-tick), var(--oui-visor-tick)) 0 100% / 2px 14px no-repeat,
+    linear-gradient(var(--oui-visor-tick), var(--oui-visor-tick)) 100% 100% / 14px 2px no-repeat,
+    linear-gradient(var(--oui-visor-tick), var(--oui-visor-tick)) 100% 100% / 2px 14px no-repeat,
+    var(--oui-surface);
+}
+html[data-look="visor"] :is(.oui-page-title, .oui-card-title) { font-family: var(--oui-font-mono); text-transform: uppercase; letter-spacing: 0.12em; }
+html[data-look="visor"] .oui-card-title { font-size: 15px; }
+html[data-look="visor"] :is(.oui-value, .print-big__value, .zoffset-readout__value) { font-family: var(--oui-font-mono); font-weight: 500; text-shadow: 0 0 14px rgba(var(--oui-accent-rgb), 0.5); }
+html[data-look="visor"] :where(.oui-btn:not(.oui-btn--quiet), .header-btn:not(.header-btn--danger), .oui-chip) { box-shadow: inset 0 0 0 1px rgba(var(--oui-accent-rgb), 0.45); }
+html[data-look="visor"] :is(.oui-btn--primary:not(:disabled), .oui-segmented > button.is-selected, .bottom-nav__pill, .header-tabs__pill) {
+  background: rgba(var(--oui-accent-rgb), 0.18);
+  color: var(--oui-accent-text);
+  box-shadow: inset 0 0 0 1px var(--oui-accent), 0 0 12px rgba(var(--oui-accent-rgb), 0.35);
+}
+html[data-look="visor"] .oui-progress__bar:not(.oui-progress__bar--ok, .oui-progress__bar--warn, .oui-progress__bar--danger) {
+  border-radius: 0;
+  background: repeating-linear-gradient(90deg, var(--oui-accent) 0 6px, transparent 6px 8px);
+  filter: drop-shadow(0 0 4px rgba(var(--oui-accent-rgb), 0.8));
+}
+
+/* ---- Phosphor: a terminal screen. Monospaced text that glows in the colour, dashed frames, square corners, the chosen
+   thing in inverse video. On the light page it reads as a printout: no glow and no lines. ---- */
+html[data-look="phosphor"] {
+  --oui-font: var(--oui-font-mono);
+  --oui-r-card: 0px;
+  --oui-r-tile: 0px;
+  --oui-r-field: 0px;
+  --oui-r-row: 0px;
+  --oui-r-pill: 0px;
+}
+html[data-look="phosphor"]:not([data-mode="light"]) {
+  --oui-bg: #07050c;
+  --oui-surface: rgba(var(--oui-backdrop-rgb), 0.06);
+  --oui-surface-2: rgba(var(--oui-backdrop-rgb), 0.11);
+  --oui-surface-3: rgba(var(--oui-backdrop-rgb), 0.2);
+  --oui-inset: rgba(0, 0, 0, 0.45);
+  --oui-stroke: rgba(var(--oui-accent-rgb), 0.32);
+  --oui-stroke-strong: rgba(var(--oui-accent-rgb), 0.6);
+  --oui-glass: rgba(8, 6, 14, 0.95);
+  --oui-text: color-mix(in srgb, var(--oui-accent) 30%, #ffffff);
+  --oui-text-2: color-mix(in srgb, var(--oui-accent) 45%, #d6d6de);
+  --oui-text-3: color-mix(in srgb, var(--oui-accent) 55%, #a8a8b4);
+}
+html[data-look="phosphor"]:not([data-mode="light"]) body { text-shadow: 0 0 6px rgba(var(--oui-accent-rgb), 0.45); }
+html[data-look="phosphor"]:not([data-mode="light"]) body::before {
+  background:
+    repeating-linear-gradient(0deg, rgba(0, 0, 0, 0.3) 0 1px, transparent 1px 3px),
+    radial-gradient(120% 80% at 50% 40%, rgba(var(--oui-backdrop-rgb), 0.16), transparent 70%),
+    var(--oui-bg);
+}
+html[data-mode="light"][data-look="phosphor"] { --oui-bg: #f6f4ee; --oui-surface: #fbfaf6; }
+html[data-mode="light"][data-look="phosphor"] body::before { background: var(--oui-bg); }
+html[data-look="phosphor"] :is(.oui-card, .bottom-nav) {
+  border-style: dashed;
+  border-color: var(--oui-stroke-strong);
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+  box-shadow: none;
+}
+html[data-look="phosphor"] :is(.oui-page-title, .oui-card-title) { text-transform: uppercase; letter-spacing: 0.04em; }
+html[data-look="phosphor"] :where(.oui-btn:not(.oui-btn--quiet), .header-btn:not(.header-btn--danger), .oui-chip) { box-shadow: inset 0 0 0 1px var(--oui-stroke-strong); }
+html[data-look="phosphor"] :is(.oui-btn--primary:not(:disabled), .oui-segmented > button.is-selected, .bottom-nav__pill, .header-tabs__pill) {
+  background: var(--oui-accent-strong);
+  color: var(--oui-on-accent);
+  box-shadow: none;
+  text-shadow: none;
+}
+html[data-look="phosphor"] :is(.bottom-nav__tab, .header-tabs__tab).is-active { color: var(--oui-on-accent); text-shadow: none; }
+html[data-look="phosphor"] .oui-progress { border-radius: 0; box-shadow: inset 0 0 0 1px var(--oui-stroke-strong); }
+html[data-look="phosphor"] .oui-progress__bar:not(.oui-progress__bar--ok, .oui-progress__bar--warn, .oui-progress__bar--danger) {
+  border-radius: 0;
+  background: repeating-linear-gradient(90deg, var(--oui-accent) 0 7px, transparent 7px 9px);
+}
+
+/* ---- Paper: warm paper and ink, serif titles and numbers, thin rules, no glow, no blur and no shadow. At night the
+   paper turns a warm dark brown. ---- */
+html[data-look="paper"] {
+  --oui-bg: #1b1916;
+  --oui-surface: #23211d;
+  --oui-surface-2: #2b2924;
+  --oui-surface-3: #36332d;
+  --oui-inset: #151411;
+  --oui-stroke: #3a372f;
+  --oui-stroke-strong: #57534a;
+  --oui-glass: rgba(35, 33, 29, 0.97);
+  --oui-glass-solid: #23211d;
+  --oui-text: #ece6d8;
+  --oui-text-2: #c4bdae;
+  --oui-text-3: #aaa395;
+  --oui-r-card: 6px;
+  --oui-r-tile: 4px;
+  --oui-r-field: 4px;
+  --oui-r-pill: 6px;
+  --oui-paper-serif: Georgia, "Iowan Old Style", "Noto Serif", "Times New Roman", serif;
+}
+html[data-mode="light"][data-look="paper"] {
+  --oui-bg: #f1ede3;
+  --oui-surface: #faf8f2;
+  --oui-surface-2: #f3efe5;
+  --oui-surface-3: #e8e2d4;
+  --oui-inset: #ece7db;
+  --oui-stroke: #d9d2c2;
+  --oui-stroke-strong: #b9b2a2;
+  --oui-glass: rgba(250, 248, 242, 0.97);
+  --oui-glass-solid: #faf8f2;
+  --oui-text: #23211d;
+  --oui-text-2: #4d493f;
+  --oui-text-3: #5c584f;
+}
+html[data-look="paper"] body::before { background: var(--oui-bg); }
+html[data-look="paper"] :is(.oui-card, .bottom-nav, .app-header) { -webkit-backdrop-filter: none; backdrop-filter: none; box-shadow: none; }
+html[data-look="paper"] :is(.oui-page-title, .oui-card-title, .oui-value, .print-big__value, .zoffset-readout__value) { font-family: var(--oui-paper-serif); }
+html[data-look="paper"] .oui-card-title { font-size: 19px; }
+html[data-look="paper"] .oui-segmented > button.is-selected { background: var(--oui-text); color: var(--oui-surface); box-shadow: none; }
+html[data-look="paper"] .oui-progress__bar:not(.oui-progress__bar--ok, .oui-progress__bar--warn, .oui-progress__bar--danger) { background: var(--oui-accent-strong); }
+
+/* ---- Dusk: a violet sky that turns pink at the top, cards lit from above, buttons and bars from the colour to pink
+   with a glow, wide titles in capitals ---- */
+html[data-look="dusk"] {
+  --oui-bg: #0c0617;
+  --oui-surface: rgba(var(--oui-backdrop-rgb), 0.14);
+  --oui-surface-2: rgba(255, 255, 255, 0.06);
+  --oui-surface-3: rgba(255, 255, 255, 0.11);
+  --oui-stroke: rgba(255, 120, 220, 0.22);
+  --oui-stroke-strong: rgba(255, 140, 230, 0.42);
+  --oui-glass: rgba(24, 10, 44, 0.84);
+  --oui-r-card: 18px;
+  --oui-r-tile: 14px;
+  --oui-r-field: 12px;
+  --oui-r-pill: 12px;
+  --oui-dusk-pink: #ff5fc8;
+}
+html[data-mode="light"][data-look="dusk"] {
+  --oui-bg: #fbf3fb;
+  --oui-surface: rgba(255, 255, 255, 0.8);
+  --oui-surface-2: rgba(200, 60, 160, 0.06);
+  --oui-surface-3: rgba(200, 60, 160, 0.11);
+  --oui-stroke: rgba(200, 60, 160, 0.18);
+  --oui-stroke-strong: rgba(200, 60, 160, 0.34);
+  --oui-glass: rgba(255, 248, 254, 0.88);
+  --oui-dusk-pink: #e0409f;
+}
+html[data-look="dusk"] body::before {
+  background:
+    radial-gradient(130% 30% at 50% -4%, rgba(255, 95, 200, 0.3), transparent 70%),
+    radial-gradient(120% 50% at 50% 0%, rgba(var(--oui-backdrop-rgb), 0.45), transparent 75%),
+    var(--oui-bg);
+}
+html[data-look="dusk"]:not([data-mode="light"]) .oui-card {
+  background: linear-gradient(180deg, rgba(var(--oui-backdrop-rgb), 0.24), rgba(var(--oui-backdrop-rgb), 0.08));
+  box-shadow: inset 0 1px 0 rgba(255, 180, 240, 0.16), 0 12px 30px rgba(255, 60, 200, 0.08);
+}
+html[data-look="dusk"] :is(.oui-page-title, .oui-card-title) { text-transform: uppercase; letter-spacing: 0.08em; }
+html[data-look="dusk"] .oui-card-title { font-size: 15px; font-weight: 700; }
+html[data-look="dusk"] :is(.oui-btn--primary:not(:disabled), .oui-segmented > button.is-selected, .bottom-nav__pill, .header-tabs__pill) {
+  background: linear-gradient(90deg, var(--oui-accent-strong), color-mix(in srgb, var(--oui-accent-strong) 45%, var(--oui-dusk-pink)));
+  color: var(--oui-on-accent);
+  box-shadow: 0 0 14px rgba(255, 95, 200, 0.4);
+}
+html[data-look="dusk"] :is(.bottom-nav__tab, .header-tabs__tab).is-active { color: var(--oui-on-accent); }
+html[data-look="dusk"] .oui-progress__bar:not(.oui-progress__bar--ok, .oui-progress__bar--warn, .oui-progress__bar--danger) {
+  background: linear-gradient(90deg, var(--oui-accent), var(--oui-dusk-pink));
+  box-shadow: 0 0 12px rgba(255, 95, 200, 0.6);
+}

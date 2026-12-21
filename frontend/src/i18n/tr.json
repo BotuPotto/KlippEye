@@ -3241,5 +3241,10 @@
  "{count} behind": "{count} geride",
  "{count} updates": "{count} güncelleme",
  "Not reloaded: you have unsaved changes.": "Yeniden yüklenmedi: kaydedilmemiş değişiklikler var.",
- "Warping": "Çarpılma (warping)"
+ "Warping": "Çarpılma (warping)",
+ "Thick outlines and hard shadows, bold titles, your colour in solid blocks": "Kalın çerçeveler ve sert gölgeler, kalın başlıklar, rengin dolu bloklarda",
+ "A dark grid, thin lines with marked corners, glowing numbers": "Koyu bir ızgara, köşeleri işaretli ince çizgiler, parlayan sayılar",
+ "A terminal screen: monospaced text that glows, dashed frames": "Bir terminal ekranı: parlayan eş aralıklı yazı, kesik çizgili çerçeveler",
+ "Warm paper and ink, serif titles, no glow and no shadow": "Sıcak kâğıt ve mürekkep, tırnaklı başlıklar, parıltı ve gölge yok",
+ "A violet sky turning pink, glowing buttons from your colour to pink": "Pembeye dönen mor bir gökyüzü, renginden pembeye parlayan düğmeler"
 }

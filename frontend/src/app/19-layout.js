@@ -331,9 +331,9 @@ function arrangeCards(page, cards, column = "main") {
 /* ---------------------------------------------------------------------------
    The look (1.53): css/90-looks.css dresses the page after another phone
    ------------------------------------------------------------------------- */
-const LOOKS = ["oneui", "glass", "material", "hyperos", "studio", "soft", "fluent", "aurora", "night"];
+const LOOKS = ["oneui", "glass", "material", "hyperos", "studio", "soft", "fluent", "aurora", "night", "block", "visor", "phosphor", "paper", "dusk"];
 // 1.194: names of our own (the ids stay: they are kept in the settings)
-const lookLabel = (id) => ({ oneui: "Classic", glass: "Crystal", material: "Tint", hyperos: "Carbon", studio: "Line", soft: "Cloud", fluent: "Smoke", aurora: "Aurora", night: "Night" })[id];
+const lookLabel = (id) => ({ oneui: "Classic", glass: "Crystal", material: "Tint", hyperos: "Carbon", studio: "Line", soft: "Cloud", fluent: "Smoke", aurora: "Aurora", night: "Night", block: "Block", visor: "Visor", phosphor: "Phosphor", paper: "Paper", dusk: "Dusk" })[id];
 const lookDetail = (id) =>
   ({
     oneui: tx("Glass cards on the logo's glow (the default)"),
@@ -345,6 +345,11 @@ const lookDetail = (id) =>
     fluent: tx("Smoky glass and square corners"),
     aurora: tx("A slowly moving glow of your colour behind glass cards"),
     night: tx("Deep glass tinted by your colour, glowing buttons and marker"),
+    block: tx("Thick outlines and hard shadows, bold titles, your colour in solid blocks"),
+    visor: tx("A dark grid, thin lines with marked corners, glowing numbers"),
+    phosphor: tx("A terminal screen: monospaced text that glows, dashed frames"),
+    paper: tx("Warm paper and ink, serif titles, no glow and no shadow"),
+    dusk: tx("A violet sky turning pink, glowing buttons from your colour to pink"),
   })[id];
 function applyLook() {
   const look = layoutStore.snapshot().look;

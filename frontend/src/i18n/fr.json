@@ -3241,5 +3241,10 @@
  "{count} behind": "{count} de retard",
  "{count} updates": "{count} mises à jour",
  "Not reloaded: you have unsaved changes.": "Page non rechargée : des modifications ne sont pas enregistrées.",
- "Warping": "Déformation (warping)"
+ "Warping": "Déformation (warping)",
+ "Thick outlines and hard shadows, bold titles, your colour in solid blocks": "Contours épais et ombres franches, titres en gras, ta couleur en blocs pleins",
+ "A dark grid, thin lines with marked corners, glowing numbers": "Une grille sombre, des lignes fines aux coins marqués, des chiffres lumineux",
+ "A terminal screen: monospaced text that glows, dashed frames": "Un écran de terminal : texte à chasse fixe qui brille, cadres en pointillés",
+ "Warm paper and ink, serif titles, no glow and no shadow": "Papier chaud et encre, titres à empattements, sans lueur ni ombre",
+ "A violet sky turning pink, glowing buttons from your colour to pink": "Un ciel violet qui vire au rose, des boutons lumineux de ta couleur au rose"
 }
