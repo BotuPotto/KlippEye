@@ -7,7 +7,7 @@ Fixes from the final review of the 17 Dec audit.
 - With the password on, the camera address the service uses to fetch its own picture carries an internal key. The site on
   port 80 no longer passes it on to a camera block copied from the old page, so a camera on another device never sees it.
 - `/api/gcode` takes only `script`, as 1.198.21 said. `/api/health` is gone: nothing called it.
-- The AI monitor's «PAUSE» is read the same way by the service and by the notifier (the whole word).
+- The AI monitor's «PAUSE» is read the same way by the service and by the notifier: «PAUSED» counts, «PAUSING» does not.
 - A print queued right after an alarm is watched at once, even with a long «Pause after an alarm».
 - Changing the language, and the «Reload» button on the software page, wait when you have unsaved edits, as a pull down to
   refresh does.

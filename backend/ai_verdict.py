@@ -200,7 +200,7 @@ AI_DEFECT_KEYS = ("spaghetti", "empty_bed", "layer_shift", "warping")
 def normalize_action(value):
     """The AI's advice as CONTINUE / PAUSE / CANCEL; "" when there is none."""
     text = str(value or "").upper()
-    # 1.198.22: PAUSE as a whole word on both sides (an Italian «PAUSA» is no action, 1.198.5).
+    # 1.198.22: PAUSE spelled out on both sides («PAUSED» counts; an Italian «PAUSA» or «PAUSING» is no action, 1.198.5).
     # 1.198.9: written twice: Watcher._level in notifier/klippeye_notifier.py reads the first word the same way.
     # 1.149.0: the first word only: a copied template («CONTINUE|PAUSE|CANCEL») or a negation («PAUSE (do not cancel)») is no stop
     word = re.match(r"\W*(CANCEL|PAUSE|CONTIN)", text)
