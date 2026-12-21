@@ -1363,7 +1363,7 @@ BRAIN_GROUPS, BRAIN_SPEC, BRAIN_COERCE = None, None, None
 def load_brain_spec():
     """The thresholds exactly as the real backend declares them (and its own validation), read from its source."""
     global BRAIN_GROUPS, BRAIN_SPEC, BRAIN_COERCE
-    path = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", "backend", "klippeye_backend.py")
+    path = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", "backend", "monitor_config.py")
     tree = ast.parse(open(path, encoding="utf-8").read())
     for node in tree.body:
         if isinstance(node, ast.Assign) and isinstance(node.targets[0], ast.Name):

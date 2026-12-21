@@ -3,6 +3,8 @@
 target-version = "py39"  # the oldest Python install.sh accepts (Debian 11)
 line-length = 320
 extend-exclude = ["tests/backend/fixtures", "tests/e2e/.work", "tests/e2e/shims", "*.ipynb"]
+# 1.198.23: set by the service before a part of the backend runs (klippeye_backend.py _load_part): the service itself, and the monitor
+builtins = ["host", "monitor"]
 
 [tool.ruff.lint]
 select = ["E9", "F", "B"]

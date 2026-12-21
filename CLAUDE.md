@@ -20,7 +20,7 @@ A dashboard and AI print monitor for **Klipper** printers, made to run on the pr
 
 | Part | Where | What it does |
 |---|---|---|
-| Backend | `backend/klippeye_backend.py` (+ modules in `backend/`) | Flask app served by waitress on **port 8085** (`SERVER_THREADS = 12`). Serves the dashboard, proxies Moonraker's API (`proxy_moonraker`), the camera, the AI monitor, settings, access control (`access.py`), recordings, print reviews, MQTT (`mqtt_bridge.py`), HTTPS relay (`https_relay.py`), printer functions/macros (`printer_macros.py`), the AI services (`ai_services.py`). |
+| Backend | `backend/klippeye_backend.py` (+ modules in `backend/`) | Flask app served by waitress on **port 8085** (`SERVER_THREADS = 12`). `klippeye_backend.py` keeps start-up, the access guard (`access.py`), the Moonraker proxy and the other routes; the AI monitor is `monitor.py` (settings in `monitor_config.py`) and its routes, the camera's and the updates' are Blueprints in `routes_monitor.py`, `routes_camera.py` and `routes_updates.py` (1.198.23). Also: recordings, print reviews, MQTT (`mqtt_bridge.py`), HTTPS relay (`https_relay.py`), printer functions/macros (`printer_macros.py`), the AI services (`ai_services.py`). |
 | Web front | `scripts/web_front.py` | Optional nginx site that puts KlippEye on **port 80** (`klippeye web main`); `/websocket` and the file uploads go straight to Moonraker after nginx asks KlippEye (`auth_request` to `/api/auth/check`, 1.133.1: password and guests); `restore` gives port 80 back. |
 | Notifier | `notifier/klippeye_notifier.py` | Separate systemd service, standard library only. Reads Moonraker and the backend; sends notifications (ntfy, and Firebase for the app); the **automatic pause / cancel** on AI verdicts, only when the owner switched them on (N verdicts in a row, defect filters, once per print). Reads the dashboard's settings from Moonraker's database (namespace `klippeye`). |
 | Dashboard | `frontend/src/` → `frontend/klippeye_frontend.html` | One self-contained HTML page (React 18 without JSX, `h()` = `React.createElement`), built by `python3 frontend/build.py` (no npm, no network). Phone layout below 1100 px, desktop layout from 1100 px. |
@@ -48,7 +48,10 @@ Home Assistant / MQTT, updates, guided set-up. A help button (`HelpButton`) next
 
 | Module | What it is |
 |---|---|
-| `klippeye_backend.py` | the service: settings (`CONFIG_SPEC`, `MonitorConfig`), access guard, Moonraker proxy, all `/api/*` routes, the monitor (`LightDetector`), `LocalAi`, startup |
+| `klippeye_backend.py` | the service: start-up, the access guard and the access routes, the Moonraker proxy, the other `/api/*` routes (settings pages, logs, files, schedule, macros, notifications, HTTPS, web, MQTT), the camera calibration's glue (`camera_cal`). It loads the four files below with `_load_part` (1.198.23) |
+| `monitor.py` | the AI monitor: alert history, picture fetching, `LightDetector`, `LocalAi`, `effective_config`, the labels and what the monitor learns from them (1.198.23) |
+| `monitor_config.py` | `CONFIG_SPEC`, `CONFIG_GROUPS`, `MonitorConfig`: the monitor's settings (literals only, 1.198.23) |
+| `routes_monitor.py`, `routes_camera.py`, `routes_updates.py` | Blueprints: the monitor's routes (settings, status, alerts, local model, reviews, recordings); the camera's (photo, calibration); the update channel, diagnosis and version (1.198.23) |
 | `access.py` | optional password, signed tokens, guest role, host and origin checks |
 | `ai_services.py` | the online AI services (Groq, Gemini, OpenAI, Anthropic, Mistral, OpenRouter, Meta, Together, Fireworks, custom), keys, chains, model lists |
 | `ai_precision.py` | how often the AI's verdict matched the real state of the print |
@@ -82,13 +85,13 @@ Home Assistant / MQTT, updates, guided set-up. A help button (`HelpButton`) next
 - `--oui-dur-exit` in `00-tokens.css` ↔ `LAYER_EXIT_MS` in `app/22-motion.js`;
 - `guess_z_moves` in `backend/camera_calibration.py` ↔ `guessZMoves` in `frontend/src/app/13-capabilities.js`;
 - `PRINTER_TEMP_OBJECT` (backend) ↔ `TEMP_OBJECT` in `frontend/src/app/43a-temperatures.js`;
-- `CONFIG_SPEC` (backend) ↔ its translations and the settings page (`59a-detector-settings.js`);
-- the monitor's `stats["status"]` lines (`klippeye_backend.py`, `monitor_core.py`) ↔ `DETECTOR_STATUS_TEXTS` in
+- `CONFIG_SPEC` (`monitor_config.py`) ↔ its translations and the settings page (`59a-detector-settings.js`);
+- the monitor's `stats["status"]` lines (`klippeye_backend.py`, `monitor.py`, `monitor_core.py`) ↔ `DETECTOR_STATUS_TEXTS` in
   `app/55-ai-monitor.js` (`tests/backend/test_status_texts.py` checks them).
 
 ## 2. The AI monitor (the core; read the code before changing it)
 
-The loop is `LightDetector.loop` in `backend/klippeye_backend.py`: while a **real** print runs (`real_print_check`, in `ai_verdict.py`:
+The loop is `LightDetector.loop` in `backend/monitor.py`: while a **real** print runs (`real_print_check`, in `ai_verdict.py`:
 warm-up seconds, minimum progress, hotend at temperature), one check every `check_interval` (3 s):
 
 1. **Motion detection** (`backend/monitor_core.py`, `FrameJudge.judge`): background = median of 7 pictures over
@@ -228,7 +231,8 @@ warm-up seconds, minimum progress, hotend at temperature), one check every `chec
   (`# 1.130: …`). Optional helpers fail soft (`except Exception: # a help only`), never in the way of the monitor.
   Writes are atomic: `atomic.write_text` (`backend/atomic.py`: own temp name, fsync, `os.replace`; `write_json_atomic` uses
   it), private files mode 600. Never a plain `open(path, "w")` on a file that holds settings or labels.
-- `CONFIG_SPEC` in the backend is read as plain data by the tests' mock server (`ast.literal_eval`): literals only.
+- `CONFIG_SPEC` and `CONFIG_GROUPS` (`backend/monitor_config.py`) are read as plain data (the mock server with `ast.literal_eval`, `i18n.py` by text): literals only.
+- The service loads `monitor.py` and `routes_*.py` with `_load_part` (`klippeye_backend.py`): the part runs with `host` (the service's own names, read when used) already set, so what a part needs from the service is written `host.NAME` and the monitor's names in the route files `monitor.NAME` (ruff knows both as builtins). A new route of those areas goes in its `routes_*.py` with `@bp.route`. The tests read and patch a name where the code reads it: `<service>.monitor.detector`, `<service>.routes_updates.new_release_to_run`, while `MOONRAKER_URL`, `DATA_DIR`, `AI_CONFIG_PATH` stay on the service.
 - Dashboard JS stays within **ES2020** (Android WebView). Texts in `tx()`; same English word, two meanings: `txc()`.
 - ruff settings in `pyproject.toml`.
 
@@ -293,7 +297,7 @@ Status only. The history of every change is in `CHANGELOG.md` and in the plans; 
   70 findings (7 Must: the monitor blind when the online AI is unreachable, an unconfirmed CANCEL on a paused print, the
   camera behind the password on port 80, a guest SSRF, unlimited request bodies, the Kaggle notebook on a branch without
   the kept-out filter, pull-to-refresh over unsaved edits). 13 tasks and one optional (O1, the backend split); approved
-  by the owner on 18 Dec; tasks 1 to 13 done (1.198.9 to 1.198.21, app 1.10.4), final-review fixes 1.198.22; left as the owner's call: waitress's 1 GiB body limit (SECURITY.md); O1 waits for the owner.
+  by the owner on 18 Dec; tasks 1 to 13 done (1.198.9 to 1.198.21, app 1.10.4), final-review fixes 1.198.22, O1 (the backend split into `monitor.py`, `monitor_config.py` and three route files) done in 1.198.23; left as the owner's call: waitress's 1 GiB body limit (SECURITY.md).
 - **Missing features** (`docs/superpowers/plans/2026-12-01-missing-features.md`, the owner's list of 1 Dec): 13 tasks
   (pad labels at 320 px, last hand colours, Klipper config warnings, Moonraker announcements, «finished» moment on Home,
   web manifest, PID button, all cameras at once, more notification services, other Moonraker address / several
@@ -428,4 +432,4 @@ Status only. The history of every change is in `CHANGELOG.md` and in the plans; 
 
 ### Open PRs
 Check with `gh api "repos/BotuPotto/KlippEye/pulls?state=open" --jq '.[]|"\(.number) \(.head.ref) \(.title)"'`; a
-stacked PR says «Built on #N» on its first line. Update this line in any PR that opens or closes others. At the time of writing (21 Dec, 1.198.22): none is open besides the one of this note.
+stacked PR says «Built on #N» on its first line. Update this line in any PR that opens or closes others. At the time of writing (21 Dec, 1.198.23): none is open besides the one of this note.

@@ -26,6 +26,7 @@ import fakes  # noqa: E402
 
 ROOT = os.path.dirname(os.path.dirname(HERE))   # the repository
 NEW_BRAIN = os.path.join(ROOT, "backend", "klippeye_backend.py")
+sys.path.insert(0, os.path.join(ROOT, "backend"))   # the pure parts of the backend (ai_verdict.py, ...) are read as they are
 QUICK = "--quick" in sys.argv
 
 passed, failed = 0, 0
@@ -68,6 +69,14 @@ def _raises(fn):
     return None
 
 
+def copy_backend(folder):
+    """1.198.23: the service and its parts (backend/*.py) into `folder`/backend, where a test wants them beside no VERSION file."""
+    os.makedirs(os.path.join(folder, "backend"), exist_ok=True)
+    for name in os.listdir(os.path.dirname(NEW_BRAIN)):
+        if name.endswith(".py"):
+            shutil.copy(os.path.join(os.path.dirname(NEW_BRAIN), name), os.path.join(folder, "backend", name))
+
+
 def load_brain(path, data_dir, fake=None, brain_json=None, name=None):
     """Imports a fresh copy of the Brain with its own data folder (and optionally a prepared monitor.json)."""
     os.makedirs(data_dir, exist_ok=True)
@@ -90,7 +99,7 @@ def load_brain(path, data_dir, fake=None, brain_json=None, name=None):
 def stop_all():
     for module in _modules:
         try:
-            module.detector.stop()
+            module.monitor.detector.stop()
         except Exception:
             pass
 
@@ -145,8 +154,8 @@ def fresh_ai(post):
     cur, prev = os.path.join(dd, "a.jpg"), os.path.join(dd, "a_prima.jpg")
     open(cur, "wb").write(fakes.jpeg(fakes.frame(BLOB)))
     open(prev, "wb").write(fakes.jpeg(fakes.frame()))
-    b_ai.detector.last_ai_call = 0
-    b_ai.AI_CONFIRM_DELAY_S = 0  # 1.102: the second look of a stop, at once in the tests
+    b_ai.monitor.detector.last_ai_call = 0
+    b_ai.monitor.AI_CONFIRM_DELAY_S = 0  # 1.102: the second look of a stop, at once in the tests
     return b_ai, cur, prev
 
 
@@ -203,8 +212,8 @@ def _two_services(post, second_opinion=True):
     json.dump({"version": 2, "keys": {"groq": "g" * 30, "gemini": "AIza" + "x" * 30}, "monitor": {"provider": "groq", "model": ""},
                "logs": {"provider": "groq", "model": ""}, "monitor_backups": [{"provider": "gemini", "model": ""}], "second_opinion": second_opinion},
               open(b.AI_CONFIG_PATH, "w"))
-    b.detector._ai_picture = lambda suffix, _c=c: _c
-    b.detector._local_on_file = lambda path: None   # 1.124: no local opinion of the new picture unless a test gives one
+    b.monitor.detector._ai_picture = lambda suffix, _c=c: _c
+    b.monitor.detector._local_on_file = lambda path: None   # 1.124: no local opinion of the new picture unless a test gives one
     b.moonraker_status = lambda query, timeout=3: {"print_stats": {"state": "printing", "filename": "x.gcode"}}
     return b, c, p
 

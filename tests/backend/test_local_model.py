@@ -68,21 +68,21 @@ check("1.103: the service restarts during the print: the same review goes on", _
 _rvb = load_brain(NEW_BRAIN, tmp(), fake=fake, brain_json={"values": {"enabled": False}})
 _rvc = _rvb.app.test_client()
 _t0 = time.time() - 3600
-_rvb.reviews.observe("printing", "benchy.gcode", _t0)
-_rvb.reviews.add_frame(fakes.frame(), _t0 + 10, {"progress": 1.0})
-_rvb.reviews.observe("complete", "", _t0 + 1800)
+_rvb.monitor.reviews.observe("printing", "benchy.gcode", _t0)
+_rvb.monitor.reviews.add_frame(fakes.frame(), _t0 + 10, {"progress": 1.0})
+_rvb.monitor.reviews.observe("complete", "", _t0 + 1800)
 for _k, _when in enumerate((_t0 + 600, _t0 + 1200)):
-    _rvb.record_alert({"outcome": "analysed", "action": "CONTINUE", "filename": "benchy.gcode", "trigger_time": _when})
+    _rvb.monitor.record_alert({"outcome": "analysed", "action": "CONTINUE", "filename": "benchy.gcode", "trigger_time": _when})
     time.sleep(1.05)
-_rvb.record_alert({"outcome": "analysed", "action": "CONTINUE", "filename": "other.gcode", "trigger_time": _t0 + 900})
+_rvb.monitor.record_alert({"outcome": "analysed", "action": "CONTINUE", "filename": "other.gcode", "trigger_time": _t0 + 900})
 _g = _rvc.get("/api/print/review").get_json()
 check("1.103: GET /api/print/review: the print just ended, its pictures, the kinds of problem", _g["ok"] and _g["review"]["file"] == "benchy.gcode" and _g["review"]["thumbs"] and "spaghetti" in _g["problems"], _g)
 _r = _rvc.get("/api/print/review/%s/%d.jpg" % (_g["review"]["id"], _g["review"]["thumbs"][0]["n"]))
 check("... its picture (jpeg); a strange name: 404", _r.status_code == 200 and _r.data[:2] == b"\xff\xd8" and _rvc.get("/api/print/review/..%2Fx/1.jpg").status_code == 404)
 _r.close()
 _p = _rvc.post("/api/print/review/" + _g["review"]["id"], json={"outcome": "ok"}).get_json()
-_labels = {e.get("filename"): [] for e in _rvb.read_alert_history(40)}
-for e in _rvb.read_alert_history(40):
+_labels = {e.get("filename"): [] for e in _rvb.monitor.read_alert_history(40)}
+for e in _rvb.monitor.read_alert_history(40):
     _labels[e.get("filename")].append(e.get("label"))
 check("1.103: «went fine»: the alarms of that print not judged yet become false alarms (the other print's stay)",
       _p["ok"] and _p["alarms_marked"] == 2 and _labels["benchy.gcode"] == ["false", "false"] and _labels["other.gcode"] == [None], (_p, _labels))
@@ -90,7 +90,7 @@ check("... and it is no longer asked about", _rvc.get("/api/print/review").get_j
 check("1.103: a wrong answer: 400; an unknown print: 404", _rvc.post("/api/print/review/" + _g["review"]["id"], json={"outcome": "maybe"}).status_code == 400
       and _rvc.post("/api/print/review/20200101-000000-x", json={"outcome": "ok"}).status_code == 404)
 _rvc.post("/api/backend/config", json={"values": {"print_review": False}})
-check("1.103: «Don't ask again» (print_review off): the service stops asking", _rvb.reviews.enabled is False and _rvc.get("/api/print/review").get_json()["enabled"] is False)
+check("1.103: «Don't ask again» (print_review off): the service stops asking", _rvb.monitor.reviews.enabled is False and _rvc.get("/api/print/review").get_json()["enabled"] is False)
 
 print("== 1.106: the local model in the monitor")
 _lb = load_brain(NEW_BRAIN, tmp(), fake=fake, brain_json={"values": {"enabled": False}})
@@ -98,23 +98,23 @@ _lc = _lb.app.test_client()
 _g = _lc.get("/api/local_model").get_json()
 check("1.114: KlippEye's own model (models/base/) is loaded when there is none of yours", _g["ok"] and _g["available"] is True and _g["source"] == "base"
       and _g["version"] == json.load(open(os.path.join(ROOT, "models", "base", "model.json")))["version"], _g)
-_s, _e = _lb.local_ai.model.predict(fakes.frame())
+_s, _e = _lb.monitor.local_ai.model.predict(fakes.frame())
 check("... it rates a camera picture (a score from 0 to 1, its embedding)", 0.0 <= _s <= 1.0 and _e is not None and len(_e) == 1024, (_s, None if _e is None else len(_e)))
 _levels = json.load(open(os.path.join(ROOT, "models", "base", "model.json"))).get("levels")
 if _levels:
     check("1.130: the model's own levels («in doubt», «sure») are used while the settings are the defaults",
-          (_lb.detector.local_doubt, _lb.detector.local_sure) == (_levels["doubt"], _levels["sure"]) and _g["levels"]["from_model"] is True, (_g.get("levels"), _levels))
+          (_lb.monitor.detector.local_doubt, _lb.monitor.detector.local_sure) == (_levels["doubt"], _levels["sure"]) and _g["levels"]["from_model"] is True, (_g.get("levels"), _levels))
     _lc.post("/api/backend/config", json={"values": {"local_doubt": 40, "local_sure": 90}})
-    check("... values chosen by the person win", (_lb.detector.local_doubt, _lb.detector.local_sure) == (40, 90)
+    check("... values chosen by the person win", (_lb.monitor.detector.local_doubt, _lb.monitor.detector.local_sure) == (40, 90)
           and _lc.get("/api/local_model").get_json()["levels"]["from_model"] is False)
     _lc.post("/api/backend/config", json={"values": {"local_doubt": 35, "local_sure": 80}})
-    check("... back to the defaults: the model's again", (_lb.detector.local_doubt, _lb.detector.local_sure) == (_levels["doubt"], _levels["sure"]))
-_lb.LOCAL_MODEL_BASE_DIR = tmp()     # from here on: as if KlippEye had no model of its own
+    check("... back to the defaults: the model's again", (_lb.monitor.detector.local_doubt, _lb.monitor.detector.local_sure) == (_levels["doubt"], _levels["sure"]))
+_lb.monitor.LOCAL_MODEL_BASE_DIR = tmp()     # from here on: as if KlippEye had no model of its own
 _lc.post("/api/local_model", json={"reload": True})
 _g = _lc.get("/api/local_model").get_json()
 check("1.106: no model in models/base or the data folder: none in use, the monitor as before", _g["ok"] and _g["available"] is False, _g)
-check("1.130: without a model the levels are the settings' (35 %, 80 %)", _g["levels"]["model"] is None and (_lb.detector.local_doubt, _lb.detector.local_sure) == (35, 80), _g["levels"])
-_det = _lb.detector
+check("1.130: without a model the levels are the settings' (35 %, 80 %)", _g["levels"]["model"] is None and (_lb.monitor.detector.local_doubt, _lb.monitor.detector.local_sure) == (35, 80), _g["levels"])
+_det = _lb.monitor.detector
 _frame = fakes.frame()
 _lb.AI_CONFIG_PATH = os.path.join(tmp(), "ai.json")
 json.dump({"keys": {"groq": "k" * 30}}, open(_lb.AI_CONFIG_PATH, "w"))   # an online AI that can be asked
@@ -133,7 +133,7 @@ class _FakeModel:
 
 
 def _with_scores(scores):
-    _lb.local_ai.model, _lb.local_ai.source = _FakeModel(scores), "base"
+    _lb.monitor.local_ai.model, _lb.monitor.local_ai.source = _FakeModel(scores), "base"
     _det.local_state = {}
     _det.cooldown_until = 0
 
@@ -171,7 +171,7 @@ check("... sure looks: three in a row instead of two", _r == [False, False, True
 _with_scores([0.5])
 check("... an alarm of the motion detection with a doubt is asked as before", _det._local_look(_frame, 5700.0, True) is True)
 _with_scores([0.9, 0.9])
-_r = [_det._local_look(_frame, 5500.0 + _lb.LOCAL_WARMUP_S + 15 * k, False) for k in range(2)]
+_r = [_det._local_look(_frame, 5500.0 + _lb.monitor.LOCAL_WARMUP_S + 15 * k, False) for k in range(2)]
 check("... after the first minutes: two sure looks again", _r == [False, True] and _det.local_state["early"] is False, _r)
 _det.print_real_at = None
 _lb.AI_CONFIG_PATH = os.path.join(tmp(), "ai.json")   # no key at all: no online AI can answer
@@ -180,7 +180,7 @@ _r = [_det._local_look(_frame, 6000.0 + 15 * k, False) for k in range(3)]
 _la = _det.last_analysis or {}
 check("1.164.0: no online AI can answer (no key): three sure looks propose a pause by themselves, with no switch (an alarm written)",
       _r == [False, False, False] and (_la.get("analysis") or {}).get("action") == "PAUSE" and (_la.get("analysis") or {}).get("local_only") is True
-      and (_lb.read_alert_history() or [{}])[0].get("outcome") == "local model", (_r, _la))
+      and (_lb.monitor.read_alert_history() or [{}])[0].get("outcome") == "local model", (_r, _la))
 check("1.141.0: the proposal says why no online AI judged: «unavailable» (a service that cannot answer)", (_la.get("analysis") or {}).get("local_reason") == "unavailable", _la)
 _det.ai_online = False
 _with_scores([0.95, 0.95, 0.95])
@@ -250,8 +250,8 @@ _det.ai_online = True
 _det.cooldown_until = 0
 _spec = {s["key"]: s for s in _lc.get("/api/backend/config").get_json()["spec"]}
 check("1.119: «Use the online AI» is a setting of the AI group, on by default", _spec.get("ai_online", {}).get("group") == "ia" and _spec["ai_online"]["default"] is True)
-_p = _lb.build_ai_prompt(12, "printing", "x.gcode", 40, 210, None, "en", {"score": 91, "why": "local_sure"})
-_p2 = _lb.build_ai_prompt(12, "printing", "x.gcode", 40, 210, None, "en", {"score": 55, "why": "motion+local"})
+_p = _lb.monitor.build_ai_prompt(12, "printing", "x.gcode", 40, 210, None, "en", {"score": 91, "why": "local_sure"})
+_p2 = _lb.monitor.build_ai_prompt(12, "printing", "x.gcode", 40, 210, None, "en", {"score": 55, "why": "motion+local"})
 check("1.106: the prompt tells the online AI the local model's rating (asked by it, or with an alarm of the motion detection)",
       "rates this picture 91% likely" in _p and "change that stays" not in _p and "change that stays" in _p2 and "55% likely" in _p2)
 _with_scores([0.4])
@@ -278,23 +278,23 @@ class _EmbedModel(_FakeModel):
         return score, [1.0] + [0.0] * 7
 
 
-_lb.local_ai.model, _lb.local_ai.source = _EmbedModel([0.2, 0.2]), "base"
-_lb.personal.layer = {"version": "test-1", "w": _lb.np.array([8.0] + [0.0] * 7), "b": 0.0, "weight": 0.5}
+_lb.monitor.local_ai.model, _lb.monitor.local_ai.source = _EmbedModel([0.2, 0.2]), "base"
+_lb.monitor.personal.layer = {"version": "test-1", "w": _lb.np.array([8.0] + [0.0] * 7), "b": 0.0, "weight": 0.5}
 _det.local_state, _det.cooldown_until = {}, 0
 _det._local_look(_frame, 9500.0, False)
 _off = _det.local_state["score"]
 _trained_on = []
-_train_later = _lb.train_personal_later
-_lb.train_personal_later = lambda why="": _trained_on.append(why)   # (no real training here: it would remove the layer above)
+_train_later = _lb.monitor.train_personal_later
+_lb.monitor.train_personal_later = lambda why="": _trained_on.append(why)   # (no real training here: it would remove the layer above)
 _lc.post("/api/backend/config", json={"personal_learning": True})
-_lb.train_personal_later = _train_later
+_lb.monitor.train_personal_later = _train_later
 _det.local_state = {}
 _det._local_look(_frame, 9600.0, False)
 _on = _det.local_state["score"]
 check("1.107: switched on, the personal layer's rating is blended with the base model's (off: the base model's alone)",
-      _lb.personal.enabled is True and _off == 20.0 and abs(_on - 59.98) < 0.1, (_off, _on))
+      _lb.monitor.personal.enabled is True and _off == 20.0 and abs(_on - 59.98) < 0.1, (_off, _on))
 check("... switching it on starts a training", _trained_on == ["switched on"], _trained_on)
-_lb.personal.layer = None
+_lb.monitor.personal.layer = None
 _r = _lc.get("/api/local_model/personal/export")
 import zipfile as _zf
 import io as _io
@@ -314,12 +314,12 @@ _r = _lc.post("/api/local_model/personal", json={"forget_imported": True}).get_j
 check("... removed again", _r["personal"]["imported"] == [] and _r["personal"]["have"]["failed"] == 0, _r)
 
 print("== 1.124: OpenCV and the local model help each other")
-check("1.124: two boxes about the same place, or not", _lb.same_place((0.1, 0.1, 0.1, 0.1), (0.12, 0.1, 0.08, 0.12)) and not _lb.same_place((0.1, 0.1, 0.1, 0.1), (0.5, 0.1, 0.1, 0.1))
-      and not _lb.same_place(None, (0.1, 0.1, 0.1, 0.1)))
+check("1.124: two boxes about the same place, or not", _lb.monitor.same_place((0.1, 0.1, 0.1, 0.1), (0.12, 0.1, 0.08, 0.12)) and not _lb.monitor.same_place((0.1, 0.1, 0.1, 0.1), (0.5, 0.1, 0.1, 0.1))
+      and not _lb.monitor.same_place(None, (0.1, 0.1, 0.1, 0.1)))
 check("1.124: a close look: a square around the box, with a margin, inside the picture",
-      _lb.crop_rect((0.4, 0.4, 0.1, 0.1), 1000, 500) == (350, 125, 550, 325) and _lb.crop_rect((0.95, 0.9, 0.05, 0.1), 1000, 500) == (850, 350, 1000, 500)
-      and _lb.crop_rect(None, 1000, 500) is None, (_lb.crop_rect((0.4, 0.4, 0.1, 0.1), 1000, 500), _lb.crop_rect((0.95, 0.9, 0.05, 0.1), 1000, 500)))
-_lb.personal.layer = None
+      _lb.monitor.crop_rect((0.4, 0.4, 0.1, 0.1), 1000, 500) == (350, 125, 550, 325) and _lb.monitor.crop_rect((0.95, 0.9, 0.05, 0.1), 1000, 500) == (850, 350, 1000, 500)
+      and _lb.monitor.crop_rect(None, 1000, 500) is None, (_lb.monitor.crop_rect((0.4, 0.4, 0.1, 0.1), 1000, 500), _lb.monitor.crop_rect((0.95, 0.9, 0.05, 0.1), 1000, 500)))
+_lb.monitor.personal.layer = None
 _det.local_enabled, _det.local_filter, _det.local_doubt, _det.local_sure, _det.local_every = True, True, 35, 80, 15
 _det.change_box, _det.change_at = None, None
 _with_scores([0.2])
@@ -329,7 +329,7 @@ _det.change_box, _det.change_at = (0.1, 0.1, 0.1, 0.1), 100.0
 _views = _det.local_views(_frame, 100.0)
 check("... a change seen by OpenCV: also a closer look at it (a square crop of the picture)",
       [n for n, _ in _views] == ["whole", "change"] and _views[1][1].shape[0] == _views[1][1].shape[1] < _frame.shape[0], [(n, v.shape) for n, v in _views])
-check("... forgotten after 5 minutes", [n for n, _ in _det.local_views(_frame, 100.0 + _lb.LOCAL_CHANGE_MEMORY_S + 1)] == ["whole"])
+check("... forgotten after 5 minutes", [n for n, _ in _det.local_views(_frame, 100.0 + _lb.monitor.LOCAL_CHANGE_MEMORY_S + 1)] == ["whole"])
 _det._bed_box = lambda z=None: (0.15, 0.36, 0.70, 0.61)   # 1.130: a calibrated camera: where the bed is
 _views = _det.local_views(_frame, 100.0)
 _fh, _fw = _frame.shape[:2]
@@ -337,20 +337,20 @@ check("1.130: a calibrated camera: the bed instead of the whole picture (the fra
       [n for n, _ in _views] == ["bed", "change"] and abs(_views[0][1].shape[1] - 0.70 * 1.08 * _fw) <= 2 and abs(_views[0][1].shape[0] - 0.61 * 1.08 * _fh) <= 2,
       [(n, v.shape) for n, v in _views])
 check("... the bed's view is not squared, with a small margin; almost the whole picture or nothing: no bed view",
-      _lb.bed_rect((0.1, 0.2, 0.5, 0.4), 1000, 500) == (80, 92, 620, 308) and _lb.bed_rect((0.0, 0.0, 1.0, 1.0), 1000, 500) is None
-      and _lb.bed_rect(None, 1000, 500) is None and _lb.bed_rect((0.5, 0.5, 0.01, 0.01), 1000, 500) is None, _lb.bed_rect((0.1, 0.2, 0.5, 0.4), 1000, 500))
-_saved_box = _lb.detector._bed_box
-_lb.detector._bed_box = lambda z=None: (0.1, 0.2, 0.3, 0.4 + (0.1 if z is None else z / 100.0))   # taller with the nozzle's height
+      _lb.monitor.bed_rect((0.1, 0.2, 0.5, 0.4), 1000, 500) == (80, 92, 620, 308) and _lb.monitor.bed_rect((0.0, 0.0, 1.0, 1.0), 1000, 500) is None
+      and _lb.monitor.bed_rect(None, 1000, 500) is None and _lb.monitor.bed_rect((0.5, 0.5, 0.01, 0.01), 1000, 500) is None, _lb.monitor.bed_rect((0.1, 0.2, 0.5, 0.4), 1000, 500))
+_saved_box = _lb.monitor.detector._bed_box
+_lb.monitor.detector._bed_box = lambda z=None: (0.1, 0.2, 0.3, 0.4 + (0.1 if z is None else z / 100.0))   # taller with the nozzle's height
 check("1.132.1: the personal layer's view is the bed alone, whatever the height the last print ended at (no training again at each restart)",
-      _lb.personal_view() == (0.1, 0.2, 0.3, 0.4), _lb.personal_view())
-_v_bed = _lb.memory_version()
-_lb.detector._bed_box = lambda z=None: (0.2, 0.2, 0.3, 0.4)   # the camera calibrated again: another view
-_v_other = _lb.memory_version()
-_lb.detector._bed_box = lambda z=None: None                   # no calibration: the whole picture
+      _lb.monitor.personal_view() == (0.1, 0.2, 0.3, 0.4), _lb.monitor.personal_view())
+_v_bed = _lb.monitor.memory_version()
+_lb.monitor.detector._bed_box = lambda z=None: (0.2, 0.2, 0.3, 0.4)   # the camera calibrated again: another view
+_v_other = _lb.monitor.memory_version()
+_lb.monitor.detector._bed_box = lambda z=None: None                   # no calibration: the whole picture
 check("1.132.2: the false alarms' embeddings belong to the model and the view (a new calibration: described again)",
-      _v_bed == _lb.local_ai.model.version + "|0.100,0.200,0.300,0.400" and _v_other != _v_bed and _lb.memory_version() == _lb.local_ai.model.version,
-      (_v_bed, _v_other, _lb.memory_version()))
-_lb.detector._bed_box = _saved_box
+      _v_bed == _lb.monitor.local_ai.model.version + "|0.100,0.200,0.300,0.400" and _v_other != _v_bed and _lb.monitor.memory_version() == _lb.monitor.local_ai.model.version,
+      (_v_bed, _v_other, _lb.monitor.memory_version()))
+_lb.monitor.detector._bed_box = _saved_box
 _det._bed_box = lambda z=None: None
 _with_scores([0.10, 0.70])
 check("... the highest of the looks counts, and which one gave it", _det.local_judge(_frame, 100.0) == (70.0, {"whole": 10.0, "change": 70.0}, "change"))
@@ -371,7 +371,7 @@ _det.local_state = {}
 _det.change_box, _det.change_at = None, None
 _det._local_look(_frame, 3000.0, False)
 check("1.124: a doubtful look (50%): for a minute the motion detection raises an alarm sooner",
-      _det.local_state.get("doubt_until") == 3000.0 + _lb.LOCAL_BOOST_S and _det.local_state.get("peak") == 50.0, _det.local_state)
+      _det.local_state.get("doubt_until") == 3000.0 + _lb.monitor.LOCAL_BOOST_S and _det.local_state.get("peak") == 50.0, _det.local_state)
 _det.score_threshold, _det.trigger_threshold = 2.5, 3
 _det.boost = True
 _boosted = _det.limits()
@@ -397,13 +397,13 @@ check("1.124: «in doubt» above «sure» is refused", _r.status_code == 400 and
 _r = _lc.post("/api/backend/config", json={"values": {"local_doubt": 50, "local_sure": 60}})
 check("... both changed together, in order: taken", _r.status_code == 200, _r.get_json())
 _lc.post("/api/backend/config/reset", json={"keys": ["local_doubt", "local_sure"]})
-_lb.camera_frame = lambda timeout=5: _frame
+_lb.monitor.camera_frame = lambda timeout=5: _frame
 _with_scores([0.42])
 _det.change_box, _det.change_at = None, None
 _r = _lc.post("/api/local_model", json={"test": True})
 check("1.124: «Try now»: the local model on the camera's picture, with its thresholds", _r.status_code == 200 and _r.get_json()["score"] == 42.0
       and _r.get_json()["views"] == {"whole": 42.0} and _r.get_json()["doubt"] == 35, _r.get_json())
-_lb.local_ai.model = None
+_lb.monitor.local_ai.model = None
 _r = _lc.post("/api/local_model", json={"test": True})
 check("... without a model: said so", _r.status_code == 409 and _r.get_json()["error"], _r.get_json())
 _s = _lc.get("/api/print/detector/status").get_json()
@@ -430,7 +430,7 @@ _covered = _pm.cover(cv2, np, _purged, _empty, _marks)
 check("... the local model sees the line covered by the empty bed, the part as it is", int(_covered[600, 500, 0]) == 80 and int(_covered[380, 540, 0]) == 200 and int(_purged[600, 500, 0]) == 220)
 _det.purge = {"before": _empty, "marks": _marks, "done": True}
 _seen = []
-_lb.local_ai.model = type("M", (), {"version": "test-1", "predict": lambda self, f: (_seen.append(int(f[600, 500, 0])), (0.1, None))[1]})()
+_lb.monitor.local_ai.model = type("M", (), {"version": "test-1", "predict": lambda self, f: (_seen.append(int(f[600, 500, 0])), (0.1, None))[1]})()
 _det.change_box, _det.change_at = None, None
 _det.local_judge(_purged, 100.0)
 check("... and the local model gets the covered picture", _seen[:1] == [80], _seen)
@@ -452,10 +452,10 @@ class _VecModel:
 
 _rng = np.random.default_rng(7)
 _scene = _rng.normal(size=1024)
-_lb.false_memory.forget()
-_lb.false_memory.add(_scene, 70, "person", "20261114-001000", "test-1")
-_lb.personal.layer = None
-_lb.local_ai.model = _VecModel([(0.74, _scene + _rng.normal(scale=0.15, size=1024))] * 3)
+_lb.monitor.false_memory.forget()
+_lb.monitor.false_memory.add(_scene, 70, "person", "20261114-001000", "test-1")
+_lb.monitor.personal.layer = None
+_lb.monitor.local_ai.model = _VecModel([(0.74, _scene + _rng.normal(scale=0.15, size=1024))] * 3)
 _det.local_state, _det.cooldown_until = {}, 0
 _det.local_enabled, _det.ai_online, _det.local_doubt, _det.local_sure = True, True, 35, 80
 _det.change_box, _det.change_at = None, None
@@ -464,29 +464,29 @@ for _t in (5000.0, 5015.0, 5030.0):
 check("1.125: a scene the person marked as a false alarm: three looks at 74% are no doubt (no question, no boost)",
       not _asked and _det.local_state.get("doubt_run") == 0 and (_det.local_state.get("known") or {}).get("source") == "person"
       and _det.local_state.get("known_looks") == 3 and "doubt_until" not in _det.local_state, _det.local_state)
-_lb.local_ai.model = _VecModel([(0.95, _scene)])
+_lb.monitor.local_ai.model = _VecModel([(0.95, _scene)])
 _det._local_look(_frame, 5045.0, False)
 check("... the same scene much worse (95%, more than 15 points above): it counts again", _det.local_state.get("doubt_run") == 1 and _det.local_state.get("sure_run") == 1
       and _det.local_state.get("known") is None, _det.local_state)
-_lb.local_ai.model = _VecModel([(0.74, _rng.normal(size=1024))])
+_lb.monitor.local_ai.model = _VecModel([(0.74, _rng.normal(size=1024))])
 _det._local_look(_frame, 5060.0, False)
 check("... another scene at 74%: a doubt as before", _det.local_state.get("doubt_run") == 2, _det.local_state)
 
 # the person's label teaches it, «right» forgets it
-_lb.false_memory.forget()
+_lb.monitor.false_memory.forget()
 _pic = os.path.join(tempfile.mkdtemp(), "alarm.jpg")
 cv2.imwrite(_pic, _frame)
-_alarm = _lb.record_alert({"outcome": "local model", "action": "PAUSE", "confidence": 82, "summary": "spaghetti?"}, _pic)
+_alarm = _lb.monitor.record_alert({"outcome": "local model", "action": "PAUSE", "confidence": 82, "summary": "spaghetti?"}, _pic)
 _other = _rng.normal(size=1024)
-_lb.local_ai.model = _VecModel([(0.82, _other)])
+_lb.monitor.local_ai.model = _VecModel([(0.82, _other)])
 _r = _lc.post("/api/print/alerts/%s/label" % _alarm["id"], json={"label": "false"})
 check("1.125: «false alarm» on an alarm of the local model: it learns that scene (the person's, kept)", _r.status_code == 200
-      and _lb.false_memory.info("test-1") == {"person": 1, "online": 0}, (_r.get_json(), _lb.false_memory.info()))
-check("... with the alarm's score", _lb.false_memory.match(_other, 90, "test-1") is not None and _lb.false_memory.match(_other, 99, "test-1") is None)
-_lb.local_ai.model = _VecModel([(0.82, _other)])
+      and _lb.monitor.false_memory.info("test-1") == {"person": 1, "online": 0}, (_r.get_json(), _lb.monitor.false_memory.info()))
+check("... with the alarm's score", _lb.monitor.false_memory.match(_other, 90, "test-1") is not None and _lb.monitor.false_memory.match(_other, 99, "test-1") is None)
+_lb.monitor.local_ai.model = _VecModel([(0.82, _other)])
 _lc.post("/api/print/alerts/%s/label" % _alarm["id"], json={"label": "right"})
-check("... marked «right» after all: forgotten", _lb.false_memory.info("test-1") == {"person": 0, "online": 0}, _lb.false_memory.info())
-_lb.local_ai.model = _VecModel([(0.82, _other)])
+check("... marked «right» after all: forgotten", _lb.monitor.false_memory.info("test-1") == {"person": 0, "online": 0}, _lb.monitor.false_memory.info())
+_lb.monitor.local_ai.model = _VecModel([(0.82, _other)])
 _lc.post("/api/print/alerts/%s/label" % _alarm["id"], json={"label": "false"})
 _g = _lc.get("/api/local_model").get_json()
 check("1.125: the local model's page says how many false alarms it learned", (_g.get("false_alarms") or {}).get("person") == 1, _g.get("false_alarms"))
@@ -494,64 +494,64 @@ _kept = os.path.join(_lb.DATA_DIR, "personal", "false_alarms", "%s.jpg" % _alarm
 check("1.125: a small copy of the marked picture is kept apart (not in the recordings): for a new base model", os.path.isfile(_kept)
       and cv2.imread(_kept).shape[1] <= 320, _kept)
 _newer = _rng.normal(size=1024)
-_lb.local_ai.model = _VecModel([(0.82, _newer)])
-_lb.local_ai.model.version = "test-2"
-_lb.refresh_false_alarms()
-check("... a new base model: the person's false alarm described again from it, still known", _lb.false_memory.info("test-2") == {"person": 1, "online": 0}
-      and _lb.false_memory.match(_newer, 80, "test-2") is not None, _lb.false_memory.items)
+_lb.monitor.local_ai.model = _VecModel([(0.82, _newer)])
+_lb.monitor.local_ai.model.version = "test-2"
+_lb.monitor.refresh_false_alarms()
+check("... a new base model: the person's false alarm described again from it, still known", _lb.monitor.false_memory.info("test-2") == {"person": 1, "online": 0}
+      and _lb.monitor.false_memory.match(_newer, 80, "test-2") is not None, _lb.monitor.false_memory.items)
 _r = _lc.post("/api/local_model", json={"forget_false_alarms": True})
-check("... «Forget» empties it, the small pictures too", _r.get_json().get("forgotten") == 1 and _lb.false_memory.info() == {"person": 0, "online": 0}
+check("... «Forget» empties it, the small pictures too", _r.get_json().get("forgotten") == 1 and _lb.monitor.false_memory.info() == {"person": 0, "online": 0}
       and not os.path.isfile(_kept), _r.get_json())
 
 # the online AI's «fine» teaches it for a while
 post, calls = _chain_post({"groq": ["CONTINUE"]})
 b_ai, cur, prev = _two_services(post)
-b_ai.false_memory.forget()
-b_ai.detector.local_doubt = 35
-b_ai.detector.call_ai_analysis(cur, prev, 60, local={"score": 72.0, "why": "local_doubt", "vector": _scene, "model": "test-1"})
+b_ai.monitor.false_memory.forget()
+b_ai.monitor.detector.local_doubt = 35
+b_ai.monitor.detector.call_ai_analysis(cur, prev, 60, local={"score": 72.0, "why": "local_doubt", "vector": _scene, "model": "test-1"})
 check("1.125: the online AI answers «fine» to a doubt of the local model: that scene is learned (online, for some hours)",
-      b_ai.false_memory.info("test-1") == {"person": 0, "online": 1} and b_ai.false_memory.items[-1]["until"] is not None, b_ai.false_memory.items)
-b_ai.false_memory.forget()
-b_ai.detector.call_ai_analysis(cur, prev, 60, local={"score": 20.0, "why": None, "vector": _scene, "model": "test-1"})
-check("... not when the local model had no doubt (20%)", b_ai.false_memory.info("test-1") == {"person": 0, "online": 0})
+      b_ai.monitor.false_memory.info("test-1") == {"person": 0, "online": 1} and b_ai.monitor.false_memory.items[-1]["until"] is not None, b_ai.monitor.false_memory.items)
+b_ai.monitor.false_memory.forget()
+b_ai.monitor.detector.call_ai_analysis(cur, prev, 60, local={"score": 20.0, "why": None, "vector": _scene, "model": "test-1"})
+check("... not when the local model had no doubt (20%)", b_ai.monitor.false_memory.info("test-1") == {"person": 0, "online": 0})
 post, calls = _chain_post({"groq": ["PAUSE"], "gemini": ["CONTINUE"]})
 b_ai, cur, prev = _two_services(post)
-b_ai.false_memory.forget()
-b_ai.detector.local_doubt = 35
-b_ai.detector.call_ai_analysis(cur, prev, 60, local={"score": 95.0, "why": "local_sure", "vector": _scene, "model": "test-1"})
+b_ai.monitor.false_memory.forget()
+b_ai.monitor.detector.local_doubt = 35
+b_ai.monitor.detector.call_ai_analysis(cur, prev, 60, local={"score": 95.0, "why": "local_sure", "vector": _scene, "model": "test-1"})
 check("1.132.4: a stop the second look did not confirm is no «fine» to learn: the first look saw a problem there",
-      (b_ai.detector.last_analysis.get("analysis") or {}).get("original_action") == "PAUSE" and b_ai.false_memory.info("test-1") == {"person": 0, "online": 0},
-      (b_ai.detector.last_analysis.get("analysis"), b_ai.false_memory.info()))
-_lb.local_ai.model = None
+      (b_ai.monitor.detector.last_analysis.get("analysis") or {}).get("original_action") == "PAUSE" and b_ai.monitor.false_memory.info("test-1") == {"person": 0, "online": 0},
+      (b_ai.monitor.detector.last_analysis.get("analysis"), b_ai.monitor.false_memory.info()))
+_lb.monitor.local_ai.model = None
 
 print("== 1.144.0: false-alarm memory, recordings")
 class _VecModel:
     version = "test-v"
     def predict(self, f):
         return 0.1, np.arange(4, dtype=np.float32) + float(f[0, 0, 0])
-_lb.local_ai.model, _lb.local_ai.source = _VecModel(), "base"
+_lb.monitor.local_ai.model, _lb.monitor.local_ai.source = _VecModel(), "base"
 _det.local_vec = "the monitor's"
 _got, _vec = _det.local_look(_frame, 100.0)
 check("1.144.0: the local look gives its vector back and leaves the monitor's own alone (a web request cannot change it)",
       _got is not None and _vec is not None and len(_vec) == 4 and _det.local_vec == "the monitor's" and _det.local_judge(_frame, 100.0) == _got, (_got, _vec, _det.local_vec))
-_lb.local_ai.model = None
+_lb.monitor.local_ai.model = None
 
 _sb = load_brain(NEW_BRAIN, tmp(), fake=fake, brain_json={"values": {"enabled": False}})
 _sc = _sb.app.test_client()
 _T = time.time() - 4 * 3600
-_sb.reviews.observe("printing", "long.gcode", _T)
-_sb.reviews.add_frame(fakes.frame(), _T + 10, {"progress": 1.0})
-_sb.reviews.observe("complete", "", _T + 10800)
-_rid = _sb.reviews.pending(_T + 10900)["id"] if _sb.reviews.pending(_T + 10900) else None
+_sb.monitor.reviews.observe("printing", "long.gcode", _T)
+_sb.monitor.reviews.add_frame(fakes.frame(), _T + 10, {"progress": 1.0})
+_sb.monitor.reviews.observe("complete", "", _T + 10800)
+_rid = _sb.monitor.reviews.pending(_T + 10900)["id"] if _sb.monitor.reviews.pending(_T + 10900) else None
 for _name, _a, _b in (("A", _T, _T + 7200), ("B", _T + 7200, _T + 10800)):   # a restart 2 h into the print
     _id = time.strftime("%Y%m%d-%H%M%S", time.localtime(_a)) + "-long_part"
-    os.makedirs(os.path.join(_sb.recorder.root, _id))
+    os.makedirs(os.path.join(_sb.monitor.recorder.root, _id))
     json.dump({"id": _id, "file": "long.gcode", "started": _a, "ended": _b, "end_state": "x", "frames": 1, "bytes": 1, "release": "1", "config": {},
                "label": {"outcome": None, "failed_at": None}, "truncated": False, "live_triggers": [], "alerts": [], "cpu": {}},
-              open(os.path.join(_sb.recorder.root, _id, "session.json"), "w"))
-_ids = _sb.recorder.ids()
+              open(os.path.join(_sb.monitor.recorder.root, _id, "session.json"), "w"))
+_ids = _sb.monitor.recorder.ids()
 _r = _sc.post("/api/print/review/" + _rid, json={"outcome": "failed", "failed_at": _T + 9000})
-_la = [_sb.recorder.load(i)["label"] for i in _ids]
+_la = [_sb.monitor.recorder.load(i)["label"] for i in _ids]
 check("1.144.0: «failed at 2.5 h» on a print split by a restart: the part before is fine, the part with the moment is failed",
       _r.status_code == 200 and len(_ids) == 2 and _la[0]["outcome"] == "ok" and _la[1]["outcome"] == "failed" and abs(_la[1]["failed_at"] - (_T + 9000)) < 1, (_r.status_code, _la))
 
@@ -603,11 +603,11 @@ check("1.152.0: two Pis with the same host name get two MQTT client ids; one Pi 
 
 _mp = os.path.join(tmp(), "monitor.json")
 json.dump({"values": {"local_doubt": 90, "local_sure": 50}}, open(_mp, "w"))
-_mcfg = _lb.MonitorConfig(_mp)
+_mcfg = _lb.monitor_config.MonitorConfig(_mp)
 check("1.152.0: a monitor.json with «Sure from» below «In doubt from»: both go back to the defaults",
       (_mcfg.values["local_doubt"], _mcfg.values["local_sure"]) == (35, 80), _mcfg.values)
 json.dump({"values": {"local_doubt": 40, "local_sure": 90}}, open(_mp, "w"))
-check("... a good pair in the file is kept", (_lb.MonitorConfig(_mp).values["local_doubt"], _lb.MonitorConfig(_mp).values["local_sure"]) == (40, 90))
+check("... a good pair in the file is kept", (_lb.monitor_config.MonitorConfig(_mp).values["local_doubt"], _lb.monitor_config.MonitorConfig(_mp).values["local_sure"]) == (40, 90))
 
 print("== 1.175.0: Moonraker on another address, a second printer on another port (server.json)")
 _mr_got = []
@@ -655,21 +655,21 @@ check("... diagnose --service klippeye-b reports that printer's two services and
       [a[2] for a in _dm_ran if a[0] == "systemctl"][:2] == ["klippeye-b", "klippeye-notifier-b"] and [a[2] for a in _dm_ran if a[0] == "journalctl"] == ["klippeye-b", "klippeye-notifier-b"], _dm_ran)
 _dv = tmp()
 open(os.path.join(_dv, "VERSION"), "w").write(_bj.RELEASE + "\n")
-_real_print_state = _bj._print_state
-_bj.REPO_DIR, _bj._print_state = _dv, lambda: "standby"
-check("1.175.0: the same release in VERSION: the backend keeps running", _bj.new_release_to_run() is None)
+_real_print_state = _bj.routes_updates._print_state
+_bj.REPO_DIR, _bj.routes_updates._print_state = _dv, lambda: "standby"
+check("1.175.0: the same release in VERSION: the backend keeps running", _bj.routes_updates.new_release_to_run() is None)
 open(os.path.join(_dv, "VERSION"), "w").write("9.9.9\n")
 _seen = {}
 for _state in ("printing", "paused", "unknown", "standby", "complete", ""):
-    _bj._print_state = lambda _state=_state: _state
-    _seen[_state] = _bj.new_release_to_run()
+    _bj.routes_updates._print_state = lambda _state=_state: _state
+    _seen[_state] = _bj.routes_updates.new_release_to_run()
 check("... a new release in VERSION: it restarts only when Klipper says no print runs (printing, paused, slow or no answer waits)",
       _seen == {"printing": None, "paused": None, "unknown": None, "standby": "9.9.9", "complete": "9.9.9", "": None}, _seen)
 _bj.MOONRAKER_URL = "http://127.0.0.1:9"
-_bj._print_state = _real_print_state
-check("... Moonraker not answering at all: it waits", _bj._print_state() == "" and _bj.new_release_to_run() is None)
+_bj.routes_updates._print_state = _real_print_state
+check("... Moonraker not answering at all: it waits", _bj.routes_updates._print_state() == "" and _bj.routes_updates.new_release_to_run() is None)
 os.remove(os.path.join(_dv, "VERSION"))
-check("... VERSION missing for a moment (git replacing it): no restart", _bj.new_release_to_run() is None)
+check("... VERSION missing for a moment (git replacing it): no restart", _bj.routes_updates.new_release_to_run() is None)
 if _saved_port is not None:
     os.environ["KLIPPEYE_PORT"] = _saved_port
 _ms.shutdown(); _ms.server_close()

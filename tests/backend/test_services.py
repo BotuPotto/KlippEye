@@ -149,7 +149,7 @@ _sid = _r1.session["id"]
 _r2 = _rec.Recorder(_ro, _core.cv2, "1.19.0")
 _s = _r2.load(_sid)
 check("a recording left open by a power cut is closed at the next start (no more 'recording' for ever)", _s["ended"] == 9006.0 and _s["end_state"].startswith("interrupted") and _s["frames"] == 3, _s)
-_spec = {c["key"]: c for c in load_brain(NEW_BRAIN, tmp(), fake, brain_json={"values": {"enabled": False}}).CONFIG_SPEC}["ai_min_confidence"]
+_spec = {c["key"]: c for c in load_brain(NEW_BRAIN, tmp(), fake, brain_json={"values": {"enabled": False}}).monitor_config.CONFIG_SPEC}["ai_min_confidence"]
 check("one confidence threshold, 30..95 (100 let no failure through)", _spec["min"] == 30 and _spec["max"] == 95 and _spec["default"] == 70)
 _dk = tmp()
 _bk = load_brain(NEW_BRAIN, _dk, fake, brain_json={"values": {"enabled": False}})
@@ -308,7 +308,7 @@ def hide(name, *a, **k):
     if name.split('.')[0] in ('numpy', 'cv2'): raise ImportError(name)
     return real(name, *a, **k)
 builtins.__import__ = hide
-spec = importlib.util.spec_from_file_location('kb', sys.argv[1]); m = importlib.util.module_from_spec(spec); spec.loader.exec_module(m)
+spec = importlib.util.spec_from_file_location('kb', sys.argv[1]); m = importlib.util.module_from_spec(spec); sys.modules['kb'] = m; spec.loader.exec_module(m)
 c = m.app.test_client()
 print('RESULT', c.get('/api/version').status_code, c.get('/api/camera/calibration').get_json().get('has_numpy'), c.get('/api/camera/overlay').status_code, flush=True)
 os._exit(0)
@@ -320,9 +320,9 @@ _da = tmp()
 _ba = load_brain(NEW_BRAIN, _da, fake, brain_json={"values": {"enabled": False}})
 _ca = _ba.app.test_client()
 _img = os.path.join(_da, "alarm.jpg"); open(_img, "wb").write(fakes.jpeg(fakes.frame()))
-_ev = _ba.record_alert({"outcome": "analysed", "action": "PAUSE", "summary": "spaghetti"}, _img)
+_ev = _ba.monitor.record_alert({"outcome": "analysed", "action": "PAUSE", "summary": "spaghetti"}, _img)
 check("record_alert gives back the alarm it wrote (its id and its picture)", _ev and _ev.get("id") and _ev.get("image", "").endswith("-now.jpg"), _ev)
-_ba.detector.last_analysis = {"timestamp": "t", "analysis": {"action": "PAUSE", "summary": "spaghetti"}, "alert_id": _ev["id"], "image": _ev["image"]}
+_ba.monitor.detector.last_analysis = {"timestamp": "t", "analysis": {"action": "PAUSE", "summary": "spaghetti"}, "alert_id": _ev["id"], "image": _ev["image"]}
 j = _ca.get("/api/print/last_analysis").get_json()
 check("the dashboard gets the alarm's id and picture, no answer yet", j["has_analysis"] and j["alert_id"] == _ev["id"] and j["image"] == _ev["image"] and j["answer"] is None, j)
 check("an answer that is not one is refused", _ca.post("/api/print/last_analysis/answer", json={"answer": "maybe"}).status_code == 400)
@@ -331,14 +331,14 @@ _hist = _ca.get("/api/print/alerts/history").get_json()["alerts"]
 check("«False alarm» from the print card: kept with the alarm, and the alarm is labelled false (what «Measure now» uses)", r.status_code == 200 and _ca.get("/api/print/last_analysis").get_json()["answer"] == "false" and _hist[0]["id"] == _ev["id"] and _hist[0].get("label") == "false", _hist[:1])
 _ca.post("/api/print/last_analysis/answer", json={"answer": "ignore"})
 check("«Ignore»: answered, the label stays the person's last real verdict", _ca.get("/api/print/last_analysis").get_json()["answer"] == "ignore" and _ca.get("/api/print/alerts/history").get_json()["alerts"][0].get("label") == "false")
-_ba.detector.in_print = True
-_ba.detector._follow_print("printing")
-check("the same print goes on: the alarm stays", _ba.detector.last_analysis is not None)
-_ba.detector._follow_print("complete")
+_ba.monitor.detector.in_print = True
+_ba.monitor.detector._follow_print("printing")
+check("the same print goes on: the alarm stays", _ba.monitor.detector.last_analysis is not None)
+_ba.monitor.detector._follow_print("complete")
 check("the print ends: the alarm is closed (has_analysis false), it stays in the history", _ca.get("/api/print/last_analysis").get_json()["has_analysis"] is False and _ca.get("/api/print/alerts/history").get_json()["alerts"][0]["id"] == _ev["id"])
-_ba.detector.last_analysis = {"analysis": {"action": "PAUSE"}}
-_ba.detector._follow_print("printing")
-check("a new print starts: an alarm left over is closed too", _ba.detector.last_analysis is None and _ba.detector.in_print is True)
+_ba.monitor.detector.last_analysis = {"analysis": {"action": "PAUSE"}}
+_ba.monitor.detector._follow_print("printing")
+check("a new print starts: an alarm left over is closed too", _ba.monitor.detector.last_analysis is None and _ba.monitor.detector.in_print is True)
 check("no alarm: answering says so", _ca.post("/api/print/last_analysis/answer", json={"answer": "false"}).status_code == 409)
 
 print("== 1.61: more printers (this printer for another dashboard; another printer through this service)")

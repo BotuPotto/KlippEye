@@ -1,6 +1,6 @@
 # KlippEye service API
 
-The KlippEye service (`backend/klippeye_backend.py`) serves the dashboard and answers on the same address
+The KlippEye service (`backend/klippeye_backend.py`, with the routes of the monitor, the camera and the updates in `backend/routes_*.py`) serves the dashboard and answers on the same address
 (usually `http://<raspberry>:8085`). This page lists what it answers, for scripts, home automation and other tools.
 Everything is JSON unless said otherwise. Moonraker's own API is reached through the same address (see *Moonraker*
 below).

@@ -37,11 +37,11 @@ def check(name, cond, extra=""):
     print(("  PASS  " if cond else "  FAIL  ") + name + (("   -> " + str(extra)[:300]) if (extra != "" and not cond) else ""), flush=True)
 
 
-kb.detector.stop()
-det = kb.detector
+kb.monitor.detector.stop()
+det = kb.monitor.detector
 
 # --- 1: a calibrated camera (the first view is the bed, not «whole») and no local model: no crash --------------------------
-kb.local_ai.model = None
+kb.monitor.local_ai.model = None
 det._bed_box = lambda z=None: (0.1, 0.3, 0.8, 0.6)
 det._online_ai_usable = lambda: True
 det.ai_online = True
@@ -85,11 +85,11 @@ class Camera(BaseHTTPRequestHandler):
 cam = ThreadingHTTPServer(("127.0.0.1", 0), Camera)
 threading.Thread(target=cam.serve_forever, daemon=True).start()
 base = "http://127.0.0.1:%d" % cam.server_address[1]
-check("1.148.0: a photo address answers with the photo", kb.fetch_picture(base + "/photo", 2).content == JPEG)
+check("1.148.0: a photo address answers with the photo", kb.monitor.fetch_picture(base + "/photo", 2).content == JPEG)
 for path, why in (("/mjpeg", "a multipart stream is refused"), ("/endless", "an endless answer is cut at a size")):
     started, error = time.time(), None
     try:
-        kb.fetch_picture(base + path, 2)
+        kb.monitor.fetch_picture(base + path, 2)
     except requests.RequestException as e:
         error = e
     took = time.time() - started
@@ -187,14 +187,14 @@ series = [(15.0 * k, 0.85) for k in range(8)]   # sure all along: asks at the 3r
 check("1.157.1: ml/evaluate.py asks where the shared rule says (3 sure while early, then 2 sure after each rest)",
       evaluate.monitor_asks(series, 35, 80, 15.0, 60.0, 15.0) == [30.0, 60.0, 90.0], evaluate.monitor_asks(series, 35, 80, 15.0, 60.0, 15.0))
 check("1.157.1: the live loop, the replay and evaluate.py call the shared functions, none keeps its own copy",
-      "monitor_core.prepare_check" in inspect.getsource(kb.LightDetector.loop) and "monitor_core.ask_rule" in inspect.getsource(kb.LightDetector._local_look)
+      "monitor_core.prepare_check" in inspect.getsource(kb.monitor.LightDetector.loop) and "monitor_core.ask_rule" in inspect.getsource(kb.monitor.LightDetector._local_look)
       and "monitor_core.prepare_check" in inspect.getsource(replay.replay_session) and "monitor_core.ask_rule" in inspect.getsource(evaluate.monitor_asks))
 
 import ai_verdict  # noqa: E402
 import texts  # noqa: E402
 check("1.196.3: the AI verdict rules live in ai_verdict.py and the backend uses the same functions",
-      kb.build_ai_prompt is ai_verdict.build_ai_prompt and kb.normalize_action is ai_verdict.normalize_action
-      and kb.confirm_stop is ai_verdict.confirm_stop and kb.bt is texts.bt and kb.LANGUAGES is texts.LANGUAGES)
+      kb.monitor.build_ai_prompt is ai_verdict.build_ai_prompt and kb.monitor.normalize_action is ai_verdict.normalize_action
+      and kb.monitor.confirm_stop is ai_verdict.confirm_stop and kb.bt is texts.bt and kb.LANGUAGES is texts.LANGUAGES)
 
 print("\n%d check(s) failed" % len(FAILS) if FAILS else "\nall checks passed")
 sys.exit(1 if FAILS else 0)

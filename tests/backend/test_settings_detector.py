@@ -21,12 +21,12 @@ check("the answer carries spec, groups and api", j["api"] == 2 and len(j["spec"]
 check("every spec entry has a label and an existing group", all(s["label"] and s["group"] in [g["id"] for g in j["groups"]] for s in j["spec"]))
 check("numeric entries give minimum, maximum and unit", all(("min" in s and "max" in s) for s in j["spec"] if s["type"] in ("int", "float")))
 check("the internal pattern does not leak into the spec", all("pattern" not in s for s in j["spec"]))
-check("enabled=false read from monitor.json: the detector does not start", b.detector.running is False and j["values"]["enabled"] is False)
+check("enabled=false read from monitor.json: the detector does not start", b.monitor.detector.running is False and j["values"]["enabled"] is False)
 
 r = client.post("/api/backend/config", json={"values": {"sensitivity": 50, "trigger_count": 5}})
 j = r.get_json()
 check("POST valido: 200, ok, changed", r.status_code == 200 and j["ok"] and sorted(j["changed"]) == ["sensitivity", "trigger_count"], j)
-check("... puts the thresholds in use in the detector", b.detector.sensitivity == 50 and b.detector.trigger_threshold == 5)
+check("... puts the thresholds in use in the detector", b.monitor.detector.sensitivity == 50 and b.monitor.detector.trigger_threshold == 5)
 saved = json.load(open(os.path.join(d, "monitor.json")))
 check("... and saves them in monitor.json", saved["values"]["sensitivity"] == 50 and saved["values"]["trigger_count"] == 5, saved)
 check("... leaving no temporary files", [f for f in os.listdir(d) if f.startswith(".tmp")] == [], os.listdir(d))
@@ -34,7 +34,7 @@ check("... leaving no temporary files", [f for f in os.listdir(d) if f.startswit
 r = client.post("/api/backend/config", json={"values": {"sensitivity": 500, "cooldown": 5, "pippo": 1}})
 j = r.get_json()
 check("invalid POST: 400 with one error per key", r.status_code == 400 and not j["ok"] and set(j["errors"]) == {"sensitivity", "cooldown", "pippo"}, j)
-check("... changes nothing (not even the good values)", b.detector.sensitivity == 50 and j["values"]["sensitivity"] == 50)
+check("... changes nothing (not even the good values)", b.monitor.detector.sensitivity == 50 and j["values"]["sensitivity"] == 50)
 check("... and the message says why (in English)", "must be between" in j["errors"]["sensitivity"] and "unknown" in j["errors"]["pippo"], j["errors"])
 
 for bad, label in (({"sensitivity": True}, "bool al posto di un numero"), ({"sensitivity": 3.5}, "decimale in un intero"), ({"sensitivity": "abc"}, "testo"),
@@ -49,31 +49,31 @@ for bad, label in (({"sensitivity": True}, "bool al posto di un numero"), ({"sen
     check("rifiuta " + label, code == 400)
 
 r = client.post("/api/backend/config", json={"values": {"sensitivity": "40", "score_threshold": "3,5", "check_interval": 4.0}})
-check("accepts numbers written as text ('3,5') and integers 4.0", r.status_code == 200 and b.detector.sensitivity == 40 and b.detector.score_threshold == 3.5 and b.detector.check_interval == 4, r.get_json())
+check("accepts numbers written as text ('3,5') and integers 4.0", r.status_code == 200 and b.monitor.detector.sensitivity == 40 and b.monitor.detector.score_threshold == 3.5 and b.monitor.detector.check_interval == 4, r.get_json())
 r = client.post("/api/backend/config", json={"sensitivity": 41})
-check("also accepts the object without 'values'", r.status_code == 200 and b.detector.sensitivity == 41)
+check("also accepts the object without 'values'", r.status_code == 200 and b.monitor.detector.sensitivity == 41)
 r = client.post("/api/backend/config", data="non json", content_type="text/plain")
 check("a body that is not JSON gives 400", r.status_code == 400)
 
 r = client.post("/api/backend/config", json={"values": {"roi": [10, 15.55, 70, 60.04]}})
 check("area: rounded to one decimal and converted to 1080x720 pixels", r.status_code == 200 and b.backend_config.snapshot()["roi"] == [10.0, 15.6, 70.0, 60.0]
-      and b.detector.roi == (108, 112, 756, 432), (b.backend_config.snapshot()["roi"], b.detector.roi))
+      and b.monitor.detector.roi == (108, 112, 756, 432), (b.backend_config.snapshot()["roi"], b.monitor.detector.roi))
 r = client.post("/api/backend/config", json={"values": {"border": 30, "warmup_seconds": 20, "min_progress": 0.5, "hotend_tolerance": 12, "ai_cooldown": 300, "cooldown": 30}})
-check("all the other thresholds reach the detector", r.status_code == 200 and b.detector.border == 0.30 and b.detector.warmup == 20 and b.detector.min_progress == 0.5
-      and b.detector.hotend_tol == 12 and b.detector.ai_cooldown == 300 and b.detector.cooldown_sec == 30)
+check("all the other thresholds reach the detector", r.status_code == 200 and b.monitor.detector.border == 0.30 and b.monitor.detector.warmup == 20 and b.monitor.detector.min_progress == 0.5
+      and b.monitor.detector.hotend_tol == 12 and b.monitor.detector.ai_cooldown == 300 and b.monitor.detector.cooldown_sec == 30)
 
 # persistenza: un Brain nuovo che parte con la stessa cartella ritrova tutto
 b2 = load_brain(NEW_BRAIN, d, brain_json=None)
 v2 = b2.backend_config.snapshot()
 check("persistence: after a restart the thresholds are the saved ones", v2["sensitivity"] == 41 and v2["border"] == 30 and v2["roi"] == [10.0, 15.6, 70.0, 60.0], v2)
-check("... and the detector uses them at once", b2.detector.sensitivity == 41 and b2.detector.warmup == 20 and b2.detector.roi == (108, 112, 756, 432))
-b2.detector.stop()
+check("... and the detector uses them at once", b2.monitor.detector.sensitivity == 41 and b2.monitor.detector.warmup == 20 and b2.monitor.detector.roi == (108, 112, 756, 432))
+b2.monitor.detector.stop()
 
 r = client.post("/api/backend/config/reset", json={"keys": ["sensitivity"]})
-check("reset of a single entry", r.status_code == 200 and b.detector.sensitivity == 35 and b.detector.warmup == 20)
+check("reset of a single entry", r.status_code == 200 and b.monitor.detector.sensitivity == 35 and b.monitor.detector.warmup == 20)
 r = client.post("/api/backend/config/reset")
 j = r.get_json()
-check("reset of everything: the usual values come back", r.status_code == 200 and j["values"] == defaults and b.detector.warmup == 90 and b.detector.roi == (216, 144, 648, 432), j["values"])
+check("reset of everything: the usual values come back", r.status_code == 200 and j["values"] == defaults and b.monitor.detector.warmup == 90 and b.monitor.detector.roi == (216, 144, 648, 432), j["values"])
 
 # file mancante / rovinato / con valori strani
 d2 = tmp()
@@ -85,14 +85,14 @@ os.makedirs(d3, exist_ok=True)
 open(os.path.join(d3, "monitor.json"), "w").write("{ questo non e' json")
 os.environ["KLIPPEYE_DATA"] = d3
 b4 = load_brain(NEW_BRAIN, d3)
-check("damaged file: the Brain still starts with the usual values", b4.backend_config.snapshot() == b4.config_defaults())
+check("damaged file: the Brain still starts with the usual values", b4.backend_config.snapshot() == b4.monitor_config.config_defaults())
 check("... and the damaged file is set aside, not lost", any(f.startswith("monitor.json.damaged-") for f in os.listdir(d3)), os.listdir(d3))
-b4.detector.stop()
+b4.monitor.detector.stop()
 d4 = tmp()
 open(os.path.join(d4, "monitor.json"), "w").write("[1,2,3]")
 b5 = load_brain(NEW_BRAIN, d4)
-check("file with the wrong shape (a list): the usual values", b5.backend_config.snapshot() == b5.config_defaults())
-b5.detector.stop()
+check("file with the wrong shape (a list): the usual values", b5.backend_config.snapshot() == b5.monitor_config.config_defaults())
+b5.monitor.detector.stop()
 
 # cartella non scrivibile: l'impostazione vale ma il Brain lo dice
 d5 = tmp()
@@ -103,7 +103,7 @@ if os.geteuid() == 0:
 else:
     r = b6.app.test_client().post("/api/backend/config", json={"values": {"sensitivity": 60}})
     j = r.get_json()
-    check("unwritable folder: 200, value in use, but save_error", r.status_code == 200 and b6.detector.sensitivity == 60 and j["save_error"], j)
+    check("unwritable folder: 200, value in use, but save_error", r.status_code == 200 and b6.monitor.detector.sensitivity == 60 and j["save_error"], j)
 os.chmod(d5, 0o700)
 
 # 1.198.21: the old /detector/start, /stop, /config and /api/print/alerts are gone; the status keeps the fields the dashboard reads
@@ -118,13 +118,11 @@ j = r.get_json()
 check("/api/version: release, api, uptime, data folder, python", r.status_code == 200 and j["api"] == 2 and j["release"] and j["uptime"] >= 0 and j["data_dir"] == d and j["has_cv2"] is True, j)
 check("the release is the one written in the repository's VERSION file", j["release"] == open(os.path.join(ROOT, "VERSION")).read().strip(), j["release"])
 nover = tmp()
-os.makedirs(os.path.join(nover, "backend"))
-shutil.copy(NEW_BRAIN, os.path.join(nover, "backend", "klippeye_backend.py"))
+copy_backend(nover)
 b6 = load_brain(os.path.join(nover, "backend", "klippeye_backend.py"), tmp(), brain_json={"values": {"enabled": False}})
 check("without the VERSION file the release is 'sviluppo' (development)", b6.RELEASE == "sviluppo", b6.RELEASE)
 vroot = tmp()
-os.makedirs(os.path.join(vroot, "backend"))
-shutil.copy(NEW_BRAIN, os.path.join(vroot, "backend", "klippeye_backend.py"))
+copy_backend(vroot)
 open(os.path.join(vroot, "VERSION"), "w").write("1.2.3\n")
 b7 = load_brain(os.path.join(vroot, "backend", "klippeye_backend.py"), tmp(), brain_json={"values": {"enabled": False}})
 check("with the VERSION file next to backend/ the release is that one", b7.RELEASE == "1.2.3" and b7.app.test_client().get("/api/version").get_json()["release"] == "1.2.3")
@@ -271,20 +269,20 @@ def run_scenario(path, fake, frames, seconds, brain_json=None, state=None, inter
     values["local_enabled"] = False   # 1.130: OpenCV alone here (the local model's doubt makes it readier: it has its own tests)
     values.update(brain_json or {})
     m = load_brain(path, tmp(), fake, brain_json={"values": values} if path == NEW_BRAIN else None)
-    m.detector.last_ai_call = time.time() + 99999  # niente chiamata all'IA: qui conta solo quando scatta
+    m.monitor.detector.last_ai_call = time.time() + 99999  # niente chiamata all'IA: qui conta solo quando scatta
     if path == NEW_BRAIN and interval:
-        m.set_backend_config({"check_interval": interval})
+        m.monitor.set_backend_config({"check_interval": interval})
     if extra:
         extra(m)
-    m.detector.enabled = True
-    m.detector.start()
+    m.monitor.detector.enabled = True
+    m.monitor.detector.start()
     trace = []
     end = time.time() + seconds
     while time.time() < end:
-        s = dict(m.detector.stats)
+        s = dict(m.monitor.detector.stats)
         trace.append((round(time.time() - (end - seconds), 1), s.get("frames_checked"), s.get("anomalies"), s.get("last_score"), s.get("last_trigger"), s.get("status")))
         time.sleep(0.5)
-    m.detector.stop()
+    m.monitor.detector.stop()
     time.sleep(0.3)
     return m, trace
 
@@ -298,7 +296,7 @@ else:
     # real 3 s rhythm; the current code must still give them with the usual values
     OLD_RESULT = {"frames": 5, "anomalies": 3, "triggered": True, "score": 4.28}
     mn, tn = run_scenario(NEW_BRAIN, fake, frames_edge, 22)
-    new_stats = (mn.detector.stats["frames_checked"], mn.detector.stats["anomalies"], mn.detector.stats["last_trigger"] is not None, mn.detector.stats["last_score"])
+    new_stats = (mn.monitor.detector.stats["frames_checked"], mn.monitor.detector.stats["anomalies"], mn.monitor.detector.stats["last_trigger"] is not None, mn.monitor.detector.stats["last_score"])
     print("      first version:", OLD_RESULT, " now:", new_stats)
     check("1.198.20: same number of pictures checked, anomalies, score and trigger as the first version of the detector (constants)",
           abs(OLD_RESULT["frames"] - new_stats[0]) <= 1 and abs(OLD_RESULT["anomalies"] - new_stats[1]) <= 1 and OLD_RESULT["triggered"] == new_stats[2]
@@ -309,7 +307,7 @@ print("== Detector: every threshold does what it says (1 s rhythm)")
 
 
 def outcome(m):
-    s = m.detector.stats
+    s = m.monitor.detector.stats
     return {"frames": s["frames_checked"], "anomalies": s["anomalies"], "triggered": s["last_trigger"] is not None, "score": s["last_score"], "status": s["status"]}
 
 
@@ -375,19 +373,19 @@ check("check_interval: 1 s checks more pictures than 3 s", fast >= slow + 2, (fa
 # avvio: non controlla durante riscaldamento
 m, _ = run_scenario(NEW_BRAIN, fake, frames_edge, 5, interval=1, state={"total_duration": 60.0})
 o = outcome(m)
-check("duration 60 s < 90 s: it waits, no picture checked", o["frames"] == 0 and "duration 60s <90s" in m.detector.stats.get("real_print_reason", ""), (o, m.detector.stats.get("real_print_reason")))
+check("duration 60 s < 90 s: it waits, no picture checked", o["frames"] == 0 and "duration 60s <90s" in m.monitor.detector.stats.get("real_print_reason", ""), (o, m.monitor.detector.stats.get("real_print_reason")))
 m, _ = run_scenario(NEW_BRAIN, fake, frames_edge, 9, interval=1, state={"total_duration": 60.0}, brain_json={"warmup_seconds": 30})
 o = outcome(m)
 check("warmup_seconds=30: with 60 s of printing the check starts", o["frames"] > 0 and o["triggered"], o)
 m, _ = run_scenario(NEW_BRAIN, fake, frames_edge, 5, interval=1, state={"progress": 0.01, "file_position": 50, "file_size": 10000})
 o = outcome(m)
-check("avanzamento 1% < 2%: attende", o["frames"] == 0 and "<2%" in m.detector.stats.get("real_print_reason", ""), (o, m.detector.stats.get("real_print_reason")))
+check("avanzamento 1% < 2%: attende", o["frames"] == 0 and "<2%" in m.monitor.detector.stats.get("real_print_reason", ""), (o, m.monitor.detector.stats.get("real_print_reason")))
 m, _ = run_scenario(NEW_BRAIN, fake, frames_edge, 9, interval=1, state={"progress": 0.01, "file_position": 50, "file_size": 10000}, brain_json={"min_progress": 0.5})
 o = outcome(m)
 check("min_progress=0.5: with 1% the check starts", o["frames"] > 0, o)
 m, _ = run_scenario(NEW_BRAIN, fake, frames_edge, 5, interval=1, state={"hotend": 190.0})
 o = outcome(m)
-check("nozzle 20 degrees under target (tolerance 8): it waits", o["frames"] == 0 and "not at temperature" in m.detector.stats.get("real_print_reason", ""), (o, m.detector.stats.get("real_print_reason")))
+check("nozzle 20 degrees under target (tolerance 8): it waits", o["frames"] == 0 and "not at temperature" in m.monitor.detector.stats.get("real_print_reason", ""), (o, m.monitor.detector.stats.get("real_print_reason")))
 m, _ = run_scenario(NEW_BRAIN, fake, frames_edge, 9, interval=1, state={"hotend": 190.0}, brain_json={"hotend_tolerance": 25})
 o = outcome(m)
 check("hotend_tolerance=25: the check starts", o["frames"] > 0, o)
@@ -425,11 +423,11 @@ check("... with the filter the mean brightness is aligned: no anomalies", not o_
 half = [fakes.jpeg(fakes.frame((0, 0, 540, 720))) if i % 2 == 0 else empty_j for i in range(80)]  # meta' immagine cambia di colpo: luce, camera mossa
 m, _ = run_scenario(NEW_BRAIN, fake, half, 30, interval=1, brain_json=FILTER)
 o = outcome(m)
-check("half the picture changes at once: the check is ignored (light change)", not o["triggered"] and o["anomalies"] == 0 and m.detector.stats.get("ignored_global", 0) > 3, (o, m.detector.stats))
+check("half the picture changes at once: the check is ignored (light change)", not o["triggered"] and o["anomalies"] == 0 and m.monitor.detector.stats.get("ignored_global", 0) > 3, (o, m.monitor.detector.stats))
 half_stay = [empty_j] * 14 + [fakes.jpeg(fakes.frame((0, 0, 540, 720)))] * 60
-m, _ = run_scenario(NEW_BRAIN, fake, half_stay, 38, interval=1, brain_json=FILTER, extra=lambda mm: setattr(mm.detector, "global_streak_max", 4))
+m, _ = run_scenario(NEW_BRAIN, fake, half_stay, 38, interval=1, brain_json=FILTER, extra=lambda mm: setattr(mm.monitor.detector, "global_streak_max", 4))
 o = outcome(m)
-check("... but if the big change stays (not a flash) after a few checks it counts as a real change", o["triggered"], (o, m.detector.stats))
+check("... but if the big change stays (not a flash) after a few checks it counts as a real change", o["triggered"], (o, m.monitor.detector.stats))
 
 still = [empty_j] * 14 + [blob_j] * 70
 m, _ = run_scenario(NEW_BRAIN, fake, still, 30, interval=1, brain_json={})
@@ -446,15 +444,15 @@ check("toolhead passing AND a spot that stays: it triggers for the spot, not for
 
 m, tr6 = run_scenario(NEW_BRAIN, fake, still, 6, interval=1, brain_json=FILTER)
 o = outcome(m)
-check("at the start it prepares the background: no alarm before 5 pictures ('preparo il confronto')", not o["triggered"] and o["anomalies"] == 0, (o, m.detector.stats["status"]))
+check("at the start it prepares the background: no alarm before 5 pictures ('preparo il confronto')", not o["triggered"] and o["anomalies"] == 0, (o, m.monitor.detector.stats["status"]))
 check("... and says so in the status", any("preparing the comparison" in str(t[5]) for t in tr6), [t[5] for t in tr6])  # lo stato si legge MENTRE gira: a rilevatore fermo dice solo "stopped"
 
 m, _ = run_scenario(NEW_BRAIN, fake, still, 24, interval=1, brain_json=dict(FILTER, persistent_filter=False))
-check("filter off: the old detection is back (no background picture kept)", len(m.detector.ref_small) == 0 and m.detector.bg is None)
+check("filter off: the old detection is back (no background picture kept)", len(m.monitor.detector.ref_small) == 0 and m.monitor.detector.bg is None)
 m, _ = run_scenario(NEW_BRAIN, fake, still, 30, interval=1, brain_json=FILTER)
-check("limited memory: at most 7 background pictures (and 7 pictures from the camera)", 0 < len(m.detector.ref_small) <= 7 and len(m.detector.ref_jpegs) <= 7, (len(m.detector.ref_small), len(m.detector.ref_jpegs)))
+check("limited memory: at most 7 background pictures (and 7 pictures from the camera)", 0 < len(m.monitor.detector.ref_small) <= 7 and len(m.monitor.detector.ref_jpegs) <= 7, (len(m.monitor.detector.ref_small), len(m.monitor.detector.ref_jpegs)))
 m, _ = run_scenario(NEW_BRAIN, fake, still, 4, interval=1, brain_json=FILTER, state={"print_state": "standby"})
-check("with no print running the background resets (a new print starts from scratch)", len(m.detector.ref_small) == 0 and m.detector.bg is None)
+check("with no print running the background resets (a new print starts from scratch)", len(m.monitor.detector.ref_small) == 0 and m.monitor.detector.bg is None)
 
 
 # acceso/spento a caldo
@@ -463,20 +461,20 @@ fake.state["frames"] = blink(CENTER, 80)
 fake.snapshots = 0
 time.sleep(0.5)
 ct = mt.app.test_client()
-check("enabled=true saved: at start the detector starts by itself", mt.detector.running is True)
+check("enabled=true saved: at start the detector starts by itself", mt.monitor.detector.running is True)
 ct.post("/api/backend/config", json={"values": {"enabled": False}})
-check("Monitor switched off from the menu: the detector stops at once", mt.detector.running is False and mt.detector.enabled is False)
+check("Monitor switched off from the menu: the detector stops at once", mt.monitor.detector.running is False and mt.monitor.detector.enabled is False)
 ct.post("/api/backend/config", json={"values": {"enabled": True}})
-check("... and switched on again from the menu it restarts", mt.detector.running is True and mt.detector.enabled is True)
-gen_before = mt.detector.generation
+check("... and switched on again from the menu it restarts", mt.monitor.detector.running is True and mt.monitor.detector.enabled is True)
+gen_before = mt.monitor.detector.generation
 ct.post("/api/backend/config", json={"values": {"check_interval": 1}})
 ct.post("/api/backend/config", json={"values": {"enabled": False}})
 ct.post("/api/backend/config", json={"values": {"enabled": True}})
 time.sleep(2.5)
 import threading  # noqa: E402
-loops = [t for t in threading.enumerate() if t.is_alive() and getattr(t, "_target", None) and getattr(t._target, "__name__", "") == "loop" and getattr(t._target, "__self__", None) is mt.detector]
+loops = [t for t in threading.enumerate() if t.is_alive() and getattr(t, "_target", None) and getattr(t._target, "__name__", "") == "loop" and getattr(t._target, "__self__", None) is mt.monitor.detector]
 check("switch off and on in a hurry: ONE loop only is left (no duplicate)", len(loops) == 1, len(loops))
-mt.detector.stop()
+mt.monitor.detector.stop()
 
 # foto di allarme: non si accumulano
 alerts = tmp()
@@ -484,7 +482,7 @@ for i in range(15):
     p = os.path.join(alerts, "klippeye_alert_%d.jpg" % (1000 + i))
     open(p, "wb").write(b"x")
     os.utime(p, (1000 + i, 1000 + i))
-mt.prune_alert_images(folder=alerts)
+mt.monitor.prune_alert_images(folder=alerts)
 left = sorted(os.listdir(alerts))
 check("prune_alert_images keeps the last 10", len(left) == 10 and "klippeye_alert_1014.jpg" in left and "klippeye_alert_1004.jpg" not in left and "klippeye_alert_1005.jpg" in left, left)
 
@@ -514,14 +512,14 @@ for provider, expected_default in (("groq", "qwen/qwen3.8-27b"), ("openai", "gpt
     json.dump({"keys": {provider: "k" * 30}}, open(mm.AI_CONFIG_PATH, "w"))
     img = os.path.join(dm, "a.jpg")
     open(img, "wb").write(fakes.jpeg(fakes.frame()))
-    mm.detector.last_ai_call = 0
-    mm.detector.call_ai_analysis(img)
+    mm.monitor.detector.last_ai_call = 0
+    mm.monitor.detector.call_ai_analysis(img)
     check("AI %s: with no model chosen it uses the default one" % provider, cap.get("model") == expected_default, cap)
     json.dump({"keys": {provider: "k" * 30}, "monitor": {"provider": provider, "model": "mio/modello-nuovo"}}, open(mm.AI_CONFIG_PATH, "w"))
-    mm.detector.last_ai_call = 0
-    mm.detector.call_ai_analysis(img)
+    mm.monitor.detector.last_ai_call = 0
+    mm.monitor.detector.call_ai_analysis(img)
     check("AI %s: with a model chosen it uses that one" % provider, cap.get("model") == "mio/modello-nuovo", cap)
-    check("AI %s: the analysis is saved (CONTINUE in the answer)" % provider, mm.detector.last_analysis and mm.detector.last_analysis["analysis"]["action"] == "CONTINUE")
+    check("AI %s: the analysis is saved (CONTINUE in the answer)" % provider, mm.monitor.detector.last_analysis and mm.monitor.detector.last_analysis["analysis"]["action"] == "CONTINUE")
 
 # ---------------------------------------------------------------------------------------------------------------------
 
