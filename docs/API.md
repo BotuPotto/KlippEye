@@ -82,15 +82,13 @@ below).
 | Method | Path | What |
 |---|---|---|
 | GET | `/api/print/detector/status` | is it watching, the last checks |
-| POST | `/api/print/detector/start`, `/stop`, `/config` | start, stop, change it |
 | GET | `/api/print/last_analysis` | the last AI analysis |
 | POST | `/api/print/last_analysis/answer` | `{answer: "right" \| "false" \| "ignore"}` |
-| GET | `/api/print/alerts` | the picture of the last alarm (base64) with the monitor's figures |
 | GET | `/api/print/alerts/history` | the last alerts, newest first |
 | GET | `/api/print/alerts/image/<name>` | the picture of an alert |
 | POST | `/api/print/alerts/<id>/label` | `{label: "false" \| "right" \| null}` |
 | GET | `/api/print/alerts/precision` | how right the alarms were |
-| POST | `/api/print/analyze`, `/api/logs/analyze` | ask the AI about the picture or a log (uses the AI service) |
+| POST | `/api/logs/analyze` | ask the AI about a log (uses the AI service) |
 | GET/POST | `/api/backend/config`, POST `/api/backend/config/reset` | the monitor's thresholds |
 | GET/POST | `/api/ai/config`, GET `/api/ai/models?provider=` | the AI services (keys are never returned) |
 | GET/POST/DELETE | `/api/recordings…` | the pictures kept of the prints, their labels and the measurement of the monitor |

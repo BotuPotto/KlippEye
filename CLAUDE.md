@@ -292,7 +292,7 @@ Status only. The history of every change is in `CHANGELOG.md` and in the plans; 
   70 findings (7 Must: the monitor blind when the online AI is unreachable, an unconfirmed CANCEL on a paused print, the
   camera behind the password on port 80, a guest SSRF, unlimited request bodies, the Kaggle notebook on a branch without
   the kept-out filter, pull-to-refresh over unsaved edits). 13 tasks and one optional (O1, the backend split); approved
-  by the owner on 18 Dec; tasks 1 to 12 done (1.198.9 to 1.198.20, app 1.10.4).
+  by the owner on 18 Dec; tasks 1 to 13 done (1.198.9 to 1.198.21, app 1.10.4); O1 waits for the owner.
 - **Missing features** (`docs/superpowers/plans/2026-12-01-missing-features.md`, the owner's list of 1 Dec): 13 tasks
   (pad labels at 320 px, last hand colours, Klipper config warnings, Moonraker announcements, «finished» moment on Home,
   web manifest, PID button, all cameras at once, more notification services, other Moonraker address / several
@@ -427,4 +427,4 @@ Status only. The history of every change is in `CHANGELOG.md` and in the plans; 
 
 ### Open PRs
 Check with `gh api "repos/BotuPotto/KlippEye/pulls?state=open" --jq '.[]|"\(.number) \(.head.ref) \(.title)"'`; a
-stacked PR says «Built on #N» on its first line. Update this line in any PR that opens or closes others. At the time of writing (17 Dec, 1.198.8): none is open besides the one of this note.
+stacked PR says «Built on #N» on its first line. Update this line in any PR that opens or closes others. At the time of writing (21 Dec, 1.198.21): none is open besides the one of this note.

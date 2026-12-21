@@ -176,10 +176,8 @@ ok("an empty console at the start: the first line is news", s.step() == ["runout
 # --------------------------------------------------------------------------------------------------- reading the AI answer
 cases = [
     ({"analysis": {"action": "PAUSE"}}, "PAUSE"),
-    ({"analysis": {"analysis": json.dumps({"action": "CANCEL", "summary": "x"}), "action": ""}}, "CANCEL"),
-    ({"analysis": {"analysis": "Here is the verdict: " + json.dumps({"spaghetti": {}, "action": "PAUSE"}) + " fine"}}, "PAUSE"),
-    ({"analysis": json.dumps({"action": "CONTINUE"})}, "CONTINUE"),
-    ({"analysis": {"analysis": "text without json"}}, ""),
+    ({"analysis": {"action": " cancel "}}, "CANCEL"),
+    ({"analysis": json.dumps({"action": "CONTINUE"})}, ""),
     ({}, ""),
 ]
 for resp, want in cases:
@@ -419,9 +417,6 @@ ok("auto pause with the 'IA: difetti' notification switched off: it pauses, and 
 # ---- reading the details of a verdict, as the Brain delivers it (see the dashboard mock)
 inner = json.dumps({"spaghetti": {"detected": False, "confidence": 12, "note": "ok"}, "empty_bed": {"detected": False, "confidence": 3}, "layer_shift": {"detected": False, "confidence": 5}, "warping": {"detected": True, "confidence": 61}, "action": "PAUSE", "summary": "x"})
 want = {"spaghetti": (False, 12.0), "empty_bed": (False, 3.0), "layer_shift": (False, 5.0), "warping": (True, 61.0)}
-ok("details: verdict object whose 'analysis' is JSON text", vn.ai_defects({"analysis": {"analysis": inner, "action": "PAUSE"}}) == want)
-ok("details: JSON text with words around it", vn.ai_defects({"analysis": {"analysis": "Ecco il verdetto:\n" + inner + "\nFine."}}) == want)
-ok("details: the analysis is the text itself", vn.ai_defects({"analysis": inner}) == want)
 ok("details: the analysis is already the object", vn.ai_defects({"analysis": json.loads(inner)}) == want)
 ok("details: plain words -> None", vn.ai_defects({"analysis": "All fine."}) is None and vn.ai_defects({}) is None and vn.ai_defects({"analysis": {"action": "PAUSE"}}) is None)
 ok("details: a confidence that is not a number counts as 0, 'detected' must be a real true", vn.ai_defects({"analysis": {"warping": {"detected": "yes", "confidence": "high"}}}) == {"warping": (False, 0.0)})

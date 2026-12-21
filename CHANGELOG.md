@@ -1,5 +1,18 @@
 # Changelog (Cosa cambia in ogni release)
 
+## 1.198.21
+
+Nothing changes in how KlippEye works for you. The code is smaller and tidier.
+
+- Removed, because nothing called them any more: the by-hand picture analysis (`/api/print/analyze`), the first monitor's start, stop and settings
+  routes, the last-alarm picture route, the Italian answer key and the flat settings file the monitor still accepted, and
+  the notifier's readers for verdicts written as text. `/api/gcode` takes only a JSON `script`. The dashboard used none of
+  them.
+- The monitor's three «where is the part, where is the bed» helpers share one outline step, and the recording-name check
+  uses the recorder's own pattern. The tests give the same results as before.
+- The settings code is split by page: each page of Settings is its own file, and the shared rows are in one more. The page
+  looks and behaves as before.
+
 ## 1.198.20
 
 CI and tests only: nothing changes in KlippEye on your printer.

@@ -22,7 +22,7 @@ check("normalize_action: any case", [mm.normalize_action(v) for v in ("PAUSE", "
 seen_calls = []
 
 
-def ai_reply(defect_confidence=40, action="PAUSE", fail_two=False, english=False):
+def ai_reply(defect_confidence=40, action="PAUSE", fail_two=False):
     def _post(url, headers=None, json=None, timeout=None):
         images = [c for c in json["messages"][1]["content"] if c.get("type") == "image_url"]
         seen_calls.append(len(images))
@@ -33,7 +33,7 @@ def ai_reply(defect_confidence=40, action="PAUSE", fail_two=False, english=False
             text = "rifiutato"
 
             def json(self_inner):
-                return {"choices": [{"message": {"content": __import__("json").dumps({("observation" if english else "osservazione"): ("the head" if english else "la testina"), "spaghetti": {"detected": True, "confidence": defect_confidence},
+                return {"choices": [{"message": {"content": __import__("json").dumps({"observation": "the head", "spaghetti": {"detected": True, "confidence": defect_confidence},
                                                                                         "empty_bed": {"detected": False, "confidence": 0}, "action": action, "summary": "forse un problema"})}}]}
         r = R()
         if fail_two and len(images) == 2:
@@ -50,8 +50,8 @@ check("... defect with confidence 40% under the 70% threshold: PAUSE becomes CON
       b_ai.detector.last_analysis["analysis"]["action"] == "CONTINUE" and b_ai.detector.last_analysis["analysis"]["original_action"] == "PAUSE" and "threshold 70%" in b_ai.detector.last_analysis["analysis"]["summary"], b_ai.detector.last_analysis)
 check("... and /api/print/last_analysis shows it like that (and says 'forse un problema' in the summary)", "forse un problema" in b_ai.app.test_client().get("/api/print/last_analysis").get_json()["analysis"]["summary"])
 hist = b_ai.read_alert_history()
-check("history: one event with outcome 'declassato', verdict, observation and the two pictures copied",
-      len(hist) == 1 and "downgraded" in hist[0]["outcome"] and hist[0]["action"] == "CONTINUE" and hist[0]["original_action"] == "PAUSE" and hist[0]["observation"] == "la testina"
+check("history: one event with outcome downgraded, verdict, observation and the two pictures copied",
+      len(hist) == 1 and "downgraded" in hist[0]["outcome"] and hist[0]["action"] == "CONTINUE" and hist[0]["original_action"] == "PAUSE" and hist[0]["observation"] == "the head"
       and os.path.isfile(os.path.join(b_ai.ALERT_HISTORY_DIR, hist[0]["image"])) and os.path.isfile(os.path.join(b_ai.ALERT_HISTORY_DIR, hist[0]["reference"])), hist)
 cl_ai = b_ai.app.test_client()
 j = cl_ai.get("/api/print/alerts/history").get_json()
@@ -68,7 +68,7 @@ b_ai, cur, prev = fresh_ai(ai_reply(defect_confidence=40))
 b_ai.set_backend_config({"ai_min_confidence": 30})
 b_ai.detector.call_ai_analysis(cur, prev, 60)
 check("ai_min_confidence=30 (the lowest): a defect at 40% stays PAUSE", b_ai.detector.last_analysis["analysis"]["action"] == "PAUSE")
-b_ai, cur, prev = fresh_ai(ai_reply(defect_confidence=40, action="PAUSE", english=True))
+b_ai, cur, prev = fresh_ai(ai_reply(defect_confidence=40, action="PAUSE"))
 b_ai._SHARED_LANGUAGE.update(value="it", at=time.time())
 b_ai.detector.call_ai_analysis(cur, prev, 60)
 check("1.6: answer in English (PAUSE, observation) and notification language Italian: the downgrade reason is in Italian",

@@ -65,7 +65,7 @@ _rv3.observe("printing", "x.gcode", 40100.0)
 check("1.103: the service restarts during the print: the same review goes on", _rv3.current and _rv3.current["id"] == _rv2.current["id"])
 
 # the routes, with the alarms of the print judged by the answer
-_rvb = load_brain(NEW_BRAIN, tmp(), fake=fake, brain_json={"formato": 1, "values": {"enabled": False}})
+_rvb = load_brain(NEW_BRAIN, tmp(), fake=fake, brain_json={"values": {"enabled": False}})
 _rvc = _rvb.app.test_client()
 _t0 = time.time() - 3600
 _rvb.reviews.observe("printing", "benchy.gcode", _t0)
@@ -93,7 +93,7 @@ _rvc.post("/api/backend/config", json={"values": {"print_review": False}})
 check("1.103: «Don't ask again» (print_review off): the service stops asking", _rvb.reviews.enabled is False and _rvc.get("/api/print/review").get_json()["enabled"] is False)
 
 print("== 1.106: the local model in the monitor")
-_lb = load_brain(NEW_BRAIN, tmp(), fake=fake, brain_json={"formato": 1, "values": {"enabled": False}})
+_lb = load_brain(NEW_BRAIN, tmp(), fake=fake, brain_json={"values": {"enabled": False}})
 _lc = _lb.app.test_client()
 _g = _lc.get("/api/local_model").get_json()
 check("1.114: KlippEye's own model (models/base/) is loaded when there is none of yours", _g["ok"] and _g["available"] is True and _g["source"] == "base"
@@ -245,8 +245,7 @@ _det.local_enabled = False
 _with_scores([0.95])
 check("... without the local model (or switched off) an alarm of the motion detection asks nobody", _det._local_look(_frame, 13000.0, True) is False)
 _det.local_enabled = True
-_r = _lc.post("/api/print/analyze")
-check("... the analysis by hand is refused (409) and says why", _r.status_code == 409 and _r.get_json().get("online_off") is True, (_r.status_code, _r.get_json()))
+check("1.198.21: the by-hand analysis route is gone", _lc.post("/api/print/analyze").status_code == 404)
 _det.ai_online = True
 _det.cooldown_until = 0
 _spec = {s["key"]: s for s in _lc.get("/api/backend/config").get_json()["spec"]}
@@ -537,7 +536,7 @@ check("1.144.0: the local look gives its vector back and leaves the monitor's ow
       _got is not None and _vec is not None and len(_vec) == 4 and _det.local_vec == "the monitor's" and _det.local_judge(_frame, 100.0) == _got, (_got, _vec, _det.local_vec))
 _lb.local_ai.model = None
 
-_sb = load_brain(NEW_BRAIN, tmp(), fake=fake, brain_json={"formato": 1, "values": {"enabled": False}})
+_sb = load_brain(NEW_BRAIN, tmp(), fake=fake, brain_json={"values": {"enabled": False}})
 _sc = _sb.app.test_client()
 _T = time.time() - 4 * 3600
 _sb.reviews.observe("printing", "long.gcode", _T)

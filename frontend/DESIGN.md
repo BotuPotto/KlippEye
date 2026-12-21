@@ -162,7 +162,7 @@ and its CSS has the same name. Rough ranges of `src/app/`:
 | 30-34 | Klipper state panel, header, power menu, printers, SAVE_CONFIG, tab bar, page behaviours |
 | 40-49 | Home, Control and Files pages: camera, fans, heaters, movement, print progress, console, files, extruder, tune, queue, schedule |
 | 50-58 | Config and System pages: config files and editor, image viewer, AI views, logs, AI monitor, system, calibration, shaper, bed mesh |
-| 59 | settings menu: `59-settings` is the side panel, each other `59x` file is one page of it |
+| 59 | settings menu: `59-settings` is the side panel, `59t` holds the rows and groups every page uses, each other `59x` file is one page of it |
 | 62 | Moonraker announcements (`62b-announcements`) and host warnings (`62c-host-warnings`) |
 | 70-71 | desktop layout: `70-desktop-shell`, `71-desktop-pages` |
 | 99 | `99-main.js`: the root component and the start |
