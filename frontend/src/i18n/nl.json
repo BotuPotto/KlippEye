@@ -3241,5 +3241,10 @@
  "{count} behind": "{count} achter",
  "{count} updates": "{count} updates",
  "Not reloaded: you have unsaved changes.": "Niet herladen: er zijn niet-opgeslagen wijzigingen.",
- "Warping": "Kromtrekken (warping)"
+ "Warping": "Kromtrekken (warping)",
+ "Thick outlines and hard shadows, bold titles, your colour in solid blocks": "Dikke randen en harde schaduwen, vette titels, jouw kleur in volle blokken",
+ "A dark grid, thin lines with marked corners, glowing numbers": "Een donker raster, dunne lijnen met gemarkeerde hoeken, oplichtende cijfers",
+ "A terminal screen: monospaced text that glows, dashed frames": "Een terminalscherm: oplichtende tekst met vaste breedte, gestippelde kaders",
+ "Warm paper and ink, serif titles, no glow and no shadow": "Warm papier en inkt, schreeftitels, geen gloed en geen schaduw",
+ "A violet sky turning pink, glowing buttons from your colour to pink": "Een paarse lucht die roze wordt, oplichtende knoppen van jouw kleur naar roze"
 }

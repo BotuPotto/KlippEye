@@ -3241,5 +3241,10 @@
  "{count} behind": "відстає на {count}",
  "{count} updates": "Оновлень: {count}",
  "Not reloaded: you have unsaved changes.": "Сторінку не перезавантажено: є незбережені зміни.",
- "Warping": "Деформація (warping)"
+ "Warping": "Деформація (warping)",
+ "Thick outlines and hard shadows, bold titles, your colour in solid blocks": "Товсті контури й різкі тіні, жирні заголовки, твій колір суцільними блоками",
+ "A dark grid, thin lines with marked corners, glowing numbers": "Темна сітка, тонкі лінії з позначеними кутами, світні числа",
+ "A terminal screen: monospaced text that glows, dashed frames": "Екран термінала: світний моноширинний текст, пунктирні рамки",
+ "Warm paper and ink, serif titles, no glow and no shadow": "Теплий папір і чорнило, заголовки із засічками, без світіння й тіней",
+ "A violet sky turning pink, glowing buttons from your colour to pink": "Фіолетове небо, що стає рожевим, світні кнопки від твого кольору до рожевого"
 }

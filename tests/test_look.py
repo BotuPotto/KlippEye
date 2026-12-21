@@ -48,6 +48,10 @@ check("1.198.17: the Aurora look drifts with a transform, not a background", re.
 with open(os.path.join(ROOT, "frontend", "src", "app", "19-layout.js"), encoding="utf-8") as f:
     layout_js = f.read()
 check("1.200.1: the Relief look is removed (the owner tried it and did not like it)", 'data-look="relief"' not in looks and '"relief"' not in layout_js)
+settings_css = css("65-settings.css")
+for look in ("block", "visor", "phosphor", "paper", "dusk"):
+    check("1.201.0: the %s look has its tokens, its preview in Appearance and its place in the list" % look,
+          'html[data-look="%s"] {' % look in looks and ".look-choice__preview--%s " % look in settings_css and '"%s"' % look in layout_js)
 
 motion = css("22-motion.css")
 reduced = " ".join(re.findall(r"@media \(prefers-reduced-motion: reduce\) \{(.*?)\n\}", motion, re.S))

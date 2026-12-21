@@ -3241,5 +3241,10 @@
  "{count} behind": "{count} do tyłu",
  "{count} updates": "{count} aktualizacji",
  "Not reloaded: you have unsaved changes.": "Nie odświeżono: są niezapisane zmiany.",
- "Warping": "Odkształcenie (warping)"
+ "Warping": "Odkształcenie (warping)",
+ "Thick outlines and hard shadows, bold titles, your colour in solid blocks": "Grube kontury i ostre cienie, pogrubione tytuły, twój kolor w pełnych blokach",
+ "A dark grid, thin lines with marked corners, glowing numbers": "Ciemna siatka, cienkie linie z zaznaczonymi rogami, świecące liczby",
+ "A terminal screen: monospaced text that glows, dashed frames": "Ekran terminala: świecący tekst o stałej szerokości, przerywane ramki",
+ "Warm paper and ink, serif titles, no glow and no shadow": "Ciepły papier i atrament, tytuły szeryfowe, bez poświaty i cieni",
+ "A violet sky turning pink, glowing buttons from your colour to pink": "Fioletowe niebo przechodzące w róż, świecące przyciski od twojego koloru do różu"
 }

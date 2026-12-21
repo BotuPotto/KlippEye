@@ -3241,5 +3241,10 @@
  "{count} behind": "{count} por detrás",
  "{count} updates": "{count} actualizaciones",
  "Not reloaded: you have unsaved changes.": "No se recargó: hay cambios sin guardar.",
- "Warping": "Alabeo (warping)"
+ "Warping": "Alabeo (warping)",
+ "Thick outlines and hard shadows, bold titles, your colour in solid blocks": "Contornos gruesos y sombras duras, títulos en negrita, tu color en bloques sólidos",
+ "A dark grid, thin lines with marked corners, glowing numbers": "Una cuadrícula oscura, líneas finas con las esquinas marcadas, números luminosos",
+ "A terminal screen: monospaced text that glows, dashed frames": "Una pantalla de terminal: texto monoespaciado que brilla, marcos discontinuos",
+ "Warm paper and ink, serif titles, no glow and no shadow": "Papel cálido y tinta, títulos con serifa, sin brillo ni sombra",
+ "A violet sky turning pink, glowing buttons from your colour to pink": "Un cielo violeta que se vuelve rosa, botones luminosos de tu color al rosa"
 }

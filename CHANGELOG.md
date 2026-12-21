@@ -1,5 +1,18 @@
 # Changelog (Cosa cambia in ogni release)
 
+## 1.201.0
+
+Five new looks in Settings → Appearance, all following your colour, in dark and light:
+
+- Block: thick outlines and hard shadows that do not blur, bold titles, the chosen things in solid colour.
+- Visor: a dark grid, thin lines with marked corners, titles in capitals and numbers that glow.
+- Phosphor: a terminal screen. The text is monospaced and glows, frames are dashed, the chosen thing is in inverse video.
+  On the light page it reads as a printout.
+- Paper: warm paper and ink, serif titles and numbers, no glow and no shadow. At night the paper turns dark brown.
+- Dusk: a violet sky turning pink, with buttons and bars that go from your colour to pink and glow.
+
+The animations are the same as in every other look.
+
 ## 1.200.1
 
 The Relief look is gone again: tried on the phone, it was not liked. A phone that had it chosen goes back to Classic.
