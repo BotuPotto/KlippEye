@@ -33,7 +33,7 @@ language, otherwise English. `LOCALE` (in `src/app/02-i18n.js`) is the matching 
 * `python3 frontend/tools/i18n.py check` fails when a text has no Italian translation, or when another language lacks a
   text or changes its `{placeholders}` (the tests run it); `check -v` also lists string literals outside `tx()` that might
   be visible text.
-* The names and explanations of the monitor thresholds come from the backend (`CONFIG_SPEC` in `backend/klippeye_backend.py`),
+* The names and explanations of the monitor thresholds come from the backend (`CONFIG_SPEC` in `backend/monitor_config.py`),
   in English; `check` requires their translations too.
 * A new language: add `src/i18n/<code>.json` with the same keys as `it.json`, one entry in `I18N_LANGUAGES` and one in the
   locale table of `LOCALE`.

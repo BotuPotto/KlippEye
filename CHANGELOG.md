@@ -1,5 +1,19 @@
 # Changelog (Cosa cambia in ogni release)
 
+## 1.198.23
+
+Nothing changes in how KlippEye works for you. The service file is split into parts that are easier to find your way in.
+
+- `klippeye_backend.py` went from 5,159 to 2,514 lines. It keeps start-up, the access guard, the Moonraker proxy and the
+  other routes. The AI monitor is now `monitor.py` (1,463 lines) and its settings are `monitor_config.py` (265 lines).
+  The routes of the monitor, the camera and the updates are Blueprints in `routes_monitor.py` (540 lines),
+  `routes_camera.py` (308) and `routes_updates.py` (200).
+- The routes, their methods and their answers are the same: the same 134 routes are registered before and after, and the
+  password check runs for the new files as it did before.
+- The tests read and patch the monitor through `<service>.monitor` and the update routes through
+  `<service>.routes_updates`. The browser tests' mock server and the translation check read the settings list from
+  `monitor_config.py`.
+
 ## 1.198.22
 
 Fixes from the final review of the 17 Dec audit.
