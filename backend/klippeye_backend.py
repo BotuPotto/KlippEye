@@ -143,23 +143,12 @@ from atomic import write_json_atomic  # noqa: E402
 from texts import LANGUAGES, LANGUAGE_NAMES, bt, btn  # noqa: E402  (1.196.3: the texts live in texts.py)
 
 
-class _Service:
-    """What a part reads from the service (`host`): the service's own names, looked up when used, so a test that changes one
-    of them (MOONRAKER_URL, AI_CONFIG_PATH, ...) is seen by the part too. (1.198.23)"""
-
-    def __getattr__(self, name):
-        try:
-            return globals()[name]
-        except KeyError:
-            raise AttributeError(name) from None
-
-
 def _load_part(name, **wiring):
-    """Loads backend/<name>.py as a module of its own for this service, with `host` and `wiring` already set. Each copy of
+    """Loads backend/<name>.py as a module of its own for this service, with `host` (this module: its names are read when used) and `wiring` already set. Each copy of
     this module (a test loads it more than once, each with its own data folder) gets parts of its own. (1.198.23)"""
     spec = importlib.util.spec_from_file_location("%s.%s" % (__name__, name), os.path.join(BACKEND_DIR, name + ".py"))
     part = importlib.util.module_from_spec(spec)
-    part.host = _Service()
+    part.host = sys.modules[__name__]
     for key, value in wiring.items():
         setattr(part, key, value)
     sys.modules[spec.name] = part

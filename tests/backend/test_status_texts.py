@@ -39,7 +39,7 @@ def is_stats_status(target):
 
 
 lines = set()
-for name in ("backend/monitor.py", "backend/monitor_core.py"):
+for name in ("backend/klippeye_backend.py", "backend/monitor.py", "backend/monitor_core.py"):
     tree = ast.parse(open(os.path.join(ROOT, name), encoding="utf-8").read())
     for node in ast.walk(tree):
         if isinstance(node, ast.Assign) and any(is_stats_status(t) for t in node.targets):

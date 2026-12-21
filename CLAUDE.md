@@ -86,7 +86,7 @@ Home Assistant / MQTT, updates, guided set-up. A help button (`HelpButton`) next
 - `guess_z_moves` in `backend/camera_calibration.py` ↔ `guessZMoves` in `frontend/src/app/13-capabilities.js`;
 - `PRINTER_TEMP_OBJECT` (backend) ↔ `TEMP_OBJECT` in `frontend/src/app/43a-temperatures.js`;
 - `CONFIG_SPEC` (`monitor_config.py`) ↔ its translations and the settings page (`59a-detector-settings.js`);
-- the monitor's `stats["status"]` lines (`monitor.py`, `monitor_core.py`) ↔ `DETECTOR_STATUS_TEXTS` in
+- the monitor's `stats["status"]` lines (`klippeye_backend.py`, `monitor.py`, `monitor_core.py`) ↔ `DETECTOR_STATUS_TEXTS` in
   `app/55-ai-monitor.js` (`tests/backend/test_status_texts.py` checks them).
 
 ## 2. The AI monitor (the core; read the code before changing it)
@@ -231,7 +231,7 @@ warm-up seconds, minimum progress, hotend at temperature), one check every `chec
   (`# 1.130: …`). Optional helpers fail soft (`except Exception: # a help only`), never in the way of the monitor.
   Writes are atomic: `atomic.write_text` (`backend/atomic.py`: own temp name, fsync, `os.replace`; `write_json_atomic` uses
   it), private files mode 600. Never a plain `open(path, "w")` on a file that holds settings or labels.
-- `CONFIG_SPEC` and `CONFIG_GROUPS` (`backend/monitor_config.py`) are read as plain data by the tests' mock server and by `frontend/tools/i18n.py` (`ast.literal_eval`): literals only.
+- `CONFIG_SPEC` and `CONFIG_GROUPS` (`backend/monitor_config.py`) are read as plain data (the mock server with `ast.literal_eval`, `i18n.py` by text): literals only.
 - The service loads `monitor.py` and `routes_*.py` with `_load_part` (`klippeye_backend.py`): the part runs with `host` (the service's own names, read when used) already set, so what a part needs from the service is written `host.NAME` and the monitor's names in the route files `monitor.NAME` (ruff knows both as builtins). A new route of those areas goes in its `routes_*.py` with `@bp.route`. The tests read and patch a name where the code reads it: `<service>.monitor.detector`, `<service>.routes_updates.new_release_to_run`, while `MOONRAKER_URL`, `DATA_DIR`, `AI_CONFIG_PATH` stay on the service.
 - Dashboard JS stays within **ES2020** (Android WebView). Texts in `tx()`; same English word, two meanings: `txc()`.
 - ruff settings in `pyproject.toml`.

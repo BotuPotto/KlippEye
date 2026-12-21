@@ -308,7 +308,7 @@ def hide(name, *a, **k):
     if name.split('.')[0] in ('numpy', 'cv2'): raise ImportError(name)
     return real(name, *a, **k)
 builtins.__import__ = hide
-spec = importlib.util.spec_from_file_location('kb', sys.argv[1]); m = importlib.util.module_from_spec(spec); spec.loader.exec_module(m)
+spec = importlib.util.spec_from_file_location('kb', sys.argv[1]); m = importlib.util.module_from_spec(spec); sys.modules['kb'] = m; spec.loader.exec_module(m)
 c = m.app.test_client()
 print('RESULT', c.get('/api/version').status_code, c.get('/api/camera/calibration').get_json().get('has_numpy'), c.get('/api/camera/overlay').status_code, flush=True)
 os._exit(0)
