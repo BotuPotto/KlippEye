@@ -249,7 +249,7 @@ def token_role(settings, token, now=None):
 # the configuration, the logs or the settings (they hold keys and passwords). Everything else is refused.
 # ---------------------------------------------------------------------------------------------------------------------
 GUEST_GET_EXACT = {
-    "/", "/api/auth/status", "/api/health", "/api/status", "/api/printer", "/api/version", "/api/app/version", "/api/logos",
+    "/", "/api/auth/status", "/api/status", "/api/printer", "/api/version", "/api/app/version", "/api/logos",
     "/api/print/detector/status", "/api/print/last_analysis", "/api/print/alerts/history", "/api/print/snapshot",
     "/api/camera/snapshot", "/api/schedule", "/api/plugin_pages", "/api/printers/self", "/api/macros/list",
     "/printer/info", "/printer/gcode/help", "/printer/query_endstops/status",

@@ -22,7 +22,8 @@ const APP_CAN_PICK_FILES = !IN_APP_WEBVIEW || IN_APP;
 const APP_OPENS_LINKS = !IN_APP_WEBVIEW || IN_APP;
 /** The last argument of setCertificate, setAddresses and switchPrinter: the app's secret. */
 const appSecretArgs = () => [String(window.__klippeyeSecret || "")];
-/** The last argument of the other calls (app level 11 and up; an older app has no such argument and would refuse the call). */
+/** The last argument of the other calls (app level 11 and up; an older app has no such argument and would refuse the call).
+ * shortcut: the level < 11 path is only so the owner's app 1.10.3 can update itself; remove it once the phone runs 1.10.4. */
 const appSecretArgs11 = () => (APP_VERSION >= 11 ? appSecretArgs() : []);
 
 /**

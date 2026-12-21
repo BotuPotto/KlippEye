@@ -37,9 +37,11 @@ def main():
     print(("PASS " if not by_hand else "FAIL ") + "1.198.16: no layer closes on its backdrop by hand, Layer does" + ("" if not by_hand else " :: %d hits" % len(by_hand)))
     numbers = scan("css", ".css", BIG_Z, {"css/00-tokens.css"}) + scan("app", ".js", BIG_Z, set())
     print(("PASS " if not numbers else "FAIL ") + "1.198.16: no z-index of 100 or more outside the tokens" + ("" if not numbers else " :: %d hits" % len(numbers)))
-    for item in by_hand + numbers:
+    reloads = scan("app", ".js", re.compile(r"location\.reload\("), {"app/15-live.js"})   # 1.198.22: the holds (unsaved edits) live there
+    print(("PASS " if not reloads else "FAIL ") + "1.198.22: every reload goes through reloadPage, so unsaved edits hold it" + ("" if not reloads else " :: %d hits" % len(reloads)))
+    for item in by_hand + numbers + reloads:
         print("   " + item)
-    return 1 if by_hand or numbers else 0
+    return 1 if by_hand or numbers or reloads else 0
 
 
 if __name__ == "__main__":

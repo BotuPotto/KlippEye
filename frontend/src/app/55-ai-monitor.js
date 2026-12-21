@@ -68,6 +68,7 @@ const DETECTOR_STATUS_TEXTS = [
   [/^TRIGGERED score=([\d.]+)%$/, (m) => tx("triggered, score {score}%", { score: decimalText(Number(m[1])) })],
   [/^local model: PAUSE proposed \((\d+)%\)(, no online AI)?$/, (m) => tx("local model: pause proposed ({percent}%)", { percent: m[1] }) + (m[2] ? ", " + tx("no online AI") : "")],
   [/^AI: the service's limit is used up, back at (.+)$/, (m) => tx("AI: the service's limit is used up, back at {time}", { time: m[1] })],
+  [/^AI: the service could not be reached, trying again at (.+)$/, (m) => tx("AI: the service could not be reached, trying again at {time}", { time: m[1] })],
   [/^AI: the answer could not be read$/, () => tx("AI: the answer could not be read")],
   [/^AI: a problem is being checked again$/, () => tx("AI: a problem is being checked again")],
   [/^AI: (\S+) - (.*)$/, (m) => tx("AI: {action} - {summary}", { action: m[1], summary: m[2] })], // the service's own words stay

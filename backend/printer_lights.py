@@ -33,8 +33,8 @@ def label(text):
 
 def outputs_from(objects, configfile):
     """The outputs that may drive a light: [{object, kind, name, effects}]. `objects`: /printer/objects/list;
-    `configfile`: Klipper's configfile object ({settings, config})."""
-    raw = (configfile or {}).get("config") or {}
+    `configfile`: Klipper's configfile object (its `settings`, as the dashboard reads them: lower-case section names)."""
+    raw = (configfile or {}).get("settings") or {}
     lower = {key.lower(): value for key, value in raw.items()}
     out = []
     for obj in objects or []:

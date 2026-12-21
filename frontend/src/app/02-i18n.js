@@ -80,7 +80,7 @@ function setLanguageChoice(choice) {
     if (choice === "auto") localStorage.removeItem(I18N_STORAGE_KEY);
     else localStorage.setItem(I18N_STORAGE_KEY, choice);
   } catch (e) {}
-  window.location.reload();
+  reloadPage(); // 1.198.22: unsaved changes hold it (the language is kept for the next reload)
 }
 
 function i18nFill(text, values) {

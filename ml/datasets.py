@@ -345,6 +345,14 @@ def kept_out_rows(rows, prefixes):
     return sorted(found)
 
 
+def old_paste_rows(rows):
+    """1.198.22: the pasted pictures (source «paste-…») that sit in the group of their public piece, as the code before 1.198.19
+    wrote them: nothing says which picture they were pasted on, so they cannot be checked against the kept-out prints.
+    A new row is in the group of its target (`hard_cases.paste`), which is never a «yolo-…» piece's. -> those rows."""
+    pieces = {row[2] for row in rows if len(row) > 3 and str(row[3]).startswith("yolo-")}
+    return [row for row in rows if len(row) > 3 and str(row[3]).startswith("paste-") and (not row[2] or row[2] in pieces)]
+
+
 def provenance(manifest, seed, data_dir=None):
     """1.198.19: what model.json keeps of where a model came from: the git commit, the seed, the manifest's SHA-256 and
     the version of each downloaded dataset (ml/data/*/klippeye-source.json)."""

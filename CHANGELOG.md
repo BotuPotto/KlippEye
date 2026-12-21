@@ -1,5 +1,24 @@
 # Changelog (Cosa cambia in ogni release)
 
+## 1.198.22
+
+Fixes from the final review of the 17 Dec audit.
+
+- With the password on, the camera address the service uses to fetch its own picture carries an internal key. The site on
+  port 80 no longer passes it on to a camera block copied from the old page, so a camera on another device never sees it.
+- `/api/gcode` takes only `script`, as 1.198.21 said. `/api/health` is gone: nothing called it.
+- The AI monitor's «PAUSE» is read the same way by the service and by the notifier: «PAUSED» counts, «PAUSING» does not.
+- A print queued right after an alarm is watched at once, even with a long «Pause after an alarm».
+- Changing the language, and the «Reload» button on the software page, wait when you have unsaved edits, as a pull down to
+  refresh does.
+- When the network is down, the monitor's status says the AI service could not be reached, not that its limit is used up.
+- A guest's GET with a body is passed on to Moonraker without it.
+- The lights read the LED effects from the same part of Klipper's configuration in the service and in the dashboard.
+- The model training stops when a manifest holds pasted pictures made before 1.198.19, which cannot be checked against
+  the prints kept for measuring.
+- Documents: SECURITY.md now says that the web server's 1 GiB body limit is left as it is, because a lower one would also
+  cap G-code uploads through port 8085. The API guide lists `?with=` and what a guest cannot ask for in `/printer/objects`.
+
 ## 1.198.21
 
 Nothing changes in how KlippEye works for you. The code is smaller and tidier.

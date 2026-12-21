@@ -4,6 +4,7 @@
     python3 test_monitor_ai.py [--quick]
 """
 from brain import *  # noqa: F401,F403
+import requests as _requests  # noqa: E402
 
 # the Brain the earlier checks of this part use (an AI-key-less one with the monitor off)
 mm = load_brain(NEW_BRAIN, tmp(), fake, brain_json={"values": {"enabled": False}})
@@ -215,6 +216,17 @@ b_ai.detector.call_ai_analysis(cur, prev, 60)
 check("1.102: the service's daily limit is used up (429, try again in 20 min): one alarm says so, then the AI is left alone until then (no call, no alarm)",
       len(_quota_posts) == 1 and 1200 < left_s < 1250 and len(b_ai.read_alert_history()) == 1 and "used up" in b_ai.detector.stats.get("status", ""), (len(_quota_posts), left_s, b_ai.read_alert_history()))
 
+
+def _no_network(url, headers=None, json=None, timeout=None):
+    raise _requests.ConnectionError("network is down")
+
+
+b_ai, cur, prev = fresh_ai(_no_network)
+b_ai.detector.call_ai_analysis(cur, prev, 60)
+b_ai.detector.last_ai_call = 0
+b_ai.detector.call_ai_analysis(cur, prev, 60)
+check("1.198.22: every service rests because the network is down: the status says it could not be reached, not that the limit is used up",
+      "could not be reached" in b_ai.detector.stats.get("status", ""), b_ai.detector.stats.get("status"))
 # ---------------------------------------------------------------------------------------------------------------------
 print("== 1.104: backup services for the monitor, a second opinion from another one")
 import ai_services as _ais  # noqa: E402
@@ -334,6 +346,7 @@ b_ai, cur, prev = _two_services(post)
 b_ai.detector.call_ai_analysis(cur, prev, 60)
 check("... every service unreadable: one «not readable» entry and no verdict",
       calls == ["groq", "gemini"] and [x.get("outcome") for x in b_ai.read_alert_history()] == ["AI answer not readable"] and b_ai.detector.last_analysis is None, (calls, b_ai.read_alert_history()))
+check("1.198.22: normalize_action reads «PAUSA» (Italian) as no stop, as the notifier does (rule written twice)", mm.normalize_action("PAUSA") == "CONTINUE" and mm.normalize_action("PAUSE now") == "PAUSE")
 check("1.149.0: normalize_action reads the first action word only (a copied template, a negation)",
       [mm.normalize_action(v) for v in ("CONTINUE|PAUSE|CANCEL", "PAUSE (do not cancel)", "Continue, no need to pause", "\"Cancel\"", " pause")] == ["CONTINUE", "PAUSE", "CONTINUE", "CANCEL", "PAUSE"])
 post, calls = _chain_post({"groq": ["CONTINUE"], "gemini": ["CONTINUE"]})
@@ -412,11 +425,12 @@ import labelled_prints as _lp  # noqa: E402
 import recorder as _recm  # noqa: E402
 import ai_precision as _aip  # noqa: E402
 _d = b_ai.detector
-_d.in_print, _d.trigger_count = False, 2
+_d.in_print, _d.trigger_count, _d.cooldown_until = False, 2, time.time() + 3600
 _d.local_state.update(sure_run=2, doubt_run=1, next=5.0)
 _d._follow_print("printing")
 check("1.198.10: a new print starts without the last one's runs of sure looks and motion count",
       not any(k in _d.local_state for k in ("sure_run", "doubt_run", "next")) and _d.trigger_count == 0, _d.local_state)
+check("1.198.22: ... and without the rest after the last print's alarm (an hour long), so a queued print is watched", _d.cooldown_until == 0)
 _rec = _recm.Recorder(os.path.join(tmp(), "recordings"))
 _rec.configure(True, 100)
 _saved = (b_ai.recorder, b_ai.reviews)

@@ -141,6 +141,11 @@ def site_text(cameras, https=None):
     # copied block (a plugin's page, an include) without a line of its own
     if not any(LOCATION_RE.match(block) and "/webcam" in block.split("{", 1)[0] for block in cameras):
         cameras = ["    location /webcam/ {\n        proxy_pass http://127.0.0.1:8080/;\n    }"] + cameras
+    # 1.198.22: the internal token KlippEye sends to this port must not reach a copied block's upstream (a camera on another
+    # device); a block's own proxy_set_header hides a server-level one, so every copied location clears it itself
+    # shortcut: an `include` file's locations are not ours to edit, so they are not cleared
+    cameras = [re.sub(r"(location\s[^{]*\{)", lambda m: m.group(1) + '\n        proxy_set_header X-KlippEye-Token "";', block, count=1)
+               if LOCATION_RE.match(block) and "proxy_pass" in block and "X-KlippEye-Token" not in block else block for block in cameras]
     camera = "\n\n".join(cameras)
     # 1.133.1: these go past the KlippEye service, so nginx asks it first (password, guests look only, other sites)
     to_moonraker = ("        proxy_pass http://%s;\n        proxy_http_version 1.1;\n        proxy_set_header Host $http_host;\n"

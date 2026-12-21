@@ -65,18 +65,19 @@ class Pictures(Dataset):
 
 
 def read_manifest(path):
-    """-> (train, val, weights): rows (path, label) and, for the training rows, how much each weighs (1.130: the fine
+    """-> (train, val, weights, whole): rows (path, label) and, for the training rows, how much each weighs (1.130: the fine
     pictures the previous model took for failures weigh more, see ml/datasets.py --mine)."""
-    train, val, weights = [], [], []
+    train, val, weights, whole = [], [], [], []
     with open(path, encoding="utf-8") as handle:
         for row in csv.DictReader(handle):
             if os.path.isfile(row["path"]):
+                whole.append((row["path"], int(row["label"]), row.get("group", ""), row.get("source", "")))
                 if row["split"] == "val":
                     val.append((row["path"], int(row["label"])))
                 else:
                     train.append((row["path"], int(row["label"])))
                     weights.append(float(row.get("weight") or 1))
-    return train, val, weights
+    return train, val, weights, whole
 
 
 def recalibrate(model, loader, device, batches=40):
@@ -224,8 +225,11 @@ def main(argv=None):
     args = parser.parse_args(argv)
     random.seed(args.seed)
     torch.manual_seed(args.seed)
-    train_rows, val_rows, row_weights = read_manifest(args.manifest)
-    listed = datasets.kept_out_rows(train_rows + val_rows, datasets.kept_out_prefixes())   # 1.198.19: a manifest made elsewhere (prepared.zip)
+    train_rows, val_rows, row_weights, whole = read_manifest(args.manifest)
+    listed = datasets.kept_out_rows(whole, datasets.kept_out_prefixes())   # 1.198.19: a manifest made elsewhere (prepared.zip)
+    if datasets.old_paste_rows(whole):   # 1.198.22: pasted pictures that do not say which picture they sit on cannot be checked
+        print("STOP: the manifest has pasted pictures from before 1.198.19 (no target in their group): make it again with ml/datasets.py and ml/hard_cases.py.")
+        return 1
     if listed:
         print("STOP: the manifest holds prints kept for measuring (%s): make it again with ml/datasets.py." % ", ".join(listed))
         return 1
