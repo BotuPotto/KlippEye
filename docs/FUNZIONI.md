@@ -540,8 +540,7 @@ altro quando torna a vedere. Vedi la [guida, capitolo 6](GUIDA.md#6-le-notifiche
 - **Colore** di pulsanti, interruttori ed evidenziazioni: il viola del logo, blu, verde acqua, verde, ambra, rosa, o qualsiasi
   colore dalla ruota (uno troppo scuro o troppo chiaro viene corretto perché si legga bene).
 - **Stile**: la stessa pagina con un altro aspetto: Classic (quello di partenza), Crystal, Tint, Carbon, Line, Cloud, Smoke,
-  Aurora, Night (vetro scuro tinto del tuo colore) o Relief (un solo colore opaco, card e pulsanti in rilievo con le loro
-  ombre, campi incassati nella pagina). In ogni stile il segno della pagina aperta si allunga mentre passa
+  Aurora o Night (vetro scuro tinto del tuo colore). In ogni stile il segno della pagina aperta si allunga mentre passa
   alla successiva, e le schede di una pagina salgono dal basso una dopo l'altra.
 - **Mostra i suggerimenti**: nasconde i piccoli testi che spiegano come usare una pagina (*Tocca per modificare* e simili).
 
