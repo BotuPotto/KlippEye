@@ -324,12 +324,19 @@ img, video { max-width: 100%; height: auto; }
   /* 1.192.0: a pressed control shrinks in --oui-dur-press and springs back when let go (22-motion.css swaps them on :active) */
   --oui-press-dur: var(--oui-dur-spring);
   --oui-press-ease: var(--oui-spring);
+  /* 1.199.0: how far a pressed control shrinks, by its size (there were eight values, from 0.985 to 0.88) */
+  --oui-press-large: 0.985; /* tiles, file cards, rows */
+  --oui-press: 0.96; /* buttons, chips, step buttons */
+  --oui-press-small: 0.92; /* small round icon buttons */
   --oui-dur-fast: 150ms; /* colour and background changes */
   --oui-dur-base: 250ms; /* small movements: chevrons, switches, fades */
   --oui-dur-slow: 350ms; /* layers and pages coming in, sections unfolding */
   --oui-dur-exit: 150ms; /* layers going away: shorter than they came (keep LAYER_EXIT_MS, app/22-motion.js, equal) */
   --oui-dur-bar: 450ms; /* progress bars */
   --oui-stagger: 45ms; /* delay between the cards of a page as it comes in (35 ms before 1.194) */
+  /* 1.199.0: the loops that say «working» or «alive» share two rhythms (they were 0.7 to 0.9 s and 1.4 / 2.4 s) */
+  --oui-loop-spin: 0.8s; /* one turn of every spinner */
+  --oui-loop-pulse: 2.4s; /* one breath of every live dot; an alarm pulses twice as fast */
   /* 1.134: a spring with a barely visible bounce (response 0.55 s, damping 0.8) for things that arrive or move;
      what leaves keeps --oui-ease-in. Without linear() (an old WebView) it falls back to the basic curve below. */
   --oui-spring: var(--oui-ease);
@@ -668,7 +675,7 @@ a.oui-tile {
   transition: background var(--oui-dur-fast) var(--oui-ease), transform var(--oui-press-dur) var(--oui-press-ease);
 }
 button.oui-tile:hover { background: var(--oui-surface-3); }
-button.oui-tile:active { transform: scale(0.985); background: var(--oui-surface-3); }
+button.oui-tile:active { transform: scale(var(--oui-press-large)); background: var(--oui-surface-3); }
 /* tinted variants carry a status */
 .oui-tile--warn { background: var(--oui-warn-soft); }
 .oui-tile--danger { background: var(--oui-danger-soft); }
@@ -792,7 +799,7 @@ button.oui-tile:active { transform: scale(0.985); background: var(--oui-surface-
   transition: background var(--oui-dur-fast) var(--oui-ease), transform var(--oui-press-dur) var(--oui-press-ease), opacity var(--oui-dur-fast) linear, filter var(--oui-dur-fast) var(--oui-ease);
 }
 .oui-btn:hover { background: var(--oui-surface-3); }
-.oui-btn:active { transform: scale(0.97); background: var(--oui-surface-3); }
+.oui-btn:active { transform: scale(var(--oui-press)); background: var(--oui-surface-3); }
 .oui-btn:disabled { opacity: 0.4; pointer-events: none; }
 
 .oui-btn--primary { background: var(--oui-accent-strong); color: var(--oui-on-accent); }
@@ -839,7 +846,7 @@ button.oui-tile:active { transform: scale(0.985); background: var(--oui-surface-
   transition: background var(--oui-dur-fast) var(--oui-ease), color var(--oui-dur-fast) var(--oui-ease), border-color var(--oui-dur-fast) var(--oui-ease), transform var(--oui-press-dur) var(--oui-press-ease);
 }
 .oui-chip:hover { background: var(--oui-surface-3); }
-.oui-chip:active { transform: scale(0.96); }
+.oui-chip:active { transform: scale(var(--oui-press)); }
 .oui-chip.is-selected {
   background: var(--oui-accent-soft);
   border-color: rgba(var(--oui-accent-rgb), 0.55);
@@ -1060,7 +1067,7 @@ select.oui-field option { background: var(--oui-glass-solid); color: var(--oui-t
   transition: background var(--oui-dur-fast) var(--oui-ease), transform var(--oui-press-dur) var(--oui-press-ease), opacity var(--oui-dur-fast) linear;
 }
 .header-btn:hover { background: var(--oui-surface-3); }
-.header-btn:active { transform: scale(0.93); }
+.header-btn:active { transform: scale(var(--oui-press-small)); }
 .header-btn--danger {
   border-color: transparent;
   background: var(--oui-danger-strong);
@@ -1124,7 +1131,7 @@ body:has(.modal, .confirm-overlay, .sheet-overlay, .screen) .bottom-nav { opacit
 }
 .bottom-nav__tab svg { width: 24px; height: 24px; stroke-width: 1.7; transition: transform var(--oui-press-dur) var(--oui-press-ease); }
 .bottom-nav__label { font-size: 12px; font-weight: 600; line-height: 1; letter-spacing: 0.005em; }
-.bottom-nav__tab:active svg { transform: scale(0.88); }
+.bottom-nav__tab:active svg { transform: scale(var(--oui-press-small)); }
 .bottom-nav__tab.is-active { color: var(--oui-accent-text); } /* the violet marker behind it is .bottom-nav__pill (22-motion.css) */
 
 /* ---- grids: one gutter everywhere (16px, 12px on phones) ---- */
@@ -1245,8 +1252,8 @@ body:has(.modal, .confirm-overlay, .sheet-overlay, .screen) .bottom-nav { opacit
    ========================================================================= */
 
 /* ---- spinner ---- */
-@keyframes ke-spin { to { transform: rotate(360deg); } }
-.ke-spin { animation: ke-spin 0.8s linear infinite; }
+@keyframes oui-spin { to { transform: rotate(360deg); } }
+.ke-spin { animation: oui-spin var(--oui-loop-spin) linear infinite; }
 
 /* a control whose action is in flight */
 .is-busy { opacity: 0.5; }
@@ -1316,6 +1323,7 @@ body:has(.modal, .confirm-overlay, .sheet-overlay, .screen) .bottom-nav { opacit
 @keyframes oui-pop { from { transform: scale(0.6); } }
 @keyframes oui-pop-out { to { transform: scale(0.6); } }
 @keyframes oui-menu-in { from { transform: scale(0.86); } }
+@keyframes oui-menu-out { to { transform: scale(0.86); } }
 @keyframes oui-layer-in { from { transform: translateY(32px); } }
 @keyframes oui-layer-out { to { transform: translateY(24px); } }
 @keyframes oui-rise { from { transform: translateY(14px); } } /* 1.194: from below on every look (1.134 came from the side of the tab) */
@@ -1350,7 +1358,7 @@ body:has(.modal, .confirm-overlay, .sheet-overlay, .screen) .bottom-nav { opacit
 [data-presence="leaving"] { pointer-events: none; }
 [data-presence="leaving"] :is(.modal, .confirm-overlay, .sheet-overlay, .help-overlay, .setup-overlay) { animation: oui-fade-out var(--oui-dur-exit) linear forwards; }
 [data-presence="leaving"] :is(.modal-card, .confirm-card, .sheet-card, .help-sheet, .camera-full, .console-full, .photo-viewer) { animation: oui-fade-out var(--oui-dur-exit) linear forwards, oui-pop-out var(--oui-dur-exit) var(--oui-ease-in) forwards; }
-[data-presence="leaving"] .oui-menu { animation: oui-fade-out var(--oui-dur-exit) linear forwards; }
+[data-presence="leaving"] .oui-menu { animation: oui-fade-out var(--oui-dur-exit) linear forwards, oui-menu-out var(--oui-dur-exit) var(--oui-ease-in) forwards; } /* 1.199.0: back into its button */
 [data-presence="leaving"] .screen:not(.screen--inline) { animation: oui-fade-out var(--oui-dur-exit) linear forwards, oui-layer-out var(--oui-dur-exit) var(--oui-ease-in) forwards; }
 [data-presence="leaving"] .setup { animation: oui-layer-out var(--oui-dur-exit) var(--oui-ease-in) forwards; }
 [data-presence="leaving"] .desk-drawer { animation: oui-fade-out var(--oui-dur-exit) linear forwards; }
@@ -1374,7 +1382,12 @@ body:has(.modal, .confirm-overlay, .sheet-overlay, .screen) .bottom-nav { opacit
 /* ---- a section unfolding (app/22-motion.js, Collapse) ---- */
 .oui-collapse { display: grid; grid-template-rows: 0fr; transition: grid-template-rows var(--oui-dur-spring) var(--oui-spring); }
 .oui-collapse.is-open { grid-template-rows: 1fr; }
-.oui-collapse__inner { min-height: 0; overflow: hidden; }
+/* 1.199.0: the content fades out before the section closes on it and fades in once it has room, so its lines never squeeze */
+.oui-collapse__inner { min-height: 0; overflow: hidden; opacity: 0; transition: opacity var(--oui-dur-fast) linear; }
+.oui-collapse.is-open > .oui-collapse__inner { opacity: 1; transition: opacity var(--oui-dur-base) linear var(--oui-dur-fast); }
+/* the same for a card that folds (Card, app/20-ui-primitives.js) */
+.oui-card.is-collapsed.is-folding > :not(.oui-card__head) { animation: oui-fade-out var(--oui-dur-fast) linear forwards; }
+.oui-card:not(.is-collapsed).is-folding > :not(.oui-card__head) { animation: oui-fade var(--oui-dur-base) linear var(--oui-dur-fast) backwards; }
 
 /* ---- the marker that slides from one tab to the next ---- */
 .bottom-nav__pill {
@@ -1428,7 +1441,7 @@ body:has(.modal, .confirm-overlay, .sheet-overlay, .screen) .bottom-nav { opacit
 }
 @keyframes oui-sweep { 60%, 100% { transform: translateX(100%); } }
 /* the AI badge breathes while the monitor is watching */
-.ai-header-badge:not(.ai-header-badge--idle) .ai-header-badge__dot { animation: oui-breathe 2.4s ease-in-out infinite; }
+.ai-header-badge:not(.ai-header-badge--idle) .ai-header-badge__dot { animation: oui-breathe var(--oui-loop-pulse) ease-in-out infinite; }
 @keyframes oui-breathe { 50% { transform: scale(0.7); opacity: 0.6; } }
 /* the menu's lines come in one after the other */
 .drawer .set-group--menu .set-entry { animation: oui-fade var(--oui-dur-base) linear backwards, oui-rise var(--oui-dur-spring) var(--oui-spring) backwards; }
@@ -1436,6 +1449,8 @@ body:has(.modal, .confirm-overlay, .sheet-overlay, .screen) .bottom-nav { opacit
 .drawer .set-group--menu:nth-of-type(3) .set-entry { animation-delay: calc(var(--oui-stagger) * 2); }
 .drawer .set-group--menu:nth-of-type(4) .set-entry { animation-delay: calc(var(--oui-stagger) * 3); }
 .drawer .set-group--menu:nth-of-type(n + 5) .set-entry { animation-delay: calc(var(--oui-stagger) * 4); }
+/* 1.199.0: only when the menu opens; back from a page the list just slides in with its page */
+.drawer .drawer__body[data-way] .set-group--menu .set-entry { animation: none; }
 /* 1.192.0: a control goes down fast while pressed and springs back when let go (tokens --oui-press-*) */
 :active { --oui-press-dur: var(--oui-dur-press); --oui-press-ease: var(--oui-ease); }
 /* 1.192.0: a menu's items come in one after the other, half a page's stagger apart (opacity only: the menu itself grows) */
@@ -1445,8 +1460,8 @@ body:has(.modal, .confirm-overlay, .sheet-overlay, .screen) .bottom-nav { opacit
 .oui-menu__item:nth-child(4) { --oui-i: 3; }
 .oui-menu__item:nth-child(5) { --oui-i: 4; }
 .oui-menu__item:nth-child(n + 6) { --oui-i: 5; }
-/* a switch's knob lands with a small bounce */
-.oui-switch__knob { transition-timing-function: cubic-bezier(0.34, 1.56, 0.64, 1); }
+/* a switch's knob moves with the spring (1.199.0: it had a curve of its own) and stretches on its way (app/22-motion.js) */
+.oui-switch__knob { transition: transform var(--oui-dur-spring) var(--oui-spring), background var(--oui-dur-base) var(--oui-ease); }
 @media (prefers-reduced-motion: reduce) {
   .oui-progress--live > .oui-progress__bar::after, .ai-header-badge__dot { animation: none !important; }
   /* 1.198.17: the pulses of the AI dots, the busy log dot and the loading ring's dash stand still (the ring keeps turning) */
@@ -1495,7 +1510,7 @@ body:has(.modal, .confirm-overlay, .sheet-overlay, .screen) .bottom-nav { opacit
 /* ---- 1.189.0: hold to confirm (HoldButton, app/22-motion.js) ---- */
 /* the fill is driven by a timer in code, like the progress bar: the transition only draws it, the button decides when it is done */
 .oui-hold { position: relative; touch-action: none; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
-.oui-hold__fill { position: absolute; inset: 0; border-radius: inherit; background: var(--oui-danger-strong); transform: scaleX(0); transform-origin: left; transition: transform var(--oui-dur-exit) var(--oui-ease-in); pointer-events: none; }
+.oui-hold__fill { position: absolute; inset: 0; border-radius: inherit; background: var(--oui-danger-strong); transform: scaleX(0); transform-origin: left; transition: transform var(--oui-dur-slow) var(--oui-ease); pointer-events: none; } /* 1.199.0: let go early, the fill drains back where it can be seen (it vanished in 150 ms) */
 .oui-hold.is-holding .oui-hold__fill { transform: scaleX(1); transition: transform var(--oui-hold-ms) linear; }
 .oui-hold.is-holding { color: var(--oui-white); }
 .oui-hold__label { position: relative; }
@@ -1555,7 +1570,7 @@ body.is-tab-swiping .bottom-nav__pill { transition: none; }
   border: 3px solid var(--oui-surface-3);
   border-top-color: var(--oui-accent);
   border-radius: 50%;
-  animation: ke-spin 0.7s linear infinite;
+  animation: oui-spin var(--oui-loop-spin) linear infinite;
 }
 .pull-refresh.is-ready .pull-refresh__spinner { display: block; }
 .pull-refresh.is-ready .pull-refresh__arrow { display: none; }
@@ -1684,8 +1699,12 @@ body.is-pulling { overscroll-behavior-y: none; }
   opacity: 0;
   transition: opacity var(--oui-dur-base) linear, transform var(--oui-dur-base) var(--oui-ease);
 }
+.toast--notice:not(.is-visible) { transform: translateX(-50%) translateY(8px); } /* 1.199.0: rises as it comes, sinks as it goes */
 .toast--notice.is-visible { opacity: 1; }
 @keyframes oui-toast-in { from { opacity: 0; transform: translateX(-50%) translateY(8px); } }
+/* 1.199.0: the action toast leaves the way it came instead of vanishing (Presence in app/20-ui-primitives.js) */
+@keyframes oui-toast-out { to { opacity: 0; transform: translateX(-50%) translateY(8px); } }
+[data-presence="leaving"] .toast--action { animation: oui-toast-out var(--oui-dur-exit) var(--oui-ease-in) forwards; }
 
 /* ---- print preview thumbnails ---- */
 .file-thumb {
@@ -1720,7 +1739,7 @@ body.is-pulling { overscroll-behavior-y: none; }
 .printers-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: 10px; }
 .printer-tile { display: flex; flex-direction: column; gap: 8px; min-width: 0; padding: 14px; border: 1px solid transparent; border-radius: var(--oui-r-tile); background: var(--oui-surface-2); color: inherit; font: inherit; text-align: left; cursor: pointer; transition: background var(--oui-dur-fast) var(--oui-ease), transform var(--oui-press-dur) var(--oui-press-ease); }
 .printer-tile:not(:disabled):hover { background: var(--oui-surface-3); }
-.printer-tile:not(:disabled):active { transform: scale(0.985); }
+.printer-tile:not(:disabled):active { transform: scale(var(--oui-press-large)); }
 .printer-tile.is-self { border-color: var(--oui-stroke-strong); cursor: default; }
 .printer-tile__head { display: flex; align-items: center; gap: 10px; min-width: 0; }
 .printer-tile__logo { display: grid; flex: none; place-items: center; width: 36px; height: 36px; }
@@ -1876,7 +1895,7 @@ body.is-pulling { overscroll-behavior-y: none; }
   transition: background var(--oui-dur-base) var(--oui-ease), color var(--oui-dur-base) var(--oui-ease), box-shadow var(--oui-dur-base) var(--oui-ease), transform var(--oui-press-dur) var(--oui-press-ease);
 }
 .light-btn:hover { background: var(--oui-surface-3); }
-.light-btn:active { transform: scale(0.92); }
+.light-btn:active { transform: scale(var(--oui-press-small)); }
 .light-btn.is-on {
   background: rgba(var(--oui-gold-rgb), 0.2);
   color: var(--oui-yellow);
@@ -2077,7 +2096,7 @@ body.is-pulling { overscroll-behavior-y: none; }
   transition: background var(--oui-dur-fast) var(--oui-ease), transform var(--oui-press-dur) var(--oui-press-ease);
 }
 .fan-step:hover { background: var(--oui-surface-3); }
-.fan-step:active { transform: scale(0.9); }
+.fan-step:active { transform: scale(var(--oui-press-small)); }
 
 /* number box */
 .fan-value {
@@ -2331,7 +2350,7 @@ body.is-pulling { overscroll-behavior-y: none; }
   transition: transform var(--oui-press-dur) var(--oui-press-ease), filter var(--oui-dur-fast) var(--oui-ease);
 }
 .jog-home:hover { filter: brightness(1.12); }
-.jog-home:active { transform: translate(-50%, -50%) scale(0.93); }
+.jog-home:active { transform: translate(-50%, -50%) scale(var(--oui-press-small)); }
 
 .z-btn {
   width: 56px;
@@ -2348,7 +2367,7 @@ body.is-pulling { overscroll-behavior-y: none; }
 }
 .z-btn:disabled { opacity: 0.4; pointer-events: none; }
 .z-btn:hover { background: rgba(var(--oui-ink-rgb), 0.17); }
-.z-btn:active { transform: scale(0.94); background: var(--oui-accent-soft); color: var(--oui-accent-text); }
+.z-btn:active { transform: scale(var(--oui-press)); background: var(--oui-accent-soft); color: var(--oui-accent-text); }
 .z-btn--big { background: var(--oui-surface-2); color: var(--oui-text-2); }
 .z-divider { width: 32px; height: 2px; margin: 2px 0; background: var(--oui-stroke); border-radius: 3px; }
 
@@ -2367,7 +2386,7 @@ body.is-pulling { overscroll-behavior-y: none; }
   transition: background var(--oui-dur-fast) var(--oui-ease), transform var(--oui-press-dur) var(--oui-press-ease);
 }
 .axis-tile:hover { background: var(--oui-surface-3); }
-.axis-tile:active { transform: scale(0.97); }
+.axis-tile:active { transform: scale(var(--oui-press)); }
 .axis-tile__name { font-size: 13px; font-weight: 700; color: var(--oui-text-3); }
 .axis-tile__value { font-size: 17px; font-weight: 600; font-variant-numeric: tabular-nums; }
 .axis-tile.is-homed .axis-tile__name { color: var(--oui-accent-strong); } /* the colour of the jog pad's home button */
@@ -2392,7 +2411,7 @@ body.is-pulling { overscroll-behavior-y: none; }
   transition: background var(--oui-dur-fast) var(--oui-ease), transform var(--oui-press-dur) var(--oui-press-ease);
 }
 .home-btn:hover { background: var(--oui-surface-3); }
-.home-btn:active { transform: scale(0.95); background: var(--oui-accent-soft); color: var(--oui-accent-text); }
+.home-btn:active { transform: scale(var(--oui-press)); background: var(--oui-accent-soft); color: var(--oui-accent-text); }
 
 /* 1.31: the part Z moves under the "Z", smaller buttons when there are more steps */
 .z-controls__title { display: flex; flex-direction: column; align-items: center; gap: 1px; line-height: 1.1; }
@@ -2756,7 +2775,7 @@ body.is-pulling { overscroll-behavior-y: none; }
   -webkit-tap-highlight-color: transparent;
   transition: transform var(--oui-press-dur) var(--oui-press-ease), background var(--oui-dur-fast) var(--oui-ease);
 }
-.file-card:active { transform: scale(0.985); background: var(--oui-surface-3); }
+.file-card:active { transform: scale(var(--oui-press-large)); background: var(--oui-surface-3); }
 .file-card .file-thumb { pointer-events: none; -webkit-user-drag: none; }
 .file-card__preview {
   display: flex;
@@ -2791,7 +2810,7 @@ body.is-pulling { overscroll-behavior-y: none; }
   cursor: pointer;
   transition: transform var(--oui-press-dur) var(--oui-press-ease);
 }
-.file-card__more:active { transform: scale(0.92); }
+.file-card__more:active { transform: scale(var(--oui-press-small)); }
 
 /* phones: three tiles per row, so the tile is a compact one (two below 420 px, 1.198.17) */
 @media (max-width: 600px) {
@@ -3095,7 +3114,7 @@ body.is-pulling { overscroll-behavior-y: none; }
   transition: background var(--oui-dur-fast) var(--oui-ease), transform var(--oui-press-dur) var(--oui-press-ease);
 }
 .tune-step:hover:not(:disabled) { background: var(--oui-surface-3); }
-.tune-step:active:not(:disabled) { transform: scale(0.94); }
+.tune-step:active:not(:disabled) { transform: scale(var(--oui-press)); }
 .tune-step:disabled { opacity: 0.4; }
 .tune-value {
   display: flex;
@@ -3387,7 +3406,7 @@ body.is-pulling { overscroll-behavior-y: none; }
 .gcode-canvas:active { cursor: grabbing; }
 .gcode-loading { display: flex; flex-direction: column; justify-content: center; gap: 10px; width: min(320px, 80%); margin: auto; }
 .gcode-loading__bar { height: 6px; overflow: hidden; border-radius: 999px; background: var(--oui-inset); }
-.gcode-loading__bar > span { display: block; height: 100%; border-radius: 999px; background: var(--oui-accent); transition: width var(--oui-dur-fast) linear; }
+.gcode-loading__bar > span { display: block; height: 100%; border-radius: 999px; background: var(--oui-accent); transform-origin: left; transition: transform var(--oui-dur-fast) linear; } /* 1.199.0: scaled, not resized */
 .gcode-error { margin: auto; max-width: 420px; text-align: center; }
 
 .gcode-controls { flex-direction: column; align-items: stretch; gap: 8px; }
@@ -3658,7 +3677,7 @@ body.is-pulling { overscroll-behavior-y: none; }
 .ai-codeblock__bar { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 6px 6px 6px 14px; border-bottom: 1px solid var(--oui-stroke); }
 .ai-codeblock__lang { font-size: 12px; font-weight: 600; color: var(--oui-text-3); }
 .ai-codeblock__copy { min-height: 32px; padding: 0 14px; border: 0; border-radius: var(--oui-r-pill); background: var(--oui-accent-soft); color: var(--oui-accent-text); font: 600 13px var(--oui-font); transition: transform var(--oui-press-dur) var(--oui-press-ease); }
-.ai-codeblock__copy:active { transform: scale(0.96); }
+.ai-codeblock__copy:active { transform: scale(var(--oui-press)); }
 .ai-codeblock__code { margin: 0; padding: 12px 14px; color: var(--oui-code-text); font: 13px/1.6 var(--oui-font-mono); white-space: pre-wrap; overflow-wrap: anywhere; tab-size: 2; }
 
 /* ---- summary ---- */
@@ -3739,7 +3758,7 @@ body.is-pulling { overscroll-behavior-y: none; }
 .check-tile__title { margin-bottom: 8px; font-size: 13px; font-weight: 600; color: var(--oui-text-2); }
 .check-tile__status { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; font-size: 14px; font-weight: 600; }
 .ai-dot--ok { color: var(--oui-ok); }
-.ai-dot--alert { color: var(--oui-danger); animation: oui-pulse 1.4s ease-in-out infinite; }
+.ai-dot--alert { color: var(--oui-danger); animation: oui-pulse calc(var(--oui-loop-pulse) / 2) ease-in-out infinite; }
 @keyframes oui-pulse { 50% { opacity: 0.35; } }
 
 /* ============================================================================
@@ -3771,7 +3790,7 @@ body.is-pulling { overscroll-behavior-y: none; }
 
 .logs-hint { display: flex; align-items: center; gap: 8px; margin-top: 10px; font-size: 13px; color: var(--oui-text-2); }
 .logs-hint .oui-dot { width: 7px; height: 7px; color: var(--oui-accent); }
-.logs-hint--busy .oui-dot { animation: oui-pulse 1.4s ease-in-out infinite; }
+.logs-hint--busy .oui-dot { animation: oui-pulse var(--oui-loop-pulse) ease-in-out infinite; }
 .logs-hint--busy { color: var(--oui-accent-text); }
 .logs-hint--done { color: var(--oui-ok); }
 .logs-hint--done .oui-dot { color: var(--oui-ok); }
@@ -3800,8 +3819,7 @@ body.is-pulling { overscroll-behavior-y: none; }
 /* busy state */
 .logs-busy { display: flex; align-items: center; gap: 14px; }
 .logs-busy__title { font-size: 14px; font-weight: 600; color: var(--oui-text); overflow-wrap: anywhere; }
-.logs-busy__spinner { flex-shrink: 0; width: 28px; height: 28px; box-sizing: border-box; border: 3px solid var(--oui-surface-3); border-top-color: var(--oui-accent); border-radius: 50%; animation: oui-spin 0.9s linear infinite; }
-@keyframes oui-spin { to { transform: rotate(360deg); } }
+.logs-busy__spinner { flex-shrink: 0; width: 28px; height: 28px; box-sizing: border-box; border: 3px solid var(--oui-surface-3); border-top-color: var(--oui-accent); border-radius: 50%; animation: oui-spin var(--oui-loop-spin) linear infinite; }
 
 /* API key form and messages */
 .logs-key__icon { display: flex; align-items: center; justify-content: center; width: 24px; height: 24px; border-radius: 50%; background: var(--oui-warn-soft); color: var(--oui-warn); font-size: 14px; font-weight: 700; }
@@ -3831,7 +3849,7 @@ body.is-pulling { overscroll-behavior-y: none; }
 /* ---- card ---- */
 .ai-card-head { display: flex; flex-direction: column; gap: 2px; margin-bottom: 14px; }
 .ai-status { max-width: 100%; margin-bottom: 14px; padding: 6px 12px; white-space: normal; line-height: 1.3; }
-.ai-dot--pulse { animation: oui-pulse 1.4s ease-in-out infinite; }
+.ai-dot--pulse { animation: oui-pulse var(--oui-loop-pulse) ease-in-out infinite; }
 .monitor-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; margin-bottom: 14px; }
 .monitor-tile[data-tile="status"] .ai-metric { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; } /* 1.188.1: the whole line on one line */
 .monitor-tile { padding: 12px; min-width: 0; }
@@ -3921,7 +3939,7 @@ button.ai-header-badge { cursor: pointer; font: inherit; color: inherit; }
 .home-ai__score { display: flex; align-items: center; gap: 12px; min-width: 0; }
 .home-ai__caption { flex: none; font-variant-numeric: tabular-nums; }
 .home-ai__bar { position: relative; flex: 1; height: 6px; border-radius: 3px; background: var(--oui-inset); }
-.home-ai__fill { position: absolute; top: 0; bottom: 0; left: 0; border-radius: 3px; background: var(--oui-ok); transition: width var(--oui-dur-bar) var(--oui-ease); }
+.home-ai__fill { position: absolute; inset: 0; border-radius: 3px; background: var(--oui-ok); transform-origin: left; transition: transform var(--oui-dur-bar) var(--oui-ease); } /* 1.199.0: scaled by progressStyle, like every bar */
 .home-ai__fill--warn { background: var(--oui-warn); }
 .home-ai__fill--danger { background: var(--oui-danger); }
 .home-ai__mark { position: absolute; top: -3px; bottom: -3px; width: 2px; margin-left: -1px; border-radius: 1px; background: var(--oui-text-2); opacity: 0.7; }
@@ -3999,7 +4017,7 @@ button.ai-header-badge { cursor: pointer; font: inherit; color: inherit; }
 .dialog-log-section { margin-top: 14px; }
 .dialog-log { max-height: 220px; padding: 12px; overflow: auto; font-family: var(--oui-font-mono); font-size: 12px; line-height: 1.5; color: var(--oui-text-2); }
 .dialog-log-line { padding: 2px 0; overflow-wrap: anywhere; }
-.dialog-spinner { flex-shrink: 0; width: 20px; height: 20px; box-sizing: border-box; border: 3px solid var(--oui-surface-3); border-top-color: var(--oui-accent); border-radius: 50%; animation: oui-spin 0.9s linear infinite; }
+.dialog-spinner { flex-shrink: 0; width: 20px; height: 20px; box-sizing: border-box; border: 3px solid var(--oui-surface-3); border-top-color: var(--oui-accent); border-radius: 50%; animation: oui-spin var(--oui-loop-spin) linear infinite; }
 
 /* what the dialog shows in its body */
 .update-info { padding: 14px 16px; }
@@ -4330,7 +4348,7 @@ button.ai-header-badge { cursor: pointer; font: inherit; color: inherit; }
   transition: background var(--oui-dur-fast) var(--oui-ease), transform var(--oui-press-dur) var(--oui-press-ease), opacity var(--oui-dur-fast) linear;
 }
 .svc-row__btn:hover { background: var(--oui-surface-3); }
-.svc-row__btn:active { transform: scale(0.9); }
+.svc-row__btn:active { transform: scale(var(--oui-press-small)); }
 .svc-row__btn--stop { color: var(--oui-text-2); }
 .svc-row__btn:disabled { opacity: 0.3; pointer-events: none; }
 .svc-row__btn--none { visibility: hidden; pointer-events: none; }
@@ -4390,7 +4408,7 @@ button.ai-header-badge { cursor: pointer; font: inherit; color: inherit; }
   transition: background var(--oui-dur-fast) var(--oui-ease), color var(--oui-dur-fast) var(--oui-ease), transform var(--oui-press-dur) var(--oui-press-ease);
 }
 .icon-btn:hover { background: var(--oui-surface-3); color: var(--oui-text); }
-.icon-btn:active { transform: scale(0.92); }
+.icon-btn:active { transform: scale(var(--oui-press-small)); }
 
 /* ---- parameter form ---- */
 .params-body { flex: 1; padding: 6px 22px 8px; overflow-y: auto; }
@@ -4736,6 +4754,7 @@ button.ai-header-badge { cursor: pointer; font: inherit; color: inherit; }
 @keyframes drawer-in { from { transform: translateX(calc(-100% - 12px)); } }
 @keyframes drawer-out { to { transform: translateX(calc(-100% - 12px)); } }
 @keyframes drawer-page-in { from { opacity: 0; transform: translateX(14px); } }
+@keyframes drawer-page-back { from { opacity: 0; transform: translateX(-14px); } }
 [data-presence="leaving"] .drawer-overlay { animation: oui-fade-out var(--oui-dur-exit) linear forwards; }
 [data-presence="leaving"] .drawer { animation: drawer-out var(--oui-dur-exit) var(--oui-ease-in) forwards; }
 
@@ -4753,8 +4772,10 @@ button.ai-header-badge { cursor: pointer; font: inherit; color: inherit; }
   overflow-y: auto;
   overscroll-behavior: contain;
   -webkit-overflow-scrolling: touch;
-  animation: oui-fade var(--oui-dur-base) linear, drawer-page-in var(--oui-dur-spring) var(--oui-spring);
 }
+/* 1.199.0: a page comes in from the side the move went (back: from the left); the menu opening moves only the panel */
+.drawer__body[data-way] { animation: oui-fade var(--oui-dur-base) linear, drawer-page-in var(--oui-dur-spring) var(--oui-spring); }
+.drawer__body[data-way="back"] { animation-name: oui-fade, drawer-page-back; }
 .drawer__body > * { flex-shrink: 0; }
 
 /* ---- the list of groups ---- */
@@ -10921,7 +10942,7 @@ function usePrinterFunctions() {
    ========================================================================== */
 
 /** Written by build.py from the VERSION file of the release; stays as it is when the page is built by hand. */
-const DASHBOARD_RELEASE = "1.198.23";
+const DASHBOARD_RELEASE = "1.199.0";
 const dashboardRelease = () => (DASHBOARD_RELEASE.startsWith("__") ? "sviluppo" : DASHBOARD_RELEASE);
 
 /** The interface level this page needs from the backend (the backend says its own in /api/version). */
@@ -11709,7 +11730,7 @@ function Card({ className, flush, cardId, foldState, children, ...rest }) {
     if (Math.abs(to - from) < 2) return;
     el.classList.add("is-folding");
     el.style.overflow = "hidden";
-    const timing = collapsed ? { duration: springTiming().duration / 2, easing: "cubic-bezier(0.4, 0, 0.2, 1)" } : springTiming();
+    const timing = collapsed ? { duration: springTiming().duration / 2, easing: motionToken("--oui-ease", "ease") } : springTiming();
     const done = () => {
       el.classList.remove("is-folding");
       el.style.overflow = "";
@@ -11949,7 +11970,7 @@ const Icons = {
    Toasts
    Two looks exist in the dashboard and both are kept:
      · "action"  — pill above the bottom bar, confirms taps ("Hotend → 200°")
-     · "notice"  — small uppercase pill at the very bottom (fans, save, cancel)
+     · "notice"  — small pill at the very bottom (fans, save, cancel)
    Anything can call toast.action(...) / toast.notice(...); <ToastHost/> shows them.
    ------------------------------------------------------------------------- */
 const toastListeners = new Set();
@@ -11988,12 +12009,7 @@ function ToastHost() {
   return h(
     React.Fragment,
     null,
-    actionMessage &&
-      h(
-        "div",
-        { className: "toast toast--action" },
-        actionMessage,
-      ),
+    h(Presence, null, actionMessage && h("div", { className: "toast toast--action" }, actionMessage)),
     notice.created && h("div", { className: cx("toast toast--notice", notice.visible && "is-visible") }, notice.message),
   );
 }
@@ -12616,8 +12632,8 @@ const MenuLabel = ({ children }) => h("div", { className: "oui-menu__label" }, c
 
 /** How long a layer needs to leave. Keep in step with --oui-dur-exit (css/00-tokens.css). */
 const LAYER_EXIT_MS = 150;
-/** How long a section needs to fold. Keep in step with --oui-dur-slow. */
-const COLLAPSE_MS = 350;
+/** How long a section needs to fold: the spring's length (1.199.0: it was 350 ms, so the content went before the fold ended). */
+const collapseMs = () => parseFloat(motionToken("--oui-dur-spring", "550")) || 550;
 
 /**
  * Use:  h(Presence, null, open && h(Dialog, ...))
@@ -12658,7 +12674,7 @@ function Collapse({ open, children }) {
       setAlive(true);
       return undefined;
     }
-    const timer = setTimeout(() => setAlive(false), COLLAPSE_MS);
+    const timer = setTimeout(() => setAlive(false), collapseMs());
     return () => clearTimeout(timer);
   }, [open]);
 
@@ -12849,6 +12865,14 @@ if (typeof MutationObserver === "function") {
       }
   }).observe(document.body, { childList: true, subtree: true });
 }
+
+/* 1.199.0: a tapped switch's knob stretches on its way and lands round. `scale` is a property of its own, so the
+   transition of the knob's transform (the move, css/22-motion.css) goes on underneath. */
+document.addEventListener("click", (event) => {
+  const control = event.target.closest && event.target.closest("button, label");
+  const knob = control && control.querySelector(".oui-switch__knob");
+  if (knob && knob.animate) knob.animate([{ scale: "1" }, { scale: "1.3 0.88", offset: 0.35 }, { scale: "1" }], { duration: parseFloat(motionToken("--oui-dur-slow", "350")) || 350, easing: motionToken("--oui-ease", "ease-out") });
+});
 
 /**
  * The cards of a page slide to their new places when `moment` changes (the ones that arrive rise by themselves:
@@ -25196,7 +25220,7 @@ function GcodeViewer({ path, onClose }) {
     h(
       "div",
       { className: "gcode-stage" },
-      !model && !error && h("div", { className: "gcode-loading" }, h("div", { className: "oui-caption" }, tx("Reading the file… {percent}%", { percent: Math.round(progress * 100) })), h("div", { className: "gcode-loading__bar" }, h("span", { style: { width: progress * 100 + "%" } }))),
+      !model && !error && h("div", { className: "gcode-loading" }, h("div", { className: "oui-caption" }, tx("Reading the file… {percent}%", { percent: Math.round(progress * 100) })), h("div", { className: "gcode-loading__bar" }, h("span", { style: progressStyle(progress * 100) }))),
       error && h("div", { className: "oui-tile oui-tile--danger gcode-error" }, error),
       model && count === 0 && h("div", { className: "oui-caption gcode-error" }, tx("No extrusion in this file: nothing to draw.")),
       model && count > 0 && h("canvas", { ref: canvasRef, className: "gcode-canvas", "data-no-swipe": "", "data-layer": current, "data-layers": count, onPointerDown, onPointerMove, onPointerUp, onPointerCancel: onPointerUp, onDoubleClick: () => setMode(is3d) }),
@@ -28965,7 +28989,7 @@ function AiStrip({ monitor }) {
         h(
           "span",
           { className: "home-ai__bar", role: "img", "aria-label": tx("Local model") + " " + (score === null ? "—" : decimalText(score) + "%") },
-          score !== null && h("span", { className: "home-ai__fill home-ai__fill--" + level, style: { width: score + "%" } }),
+          score !== null && h("span", { className: "home-ai__fill home-ai__fill--" + level, style: progressStyle(score) }),
           h("i", { className: "home-ai__mark", "data-mark": "doubt", style: { left: doubt + "%" } }),
           h("i", { className: "home-ai__mark", "data-mark": "sure", style: { left: sure + "%" } }),
         ),
@@ -32497,12 +32521,18 @@ function useSettingsMenu() {
   // the pages that led here (1.24): "back" returns to the page it came from (Camera -> Camera calibration -> back = Camera),
   // not to the parent or to the start
   const history = useRef([]);
+  // 1.199.0: the way the last move went ("fwd" | "back"; null when the menu opened), so a page comes in from that side
+  const [way, setWay] = useState(null);
 
   const goTo = (next) => {
     if (next !== page) history.current.push(page);
+    setWay("fwd");
     setPage(next);
   };
-  const back = () => setPage(history.current.length ? history.current.pop() : PAGE_PARENT[page] || (page && page.startsWith("webcam:") ? "camera" : null));
+  const back = () => {
+    setWay("back");
+    setPage(history.current.length ? history.current.pop() : PAGE_PARENT[page] || (page && page.startsWith("webcam:") ? "camera" : null));
+  };
   const close = () => {
     history.current = [];
     setOpen(false);
@@ -32530,8 +32560,10 @@ function useSettingsMenu() {
     open,
     page,
     question,
+    way,
     show: () => {
       history.current = [];
+      setWay(null);
       setPage(null);
       setOpen(true);
       settingsStore.pull(); // another device may have changed something
@@ -32545,6 +32577,7 @@ function useSettingsMenu() {
     /** Opens the menu straight on one page (the invitation to set up the notifications of this phone). */
     openPage: (id) => {
       history.current = [];
+      setWay(null);
       setPage(id);
       setOpen(true);
     },
@@ -32901,7 +32934,7 @@ function SettingsDrawer({ menu, updates, printing, lockReason, homedAxes, busy, 
             h("button", { type: "button", className: "header-btn drawer__btn", "aria-label": tx("Close"), onClick: menu.close }, h(Icons.Close)),
           ),
           page
-            ? h("div", { className: "drawer__body", key: page }, body)
+            ? h("div", { className: "drawer__body", key: page, "data-way": menu.way || undefined }, body)
             : h("div", { className: "drawer__body drawer__placeholder", key: "none" }, h(Icons.Sliders, { size: 28 }), h("p", null, tx("Choose a page on the left."))),
         ),
       ),
@@ -32924,7 +32957,7 @@ function SettingsDrawer({ menu, updates, printing, lockReason, homedAxes, busy, 
         h(HelpButton, { page: page || "home", className: "drawer__help" }),
         h("button", { type: "button", className: "header-btn drawer__btn", "aria-label": tx("Close"), onClick: menu.close }, h(Icons.Close)),
       ),
-      h("div", { className: "drawer__body", key: page || "home" }, body),
+      h("div", { className: "drawer__body", key: page || "home", "data-way": menu.way || undefined }, body),
     ),
   );
 }

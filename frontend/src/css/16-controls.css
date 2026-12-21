@@ -26,7 +26,7 @@
   transition: background var(--oui-dur-fast) var(--oui-ease), transform var(--oui-press-dur) var(--oui-press-ease), opacity var(--oui-dur-fast) linear, filter var(--oui-dur-fast) var(--oui-ease);
 }
 .oui-btn:hover { background: var(--oui-surface-3); }
-.oui-btn:active { transform: scale(0.97); background: var(--oui-surface-3); }
+.oui-btn:active { transform: scale(var(--oui-press)); background: var(--oui-surface-3); }
 .oui-btn:disabled { opacity: 0.4; pointer-events: none; }
 
 .oui-btn--primary { background: var(--oui-accent-strong); color: var(--oui-on-accent); }
@@ -73,7 +73,7 @@
   transition: background var(--oui-dur-fast) var(--oui-ease), color var(--oui-dur-fast) var(--oui-ease), border-color var(--oui-dur-fast) var(--oui-ease), transform var(--oui-press-dur) var(--oui-press-ease);
 }
 .oui-chip:hover { background: var(--oui-surface-3); }
-.oui-chip:active { transform: scale(0.96); }
+.oui-chip:active { transform: scale(var(--oui-press)); }
 .oui-chip.is-selected {
   background: var(--oui-accent-soft);
   border-color: rgba(var(--oui-accent-rgb), 0.55);

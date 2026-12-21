@@ -36,7 +36,7 @@
   -webkit-tap-highlight-color: transparent;
   transition: transform var(--oui-press-dur) var(--oui-press-ease), background var(--oui-dur-fast) var(--oui-ease);
 }
-.file-card:active { transform: scale(0.985); background: var(--oui-surface-3); }
+.file-card:active { transform: scale(var(--oui-press-large)); background: var(--oui-surface-3); }
 .file-card .file-thumb { pointer-events: none; -webkit-user-drag: none; }
 .file-card__preview {
   display: flex;
@@ -71,7 +71,7 @@
   cursor: pointer;
   transition: transform var(--oui-press-dur) var(--oui-press-ease);
 }
-.file-card__more:active { transform: scale(0.92); }
+.file-card__more:active { transform: scale(var(--oui-press-small)); }
 
 /* phones: three tiles per row, so the tile is a compact one (two below 420 px, 1.198.17) */
 @media (max-width: 600px) {

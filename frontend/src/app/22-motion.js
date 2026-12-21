@@ -13,8 +13,8 @@
 
 /** How long a layer needs to leave. Keep in step with --oui-dur-exit (css/00-tokens.css). */
 const LAYER_EXIT_MS = 150;
-/** How long a section needs to fold. Keep in step with --oui-dur-slow. */
-const COLLAPSE_MS = 350;
+/** How long a section needs to fold: the spring's length (1.199.0: it was 350 ms, so the content went before the fold ended). */
+const collapseMs = () => parseFloat(motionToken("--oui-dur-spring", "550")) || 550;
 
 /**
  * Use:  h(Presence, null, open && h(Dialog, ...))
@@ -55,7 +55,7 @@ function Collapse({ open, children }) {
       setAlive(true);
       return undefined;
     }
-    const timer = setTimeout(() => setAlive(false), COLLAPSE_MS);
+    const timer = setTimeout(() => setAlive(false), collapseMs());
     return () => clearTimeout(timer);
   }, [open]);
 
@@ -246,6 +246,14 @@ if (typeof MutationObserver === "function") {
       }
   }).observe(document.body, { childList: true, subtree: true });
 }
+
+/* 1.199.0: a tapped switch's knob stretches on its way and lands round. `scale` is a property of its own, so the
+   transition of the knob's transform (the move, css/22-motion.css) goes on underneath. */
+document.addEventListener("click", (event) => {
+  const control = event.target.closest && event.target.closest("button, label");
+  const knob = control && control.querySelector(".oui-switch__knob");
+  if (knob && knob.animate) knob.animate([{ scale: "1" }, { scale: "1.3 0.88", offset: 0.35 }, { scale: "1" }], { duration: parseFloat(motionToken("--oui-dur-slow", "350")) || 350, easing: motionToken("--oui-ease", "ease-out") });
+});
 
 /**
  * The cards of a page slide to their new places when `moment` changes (the ones that arrive rise by themselves:

@@ -53,7 +53,7 @@
   transition: background var(--oui-dur-fast) var(--oui-ease), color var(--oui-dur-fast) var(--oui-ease), transform var(--oui-press-dur) var(--oui-press-ease);
 }
 .icon-btn:hover { background: var(--oui-surface-3); color: var(--oui-text); }
-.icon-btn:active { transform: scale(0.92); }
+.icon-btn:active { transform: scale(var(--oui-press-small)); }
 
 /* ---- parameter form ---- */
 .params-body { flex: 1; padding: 6px 22px 8px; overflow-y: auto; }

@@ -31,7 +31,7 @@
   transition: background var(--oui-dur-fast) var(--oui-ease), transform var(--oui-press-dur) var(--oui-press-ease);
 }
 .tune-step:hover:not(:disabled) { background: var(--oui-surface-3); }
-.tune-step:active:not(:disabled) { transform: scale(0.94); }
+.tune-step:active:not(:disabled) { transform: scale(var(--oui-press)); }
 .tune-step:disabled { opacity: 0.4; }
 .tune-value {
   display: flex;

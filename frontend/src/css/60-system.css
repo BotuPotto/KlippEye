@@ -45,7 +45,7 @@
 .dialog-log-section { margin-top: 14px; }
 .dialog-log { max-height: 220px; padding: 12px; overflow: auto; font-family: var(--oui-font-mono); font-size: 12px; line-height: 1.5; color: var(--oui-text-2); }
 .dialog-log-line { padding: 2px 0; overflow-wrap: anywhere; }
-.dialog-spinner { flex-shrink: 0; width: 20px; height: 20px; box-sizing: border-box; border: 3px solid var(--oui-surface-3); border-top-color: var(--oui-accent); border-radius: 50%; animation: oui-spin 0.9s linear infinite; }
+.dialog-spinner { flex-shrink: 0; width: 20px; height: 20px; box-sizing: border-box; border: 3px solid var(--oui-surface-3); border-top-color: var(--oui-accent); border-radius: 50%; animation: oui-spin var(--oui-loop-spin) linear infinite; }
 
 /* what the dialog shows in its body */
 .update-info { padding: 14px 16px; }

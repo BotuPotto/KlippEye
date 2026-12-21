@@ -118,8 +118,12 @@
   opacity: 0;
   transition: opacity var(--oui-dur-base) linear, transform var(--oui-dur-base) var(--oui-ease);
 }
+.toast--notice:not(.is-visible) { transform: translateX(-50%) translateY(8px); } /* 1.199.0: rises as it comes, sinks as it goes */
 .toast--notice.is-visible { opacity: 1; }
 @keyframes oui-toast-in { from { opacity: 0; transform: translateX(-50%) translateY(8px); } }
+/* 1.199.0: the action toast leaves the way it came instead of vanishing (Presence in app/20-ui-primitives.js) */
+@keyframes oui-toast-out { to { opacity: 0; transform: translateX(-50%) translateY(8px); } }
+[data-presence="leaving"] .toast--action { animation: oui-toast-out var(--oui-dur-exit) var(--oui-ease-in) forwards; }
 
 /* ---- print preview thumbnails ---- */
 .file-thumb {

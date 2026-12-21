@@ -116,6 +116,7 @@
 "ZeroTier / VPN"
 "ai-chip-file"
 "bash ~/klippeye/scripts/install.sh"
+"button, label"
 "camera"
 "camera-frame"
 "camera-frame setup-camera"

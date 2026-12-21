@@ -126,22 +126,38 @@ with sync_playwright() as p:
     # ------------------------------------------------------------------ a section unfolds (1.56: a printer function's row)
     P = fresh(tab="home")
     P.pg.click('button[aria-label="Impostazioni"]'); P.pg.wait_for_selector(".drawer"); P.idle()
-    P.pg.locator('.set-entry[data-page="functions"]').click(); P.idle()
+    P.pg.locator('.set-entry[data-page="functions"]').click()
+    ok("1.199.0: a settings page comes in from the right", P.pg.locator(".drawer__body").get_attribute("data-way") == "fwd" and "drawer-page-in" in cs(P, ".drawer__body", "animationName"), cs(P, ".drawer__body", "animationName"))
+    P.idle()
     head = P.pg.locator('[data-fold="wipe"] > .fn-fold__head')
+    OPA = "() => parseFloat(getComputedStyle(document.querySelector('[data-fold=\"wipe\"] .oui-collapse__inner')).opacity)"
     SEL = "() => document.querySelector('[data-fold=\"wipe\"] .oui-collapse').getBoundingClientRect().height"
     ok("fold: wrapper present while folded, nothing inside", P.pg.locator('[data-fold="wipe"] .oui-collapse:not(.is-open)').count() == 1 and P.pg.locator('[data-fold="wipe"] .fn-fold__body').count() == 0)
     head.click(); P.until("(f) => (" + SEL + ")() > 0")
-    h_mid = P.pg.evaluate(SEL)
+    h_mid = P.pg.evaluate(SEL); o_mid = P.pg.evaluate(OPA)
     P.idle()
     h_full = P.pg.evaluate(SEL)
     ok("fold: height grows smoothly (mid < full)", 0 < h_mid < h_full, (h_mid, h_full))
     ok("fold: content shown after unfolding", P.pg.locator('[data-fold="wipe"] .fn-fold__body').count() == 1)
+    ok("1.199.0: the content fades in once the section has room", o_mid < 1 and P.pg.evaluate(OPA) == 1, (o_mid, P.pg.evaluate(OPA)))
     head.click(); P.until("([f, full]) => (" + SEL + ")() < full - 1", [0, h_full])
-    h_mid2 = P.pg.evaluate(SEL)
+    h_mid2 = P.pg.evaluate(SEL); o_mid2 = P.pg.evaluate(OPA)
+    ok("... and fades out before the section closes on it", o_mid2 < 1, o_mid2)
     ok("fold: folding shrinks smoothly (content still there)", 0 < h_mid2 < h_full and P.pg.locator('[data-fold="wipe"] .fn-fold__body').count() == 1, (h_mid2, h_full))
     P.until('(sel) => !document.querySelector(sel)', '[data-fold="wipe"] .fn-fold__body')   # the layer is removed by a timer after its exit animation: wait for that, not only for the animation
     P.idle()
     ok("fold: folded again, content removed, height 0", P.pg.locator('[data-fold="wipe"] .fn-fold__body').count() == 0 and P.pg.evaluate(SEL) == 0)
+    P.pg.locator('.drawer__btn[aria-label="Indietro"]').click(); P.idle()
+    P.pg.locator('.set-entry[data-page="macros"]').click(); P.idle()   # a page with switches
+    knob = P.pg.locator(".drawer .set-switch .oui-switch__knob").first
+    ok("1.199.0: the page has a switch to tap", knob.count() == 1)
+    knob.click()
+    stretch = P.pg.evaluate("() => document.getAnimations().filter(a => a.effect.target.matches('.oui-switch__knob')).some(a => a.effect.getKeyframes().some(k => k.scale === '1.3 0.88'))")
+    ok("1.199.0: a tapped switch's knob stretches on its way", stretch)
+    P.idle()
+    P.pg.locator('.drawer__btn[aria-label="Indietro"]').click()
+    ok("1.199.0: back to the menu, the list comes in from the left", P.pg.locator(".drawer__body").get_attribute("data-way") == "back" and "drawer-page-back" in cs(P, ".drawer__body", "animationName"), cs(P, ".drawer__body", "animationName"))
+    ok("... and its lines do not cascade again", cs(P, ".drawer .set-entry", "animationName") == "none", cs(P, ".drawer .set-entry", "animationName"))
     ok("no page errors (collapse)", not errs(P), errs(P)[:3]); P.close()
 
     # ------------------------------------------------------------------ menu grows out of its button, editor slides up
@@ -153,6 +169,7 @@ with sync_playwright() as p:
     P.idle()
     P.pg.keyboard.press("Escape"); P.pg.wait_for_selector("[data-presence=leaving] .oui-menu", state="attached")
     ok("menu: leaves with a fade first", P.pg.locator("[data-presence=leaving] .oui-menu").count() == 1)
+    ok("1.199.0: ... and shrinks back into its button", "oui-menu-out" in cs(P, "[data-presence=leaving] .oui-menu", "animationName"), cs(P, "[data-presence=leaving] .oui-menu", "animationName"))
     P.until('(sel) => !document.querySelector(sel)', '.oui-menu')   # the layer is removed by a timer after its exit animation: wait for that, not only for the animation
     ok("menu: removed", P.pg.locator(".oui-menu").count() == 0)
     P.pg.locator(".cfg-row", has=P.pg.locator(".cfg-row__name", has_text=re.compile("^notes.txt$"))).locator(".cfg-row__main").click(); P.pg.wait_for_selector(".screen--editor")

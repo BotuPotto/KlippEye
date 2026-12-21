@@ -133,12 +133,19 @@
   /* 1.192.0: a pressed control shrinks in --oui-dur-press and springs back when let go (22-motion.css swaps them on :active) */
   --oui-press-dur: var(--oui-dur-spring);
   --oui-press-ease: var(--oui-spring);
+  /* 1.199.0: how far a pressed control shrinks, by its size (there were eight values, from 0.985 to 0.88) */
+  --oui-press-large: 0.985; /* tiles, file cards, rows */
+  --oui-press: 0.96; /* buttons, chips, step buttons */
+  --oui-press-small: 0.92; /* small round icon buttons */
   --oui-dur-fast: 150ms; /* colour and background changes */
   --oui-dur-base: 250ms; /* small movements: chevrons, switches, fades */
   --oui-dur-slow: 350ms; /* layers and pages coming in, sections unfolding */
   --oui-dur-exit: 150ms; /* layers going away: shorter than they came (keep LAYER_EXIT_MS, app/22-motion.js, equal) */
   --oui-dur-bar: 450ms; /* progress bars */
   --oui-stagger: 45ms; /* delay between the cards of a page as it comes in (35 ms before 1.194) */
+  /* 1.199.0: the loops that say «working» or «alive» share two rhythms (they were 0.7 to 0.9 s and 1.4 / 2.4 s) */
+  --oui-loop-spin: 0.8s; /* one turn of every spinner */
+  --oui-loop-pulse: 2.4s; /* one breath of every live dot; an alarm pulses twice as fast */
   /* 1.134: a spring with a barely visible bounce (response 0.55 s, damping 0.8) for things that arrive or move;
      what leaves keeps --oui-ease-in. Without linear() (an old WebView) it falls back to the basic curve below. */
   --oui-spring: var(--oui-ease);

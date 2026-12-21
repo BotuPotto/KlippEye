@@ -42,7 +42,7 @@ a.oui-tile {
   transition: background var(--oui-dur-fast) var(--oui-ease), transform var(--oui-press-dur) var(--oui-press-ease);
 }
 button.oui-tile:hover { background: var(--oui-surface-3); }
-button.oui-tile:active { transform: scale(0.985); background: var(--oui-surface-3); }
+button.oui-tile:active { transform: scale(var(--oui-press-large)); background: var(--oui-surface-3); }
 /* tinted variants carry a status */
 .oui-tile--warn { background: var(--oui-warn-soft); }
 .oui-tile--danger { background: var(--oui-danger-soft); }

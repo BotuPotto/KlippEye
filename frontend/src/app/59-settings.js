@@ -35,12 +35,18 @@ function useSettingsMenu() {
   // the pages that led here (1.24): "back" returns to the page it came from (Camera -> Camera calibration -> back = Camera),
   // not to the parent or to the start
   const history = useRef([]);
+  // 1.199.0: the way the last move went ("fwd" | "back"; null when the menu opened), so a page comes in from that side
+  const [way, setWay] = useState(null);
 
   const goTo = (next) => {
     if (next !== page) history.current.push(page);
+    setWay("fwd");
     setPage(next);
   };
-  const back = () => setPage(history.current.length ? history.current.pop() : PAGE_PARENT[page] || (page && page.startsWith("webcam:") ? "camera" : null));
+  const back = () => {
+    setWay("back");
+    setPage(history.current.length ? history.current.pop() : PAGE_PARENT[page] || (page && page.startsWith("webcam:") ? "camera" : null));
+  };
   const close = () => {
     history.current = [];
     setOpen(false);
@@ -68,8 +74,10 @@ function useSettingsMenu() {
     open,
     page,
     question,
+    way,
     show: () => {
       history.current = [];
+      setWay(null);
       setPage(null);
       setOpen(true);
       settingsStore.pull(); // another device may have changed something
@@ -83,6 +91,7 @@ function useSettingsMenu() {
     /** Opens the menu straight on one page (the invitation to set up the notifications of this phone). */
     openPage: (id) => {
       history.current = [];
+      setWay(null);
       setPage(id);
       setOpen(true);
     },
@@ -439,7 +448,7 @@ function SettingsDrawer({ menu, updates, printing, lockReason, homedAxes, busy, 
             h("button", { type: "button", className: "header-btn drawer__btn", "aria-label": tx("Close"), onClick: menu.close }, h(Icons.Close)),
           ),
           page
-            ? h("div", { className: "drawer__body", key: page }, body)
+            ? h("div", { className: "drawer__body", key: page, "data-way": menu.way || undefined }, body)
             : h("div", { className: "drawer__body drawer__placeholder", key: "none" }, h(Icons.Sliders, { size: 28 }), h("p", null, tx("Choose a page on the left."))),
         ),
       ),
@@ -462,7 +471,7 @@ function SettingsDrawer({ menu, updates, printing, lockReason, homedAxes, busy, 
         h(HelpButton, { page: page || "home", className: "drawer__help" }),
         h("button", { type: "button", className: "header-btn drawer__btn", "aria-label": tx("Close"), onClick: menu.close }, h(Icons.Close)),
       ),
-      h("div", { className: "drawer__body", key: page || "home" }, body),
+      h("div", { className: "drawer__body", key: page || "home", "data-way": menu.way || undefined }, body),
     ),
   );
 }

@@ -16,5 +16,5 @@
 .check-tile__title { margin-bottom: 8px; font-size: 13px; font-weight: 600; color: var(--oui-text-2); }
 .check-tile__status { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; font-size: 14px; font-weight: 600; }
 .ai-dot--ok { color: var(--oui-ok); }
-.ai-dot--alert { color: var(--oui-danger); animation: oui-pulse 1.4s ease-in-out infinite; }
+.ai-dot--alert { color: var(--oui-danger); animation: oui-pulse calc(var(--oui-loop-pulse) / 2) ease-in-out infinite; }
 @keyframes oui-pulse { 50% { opacity: 0.35; } }
