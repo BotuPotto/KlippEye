@@ -6,6 +6,7 @@ the watched area makes a "movement" of a known size, so each threshold can be ch
 --quick (passed on by test_backend.py) skips the two slow runs (the comparison with the first detector's results at the real 3 s rhythm).
 """
 import importlib.util
+import inspect
 import json
 import socket
 import os
@@ -41,6 +42,21 @@ def check(name, condition, detail=""):
 
 
 _modules = []
+
+
+def set_cookie(client, key, value):
+    """1.198.20: Werkzeug 2.2 (the Raspberry's) wants the server name first, Werkzeug 3 does not."""
+    if "server_name" in inspect.signature(client.set_cookie).parameters:
+        client.set_cookie("localhost", key, value)
+    else:
+        client.set_cookie(key, value)
+
+
+def delete_cookie(client, key):
+    if "server_name" in inspect.signature(client.delete_cookie).parameters:
+        client.delete_cookie("localhost", key)
+    else:
+        client.delete_cookie(key)
 
 
 def _raises(fn):

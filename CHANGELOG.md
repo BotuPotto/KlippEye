@@ -18,6 +18,7 @@ CI and tests only: nothing changes in KlippEye on your printer.
 - The test that compares the browser tests' mock server with the backend now also compares HTTP methods, and fails when
   the dashboard calls an `/api/` route the mock lacks. It found a `GET` the mock allowed on `/api/logs/analyze`, which
   the backend only answers with `POST`.
+- Three backend test files set a language cookie the Flask 3 way and failed on Flask 2.2, the one on the Raspberry. They now work on both.
 - The oldest Python KlippEye accepts is now 3.9 (the one in Debian 11), in `install.sh`, the guides and ruff's target.
 
 ## 1.198.19
