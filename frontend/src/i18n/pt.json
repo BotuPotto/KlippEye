@@ -280,6 +280,7 @@
  "Best shaper: {shaper} at {freq}": "Melhor shaper: {shaper} em {freq}",
  "Between two analyses there are at least {seconds} s: each extra check makes the warning that much later.": "Entre duas análises há pelo menos {seconds} s: cada verificação a mais atrasa o aviso nesse tanto.",
  "Big soft cards with shadows, gradient buttons: like the dashboards of web services": "Cards grandes e suaves com sombras, botões em degradê: como os painéis dos serviços web",
+ "One matt colour: raised cards and buttons, sunken fields and values": "Uma só cor mate: cartões e botões em relevo, campos e valores rebaixados",
  "Black page, flat grey cards": "Página preta, cards cinza planos",
  "Blob on the nozzle": "Bolha no bico",
  "Blue": "Azul",

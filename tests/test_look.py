@@ -45,6 +45,10 @@ for sel in (".drawer", ".oui-progress__bar", ".dialog-progress .oui-progress__ba
 looks = css("90-looks.css")
 check("1.198.17: the Aurora look drifts with a transform, not a background", re.search(r"@keyframes aurora-drift \{[^}]*transform", looks) and not re.search(r"@keyframes aurora-drift \{[^}]*background-position", looks))
 
+relief = " ".join(rules(looks, 'data-look="relief"'))
+check("1.200.0: the Relief look raises the cards and sinks the fields", "var(--oui-relief-up)" in relief and "var(--oui-relief-in)" in relief)
+check("... and changes no motion: no transition, animation or transform", relief and not re.search(r"\b(transition|animation|transform)\s*:", relief))
+
 motion = css("22-motion.css")
 reduced = " ".join(re.findall(r"@media \(prefers-reduced-motion: reduce\) \{(.*?)\n\}", motion, re.S))
 for sel in (".ai-dot--alert", ".ai-dot--pulse", ".logs-hint--busy .oui-dot", ".klipper-state__ring circle"):

@@ -1,5 +1,12 @@
 # Changelog (Cosa cambia in ogni release)
 
+## 1.200.0
+
+A new look in Settings → Appearance: Relief. The page is one matt colour. Cards and buttons stand out of it, with a light
+shadow on one side and a dark one on the other; fields, values, the console and the marker of the open page are sunk into
+it, and a button sinks while you press it. It has a dark and a light version, follows your colour, and keeps every page,
+card and motion as they are.
+
 ## 1.199.0
 
 The dashboard's motions are tidied up. Nothing new to learn: the same things move, more evenly and with less work for the

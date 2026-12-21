@@ -280,6 +280,7 @@
  "Best shaper: {shaper} at {freq}": "Лучший шейпер: {shaper} на {freq}",
  "Between two analyses there are at least {seconds} s: each extra check makes the warning that much later.": "Между двумя анализами проходит не менее {seconds} с: каждая лишняя проверка задерживает предупреждение на столько же.",
  "Big soft cards with shadows, gradient buttons: like the dashboards of web services": "Большие мягкие карточки с тенями, градиентные кнопки: как панели веб-сервисов",
+ "One matt colour: raised cards and buttons, sunken fields and values": "Один матовый цвет: выпуклые карточки и кнопки, утопленные поля и значения",
  "Black page, flat grey cards": "Чёрная страница, плоские серые карточки",
  "Blob on the nozzle": "Наплыв на сопле",
  "Blue": "Синий",

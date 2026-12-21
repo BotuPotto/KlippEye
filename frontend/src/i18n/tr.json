@@ -282,6 +282,7 @@
  "Best shaper: {shaper} at {freq}": "En iyi shaper: {freq} üzerinde {shaper}",
  "Between two analyses there are at least {seconds} s: each extra check makes the warning that much later.": "İki analiz arasında en az {seconds} sn vardır: her ek kontrol uyarıyı o kadar geciktirir.",
  "Big soft cards with shadows, gradient buttons: like the dashboards of web services": "Gölgeli büyük yumuşak kartlar, degrade düğmeler: web hizmetlerinin panelleri gibi",
+ "One matt colour: raised cards and buttons, sunken fields and values": "Tek mat renk: kabarık kartlar ve düğmeler, gömük alanlar ve değerler",
  "Black page, flat grey cards": "Siyah sayfa, düz gri kartlar",
  "Blob on the nozzle": "Nozuldaki damla",
  "Blue": "Mavi",

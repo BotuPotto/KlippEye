@@ -256,3 +256,50 @@ html[data-look="night"] .oui-progress__bar { box-shadow: 0 0 12px rgba(var(--oui
   html[data-look="night"] .oui-card { transition: border-color var(--oui-dur-fast) linear, box-shadow var(--oui-dur-fast) linear; }
   html[data-look="night"] .oui-card:hover { border-color: var(--oui-stroke-strong); box-shadow: inset 0 1px 0 rgba(var(--oui-accent-rgb), 0.2), 0 0 24px -8px rgba(var(--oui-accent-rgb), 0.35); }
 }
+
+/* ---- Relief (1.200, from the owner's soft UI videos of 21 Dec): one matt colour. Cards and buttons stand out of the page
+   with a light shadow up-left and a dark one down-right; fields, wells, values and the tab marker sink into it the same
+   way; a pressed button sinks. Only colours and shadows: the shapes, sizes and every motion stay the stylesheet's.
+   The tiles stay a shade lighter than the page, so a control this file does not raise is still seen. ---- */
+html[data-look="relief"] {
+  --oui-bg: #1e2026;
+  --oui-surface: #1e2026;
+  --oui-surface-2: #22242b;
+  --oui-surface-3: #282a32;
+  --oui-inset: #1b1d22;
+  --oui-stroke: transparent;
+  --oui-stroke-strong: rgba(255, 255, 255, 0.08);
+  --oui-glass: #1e2026;
+  --oui-glass-solid: #1e2026;
+  --oui-r-card: 30px;
+  --oui-r-tile: 22px;
+  --oui-r-field: 18px;
+  --oui-relief-up: 9px 9px 20px #111216, -9px -9px 20px #2b2e37;
+  --oui-relief-up-sm: 5px 5px 11px #121317, -5px -5px 11px #2a2d35;
+  --oui-relief-in: inset 5px 5px 10px #121317, inset -5px -5px 10px #2b2e37;
+}
+html[data-mode="light"][data-look="relief"] {
+  --oui-bg: #e4e6ee;
+  --oui-surface: #e4e6ee;
+  --oui-surface-2: #e9ebf2;
+  --oui-surface-3: #dcdfe8;
+  --oui-inset: #e0e2ea;
+  --oui-stroke-strong: rgba(20, 22, 40, 0.1);
+  --oui-glass: #e4e6ee;
+  --oui-glass-solid: #e4e6ee;
+  --oui-relief-up: 9px 9px 20px #c0c3ce, -9px -9px 20px #ffffff;
+  --oui-relief-up-sm: 5px 5px 11px #c3c6d1, -5px -5px 11px #ffffff;
+  --oui-relief-in: inset 5px 5px 10px #c3c6d1, inset -5px -5px 10px #ffffff;
+}
+html[data-look="relief"] body::before { background: var(--oui-bg); }
+html[data-look="relief"] .oui-card { -webkit-backdrop-filter: none; backdrop-filter: none; box-shadow: var(--oui-relief-up); }
+html[data-look="relief"] .bottom-nav { box-shadow: var(--oui-relief-up); }
+html[data-look="relief"] :is(.oui-btn:not(.oui-btn--quiet):not(:disabled), .oui-chip, button.oui-tile, a.oui-tile, .header-btn, .axis-tile, .z-btn, .tune-step, .oui-segmented > button.is-selected, .oui-switch__knob) {
+  box-shadow: var(--oui-relief-up-sm);
+}
+html[data-look="relief"] .oui-segmented > button.is-selected { background: var(--oui-bg); }
+html[data-look="relief"] .oui-btn--primary:not(:disabled) { box-shadow: var(--oui-relief-up-sm), 0 8px 18px -6px rgba(var(--oui-accent-rgb), 0.6); }
+html[data-look="relief"] :is(.oui-btn:not(.oui-btn--quiet), .oui-chip, button.oui-tile, a.oui-tile, .header-btn, .axis-tile, .z-btn, .tune-step):active { box-shadow: var(--oui-relief-in); }
+html[data-look="relief"] :is(.oui-well, .oui-field, .oui-segmented, .oui-progress, .oui-badge, .oui-list, div.oui-tile, .oui-switch, .print-big__item, .print-details) { box-shadow: var(--oui-relief-in); }
+html[data-look="relief"] .oui-field:focus { box-shadow: var(--oui-relief-in), 0 0 0 3px rgba(var(--oui-accent-rgb), 0.25); }
+html[data-look="relief"] :is(.bottom-nav__pill, .header-tabs__pill) { background: transparent; box-shadow: var(--oui-relief-in); }
