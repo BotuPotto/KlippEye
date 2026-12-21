@@ -1,5 +1,9 @@
 # Changelog (Cosa cambia in ogni release)
 
+## 1.200.1
+
+The Relief look is gone again: tried on the phone, it was not liked. A phone that had it chosen goes back to Classic.
+
 ## 1.200.0
 
 A new look in Settings → Appearance: Relief. The page is one matt colour. Cards and buttons stand out of it, with a light

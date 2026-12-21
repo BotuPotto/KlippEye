@@ -45,14 +45,9 @@ for sel in (".drawer", ".oui-progress__bar", ".dialog-progress .oui-progress__ba
 looks = css("90-looks.css")
 check("1.198.17: the Aurora look drifts with a transform, not a background", re.search(r"@keyframes aurora-drift \{[^}]*transform", looks) and not re.search(r"@keyframes aurora-drift \{[^}]*background-position", looks))
 
-relief = " ".join(rules(looks, 'data-look="relief"'))
-check("1.200.0: the Relief look raises the cards and sinks the fields", "var(--oui-relief-up)" in relief and "var(--oui-relief-in)" in relief)
-check("... and changes no motion: no transition, animation or transform", relief and not re.search(r"\b(transition|animation|transform)\s*:", relief))
-relief_lists = [m.group(1) for m in re.finditer(r'html\[data-look="relief"\] :where\(([^{}]*)\)\s*(?::active\s*)?\{', looks)]
-check("... its lists weigh one class (:where), so a lit light or a chosen target keeps its own shadow", len(relief_lists) >= 3, len(relief_lists))
-check("... the emergency button keeps its red glow", relief_lists and all(".header-btn:not(.header-btn--danger)" in x for x in relief_lists if ".header-btn" in x))
-check("... the file cards, the light and fan controls and the macro buttons are raised too",
-      relief_lists and all(c in relief_lists[0] for c in (".file-card", ".light-btn", ".fan-step", ".macro-split", ".temp-row__target")))
+with open(os.path.join(ROOT, "frontend", "src", "app", "19-layout.js"), encoding="utf-8") as f:
+    layout_js = f.read()
+check("1.200.1: the Relief look is removed (the owner tried it and did not like it)", 'data-look="relief"' not in looks and '"relief"' not in layout_js)
 
 motion = css("22-motion.css")
 reduced = " ".join(re.findall(r"@media \(prefers-reduced-motion: reduce\) \{(.*?)\n\}", motion, re.S))

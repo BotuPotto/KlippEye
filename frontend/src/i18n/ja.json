@@ -282,7 +282,6 @@
  "Best shaper: {shaper} at {freq}": "最適なシェーパー:{shaper}({freq})",
  "Between two analyses there are at least {seconds} s: each extra check makes the warning that much later.": "2回の解析の間は最低 {seconds} 秒空きます。確認を増やすほど、警告はその分遅くなります。",
  "Big soft cards with shadows, gradient buttons: like the dashboards of web services": "影付きの大きくやわらかいカードとグラデーションのボタン:Web サービスのダッシュボードのような見た目",
- "One matt colour: raised cards and buttons, sunken fields and values": "単色のマット仕上げ：浮き出たカードとボタン、くぼんだ入力欄と数値",
  "Black page, flat grey cards": "黒いページに平らなグレーのカード",
  "Blob on the nozzle": "ノズルの塊",
  "Blue": "青",
