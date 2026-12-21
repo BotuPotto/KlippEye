@@ -68,6 +68,14 @@ def _raises(fn):
     return None
 
 
+def copy_backend(folder):
+    """1.198.23: the service and its parts (backend/*.py) into `folder`/backend, where a test wants them beside no VERSION file."""
+    os.makedirs(os.path.join(folder, "backend"), exist_ok=True)
+    for name in os.listdir(os.path.dirname(NEW_BRAIN)):
+        if name.endswith(".py"):
+            shutil.copy(os.path.join(os.path.dirname(NEW_BRAIN), name), os.path.join(folder, "backend", name))
+
+
 def load_brain(path, data_dir, fake=None, brain_json=None, name=None):
     """Imports a fresh copy of the Brain with its own data folder (and optionally a prepared monitor.json)."""
     os.makedirs(data_dir, exist_ok=True)

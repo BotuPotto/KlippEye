@@ -603,11 +603,11 @@ check("1.152.0: two Pis with the same host name get two MQTT client ids; one Pi 
 
 _mp = os.path.join(tmp(), "monitor.json")
 json.dump({"values": {"local_doubt": 90, "local_sure": 50}}, open(_mp, "w"))
-_mcfg = _lb.MonitorConfig(_mp)
+_mcfg = _lb.monitor_config.MonitorConfig(_mp)
 check("1.152.0: a monitor.json with «Sure from» below «In doubt from»: both go back to the defaults",
       (_mcfg.values["local_doubt"], _mcfg.values["local_sure"]) == (35, 80), _mcfg.values)
 json.dump({"values": {"local_doubt": 40, "local_sure": 90}}, open(_mp, "w"))
-check("... a good pair in the file is kept", (_lb.MonitorConfig(_mp).values["local_doubt"], _lb.MonitorConfig(_mp).values["local_sure"]) == (40, 90))
+check("... a good pair in the file is kept", (_lb.monitor_config.MonitorConfig(_mp).values["local_doubt"], _lb.monitor_config.MonitorConfig(_mp).values["local_sure"]) == (40, 90))
 
 print("== 1.175.0: Moonraker on another address, a second printer on another port (server.json)")
 _mr_got = []

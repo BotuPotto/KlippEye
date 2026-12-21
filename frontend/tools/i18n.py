@@ -24,6 +24,7 @@ IT = os.path.join(ROOT, "src", "i18n", "it.json")
 BACKEND = os.path.join(os.path.dirname(ROOT), "backend", "klippeye_backend.py")
 ALLOWED = os.path.join(HERE, "i18n-allowed.txt")   # 1.198.14: literals that look like text but are not translated on purpose
 AI_VERDICT = os.path.join(os.path.dirname(ROOT), "backend", "ai_verdict.py")   # 1.196.3: bt() texts moved here
+MONITOR_CONFIG = os.path.join(os.path.dirname(ROOT), "backend", "monitor_config.py")   # 1.198.23: the thresholds' names and notes
 
 LITERAL = re.compile(r'"((?:[^"\\\n]|\\.)*)"()')   # the sources use double quotes for text (Prettier)
 CALL = re.compile(r'\btx[n]?\(\s*"((?:[^"\\\n]|\\.)*)"|\btxc\(\s*"((?:[^"\\\n]|\\.)*)"\s*,\s*"((?:[^"\\\n]|\\.)*)"')
@@ -140,10 +141,11 @@ def backend_texts():
     """The texts the backend sends for the dashboard to show (names and explanations of the monitor thresholds)."""
     try:
         src = read(BACKEND)
+        config = read(MONITOR_CONFIG)
     except OSError:
         return []
-    start, end = src.find("CONFIG_GROUPS = ["), src.find("SPEC_BY_KEY")
-    schema = [unescape(m.group(2)) for m in re.finditer(r'"(title|note|label|help)":\s*"((?:[^"\\]|\\.)*)"', src[start:end]) if m.group(2)]
+    start, end = config.find("CONFIG_GROUPS = ["), config.find("SPEC_BY_KEY")
+    schema = [unescape(m.group(2)) for m in re.finditer(r'"(title|note|label|help)":\s*"((?:[^"\\]|\\.)*)"', config[start:end]) if m.group(2)]
     # and the messages the backend translates itself with bt("English text", lang) (or marks with btn())
     try:
         src += "\n" + read(AI_VERDICT)

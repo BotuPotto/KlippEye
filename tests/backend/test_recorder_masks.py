@@ -586,7 +586,7 @@ check("the live monitor gets a mask; the printer's X travel is kept for the repl
 mk.camera_cal.watch = {"state": "moved"}
 check("camera moved: no mask (never half masks)", mk.camera_cal.monitor_mask([[175.0, 175.0, 5.0]], 540, 360) is None)
 mk.camera_cal.watch = {"state": "ok"}
-check("the setting 'Leave out the toolhead and the gantry' (on by default)", any(c["key"] == "machine_masks" and c["default"] is True for c in mk.CONFIG_SPEC))
+check("the setting 'Leave out the toolhead and the gantry' (on by default)", any(c["key"] == "machine_masks" and c["default"] is True for c in mk.monitor_config.CONFIG_SPEC))
 fake.state["position"] = [175.0, 175.0, 10.0]
 
 # --- the replay with the masks, on a recording with the toolhead positions
@@ -743,7 +743,7 @@ check("1.70: the part growing for 10 minutes still raises no alarm with the part
 _si = run_inside(True, 140)
 check("1.70: a string in front of the part, inside its outline, is caught within a few checks", _si and 140 < _si[0] <= 150, _si)
 check("1.70: ... and was missed before (the part not watched)", run_inside(False, 140) == [])
-check("1.70: the setting 'Watch the parts too' (on by default)", any(c["key"] == "inside_parts" and c["default"] is True for c in mk.CONFIG_SPEC))
+check("1.70: the setting 'Watch the parts too' (on by default)", any(c["key"] == "inside_parts" and c["default"] is True for c in mk.monitor_config.CONFIG_SPEC))
 
 
 # the backend: where the objects come from, the zone of the live monitor, the overlay, the recording
@@ -763,7 +763,7 @@ check("switched off: no zone (the outer band, as before)", det._zone_masks() is 
 det.expected_zone = True
 ov = ck.get("/api/camera/overlay").get_json()
 check("overlay: the expected zone of the print running now (6 objects, from the G-code)", ov["zone"] and ov["zone"]["source"] == "gcode" and ov["zone"]["objects"] == 6 and len(ov["zone"]["expected"]) == 6, ov.get("zone"))
-check("the setting 'Watch the whole bed, except where the parts are' (on by default)", any(c["key"] == "expected_zone" and c["default"] is True for c in mk.CONFIG_SPEC))
+check("the setting 'Watch the whole bed, except where the parts are' (on by default)", any(c["key"] == "expected_zone" and c["default"] is True for c in mk.monitor_config.CONFIG_SPEC))
 det.zone = {}
 
 # the replay with the zone: a recording that kept its objects and positions
