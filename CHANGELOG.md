@@ -1,5 +1,13 @@
 # Changelog (Cosa cambia in ogni release)
 
+## 1.201.1
+
+The five looks added in 1.201.0 now apply their shape everywhere. Many parts of the dashboard draw their own corners: the light button, the camera picker, the fan steps, the round icon buttons, the status labels, the switches, the dialogs. Those parts kept round shapes inside the square looks. They now follow each look: square in Phosphor, almost square in Visor, slightly rounded in Paper and Block, softer in Dusk.
+
+Block, Visor and Phosphor also outline those buttons the same way as the standard ones. In Block, a button that cannot be pressed loses its hard shadow. Dialog and menu titles use each look's title style.
+
+Some things stay round on purpose, because the shape is part of what they show: the colour wheel, spool colours, the loading spinners and the calibration handles.
+
 ## 1.201.0
 
 Five new looks in Settings → Appearance, all following your colour, in dark and light:
