@@ -125,7 +125,9 @@ keeps it readable).
   look «Night» (1.193.0, from the owner's video of 11 Dec) and went to every look in 1.194.0.
 - **Looks** (Settings → Appearance, `LOOKS` in `app/19-layout.js`, `css/90-looks.css`): since 1.194.0 they have names of
   our own (the owner's ask): Classic (`oneui`, the default), Crystal (`glass`), Tint (`material`), Carbon (`hyperos`), Line
-  (`studio`), Cloud (`soft`), Smoke (`fluent`), Aurora, Night. The ids stay (stored in the settings); never name a
+  (`studio`), Cloud (`soft`), Smoke (`fluent`), Aurora, Night, Relief (1.200.0: only colours and shadows, `--oui-relief-up`, `--oui-relief-up-sm` and
+  `--oui-relief-in`, `--oui-relief-in-sm` defined in the look; its lists of raised and sunken classes are in `:where()`
+  so a component's own state shadow and the emergency button's glow win; a new raised or sunken component goes in them). The ids stay (stored in the settings); never name a
   product in a look's label or text.
 - **Home follows the moment** (1.134; the computer too since 1.163.0): `homeMoment` (alarm / pause / heat / print / idle) and
   `HOME_MOMENTS` in `app/99-main.js` filter the cards; the order and hidden cards stay the person's (Settings →

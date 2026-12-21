@@ -280,6 +280,7 @@
  "Best shaper: {shaper} at {freq}": "最佳整形器：{shaper}，{freq}",
  "Between two analyses there are at least {seconds} s: each extra check makes the warning that much later.": "两次分析之间至少间隔 {seconds} 秒：每增加一次检查，警告就会晚这么久。",
  "Big soft cards with shadows, gradient buttons: like the dashboards of web services": "大而柔和的卡片带阴影、渐变按钮：像网络服务的仪表板",
+ "One matt colour: raised cards and buttons, sunken fields and values": "单一哑光色：凸起的卡片和按钮，凹陷的输入框和数值",
  "Black page, flat grey cards": "黑色页面，扁平灰色卡片",
  "Blob on the nozzle": "喷嘴上的料团",
  "Blue": "蓝色",

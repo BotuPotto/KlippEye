@@ -94,6 +94,7 @@
 "Quad gantry level"
 "RELEASE=$(lsb_release -cs)"
 "Raspberry"
+"Relief"
 "Screws tilt calculate"
 "Show more"
 "Sliders"

@@ -256,3 +256,81 @@ html[data-look="night"] .oui-progress__bar { box-shadow: 0 0 12px rgba(var(--oui
   html[data-look="night"] .oui-card { transition: border-color var(--oui-dur-fast) linear, box-shadow var(--oui-dur-fast) linear; }
   html[data-look="night"] .oui-card:hover { border-color: var(--oui-stroke-strong); box-shadow: inset 0 1px 0 rgba(var(--oui-accent-rgb), 0.2), 0 0 24px -8px rgba(var(--oui-accent-rgb), 0.35); }
 }
+
+/* ---- Relief (1.200, from the owner's soft UI videos of 21 Dec): one matt colour. Cards and buttons stand out of the page
+   with a light shadow up-left and a dark one down-right; fields, wells, values and the tab marker sink into it the same
+   way; a pressed button sinks. Only colours and shadows: the shapes, sizes and every motion stay the stylesheet's.
+   The tiles stay a shade lighter than the page, so a control this file does not raise is still seen. ---- */
+html[data-look="relief"] {
+  --oui-bg: #1e2026;
+  --oui-surface: #1e2026;
+  --oui-surface-2: #22242b;
+  --oui-surface-3: #282a32;
+  --oui-inset: #1b1d22;
+  --oui-stroke: transparent;
+  --oui-stroke-strong: rgba(255, 255, 255, 0.08);
+  --oui-glass: #1e2026;
+  --oui-glass-solid: #1e2026;
+  --oui-r-card: 30px;
+  --oui-r-tile: 22px;
+  --oui-r-field: 18px;
+  --oui-relief-up: 9px 9px 20px #111216, -9px -9px 20px #2b2e37;
+  --oui-relief-up-sm: 5px 5px 11px #121317, -5px -5px 11px #2a2d35;
+  --oui-relief-in: inset 5px 5px 10px #121317, inset -5px -5px 10px #2b2e37;
+  --oui-relief-in-sm: inset 2px 2px 4px #121317, inset -2px -2px 4px #2b2e37;
+}
+html[data-mode="light"][data-look="relief"] {
+  --oui-bg: #e4e6ee;
+  --oui-surface: #e4e6ee;
+  --oui-surface-2: #e9ebf2;
+  --oui-surface-3: #dcdfe8;
+  --oui-inset: #e0e2ea;
+  --oui-stroke-strong: rgba(20, 22, 40, 0.1);
+  --oui-glass: #e4e6ee;
+  --oui-glass-solid: #e4e6ee;
+  --oui-relief-up: 9px 9px 20px #c0c3ce, -9px -9px 20px #ffffff;
+  --oui-relief-up-sm: 5px 5px 11px #c3c6d1, -5px -5px 11px #ffffff;
+  --oui-relief-in: inset 5px 5px 10px #c3c6d1, inset -5px -5px 10px #ffffff;
+  --oui-relief-in-sm: inset 2px 2px 4px #c3c6d1, inset -2px -2px 4px #ffffff;
+}
+html[data-look="relief"] body::before { background: var(--oui-bg); }
+html[data-look="relief"] .oui-card { -webkit-backdrop-filter: none; backdrop-filter: none; box-shadow: var(--oui-relief-up); }
+html[data-look="relief"] .bottom-nav { box-shadow: var(--oui-relief-up); }
+/* The lists are in :where(), so they weigh as little as one class: a component's own state shadow (a lit light, the
+   chosen calibration target, a selected problem, a focus ring) still wins, and the emergency button keeps its glow. */
+html[data-look="relief"] :where(.oui-btn:not(.oui-btn--quiet):not(:disabled), .oui-chip, button.oui-tile, a.oui-tile,
+  .header-btn:not(.header-btn--danger), .axis-tile, .z-btn, .home-btn, .tune-step, .oui-switch__knob, .oui-row__icon, .dialog-close,
+  .printer-tile, .light-btn, .light-more, .light-group.is-split, .light-row, .camera-picker, .fan-step, .fan-lock,
+  .temp-row__target:not(.temp-row__target--none), .exclude-list__row, .file-card, .history-row, .timelapse-row,
+  .timelapse-advanced-toggle, .maintenance-row, .queue-row, .schedule-row, .upl-row, .spool-choice, .mmu-gate,
+  .gcode-legend__item, .peripheral-row__copy, .macro-split, .icon-btn, .macro-edit-btn, .accent-swatch, .look-choice,
+  .layout-row.is-dragging, .print-review__problem, .rec-choose, .cal-target, .nt-fold) {
+  box-shadow: var(--oui-relief-up-sm);
+}
+html[data-look="relief"] :where(.oui-btn:not(.oui-btn--quiet), .oui-chip, button.oui-tile, a.oui-tile, .header-btn:not(.header-btn--danger),
+  .axis-tile, .z-btn, .home-btn, .tune-step, .dialog-close, .printer-tile, .light-btn, .light-more, .camera-picker, .fan-step,
+  .temp-row__target, .exclude-list__row, .file-card, .history-row, .timelapse-row, .queue-row, .schedule-row, .upl-row,
+  .spool-choice, .mmu-gate, .gcode-legend__item, .peripheral-row__copy, .macro-split, .icon-btn, .macro-edit-btn,
+  .accent-swatch, .look-choice, .print-review__problem, .cal-target):active {
+  box-shadow: var(--oui-relief-in);
+}
+html[data-look="relief"] .light-group.is-split :is(.light-btn, .light-more) { box-shadow: none; } /* the group is raised, not its halves */
+html[data-look="relief"] :where(.oui-well, .oui-field, .oui-segmented, .oui-list, div.oui-tile, .oui-switch, .print-big__item,
+  .print-details, .klipper-state__message, .fan-value, .print-thumb, .print-review__thumb, .print-review__picture,
+  .console-filters__row, .files-sort, .files-search, .file-card__preview, .history-stat, .maintenance-belts, .tune-value,
+  .bed-screws__screw, .print-spool, .upl-row__thumb, .cfg-diff, .ai-code, .ai-sec, .ai-finding, .ai-raw, .ai-print .ai-summary,
+  .check-tile, .logs-result, .ai-result, .shaper-advice, .set-status, .set-commits, .web-command, .set-search, .zt-guide,
+  .rec-measure, .rec-thresholds, .cal-hint, .help-section.is-highlight, .ai-keys, .ai-backup, .logs-settings, .desk-thumb,
+  .desk-print__stats .print-stat, .mqtt-topics, .viewer-stage) {
+  box-shadow: var(--oui-relief-in);
+}
+/* small and thin things sink less: bars, badges, round icons, inline code */
+html[data-look="relief"] :where(.oui-progress, .oui-badge, .printer-tile__bar, .slider, .fan-lock__icon, .heater-tile__icon,
+  .print-review__problem-icon, .maintenance-row__bar, .spool-bar, .gcode-loading__bar, .home-ai__bar, .ai-sec__num,
+  .ai-backup__n, .setup__dot, .setup-tick--optional, .set-group code, .set-status code) {
+  box-shadow: var(--oui-relief-in-sm);
+}
+html[data-look="relief"] .oui-segmented > button.is-selected { background: var(--oui-bg); box-shadow: var(--oui-relief-up-sm); }
+html[data-look="relief"] .oui-btn--primary:not(:disabled) { box-shadow: var(--oui-relief-up-sm), 0 8px 18px -6px rgba(var(--oui-accent-rgb), 0.6); }
+html[data-look="relief"] .oui-field:focus { box-shadow: var(--oui-relief-in), 0 0 0 3px rgba(var(--oui-accent-rgb), 0.25); }
+html[data-look="relief"] :is(.bottom-nav__pill, .header-tabs__pill) { background: transparent; box-shadow: var(--oui-relief-in); }
