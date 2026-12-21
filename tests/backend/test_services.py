@@ -531,7 +531,7 @@ _fws = FakeMoonrakerWS({"extruder": {"temperature": 24.5, "target": 0.0, "power"
                         "print_stats": {"state": "standby", "filename": ""}, "toolhead": {"homed_axes": "", "position": [0, 0, 0, 0]},
                         "gcode_move": {"homing_origin": [0, 0, 0.05, 0]}, "virtual_sdcard": {"progress": 0}, "display_status": {"progress": 0},
                         "webhooks": {"state": "ready", "state_message": "Printer is ready"}, "fan": {"speed": 0.25}}, heartbeat=0.3)
-_lb = load_brain(NEW_BRAIN, tmp(), fake=fake, brain_json={"formato": 1, "values": {"enabled": False}})
+_lb = load_brain(NEW_BRAIN, tmp(), fake=fake, brain_json={"values": {"enabled": False}})
 _lb._LIVE["live"] = _ml.MoonrakerLive("http://127.0.0.1:%d" % _fws.port, log=lambda *a: None)
 _lc = _lb.app.test_client()
 _before = _lc.get("/printer/objects/query?extruder=temperature,target&fan")
@@ -615,7 +615,7 @@ check("1.93: stopped: its port free at once", _closed and _raises(_again.start) 
 _again.stop()
 _echo.shutdown()
 os.environ["KLIPPEYE_DATA"] = tmp()
-_hb = load_brain(NEW_BRAIN, os.environ["KLIPPEYE_DATA"], fake=fake, brain_json={"formato": 1, "values": {"enabled": False}})
+_hb = load_brain(NEW_BRAIN, os.environ["KLIPPEYE_DATA"], fake=fake, brain_json={"values": {"enabled": False}})
 _hc = _hb.app.test_client()
 _st = _hc.get("/api/https").get_json()
 check("1.93: /api/https: off at first, port 8443, no certificate yet", _st["enabled"] is False and _st["port"] == 8443 and _st["running"] is False and _st["fingerprint"] is None, _st)
@@ -702,7 +702,7 @@ _r4 = subprocess.run([sys.executable, _wf, "main"], capture_output=True, text=Tr
 check("1.94: nginx refusing the new configuration: everything put back as it was",
       _r4.returncode == 1 and "put back" in _r4.stdout and "listen 80 default_server;" in open(os.path.join(_ng, "sites-available", "webui")).read() and not os.path.exists(os.path.join(_ng, "sites-available", "klippeye")), _r4.stdout)
 # the service's side: /api/web (the script run with sudo -n: replaced here) and the slicers' OctoPrint-style questions
-_wb = load_brain(NEW_BRAIN, tmp(), fake=fake, brain_json={"formato": 1, "values": {"enabled": False}})
+_wb = load_brain(NEW_BRAIN, tmp(), fake=fake, brain_json={"values": {"enabled": False}})
 _wc = _wb.app.test_client()
 _calls = []
 _wb.web_run = lambda arguments: (_calls.append(arguments), (False, "sudo"))[1]
@@ -738,22 +738,22 @@ _wc.get("/server/info")
 check("... a question without a body is sent as before", _sent.get("streamed") is False and _sent.get("body") == b"", {k: v for k, v in _sent.items() if k != "body"})
 _wb.requests.request = _orig_request
 
-# 1.100.1 review: the logs read from their end (a log of hundreds of MB no longer read whole); /api/gcode's three ways
+# 1.100.1 review: the logs read from their end (a log of hundreds of MB no longer read whole); /api/gcode
 _lf = os.path.join(tmp(), "klippy.log")
 with open(_lf, "w") as _h:
     for _i in range(300000):
         _h.write("line %d of a long log\n" % _i)
-_rv = load_brain(NEW_BRAIN, tmp(), fake=fake, brain_json={"formato": 1, "values": {"enabled": False}})
+_rv = load_brain(NEW_BRAIN, tmp(), fake=fake, brain_json={"values": {"enabled": False}})
 check("1.100.1: log_tail: the last lines of a big log, the first one read cut never shown", _rv.log_tail(_lf, 3) == ["line 299997 of a long log\n", "line 299998 of a long log\n", "line 299999 of a long log\n"]
       and _rv.log_tail(_lf, 2, block=5) == ["line 299998 of a long log\n", "line 299999 of a long log\n"])
 _rc = _rv.app.test_client()
 fake.scripts.clear()
 _rc.post("/api/gcode", json={"script": "M115"})
 _rc.post("/api/gcode", json={"gcode": "G28 X"})
-_rc.post("/api/gcode", data="M400", content_type="text/plain")
+_rc.post("/api/gcode", data="M400", content_type="text/plain")   # 1.198.21: not a way any more
 _rc.post("/api/gcode?script=M114")
 _empty = _rc.post("/api/gcode", json={"other": 1})
-check("1.100.1: /api/gcode: {script}, {gcode}, plain text, ?script=; nothing to send refused", fake.scripts == ["M115", "G28 X", "M400", "M114"] and _empty.status_code == 400, fake.scripts)
+check("1.198.21: /api/gcode takes {script} or {gcode} only: plain text and ?script= send nothing, nothing to send is refused", fake.scripts == ["M115", "G28 X"] and _empty.status_code == 400, fake.scripts)
 
 # 1.100: Home Assistant / MQTT (backend/mqtt_client.py, mqtt_bridge.py, printer_lights.py) against a small broker
 import printer_lights as _pl  # noqa: E402
@@ -830,7 +830,7 @@ time.sleep(0.3)
 check("1.100: switched off: offline, and the entities removed from Home Assistant", _broker.retained.get("klippeye/voron/availability") == b"offline"
       and not [t for t in _broker.retained if t.endswith("/config")], sorted(_broker.retained))
 # the service's routes: the password is never sent back, a test with the saved one, saving applies at once
-_mbk = load_brain(NEW_BRAIN, tmp(), fake=fake, brain_json={"formato": 1, "values": {"enabled": False}})
+_mbk = load_brain(NEW_BRAIN, tmp(), fake=fake, brain_json={"values": {"enabled": False}})
 _mc = _mbk.app.test_client()
 _mbk._mqtt_read_lights = lambda: []
 _g = _mc.get("/api/mqtt").get_json()

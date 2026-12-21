@@ -755,7 +755,7 @@ class MonitorConfig:
         except (OSError, ValueError) as error:
             self._set_aside("unreadable (%s)" % error)
             return
-        stored = document.get("values") if isinstance(document, dict) and isinstance(document.get("values"), dict) else document
+        stored = document.get("values") if isinstance(document, dict) else None
         if not isinstance(stored, dict):
             self._set_aside("is not a list of settings")
             return
@@ -819,7 +819,7 @@ class MonitorConfig:
 
     def _save(self):
         try:
-            write_json_atomic(self.path, {"formato": 1, "values": self.values})
+            write_json_atomic(self.path, {"values": self.values})
             self.saved, self.save_error = True, ""
         except OSError as error:
             self.save_error = str(error)
@@ -1209,14 +1209,12 @@ def api_printer():
     except Exception as e:
         return jsonify({"error": str(e), "state": "error"}), 500
 
-@app.route("/api/gcode", methods=["POST", "OPTIONS"])
+@app.route("/api/gcode", methods=["POST"])
 def api_gcode():
-    """{script: "G28"} (or {gcode}, the body as plain text, ?script=) to Moonraker's POST /printer/gcode/script."""
-    if request.method == "OPTIONS":
-        return "", 200
+    """{script: "G28"} (or {gcode}) to Moonraker's POST /printer/gcode/script."""
     body = request.get_json(force=True, silent=True)
     body = body if isinstance(body, dict) else {}
-    script = body.get("script") or body.get("gcode") or ("" if body else request.get_data(as_text=True)) or request.args.get("script", "")
+    script = body.get("script") or body.get("gcode")
     if not isinstance(script, str) or not script.strip():
         return jsonify({"error": "no script"}), 400
     try:
@@ -1770,7 +1768,7 @@ def api_logs_analyze():
 
 # === THE PRINT MONITOR: the camera looked at while a print runs (OpenCV, optional) =====================================
 from monitor_core import HAS_CV2, cv2, np  # noqa: E402
-from recorder import Recorder  # noqa: E402  (the pictures of the prints, to measure the monitor)
+from recorder import ID_RE as RECORDING_ID_RE, Recorder  # noqa: E402  (the pictures of the prints, to measure the monitor)
 import print_zone  # noqa: E402  (phase 4c: where the objects of the print are)
 import purge_marks  # noqa: E402  (1.125: the marks of the purge, hidden from the local model)
 if not HAS_CV2:
@@ -1957,7 +1955,6 @@ class LightDetector(FrameJudge):
         self.local_vec = None  # 1.125: how the model described the picture of its last look (the view that counted)
         self.purge = None      # 1.125: {"before", "before_pos", "marks", "done", "share"} of this print
         self.ai_quota = {}  # 1.102/1.104: "service/model" -> the time its limit is used up until (429): not asked before
-        self.last_alert_img_path = None
         self.last_analysis = None  # last AI result, formatted; None again at the start and at the end of every print (1.25)
         self.in_print = False  # a print (printing or paused) was running at the last look
         self.meta = {}  # what the printer was doing at the last round (layer, position, progress): goes with the recorded picture
@@ -2270,7 +2267,6 @@ class LightDetector(FrameJudge):
                     try:
                         prune_alert_images(keep=20)  # now + before of the last alarms
                         full_path = write_ai_picture(frame, alert_picture_path())
-                        self.last_alert_img_path = full_path
                         ref_path, ref_age = self._save_reference(full_path)
                         local = self._local_dict(now) or self.ask_local   # 1.198.10: a put-off question keeps its original look
                         threading.Thread(target=self.call_ai_analysis, args=(full_path, ref_path, ref_age), kwargs={"local": local}, daemon=True).start()
@@ -2289,18 +2285,30 @@ class LightDetector(FrameJudge):
         state = self.local_state
         self.stats["local"] = {k: state.get(k) for k in ("score", "checks", "filtered", "asked", "peak", "views", "best", "known", "known_looks")}
 
+    @staticmethod
+    def _outlines(objects, z):
+        """print_zone.outlines of `objects` at height z ("expected": where they are, "watched": the bed), in fractions of
+        the picture; None when the camera is not calibrated and saved (the three helpers below need the same checks)."""
+        known = camera_cal.bed_area()[0]
+        if not known or not camera_cal.usable() or not camera_cal.saved:
+            return None
+        return print_zone.outlines(camera_cal.calibration(), objects, z, known[0], known[1])
+
+    @staticmethod
+    def _box_of(polygons):
+        """The box (x, y, w, h in fractions, kept inside the picture) round the points of these polygons; None without points."""
+        points = [p for polygon in polygons for p in (polygon or [])]
+        if not points:
+            return None
+        xs, ys = [min(max(p[0], 0.0), 1.0) for p in points], [min(max(p[1], 0.0), 1.0) for p in points]
+        return (min(xs), min(ys), max(xs) - min(xs), max(ys) - min(ys))
+
     def _part_box(self):
         """Where the printed objects are in the picture (x, y, w, h in fractions), from the camera calibration; or None."""
         try:
             objects, z = self.zone.get("objects"), self._height_now()
-            known = camera_cal.bed_area()[0]
-            if not objects or z is None or not known or not camera_cal.usable() or not camera_cal.saved:
-                return None
-            points = [p for polygon in print_zone.outlines(camera_cal.calibration(), objects, z, known[0], known[1])["expected"] for p in (polygon or [])]
-            if not points:
-                return None
-            xs, ys = [min(max(p[0], 0.0), 1.0) for p in points], [min(max(p[1], 0.0), 1.0) for p in points]
-            return (min(xs), min(ys), max(xs) - min(xs), max(ys) - min(ys))
+            outlines = self._outlines(objects, z) if objects and z is not None else None
+            return self._box_of(outlines["expected"]) if outlines else None
         except Exception as error:  # a help only
             print("[LOCAL] where the part is: %s" % error)
             return None
@@ -2309,17 +2317,10 @@ class LightDetector(FrameJudge):
         """1.130: where the watched bed is in the picture (x, y, w, h in fractions: the bed and the space above it up to the
         nozzle, from the camera calibration), or None. z: the height (mm) to look up to; default the nozzle's now."""
         try:
-            known = camera_cal.bed_area()[0]
-            if not known or not camera_cal.usable() or not camera_cal.saved:
-                return None
             z = self._height_now() if z is None else z
-            points = [p for polygon in print_zone.outlines(camera_cal.calibration(), [], z if z is not None else 0.0, known[0], known[1])["watched"]
-                      for p in (polygon or [])]
-            if not points:
-                return None
-            xs, ys = [min(max(p[0], 0.0), 1.0) for p in points], [min(max(p[1], 0.0), 1.0) for p in points]
-            w, h = max(xs) - min(xs), max(ys) - min(ys)
-            return (min(xs), min(ys), w, h) if w > 0.05 and h > 0.05 else None
+            outlines = self._outlines([], z if z is not None else 0.0)
+            box = self._box_of(outlines["watched"]) if outlines else None
+            return box if box and box[2] > 0.05 and box[3] > 0.05 else None
         except Exception as error:  # a help only
             print("[LOCAL] where the bed is: %s" % error)
             return None
@@ -2608,13 +2609,9 @@ class LightDetector(FrameJudge):
     def _part_places(self, objects, z):
         """Where the objects are in the picture (centres, fractions 0..1), when the camera is calibrated; else None."""
         try:
-            known = camera_cal.bed_area()[0]
-            if not objects or z is None or not known or not camera_cal.usable() or not camera_cal.saved:
-                return None
-            places = []
-            for polygon in print_zone.outlines(camera_cal.calibration(), objects, z, known[0], known[1])["expected"]:
-                if polygon:
-                    places.append((sum(p[0] for p in polygon) / len(polygon), sum(p[1] for p in polygon) / len(polygon)))
+            outlines = self._outlines(objects, z) if objects and z is not None else None
+            places = [(sum(p[0] for p in polygon) / len(polygon), sum(p[1] for p in polygon) / len(polygon))
+                      for polygon in (outlines["expected"] if outlines else []) if polygon]
             return places or None
         except Exception as error:  # a hint only: never in the way of the question
             print("[OPENCV] where the part is in the picture: %s" % error)
@@ -2715,8 +2712,6 @@ class LightDetector(FrameJudge):
             parsed = None
         else:
             parsed = dict(parsed, action=normalize_action(parsed.get("action")) or "CONTINUE")
-            if "observation" not in parsed and "osservazione" in parsed:  # an answer the old way
-                parsed["observation"] = parsed.pop("osservazione")
             parsed, _ = apply_min_confidence(parsed, self.ai_min_confidence, language)
             parsed, _ = distrust_empty_bed(parsed, self.ai_min_confidence, language, z=z, with_reference=used_reference, side=largest_side(objects), hidden=hidden)
         return {"ok": True, "parsed": parsed, "answer": answer, "with_reference": used_reference}
@@ -3595,26 +3590,6 @@ def api_backend_config_reset():
     return backend_config_reply(changed=changed)
 
 
-@app.route("/api/print/detector/start", methods=["POST"])
-def api_detector_start():
-    data = request.get_json(silent=True) or {}
-    changes = {"enabled": True}
-    sens = data.get("sensitivity")
-    if sens is not None:
-        try:
-            changes["sensitivity"] = max(5, min(100, int(sens)))
-        except (TypeError, ValueError):
-            pass
-    set_backend_config(changes)
-    detector.start()
-    return jsonify({"ok": True, "enabled": detector.enabled, "stats": dict(detector.stats)})
-
-@app.route("/api/print/detector/stop", methods=["POST"])
-def api_detector_stop():
-    set_backend_config({"enabled": False})
-    detector.stop()
-    return jsonify({"ok": True, "enabled": detector.enabled})
-
 @app.route("/api/print/detector/status", methods=["GET"])
 def api_detector_status():
     answer = {
@@ -3628,7 +3603,6 @@ def api_detector_status():
         "progress": detector.stats.get("progress", 0),
         "roi": detector.roi,
         "sensitivity": detector.sensitivity,
-        "last_alert_img": detector.last_alert_img_path,
         "local_available": local_ai.model is not None,   # 1.124: the dashboard shows the local model's score next to OpenCV's
         "local_enabled": detector.local_enabled,
         "local_doubt": detector.local_doubt,   # 1.198.10: the Home strip needs only these two, not the model's page
@@ -3641,43 +3615,6 @@ def api_detector_status():
         except Exception as error:  # a bad analysis never breaks the badge's status call
             answer["last"] = {"ok": False, "error": str(error)}
     return jsonify(answer)
-
-@app.route("/api/print/detector/config", methods=["POST"])
-def api_detector_config():
-    # Old endpoint, kept the same for whoever uses it: it now goes through the settings, so the change stays saved.
-    # (The dashboard menu uses /api/backend/config.) roi = [x,y,w,h] in pixels of the 1080x720 picture.
-    data = request.get_json(silent=True) or {}
-    changes = {}
-    try:
-        if "sensitivity" in data:
-            changes["sensitivity"] = max(5, min(100, int(data["sensitivity"])))
-        if "cooldown" in data:
-            changes["cooldown"] = max(10, min(3600, int(data["cooldown"])))
-        if "roi" in data:
-            x, y, w, h = map(int, data["roi"])
-            changes["roi"] = [x * 100.0 / OPENCV_WIDTH, y * 100.0 / OPENCV_HEIGHT, w * 100.0 / OPENCV_WIDTH, h * 100.0 / OPENCV_HEIGHT]
-    except (TypeError, ValueError):
-        pass
-    if changes:
-        errors, _ = set_backend_config(changes)
-        if errors:  # a value that is not acceptable (e.g. an area outside the picture): left as it was, like the old try/except did
-            for key in errors:
-                changes.pop(key, None)
-            if changes:
-                set_backend_config(changes)
-    return jsonify({"ok": True, "sensitivity": detector.sensitivity, "roi": detector.roi})
-
-@app.route("/api/print/alerts", methods=["GET"])
-def api_print_alerts():
-    """The picture of the monitor's last alarm (base64), with the monitor's figures."""
-    path = detector.last_alert_img_path
-    try:
-        with open(path, "rb") as handle:
-            picture = base64.b64encode(handle.read()).decode("ascii")
-    except (OSError, TypeError):
-        return jsonify({"ok": True, "has_alert": False, "stats": dict(detector.stats)})
-    return jsonify({"ok": True, "has_alert": True, "stats": dict(detector.stats), "image_b64": picture, "image_path": path})
-
 
 @app.route("/api/print/alerts/history", methods=["GET"])
 def api_alert_history():
@@ -3749,10 +3686,6 @@ def api_last_analysis_answer():
     if answer in ALERT_LABELS and la.get("alert_id"):
         label_alert(la["alert_id"], answer)
     return jsonify({"ok": True, "answer": answer, "alert_id": la.get("alert_id")})
-
-
-def recorder_id_ok(sid):
-    return bool(re.fullmatch(r"\d{8}-\d{6}(-[A-Za-z0-9._-]{1,40})?", sid or ""))
 
 
 def label_alert(alert_id, label, session=None):
@@ -3842,7 +3775,7 @@ def api_alert_label(alert_id):
     label = body.get("label") if isinstance(body, dict) else "?"
     if label not in ALERT_LABELS + (None,) or not re.fullmatch(r"\d{8}-\d{6}", alert_id):
         return jsonify({"ok": False, "error": "label must be false, right or null"}), 400
-    session = body.get("session") if isinstance(body.get("session"), str) and recorder_id_ok(body.get("session")) else None
+    session = body.get("session") if isinstance(body.get("session"), str) and RECORDING_ID_RE.fullmatch(body.get("session")) else None
     entry = label_alert(alert_id, label, session)
     if entry is None:
         return jsonify({"ok": False, "error": "no such alarm"}), 404
@@ -4146,7 +4079,7 @@ def api_recordings_delete_many():
     and the ones not found."""
     body = request.get_json(silent=True)
     ids = body.get("ids") if isinstance(body, dict) else None
-    if not isinstance(ids, list) or not ids or len(ids) > 500 or not all(isinstance(i, str) and recorder_id_ok(i) for i in ids):
+    if not isinstance(ids, list) or not ids or len(ids) > 500 or not all(isinstance(i, str) and RECORDING_ID_RE.fullmatch(i) for i in ids):
         return jsonify({"ok": False, "error": "ids must be a list of recordings"}), 400
     keep_examples_now()
     deleted, missing = [], []
@@ -4791,123 +4724,6 @@ def api_print_snapshot():
     except requests.RequestException as error:
         return jsonify({"error": str(error)}), 502
     return Response(answer.content, status=answer.status_code, content_type=answer.headers.get("Content-Type"))
-
-
-def _camera_jpeg():
-    """The camera's picture for the AI: at the AI's size when OpenCV is there, else as the camera made it. None: no picture."""
-    answer = fetch_picture(snapshot_url(), 6)
-    if not answer.ok or len(answer.content) < 1000:
-        return None
-    frame = cv2.imdecode(np.frombuffer(answer.content, np.uint8), cv2.IMREAD_COLOR) if HAS_CV2 else None
-    return ai_jpeg(frame) if frame is not None else answer.content
-
-
-PRINT_ANALYSIS_PROMPT = """You are a 3D printing expert, specialised in detecting failed prints.
-
-Analyse this picture of the print in progress.
-
-TELEMETRY:
-- State: {state}
-- File: {filename}
-- Progress: {progress:.1f}%
-- Hotend: {hotend:.1f}°C / target {hotend_target:.1f}°C
-- Bed: {bed:.1f}°C
-- Print stats: {print_stats}
-- REAL_PRINT_STARTED: {started} ({reason})
-- File position: {file_position}/{file_size}
-
-CRITICAL RULE AGAINST A FALSE EMPTY BED:
-- If REAL_PRINT_STARTED is False (heating, mesh, homing, calibration, purge not started yet):
-  - NEVER report "empty bed" as an error
-  - CONTINUE with the note "heating/calibration in progress, an empty bed is normal"
-- If REAL_PRINT_STARTED is True BUT progress < 3% or file position < 5%:
-  - An empty bed is NORMAL if you see no part: the first layer may still be thin or transparent
-  - Ask for confidence >= 85% to report an empty bed in the first layers
-  - If you see a shadow, a reflection or a faint outline on the bed, it is still a valid print = CONTINUE
-- ONLY when REAL_PRINT_STARTED is True AND progress > 5% AND file position > 10% may you report an empty bed, with confidence >= 70%
-- LOOK CAREFULLY: if you see even a dot, a line or an edge on the bed, it is NOT empty
-- The picture is high resolution: use the detail to tell a clean bed from a thin first layer
-
-TASK:
-1) Detect SPAGHETTI (tangled filament, extrusion in the air)
-2) Detect an EMPTY BED (part detached, empty bed while printing)
-3) Detect a LAYER SHIFT
-4) Detect WARPING / failed adhesion
-5) Detect a CLOGGED NOZZLE / under-extrusion
-6) Give a confidence % for each one
-7) Suggest an action: CONTINUE / PAUSE / CANCEL
-
-Write the texts in {language}; keep the JSON keys and the action words in English.
-Structured JSON + a short explanation:
-{{
-  "spaghetti": {{"detected": true/false, "confidence": 0-100, "note": "..."}},
-  "empty_bed": {{"detected": true/false, "confidence": 0-100}},
-  "layer_shift": {{"detected": true/false, "confidence": 0-100}},
-  "warping": {{"detected": true/false}},
-  "action": "CONTINUE|PAUSE|CANCEL",
-  "summary": "short sentence"
-}}
-Then add a markdown section with a detailed explanation.
-"""
-
-
-@app.route("/api/print/analyze", methods=["POST"])
-def api_print_analyze():
-    """The AI's opinion on the print, asked by hand: a camera picture and what the printer is doing, to the monitor's
-    AI service. The answer is the AI's text (a JSON verdict and an explanation); the monitor's own alarms are not touched."""
-    language = _lang()
-    if not detector.ai_online:
-        return jsonify({"error": bt("The online AI is switched off: only the local model judges the print (Settings → AI monitor → The AI service).", language), "online_off": True}), 409
-    try:
-        target = ai_services.resolve(_read_ai_file(), "monitor")   # 1.27: the monitor's service and model
-    except ai_services.AiError:
-        return jsonify({"error": bt("API key not set", language), "howto": bt(AI_SETUP_HINT, language)}), 401
-    try:
-        picture = _camera_jpeg()
-    except Exception as error:  # noqa: BLE001 - the camera down, a picture that cannot be read
-        print(f"[PRINT-AI] snapshot error: {error}")
-        picture = None
-    if not picture:
-        return jsonify({"error": bt("Cannot take a camera snapshot: check the camera on the Home page", language)}), 500
-
-    try:
-        telemetry = moonraker_status("print_stats&extruder&heater_bed&display_status&toolhead&virtual_sdcard&gcode_move")
-    except Exception as error:  # noqa: BLE001
-        telemetry = {"error": str(error)}
-    print_stats, sd = telemetry.get("print_stats") or {}, telemetry.get("virtual_sdcard") or {}
-    extruder = telemetry.get("extruder") or {}
-    state, filename = print_stats.get("state", "unknown"), print_stats.get("filename", "")
-    progress = ((telemetry.get("display_status") or {}).get("progress") or 0) * 100
-    started, reasons = real_print_check(telemetry, detector.min_progress, detector.hotend_tol, detector.warmup)
-    prompt = PRINT_ANALYSIS_PROMPT.format(
-        state=state, filename=filename, progress=progress, hotend=extruder.get("temperature") or 0, hotend_target=extruder.get("target") or 0,
-        bed=(telemetry.get("heater_bed") or {}).get("temperature") or 0, print_stats=print_stats, started=started,
-        reason="; ".join(reasons) or "ok - real print started", file_position=sd.get("file_position", 0), file_size=sd.get("file_size", 0),
-        language=LANGUAGE_NAMES.get(language, "English"))
-    messages = [
-        {"role": "system", "content": "You are an expert in detecting failed 3D prints. Always answer with JSON + markdown."},
-        {"role": "user", "content": [
-            {"type": "text", "text": prompt},
-            {"type": "image_url", "image_url": {"url": "data:image/jpeg;base64," + base64.b64encode(picture).decode("ascii")}},
-        ]},
-    ]
-    try:
-        answer = ai_services.chat(target, messages, temperature=0.2, max_tokens=1800, timeout=60)
-        if not answer.ok and answer.status_code not in (401, 403, 429):
-            # a model that cannot see pictures (or a service that refuses them): the telemetry only, saying so
-            print(f"[PRINT-AI] vision failed {answer.status_code}: {answer.text[:500]}")
-            answer = ai_services.chat(target, [
-                {"role": "system", "content": "3D printing expert"},
-                {"role": "user", "content": prompt + "\n\n[NOTE: the picture could not be sent to this model: analyse the telemetry only and say that a model that sees pictures is needed (Settings > AI monitor > The AI service)]"},
-            ], temperature=0.3, max_tokens=1200, timeout=40)
-        if not answer.ok:
-            return jsonify({"error": "%s API error %s: %s" % (target["name"], answer.status_code, ai_services.error_detail(answer) or answer.text[:1000]), "model": target["model"]}), 500
-        analysis = ai_services.answer_text(answer)
-    except (requests.RequestException, ValueError) as error:
-        return jsonify({"error": "print analyze failed: %s" % error}), 500
-    return jsonify({"ok": True, "provider": target["provider"], "model": target["model"], "state": state, "filename": filename,
-                    "progress": progress, "telemetry": telemetry, "analysis": analysis})
-
 
 
 # start the detector when cv2 is there (unless switched off in the menu: Monitor thresholds > Monitor on)

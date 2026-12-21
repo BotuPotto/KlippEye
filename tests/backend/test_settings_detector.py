@@ -7,7 +7,7 @@ from brain import *  # noqa: F401,F403
 
 print("== Settings: the usual values, API, checks")
 d = tmp()
-b = load_brain(NEW_BRAIN, d, brain_json={"formato": 1, "values": {"enabled": False}})  # spento: nessun ciclo parte da solo
+b = load_brain(NEW_BRAIN, d, brain_json={"values": {"enabled": False}})  # spento: nessun ciclo parte da solo
 client = b.app.test_client()
 
 r = client.get("/api/backend/config")
@@ -28,7 +28,7 @@ j = r.get_json()
 check("POST valido: 200, ok, changed", r.status_code == 200 and j["ok"] and sorted(j["changed"]) == ["sensitivity", "trigger_count"], j)
 check("... puts the thresholds in use in the detector", b.detector.sensitivity == 50 and b.detector.trigger_threshold == 5)
 saved = json.load(open(os.path.join(d, "monitor.json")))
-check("... and saves them in monitor.json", saved["values"]["sensitivity"] == 50 and saved["values"]["trigger_count"] == 5 and saved["formato"] == 1, saved)
+check("... and saves them in monitor.json", saved["values"]["sensitivity"] == 50 and saved["values"]["trigger_count"] == 5, saved)
 check("... leaving no temporary files", [f for f in os.listdir(d) if f.startswith(".tmp")] == [], os.listdir(d))
 
 r = client.post("/api/backend/config", json={"values": {"sensitivity": 500, "cooldown": 5, "pippo": 1}})
@@ -77,7 +77,7 @@ check("reset of everything: the usual values come back", r.status_code == 200 an
 
 # file mancante / rovinato / con valori strani
 d2 = tmp()
-b3 = load_brain(NEW_BRAIN, d2, brain_json={"formato": 1, "values": {"sensitivity": 9999, "trigger_count": "tre", "cooldown": 45, "roi": "tutto", "x": 1, "enabled": False}})
+b3 = load_brain(NEW_BRAIN, d2, brain_json={"values": {"sensitivity": 9999, "trigger_count": "tre", "cooldown": 45, "roi": "tutto", "x": 1, "enabled": False}})
 v3 = b3.backend_config.snapshot()
 check("odd values in the file: ignored one by one, the others stay", v3["sensitivity"] == 35 and v3["trigger_count"] == 3 and v3["cooldown"] == 45 and v3["roi"] == [20, 20, 60, 60], v3)
 d3 = tmp()
@@ -106,14 +106,10 @@ else:
     check("unwritable folder: 200, value in use, but save_error", r.status_code == 200 and b6.detector.sensitivity == 60 and j["save_error"], j)
 os.chmod(d5, 0o700)
 
-# vecchi endpoint
-r = client.post("/api/print/detector/config", json={"sensitivity": 5000, "cooldown": 60, "roi": [100, 100, 500, 400]})
-check("old /detector/config: limits sensitivity to 100, accepts cooldown and area in pixels", r.status_code == 200 and b.detector.sensitivity == 100 and b.detector.cooldown_sec == 60
-      and b.backend_config.snapshot()["roi"][0] == round(100 * 100 / 1080, 1), (b.detector.sensitivity, b.detector.cooldown_sec, b.backend_config.snapshot()["roi"]))
-r = client.post("/api/print/detector/config", json={"roi": [0, 0, 5, 5], "sensitivity": 50})
-check("... an invalid area is left as it was, the rest applies", r.status_code == 200 and b.detector.sensitivity == 50 and b.backend_config.snapshot()["roi"][2] == round(500 * 100 / 1080, 1))
+# 1.198.21: the old /detector/start, /stop, /config and /api/print/alerts are gone; the status keeps the fields the dashboard reads
+check("... the old detector routes answer 404", all(client.post("/api/print/detector/" + n, json={}).status_code == 404 for n in ("start", "stop", "config")) and client.get("/api/print/alerts").status_code == 404)
 st = client.get("/api/print/detector/status").get_json()
-check("/detector/status still has all the earlier fields", all(k in st for k in ("ok", "enabled", "running", "has_cv2", "stats", "real_print_started", "real_print_reason", "progress", "roi", "sensitivity", "last_alert_img")), list(st))
+check("/detector/status has the fields the dashboard reads", all(k in st for k in ("ok", "enabled", "running", "has_cv2", "stats", "real_print_started", "real_print_reason", "progress", "roi", "sensitivity")), list(st))
 client.post("/api/backend/config/reset")
 
 # versione

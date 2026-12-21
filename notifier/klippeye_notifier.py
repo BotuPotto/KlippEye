@@ -1226,23 +1226,10 @@ def http_json(url: str, method: str = "GET", body: Any = None, headers: Optional
 
 
 def ai_action(response: Dict[str, Any]) -> str:
-    """The action ("CONTINUE" | "PAUSE" | "CANCEL") of a /api/print/last_analysis answer, as the dashboard reads it."""
+    """The action ("CONTINUE" | "PAUSE" | "CANCEL") of a /api/print/last_analysis answer ("" when it has none)."""
     analysis = response.get("analysis")
-    candidates: List[Any] = []
-    if isinstance(analysis, dict):
-        candidates.append(analysis.get("action"))
-        inner = analysis.get("analysis")
-        if isinstance(inner, dict):
-            candidates.append(inner.get("action"))
-        elif isinstance(inner, str):
-            candidates.append(action_in_text(inner))
-    elif isinstance(analysis, str):
-        candidates.append(action_in_text(analysis))
-    candidates.append(response.get("action"))
-    for candidate in candidates:
-        if isinstance(candidate, str) and candidate.strip():
-            return candidate.strip().upper()
-    return ""
+    action = analysis.get("action") if isinstance(analysis, dict) else None
+    return action.strip().upper() if isinstance(action, str) else ""
 
 
 def ai_min_confidence(response: Dict[str, Any]) -> int:
@@ -1268,51 +1255,21 @@ def ai_local(response: Dict[str, Any]) -> Optional[str]:
     return None
 
 
-def action_in_text(text: str) -> str:
-    """The verdict is often JSON text (sometimes with words around it): the action is in it."""
-    value = json_in_text(text).get("action")
-    return value if isinstance(value, str) else ""
-
-
-def json_in_text(text: str) -> Dict[str, Any]:
-    """The JSON object inside a text (the AI often puts words around it); {} when there is none."""
-    try:
-        match = re.search(r"\{[\s\S]*\}", text)
-        data = json.loads(match.group(0) if match else text)
-        return data if isinstance(data, dict) else {}
-    except ValueError:
-        return {}
-
-
 def ai_defects(response: Dict[str, Any]) -> Optional[Dict[str, Tuple[bool, float]]]:
     """
-    {"spaghetti": (detected, confidence %), ...} of a /api/print/last_analysis answer, found where the dashboard looks for it
-    (the verdict is an object, or text with a JSON object in it). None when the verdict carries no details.
+    {"spaghetti": (detected, confidence %), ...} of a /api/print/last_analysis answer's verdict object.
+    None when the verdict carries no details.
     """
     analysis = response.get("analysis")
-    candidates: List[Any] = []
-    if isinstance(analysis, dict):
-        candidates.append(analysis)
-        inner = analysis.get("analysis")
-        if isinstance(inner, dict):
-            candidates.append(inner)
-        elif isinstance(inner, str):
-            candidates.append(json_in_text(inner))
-    elif isinstance(analysis, str):
-        candidates.append(json_in_text(analysis))
-    candidates.append(response)
-    for data in candidates:
-        if not isinstance(data, dict):
-            continue
-        found: Dict[str, Tuple[bool, float]] = {}
-        for name in DASH_DEFECTS:
-            entry = data.get(name)
-            if isinstance(entry, dict):
-                confidence = entry.get("confidence")
-                found[name] = (entry.get("detected") is True, float(confidence) if isinstance(confidence, (int, float)) and not isinstance(confidence, bool) else 0.0)
-        if found:
-            return found
-    return None
+    if not isinstance(analysis, dict):
+        return None
+    found: Dict[str, Tuple[bool, float]] = {}
+    for name in DASH_DEFECTS:
+        entry = analysis.get(name)
+        if isinstance(entry, dict):
+            confidence = entry.get("confidence")
+            found[name] = (entry.get("detected") is True, float(confidence) if isinstance(confidence, (int, float)) and not isinstance(confidence, bool) else 0.0)
+    return found or None
 
 
 def printer_info(found: Dict[str, Any]) -> Dict[str, Any]:

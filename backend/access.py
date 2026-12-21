@@ -31,7 +31,6 @@ import urllib.parse
 
 import atomic
 
-FORMAT = 1
 ITERATIONS = 120000          # PBKDF2-SHA256: about half a second on a slow Raspberry, unnoticeable for a one-off login
 COOKIE_NAME = "klippeye_session"
 TOKEN_DAYS = 180             # log in again after six months
@@ -56,8 +55,7 @@ def data_dir_default():
 
 
 def default_settings():
-    # "formato" is the stored name of the file's format number (kept: older releases read it)
-    return {"formato": FORMAT, "enabled": False, "salt": "", "hash": "", "iterations": ITERATIONS,
+    return {"enabled": False, "salt": "", "hash": "", "iterations": ITERATIONS,
             "secret": secrets.token_hex(32), "generation": 1, "allowed_hosts": [], "network_checks": True,
             # 1.82: a second password for guests, who can look but not command (only with the main password on)
             "guest_enabled": False, "guest_salt": "", "guest_hash": "", "guest_iterations": ITERATIONS, "guest_generation": 1}

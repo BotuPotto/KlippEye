@@ -527,8 +527,7 @@ check("1.198.11: the public status shows no host names and no network setting (f
 status = device(admin).get("/api/auth/status", headers=H).get_json()
 check("1.198.11: ... the admin still sees them", "allowed_hosts" in status and "network_checks" in status, status)
 
-check("1.198.11: the AI is asked by POST only (finding 47)", device(admin).get("/api/logs/analyze", headers=H).status_code == 405
-      and device(admin).get("/api/print/analyze", headers=H).status_code == 405)
+check("1.198.11: the AI is asked by POST only (finding 47)", device(admin).get("/api/logs/analyze", headers=H).status_code == 405)
 
 for lang in ("nl", "cs", "ja", "tr", "de"):
     page = kb.app.test_client(use_cookies=False).get("/login", headers=dict(H, Cookie="klippeye_lang=" + lang)).get_data(as_text=True)
