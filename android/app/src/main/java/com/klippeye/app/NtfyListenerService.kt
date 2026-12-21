@@ -6,6 +6,8 @@ import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
 import android.content.pm.ServiceInfo
+import android.net.ConnectivityManager
+import android.net.Network
 import android.os.Build
 import android.os.IBinder
 import android.util.Log
@@ -35,7 +37,26 @@ class NtfyListenerService : Service() {
     private val seen = LinkedHashSet<String>() // the ids of the last messages: guarded by itself
     @Volatile private var listening: Map<String, Pair<String, String>> = emptyMap() // what the threads were started for
 
+    // App 1.10.4: at the longest back-off, with no network at all, a listener sleeps until Android says one is back
+    private val networkBack = Object()
+    private var networkCount = 0 // guarded by networkBack: a callback between a failed connection and the wait is not lost
+    @Volatile private var callbackRegistered = false
+    private val networkCallback = object : ConnectivityManager.NetworkCallback() {
+        override fun onAvailable(network: Network) = synchronized(networkBack) { networkCount++; networkBack.notifyAll() }
+    }
+
     override fun onBind(intent: Intent?): IBinder? = null
+
+    override fun onCreate() {
+        super.onCreate()
+        try {
+            (getSystemService(Context.CONNECTIVITY_SERVICE) as ConnectivityManager).registerDefaultNetworkCallback(networkCallback)
+            callbackRegistered = true
+        } catch (e: Exception) {
+            // without it the listener keeps trying every MAX_WAIT_MS
+            Log.w(TAG, "No network callback", e)
+        }
+    }
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
         Notifications.createChannels(this)
@@ -63,6 +84,11 @@ class NtfyListenerService : Service() {
     override fun onDestroy() {
         generation++
         closeAll()
+        try {
+            (getSystemService(Context.CONNECTIVITY_SERVICE) as ConnectivityManager).unregisterNetworkCallback(networkCallback)
+        } catch (e: Exception) {
+            // it was never registered
+        }
         PushSettings.noteConnected(this, false)
         super.onDestroy()
     }
@@ -94,6 +120,7 @@ class NtfyListenerService : Service() {
         var wait = FIRST_WAIT_MS
         while (generation == mine) {
             val group = PushSettings.byServer(this)[server] ?: break
+            val networkBefore = synchronized(networkBack) { networkCount }
             try {
                 connect(server, group.first, group.second, mine)
                 wait = FIRST_WAIT_MS // it was connected: next time it tries again soon
@@ -105,11 +132,17 @@ class NtfyListenerService : Service() {
             PushSettings.noteConnected(this, false)
             if (generation != mine) break
             try {
-                Thread.sleep(wait)
+                val noNetwork = (getSystemService(Context.CONNECTIVITY_SERVICE) as ConnectivityManager).activeNetwork == null
+                if (waitsForNetwork(wait, MAX_WAIT_MS, noNetwork, callbackRegistered)) {
+                    synchronized(networkBack) { if (networkCount == networkBefore) networkBack.wait(NETWORK_WAIT_MS) }
+                    wait = FIRST_WAIT_MS
+                } else {
+                    Thread.sleep(wait)
+                    wait = minOf(wait * 2, MAX_WAIT_MS)
+                }
             } catch (e: InterruptedException) {
                 break
             }
-            wait = minOf(wait * 2, MAX_WAIT_MS)
         }
         threads.remove(server, Thread.currentThread())
         if (generation == mine && threads.isEmpty()) stopSelf()
@@ -117,7 +150,7 @@ class NtfyListenerService : Service() {
 
     private fun connect(server: String, topics: String, token: String, mine: Int) {
         // With one topic it starts again from the last message (its id); with more topics from the time of the last one
-        val since = if (!topics.contains(',')) PushSettings.lastId(this, server) else PushSettings.lastAt(this).let { if (it > 0) (it / 1000).toString() else "" }
+        val since = if (!topics.contains(',')) PushSettings.lastId(this, server) else PushSettings.lastAt(this, server).let { if (it > 0) (it / 1000).toString() else "" }
         val address = server.trimEnd('/') + "/" + topics + "/json" + (if (since.isNotEmpty()) "?since=" + URLEncoder.encode(since, "UTF-8") else "")
         val connection = URL(address).openConnection() as HttpURLConnection
         connections[server] = connection
@@ -170,11 +203,16 @@ class NtfyListenerService : Service() {
         const val ONGOING_NOTIFICATION_ID = 7001
         const val FIRST_WAIT_MS = 5_000L
         const val MAX_WAIT_MS = 60_000L
+        const val NETWORK_WAIT_MS = 10 * 60_000L
         const val CONNECT_TIMEOUT_MS = 15_000
         const val READ_TIMEOUT_MS = 100_000 // ntfy sends a "keepalive" every 45 seconds: nothing for 100 s means the line is dead
         const val SEEN_MAX = 200
     }
 }
+
+/** The longest back-off is reached and Android has no network at all (and told us it would say when one is back): wait for it. */
+fun waitsForNetwork(wait: Long, longest: Long, noNetwork: Boolean, callbackRegistered: Boolean): Boolean =
+    wait >= longest && noNetwork && callbackRegistered
 
 /** When the phone starts and after an update of the app, listening starts again by itself (when it was chosen). */
 class BootReceiver : BroadcastReceiver() {

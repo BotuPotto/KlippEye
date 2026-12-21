@@ -13,7 +13,9 @@ import android.os.Bundle
 import android.provider.Settings
 import android.text.InputType
 import android.view.View
+import android.view.ViewGroup
 import android.webkit.CookieManager
+import android.webkit.RenderProcessGoneDetail
 import android.webkit.SslErrorHandler
 import android.webkit.URLUtil
 import android.webkit.ValueCallback
@@ -88,6 +90,9 @@ class MainActivity : AppCompatActivity() {
     private var secretOrigin: String? = null
     // The search for an address going on: a new search cancels it, so only the latest one loads anything (app 1.10.1)
     private var search: Job? = null
+    // App 1.10.4: visible (between onStart and onStop), and when the renderer died last (a loop of deaths stops the recovery)
+    private var started = false
+    private val rendererDeaths = ArrayDeque<Long>()
     // App 1.10.1: hosts whose https certificate is no longer the one remembered (renewed on the Raspberry)
     private val certificateChanged = java.util.Collections.synchronizedSet(HashSet<String>())
     private val scope = CoroutineScope(Dispatchers.Main + SupervisorJob())
@@ -113,7 +118,6 @@ class MainActivity : AppCompatActivity() {
         sendNotificationState()
     }
 
-    @SuppressLint("SetJavaScriptEnabled")
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         setContentView(R.layout.activity_main)
@@ -130,25 +134,7 @@ class MainActivity : AppCompatActivity() {
             runCatching { AppUpdate.Request(URL(it[0]), it[1], it[2].toInt(), it[3], it[4].toLong()) }.getOrNull()
         }
 
-        with(webView.settings) {
-            javaScriptEnabled = true
-            domStorageEnabled = true
-            mediaPlaybackRequiresUserGesture = false // the camera's live video starts by itself
-            allowFileAccess = false // the dashboard comes from the Raspberry: the phone's own files are never opened as pages
-            allowContentAccess = false // nor content:// addresses (app 1.10.0)
-            // Tells the dashboard it is inside this app. The number is the app's level: 10 = setCertificate, setAddresses and
-            // switchPrinter need the secret the app writes into the page (window.__klippeyeSecret) as their last argument.
-            userAgentString = "$userAgentString KlippEyeApp/10"
-        }
-
-        // Downloads: the WebView does not download by itself. The dashboard calls window.KlippEyeApp.saveUrl(address, name);
-        // a link the WebView turns into a download goes through the listener instead.
-        webView.addJavascriptInterface(DashboardBridge(this), "KlippEyeApp")
-        webView.setDownloadListener { url, _, contentDisposition, mimeType, _ ->
-            downloadFile(url, URLUtil.guessFileName(url, contentDisposition, mimeType))
-        }
-        webView.webChromeClient = chromeClient()
-        webView.webViewClient = pageClient()
+        setUpWebView()
 
         // The back key goes to the dashboard first (see onBack)
         onBackPressedDispatcher.addCallback(this, object : OnBackPressedCallback(true) {
@@ -166,6 +152,30 @@ class MainActivity : AppCompatActivity() {
         // The APKs downloaded for an earlier update are no longer needed (those just downloaded stay a few minutes)
         val updates = AppInstaller.folder(this)
         Thread { AppUpdate.clean(updates, CLEAN_APK_AFTER_MS) }.start()
+    }
+
+    /** The WebView's settings, bridge and clients: at the start, and again after Android took its renderer away. */
+    @SuppressLint("SetJavaScriptEnabled")
+    private fun setUpWebView() {
+        with(webView.settings) {
+            javaScriptEnabled = true
+            domStorageEnabled = true
+            mediaPlaybackRequiresUserGesture = false // the camera's live video starts by itself
+            allowFileAccess = false // the dashboard comes from the Raspberry: the phone's own files are never opened as pages
+            allowContentAccess = false // nor content:// addresses (app 1.10.0)
+            // Tells the dashboard it is inside this app. The number is the app's level: 11 = every call but appInfo needs the
+            // secret the app writes into the page (window.__klippeyeSecret) as its last argument.
+            userAgentString = "$userAgentString KlippEyeApp/11"
+        }
+
+        // Downloads: the WebView does not download by itself. The dashboard calls window.KlippEyeApp.saveUrl(address, name);
+        // a link the WebView turns into a download goes through the listener instead.
+        webView.addJavascriptInterface(DashboardBridge(this), "KlippEyeApp")
+        webView.setDownloadListener { url, _, contentDisposition, mimeType, _ ->
+            downloadFile(url, URLUtil.guessFileName(url, contentDisposition, mimeType))
+        }
+        webView.webChromeClient = chromeClient()
+        webView.webViewClient = pageClient()
     }
 
     private fun chromeClient() = object : WebChromeClient() {
@@ -197,10 +207,39 @@ class MainActivity : AppCompatActivity() {
             if (request == null || !request.isForMainFrame) return false
             val uri = request.url
             val scheme = (uri.scheme ?: "").lowercase()
-            // the same scheme too: from a pinned https page, an http page of the same address is not the Raspberry
-            if ((scheme == "http" || scheme == "https") && uri.host == hostOf(currentUrl) && scheme == schemeOf(currentUrl)) return false
+            // the same origin (scheme, host and port): another port of the Raspberry is not the dashboard (app 1.10.4)
+            if (Addresses.sameOrigin(uri.toString(), currentUrl)) return false
             if (scheme == "about" || scheme == "data" || scheme == "blob" || scheme == "javascript") return false
             openOutside(uri)
+            return true
+        }
+
+        /**
+         * App 1.10.4: Android killed the WebView's renderer (low memory after hours of video). Returning false would crash the
+         * whole app, and the ntfy listener with it: the dead WebView is replaced and the dashboard loads again.
+         */
+        override fun onRenderProcessGone(view: WebView?, detail: RenderProcessGoneDetail?): Boolean {
+            if (view !== webView) return true
+            val now = System.currentTimeMillis()
+            rendererDeaths.addLast(now)
+            while (rendererDeaths.isNotEmpty() && now - rendererDeaths.first() > RENDERER_LOOP_MS) rendererDeaths.removeFirst()
+            fileChooserCallback?.onReceiveValue(null)
+            fileChooserCallback = null
+            pageUrl = null
+            val parent = webView.parent as ViewGroup
+            val index = parent.indexOfChild(webView)
+            val layout = webView.layoutParams
+            parent.removeView(webView)
+            webView.destroy()
+            webView = WebView(this@MainActivity).also { it.id = R.id.webview; it.layoutParams = layout }
+            parent.addView(webView, index)
+            secretScript = null // it belonged to the old WebView
+            secretOrigin = null
+            setUpWebView()
+            if (!started) webView.onPause() // died in the background: the new one stays paused until onStart
+            showSplash(getString(R.string.status_searching_local), busy = true)
+            // three deaths within a minute: no more reloading, the person can try again by hand
+            if (rendererDeaths.size >= RENDERER_MAX_DEATHS) showFailure() else loadDashboard(currentUrl)
             return true
         }
 
@@ -302,8 +341,6 @@ class MainActivity : AppCompatActivity() {
         }
         return String(buffer, 0, read, Charsets.UTF_8)
     }
-
-    private fun schemeOf(url: String?): String? = try { Uri.parse(url ?: "").scheme?.lowercase() } catch (e: Exception) { null }
 
     /** The bridge's calls come from the page of the dashboard's own origin only (see [pageUrl]). */
     internal fun fromDashboard(): Boolean = Addresses.sameOrigin(pageUrl, currentUrl)
@@ -714,6 +751,22 @@ class MainActivity : AppCompatActivity() {
         waitingForPermission?.let { outState.putStringArray(KEY_PENDING_UPDATE, arrayOf(it.url.toString(), it.version, it.code.toString(), it.sha256, it.size.toString())) }
     }
 
+    // App 1.10.4: the page is told it is hidden only when the activity is no longer visible (onStop, not onPause: in split
+    // screen the dashboard stays visible and keeps running), so its pollers and the camera stream stop with the phone in a pocket
+    override fun onStop() {
+        super.onStop()
+        started = false
+        webView.onPause()
+        webView.pauseTimers()
+    }
+
+    override fun onStart() {
+        super.onStart()
+        started = true
+        webView.onResume()
+        webView.resumeTimers()
+    }
+
     override fun onPause() {
         super.onPause()
         // The login cookie stays saved even if Android closes the app right after: no password to type again
@@ -762,6 +815,8 @@ class MainActivity : AppCompatActivity() {
 
     private companion object {
         /** The APKs downloaded for an update are thrown away at the app's start when older than 10 minutes. */
+        const val RENDERER_LOOP_MS = 60_000L
+        const val RENDERER_MAX_DEATHS = 3
         const val CLEAN_APK_AFTER_MS = 10 * 60 * 1000L
         /** ZeroTier and VPNs sometimes take a couple of seconds to answer the first time. */
         const val PROBE_TIMEOUT_MS = 2500

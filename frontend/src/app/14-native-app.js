@@ -5,8 +5,8 @@
    download anything, so the app does both itself and says so by adding
    "KlippEyeApp/<n>" to its user agent (window.KlippEyeApp: saveUrl, setAddresses /
    getAddresses, appInfo / updateApp, notifySetup / notifyState, setFullscreen, ...).
-   The calls that change where the app goes (setCertificate, setAddresses, switchPrinter) take
-   window.__klippeyeSecret as their last argument.
+   Every call but appInfo takes window.__klippeyeSecret as its last argument (the three that change where the app goes
+   since app 1.10.0, the others since level 11, so an older app can still reach «update the app»).
    A WebView without that marker still shows "; wv)" in its user agent.
    ========================================================================== */
 
@@ -22,6 +22,8 @@ const APP_CAN_PICK_FILES = !IN_APP_WEBVIEW || IN_APP;
 const APP_OPENS_LINKS = !IN_APP_WEBVIEW || IN_APP;
 /** The last argument of setCertificate, setAddresses and switchPrinter: the app's secret. */
 const appSecretArgs = () => [String(window.__klippeyeSecret || "")];
+/** The last argument of the other calls (app level 11 and up; an older app has no such argument and would refuse the call). */
+const appSecretArgs11 = () => (APP_VERSION >= 11 ? appSecretArgs() : []);
 
 /**
  * Saves a file of the Raspberry as `name`. `url` is an address on this server ("/server/files/config/printer.cfg").
@@ -31,7 +33,7 @@ const appSecretArgs = () => [String(window.__klippeyeSecret || "")];
 function downloadFile(url, name) {
   const bridge = nativeBridge();
   if (bridge && typeof bridge.saveUrl === "function") {
-    bridge.saveUrl(url, name);
+    bridge.saveUrl(url, name, ...appSecretArgs11());
     return;
   }
   if (!APP_CAN_PICK_FILES) {

@@ -203,7 +203,9 @@ object PushSettings {
     }
 
     fun noteReceived(context: Context, title: String, server: String = "", ntfyId: String? = null) {
-        val editor = preferences(context).edit().putLong(KEY_LAST_AT, System.currentTimeMillis()).putString(KEY_LAST_TITLE, title)
+        val now = System.currentTimeMillis()
+        val editor = preferences(context).edit().putLong(KEY_LAST_AT, now).putString(KEY_LAST_TITLE, title)
+        if (server.isNotEmpty()) editor.putLong(lastAtKey(server), now)
         idToStore(server, ntfyId)?.let { (key, id) -> editor.putString(key, id) }
         editor.apply()
     }
@@ -233,8 +235,11 @@ object PushSettings {
         return id
     }
 
-    /** When the last notification arrived (ms), to start again from there after a break with more topics. */
-    fun lastAt(context: Context): Long = preferences(context).getLong(KEY_LAST_AT, 0L)
+    /** App 1.10.4: the time of the last message per server (a server that was away must not start from another one's time). */
+    fun lastAtKey(server: String): String = "${KEY_LAST_AT}_$server"
+
+    /** When the last notification of `server` arrived (ms), to start again from there after a break with more topics. */
+    fun lastAt(context: Context, server: String): Long = preferences(context).getLong(lastAtKey(server), 0L)
 
     fun batteryUnrestricted(context: Context): Boolean {
         val power = context.getSystemService(Context.POWER_SERVICE) as? PowerManager ?: return true

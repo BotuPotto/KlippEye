@@ -830,7 +830,7 @@ function appAddressesState(settings) {
   const pair = appPair(settings).join("|");
   if (pair !== lastTold) return "waiting";
   try {
-    const app = JSON.parse(bridge.getAddresses());
+    const app = JSON.parse(bridge.getAddresses(...appSecretArgs11()));
     return app.local + "|" + app.external === pair ? "ok" : "refused";
   } catch (e) {
     return "waiting";

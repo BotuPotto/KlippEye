@@ -1,8 +1,10 @@
 <?xml version="1.0" encoding="utf-8"?>
 <network-security-config>
-    <!-- The Raspberry is reached over plain http on the home network (its own certificate, when HTTPS is on, is checked by
-         Certificates.kt instead). Addresses.kt and Printers.kt accept only private networks, and PushSettings.kt accepts an http ntfy
-         server only on a private network (app 1.10.0), so the app's own cleartext stays at home. -->
+    <!-- Cleartext is allowed to every host: this file cannot list private networks, and the home Raspberry answers on plain http
+         (its own certificate, when HTTPS is on, is checked by Certificates.kt instead). The app's own connections are limited
+         in code: Addresses.kt and Printers.kt accept only private networks for the dashboard, PushSettings.kt accepts an http
+         ntfy server only on a private network, and shouldOverrideUrlLoading keeps only the dashboard's origin in the window.
+         What a page loads inside the window (a camera's «Web page» frame, an image) is not limited by this file. -->
     <base-config cleartextTrafficPermitted="true">
         <trust-anchors>
             <certificates src="system" />

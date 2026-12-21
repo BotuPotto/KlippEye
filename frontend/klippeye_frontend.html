@@ -9403,8 +9403,8 @@ function PluginPageButton({ id, label, className = "oui-btn oui-btn--sm" }) {
    download anything, so the app does both itself and says so by adding
    "KlippEyeApp/<n>" to its user agent (window.KlippEyeApp: saveUrl, setAddresses /
    getAddresses, appInfo / updateApp, notifySetup / notifyState, setFullscreen, ...).
-   The calls that change where the app goes (setCertificate, setAddresses, switchPrinter) take
-   window.__klippeyeSecret as their last argument.
+   Every call but appInfo takes window.__klippeyeSecret as its last argument (the three that change where the app goes
+   since app 1.10.0, the others since level 11, so an older app can still reach «update the app»).
    A WebView without that marker still shows "; wv)" in its user agent.
    ========================================================================== */
 
@@ -9420,6 +9420,8 @@ const APP_CAN_PICK_FILES = !IN_APP_WEBVIEW || IN_APP;
 const APP_OPENS_LINKS = !IN_APP_WEBVIEW || IN_APP;
 /** The last argument of setCertificate, setAddresses and switchPrinter: the app's secret. */
 const appSecretArgs = () => [String(window.__klippeyeSecret || "")];
+/** The last argument of the other calls (app level 11 and up; an older app has no such argument and would refuse the call). */
+const appSecretArgs11 = () => (APP_VERSION >= 11 ? appSecretArgs() : []);
 
 /**
  * Saves a file of the Raspberry as `name`. `url` is an address on this server ("/server/files/config/printer.cfg").
@@ -9429,7 +9431,7 @@ const appSecretArgs = () => [String(window.__klippeyeSecret || "")];
 function downloadFile(url, name) {
   const bridge = nativeBridge();
   if (bridge && typeof bridge.saveUrl === "function") {
-    bridge.saveUrl(url, name);
+    bridge.saveUrl(url, name, ...appSecretArgs11());
     return;
   }
   if (!APP_CAN_PICK_FILES) {
@@ -10679,7 +10681,7 @@ function appAddressesState(settings) {
   const pair = appPair(settings).join("|");
   if (pair !== lastTold) return "waiting";
   try {
-    const app = JSON.parse(bridge.getAddresses());
+    const app = JSON.parse(bridge.getAddresses(...appSecretArgs11()));
     return app.local + "|" + app.external === pair ? "ok" : "refused";
   } catch (e) {
     return "waiting";
@@ -10918,7 +10920,7 @@ function usePrinterFunctions() {
    ========================================================================== */
 
 /** Written by build.py from the VERSION file of the release; stays as it is when the page is built by hand. */
-const DASHBOARD_RELEASE = "1.198.17";
+const DASHBOARD_RELEASE = "1.198.18";
 const dashboardRelease = () => (DASHBOARD_RELEASE.startsWith("__") ? "sviluppo" : DASHBOARD_RELEASE);
 
 /** The interface level this page needs from the backend (the backend says its own in /api/version). */
@@ -15144,11 +15146,11 @@ function useScreenTakeover(box, onLeft) {
     const bridge = nativeBridge();
     if (bridge && bridge.setFullscreen) {
       try {
-        bridge.setFullscreen(true, true);
+        bridge.setFullscreen(true, true, ...appSecretArgs11());
       } catch (e) {}
       return () => {
         try {
-          bridge.setFullscreen(false, false);
+          bridge.setFullscreen(false, false, ...appSecretArgs11());
         } catch (e) {}
       };
     }
@@ -34746,7 +34748,7 @@ function useAppUpdater() {
   const start = (offer) => {
     setProgress({ phase: "starting" });
     try {
-      nativeBridge().updateApp(APP_APK_URL, offer.version, offer.sha256, String(offer.size));
+      nativeBridge().updateApp(APP_APK_URL, offer.version, offer.sha256, String(offer.size), ...appSecretArgs11());
     } catch (error) {
       setProgress({ phase: "error", message: tx("the app did not accept the request") });
     }
@@ -38471,7 +38473,7 @@ function readAppNotifyState() {
   const bridge = nativeBridge();
   if (!IN_APP || !bridge || typeof bridge.notifyState !== "function") return null;
   try {
-    return JSON.parse(bridge.notifyState());
+    return JSON.parse(bridge.notifyState(...appSecretArgs11()));
   } catch (error) {
     return null;
   }
@@ -38485,7 +38487,7 @@ async function syncAppNotifications(extra) {
     const response = await fetchFresh("/api/notifications/app", { timeout: BACKEND_READ_TIMEOUT_MS });
     const data = await response.json();
     if (!response.ok || !data.ok) return null;
-    return JSON.parse(bridge.notifySetup(JSON.stringify({ ntfy: data.ntfy || null, firebaseTopic: data.firebaseTopic || "", ...(extra || {}) })));
+    return JSON.parse(bridge.notifySetup(JSON.stringify({ ntfy: data.ntfy || null, firebaseTopic: data.firebaseTopic || "", ...(extra || {}) }), ...appSecretArgs11()));
   } catch (error) {
     return null;
   }
@@ -38628,7 +38630,7 @@ function PhoneNotifications({ store }) {
         step(
           "permission",
           tx("Allow the notifications"),
-          !state.permission && h("button", { type: "button", className: "oui-btn oui-btn--primary oui-btn--sm", "data-phone-action": "permission", onClick: () => nativeBridge().askNotificationPermission() }, tx("Allow")),
+          !state.permission && h("button", { type: "button", className: "oui-btn oui-btn--primary oui-btn--sm", "data-phone-action": "permission", onClick: () => nativeBridge().askNotificationPermission(...appSecretArgs11()) }, tx("Allow")),
         ),
         !useFirebase &&
           step(
@@ -38650,7 +38652,7 @@ function PhoneNotifications({ store }) {
             "battery",
             tx("Let KlippEye stay awake"),
             h("p", { className: "set-group__note" }, tx("To receive at once KlippEye keeps a connection open, shown by a small fixed notification «KlippEye is listening» (hold it to hide it). Android puts still apps to sleep: allow KlippEye to run without battery limits.")),
-            !state.battery && h("button", { type: "button", className: "oui-btn oui-btn--primary oui-btn--sm", "data-phone-action": "battery", onClick: () => nativeBridge().askBatteryExemption() }, tx("Allow")),
+            !state.battery && h("button", { type: "button", className: "oui-btn oui-btn--primary oui-btn--sm", "data-phone-action": "battery", onClick: () => nativeBridge().askBatteryExemption(...appSecretArgs11()) }, tx("Allow")),
           ),
         step(
           "proof",
@@ -38664,7 +38666,7 @@ function PhoneNotifications({ store }) {
       "div",
       { className: "oui-btn-row" },
       receiving && h("button", { type: "button", className: "oui-btn oui-btn--sm oui-btn--quiet", disabled: busy, "data-phone-action": "stop", onClick: () => sync({ ricevi: false }) }, tx("Do not receive on this phone")),
-      h("button", { type: "button", className: "oui-btn oui-btn--sm oui-btn--quiet", onClick: () => nativeBridge().openNotificationSettings() }, tx("Notification settings of Android")),
+      h("button", { type: "button", className: "oui-btn oui-btn--sm oui-btn--quiet", onClick: () => nativeBridge().openNotificationSettings(...appSecretArgs11()) }, tx("Notification settings of Android")),
     ),
   );
 }
