@@ -66,7 +66,7 @@ with sync_playwright() as p:
     ok("dialog exit: still there, marked leaving, taps ignored", P.pg.locator("[data-presence=leaving] .confirm-overlay").count() == 1 and cs(P, ".confirm-overlay", "pointerEvents") == "none")
     ok("dialog exit: plays the exit animation", cs(P, ".confirm-overlay", "animationName") == "oui-fade-out" and cs(P, ".confirm-card", "animationName") == "oui-fade-out, oui-pop-out", (cs(P, ".confirm-overlay", "animationName"), cs(P, ".confirm-card", "animationName")))
     P.pg.screenshot(path=f"{out}/dialog_out_40ms.png", animations="allow")
-    P.idle()
+    P.until('(sel) => !document.querySelector(sel)', '.confirm-overlay, .oui-presence')   # the layer is removed by a timer after its exit animation: wait for that, not only for the animation
     ok("dialog exit: gone from the DOM afterwards (page back to its normal DOM)", P.pg.locator(".confirm-overlay").count() == 0 and P.pg.locator(".oui-presence").count() == 0)
     # open again right after closing (while the exit may still run) -> works, single overlay
     P.pg.locator("[aria-label='Salva configurazione']").click()
@@ -83,7 +83,7 @@ with sync_playwright() as p:
     ok("the highest temperature is Klipper's ([extruder] max_temp 285), not a fixed 300", P.pg.locator(".modal input").get_attribute("max") == "285", P.pg.locator(".modal input").get_attribute("max"))
     P.pg.locator(".modal .dialog-close").click(); P.pg.wait_for_selector("[data-presence=leaving] .modal", state="attached")
     ok("temperature dialog leaves with an animation first", P.pg.locator("[data-presence=leaving] .modal").count() == 1)
-    P.idle()
+    P.until('(sel) => !document.querySelector(sel)', '.modal')   # the layer is removed by a timer after its exit animation: wait for that, not only for the animation
     ok("…and is then removed", P.pg.locator(".modal").count() == 0)
     ok("no page errors (temperature)", not errs(P), errs(P)[:3]); P.close()
 
@@ -139,6 +139,7 @@ with sync_playwright() as p:
     head.click(); P.until("([f, full]) => (" + SEL + ")() < full - 1", [0, h_full])
     h_mid2 = P.pg.evaluate(SEL)
     ok("fold: folding shrinks smoothly (content still there)", 0 < h_mid2 < h_full and P.pg.locator('[data-fold="wipe"] .fn-fold__body').count() == 1, (h_mid2, h_full))
+    P.until('(sel) => !document.querySelector(sel)', '[data-fold="wipe"] .fn-fold__body')   # the layer is removed by a timer after its exit animation: wait for that, not only for the animation
     P.idle()
     ok("fold: folded again, content removed, height 0", P.pg.locator('[data-fold="wipe"] .fn-fold__body').count() == 0 and P.pg.evaluate(SEL) == 0)
     ok("no page errors (collapse)", not errs(P), errs(P)[:3]); P.close()
@@ -152,14 +153,14 @@ with sync_playwright() as p:
     P.idle()
     P.pg.keyboard.press("Escape"); P.pg.wait_for_selector("[data-presence=leaving] .oui-menu", state="attached")
     ok("menu: leaves with a fade first", P.pg.locator("[data-presence=leaving] .oui-menu").count() == 1)
-    P.idle()
+    P.until('(sel) => !document.querySelector(sel)', '.oui-menu')   # the layer is removed by a timer after its exit animation: wait for that, not only for the animation
     ok("menu: removed", P.pg.locator(".oui-menu").count() == 0)
     P.pg.locator(".cfg-row", has=P.pg.locator(".cfg-row__name", has_text=re.compile("^notes.txt$"))).locator(".cfg-row__main").click(); P.pg.wait_for_selector(".screen--editor")
     ok("editor: slides up while fading in", "oui-layer-in" in cs(P, ".screen--editor", "animationName"), cs(P, ".screen--editor", "animationName"))
     P.idle()
     P.pg.locator(".editor-close").click(); P.pg.wait_for_selector("[data-presence=leaving] .screen--editor", state="attached")
     ok("editor: leaves with its exit animation", P.pg.locator("[data-presence=leaving] .screen--editor").count() == 1 and "oui-layer-out" in cs(P, ".screen--editor", "animationName"))
-    P.idle()
+    P.until('(sel) => !document.querySelector(sel)', '.screen--editor')   # the layer is removed by a timer after its exit animation: wait for that, not only for the animation
     ok("editor: removed", P.pg.locator(".screen--editor").count() == 0)
     ok("no page errors (menu/editor)", not errs(P), errs(P)[:3]); P.close()
 
@@ -211,7 +212,7 @@ with sync_playwright() as p:
     P.idle()
     P.pg.locator(".desk-dock__expand").click(); P.pg.wait_for_selector("[data-presence=leaving] .desk-drawer", state="attached")
     ok("console drawer: leaves with a fade", P.pg.locator("[data-presence=leaving] .desk-drawer").count() == 1)
-    P.idle()
+    P.until('(sel) => !document.querySelector(sel)', '.desk-drawer')   # the layer is removed by a timer after its exit animation: wait for that, not only for the animation
     ok("console drawer: removed", P.pg.locator(".desk-drawer").count() == 0)
     P.pg.locator(".header-tabs__tab", has_text="File").click(); P.idle()
     P.pg.locator(".desk-col--files .file-card").nth(1).click(); P.until("() => { const e = document.querySelector('.desk-detail'); return e && getComputedStyle(e).animationName === 'oui-fade'; }")
