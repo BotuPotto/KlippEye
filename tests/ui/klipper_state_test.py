@@ -104,6 +104,7 @@ with sync_playwright() as p:
     t = wait_for(P, lambda: reloaded(P), 20)
     ok("[restart ok] when Klipper is ready again the page reloads", t is not None, t)
     P.idle()
+    P.pg.wait_for_timeout(1500)   # the wait is what is tested: nothing may appear or be sent meanwhile
     ok("[restart ok] and no panel after it", banner(P) is None)
     ok("[restart ok] one request to Moonraker's endpoint, no G-code on top", [a for a in actions() if a[0].startswith(("printer/", "gcode:"))] == [("printer/firmware_restart", "")], actions())
     P.close()
@@ -120,6 +121,7 @@ with sync_playwright() as p:
     seen = samples(P)
     after_click = [s for s in seen[seen.index(next(s for s in seen if s and s[1])) :]] if any(s and s[1] for s in seen) else []
     ok("[restart fails] the old message never showed again once the ring was up", all(not (s and s[3] == SHUT_MSG) for s in after_click), [s for s in after_click if s and s[3] == SHUT_MSG][:1])
+    P.pg.wait_for_timeout(1500)   # the wait is what is tested: nothing may appear or be sent meanwhile
     ok("[restart fails] the page did not reload", not reloaded(P))
     ok("[restart fails] ring phases seen: loading then error", any(s and s[1] for s in seen) and any(s and s[0] == "error" and not s[1] for s in seen))
     P.shot_vp(f"{out}/restart_failed_phone.png")
@@ -134,6 +136,7 @@ with sync_playwright() as p:
     P = fresh(webhooks="shutdown", webhooks_msg=SHUT_MSG, restart_refuse=500, gcode_refuse=True)
     click(P, "Riavvia firmware"); P.idle()
     bn = banner(P)
+    P.pg.wait_for_timeout(1500)   # the wait is what is tested: nothing may appear or be sent meanwhile
     ok("[all refused] no ring, the old panel stays", bn and not bn["loading"] and bn["message"] == SHUT_MSG, bn)
     ok("[all refused] it says why", "Riavvio non riuscito" in " ".join(P.pg.locator(".toast").all_inner_texts()), P.pg.locator(".toast").all_inner_texts())
     ok("[all refused] nothing restarted", not reloaded(P)); P.close()
@@ -178,6 +181,7 @@ with sync_playwright() as p:
     t = wait_for(P, lambda: banner(P) is None, 20)
     ok("[SAVE_CONFIG] gone when Klipper is back", t is not None, t)
     P.idle()
+    P.pg.wait_for_timeout(1500)   # the wait is what is tested: nothing may appear or be sent meanwhile
     ok("[SAVE_CONFIG] the page did not reload", not reloaded(P))
     ok("[SAVE_CONFIG] capabilities read again", any(r["u"].startswith("/printer/gcode/help") for r in P.take_reqs()))
     P.close()
@@ -229,6 +233,7 @@ with sync_playwright() as p:
     ok("[menu, printing] asks first and says the print will fail", P.pg.locator(".confirm-card").count() == 1 and "andrà persa" in P.pg.locator(".confirm-card").inner_text(), P.pg.locator(".confirm-card").all_inner_texts())
     P.pg.screenshot(path=f"{out}/confirm_printing_phone.png")
     click(P, "Annulla"); P.idle()
+    P.pg.wait_for_timeout(1500)   # the wait is what is tested: nothing may appear or be sent meanwhile
     ok("[menu, printing] cancel: nothing sent", [a for a in actions() if a[0].startswith("printer/")] == [])
     P.pg.locator("button[aria-label='Alimentazione e servizi']").click(); P.idle()
     click(P, "Riavvia Klipper", exact=False); P.idle()

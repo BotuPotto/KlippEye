@@ -174,6 +174,7 @@ with sync_playwright() as p:
     ok("delete file confirm", "Eliminare il file?" in cd.inner_text() and "notes.txt" in cd.inner_text())
     P.pg.screenshot(path=f"{out}/delete_file.png", animations="disabled")
     cd.locator("button:has-text('Annulla')").click(); P.idle()
+    P.pg.wait_for_timeout(1000)   # the wait is what is tested: nothing may appear or be sent meanwhile
     ok("cancel deletes nothing", log("DELETE_CFG") == [] and "notes.txt" in names(P))
     open_menu(P, "notes.txt"); pick(P, "Elimina"); P.pg.locator(".confirm-card button:has-text('Elimina')").click(); P.idle()
     ok("file deleted", log("DELETE_CFG") == ["DELETE_CFG:notes.txt"] and "notes.txt" not in names(P), (log(), names(P)))
@@ -201,6 +202,7 @@ with sync_playwright() as p:
     P.pg.screenshot(path=f"{out}/overwrite.png", animations="disabled")
     before = len(log("UPLOAD"))
     cd.locator("button:has-text('Annulla')").click(); P.idle()
+    P.pg.wait_for_timeout(1000)   # the wait is what is tested: nothing may appear or be sent meanwhile
     ok("cancel uploads nothing", len(log("UPLOAD")) == before)
     P.pg.set_input_files("input[type=file]", [os.path.join(d, "notes.txt"), os.path.join(d, "nuovo.cfg")]); P.pg.wait_for_selector(".confirm-overlay")
     P.pg.locator(".confirm-card button:has-text('Sostituisci')").click(); P.idle()
@@ -298,6 +300,7 @@ with sync_playwright() as p:
     ok("drag onto '/' moves to the root", log("MOVE")[-1] == "MOVE:macros/notes.txt>notes.txt", log())
     n = len(log("MOVE"))
     row(P, "park.cfg").drag_to(card(P).locator(".cfg-path")); P.idle()
+    P.pg.wait_for_timeout(1000)   # the wait is what is tested: nothing may appear or be sent meanwhile
     ok("dropping anywhere else does nothing", len(log("MOVE")) == n and P.pg.locator(".screen--editor").count() == 0)
     # highlight while dragging over a folder
     card(P).locator("button:text-is('/')").click(); P.idle()

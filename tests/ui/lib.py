@@ -188,11 +188,13 @@ class Page:
             try:
                 self.pg.wait_for_function(QUIET_JS, timeout=max(100, int((end - time.time()) * 1000)))
             except Exception:
+                print("not idle after %d ms: an animation keeps running" % timeout, flush=True)
                 return False
             # nothing young in flight, and no request started in the last 250 ms (an answer often starts the next fetch)
             if time.time() - self.last_request > 0.25 and not any(time.time() - started < 2 for started in self.inflight.values()):
                 return True
             if time.time() > end:
+                print("not idle after %d ms: %d fetch(es) still out" % (timeout, len(self.inflight)), flush=True)
                 return False
             self.pg.wait_for_timeout(20)
     def until(self, expression, arg=None, timeout=10000):
@@ -202,6 +204,7 @@ class Page:
             self.pg.wait_for_function(expression, arg=arg, timeout=timeout)
             return True
         except Exception:
+            print("condition not met after %d ms: %s" % (timeout, str(expression)[:120]), flush=True)
             return False
     def poll(self, predicate, timeout=10000):
         """Waits until the Python function `predicate` returns true (it may use P.pg and P.reqs); False when it never does."""
@@ -212,10 +215,11 @@ class Page:
             except Exception:
                 pass
             self.pg.wait_for_timeout(50)
+        print("condition not met after %d ms: %s" % (timeout, getattr(predicate, "__name__", "predicate")), flush=True)
         return False
     def aged(self, selector, ms=500):
         """Waits until the element has been on the page for `ms` ms: the file menu ignores taps for 450 ms by design (FILE_MENU_GUARD_MS)."""
-        self.pg.wait_for_function("([sel, ms]) => { const el = document.querySelector(sel); if (!el) return false; if (!el.__seen) el.__seen = performance.now(); return performance.now() - el.__seen >= ms; }", arg=[selector, ms])
+        self.until("([sel, ms]) => { const el = document.querySelector(sel); if (!el) return false; if (!el.__seen) el.__seen = performance.now(); return performance.now() - el.__seen >= ms; }", [selector, ms])
     def settle(self, ms=500):
         self.pg.wait_for_timeout(ms)
         try: self.pg.evaluate(KILL_ANIM_JS)

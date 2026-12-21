@@ -16,7 +16,8 @@ permissions:
 
 concurrency:
   group: tests-${{ github.ref }}
-  # 1.198.20: only a pull request's older run is cancelled; a run on main that is cancelled by the next push never tags its release
+  # 1.198.20: only pull request runs are cancelled by a newer push. A run on main that has started is never cancelled; one still
+  # queued can be replaced by a newer push, which is fine because ci/release.py tags only the tested tip of main.
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:

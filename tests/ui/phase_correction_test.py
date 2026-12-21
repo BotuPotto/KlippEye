@@ -63,6 +63,7 @@ with sync_playwright() as p:
         P.pg.locator("[data-phase-switch]").click(); P.idle()
         ok("1.177.0: " + tag + "Turn off asks first and sends nothing yet", P.pg.locator(".confirm-card").count() == 1 and sent() == [], sent())
         P.pg.locator(".confirm-card .oui-btn:not(.oui-btn--primary)").click(); P.idle()
+        P.pg.wait_for_timeout(1500)   # the wait is what is tested: nothing may appear or be sent meanwhile
         ok("1.177.0: " + tag + "Cancel sends nothing", sent() == [])
         P.pg.locator("[data-phase-switch]").click(); P.idle()
         P.pg.locator(".confirm-card .oui-btn--primary").click(); P.idle()
