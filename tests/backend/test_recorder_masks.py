@@ -91,16 +91,16 @@ fake.state.update({"print_state": "printing", "progress": 0.5, "file_position": 
                    "hotend": 210.0, "hotend_target": 210.0, "layer": 7, "filename": "benchy.gcode", "frames": blink(EDGE, 60)})
 drec = tmp()
 mr = load_brain(NEW_BRAIN, drec, fake, brain_json={"values": {"enabled": False, "persistent_filter": False, "record": True, "check_interval": 1, "cooldown": 10}})
-mr.detector.call_ai_analysis = lambda *args, **kwargs: None   # no AI in this test: only the recording
-mr.detector.enabled = True
-mr.detector.start()
-ok_trigger = wait_for(lambda: mr.recorder.session is not None and len(mr.recorder.session["live_triggers"]) >= 1, 25)
-check("live: recording on + print running -> a recording with the pictures and the live alarm", ok_trigger, mr.recorder.status)
+mr.monitor.detector.call_ai_analysis = lambda *args, **kwargs: None   # no AI in this test: only the recording
+mr.monitor.detector.enabled = True
+mr.monitor.detector.start()
+ok_trigger = wait_for(lambda: mr.monitor.recorder.session is not None and len(mr.monitor.recorder.session["live_triggers"]) >= 1, 25)
+check("live: recording on + print running -> a recording with the pictures and the live alarm", ok_trigger, mr.monitor.recorder.status)
 time.sleep(4)   # a few pictures during the monitor's pause after the alarm
-sid = mr.recorder.session["id"] if mr.recorder.session else None
+sid = mr.monitor.recorder.session["id"] if mr.monitor.recorder.session else None
 fake.state["print_state"] = "complete"
-wait_for(lambda: mr.recorder.session is None, 12)
-mr.detector.stop()
+wait_for(lambda: mr.monitor.recorder.session is None, 12)
+mr.monitor.detector.stop()
 cr = mr.app.test_client()
 j = cr.get("/api/recordings").get_json()
 check("/api/recordings: the print, ended 'complete', with pictures and its alarm", j["ok"] and j["enabled"] is True and len(j["sessions"]) == 1 and j["sessions"][0]["id"] == sid
@@ -111,7 +111,7 @@ fr = d["frames"]
 check("/api/recordings/<id>: session (file, settings in use) and pictures with layer and progress", d["session"]["file"] == "benchy.gcode" and d["session"]["config"].get("check_interval") == 1
       and fr[0]["layer"] == 7 and fr[0]["layers"] == 40 and fr[0]["progress"] == 50.0 and any(f["trig"] for f in fr), (d["session"].get("file"), fr[:2]))
 check("... pictures taken during the pause after the alarm are marked", any(f.get("cool") for f in fr), [f.get("cool") for f in fr])
-full = mr.recorder.frames(sid)
+full = mr.monitor.recorder.frames(sid)
 check("... the toolhead position is kept with each picture (commanded and live)", full[0].get("pos") in ([120.5, 80.2, 5.0], [120.5, 80.3, 5.0]) and full[0].get("live") == [121.0, 80.5, 5.0], full[0])
 r = cr.get("/api/recordings/%s/frames/1.jpg" % sid)
 check("a picture: 200 JPEG", r.status_code == 200 and r.mimetype == "image/jpeg" and r.data[:2] == b"\xff\xd8")
@@ -119,59 +119,59 @@ check("a picture that is not there, or a bad id: 404", cr.get("/api/recordings/%
 check("label: 400 for an unknown outcome, 404 for an unknown recording", cr.post("/api/recordings/%s/label" % sid, json={"outcome": "maybe"}).status_code == 400
       and cr.post("/api/recordings/20990101-000000/label", json={"outcome": "ok"}).status_code == 404)
 r = cr.post("/api/recordings/%s/label" % sid, json={"outcome": "ok"})
-check("label 'ok' saved in session.json", r.status_code == 200 and mr.recorder.load(sid)["label"]["outcome"] == "ok", r.get_json())
+check("label 'ok' saved in session.json", r.status_code == 200 and mr.monitor.recorder.load(sid)["label"]["outcome"] == "ok", r.get_json())
 # an AI verdict linked to the recording, then marked by the person
-mr.recorder.last_trigger = (sid, time.time(), 3, time.time())
-mr.record_alert({"outcome": "analysed", "action": "PAUSE", "summary": "strings"})
-hist = mr.read_alert_history(5)
+mr.monitor.recorder.last_trigger = (sid, time.time(), 3, time.time())
+mr.monitor.record_alert({"outcome": "analysed", "action": "PAUSE", "summary": "strings"})
+hist = mr.monitor.read_alert_history(5)
 aid = hist[0]["id"]
 check("the alert history entry knows its recording and picture", hist[0].get("session") == sid and hist[0].get("frame") == 3, hist[0])
 r = cr.post("/api/print/alerts/%s/label" % aid, json={"label": "false"})
-check("alert label 'false': in the history and in the recording", r.status_code == 200 and mr.read_alert_history(5)[0]["label"] == "false"
-      and mr.recorder.load(sid)["alerts"][-1]["label"] == "false", (r.get_json(), mr.recorder.load(sid)["alerts"]))
+check("alert label 'false': in the history and in the recording", r.status_code == 200 and mr.monitor.read_alert_history(5)[0]["label"] == "false"
+      and mr.monitor.recorder.load(sid)["alerts"][-1]["label"] == "false", (r.get_json(), mr.monitor.recorder.load(sid)["alerts"]))
 check("alert label: 400 for a bad label, 404 for an unknown alarm", cr.post("/api/print/alerts/%s/label" % aid, json={"label": "maybe"}).status_code == 400
       and cr.post("/api/print/alerts/20990101-000000/label", json={"label": "false"}).status_code == 404)
 r = cr.post("/api/print/alerts/%s/label" % aid, json={"label": None})
-check("alert label null: the label goes away", r.status_code == 200 and "label" not in mr.read_alert_history(5)[0])
+check("alert label null: the label goes away", r.status_code == 200 and "label" not in mr.monitor.read_alert_history(5)[0])
 # 1.26: the recording shows its alarms with the picture and the label of the alert history (judged inside the recording)
-_hist_entry = mr.read_alert_history(5)[0]
+_hist_entry = mr.monitor.read_alert_history(5)[0]
 cr.post("/api/print/alerts/%s/label" % aid, json={"label": "right"})
 _alerts = cr.get("/api/recordings/" + sid).get_json()["session"]["alerts"]
 _mine = [x for x in _alerts if x.get("id") == aid]
 check("1.26 /api/recordings/<id>: its alarms carry the label (and the picture, when saved) of the alert history", len(_mine) == 1 and _mine[0]["label"] == "right"
       and _mine[0].get("image") == _hist_entry.get("image") and _mine[0].get("frame") == 3, _mine)
 check("1.26.1 an alarm without a picture shows the recorded frame of the alarm", _mine[0].get("picture") == "/api/recordings/%s/frames/3.jpg" % sid, _mine[0].get("picture"))
-_pic = mr.recorder.frame_path(sid, 2)
+_pic = mr.monitor.recorder.frame_path(sid, 2)
 time.sleep(1.1)   # alarm ids are the second they happened
-mr.recorder.last_trigger = (sid, time.time(), 2, time.time())
-_ev = mr.record_alert({"outcome": "AI error 429", "score": 1.0, "error": "too many"}, _pic)
+mr.monitor.recorder.last_trigger = (sid, time.time(), 2, time.time())
+_ev = mr.monitor.record_alert({"outcome": "AI error 429", "score": 1.0, "error": "too many"}, _pic)
 _got = [x for x in cr.get("/api/recordings/" + sid).get_json()["session"]["alerts"] if x.get("id") == _ev["id"]]
 check("1.26.1 the recording keeps its own copy of the alarm's picture (alert-<id>.jpg) and serves it", _got and _got[0].get("picture") == "/api/print/alerts/image/" + _ev["image"]
-      and mr.recorder.alert_picture_path(sid, _ev["id"]) and cr.get("/api/recordings/%s/alerts/%s.jpg" % (sid, _ev["id"])).status_code == 200
+      and mr.monitor.recorder.alert_picture_path(sid, _ev["id"]) and cr.get("/api/recordings/%s/alerts/%s.jpg" % (sid, _ev["id"])).status_code == 200
       and cr.get("/api/recordings/%s/alerts/20990101-000000.jpg" % sid).status_code == 404 and _got[0].get("error") == "too many", _got)
-os.remove(os.path.join(mr.ALERT_HISTORY_DIR, _ev["image"]))
-_hist_lines = open(os.path.join(mr.ALERT_HISTORY_DIR, "history.jsonl")).read().splitlines()
-open(os.path.join(mr.ALERT_HISTORY_DIR, "history.jsonl"), "w").write("\n".join(l for l in _hist_lines if _ev["id"] not in l) + "\n")
+os.remove(os.path.join(mr.monitor.ALERT_HISTORY_DIR, _ev["image"]))
+_hist_lines = open(os.path.join(mr.monitor.ALERT_HISTORY_DIR, "history.jsonl")).read().splitlines()
+open(os.path.join(mr.monitor.ALERT_HISTORY_DIR, "history.jsonl"), "w").write("\n".join(l for l in _hist_lines if _ev["id"] not in l) + "\n")
 _got = [x for x in cr.get("/api/recordings/" + sid).get_json()["session"]["alerts"] if x.get("id") == _ev["id"]]
 check("1.26.1 ... when the history has forgotten it, the recording's copy is shown", _got and _got[0].get("picture") == "/api/recordings/%s/alerts/%s.jpg" % (sid, _ev["id"]), _got)
 r = cr.post("/api/print/alerts/%s/label" % _ev["id"], json={"label": "false", "session": sid})
-check("1.26.2 an alarm that left the history is labelled in its recording", r.status_code == 200 and [x for x in mr.recorder.load(sid)["alerts"] if x["id"] == _ev["id"]][0]["label"] == "false", r.get_json())
+check("1.26.2 an alarm that left the history is labelled in its recording", r.status_code == 200 and [x for x in mr.monitor.recorder.load(sid)["alerts"] if x["id"] == _ev["id"]][0]["label"] == "false", r.get_json())
 r = cr.post("/api/print/alerts/%s/label" % _ev["id"], json={"label": None})
-check("1.26.2 ... also without saying which recording (it is looked for)", r.status_code == 200 and [x for x in mr.recorder.load(sid)["alerts"] if x["id"] == _ev["id"]][0]["label"] is None, r.get_json())
+check("1.26.2 ... also without saying which recording (it is looked for)", r.status_code == 200 and [x for x in mr.monitor.recorder.load(sid)["alerts"] if x["id"] == _ev["id"]][0]["label"] is None, r.get_json())
 check("1.26.2 ... an alarm that is nowhere: 404", cr.post("/api/print/alerts/20990101-000000/label", json={"label": "false", "session": sid}).status_code == 404)
 cr.post("/api/print/alerts/%s/label" % _ev["id"], json={"label": "right", "session": sid})
 _pr = cr.get("/api/print/alerts/precision").get_json()
 check("1.28 /api/print/alerts/precision: the judged alarms of history and recordings, an AI error counted apart, the table of the minimum confidence",
-      _pr["ok"] and _pr["no_verdict"] >= 1 and isinstance(_pr["thresholds"], list) and _pr["current"] == mr.detector.ai_min_confidence, _pr)
+      _pr["ok"] and _pr["no_verdict"] >= 1 and isinstance(_pr["thresholds"], list) and _pr["current"] == mr.monitor.detector.ai_min_confidence, _pr)
 cr.post("/api/print/alerts/%s/label" % _ev["id"], json={"label": None, "session": sid})
 class _R429:
     def __init__(self, headers, text):
         self.headers, self.text = headers, text
     def json(self):
         return json.loads(self.text)
-check("1.26.1 a 429: the wait asked (Retry-After, or 'try again in 1m2.5s' in the text)", mr._retry_after_s(_R429({"retry-after": "7"}, "")) == 7.0
-      and mr._retry_after_s(_R429({}, "Please try again in 1m2.5s.")) == 62.5 and mr._retry_after_s(_R429({}, "no")) is None)
-check("1.26.1 ... and the service's words, without the account id", mr._ai_error_detail(_R429({}, json.dumps({"error": {"message": "Rate limit in organization org_ABC123 on tokens per day"}}))) == "Rate limit in organization org_… on tokens per day")
+check("1.26.1 a 429: the wait asked (Retry-After, or 'try again in 1m2.5s' in the text)", mr.monitor._retry_after_s(_R429({"retry-after": "7"}, "")) == 7.0
+      and mr.monitor._retry_after_s(_R429({}, "Please try again in 1m2.5s.")) == 62.5 and mr.monitor._retry_after_s(_R429({}, "no")) is None)
+check("1.26.1 ... and the service's words, without the account id", mr.monitor._ai_error_detail(_R429({}, json.dumps({"error": {"message": "Rate limit in organization org_ABC123 on tokens per day"}}))) == "Rate limit in organization org_… on tokens per day")
 cr.post("/api/print/alerts/%s/label" % aid, json={"label": None})
 
 # --- the replay (scripts/replay.py) on that recording
@@ -186,7 +186,7 @@ check("replay: with the thresholds of the recording it raises alarms like the li
 rp2 = _sub2.run([sys.executable, REPLAY, "--data", drec, "--json", out_json, "--set", "score_threshold=30", "--set", "persist_checks=4"], capture_output=True, text=True, timeout=120)
 res2 = json.load(open(out_json))
 check("replay --set: other thresholds, other count (30% of the band must move: no alarm)", rp2.returncode == 0 and res2["sessions"][0]["alarms"] == 0 < row["alarms"] and res2["overrides"] == {"score_threshold": 30, "persist_checks": 4}, (res2["sessions"][0]["alarms"], row["alarms"]))
-mr.recorder.set_label(sid, "failed", fr[0]["t"])
+mr.monitor.recorder.set_label(sid, "failed", fr[0]["t"])
 rp3 = _sub2.run([sys.executable, REPLAY, "--data", drec, "--json", out_json], capture_output=True, text=True, timeout=120)
 res3 = json.load(open(out_json))
 check("replay: a print failed from the start, its first alarm caught it (with the delay)", res3["sessions"][0]["seen"] is True and res3["sessions"][0]["false"] == 0
@@ -199,7 +199,7 @@ check("1.28 replay --compare: less and more sensitive (1.5x and 0.75x the change
       and "alarms" in _variants["less_sensitive"]["total"] and _variants["less_sensitive"]["total"]["alarms"] <= resc["total"]["alarms"] <= _variants["more_sensitive"]["total"]["alarms"]
       and "less sensitive" in rpc.stdout, (rpc.stdout[-600:], rpc.stderr[-300:], list(_variants)))
 check("... no G-code zone or mask variant without a calibration (nothing to compare)", "no_zone" not in _variants and "no_masks" not in _variants)
-mr.recorder.set_label(sid, None)
+mr.monitor.recorder.set_label(sid, None)
 _sub2.run([sys.executable, REPLAY, "--data", drec, "--json", out_json], capture_output=True, timeout=120)
 row4 = json.load(open(out_json))["sessions"][0]
 check("replay: not marked: false alarms unknown", row4["false"] is None and row4["outcome"] is None, row4)
@@ -259,7 +259,7 @@ import numpy as _np  # noqa: E402
 import personal_layer as _pl  # noqa: E402
 _many = []
 for _k, _id in enumerate(("20261114-010000-a", "20261114-020000-b", "20261114-030000-c")):
-    _f = os.path.join(mr.RECORDINGS_DIR, _id)
+    _f = os.path.join(mr.monitor.RECORDINGS_DIR, _id)
     os.makedirs(_f, exist_ok=True)
     with open(os.path.join(_f, "frames.jsonl"), "w") as _h:
         for _n in range(1, 13):
@@ -270,13 +270,13 @@ for _k, _id in enumerate(("20261114-010000-a", "20261114-020000-b", "20261114-03
 _before = sorted(k for k, _, _ in _pl.examples_of(mr.DATA_DIR) if k.startswith("rec/" + _many[0]))
 r = cr.post("/api/recordings/delete", json={"ids": _many + ["20990101-000000"]})
 check("1.125: several recordings deleted at once; one that is not there is said", r.status_code == 200 and r.get_json()["deleted"] == _many
-      and r.get_json()["missing"] == ["20990101-000000"] and not any(os.path.isdir(os.path.join(mr.RECORDINGS_DIR, i)) for i in _many), r.get_json())
+      and r.get_json()["missing"] == ["20990101-000000"] and not any(os.path.isdir(os.path.join(mr.monitor.RECORDINGS_DIR, i)) for i in _many), r.get_json())
 _after = sorted(k for k, _, _ in _pl.examples_of(mr.DATA_DIR) if k.startswith("rec/" + _many[0]))
 check("... the labelled one's examples are still there for the personal layer (kept apart)", _before and _after == _before, (len(_before), len(_after)))
 check("... a wrong list is refused", cr.post("/api/recordings/delete", json={"ids": ["../x"]}).status_code == 400 and cr.post("/api/recordings/delete", json={"ids": []}).status_code == 400)
-check("CPU of the monitor: time of a check in the status", isinstance(mr.detector.stats.get("check_ms"), float), mr.detector.stats)
+check("CPU of the monitor: time of a check in the status", isinstance(mr.monitor.detector.stats.get("check_ms"), float), mr.monitor.detector.stats)
 check("the recording settings are in the menu's list (group 'recording')", [s["key"] for s in cr.get("/api/backend/config").get_json()["spec"] if s["group"] == "recording"] == ["record", "record_max_mb", "print_review"])
-check("turning recording off from the menu reaches the recorder", cr.post("/api/backend/config", json={"values": {"record": False}}).status_code == 200 and mr.recorder.enabled is False and mr.recorder.status == "off")
+check("turning recording off from the menu reaches the recorder", cr.post("/api/backend/config", json={"values": {"record": False}}).status_code == 200 and mr.monitor.recorder.enabled is False and mr.monitor.recorder.status == "off")
 fake.state["filename"] = "test.gcode"
 
 print("== 1.13.0: camera calibration (phase 4a)")
@@ -570,12 +570,12 @@ check("1.136.0: POST bed_corner: an unknown corner is 400", r.status_code == 400
 corner = ov["bed_corners"]["x1y1"]
 r = ck.post("/api/camera/bed_corner", json={"corner": "x1y1", "u": corner[0], "v": corner[1]})
 check("... the corner where it is: ok, the bed area set by the person", r.status_code == 200 and r.get_json()["ok"] and mk.camera_cal.bed_area()[1] == "person", r.get_json())
-_views, _real_view = [], mk._view_changed
-mk._view_changed = lambda: _views.append(1)
+_views, _real_view = [], mk.monitor._view_changed
+mk.monitor._view_changed = lambda: _views.append(1)
 ck.post("/api/camera/bed_corner", json={"corner": "x1y1", "u": corner[0], "v": corner[1]})
 ck.post("/api/camera/calibration/correction", json={"undo": True})
 ck.post("/api/camera/check")
-mk._view_changed = _real_view
+mk.monitor._view_changed = _real_view
 check("1.156.0: a dragged corner, an undone correction and a check of the camera describe the false alarms on the new view again", len(_views) == 3, _views)
 r = ck.post("/api/camera/bed_corner", json={"corner": "x1y1", "u": None, "v": "a"})
 check("... u or v missing or not a number: 400, not 500", r.status_code == 400 and "fractions" in r.get_json()["error"], (r.status_code, r.get_json()))
@@ -747,7 +747,7 @@ check("1.70: the setting 'Watch the parts too' (on by default)", any(c["key"] ==
 
 
 # the backend: where the objects come from, the zone of the live monitor, the overlay, the recording
-det = mk.detector
+det = mk.monitor.detector
 det.expected_zone = True
 det._update_zone("a.gcode", {"objects": [{"name": "P", "polygon": _PART}]})
 check("live: the objects from exclude_object", det.zone["source"] == "exclude_object" and det.zone["objects"][0]["name"] == "P")

@@ -483,10 +483,10 @@ class Photo:
 
 seen = []
 kb.requests.get = lambda url, **kw: (seen.append((url, kw.get("headers") or {})), Photo())[1]
-kb.fetch_picture("http://127.0.0.1/webcam/?action=snapshot")
-kb.fetch_picture("http://10.0.0.5/x")
-kb.fetch_picture("http://127.0.0.1.evil.example/webcam/")
-kb.fetch_picture("http://127.0.0.1:8085/webcam/")
+kb.monitor.fetch_picture("http://127.0.0.1/webcam/?action=snapshot")
+kb.monitor.fetch_picture("http://10.0.0.5/x")
+kb.monitor.fetch_picture("http://127.0.0.1.evil.example/webcam/")
+kb.monitor.fetch_picture("http://127.0.0.1:8085/webcam/")
 check("1.198.11: the internal token goes only to the camera's own address (finding 2)",
       seen[0][1].get(access.HEADER_INTERNAL) == token and not any(access.HEADER_INTERNAL in h for _, h in seen[1:]), seen)
 seen.clear()

@@ -17,13 +17,13 @@ Groq's 404 and 413) with what release 1.0 and later added:
     (apk/version.json names it) and offers it to the phone (/api/app/version says which version, /app/KlippEye.apk is the file);
   * texts for people are in English and translated with the dashboard's dictionaries (bt()).
 """
-import base64
 import datetime
 import functools
 import glob
 import gzip
 import hashlib
 import hmac
+import importlib.util
 import json
 import os
 import re
@@ -34,10 +34,8 @@ import subprocess
 import sys
 import threading
 import time
-import traceback
 import urllib.parse
 from html import escape
-from types import SimpleNamespace
 
 import requests
 from flask import Flask, Response, jsonify, redirect, request, send_from_directory
@@ -145,9 +143,31 @@ import access  # noqa: E402
 import atomic  # noqa: E402  (1.133.1: the one safe way to write a file)
 from atomic import write_json_atomic  # noqa: E402
 from texts import LANGUAGES, LANGUAGE_NAMES, bt, btn  # noqa: E402  (1.196.3: the texts live in texts.py)
-from ai_verdict import (  # noqa: E402  (1.196.3: the AI verdict rules live in ai_verdict.py)
-    AI_CONFIRM_DELAY_S, AI_DEFECT_KEYS, apply_min_confidence, bed_rect, build_ai_prompt, confirm_stop, crop_rect,
-    distrust_empty_bed, largest_side, normalize_action, part_hint, real_print_check, same_place, started_by_progress)  # noqa: F401  (the tests read it from here)
+
+
+class _Service:
+    """What a part reads from the service (`host`): the service's own names, looked up when used, so a test that changes one
+    of them (MOONRAKER_URL, AI_CONFIG_PATH, ...) is seen by the part too. (1.198.23)"""
+
+    def __getattr__(self, name):
+        try:
+            return globals()[name]
+        except KeyError:
+            raise AttributeError(name) from None
+
+
+def _load_part(name, **wiring):
+    """Loads backend/<name>.py as a module of its own for this service, with `host` and `wiring` already set. Each copy of
+    this module (a test loads it more than once, each with its own data folder) gets parts of its own. (1.198.23)"""
+    spec = importlib.util.spec_from_file_location("%s.%s" % (__name__, name), os.path.join(BACKEND_DIR, name + ".py"))
+    part = importlib.util.module_from_spec(spec)
+    part.host = _Service()
+    for key, value in wiring.items():
+        setattr(part, key, value)
+    sys.modules[spec.name] = part
+    spec.loader.exec_module(part)
+    return part
+
 
 ACCESS = access.Store(DATA_DIR)
 ACCESS_THROTTLE = access.Throttle()
@@ -600,8 +620,6 @@ def _git_info():
 AI_IMAGE_WIDTH = 1080
 AI_IMAGE_HEIGHT = 720
 AI_IMAGE_QUALITY = 85
-import monitor_core  # noqa: E402  (1.157.1: prepare_check and ask_rule, shared with scripts/replay.py and ml/evaluate.py)
-from monitor_core import OPENCV_WIDTH, OPENCV_HEIGHT, FrameJudge  # noqa: E402  (the judging part of the monitor)
 
 FRONTEND_PATH = os.path.join(REPO_DIR, "frontend", "klippeye_frontend.html")
 
@@ -1502,1346 +1520,14 @@ def api_logs_analyze():
 
 
 
-# === THE PRINT MONITOR: the camera looked at while a print runs (OpenCV, optional) =====================================
-from monitor_core import HAS_CV2, cv2, np  # noqa: E402
-from recorder import ID_RE as RECORDING_ID_RE, Recorder  # noqa: E402  (the pictures of the prints, to measure the monitor)
-import print_zone  # noqa: E402  (phase 4c: where the objects of the print are)
-import purge_marks  # noqa: E402  (1.125: the marks of the purge, hidden from the local model)
-if not HAS_CV2:
-    print("[OPENCV] cv2/numpy not installed, detector off - install with: sudo apt install python3-opencv")
-
-# --- alert history: what the monitor saw and what the AI said, with the pictures (to see how many were real) ---
-ALERT_HISTORY_DIR = os.path.join(DATA_DIR, "alerts")
-ALERT_HISTORY_KEEP = 40  # events with pictures
-_history_lock = threading.Lock()
-
-
-AI_RATE_RETRY_MAX_S = 30  # a 429 that asks to wait longer than this is not retried (the alarm says the AI was busy)
-AI_QUOTA_PAUSE_S = 600  # 1.102: a 429 with no time given: the AI is left alone this long
-PART_HIDDEN = 0.6        # 1.123: the toolhead and the gantry cover this much of the part in the picture: it is hidden
-HIDDEN_WAIT_S = 90       # 1.123: a question to the AI put off because the part was hidden is asked within this time
-CONFIRM_HIDDEN_WAIT_S = 30  # 1.123: the second look waits up to this long for the toolhead to leave the part
-LOCAL_CHANGE_MEMORY_S = 300  # 1.124: a change the motion detection saw is looked at closer by the local model for 5 minutes,
-                             # also once the background has absorbed it (a part come off does not move any more)
-LOCAL_SOON_S = 3             # 1.124: a new change: the local model looks at once, at most this often
-LOCAL_WARMUP_S = 300         # 1.132: the first minutes of a print: the bed is almost empty, the local model alone asks less
-LOCAL_BOOST_S = 60           # 1.124: after a doubtful look, the motion detection is more ready to raise an alarm for this long
-
-
-def _retry_after_s(response):
-    """How long an AI service that answered 429 asks to wait, in seconds (Retry-After, or "try again in 20s" in the text)."""
-    try:
-        header = response.headers.get("retry-after")
-        if header:
-            return max(0.0, float(header))
-    except (TypeError, ValueError):
-        pass
-    match = re.search(r"try again in (?:(\d+)m)?([\d.]+)s", response.text or "")
-    if match:
-        return int(match.group(1) or 0) * 60 + float(match.group(2))
-    return None
-
-
-_ai_error_detail = ai_services.error_detail  # the service's own words about an error (1.26.1)
-
-
-def record_alert(event, image_path=None, reference_path=None):
-    """Adds an event to <data>/alerts/history.jsonl and copies the pictures next to it. Must never make the monitor fail."""
-    try:
-        with _history_lock:
-            os.makedirs(ALERT_HISTORY_DIR, exist_ok=True)
-            stamp = time.strftime("%Y%m%d-%H%M%S")
-            event = dict(event, time=time.strftime("%Y-%m-%d %H:%M:%S"), id=stamp)
-            for key, path, suffix in (("image", image_path, "now"), ("reference", reference_path, "before")):
-                if path and os.path.isfile(path):
-                    name = "%s-%s.jpg" % (stamp, suffix)
-                    shutil.copyfile(path, os.path.join(ALERT_HISTORY_DIR, name))
-                    event[key] = name
-            try:
-                # the recording of the print this alarm belongs to, if it is being recorded; it keeps its own copy of the
-                # picture (1.26.1: the history keeps only the last ALERT_HISTORY_KEEP, the recording all of them)
-                recorder.attach_alert(event, image_path)
-            except Exception as error:
-                print(f"[RECORDER] alert not linked: {error}")
-            log = os.path.join(ALERT_HISTORY_DIR, "history.jsonl")
-            lines = []
-            try:
-                with open(log, encoding="utf-8") as fh:
-                    lines = [l for l in fh.read().splitlines() if l.strip()]
-            except OSError:
-                pass
-            lines.append(json.dumps(event, ensure_ascii=False))
-            lines = lines[-ALERT_HISTORY_KEEP:]
-            atomic.write_text(log, "\n".join(lines) + "\n")
-            keep = set()
-            for line in lines:
-                try:
-                    entry = json.loads(line)
-                    keep.update(n for n in (entry.get("image"), entry.get("reference")) if n)
-                except ValueError:
-                    pass
-            for name in os.listdir(ALERT_HISTORY_DIR):
-                if name.endswith(".jpg") and name not in keep:
-                    try:
-                        os.remove(os.path.join(ALERT_HISTORY_DIR, name))
-                    except OSError:
-                        pass
-            return event
-    except Exception as error:
-        print(f"[ALERTS] cannot write the alert history: {error}")
-    return None
-
-
-def read_alert_history(limit=20):
-    try:
-        with open(os.path.join(ALERT_HISTORY_DIR, "history.jsonl"), encoding="utf-8") as fh:
-            rows = []
-            for line in fh.read().splitlines():
-                try:
-                    rows.append(json.loads(line))
-                except ValueError:
-                    pass
-        return rows[-limit:][::-1]
-    except OSError:
-        return []
-
-
-# The pictures on their way to the AI (now, before, the second look), until record_alert() copies them into the history.
-# In the data folder, which only the service user can read (they were in /tmp, open to every user, before the 1.116 review).
-ALERT_PENDING_DIR = os.path.join(ALERT_HISTORY_DIR, "pending")
-
-
-def prune_alert_images(keep=10, folder=None):
-    """Keeps the last `keep` pictures on their way to the AI and removes the others (each is ~100 KB)."""
-    try:
-        files = sorted(glob.glob(os.path.join(folder or ALERT_PENDING_DIR, "klippeye_alert_*.jpg")), key=os.path.getmtime, reverse=True)
-    except OSError:
-        return
-    for old in files[keep:]:
-        try:
-            os.remove(old)
-        except OSError:
-            pass
-
-
-def alert_picture_path(suffix=""):
-    os.makedirs(ALERT_PENDING_DIR, exist_ok=True)
-    return os.path.join(ALERT_PENDING_DIR, "klippeye_alert_%d%s.jpg" % (int(time.time()), "_" + suffix if suffix else ""))
-
-
-def ai_jpeg(frame):
-    """`frame` at the size the AI gets it, as JPEG bytes."""
-    resized = cv2.resize(frame, (AI_IMAGE_WIDTH, AI_IMAGE_HEIGHT), interpolation=cv2.INTER_AREA)
-    done, encoded = cv2.imencode(".jpg", resized, [int(cv2.IMWRITE_JPEG_QUALITY), AI_IMAGE_QUALITY])
-    if not done:
-        raise ValueError("the picture could not be encoded")
-    return encoded.tobytes()
-
-
-def write_ai_picture(frame, path):
-    with open(path, "wb") as handle:
-        handle.write(ai_jpeg(frame))
-    return path
-
-
-PICTURE_MAX_BYTES = 6 * 1024 * 1024   # a camera's photo is 50 KB to a few MB
-
-
-def fetch_picture(url, timeout=4):
-    """1.148.0: one photo from a snapshot address, never a stream. `timeout` counts each read, not the whole answer, so an
-    MJPEG stream (the address most camera pages show) never returned and filled the RAM. A stream is refused by its type,
-    and any answer is read in pieces up to a size and a total time. -> (ok, status_code, headers, content) like requests;
-    raises requests.RequestException."""
-    deadline = time.time() + 2 * timeout
-    headers = local_headers(url)
-    with requests.get(url, timeout=timeout, stream=True, headers=headers, allow_redirects=not headers) as answer:   # the token never follows a redirect
-        if answer.headers.get("Content-Type", "").lower().startswith("multipart/"):
-            raise requests.RequestException("this is a video stream, not a photo address")
-        pieces, size = [], 0
-        for piece in answer.iter_content(65536):
-            pieces.append(piece)
-            size += len(piece)
-            if size > PICTURE_MAX_BYTES or time.time() > deadline:
-                raise requests.RequestException("the answer does not end: this is not a photo address")
-        return SimpleNamespace(ok=answer.ok, status_code=answer.status_code, headers=answer.headers, content=b"".join(pieces))
-
-
-def camera_frame(timeout=5):
-    """A picture from the camera, decoded (None when the camera does not answer with one)."""
-    answer = fetch_picture(snapshot_url(), timeout)
-    if not answer.ok or len(answer.content) < 1000:
-        return None
-    return cv2.imdecode(np.frombuffer(answer.content, np.uint8), cv2.IMREAD_COLOR)
-
-
-class LightDetector(FrameJudge):
-    """The live monitor: a thread that, while a real print runs, takes a camera picture every few seconds, has it judged
-    (FrameJudge, monitor_core.py) and on a trigger saves the picture and asks the AI."""
-
-    def __init__(self):
-        FrameJudge.__init__(self)
-        self.enabled = True  # AUTO-ENABLED
-        self.running = False
-        self.thread = None
-        self.generation = 0  # every start() opens a new one: an old loop still asleep understands by itself that it must end
-        self.last_ai_call = 0
-        self._ai_busy = threading.Lock()   # 1.149.0: one AI analysis at a time (call_ai_analysis)
-        self.print_real_at = None  # 1.132: when this print really started (the monitor's first check of it)
-        self.local_state = {}  # 1.106: the local model's last look (score, when, runs of sure / doubtful looks, counts)
-        self.local_vec = None  # 1.125: how the model described the picture of its last look (the view that counted)
-        self.purge = None      # 1.125: {"before", "before_pos", "marks", "done", "share"} of this print
-        self.ai_down = set()  # 1.198.22: the services whose last question found no connection (the status says so, not «limit used up»)
-        self.ai_quota = {}  # 1.102/1.104: "service/model" -> the time its limit is used up until (429): not asked before
-        self.last_analysis = None  # last AI result, formatted; None again at the start and at the end of every print (1.25)
-        self.in_print = False  # a print (printing or paused) was running at the last look
-        self.meta = {}  # what the printer was doing at the last round (layer, position, progress): goes with the recorded picture
-        self.next_cool_frame = 0.0
-        self.print_seen = None   # 1.198.10: (file, total_duration) at the last look
-        self.next_state_read = 0.0
-        self.ask_local = None    # 1.198.10: the local model's look of a question put off while the toolhead hides the part
-        self.cpu_mark = None  # (wall time, process CPU time) at the start of the current measuring window
-        self.check_ms = None
-        self.zone = {}  # phase 4c: {"file", "source": "exclude_object" | "gcode" | None, "objects": [...], "why"}
-        self.zone_reading = None  # the file whose G-code is being read for the zone
-        self._zone_cache = (None, None)  # ((objects id, Z), masks)
-        self.ask_waiting = None  # 1.123: when a question to the AI was put off because the toolhead hid the part
-
-    def _measure(self, judge_seconds):
-        """How heavy the monitor is: the time of one check (decoding + judging, averaged) and the CPU the whole backend used
-        over the last minute, in % of one core. Both go to the status (/api/print/detector/status) and to the recording."""
-        ms = judge_seconds * 1000.0
-        self.check_ms = ms if self.check_ms is None else self.check_ms * 0.9 + ms * 0.1
-        self.stats["check_ms"] = round(self.check_ms, 1)
-        now, cpu = time.time(), sum(os.times()[:2])
-        if self.cpu_mark is None:
-            self.cpu_mark = (now, cpu)
-        elif now - self.cpu_mark[0] >= 60:
-            self.stats["cpu_percent"] = round(100.0 * (cpu - self.cpu_mark[1]) / (now - self.cpu_mark[0]), 1)
-            self.cpu_mark = (now, cpu)
-            recorder.note_cpu(self.check_ms, self.stats["cpu_percent"])
-
-    def _follow_print(self, state):
-        """A print starts or ends: the alarms of the print before are closed (1.25), so the dashboard's AI badge and the
-        verdict on the page belong to this print only. They stay in the alert history and in the recordings."""
-        printing = state in ("printing", "paused")
-        if printing and not self.in_print:  # 1.124: the highest scores and the doubts belong to one print
-            self.reset_peak()
-            self.purge = None   # 1.125: each print has its purge
-            self.stats["purge"] = None
-            # 1.198.10: the runs of sure / doubtful looks and the motion count belong to one print too
-            for key in ("peak", "doubt_until", "views", "best", "change_seen", "known", "known_looks", "sure_run", "doubt_run", "next"):
-                self.local_state.pop(key, None)
-            self.trigger_count = 0
-            self.cooldown_until = 0   # 1.198.22: the rest after an alarm was the print before's: a queued print is watched at once
-            self.print_real_at = None   # the warm-up, the objects and the background are the new print's own
-            self.zone, self.zone_reading = {}, None
-            self._reset_reference()
-            self._local_stats()
-        if printing != self.in_print:
-            if self.last_analysis is not None:
-                print("[OPENCV] print %s: the last AI alarm is closed" % ("started" if printing else "ended"))
-            self.last_analysis = None
-            self.in_print = printing
-
-    def _follow_state(self, ps):
-        """1.198.10: print_stats read once per pass, rest after an alarm included (a queued print starts inside it):
-        follows the print and the recordings. A new file, or a total_duration that went back down while still printing,
-        is a new print: the old one ends first."""
-        state, name, duration = ps.get("state", ""), ps.get("filename", ""), ps.get("total_duration") or 0
-        last, self.print_seen = self.print_seen, (name, duration)
-        if state in ("printing", "paused") and self.in_print and last and (name != last[0] or duration < last[1]):
-            self._follow_print("standby")
-            recorder.observe("standby", name, time.time())
-            reviews.observe("standby", name, time.time())
-        self._follow_print(state)
-        recorder.observe(state, name, time.time(), backend_config.snapshot())
-        reviews.observe(state, name, time.time())  # 1.103: «how did it go?» at the end
-
-    def _record_during_cooldown(self):
-        """After an alarm the monitor rests, but the recording goes on (a replay with a shorter pause needs those pictures)."""
-        now = time.time()
-        if now < self.next_cool_frame or recorder.session is None:
-            return
-        self.next_cool_frame = now + self.check_interval
-        try:
-            frame = camera_frame(timeout=4)
-            if frame is not None:
-                recorder.add_frame(frame, now, dict(self.meta, score=None, trig=False, cool=True))
-                reviews.add_frame(frame, now, self.meta)
-        except Exception as error:
-            print(f"[RECORDER] picture during the pause not taken: {error}")
-
-    def _uses_calibration(self):
-        return (self.machine_masks or self.expected_zone) and camera_cal.usable()
-
-    def _position_now(self, key):
-        """Klipper's live position of the toolhead into self.meta[key] (just before / just after the picture)."""
-        try:
-            status = moonraker_status("motion_report=live_position", timeout=2)
-            live = (status.get("motion_report") or {}).get("live_position") or []
-            self.meta[key] = [round(float(v), 1) for v in live[:3]] if len(live) >= 3 else self.meta.get(key)
-        except Exception:
-            if key == "live2":
-                self.meta[key] = None
-
-    def _machine_mask(self):
-        """The machine mask of this check (phase 4b): the toolhead and the gantry where they were just before the picture
-        and just after it (self.meta["live"], ["live2"]), and on the way between, at the size the monitor looks at.
-        None without a usable calibration."""
-        self.meta["masked"] = False
-        if not self.machine_masks or not camera_cal.usable():
-            return None
-        try:
-            mask = camera_cal.monitor_mask([self.meta.get("live"), self.meta.get("live2")], OPENCV_WIDTH // 2, OPENCV_HEIGHT // 2)
-        except Exception as error:
-            print(f"[OPENCV] machine mask not made: {error}")
-            return None
-        self.meta["masked"] = mask is not None
-        return mask
-
-    def _update_zone(self, filename, exclude):
-        """Where the objects of this print are (phase 4c, print_zone.py): Klipper's exclude_object when the slicer labels
-        them, otherwise the G-code of the print, read once in the background."""
-        objects = print_zone.objects_from_exclude((exclude or {}).get("objects"))
-        if objects:
-            if self.zone.get("source") != "exclude_object" or self.zone.get("objects") != objects:
-                self.zone = {"file": filename, "source": "exclude_object", "objects": objects}
-                recorder.note_zone(self.zone)
-            return
-        if not filename or self.zone.get("file") == filename or self.zone_reading == filename:
-            return
-        self.zone_reading = filename
-
-        def read():
-            try:
-                with requests.get(f"{MOONRAKER_URL}/server/files/gcodes/" + urllib.parse.quote(filename), timeout=60, stream=True) as r:
-                    r.raise_for_status()
-                    found = print_zone.objects_from_gcode(r.iter_lines(decode_unicode=True))
-                zone = {"file": filename, "source": "gcode" if found else None, "objects": found, "why": "" if found else "the G-code extrudes nothing"}
-            except Exception as error:
-                zone = {"file": filename, "source": None, "objects": [], "why": str(error)[:200]}
-            if self.zone_reading == filename:
-                self.zone = zone
-                self.zone_reading = None
-                recorder.note_zone(zone)
-                print(f"[OPENCV] expected zone of {filename}: {len(zone['objects'])} object(s) from {zone['source'] or 'nothing'}")
-        threading.Thread(target=read, name="print-zone", daemon=True).start()
-
-    def _zone_masks(self):
-        """(watched, expected) pictures of this check, or None (the outer band, as before)."""
-        self.meta["zone"] = False
-        objects = self.zone.get("objects")
-        position = self.meta.get("live") or self.meta.get("pos")
-        if not self.expected_zone or not objects or not position:
-            self.stats["zone"] = None
-            return None
-        key = (id(objects), round(float(position[2]), 1))
-        if self._zone_cache[0] != key:
-            try:
-                self._zone_cache = (key, camera_cal.zone_masks(objects, float(position[2]), OPENCV_WIDTH // 2, OPENCV_HEIGHT // 2))
-            except Exception as error:
-                print(f"[OPENCV] expected zone not made: {error}")
-                self._zone_cache = (key, None)
-        zone = self._zone_cache[1]
-        self.meta["zone"] = zone is not None
-        self.stats["zone"] = self.zone.get("source") if zone is not None else None
-        return zone
-
-    def start(self):
-        if not HAS_CV2:
-            print("[OPENCV] Cannot start: cv2 missing")
-            return
-        if self.running:
-            return
-        self.enabled = True
-        self.running = True
-        self.generation += 1
-        self.thread = threading.Thread(target=self.loop, args=(self.generation,), daemon=True)
-        self.thread.start()
-        print("[OPENCV] Light detector started")
-
-    def stop(self):
-        self.enabled = False
-        self.running = False
-        self.generation += 1
-        self.stats["status"] = "stopped"
-        print("[OPENCV] Light detector stopped")
-
-    def _nap(self, generation, seconds):
-        """Sleeps `seconds` but wakes up at once when the detector was stopped or restarted: an old loop does not linger."""
-        end = time.time() + seconds
-        while time.time() < end and self.running and generation == self.generation:
-            time.sleep(min(0.1, max(0.0, end - time.time())))
-
-    def loop(self, generation=None):
-        if generation is None:
-            generation = self.generation
-        while self.running and generation == self.generation:
-            try:
-                if not HAS_CV2:
-                    self.stats["status"] = "cv2 not installed"
-                    self._nap(generation, 5)
-                    continue
-                if not self.enabled:
-                    self._nap(generation, 1)
-                    continue
-                # Cooldown check
-                if time.time() < self.cooldown_until:
-                    self.stats["status"] = f"cooldown {int(self.cooldown_until - time.time())}s"
-                    if time.time() >= self.next_state_read:   # 1.198.10: a print that starts inside the rest is followed
-                        self.next_state_read = time.time() + max(self.check_interval, 3)
-                        try:
-                            self._follow_state(moonraker_status("print_stats").get("print_stats") or {})
-                        except Exception as error:  # a help only
-                            print(f"[DETECTOR] print state during the rest: {error}")
-                    self._record_during_cooldown()
-                    self._nap(generation, 1)
-                    continue
-                # is a print running, and has it really started?
-                try:
-                    status = moonraker_status("print_stats&extruder&display_status&virtual_sdcard&toolhead&heater_bed&motion_report=live_position&exclude_object=objects")
-                    ps = status.get("print_stats") or {}
-                    state = ps.get("state", "")
-                    self._follow_state(ps)
-                    if camera_cal.maybe_check():  # has the camera moved since its calibration? (every 10 minutes)
-                        _view_changed()   # 1.156.0: a correction changes where the bed is in the picture
-
-                    if state != "printing":
-                        self._reset_reference()  # a new print starts with a new background
-                        if state != "paused":
-                            self.zone, self.zone_reading = {}, None  # the next print has its own objects
-                            self.print_real_at = None
-                        self.stats["status"] = f"idle (state={state})"
-                        self.stats["real_print_started"] = False
-                        self.stats["real_print_reason"] = f"state={state}"
-                        self._nap(generation, 5)
-                        continue
-
-                    real_started, reasons = real_print_check(status, self.min_progress, self.hotend_tol, self.warmup)
-                    progress = (status.get("display_status") or {}).get("progress") or 0  # 0-1
-                    v_sd = status.get("virtual_sdcard") or {}
-                    self.stats["real_print_started"] = real_started
-                    info = ps.get("info") or {}
-                    position = (status.get("toolhead") or {}).get("position") or []
-                    live = (status.get("motion_report") or {}).get("live_position") or []
-                    self.meta = {"layer": info.get("current_layer"), "layers": info.get("total_layer"),
-                                 "pos": [round(float(v), 1) for v in position[:3]] if len(position) >= 3 else None,
-                                 "live": [round(float(v), 1) for v in live[:3]] if len(live) >= 3 else None,  # where the toolhead really is (phase 4: masks)
-                                 "progress": round(float(progress) * 100, 1)}
-                    self.stats["real_print_reason"] = "; ".join(reasons) if reasons else "ok - real print"
-                    if self.expected_zone and camera_cal.usable():
-                        self._update_zone(ps.get("filename", ""), status.get("exclude_object"))
-                    self.stats["progress"] = progress
-                    self.stats["file_progress"] = (v_sd.get("file_position") or 0) / v_sd["file_size"] if (v_sd.get("file_size") or 0) > 0 else 0
-                    self.stats["total_duration"] = ps.get("total_duration") or 0
-
-                    if not real_started:
-                        self._purge_before(live or position)   # 1.125: the empty bed, to find the purge later
-                        self.stats["status"] = f"heating/mesh - waiting for the real print ({'; '.join(reasons)[:80]})"
-                        self._nap(generation, 3)
-                        continue
-
-                    if self.print_real_at is None:
-                        self.print_real_at = time.time()
-
-                except Exception as e:
-                    print(f"[DETECTOR] real_print check err: {e}")
-                    if isinstance(e, requests.RequestException):
-                        self.stats["status"] = "Moonraker does not answer"   # 1.148.0
-                    self._nap(generation, 3)
-                    continue
-
-                # the camera's picture
-                try:
-                    calibrated = self._uses_calibration()
-                    if calibrated:
-                        self._position_now("live")  # where the toolhead is right before the picture...
-                    r = fetch_picture(snapshot_url(), 4)
-                    if calibrated:
-                        self._position_now("live2")  # ...and right after it (it moves while the picture is taken)
-                    if not r.ok or len(r.content) < 1000:
-                        self.stats["status"] = "no picture from the camera"   # 1.148.0: the monitor says it is blind
-                        self._nap(generation, 2)
-                        continue
-                    decode_started = time.time()
-                    img_arr = np.frombuffer(r.content, np.uint8)
-                    frame = cv2.imdecode(img_arr, cv2.IMREAD_COLOR)
-                    decode_seconds = time.time() - decode_started
-                    if frame is None:
-                        self.stats["status"] = "no picture from the camera"
-                        self._nap(generation, 2)
-                        continue
-                except Exception as e:
-                    print(f"[OPENCV] snapshot fail: {e}")
-                    self.stats["status"] = "no picture from the camera"
-                    self._nap(generation, 3)
-                    continue
-
-                now = time.time()
-                ignore = self._machine_mask()
-                zone = self._zone_masks()
-                self._purge_find(frame, zone)
-                marks = (self.purge or {}).get("marks")
-                ignore = monitor_core.prepare_check(ignore, marks)   # 1.125: the purge is no change for the motion detection either
-                # 1.124: while the local model has a doubt, the motion detection raises an alarm sooner
-                self.boost = bool(self.local_enabled and now < self.local_state.get("doubt_until", 0))
-                self.stats["boost"] = self.boost
-                score, triggered = self.judge(frame, r.content, now, ignore, zone)
-                ask = self._local_look(frame, now, triggered)   # 1.106: the local model's opinion and whether to ask online
-                ask = self._put_off_when_hidden(ask, now)        # 1.123: not while the toolhead hides the part
-                recorder.add_frame(frame, now, dict(self.meta, score=None if score is None else round(score, 2), trig=triggered,
-                                                    local=self.local_state.get("score") if self.local_state.get("at") == now else None))
-                reviews.add_frame(frame, now, self.meta)  # a small picture a minute at most, for «how did it go?»
-                self._measure(time.time() - now + decode_seconds)  # decoding, judging and (when on) recording
-                if score is None and not ask:  # the comparison is not ready yet, or this check is to be ignored (light change)
-                    self._nap(generation, self.check_interval)
-                    continue
-
-                if triggered:
-                    recorder.note_trigger(now)
-                if ask:
-                    recorder.note_ask(now)   # 1.198.10: the alert is linked to this frame, motion or not
-                    # the picture just judged goes to the AI, in the background (the loop does not wait)
-                    try:
-                        prune_alert_images(keep=20)  # now + before of the last alarms
-                        full_path = write_ai_picture(frame, alert_picture_path())
-                        ref_path, ref_age = self._save_reference(full_path)
-                        local = self._local_dict(now) or self.ask_local   # 1.198.10: a put-off question keeps its original look
-                        threading.Thread(target=self.call_ai_analysis, args=(full_path, ref_path, ref_age), kwargs={"local": local}, daemon=True).start()
-                    except Exception as e:
-                        print(f"[OPENCV] save alert fail: {e}")
-
-                if self.ask_waiting is None:
-                    self.ask_local = None
-                self._nap(generation, self.check_interval)  # a check every 3 s by default (dashboard: Monitor thresholds > How often it looks at the camera)
-
-            except Exception as e:
-                print(f"[OPENCV] loop error: {e}")
-                self._nap(generation, 3)
-
-    def _local_stats(self):
-        state = self.local_state
-        self.stats["local"] = {k: state.get(k) for k in ("score", "checks", "filtered", "asked", "peak", "views", "best", "known", "known_looks")}
-
-    @staticmethod
-    def _outlines(objects, z):
-        """print_zone.outlines of `objects` at height z ("expected": where they are, "watched": the bed), in fractions of
-        the picture; None when the camera is not calibrated and saved (the three helpers below need the same checks)."""
-        known = camera_cal.bed_area()[0]
-        if not known or not camera_cal.usable() or not camera_cal.saved:
-            return None
-        return print_zone.outlines(camera_cal.calibration(), objects, z, known[0], known[1])
-
-    @staticmethod
-    def _box_of(polygons):
-        """The box (x, y, w, h in fractions, kept inside the picture) round the points of these polygons; None without points."""
-        points = [p for polygon in polygons for p in (polygon or [])]
-        if not points:
-            return None
-        xs, ys = [min(max(p[0], 0.0), 1.0) for p in points], [min(max(p[1], 0.0), 1.0) for p in points]
-        return (min(xs), min(ys), max(xs) - min(xs), max(ys) - min(ys))
-
-    def _part_box(self):
-        """Where the printed objects are in the picture (x, y, w, h in fractions), from the camera calibration; or None."""
-        try:
-            objects, z = self.zone.get("objects"), self._height_now()
-            outlines = self._outlines(objects, z) if objects and z is not None else None
-            return self._box_of(outlines["expected"]) if outlines else None
-        except Exception as error:  # a help only
-            print("[LOCAL] where the part is: %s" % error)
-            return None
-
-    def _bed_box(self, z=None):
-        """1.130: where the watched bed is in the picture (x, y, w, h in fractions: the bed and the space above it up to the
-        nozzle, from the camera calibration), or None. z: the height (mm) to look up to; default the nozzle's now."""
-        try:
-            z = self._height_now() if z is None else z
-            outlines = self._outlines([], z if z is not None else 0.0)
-            box = self._box_of(outlines["watched"]) if outlines else None
-            return box if box and box[2] > 0.05 and box[3] > 0.05 else None
-        except Exception as error:  # a help only
-            print("[LOCAL] where the bed is: %s" % error)
-            return None
-
-    def local_views(self, frame, now=None):
-        """The pictures the local model judges (1.124): the whole picture; with a calibrated camera, a closer look at the
-        printed part; when the motion detection saw a change in the last minutes, a closer look at it.
-        1.130: with a calibrated camera, the bed (and the space above it) instead of the whole picture: the frame, the
-        cables and the toolhead around it look like tangles to the model, and the picture's highest view is the score.
-        -> [(name, picture)]."""
-        now = time.time() if now is None else now
-        height, width = frame.shape[:2]
-        bed = bed_rect(self._bed_box(), width, height)
-        views = [("bed", frame[bed[1]:bed[3], bed[0]:bed[2]])] if bed else [("whole", frame)]
-        for name, box in (("part", self._part_box()),
-                          ("change", self.change_box if self.change_at is not None and now - self.change_at <= LOCAL_CHANGE_MEMORY_S else None)):
-            rect = crop_rect(box, width, height)
-            if rect and (rect[2] - rect[0]) < 0.95 * min(width, height) + 1:
-                views.append((name, frame[rect[1]:rect[3], rect[0]:rect[2]]))
-        return views
-
-    def local_judge(self, frame, now=None, cover=True):
-        """The local model on local_views(): -> (score 0..100: the highest view, {view: score}, the view that gave it)
-        or None (no model, or it failed on every view)."""
-        return self.local_look(frame, now, cover)[0]
-
-    def local_look(self, frame, now=None, cover=True):
-        """local_judge with the embedding of the view that counted: -> (result, vector). 1.144.0: returned, not kept in an
-        attribute: a web request judging a picture must not change the vector the monitor's own look is about to use."""
-        model = local_ai.model
-        version = model.version if model is not None else None
-        scores, vectors = {}, {}
-        for name, picture in self.local_views(self._without_purge(frame) if cover else frame, now):
-            result = local_ai.predict(picture)
-            if result is None:
-                continue
-            scores[name] = round(personal.blend(result[0], result[1], version) * 100, 1)
-            vectors[name] = result[1]
-        if not scores:   # 1.148.0: no model, or it failed on every view (with a calibration the first view is not «whole»)
-            return None, None
-        best = max(scores, key=scores.get)
-        return (scores[best], scores, best), vectors.get(best)
-
-    def _without_purge(self, frame):
-        """1.125: the picture with the marks of this print's purge covered by the empty bed (unchanged without marks)."""
-        purge = self.purge or {}
-        if purge.get("marks") is None or purge.get("before") is None:
-            return frame
-        try:
-            return purge_marks.cover(cv2, np, frame, purge["before"], purge["marks"])
-        except Exception as error:  # a help only
-            print("[LOCAL] purge not covered: %s" % error)
-            return frame
-
-    def _purge_before(self, position):
-        """1.125: the bed at the start of the print (heating: the purge not printed yet), once per print, with a usable
-        calibration only (without it the part's first layer could not be told from a purge line)."""
-        if self.purge is not None or not self.expected_zone or not camera_cal.usable():
-            return
-        self.purge = {"done": False}
-        try:
-            r = fetch_picture(snapshot_url(), 4)
-            frame = cv2.imdecode(np.frombuffer(r.content, np.uint8), cv2.IMREAD_COLOR) if r.ok else None
-        except Exception:
-            frame = None
-        if frame is not None:
-            self.purge.update(before=frame, before_pos=[round(float(v), 1) for v in position[:3]] if len(position or []) >= 3 else None)
-
-    def _purge_find(self, frame, zone):
-        """1.125: at the first check of the real print, the marks of the purge (purge_marks.py)."""
-        purge = self.purge
-        if not purge or purge.get("done") or purge.get("before") is None:
-            return
-        if zone is None:
-            if not self.zone.get("objects"):
-                return   # the objects are not known yet: the next check
-            purge["done"] = True
-            return
-        purge["done"] = True
-        try:
-            machine = camera_cal.monitor_mask([p for p in (purge.get("before_pos"), self.meta.get("live"), self.meta.get("live2")) if p],
-                                              OPENCV_WIDTH // 2, OPENCV_HEIGHT // 2)
-            marks = purge_marks.find(cv2, np, purge["before"], frame, zone[0], zone[1], machine)
-        except Exception as error:
-            print("[OPENCV] purge marks not found: %s" % error)
-            marks = None
-        purge["marks"] = marks
-        purge["share"] = round(purge_marks.share(np, marks, zone[0]) * 100, 2) if marks is not None else 0
-        self.stats["purge"] = purge["share"] or None
-        recorder.note_purge(marks)   # 1.148.0: the replay leaves them out too
-        if marks is not None:
-            print("[OPENCV] purge marks found: %.1f%% of the bed, hidden from the local model and the motion detection" % purge["share"])
-        else:
-            purge.pop("before", None)   # nothing to cover: the picture is not kept
-
-    def _local_look(self, frame, now, triggered):
-        """The local model (1.106). It looks at every alarm of the motion detection and by itself every local_every
-        seconds; -> whether to ask the online AI now (the reason in self.local_state["why"]):
-          an alarm of the motion detection: when the model is at least «in doubt» (or always, with local_filter off);
-          by itself: two «sure» looks in a row, or three «in doubt» in a row.
-        1.132: in the first LOCAL_WARMUP_S of the print, by itself only three «sure» looks in a row: the bed is still
-        almost empty, with a first small layer under the toolhead, and the model took that for a failure (measured on
-        labelled recordings: most of the times it asked by itself when the print was fine were in those minutes).
-        Without a model (or switched off) only the motion detection decides, as before."""
-        state = self.local_state
-        # 1.124: a change the motion detection has just seen is judged at once, closer, without waiting for local_every
-        # (a change that stays is seen again at every check: only a new one, or one in another place, is looked at at once)
-        fresh = (self.change_at is not None and self.change_at >= now - 0.5 and now - state.get("at", 0) >= LOCAL_SOON_S
-                 and not same_place(self.change_box, state.get("change_seen")))
-        due = triggered or fresh or now >= state.get("next", 0)
-        result, vector = self.local_look(frame, now) if (self.local_enabled and due) else (None, None)
-        if result is None:
-            state["why"] = "motion" if triggered and self.ai_online else None
-            return bool(triggered) and self.ai_online
-        score, views, best = result
-        self.local_vec = vector   # the monitor's own look (the loop's thread only)
-        if (fresh or triggered) and self.change_box is not None:
-            state["change_seen"] = self.change_box
-        state.update(score=score, views=views, best=best, at=now, next=now + self.local_every, checks=state.get("checks", 0) + 1,
-                     peak=max(state.get("peak") or 0, score))
-        sure, doubt = score >= self.local_sure, score >= self.local_doubt
-        # 1.125: a scene already marked as a false alarm (by the person, or «fine» for the online AI) is no doubt
-        known = false_memory.match(self.local_vec, score, memory_version(), now) if doubt else None
-        state["known"] = {"source": known["source"], "score": known["score"]} if known else None
-        if known:
-            sure = doubt = False
-            state["known_looks"] = state.get("known_looks", 0) + 1
-        if doubt:
-            state["doubt_until"] = now + LOCAL_BOOST_S
-        state["sure_run"] = state.get("sure_run", 0) + 1 if sure else 0
-        state["doubt_run"] = state.get("doubt_run", 0) + 1 if doubt else 0
-        self._local_stats()
-        if not self.ai_online:
-            # 1.119: the local model alone (the online AI switched off): three sure looks in a row propose a pause
-            if state["sure_run"] >= 3 and now >= self.cooldown_until:
-                state["sure_run"] = state["doubt_run"] = 0
-                self.cooldown_until = now + self.cooldown_sec
-                self._local_verdict(score, frame)
-            state["why"] = None
-            return False
-        why = None
-        early = self.print_real_at is not None and now - self.print_real_at < LOCAL_WARMUP_S
-        state["early"] = early
-        if triggered:
-            if doubt or not self.local_filter:
-                why = "motion+local"
-            else:
-                state["filtered"] = state.get("filtered", 0) + 1
-                print("[LOCAL] alarm of the motion detection, the local model gives %.0f%%: the online AI is not asked" % score)
-        else:
-            why = monitor_core.ask_rule(state["sure_run"], state["doubt_run"], early)
-        if why and why != "motion+local" and now < self.cooldown_until:
-            why = None   # resting after an alarm: the local model waits too
-        if why == "local_sure" and not self._online_ai_usable():
-            # 1.164.0 (owner, 1 Dec): no online AI can answer (no key, quota used up): the local model judges alone, as
-            # when the online AI is off; three sure looks propose a pause and the automatic pause setting decides
-            if state["sure_run"] >= 3:
-                state["sure_run"] = state["doubt_run"] = 0
-                self.cooldown_until = max(self.cooldown_until, now + self.cooldown_sec)
-                self._local_verdict(score, frame)
-            state["why"] = None
-            self._local_stats()
-            return False
-        if why:
-            state["asked"] = state.get("asked", 0) + 1
-            state["sure_run"] = state["doubt_run"] = 0
-            if why != "motion+local":
-                self.cooldown_until = max(self.cooldown_until, now + self.cooldown_sec)
-        state["why"] = why
-        self._local_stats()
-        return bool(why)
-
-    def _online_ai_usable(self):
-        if not self.ai_online:
-            return False
-        try:
-            return bool(self._free_targets(ai_services.resolve_chain(_read_ai_file(), "monitor")))
-        except ai_services.AiError:
-            return False
-
-    def _local_verdict(self, score, frame):
-        """The local model is sure and no online AI can answer or the online AI is switched off: a pause
-        proposed by the local model alone, as the AI's verdicts are (the notifier and the automatic pause act on it)."""
-        recorder.note_ask(time.time())   # 1.198.10: the alert of this verdict is linked to this frame
-        language = shared_language()
-        if self.ai_online:
-            summary = bt("The local model is sure there is a failure ({score}%) and no online AI can answer: check the print.", language, score="%.0f" % score)
-        else:
-            summary = bt("The local model is sure there is a failure ({score}%): check the print.", language, score="%.0f" % score)
-        try:
-            path = write_ai_picture(frame, alert_picture_path("local"))
-        except Exception:
-            path = None
-        verdict = {"action": "PAUSE", "summary": summary, "observation": summary, "local_only": True,
-                   "local_reason": "unavailable" if self.ai_online else "off",  # 1.141.0: the notifier acts on it only for these two reasons
-                   "spaghetti": {"detected": True, "confidence": int(score)}}
-        self.last_analysis = {"timestamp": time.strftime("%Y-%m-%d %H:%M:%S"), "model": "local:" + ((local_ai.model and local_ai.model.version) or ""),
-                              "progress": (self.meta or {}).get("progress"), "analysis": verdict, "raw": ""}
-        recorded = record_alert({"outcome": "local model", "action": "PAUSE", "confidence": int(score), "summary": summary,
-                                 "model": self.last_analysis["model"], "local_score": score, "trigger": "local_alone"}, path, None) if path else None
-        if recorded:
-            self.last_analysis["alert_id"] = recorded.get("id")
-            self.last_analysis["image"] = recorded.get("image")
-        self.stats["status"] = "local model: PAUSE proposed (%.0f%%)%s" % (score, ", no online AI" if self.ai_online else "")
-        print("[LOCAL] sure (%.0f%%), no online AI: a pause proposed by the local model" % score)
-
-    def _save_reference(self, now_path):
-        """The "before" picture for the AI: the oldest of the background ones (~reference_seconds ago). -> (path, age in seconds) or (None, None)."""
-        if not (self.ai_send_reference and self.persistent_filter and self.ref_jpegs):
-            return None, None
-        try:
-            taken, raw = self.ref_jpegs[0]
-            frame = cv2.imdecode(np.frombuffer(raw, np.uint8), cv2.IMREAD_COLOR)
-            if frame is None:
-                return None, None
-            return write_ai_picture(frame, now_path[:-4] + "_before.jpg"), int(time.time() - taken)
-        except Exception as error:
-            print(f"[OPENCV] earlier picture not saved: {error}")
-            return None, None
-
-    def _ai_picture(self, suffix):
-        """A new camera picture, sized as the AI gets them, saved for the AI (1.102: the second look). -> path or None."""
-        try:
-            frame = camera_frame()
-            return write_ai_picture(frame, alert_picture_path(suffix)) if frame is not None else None
-        except Exception as error:
-            print(f"[OPENCV] picture for the second look not taken: {error}")
-            return None
-
-    def _part_hidden(self):
-        """How much of the printed part the toolhead and the gantry hide in the picture now (0..1), from the camera
-        calibration, the objects of the print and where the toolhead is. None when it cannot be known (no calibration,
-        no objects, no position, a part too small to measure)."""
-        try:
-            objects, z, position = self.zone.get("objects"), self._height_now(), (self.meta or {}).get("live")
-            if not objects or z is None or not position or not camera_cal.usable() or not camera_cal.saved:
-                return None
-            width, height = OPENCV_WIDTH // 4, OPENCV_HEIGHT // 4
-            head = camera_cal.monitor_mask([position], width, height)
-            part = print_zone.part_mask(cv2, np, camera_cal.calibration(), objects, z, width, height)
-            area = cv2.countNonZero(part)
-            if head is None or area < 12:
-                return None
-            if head.shape != part.shape:
-                head = cv2.resize(head, (width, height), interpolation=cv2.INTER_NEAREST)
-            return cv2.countNonZero(cv2.bitwise_and(head, part)) / float(area)
-        except Exception as error:  # a help only: never in the way of the monitor
-            print("[OPENCV] is the part hidden by the toolhead: %s" % error)
-            return None
-
-    def _hides_part(self):
-        hidden = self._part_hidden()
-        return hidden is not None and hidden >= PART_HIDDEN
-
-    def _local_dict(self, now):
-        """What the local model said at this check (for the prompt), or None when it did not look now."""
-        return ({"score": self.local_state.get("score"), "why": self.local_state.get("why"), "vector": self.local_vec,
-                 "model": memory_version()} if self.local_state.get("at") == now else None)
-
-    def _put_off_when_hidden(self, ask, now):
-        """1.123: a question for the online AI while the toolhead hides the part is put off (the AI would see an empty
-        bed, and the call is spent for nothing) and asked at the first round the part shows again, within HIDDEN_WAIT_S.
-        -> whether to ask now."""
-        if not self.ai_online:
-            return ask
-        if ask:
-            if self._hides_part():
-                self.ask_waiting = self.ask_waiting or now
-                self.ask_local = self.ask_local or self._local_dict(now)
-                # 1.132.4: the rest starts when the question goes: during it the loop does not look, the question would be lost
-                self.cooldown_until = min(self.cooldown_until, now)
-                self.stats["ai_put_off"] = self.stats.get("ai_put_off", 0) + 1
-                self.stats["status"] = "the toolhead hides the part: the AI is asked when it moves"
-                return False
-            self.ask_waiting = self.ask_local = None
-            return True
-        if self.ask_waiting is not None:
-            if now - self.ask_waiting > HIDDEN_WAIT_S:
-                self.ask_waiting = self.ask_local = None
-            elif not self._hides_part():
-                self.ask_waiting = None
-                self.cooldown_until = max(self.cooldown_until, now + self.cooldown_sec)
-                return True
-        return False
-
-    def _part_places(self, objects, z):
-        """Where the objects are in the picture (centres, fractions 0..1), when the camera is calibrated; else None."""
-        try:
-            outlines = self._outlines(objects, z) if objects and z is not None else None
-            places = [(sum(p[0] for p in polygon) / len(polygon), sum(p[1] for p in polygon) / len(polygon))
-                      for polygon in (outlines["expected"] if outlines else []) if polygon]
-            return places or None
-        except Exception as error:  # a hint only: never in the way of the question
-            print("[OPENCV] where the part is in the picture: %s" % error)
-            return None
-
-    def _height_now(self):
-        """The nozzle's height (mm) at the last round, or None."""
-        for key in ("live", "pos"):
-            value = (self.meta or {}).get(key)
-            if isinstance(value, list) and len(value) >= 3 and isinstance(value[2], (int, float)):
-                return float(value[2])
-        return None
-
-    def _ask_ai(self, target, *args, **kwargs):
-        """One question to the AI (see _ask_ai_once). 1.149.0: whatever goes wrong inside (a 200 that is a web page, a
-        retry after a 429 that fails) is an answer of {"ok": False}: the chain goes on and the analysis is never lost."""
-        try:
-            return self._ask_ai_once(target, *args, **kwargs)
-        except Exception as error:
-            print(f"[OPENCV] {target['name']}: the question failed: {error}")
-            return {"ok": False, "status": 0, "error": "%s: %s" % (target["name"], str(error)[:200])}
-
-    def _ask_ai_once(self, target, img_path, ref_path, ref_age, score, state, filename, progress, temp_h, language, local=None):
-        """One question to the AI about a picture (and the one before it, if any).
-        -> {"ok": True, "parsed": dict | None, "answer": text, "with_reference": bool} or {"ok": False, "status", "error"}."""
-        def read(path):
-            if path and os.path.exists(path):
-                with open(path, "rb") as f:
-                    return base64.b64encode(f.read()).decode("ascii")
-            return None
-        img_b64, ref_b64 = read(img_path), read(ref_path)
-        if not img_b64:
-            return {"ok": False, "status": 0, "error": "picture not found"}
-        objects, z = self.zone.get("objects"), self._height_now()
-        part = part_hint(objects, z, self._part_places(objects, z))
-        hidden = self._hides_part()
-        if hidden:
-            part += " The print head is in front of the part in this picture: it may hide it."
-
-        def ask(with_reference):
-            prompt = build_ai_prompt(score, state, filename, progress, temp_h, ref_age if with_reference else None, language, local, part)
-            content = [{"type": "text", "text": prompt}]
-            for b64 in ([ref_b64, img_b64] if with_reference else [img_b64]):
-                content.append({"type": "image_url", "image_url": {"url": f"data:image/jpeg;base64,{b64}"}})
-            return ai_services.chat(target, [
-                {"role": "system", "content": "You are a careful 3D printing expert: you report a defect only when you see it clearly. Answer ONLY with valid JSON as asked."},
-                {"role": "user", "content": content},
-            ], temperature=0.1, max_tokens=900, json_mode=True, timeout=40)
-
-        used_reference = bool(ref_b64)
-        quota_key = target["provider"] + "/" + target["model"]
-        try:
-            r = ask(used_reference)
-        except requests.RequestException as error:   # 1.104: down, too slow: the next service of the chain is asked
-            print(f"[OPENCV] {target['name']} does not answer: {error}")
-            return {"ok": False, "status": 0, "down": isinstance(error, requests.ConnectionError), "error": "%s: %s" % (target["name"], str(error)[:200])}
-        if r.status_code == 429:
-            # 1.26.1: too many requests (the limits of the AI service's plan, per minute or per day). A short wait asked
-            # by the service: wait it and ask once more; a long one (daily limit): give up, and (1.102) leave the AI
-            # alone until then, instead of asking at every alarm (one print used to fill the alarm list with these)
-            wait = _retry_after_s(r)
-            if wait is not None and wait <= AI_RATE_RETRY_MAX_S:
-                print(f"[OPENCV] the AI service asks to wait {wait:.0f}s (429): asking again")
-                time.sleep(wait + 1)
-                r = ask(used_reference)
-            else:
-                self.ai_quota[quota_key] = time.time() + (wait if wait is not None else AI_QUOTA_PAUSE_S)
-                print("[OPENCV] %s: the limit is used up, not asked again until %s" % (quota_key, time.strftime("%H:%M", time.localtime(self.ai_quota[quota_key]))))
-        if not r.ok and used_reference and r.status_code in (400, 413, 422):
-            # some services/models accept one picture only (or have a data limit): try again with the current picture only
-            print(f"[OPENCV] the AI refused two pictures ({r.status_code}): trying with one")
-            used_reference = False
-            try:
-                r = ask(False)
-            except requests.RequestException as error:
-                return {"ok": False, "status": 0, "down": isinstance(error, requests.ConnectionError), "error": "%s: %s" % (target["name"], str(error)[:200])}
-        if not r.ok:
-            print(f"[OPENCV] IA error {r.status_code}: {r.text[:500]}")
-            return {"ok": False, "status": r.status_code, "error": ai_services.error_detail(r)}
-        answer = ai_services.answer_text(r)
-        print(f"[OPENCV] AI answer: {answer[:500]}")
-        parsed = None
-        try:
-            parsed = json.loads(answer)
-            if isinstance(parsed, dict) and "spaghetti" not in parsed:
-                for v in parsed.values():  # sometimes the answer is inside another object
-                    if isinstance(v, dict) and "spaghetti" in v:
-                        parsed = v
-                        break
-        except Exception:
-            try:
-                m = re.search(r'\{[\s\S]*"spaghetti"[\s\S]*\}', answer)
-                if m:
-                    parsed = json.loads(m.group(0))
-            except Exception:
-                parsed = None
-        if not isinstance(parsed, dict):
-            parsed = None
-        else:
-            parsed = dict(parsed, action=normalize_action(parsed.get("action")) or "CONTINUE")
-            parsed, _ = apply_min_confidence(parsed, self.ai_min_confidence, language)
-            parsed, _ = distrust_empty_bed(parsed, self.ai_min_confidence, language, z=z, with_reference=used_reference, side=largest_side(objects), hidden=hidden)
-        return {"ok": True, "parsed": parsed, "answer": answer, "with_reference": used_reference}
-
-    def _local_on_file(self, path):
-        """The local model's score (0..100) of a saved picture, or None (no model, switched off, not readable)."""
-        if not self.local_enabled or local_ai.model is None or not path:
-            return None
-        try:
-            frame = cv2.imread(path)
-            result = self.local_judge(frame) if frame is not None else None
-            return result[0] if result else None
-        except Exception as error:  # a help only
-            print("[LOCAL] the picture of the second look not judged: %s" % error)
-            return None
-
-    def _free_targets(self, chain, now=None):
-        """The services of the chain whose limit is not used up (1.104)."""
-        now = time.time() if now is None else now
-        return [t for t in chain if self.ai_quota.get(t["provider"] + "/" + t["model"], 0) <= now]
-
-    def _ask_chain(self, chain, *args):
-        """Asks the services of `chain` in order until one answers (1.104: its limit used up, down, a key refused: the next
-        one). -> (result, target that answered or the last asked, [errors of those that did not])."""
-        errors = []
-        result, target = {"ok": False, "status": 0, "error": "no AI service"}, None
-        unreadable = None
-        for target in chain:
-            if self.ai_quota.get(target["provider"] + "/" + target["model"], 0) > time.time():
-                continue
-            result = self._ask_ai(target, *args)
-            (self.ai_down.add if result.get("down") else self.ai_down.discard)(target["provider"] + "/" + target["model"])
-            if not result["ok"] and (result.get("down") or result["status"] in (401, 403)):
-                # 1.198.9: no connection (a read timeout is not) or a key refused: left alone as after a 429, so the local model can judge alone
-                self.ai_quota[target["provider"] + "/" + target["model"]] = time.time() + AI_QUOTA_PAUSE_S
-            if result["ok"] and result["parsed"] is not None:
-                return result, target, errors
-            if result["ok"]:   # 1.149.0: an answer that cannot be read is no answer: the next service is asked
-                unreadable = unreadable or (result, target)
-                result = dict(result, status=200, error="answer not readable")
-            errors.append({"service": target["name"], "model": target["model"], "status": result["status"], "error": result["error"]})
-            print(f"[OPENCV] {target['name']} / {target['model']} could not answer ({result['status']}): the next service")
-        if unreadable:   # none gave a verdict, and one of them did answer: the history says its answer was not readable
-            return unreadable[0], unreadable[1], errors
-        return result, target, errors
-
-    def call_ai_analysis(self, *args, **kwargs):
-        """One analysis at a time (1.149.0): an alarm that comes while one is running (a second look takes up to a minute,
-        `ai_cooldown` can be 30 s) is covered by it, instead of a second paid question and a verdict that goes back."""
-        if not self._ai_busy.acquire(blocking=False):
-            print("[OPENCV] an AI analysis is already running: this alarm waits for its verdict")
-            return
-        try:
-            self._analyse_with_ai(*args, **kwargs)
-        finally:
-            self._ai_busy.release()
-
-    def _analyse_with_ai(self, img_path, ref_path=None, ref_age=None, local=None):
-        """Asks the AI to look at the picture (and, if there is one, at how it was before) when the monitor triggers, with
-        nobody involved. 1.102: a stop it proposes is looked at again AI_CONFIRM_DELAY_S later on a new picture, and
-        holds only if that look proposes a stop too. 1.104: the services of the chain (the monitor's, then its backups)
-        are asked in order until one answers; the second look asks another of them when there is one (second opinion)."""
-        score = self.stats.get("last_score", 0)
-        if not self.ai_online:  # switched off while the question was on its way: nothing leaves the Raspberry
-            return
-        try:
-            now = time.time()
-            try:
-                ai_cfg = _read_ai_file()
-                chain = ai_services.resolve_chain(ai_cfg, "monitor")
-            except ai_services.AiError:
-                print("[OPENCV] No API key for the AI call")
-                record_alert({"outcome": "skipped: no AI key", "score": score}, img_path, ref_path)
-                return
-            free = self._free_targets(chain, now)
-            if not free:
-                # every service's limit is used up (429): no question until the first is back, no alarm for each check
-                back = time.strftime("%H:%M", time.localtime(min(self.ai_quota.get(t["provider"] + "/" + t["model"], now) for t in chain)))
-                unreachable = all(t["provider"] + "/" + t["model"] in self.ai_down for t in chain)
-                self.stats["status"] = f"AI: the service could not be reached, trying again at {back}" if unreachable else f"AI: the service's limit is used up, back at {back}"
-                print(f"[OPENCV] AI not asked: the limit of every service is used up until {back}")
-                return
-            if now - self.last_ai_call < self.ai_cooldown:
-                # the AI is resting (pause between two analyses): this alarm is not lost, the monitor rests until the AI can
-                # look again and then checks afresh (before 1.19 the alarm was written as "skipped" and the monitor rested
-                # its own pause on top: a real failure could wait three or four minutes for its analysis)
-                free_at = min(self.last_ai_call, now) + self.ai_cooldown   # a clock that went back cannot freeze the monitor
-                self.cooldown_until = max(self.cooldown_until, free_at)
-                print(f"[OPENCV] AI resting, the monitor waits {int(free_at - now)}s and looks again")
-                return
-            self.last_ai_call = now
-            print(f"[OPENCV] calling the AI for {img_path}")
-            if not os.path.exists(img_path):
-                print(f"[OPENCV] picture not found {img_path}")
-                return
-
-            telemetry = {}
-            try:
-                telemetry = moonraker_status("print_stats&extruder&heater_bed&display_status&virtual_sdcard")
-            except Exception:
-                telemetry = {}
-            print_stats = telemetry.get("print_stats", {})
-            state = print_stats.get("state", "unknown")
-            filename = print_stats.get("filename", "")
-            progress = telemetry.get("display_status", {}).get("progress", 0) * 100
-            temp_h = telemetry.get("extruder", {}).get("temperature", 0)
-
-            language = shared_language()
-            first, target, errors = self._ask_chain(free, img_path, ref_path, ref_age, score, state, filename, progress, temp_h, language, local)
-            final_model = target["model"] if target else ""
-            if not first["ok"]:
-                record_alert({"outcome": f"AI error {first['status']}", "score": score, "model": final_model, "error": first["error"],
-                              "tried": errors if len(errors) > 1 else None}, img_path, ref_path)
-                return
-            backup = target is not chain[0]
-            parsed, answer, used_reference = first["parsed"], first["answer"], first["with_reference"]
-            if parsed is None:
-                # An answer that is not the JSON asked for says nothing about the print: it is written in the history
-                # and no verdict comes of it. (Before the 1.116 review it counted as a PAUSE: the notifications said
-                # «defects found», and the automatic pause could stop a good print for a badly written answer.)
-                self.stats["status"] = "AI: the answer could not be read"
-                record_alert({"outcome": "AI answer not readable", "score": score, "model": final_model, "summary": answer[:200]}, img_path, ref_path)
-                return
-
-            confirm = None
-            if parsed.get("action") in ("PAUSE", "CANCEL"):
-                # 1.102: the second look. The dashboard and the notifications hear nothing until it is done.
-                self.stats["status"] = "AI: a problem is being checked again"
-                print(f"[OPENCV] the AI proposes {parsed.get('action')}: looking again in {AI_CONFIRM_DELAY_S}s")
-                time.sleep(AI_CONFIRM_DELAY_S)
-                waited = 0
-                while waited < CONFIRM_HIDDEN_WAIT_S and self._hides_part():  # 1.123: not on a picture where the part is hidden
-                    time.sleep(3)
-                    waited += 3
-                second = None
-                try:
-                    still = (moonraker_status("print_stats").get("print_stats") or {}).get("state")
-                except Exception:
-                    still = None
-                if still in ("complete", "cancelled", "error"):
-                    # 1.124: the print ended while waiting: there is nothing left to stop, no alarm is raised for it
-                    print(f"[OPENCV] second look not made: the print is {still}")
-                    record_alert({"outcome": "print ended before the second look", "score": score, "model": final_model,
-                                  "action": parsed.get("action"), "summary": parsed.get("summary")}, img_path, ref_path)
-                    return
-                if still == "paused":
-                    # 1.198.9: the person paused it meanwhile: nothing left to pause, and a CANCEL must not follow
-                    print("[OPENCV] second look not made: the print is paused")
-                    record_alert({"outcome": "print paused before the second look", "score": score, "model": final_model,
-                                  "action": parsed.get("action"), "summary": parsed.get("summary")}, img_path, ref_path)
-                    return
-                again = self._ai_picture("confirm") if still == "printing" else None
-                if again:
-                    # 1.124: the local model's opinion of the new picture goes with the question (not the old one's)
-                    fresh_local = self._local_on_file(again)
-                    asked_local = dict(local or {}, score=fresh_local) if fresh_local is not None else local
-                    # 1.104: a second opinion, from another service of the chain when there is one (and it is wanted);
-                    # the first one if that cannot answer. 1.124: an answer that cannot be read is no answer: the next one
-                    others = [t for t in self._free_targets(chain) if t is not target]
-                    order = (others + [target]) if (ai_cfg.get("second_opinion") is not False and others) else ([target] + others)
-                    look, second_target = {"ok": False}, None
-                    for candidate in order:
-                        look, second_target, _ = self._ask_chain([candidate], again, img_path, AI_CONFIRM_DELAY_S, score, state, filename, progress, temp_h, language, asked_local)
-                        if look["ok"] and look["parsed"] is not None:
-                            break
-                    self.last_ai_call = time.time()
-                    if look["ok"] and look["parsed"] is not None:
-                        second = look["parsed"]
-                        confirm = {"action": second.get("action"), "summary": second.get("summary"), "observation": second.get("observation"),
-                                   "model": second_target["model"], "service": second_target["name"], "local_score": fresh_local}
-                        # 1.124: another service that sees nothing does not let a failure go when the local model is sure
-                        # of it on the same new picture: the two looks that agree win
-                        if (second_target is not target and normalize_action(second.get("action")) not in ("PAUSE", "CANCEL")
-                                and fresh_local is not None and self.local_enabled and fresh_local >= self.local_sure):
-                            second = dict(second, action=parsed.get("action"))
-                            confirm["local_decided"] = True
-                            print(f"[OPENCV] the second opinion sees nothing, the local model is sure ({fresh_local:.0f}%): the stop holds")
-                parsed = confirm_stop(parsed, second, language)
-                print(f"[OPENCV] second look: {'confirmed' if parsed.get('confirmed') else 'not confirmed' if parsed.get('confirmed') is False else 'not made'}")
-
-            self.last_analysis = {
-                "timestamp": time.strftime("%Y-%m-%d %H:%M:%S"),
-                "model": final_model,
-                "progress": progress,
-                "filename": filename,
-                "image_path": img_path,
-                "with_reference": used_reference,
-                "analysis": parsed,
-                "min_confidence": self.ai_min_confidence,  # 1.198.9: the notifier counts a defect only at or above it
-                "raw": answer
-            }
-            self.stats["status"] = f"AI: {parsed.get('action','?')} - {str(parsed.get('summary',''))[:40]}"
-            print(f"[OPENCV] AI analysis saved: {parsed}")
-            confidences = [d.get("confidence") for k, d in parsed.items() if k in AI_DEFECT_KEYS and isinstance(d, dict) and d.get("detected") is True]
-            downgraded = bool(parsed.get("original_action")) and parsed.get("action") == "CONTINUE"
-            recorded = record_alert({
-                "outcome": "analysed" + (" (downgraded)" if downgraded else ""),
-                "score": score, "progress": round(progress, 1), "filename": filename, "model": final_model,
-                "service": target["name"], "backup": backup or None,
-                "action": parsed.get("action"), "original_action": parsed.get("original_action"),
-                "confidence": max([c for c in confidences if isinstance(c, (int, float))] or [0]),
-                "summary": parsed.get("summary"), "observation": parsed.get("observation"),
-                "with_reference": used_reference, "filter": self.persistent_filter,
-                "confirmed": parsed.get("confirmed"), "second_look": confirm,
-                "local_score": (local or {}).get("score"), "trigger": (local or {}).get("why") or "motion",
-            }, img_path, ref_path if used_reference else None)
-            if recorded:  # the dashboard asks the person about this alarm (right / false / ignore) with its picture
-                self.last_analysis["alert_id"] = recorded.get("id")
-                self.last_analysis["image"] = recorded.get("image")
-            # 1.125: the online AI sees no problem where the local model had a doubt: the local model learns it, for a while
-            # 1.132.4: not a stop the second look did not confirm: the first look saw a problem there
-            if (normalize_action(parsed.get("action")) == "CONTINUE" and not parsed.get("original_action") and local
-                    and local.get("vector") is not None and (local.get("score") or 0) >= self.local_doubt):
-                false_memory.add(local["vector"], local["score"], "online", (recorded or {}).get("id") or round(time.time()), local.get("model"))
-        except Exception as e:
-            print(f"[OPENCV] AI call fail: {e}")
-            traceback.print_exc()
-
-RECORDINGS_DIR = os.path.join(DATA_DIR, "recordings")
-recorder = Recorder(RECORDINGS_DIR, cv2 if HAS_CV2 else None, RELEASE)
-detector = LightDetector()
-detector.apply_config(backend_config.snapshot())  # the saved thresholds (or the defaults) apply from the first check
-recorder.configure(backend_config.snapshot()["record"], backend_config.snapshot()["record_max_mb"])
-from print_review import PrintReviews, PROBLEMS as REVIEW_PROBLEMS  # noqa: E402  (1.103: how each print went)
-from personal_layer import PersonalLayer, keep_examples, forget_kept  # noqa: E402  (1.107: the local model's layer of each printer)
-import local_model  # noqa: E402  (1.106: the local model)
-
-LOCAL_MODEL_OWN_DIR = os.path.join(DATA_DIR, "model")             # a model trained by the person (ml/), if any
-LOCAL_MODEL_BASE_DIR = os.path.join(REPO_DIR, "models", "base")   # the model that comes with KlippEye
-
-
-class LocalAi:
-    """The local model in use (1.106): the person's own (data folder → model/) or the one that comes with KlippEye
-    (models/base/); none: the monitor works without. Loaded once, again with reload()."""
-
-    def __init__(self):
-        self.lock = threading.Lock()
-        self.model, self.source, self.error = None, None, ""
-        self.reload()
-
-    def reload(self):
-        with self.lock:
-            self.model, self.source, self.error = None, None, ""
-            if not HAS_CV2:
-                self.error = "OpenCV missing"
-                return
-            for source, folder in (("own", LOCAL_MODEL_OWN_DIR), ("base", LOCAL_MODEL_BASE_DIR)):
-                try:
-                    model = local_model.load(folder, cv2, np)
-                except local_model.ModelError as error:
-                    self.error = "%s: %s" % (folder, error)
-                    print("[LOCAL] model not usable: %s" % self.error)
-                    continue
-                if model is not None:
-                    self.model, self.source = model, source
-                    print("[LOCAL] model %s (%s) from %s" % (model.version, source, folder))
-                    return
-
-    def predict(self, frame):
-        """-> (score 0..1, embedding) or None (no model, or it failed: said once in the log)."""
-        with self.lock:
-            model = self.model
-        if model is None:
-            return None
-        try:
-            return model.predict(frame)
-        except Exception as error:  # noqa: BLE001 - the monitor goes on without it
-            if not self.error:
-                print("[LOCAL] the model failed: %s" % error)
-            self.error = str(error)[:200]
-            return None
-
-    def info(self):
-        model = self.model
-        if model is None:
-            return {"available": False, "error": self.error}
-        return {"available": True, "source": self.source, "version": model.version, "threshold": model.threshold, "size": model.size,
-                "trained_on": model.info.get("trained_on"), "measured": model.info.get("measured"), "error": self.error}
-
-
-local_ai = LocalAi()
-
-
-def model_levels():
-    """1.130: the «in doubt» and «sure» levels the local model in use was measured with (model.json "levels", in %), or
-    None: a model whose scores are calibrated says where its doubt and its certainty start."""
-    model = local_ai.model
-    levels = (model.info.get("levels") if model is not None else None) or None
-    try:
-        doubt, sure = int(levels["doubt"]), int(levels["sure"])
-    except (TypeError, KeyError, ValueError):
-        return None
-    return (doubt, sure) if 5 <= doubt < sure <= 99 else None
-
-
-def effective_config(values):
-    """The settings the monitor uses: the saved ones, except «in doubt from» and «sure from» while they are still the
-    defaults (35 %, 80 %): then the local model's own levels, when it has them (1.130)."""
-    levels = model_levels()
-    if levels and values.get("local_doubt") == monitor_config.LOCAL_DOUBT_DEFAULT and values.get("local_sure") == monitor_config.LOCAL_SURE_DEFAULT:
-        values = dict(values, local_doubt=levels[0], local_sure=levels[1])
-    return values
-
-
-detector.apply_config(effective_config(backend_config.snapshot()))   # 1.130: with the local model's levels, now it is loaded
-personal = PersonalLayer(DATA_DIR, np, cv2 if HAS_CV2 else None)   # 1.107: what this printer learned (optional)
-from false_alarms import FalseAlarms  # noqa: E402  (1.125: the false alarms the local model learns live)
-false_memory = FalseAlarms(DATA_DIR, np, cv2 if HAS_CV2 else None)
-personal.configure(backend_config.snapshot()["personal_learning"])
-
-
-_keep_lock = threading.Lock()
-
-
-def keep_examples_now():
-    """1.125: the examples of the answers and the labelled recordings copied apart (personal_layer.keep_examples), so
-    deleting recordings or old answers takes nothing from the personal layer. Also when the layer is off: what the
-    person taught is there the day it is switched on."""
-    with _keep_lock:
-        try:
-            return keep_examples(DATA_DIR, cv2 if HAS_CV2 else None)
-        except Exception as error:  # a help only
-            print("[PERSONAL] examples not kept apart: %s" % error)
-            return 0
-
-
-def keep_examples_later():
-    threading.Thread(target=keep_examples_now, name="keep-examples", daemon=True).start()
-
-
-def personal_view():
-    """1.130: the part of the picture the monitor's main view is (the bed, rounded), for the personal layer's examples."""
-    box = detector._bed_box(z=0.0) if HAS_CV2 else None   # the bed alone: the nozzle's height of the last print would change it
-    return tuple(round(float(v), 3) for v in box) if box else None
-
-
-def memory_version():
-    """The false alarms' embeddings are valid for this base model and this view of the pictures (1.132.2: after a
-    calibration the monitor looks at another part of the picture, and they are described again), or None."""
-    model = local_ai.model
-    if model is None:
-        return None
-    view = personal_view()
-    return model.version if not view else "%s|%s" % (model.version, ",".join("%.3f" % v for v in view))
-
-
-def personal_stale():
-    """1.130: the personal layer was taught to another base model, or on another view of the pictures."""
-    layer, model = personal.layer, local_ai.model
-    if not layer or model is None:
-        return False
-    view = personal_view()
-    return layer.get("version") != model.version or tuple(layer.get("view") or ()) != tuple(view or ())
-
-
-def train_personal_later(why=""):
-    """Trains the personal layer again in the background (after an answer, an import, a new base model): only when it
-    is on and there is a model; one training at a time."""
-    if not (personal.enabled and local_ai.model is not None) or personal.training:
-        return False
-
-    def run():
-        personal.view = personal_view()   # 1.130: the examples looked at as the monitor looks: the bed
-        info = personal.train(local_ai.model)
-        print("[PERSONAL] trained%s: %s" % (" (" + why + ")" if why else "", {k: info.get(k) for k in ("trained", "examples", "failed", "fine", "error")}))
-    threading.Thread(target=run, daemon=True).start()
-    return True
-
-
-REVIEWS_DIR = os.path.join(DATA_DIR, "reviews")
-reviews = PrintReviews(REVIEWS_DIR, cv2 if HAS_CV2 else None)
-reviews.configure(backend_config.snapshot()["print_review"])
-
-
-def set_backend_config(changes):
-    """Changes thresholds: checks them, saves them in monitor.json and puts them in use. -> (errors, changed keys)."""
-    errors, changed = backend_config.update(changes)
-    if errors:
-        return errors, changed
-    values = backend_config.snapshot()
-    detector.apply_config(effective_config(values))
-    recorder.configure(values["record"], values["record_max_mb"])
-    reviews.configure(values["print_review"])
-    personal.configure(values["personal_learning"])
-    if "personal_learning" in changed and values["personal_learning"]:
-        train_personal_later("switched on")
-    if "enabled" in changed:
-        if values["enabled"]:
-            detector.start()
-        else:
-            detector.stop()
-    return errors, changed
+from monitor_core import HAS_CV2  # noqa: E402
+from monitor_core import cv2  # noqa: E402
+from monitor_core import np  # noqa: E402
+from personal_layer import forget_kept  # noqa: E402
+from print_review import PROBLEMS as REVIEW_PROBLEMS  # noqa: E402
+from recorder import ID_RE as RECORDING_ID_RE  # noqa: E402
+import print_zone  # noqa: E402
+monitor = _load_part("monitor")
 
 
 # === UPDATE CHANNEL: which commits Moonraker's update manager installs ===========================================
@@ -3300,7 +1986,7 @@ def api_backend_config_get():
         groups=monitor_config.CONFIG_GROUPS,
         spec=[{k: v for k, v in spec.items() if k != "pattern"} for spec in monitor_config.CONFIG_SPEC],
         path=MONITOR_CONFIG_PATH,
-        running=detector.running,
+        running=monitor.detector.running,
         has_cv2=HAS_CV2,
     )
 
@@ -3312,7 +1998,7 @@ def api_backend_config_set():
     if not isinstance(body, dict):
         return backend_config_reply(False, 400, errors={"_": "a JSON object is needed"})
     changes = body.get("values") if isinstance(body.get("values"), dict) else body
-    errors, changed = set_backend_config(changes)
+    errors, changed = monitor.set_backend_config(changes)
     if errors:
         return backend_config_reply(False, 400, errors=errors)
     return backend_config_reply(changed=changed)
@@ -3324,7 +2010,7 @@ def api_backend_config_reset():
     body = request.get_json(silent=True) or {}
     keys = body.get("keys") if isinstance(body.get("keys"), list) else None
     defaults = monitor_config.config_defaults()
-    errors, changed = set_backend_config({key: defaults[key] for key in (keys or defaults) if key in defaults})
+    errors, changed = monitor.set_backend_config({key: defaults[key] for key in (keys or defaults) if key in defaults})
     if errors:
         return backend_config_reply(False, 400, errors=errors)
     return backend_config_reply(changed=changed)
@@ -3334,20 +2020,20 @@ def api_backend_config_reset():
 def api_detector_status():
     answer = {
         "ok": True,
-        "enabled": detector.enabled,
-        "running": detector.running,
+        "enabled": monitor.detector.enabled,
+        "running": monitor.detector.running,
         "has_cv2": HAS_CV2,
-        "stats": dict(detector.stats),
-        "real_print_started": detector.stats.get("real_print_started", False),
-        "real_print_reason": detector.stats.get("real_print_reason", ""),
-        "progress": detector.stats.get("progress", 0),
-        "roi": detector.roi,
-        "sensitivity": detector.sensitivity,
-        "local_available": local_ai.model is not None,   # 1.124: the dashboard shows the local model's score next to OpenCV's
-        "local_enabled": detector.local_enabled,
-        "local_doubt": detector.local_doubt,   # 1.198.10: the Home strip needs only these two, not the model's page
-        "local_sure": detector.local_sure,
-        "score_threshold": detector.limits()[0],
+        "stats": dict(monitor.detector.stats),
+        "real_print_started": monitor.detector.stats.get("real_print_started", False),
+        "real_print_reason": monitor.detector.stats.get("real_print_reason", ""),
+        "progress": monitor.detector.stats.get("progress", 0),
+        "roi": monitor.detector.roi,
+        "sensitivity": monitor.detector.sensitivity,
+        "local_available": monitor.local_ai.model is not None,   # 1.124: the dashboard shows the local model's score next to OpenCV's
+        "local_enabled": monitor.detector.local_enabled,
+        "local_doubt": monitor.detector.local_doubt,   # 1.198.10: the Home strip needs only these two, not the model's page
+        "local_sure": monitor.detector.local_sure,
+        "score_threshold": monitor.detector.limits()[0],
     }
     if request.args.get("with") == "last_analysis":  # 1.198.15: the Home strip asks once, not twice
         try:
@@ -3360,17 +2046,17 @@ def api_detector_status():
 def api_alert_history():
     """The monitor's last alerts (with the AI verdict and the picture names), newest first."""
     try:
-        limit = max(1, min(ALERT_HISTORY_KEEP, int(request.args.get("limit", 20))))
+        limit = max(1, min(monitor.ALERT_HISTORY_KEEP, int(request.args.get("limit", 20))))
     except ValueError:
         limit = 20
-    return jsonify({"ok": True, "alerts": read_alert_history(limit)})
+    return jsonify({"ok": True, "alerts": monitor.read_alert_history(limit)})
 
 
 @app.route("/api/print/alerts/image/<name>", methods=["GET"])
 def api_alert_image(name):
     if not re.fullmatch(r"\d{8}-\d{6}-(now|before)\.jpg", name):
         return jsonify({"ok": False, "error": "invalid name"}), 404
-    path = os.path.join(ALERT_HISTORY_DIR, name)
+    path = os.path.join(monitor.ALERT_HISTORY_DIR, name)
     if not os.path.isfile(path):
         return jsonify({"ok": False, "error": "picture not found"}), 404
     return send_file(path, mimetype="image/jpeg", max_age=0)
@@ -3378,9 +2064,9 @@ def api_alert_image(name):
 
 def last_analysis_payload():
     """The last AI analysis as the dashboard reads it (also inside the detector status, with=last_analysis)."""
-    if not detector.last_analysis:
-        return {"ok": True, "has_analysis": False, "stats": dict(detector.stats)}
-    la = detector.last_analysis
+    if not monitor.detector.last_analysis:
+        return {"ok": True, "has_analysis": False, "stats": dict(monitor.detector.stats)}
+    la = monitor.detector.last_analysis
     return {
         "ok": True,
         "has_analysis": True,
@@ -3394,7 +2080,7 @@ def last_analysis_payload():
         "alert_id": la.get("alert_id"),
         "image": la.get("image"),
         "answer": la.get("answer"),   # the person's answer from the print card: "right" | "false" | "ignore" | None
-        "stats": dict(detector.stats)
+        "stats": dict(monitor.detector.stats)
     }
 
 
@@ -3406,8 +2092,6 @@ def api_print_last_analysis():
     except Exception as e:
         return jsonify({"error": str(e)}), 500
 
-ALERT_LABELS = ("false", "right")
-ALERT_ANSWERS = ("right", "false", "ignore")
 
 
 @app.route("/api/print/last_analysis/answer", methods=["POST"])
@@ -3417,95 +2101,17 @@ def api_last_analysis_answer():
     the AI badge back to green until the next alarm."""
     body = request.get_json(silent=True)
     answer = body.get("answer") if isinstance(body, dict) else None
-    if answer not in ALERT_ANSWERS:
+    if answer not in monitor.ALERT_ANSWERS:
         return jsonify({"ok": False, "error": "answer must be right, false or ignore"}), 400
-    la = detector.last_analysis
+    la = monitor.detector.last_analysis
     if not la:
         return jsonify({"ok": False, "error": "no alarm to answer"}), 409
     la["answer"] = answer
-    if answer in ALERT_LABELS and la.get("alert_id"):
-        label_alert(la["alert_id"], answer)
+    if answer in monitor.ALERT_LABELS and la.get("alert_id"):
+        monitor.label_alert(la["alert_id"], answer)
     return jsonify({"ok": True, "answer": answer, "alert_id": la.get("alert_id")})
 
 
-def label_alert(alert_id, label, session=None):
-    """The person's verdict on an alarm: "false" (false alarm), "right" (there was a problem) or None (not said).
-    Written in the alert history and in the recording of that print. -> the entry, or None when there is no such alarm.
-    1.26.2: an alarm that already left the history (it keeps the last ALERT_HISTORY_KEEP) is labelled in its recording
-    (`session`, or the recording that has it)."""
-    with _history_lock:
-        log = os.path.join(ALERT_HISTORY_DIR, "history.jsonl")
-        try:
-            with open(log, encoding="utf-8") as fh:
-                lines = [l for l in fh.read().splitlines() if l.strip()]
-        except OSError:
-            lines = []
-        found = None
-        for index, line in enumerate(lines):
-            try:
-                entry = json.loads(line)
-            except ValueError:
-                continue
-            if entry.get("id") == alert_id:
-                if label is None:
-                    entry.pop("label", None)
-                else:
-                    entry["label"] = label
-                lines[index] = json.dumps(entry, ensure_ascii=False)
-                found = entry
-        if found is None:
-            for sid in ([session] if session else []) + [i for i in reversed(recorder.ids()) if i != session]:
-                entry = recorder.label_alert(sid, alert_id, label)
-                if entry is not None:
-                    return entry
-            return None
-        atomic.write_text(log, "\n".join(lines) + "\n")
-    if found.get("session"):
-        recorder.label_alert(found["session"], alert_id, label)
-    _learn_from_label(found, label)
-    return found
-
-
-def _learn_from_label(entry, label):
-    """1.125: the person's «false alarm» teaches the local model that scene (false_alarms.py) until forgotten; «right»
-    forgets it and the same scene; no label any more forgets that alarm."""
-    try:
-        alert_id = entry.get("id")
-        if label != "false":
-            vector = _alarm_vector(entry) if label == "right" else None
-            false_memory.forget(key=alert_id, near=vector, model=memory_version())
-            return
-        vector = _alarm_vector(entry)
-        if vector is not None:
-            score = entry.get("local_score")
-            if not isinstance(score, (int, float)) and entry.get("outcome") == "local model":
-                score = entry.get("confidence")   # an alarm of the local model alone: its score
-            if not isinstance(score, (int, float)):
-                score = detector.local_state.get("score") or detector.local_sure
-            false_memory.add(vector, max(float(score), float(detector.local_doubt)), "person", alert_id, memory_version(),
-                             picture=cv2.imread(os.path.join(ALERT_HISTORY_DIR, os.path.basename(entry["image"]))))
-    except Exception as error:  # a help only
-        print("[LOCAL] false alarm not learned: %s" % error)
-
-
-def refresh_false_alarms():
-    """1.125: with a new base model, the person's false alarms are described again from their small pictures."""
-    model = local_ai.model
-    if model is None or not HAS_CV2:
-        return
-    try:
-        false_memory.refresh(memory_version(), lambda picture: detector.local_look(picture, cover=False)[1])
-    except Exception as error:  # a help only
-        print("[LOCAL] false alarms not described again: %s" % error)
-
-
-def _alarm_vector(entry):
-    """How the local model describes the alarm's picture (the view that counts), or None."""
-    if local_ai.model is None or not HAS_CV2 or not entry.get("image"):
-        return None
-    frame = cv2.imread(os.path.join(ALERT_HISTORY_DIR, os.path.basename(entry["image"])))
-    # the purge of the print running now is not the purge of that alarm's print: not covered
-    return detector.local_look(frame, cover=False)[1] if frame is not None else None
 
 
 @app.route("/api/print/alerts/<alert_id>/label", methods=["POST"])
@@ -3513,10 +2119,10 @@ def api_alert_label(alert_id):
     """{"label": "false" | "right" | null}: was this alarm a false alarm or a real problem?"""
     body = request.get_json(silent=True)
     label = body.get("label") if isinstance(body, dict) else "?"
-    if label not in ALERT_LABELS + (None,) or not re.fullmatch(r"\d{8}-\d{6}", alert_id):
+    if label not in monitor.ALERT_LABELS + (None,) or not re.fullmatch(r"\d{8}-\d{6}", alert_id):
         return jsonify({"ok": False, "error": "label must be false, right or null"}), 400
     session = body.get("session") if isinstance(body.get("session"), str) and RECORDING_ID_RE.fullmatch(body.get("session")) else None
-    entry = label_alert(alert_id, label, session)
+    entry = monitor.label_alert(alert_id, label, session)
     if entry is None:
         return jsonify({"ok": False, "error": "no such alarm"}), 404
     return jsonify({"ok": True, "alert": entry})
@@ -3538,45 +2144,45 @@ def api_local_model():
     if request.method == "POST" and (request.get_json(silent=True) or {}).get("test"):
         return _local_model_test()
     if request.method == "POST" and (request.get_json(silent=True) or {}).get("forget_false_alarms"):
-        gone = false_memory.forget()   # 1.125: what it learned from false alarms, forgotten
-        return jsonify({"ok": True, "forgotten": gone, "false_alarms": false_memory.info()})
+        gone = monitor.false_memory.forget()   # 1.125: what it learned from false alarms, forgotten
+        return jsonify({"ok": True, "forgotten": gone, "false_alarms": monitor.false_memory.info()})
     if request.method == "POST":
-        local_ai.reload()
-        detector.apply_config(effective_config(backend_config.snapshot()))   # 1.130: another model, maybe other levels
-        if personal_stale():
-            train_personal_later("new base model")   # the embeddings change with the model: computed again
-        refresh_false_alarms()
-    state = detector.local_state
-    levels = model_levels()
-    return _no_store(jsonify(dict(local_ai.info(), ok=True, enabled=detector.local_enabled, personal=personal.info(),
-                                  bed_view=personal_view(),   # 1.130: the bed's box the local model judges (x, y, w, h) or None
-                                  levels={"doubt": detector.local_doubt, "sure": detector.local_sure, "model": list(levels) if levels else None,
-                                          "from_model": bool(levels) and (detector.local_doubt, detector.local_sure) == levels},
-                                  false_alarms=false_memory.info(memory_version()),
+        monitor.local_ai.reload()
+        monitor.detector.apply_config(monitor.effective_config(backend_config.snapshot()))   # 1.130: another model, maybe other levels
+        if monitor.personal_stale():
+            monitor.train_personal_later("new base model")   # the embeddings change with the model: computed again
+        monitor.refresh_false_alarms()
+    state = monitor.detector.local_state
+    levels = monitor.model_levels()
+    return _no_store(jsonify(dict(monitor.local_ai.info(), ok=True, enabled=monitor.detector.local_enabled, personal=monitor.personal.info(),
+                                  bed_view=monitor.personal_view(),   # 1.130: the bed's box the local model judges (x, y, w, h) or None
+                                  levels={"doubt": monitor.detector.local_doubt, "sure": monitor.detector.local_sure, "model": list(levels) if levels else None,
+                                          "from_model": bool(levels) and (monitor.detector.local_doubt, monitor.detector.local_sure) == levels},
+                                  false_alarms=monitor.false_memory.info(monitor.memory_version()),
                                   last={k: state.get(k) for k in ("score", "at", "checks", "filtered", "asked", "why")},
-                                  folders={"own": LOCAL_MODEL_OWN_DIR, "base": LOCAL_MODEL_BASE_DIR})))
+                                  folders={"own": monitor.LOCAL_MODEL_OWN_DIR, "base": monitor.LOCAL_MODEL_BASE_DIR})))
 
 
 def _local_model_test():
     """1.124: the local model on the camera's picture now (the same views as during a print): to see whether it
     recognises a defect put in front of the camera."""
     lang = _lang()
-    if local_ai.model is None:
+    if monitor.local_ai.model is None:
         return jsonify({"ok": False, "error": bt("There is no local model in use", lang)}), 409
     try:
-        frame = camera_frame(timeout=6)
+        frame = monitor.camera_frame(timeout=6)
     except Exception:
         frame = None
     if frame is None:
         return jsonify({"ok": False, "error": bt("No picture from the camera", lang)}), 502
-    result, vector = detector.local_look(frame)
+    result, vector = monitor.detector.local_look(frame)
     if result is None:
         return jsonify({"ok": False, "error": bt("The local model could not judge the picture", lang)}), 500
     score, views, best = result
-    known = false_memory.match(vector, score, memory_version()) if score >= detector.local_doubt else None
+    known = monitor.false_memory.match(vector, score, monitor.memory_version()) if score >= monitor.detector.local_doubt else None
     return _no_store(jsonify({"ok": True, "score": score, "views": views, "best": best,
                               "known": {"source": known["source"], "score": known["score"]} if known else None,
-                              "doubt": detector.local_doubt, "sure": detector.local_sure}))
+                              "doubt": monitor.detector.local_doubt, "sure": monitor.detector.local_sure}))
 
 
 @app.route("/api/local_model/personal", methods=["POST"])
@@ -3587,19 +2193,19 @@ def api_local_model_personal():
     if not isinstance(body, dict):
         return jsonify({"ok": False, "error": "a JSON object is needed"}), 400
     if body.get("forget_imported"):
-        personal.forget_imported()
+        monitor.personal.forget_imported()
     if body.get("train") or body.get("forget_imported"):
-        if local_ai.model is None:
-            return jsonify({"ok": False, "error": "no local model installed", "personal": personal.info()}), 409
-        personal.view = personal_view()
-        personal.train(local_ai.model)
-    return jsonify({"ok": True, "personal": personal.info()})
+        if monitor.local_ai.model is None:
+            return jsonify({"ok": False, "error": "no local model installed", "personal": monitor.personal.info()}), 409
+        monitor.personal.view = monitor.personal_view()
+        monitor.personal.train(monitor.local_ai.model)
+    return jsonify({"ok": True, "personal": monitor.personal.info()})
 
 
 @app.route("/api/local_model/personal/export", methods=["GET"])
 def api_local_model_personal_export():
     """A zip of what this printer learned: the small pictures and whether each shows a failure (for another printer)."""
-    data = personal.export(socket.gethostname())
+    data = monitor.personal.export(socket.gethostname())
     response = Response(data, mimetype="application/zip")
     response.headers["Content-Disposition"] = 'attachment; filename="klippeye-examples-%s.zip"' % time.strftime("%Y%m%d")
     return _no_store(response)
@@ -3616,22 +2222,22 @@ def api_local_model_personal_import():
     if len(data) > 64 * 1024 * 1024:
         return jsonify({"ok": False, "error": "the file is too large"}), 413
     try:
-        count = personal.import_zip(data, (upload.filename if upload else "") or request.args.get("origin", ""))
+        count = monitor.personal.import_zip(data, (upload.filename if upload else "") or request.args.get("origin", ""))
     except ValueError as error:
         return jsonify({"ok": False, "error": str(error)}), 400
-    train_personal_later("examples imported")
-    return jsonify({"ok": True, "imported": count, "personal": personal.info()})
+    monitor.train_personal_later("examples imported")
+    return jsonify({"ok": True, "imported": count, "personal": monitor.personal.info()})
 
 
 @app.route("/api/print/review", methods=["GET"])
 def api_print_review():
     """{"ok", "review": the last print that ended and is not answered yet, or null; "problems": the kinds to choose from}."""
-    return jsonify({"ok": True, "enabled": reviews.enabled, "review": _review_public(reviews.pending()), "problems": list(REVIEW_PROBLEMS)})
+    return jsonify({"ok": True, "enabled": monitor.reviews.enabled, "review": _review_public(monitor.reviews.pending()), "problems": list(REVIEW_PROBLEMS)})
 
 
 @app.route("/api/print/review/<rid>/<int:n>.jpg", methods=["GET"])
 def api_print_review_picture(rid, n):
-    path = reviews.picture(rid, n)
+    path = monitor.reviews.picture(rid, n)
     if not path:
         return jsonify({"ok": False, "error": "no such picture"}), 404
     return send_file(path, mimetype="image/jpeg", max_age=86400)
@@ -3641,7 +2247,7 @@ def _alerts_of_print(review):
     """The alarms raised during a print (alert history), by file and time."""
     start, end = review.get("started") or 0, review.get("ended") or time.time()
     out = []
-    for entry in read_alert_history(ALERT_HISTORY_KEEP):
+    for entry in monitor.read_alert_history(monitor.ALERT_HISTORY_KEEP):
         when = entry.get("trigger_time")
         if not isinstance(when, (int, float)):
             try:
@@ -3662,7 +2268,7 @@ def api_print_review_answer(rid):
     if not isinstance(body, dict):
         return jsonify({"ok": False, "error": "a JSON object is needed"}), 400
     try:
-        review = reviews.answer(rid, body.get("outcome"), body.get("problems"), body.get("failed_at"))
+        review = monitor.reviews.answer(rid, body.get("outcome"), body.get("problems"), body.get("failed_at"))
     except KeyError:
         return jsonify({"ok": False, "error": "no such print"}), 404
     except ValueError as error:
@@ -3671,7 +2277,7 @@ def api_print_review_answer(rid):
     marked = 0
     if answer["outcome"] in ("ok", "failed"):
         for entry in _alerts_of_print(review):
-            if entry.get("label") in ALERT_LABELS:
+            if entry.get("label") in monitor.ALERT_LABELS:
                 continue
             if answer["outcome"] == "ok":
                 label = "false"
@@ -3679,11 +2285,11 @@ def api_print_review_answer(rid):
                 label = "right" if entry["_when"] >= answer["failed_at"] - 30 else "false"
             else:
                 continue  # failed, but from when is not known: the alarms stay for the person to judge
-            if label_alert(entry["id"], label, entry.get("session")):
+            if monitor.label_alert(entry["id"], label, entry.get("session")):
                 marked += 1
         # 1.144.0: every recording of this print (a restart splits one in two), each with the moment only where it falls
-        for sid in reversed(recorder.ids()[-30:]):
-            session = recorder.load(sid)
+        for sid in reversed(monitor.recorder.ids()[-30:]):
+            session = monitor.recorder.load(sid)
             if not session or session.get("file") != review.get("file"):
                 continue
             began, ended = session.get("started") or 0, session.get("ended") or time.time()
@@ -3695,14 +2301,14 @@ def api_print_review_answer(rid):
                     if when is None or when < began - 1:
                         when = ended if when is None else began   # no moment: the end; the failure was before this part: all of it
                     elif when > ended + 1:
-                        recorder.set_label(sid, "ok")   # this part went fine: the failure came later
+                        monitor.recorder.set_label(sid, "ok")   # this part went fine: the failure came later
                         continue
-                recorder.set_label(sid, answer["outcome"], when)
+                monitor.recorder.set_label(sid, answer["outcome"], when)
             except (KeyError, ValueError) as error:
                 print("[REVIEW] recording not labelled: %s" % error)
     if answer["outcome"] in ("ok", "failed"):
-        keep_examples_later()
-        train_personal_later("print answered")
+        monitor.keep_examples_later()
+        monitor.train_personal_later("print answered")
     return jsonify({"ok": True, "review": _review_public(review), "alarms_marked": marked})
 
 
@@ -3713,14 +2319,14 @@ import ai_precision  # noqa: E402  (1.28: how often the AI's verdict matches the
 def api_alert_precision():
     """The judged alarms (alert history and recordings) against the AI's verdicts: right and wrong stops, problems missed,
     and what each minimum confidence would have given (ai_precision.py)."""
-    sessions = [recorder.load(sid) for sid in recorder.ids()]
-    alerts = ai_precision.merge(read_alert_history(ALERT_HISTORY_KEEP), [s for s in sessions if s])
-    return _no_store(jsonify(dict(ai_precision.precision(alerts, detector.ai_min_confidence), ok=True)))
+    sessions = [monitor.recorder.load(sid) for sid in monitor.recorder.ids()]
+    alerts = ai_precision.merge(monitor.read_alert_history(monitor.ALERT_HISTORY_KEEP), [s for s in sessions if s])
+    return _no_store(jsonify(dict(ai_precision.precision(alerts, monitor.detector.ai_min_confidence), ok=True)))
 
 
 # === RECORDINGS: the pictures of the prints, to measure the monitor (recorder.py, scripts/replay.py) ================
 REPLAY_SCRIPT = os.path.join(REPO_DIR, "scripts", "replay.py")
-MEASURE_PATH = os.path.join(RECORDINGS_DIR, "measure.json")
+MEASURE_PATH = os.path.join(monitor.RECORDINGS_DIR, "measure.json")
 _measure = {"process": None, "started": None}
 _measure_lock = threading.Lock()
 
@@ -3733,21 +2339,21 @@ def _no_store(response):
 @app.route("/api/recordings", methods=["GET"])
 def api_recordings():
     """The recordings (newest first), the space they take and what the recorder is doing."""
-    return _no_store(jsonify(dict(recorder.summary(), ok=True)))
+    return _no_store(jsonify(dict(monitor.recorder.summary(), ok=True)))
 
 
 @app.route("/api/recordings/<sid>", methods=["GET"])
 def api_recording(sid):
     """One recording: its session.json and the list of its pictures (number, time, score, alarm, layer, progress)."""
-    session = recorder.load(sid)
+    session = monitor.recorder.load(sid)
     if session is None:
         return jsonify({"ok": False, "error": "no such recording"}), 404
-    frames = [{k: f.get(k) for k in ("n", "t", "score", "trig", "cool", "layer", "layers", "progress")} for f in recorder.frames(sid)]
+    frames = [{k: f.get(k) for k in ("n", "t", "score", "trig", "cool", "layer", "layers", "progress")} for f in monitor.recorder.frames(sid)]
     # 1.26: the alarms of this print with their pictures and labels as the alert history has them (the recording keeps a
     # copy made before the pictures were saved), so they can be judged right here
     # 1.26.1: "picture" is the address of the picture to show: the one in the history, else the recording's copy, else the
     # recorded frame of the alarm (when the picture's copy could not be made)
-    history = {entry.get("id"): entry for entry in read_alert_history(ALERT_HISTORY_KEEP)}
+    history = {entry.get("id"): entry for entry in monitor.read_alert_history(monitor.ALERT_HISTORY_KEEP)}
     alerts = []
     for alert in session.get("alerts") or []:
         known = history.get(alert.get("id")) or {}
@@ -3757,9 +2363,9 @@ def api_recording(sid):
                 merged[key] = known[key]
         if merged.get("image"):
             merged["picture"] = "/api/print/alerts/image/" + merged["image"]
-        elif recorder.alert_picture_path(sid, str(alert.get("id") or "")):
+        elif monitor.recorder.alert_picture_path(sid, str(alert.get("id") or "")):
             merged["picture"] = "/api/recordings/%s/alerts/%s.jpg" % (sid, alert.get("id"))
-        elif isinstance(alert.get("frame"), int) and recorder.frame_path(sid, alert["frame"]):
+        elif isinstance(alert.get("frame"), int) and monitor.recorder.frame_path(sid, alert["frame"]):
             merged["picture"] = "/api/recordings/%s/frames/%d.jpg" % (sid, alert["frame"])
         else:
             merged["picture"] = None
@@ -3770,7 +2376,7 @@ def api_recording(sid):
 
 @app.route("/api/recordings/<sid>/frames/<int:n>.jpg", methods=["GET"])
 def api_recording_frame(sid, n):
-    path = recorder.frame_path(sid, n)
+    path = monitor.recorder.frame_path(sid, n)
     if path is None:
         return jsonify({"ok": False, "error": "no such picture"}), 404
     return send_file(path, mimetype="image/jpeg", max_age=3600)
@@ -3779,7 +2385,7 @@ def api_recording_frame(sid, n):
 @app.route("/api/recordings/<sid>/alerts/<aid>.jpg", methods=["GET"])
 def api_recording_alert_picture(sid, aid):
     """The picture the AI saw for one alarm of a recording (1.26.1)."""
-    path = recorder.alert_picture_path(sid, aid)
+    path = monitor.recorder.alert_picture_path(sid, aid)
     if path is None:
         return jsonify({"ok": False, "error": "no such picture"}), 404
     return send_file(path, mimetype="image/jpeg", max_age=3600)
@@ -3792,14 +2398,14 @@ def api_recording_label(sid):
     if not isinstance(body, dict):
         return jsonify({"ok": False, "error": "a JSON object is needed"}), 400
     try:
-        label = recorder.set_label(sid, body.get("outcome"), body.get("failed_at"))
+        label = monitor.recorder.set_label(sid, body.get("outcome"), body.get("failed_at"))
     except KeyError:
         return jsonify({"ok": False, "error": "no such recording"}), 404
     except ValueError as error:
         return jsonify({"ok": False, "error": str(error)}), 400
     if label and label.get("outcome") in ("ok", "failed"):
-        keep_examples_later()
-        train_personal_later("recording labelled")
+        monitor.keep_examples_later()
+        monitor.train_personal_later("recording labelled")
     elif not label:
         forget_kept(DATA_DIR, "rec/%s/" % sid)   # the label taken away: its pictures are no examples any more
     return jsonify({"ok": True, "label": label})
@@ -3807,8 +2413,8 @@ def api_recording_label(sid):
 
 @app.route("/api/recordings/<sid>", methods=["DELETE"])
 def api_recording_delete(sid):
-    keep_examples_now()   # 1.125: its examples stay with the personal layer
-    if not recorder.delete(sid):
+    monitor.keep_examples_now()   # 1.125: its examples stay with the personal layer
+    if not monitor.recorder.delete(sid):
         return jsonify({"ok": False, "error": "no such recording"}), 404
     return jsonify({"ok": True})
 
@@ -3821,10 +2427,10 @@ def api_recordings_delete_many():
     ids = body.get("ids") if isinstance(body, dict) else None
     if not isinstance(ids, list) or not ids or len(ids) > 500 or not all(isinstance(i, str) and RECORDING_ID_RE.fullmatch(i) for i in ids):
         return jsonify({"ok": False, "error": "ids must be a list of recordings"}), 400
-    keep_examples_now()
+    monitor.keep_examples_now()
     deleted, missing = [], []
     for sid in dict.fromkeys(ids):
-        (deleted if recorder.delete(sid) else missing).append(sid)
+        (deleted if monitor.recorder.delete(sid) else missing).append(sid)
     return jsonify({"ok": True, "deleted": deleted, "missing": missing})
 
 
@@ -3856,7 +2462,7 @@ def api_measure_start():
     ids = body.get("ids") if isinstance(body, dict) else None
     compare = isinstance(body, dict) and body.get("compare") is True
     if ids is not None:
-        if not isinstance(ids, list) or not ids or len(ids) > 500 or any(not isinstance(i, str) or recorder.load(i) is None for i in ids):
+        if not isinstance(ids, list) or not ids or len(ids) > 500 or any(not isinstance(i, str) or monitor.recorder.load(i) is None for i in ids):
             return jsonify({"ok": False, "error": bt("choose at least one recording", _lang())}), 400
     with _measure_lock:
         if _measure_state()["state"] == "running":
@@ -3864,7 +2470,7 @@ def api_measure_start():
         if not os.path.isfile(REPLAY_SCRIPT):
             return jsonify({"ok": False, "error": "scripts/replay.py is missing"}), 500
         try:
-            os.makedirs(RECORDINGS_DIR, exist_ok=True)
+            os.makedirs(monitor.RECORDINGS_DIR, exist_ok=True)
             try:
                 os.remove(MEASURE_PATH)
             except OSError:
@@ -4006,7 +2612,7 @@ def api_camera_snapshot():
         return jsonify({"ok": False, "error": bt("not a camera address", _lang())}), 400
     url = camera_snapshot.absolute(camera_snapshot.clean(given), _camera_origin()) if given else snapshot_url(fresh=True)
     try:
-        r = fetch_picture(url, 8)
+        r = monitor.fetch_picture(url, 8)
         content_type = r.headers.get("Content-Type", "")
         if not r.ok or len(r.content) < 500 or not content_type.startswith("image/"):
             detail = "HTTP %s, %s, %d bytes" % (r.status_code, content_type or "?", len(r.content))
@@ -4040,7 +2646,7 @@ def _klipper_gcode(script, timeout):
 
 
 def _camera_snapshot():
-    r = fetch_picture(snapshot_url(), 5)
+    r = monitor.fetch_picture(snapshot_url(), 5)
     return r.content if r.ok and len(r.content) > 1000 else None
 
 
@@ -4234,12 +2840,6 @@ def api_camera_fit():
     return _camera_call(lambda: {"fit": camera_cal.fit()})
 
 
-def _view_changed():
-    """1.132.2: a calibration saved or forgotten: the monitor looks at another part of the picture, so the false alarms
-    and the personal layer are described again on that view. -> nothing (for _camera_call)."""
-    threading.Thread(target=refresh_false_alarms, name="false-alarms", daemon=True).start()
-    if personal_stale():
-        train_personal_later("new calibration")
 
 
 @app.route("/api/camera/calibration/save", methods=["POST"])
@@ -4247,7 +2847,7 @@ def api_camera_save():
     def save():
         saved = camera_cal.save() and camera_cal.summary()["saved"]
         if saved:
-            _view_changed()
+            monitor._view_changed()
         return {"saved": saved}
     return _camera_call(save)
 
@@ -4261,7 +2861,7 @@ def api_camera_reset():
 def api_camera_forget():
     def forget():
         done = camera_cal.forget()
-        _view_changed()
+        monitor._view_changed()
         return done
     return _camera_call(forget)
 
@@ -4280,7 +2880,7 @@ def api_camera_bed_corner():
     body = _camera_body()
     def drag():
         area = camera_cal.set_bed_corner(body.get("corner"), body.get("u"), body.get("v"))
-        _view_changed()   # 1.156.0: the watched bed changed: the false alarms are described on the new view
+        monitor._view_changed()   # 1.156.0: the watched bed changed: the false alarms are described on the new view
         return {"bed": area}
     return _camera_call(drag)
 
@@ -4290,7 +2890,7 @@ def api_camera_correction_undo():
     """1.127: {"undo": true}: the correction of a small move of the camera is not trusted: it goes (calibrate again)."""
     def undo():
         watch = camera_cal.undo_correction()
-        _view_changed()
+        monitor._view_changed()
         return {"watch": watch, "usable": camera_cal.usable()}
     return _camera_call(undo)
 
@@ -4304,11 +2904,11 @@ def api_camera_overlay():
         if overlay is None:
             raise ValueError("the camera is not calibrated")
         # phase 4c: the objects of the print running now (where the part is expected), when they are known
-        objects, known = detector.zone.get("objects"), camera_cal.bed_area()[0]
+        objects, known = monitor.detector.zone.get("objects"), camera_cal.bed_area()[0]
         overlay["zone"] = None
         if objects and known and camera_cal.saved and request.args.get("draft") != "1":
             parts = print_zone.outlines(camera_cal.calibration(), objects, overlay["position"][2], known[0], known[1])
-            overlay["zone"] = {"source": detector.zone.get("source"), "objects": len(objects),
+            overlay["zone"] = {"source": monitor.detector.zone.get("source"), "objects": len(objects),
                                "expected": [[[round(u, 4), round(v, 4)] for u, v in p] for p in parts["expected"]]}
         return overlay
     response = _camera_call(work)
@@ -4324,7 +2924,7 @@ def api_camera_check():
         return jsonify({"ok": False, "error": bt("OpenCV is missing on the Raspberry", _lang())}), 500
     def check():
         watch = camera_cal.check_moved()
-        _view_changed()
+        monitor._view_changed()
         return {"watch": watch}
     return _camera_call(check)
 # === end CAMERA CALIBRATION ===========================================================================================
@@ -4460,7 +3060,7 @@ def api_notify_test():
 def api_print_snapshot():
     """The camera's picture, as the camera made it. 1.198.11: one photo through fetch_picture, never a stream held open."""
     try:
-        answer = fetch_picture(snapshot_url(), 5)
+        answer = monitor.fetch_picture(snapshot_url(), 5)
     except requests.RequestException as error:
         return jsonify({"error": str(error)}), 502
     return Response(answer.content, status=answer.status_code, content_type=answer.headers.get("Content-Type"))
@@ -4469,11 +3069,11 @@ def api_print_snapshot():
 # start the detector when cv2 is there (unless switched off in the menu: Monitor thresholds > Monitor on)
 try:
     if HAS_CV2 and backend_config.snapshot()["enabled"]:
-        detector.start()
+        monitor.detector.start()
         print("[OPENCV] Detector started (it checks while printing)")
     elif HAS_CV2:
-        detector.enabled = False
-        detector.stats["status"] = "stopped"
+        monitor.detector.enabled = False
+        monitor.detector.stats["status"] = "stopped"
         print("[OPENCV] Detector switched off in the menu: not started")
     else:
         print("[OPENCV] Detector not started: cv2 missing")
@@ -4743,11 +3343,11 @@ def _mqtt_read_status(objects):
 
 
 def _mqtt_read_ai():
-    if not detector.enabled:
+    if not monitor.detector.enabled:
         return {"state": "off", "alarm": False, "summary": ""}
-    if not detector.in_print:
+    if not monitor.detector.in_print:
         return {"state": "idle", "alarm": False, "summary": ""}
-    la = detector.last_analysis or {}
+    la = monitor.detector.last_analysis or {}
     analysis = la.get("analysis") or {}
     alarm = analysis.get("action") in ("PAUSE", "CANCEL") and la.get("answer") not in ("false", "ignore")
     return {"state": "alarm" if alarm else "watching", "alarm": alarm, "summary": str(analysis.get("summary") or "")[:200] if alarm else ""}
@@ -4896,10 +3496,10 @@ if __name__ == "__main__":
     threading.Thread(target=_repair_at_startup, name="repair", daemon=True).start()
     threading.Thread(target=_schedule_loop, name="schedule", daemon=True).start()
     threading.Thread(target=_restart_on_new_release, name="new-release", daemon=True).start()
-    threading.Thread(target=refresh_false_alarms, name="false-alarms", daemon=True).start()   # 1.125: a new base model came with an update
-    if personal_stale():
-        train_personal_later("new base model or view")   # 1.130: what this printer learned, taught again from its examples
-    keep_examples_later()   # 1.125: the examples taught before this release, copied apart once
+    threading.Thread(target=monitor.refresh_false_alarms, name="false-alarms", daemon=True).start()   # 1.125: a new base model came with an update
+    if monitor.personal_stale():
+        monitor.train_personal_later("new base model or view")   # 1.130: what this printer learned, taught again from its examples
+    monitor.keep_examples_later()   # 1.125: the examples taught before this release, copied apart once
     _https_apply(_https_settings())  # 1.93: the encrypted entrance, when it was switched on
     _mqtt_apply(_mqtt_settings())  # 1.100: Home Assistant / MQTT, when set up
     print(f"KlippEye backend {RELEASE} (api {API_LEVEL}) - data in {DATA_DIR} - settings {'read from ' + MONITOR_CONFIG_PATH if backend_config.saved else 'default (no saved file)'}")

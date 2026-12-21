@@ -445,9 +445,9 @@ check("1.198.15: the detector status carries the last analysis when asked (one c
 check("1.198.15: /api/printer takes the paper test and the chart's sensors, and only real temperature objects",
       ba.printer_extras("manual_probe,temperature_sensor chamber,gcode_macro X,extruder1,bed_screws") == {"manual_probe": ["is_active"], "temperature_sensor chamber": ["temperature", "target", "power"], "extruder1": ["temperature", "target", "power"], "bed_screws": ["is_active"]}, ba.printer_extras("manual_probe,temperature_sensor chamber,gcode_macro X,extruder1,bed_screws"))
 
-_old = ba.detector.last_analysis
-ba.detector.last_analysis = {"analysis": {}, "raw": None}
+_old = ba.monitor.detector.last_analysis
+ba.monitor.detector.last_analysis = {"analysis": {}, "raw": None}
 check("1.198.15: an analysis with raw None does not break the status call or the last analysis", ba.app.test_client().get("/api/print/detector/status?with=last_analysis", headers=_tok).get_json()["last"]["ok"] and ba.app.test_client().get("/api/print/last_analysis", headers=_tok).status_code == 200)
-ba.detector.last_analysis = _old
+ba.monitor.detector.last_analysis = _old
 
 finish()
