@@ -64,7 +64,7 @@ score, embedding = model.predict(cv2.imread(os.path.join(paths["klippeye"], "rec
 assert 0.0 <= score <= 1.0 and embedding.shape == (1024,), (score, embedding.shape)
 report = os.path.join(root, "report.json")
 assert evaluate.main(["--model", out, "--data", paths["klippeye"], "--json", report]) == 0
-data = json.load(open(report))
+data = json.load(open(report))["other"]   # 1.198.19: these ids are not kept out
 assert len(data["prints"]) == 3 and len(data["table"]) >= 6, data["table"]
 bad = [p for p in data["prints"] if p["id"].endswith("bad")][0]
 good = [p for p in data["prints"] if p["id"].endswith("good")][0]

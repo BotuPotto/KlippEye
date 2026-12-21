@@ -29,9 +29,11 @@ prepared (zipped and shared from Google Drive); it runs in the background, so a 
    - pictures you sorted: a folder with `ok/` and `fail/`;
    - prints going well, from many printers (1.130): `python ml/download.py --bambu` (or `--bambu-only`, no Roboflow key)
      also downloads the [Bambu Timelapse Dataset](https://huggingface.co/datasets/v2thegreat/bambu-timelapse-dataset)
-     (CC BY 4.0, ~3 GB) and takes 8 pictures from each timelapse. A timelapse whose last picture the current model takes
-     for a failure is left out by itself (`doubtful.txt`); name more in `ml/data/bambu-timelapses/failed.txt` after
-     looking at `last-pictures/` (`python ml/contact_sheet.py ml/data/bambu-timelapses/last-pictures` puts them
+     (the licence is read from a one-line `license:` in the dataset's own README, and the dataset is left out when it is missing or not open; ~3 GB) and takes
+     8 pictures from each timelapse; one found twice counts once. No model scores the timelapses unless you pass
+     `--model DIR` (a timelapse whose last picture that model takes for a failure goes to `doubtful.txt`): the model
+     being replaced would choose part of its own training data. Name the failed ones in
+     `ml/data/bambu-timelapses/failed.txt` after looking at `last-pictures/` (`python ml/contact_sheet.py ml/data/bambu-timelapses/last-pictures` puts them
      on numbered sheets). `--auto` reads them as fine prints.
 
    The base model, the one shipped to everyone, is trained on public, varied pictures and, since 1.135.0, on a few
@@ -44,7 +46,11 @@ prepared (zipped and shared from Google Drive); it runs in the background, so a 
 
    Prints kept for measuring (1.150.0): `models/base/kept-out.txt` lists them, one start of an id per line. `datasets.py
    --klippeye` skips each one and the answer given about the same print, and says how many it skipped. A print that was
-   recorded and answered is now one print there too, as in `evaluate.py`.
+   recorded and answered is now one print there too, as in `evaluate.py`. 1.198.19: the guard works for every source:
+   when a picture's path holds `/recordings/<id>/` or `/reviews/<id>/` of a listed print (a `--folders` copy of the
+   recordings, say), `datasets.py` stops before writing the list, and `train.py` refuses a list that holds one (a
+   `prepared.zip` made elsewhere). A pasted picture (`--paste`) takes the group of the picture it was pasted on, so a
+   near-copy of a training picture never lands in the pictures kept aside. The Kaggle notebook clones `main`.
 2. The list of pictures: `pip install -r ml/requirements.txt` then
    `python ml/datasets.py --yolo ./spaghetti --klippeye ./klippeye-data --out ml/work`
    (`--fail-classes a,b` to name the failure classes of a dataset; `--empty-is-ok` when its pictures without boxes are fine prints).
@@ -62,9 +68,12 @@ prepared (zipped and shared from Google Drive); it runs in the background, so a 
    a 70% is right about 7 times in 10), and the threshold is the lowest that keeps 9 alarms out of 10 right while taking
    at most 3 fine pictures in 100 for failures.
 4. Measuring: `python ml/evaluate.py --model ml/out/model --data ./klippeye-data` gives, for several thresholds, the false
-   alarms per hour on fine prints and the failed prints caught (and how late). It also runs on the Raspberry. If the model
-   learned from those prints, add `--trained`: it warns that the numbers are too good, and the report says so. The Colab
-   notebook does this, because it measures on the prints it just trained on.
+   alarms per hour on fine prints and the failed prints caught (and how late). It also runs on the Raspberry. Since
+   1.198.19 it writes one table for the kept-out prints (`models/base/kept-out.txt`, in no training list: the measure to
+   trust) and one for the others, which the model may have learned from (too good), with no flag to set. The
+   «monitor» and «+ motion» rows are the model's own rule: the false-alarm memory and the personal layer, which the
+   monitor on the Raspberry adds, are not in them. `model.json` keeps a `provenance` entry (git commit, seed, SHA-256
+   of the list of pictures, version of each downloaded dataset).
 
 `ml/tests/test_tools.py` (no PyTorch, part of `tests/run_all.sh`) and `ml/tests/smoke_train.py` (the CI's «Local model»
 job) check the chain on synthetic pictures.

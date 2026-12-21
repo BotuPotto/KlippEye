@@ -15,12 +15,13 @@ user-facing guide; this file holds the owner's setup (Colab, Kaggle, his Google 
   2. `%cd KlippEye`
   3. `import os; from google.colab import userdata; os.environ["ROBOFLOW_API_KEY"]=userdata.get("ROBOFLOW_API_KEY")`
   4. `!mkdir -p ml/data/bambu-timelapses && cp models/base/bambu-failed.txt ml/data/bambu-timelapses/failed.txt &&
-     python ml/download.py --bambu --model '' 2>&1 | tail -20`
+     python ml/download.py --bambu 2>&1 | tail -20`
   5. `!python ml/datasets.py --auto ml/data --hard-cases 0.3 --paste 0.2 --mine models/base --out ml/work 2>&1 | tail -25`
   6. `!python ml/train.py --manifest ml/work/manifest.csv --out ml/out/model2 --epochs 15 --workers 2 2>&1 | grep -v Warning | tail -40`
   7. zip `ml/out/model2` with `ml/data/CREDITS.md` and a contact sheet of 40 pasted pictures (`ml/contact_sheet.py`),
      then `files.download` → it lands in the Downloads folder (maybe first under a `.tmp` name).
-- `--model ''`: Bambu timelapses are filtered by hand (`failed.txt`, from `models/base/bambu-failed.txt`).
+- Bambu timelapses are filtered by hand (`failed.txt`, from `models/base/bambu-failed.txt`); since 1.198.19 `download.py`
+  scores nothing with a model unless `--model DIR` is given, so `--model ''` is no longer needed.
 - The data chain: `download.py` (Roboflow datasets of `ml/sources.json` + Bambu timelapses on Hugging Face, licence
   filter) → `datasets.py` (manifest with weights; `--hard-cases` draws purge lines/blobs/strands/brims on fine pictures;
   `--paste` pastes public spaghetti and clean bed pieces; `--mine` weighs the current model's mistakes) → `train.py`
@@ -40,7 +41,7 @@ user-facing guide; this file holds the owner's setup (Colab, Kaggle, his Google 
   never «Connetti» / «Connetti senza GPU» (that is a CPU runtime). Retry every ~3 h (`send_later`). With a GPU, one-line
   cells, never ctrl+F10 (the notebook's own cells follow):
   1. `from google.colab import drive; drive.mount('/content/drive')`: the owner must click «Connetti a Google Drive».
-  2. `!git clone -q https://github.com/BotuPotto/KlippEye -b paste-failures && pip install -q -r KlippEye/ml/requirements.txt && nvidia-smi -L`
+  2. `!git clone -q https://github.com/BotuPotto/KlippEye -b main && pip install -q -r KlippEye/ml/requirements.txt && nvidia-smi -L`
   3. `%cd /content/KlippEye`
   4. `!unzip -q /content/drive/MyDrive/klippeye-training/prepared.zip && wc -l ml/work/manifest.csv` (47,973 lines)
   5. step 6 of the Colab part **without** `| tail -40` (each epoch shows) and with
