@@ -10,7 +10,7 @@ This release fixes places where KlippEye talked to Moonraker the wrong way. The 
 - Opening a configuration file no longer asks first for an address that does not exist, and a refused save shows the server's reason.
 - The console reads the stored lines every 3 seconds instead of twice a second while the live connection is open.
 - An error that only contains «print», for example the folder `printer_data`, is no longer read as a print in progress.
-- Importing a camera from the printer keeps a half turn (180°) as mirror and flip, and says what was imported. A quarter turn (90° or 270°) cannot be kept by the main camera: the camera is not imported and a message says so.
+- Importing a camera from the printer keeps a half turn (180°) as mirror and flip, and says what was imported. A quarter turn (90° or 270°) cannot be kept by the main camera: the camera is not imported and a message says so. You see it turned by choosing it in the camera card's menu.
 
 ## 1.201.1
 

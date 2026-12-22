@@ -48,7 +48,8 @@ function sharedWebcams() {
 
 /**
  * The cameras to choose from: { id, name, method, address, fps, flipH, flipV }. "main" is the settings' camera; a webcam
- * that is the same camera (same method and address) is left out, and so are the kinds this dashboard cannot show.
+ * that is the same camera (same method and address) is left out unless it is turned a quarter (the main one cannot be),
+ * and so are the kinds this dashboard cannot show.
  */
 function useCameraList() {
   const { settings } = useSettings();
@@ -63,7 +64,7 @@ function useCameraList() {
   const camera = settings.camera;
   const main = { id: "main", name: tx("Camera"), method: camera.method, address: camera.urls[camera.method], snapshot: camera.snapshot, fps: camera.fps, flipH: camera.flipH, flipV: camera.flipV };
   const others = webcams
-    .filter((cam) => cam.method && !(cam.method === main.method && cam.address === main.address))
+    .filter((cam) => cam.method && ([90, 270].includes(cam.rotation) || !(cam.method === main.method && cam.address === main.address)))
     .map((cam) => ({ id: "w:" + cam.name, name: cam.name, method: cam.method, address: cam.address, fps: cam.fps || camera.fps, snapshot: cam.snapshot, flipH: cam.flipH, flipV: cam.flipV, rotation: cam.rotation, ratio: cam.ratio }));
   return [main].concat(others);
 }
