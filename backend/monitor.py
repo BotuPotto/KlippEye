@@ -46,7 +46,7 @@ _history_lock = threading.Lock()
 AI_RATE_RETRY_MAX_S = 30  # a 429 that asks to wait longer than this is not retried (the alarm says the AI was busy)
 AI_QUOTA_PAUSE_S = 600  # 1.102: a 429 with no time given: the AI is left alone this long
 PART_HIDDEN = 0.6        # 1.123: the toolhead and the gantry cover this much of the part in the picture: it is hidden
-HIDDEN_WAIT_S = 90       # 1.123: a question to the AI put off because the part was hidden is asked within this time
+HIDDEN_WAIT_S = 90       # 1.123: a question to the AI put off because the part is hidden waits at most this long
 CONFIRM_HIDDEN_WAIT_S = 30  # 1.123: the second look waits up to this long for the toolhead to leave the part
 LOCAL_CHANGE_MEMORY_S = 300  # 1.124: a change the motion detection saw is looked at closer by the local model for 5 minutes,
                              # also once the background has absorbed it (a part come off does not move any more)
@@ -217,7 +217,8 @@ class LightDetector(FrameJudge):
         self.local_state = {}  # 1.106: the local model's last look (score, when, runs of sure / doubtful looks, counts)
         self.local_vec = None  # 1.125: how the model described the picture of its last look (the view that counted)
         self.purge = None      # 1.125: {"before", "before_pos", "marks", "done", "share"} of this print
-        self.ai_down = set()  # 1.198.22: the services whose last question found no connection (the status says so, not «limit used up»)
+        self.ai_down = set()  # 1.198.22: the services whose last question failed, not for a limit (the status does not say «limit used up»)
+        self.ai_fails = {}    # 1.201.3: "service/model" -> its failures in a row: the second one rests it
         self.ai_quota = {}  # 1.102/1.104: "service/model" -> the time its limit is used up until (429): not asked before
         self.last_analysis = None  # last AI result, formatted; None again at the start and at the end of every print (1.25)
         self.in_print = False  # a print (printing or paused) was running at the last look
@@ -225,6 +226,7 @@ class LightDetector(FrameJudge):
         self.next_cool_frame = 0.0
         self.print_seen = None   # 1.198.10: (file, total_duration) at the last look
         self.next_state_read = 0.0
+        self.check_error = None  # 1.201.3: the last error of the state read, written in the log once
         self.ask_local = None    # 1.198.10: the local model's look of a question put off while the toolhead hides the part
         self.cpu_mark = None  # (wall time, process CPU time) at the start of the current measuring window
         self.check_ms = None
@@ -262,6 +264,7 @@ class LightDetector(FrameJudge):
             self.cooldown_until = 0   # 1.198.22: the rest after an alarm was the print before's: a queued print is watched at once
             self.print_real_at = None   # the warm-up, the objects and the background are the new print's own
             self.zone, self.zone_reading = {}, None
+            self.ask_waiting = self.ask_local = None   # 1.201.3: a question put off is the print before's too
             self._reset_reference()
             self._local_stats()
         if printing != self.in_print:
@@ -426,6 +429,7 @@ class LightDetector(FrameJudge):
                     continue
                 # is a print running, and has it really started?
                 try:
+                    last_error, self.check_error = self.check_error, None
                     status = host.moonraker_status("print_stats&extruder&display_status&virtual_sdcard&toolhead&heater_bed&motion_report=live_position&exclude_object=objects")
                     ps = status.get("print_stats") or {}
                     state = ps.get("state", "")
@@ -472,7 +476,9 @@ class LightDetector(FrameJudge):
                         self.print_real_at = time.time()
 
                 except Exception as e:
-                    print(f"[DETECTOR] real_print check err: {e}")
+                    self.check_error = re.sub(r"0x[0-9a-f]+", "", str(e))   # the object's address changes every time
+                    if self.check_error != last_error:
+                        print(f"[DETECTOR] real_print check err: {e}")
                     if isinstance(e, requests.RequestException):
                         self.stats["status"] = "Moonraker does not answer"   # 1.148.0
                     self._nap(generation, 3)
@@ -718,12 +724,17 @@ class LightDetector(FrameJudge):
         state["sure_run"] = state.get("sure_run", 0) + 1 if sure else 0
         state["doubt_run"] = state.get("doubt_run", 0) + 1 if doubt else 0
         self._local_stats()
-        if not self.ai_online:
-            # 1.119: the local model alone (the online AI switched off): three sure looks in a row propose a pause
+        if not self._online_ai_usable():
+            # 1.119, 1.164.0 (owner, 1 Dec): no online AI can answer (switched off, no key, quota used up, no service
+            # answers): the local model judges alone. 1.201.3: an alarm of the motion detection, which asks nobody, takes
+            # back the rest it started and keeps the runs: a failure that moves raises one at every third check
+            if triggered:
+                self.cooldown_until = min(self.cooldown_until, now)
             if state["sure_run"] >= 3 and now >= self.cooldown_until:
                 state["sure_run"] = state["doubt_run"] = 0
                 self.cooldown_until = now + self.cooldown_sec
                 self._local_verdict(score, frame)
+                self._local_stats()
             state["why"] = None
             return False
         why = None
@@ -739,16 +750,6 @@ class LightDetector(FrameJudge):
             why = monitor_core.ask_rule(state["sure_run"], state["doubt_run"], early)
         if why and why != "motion+local" and now < self.cooldown_until:
             why = None   # resting after an alarm: the local model waits too
-        if why == "local_sure" and not self._online_ai_usable():
-            # 1.164.0 (owner, 1 Dec): no online AI can answer (no key, quota used up): the local model judges alone, as
-            # when the online AI is off; three sure looks propose a pause and the automatic pause setting decides
-            if state["sure_run"] >= 3:
-                state["sure_run"] = state["doubt_run"] = 0
-                self.cooldown_until = max(self.cooldown_until, now + self.cooldown_sec)
-                self._local_verdict(score, frame)
-            state["why"] = None
-            self._local_stats()
-            return False
         if why:
             state["asked"] = state.get("asked", 0) + 1
             state["sure_run"] = state["doubt_run"] = 0
@@ -847,12 +848,18 @@ class LightDetector(FrameJudge):
 
     def _put_off_when_hidden(self, ask, now):
         """1.123: a question for the online AI while the toolhead hides the part is put off (the AI would see an empty
-        bed, and the call is spent for nothing) and asked at the first round the part shows again, within HIDDEN_WAIT_S.
+        bed, and the call is spent for nothing) and asked at the first round the part shows again. 1.201.3: after
+        HIDDEN_WAIT_S it is asked anyway: a part that is always hidden was never asked about. A question waiting when no
+        service can be asked any more is dropped: its rest would be 90 s in which nobody looks.
         -> whether to ask now."""
-        if not self.ai_online:
+        if not ask and self.ask_waiting is None:
+            return False   # no question: the services are not read
+        if not self._online_ai_usable():
+            self.ask_waiting = self.ask_local = None
             return ask
+        waited = self.ask_waiting is not None and now - self.ask_waiting > HIDDEN_WAIT_S
         if ask:
-            if self._hides_part():
+            if not waited and self._hides_part():
                 self.ask_waiting = self.ask_waiting or now
                 self.ask_local = self.ask_local or self._local_dict(now)
                 # 1.132.4: the rest starts when the question goes: during it the loop does not look, the question would be lost
@@ -862,13 +869,10 @@ class LightDetector(FrameJudge):
                 return False
             self.ask_waiting = self.ask_local = None
             return True
-        if self.ask_waiting is not None:
-            if now - self.ask_waiting > HIDDEN_WAIT_S:
-                self.ask_waiting = self.ask_local = None
-            elif not self._hides_part():
-                self.ask_waiting = None
-                self.cooldown_until = max(self.cooldown_until, now + self.cooldown_sec)
-                return True
+        if self.ask_waiting is not None and (waited or not self._hides_part()):
+            self.ask_waiting = None
+            self.cooldown_until = max(self.cooldown_until, now + self.cooldown_sec)
+            return True
         return False
 
     def _part_places(self, objects, z):
@@ -998,6 +1002,23 @@ class LightDetector(FrameJudge):
         now = time.time() if now is None else now
         return [t for t in chain if self.ai_quota.get(t["provider"] + "/" + t["model"], 0) <= now]
 
+    def _count_failure(self, key, result):
+        """A service that cannot answer is left alone as after a 429, so the local model can judge alone. 1.198.9: at
+        once with no connection (a read timeout is not) or a key refused; 1.201.3: at once with a model that is gone (404),
+        and at the second failure in a row of any other kind (400, 5xx, timeout, an answer that cannot be read).
+        A 429 whose own waiting time is running is not a failure: the service said when to ask again."""
+        failed = not result["ok"] or result["parsed"] is None
+        (self.ai_down.add if failed and result.get("status") != 429 else self.ai_down.discard)(key)
+        if not failed:
+            self.ai_fails.pop(key, None)
+            return
+        if result.get("status") == 429 and self.ai_quota.get(key, 0) > time.time():
+            return
+        at_once = not result["ok"] and (result.get("down") or result["status"] in (401, 403, 404))
+        self.ai_fails[key] = self.ai_fails.get(key, 0) + (0 if at_once else 1)
+        if at_once or self.ai_fails[key] >= 2:
+            self.ai_quota[key] = max(self.ai_quota.get(key, 0), time.time() + AI_QUOTA_PAUSE_S)   # a longer 429 stays
+
     def _ask_chain(self, chain, *args):
         """Asks the services of `chain` in order until one answers (1.104: its limit used up, down, a key refused: the next
         one). -> (result, target that answered or the last asked, [errors of those that did not])."""
@@ -1008,10 +1029,7 @@ class LightDetector(FrameJudge):
             if self.ai_quota.get(target["provider"] + "/" + target["model"], 0) > time.time():
                 continue
             result = self._ask_ai(target, *args)
-            (self.ai_down.add if result.get("down") else self.ai_down.discard)(target["provider"] + "/" + target["model"])
-            if not result["ok"] and (result.get("down") or result["status"] in (401, 403)):
-                # 1.198.9: no connection (a read timeout is not) or a key refused: left alone as after a 429, so the local model can judge alone
-                self.ai_quota[target["provider"] + "/" + target["model"]] = time.time() + AI_QUOTA_PAUSE_S
+            self._count_failure(target["provider"] + "/" + target["model"], result)
             if result["ok"] and result["parsed"] is not None:
                 return result, target, errors
             if result["ok"]:   # 1.149.0: an answer that cannot be read is no answer: the next service is asked
@@ -1056,7 +1074,7 @@ class LightDetector(FrameJudge):
                 # every service's limit is used up (429): no question until the first is back, no alarm for each check
                 back = time.strftime("%H:%M", time.localtime(min(self.ai_quota.get(t["provider"] + "/" + t["model"], now) for t in chain)))
                 unreachable = all(t["provider"] + "/" + t["model"] in self.ai_down for t in chain)
-                self.stats["status"] = f"AI: the service could not be reached, trying again at {back}" if unreachable else f"AI: the service's limit is used up, back at {back}"
+                self.stats["status"] = f"AI: the service cannot answer, trying again at {back}" if unreachable else f"AI: the service's limit is used up, back at {back}"
                 print(f"[OPENCV] AI not asked: the limit of every service is used up until {back}")
                 return
             if now - self.last_ai_call < self.ai_cooldown:
@@ -1086,6 +1104,9 @@ class LightDetector(FrameJudge):
 
             language = host.shared_language()
             first, target, errors = self._ask_chain(free, img_path, ref_path, ref_age, score, state, filename, progress, temp_h, language, local)
+            if (not first["ok"] or first["parsed"] is None) and not self._online_ai_usable():
+                # 1.201.3: nobody answered this question: its rest ends, so the local model can judge alone now
+                self.cooldown_until = min(self.cooldown_until, time.time())
             final_model = target["model"] if target else ""
             if not first["ok"]:
                 record_alert({"outcome": f"AI error {first['status']}", "score": score, "model": final_model, "error": first["error"],

@@ -1,6 +1,8 @@
 """Release 1.148.0: the monitor's loop (audit findings 1, 2, 3, 28, 82): no crash without a model, no hang on a video stream,
 a monitor that says when it cannot see, a light that stays on is no alarm, the replay leaves the purge out like the live
 monitor. The service is loaded with its own data folder and a fake Moonraker and camera on a local port."""
+import contextlib
+import io
 import importlib.util
 import json
 import os
@@ -117,6 +119,29 @@ kb.MOONRAKER_URL = "http://127.0.0.1:1"
 check("1.148.0: Moonraker does not answer: the status says so", wait_for("Moonraker does not answer", 12) == "Moonraker does not answer", det.stats["status"])
 kb.MOONRAKER_URL = real_url
 det.stop()
+
+# --- 1.201.3: the same error of the state read is written once -----------------------------------------------------------------
+_real_read, _outcomes = kb.moonraker_status, ["down", "down", "down", "ok", "down"]
+
+
+def _state_read(query):
+    if _outcomes and _outcomes.pop(0) == "down":
+        raise kb.requests.ConnectionError("no route to <Connection at 0x%x>" % len(_outcomes))
+    return {"print_stats": {"state": "standby"}}
+
+
+def _one_pass(generation, seconds):
+    det.running = bool(_outcomes)
+
+
+det.enabled, det.cooldown_until = True, 0
+kb.moonraker_status, det._nap, det.running, _said = _state_read, _one_pass, True, io.StringIO()
+with contextlib.redirect_stdout(_said):
+    det.loop()
+kb.moonraker_status, det.running = _real_read, False
+del det._nap
+check("1.201.3: a «real_print check err» is written once while it repeats, and once more after a recovery",
+      _said.getvalue().count("real_print check err") == 2, _said.getvalue())
 
 # --- 28: a light that stays on is a global change until the background follows it -----------------------------------------
 from monitor_core import FrameJudge  # noqa: E402

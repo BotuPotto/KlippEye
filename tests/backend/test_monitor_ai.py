@@ -152,12 +152,29 @@ _d.cooldown_until = 0
 _hide["on"] = True
 _d._put_off_when_hidden(True, 2000.0)
 _hide["on"] = False
-check("... a question that waited longer than 90 s is dropped (the monitor asks again if the problem stays)", _d._put_off_when_hidden(False, 2000.0 + b_ai.monitor.HIDDEN_WAIT_S + 1) is False and _d.ask_waiting is None)
+_hide["on"] = True
+check("1.201.3: ... the head still in front after 90 s: asked anyway, and the rest starts", _d._put_off_when_hidden(False, 2000.0 + b_ai.monitor.HIDDEN_WAIT_S + 1) is True and _d.ask_waiting is None
+      and _d.cooldown_until == 2000.0 + b_ai.monitor.HIDDEN_WAIT_S + 1 + 90, (_d.cooldown_until, _d.ask_waiting))
+_d._put_off_when_hidden(True, 2500.0)
+check("... also when every check raises an alarm while the part stays hidden", _d._put_off_when_hidden(True, 2500.0 + b_ai.monitor.HIDDEN_WAIT_S + 1) is True and _d.ask_waiting is None, _d.ask_waiting)
+_d._put_off_when_hidden(True, 2600.0)
+_d.in_print = False
+_d._follow_print("printing")
+check("... a question still waiting does not pass to the next print", _d.ask_waiting is None)
+_d._follow_print("standby")
+_hide["on"] = False
+_d.cooldown_until = 0
 check("... the part visible: asked as before; no question: nothing", _d._put_off_when_hidden(True, 3000.0) is True and _d._put_off_when_hidden(False, 3003.0) is False)
 _d.ai_online = False
 _hide["on"] = True
 check("... with the local model only nothing goes online anyway: untouched", _d._put_off_when_hidden(True, 4000.0) is True)
 _d.ai_online = True
+_hide["on"] = True
+_d._put_off_when_hidden(True, 4500.0)
+_hide["on"], _d.cooldown_until = False, 0
+_d._online_ai_usable = lambda: False
+check("1.201.3: the last service goes away while a question waits: dropped, no rest starts", _d._put_off_when_hidden(False, 4503.0) is False and _d.ask_waiting is None and _d.ask_local is None and _d.cooldown_until == 0, (_d.ask_waiting, _d.cooldown_until))
+del _d._online_ai_usable
 del _d._hides_part
 check("... without a calibration it cannot be known: asked as before", _d._part_hidden() is None and _d._put_off_when_hidden(True, 5000.0) is True)
 _stop = {"spaghetti": {"detected": True, "confidence": 90}, "action": "CANCEL", "summary": "nest"}
@@ -226,8 +243,8 @@ b_ai, cur, prev = fresh_ai(_no_network)
 b_ai.monitor.detector.call_ai_analysis(cur, prev, 60)
 b_ai.monitor.detector.last_ai_call = 0
 b_ai.monitor.detector.call_ai_analysis(cur, prev, 60)
-check("1.198.22: every service rests because the network is down: the status says it could not be reached, not that the limit is used up",
-      "could not be reached" in b_ai.monitor.detector.stats.get("status", ""), b_ai.monitor.detector.stats.get("status"))
+check("1.198.22: every service rests because the network is down: the status says it cannot answer, not that the limit is used up",
+      "cannot answer" in b_ai.monitor.detector.stats.get("status", ""), b_ai.monitor.detector.stats.get("status"))
 # ---------------------------------------------------------------------------------------------------------------------
 print("== 1.104: backup services for the monitor, a second opinion from another one")
 import ai_services as _ais  # noqa: E402

@@ -45,6 +45,7 @@ function lookingText(calibration, values) {
   const masks = values.machine_masks !== false;
   if (zone && masks) return { ok: true, text: tx("The whole bed, outside the parts being printed; the toolhead and the gantry are left out.") };
   if (masks) return { ok: true, text: tx("The outer band of the rectangle; the toolhead and the gantry are left out (watching the whole bed is switched off).") };
+  if (zone) return { ok: true, text: tx("The whole bed, outside the parts being printed. The toolhead and the gantry are not left out: that is switched off.") };
   return { ok: false, text: tx("The camera is calibrated but its use is switched off (Camera calibration).") };
 }
 

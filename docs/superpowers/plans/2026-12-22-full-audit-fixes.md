@@ -14,11 +14,12 @@ by risk. Documents and leftover code come last and change no behaviour.
 
 **Spec:** `docs/audits/2026-12-22-full-audit.md`. The finding numbers below are its numbers: read each finding there
 before its task.
+Findings 81 to 91 came later, while the tasks were being done: 81 to 84 joined the task of their area, 85 to 91 are task 20.
 
 | Task | What | Findings | Status |
 |---|---|---|---|
 | 1. Cameras and Moonraker's real addresses | dashboard, backend, mock | 1, 14, 15, 16, 17, 67 | done (1.201.2, branch claude/optimistic-cannon-4arvod) |
-| 2. The monitor when nobody answers | backend, Home's badge | 2, 6, 7, 9, part of 63 | todo |
+| 2. The monitor when nobody answers | backend, Home's badge | 2, 6, 7, 9, part of 63 | done (1.201.3, branch claude/optimistic-cannon-4arvod) |
 | 3. AI services as they are today | backend, settings page, docs | 3, 8 | todo |
 | 4. Progress and weights | dashboard, notifier, backend | 31, 32 | todo |
 | 5. Print card and Home | dashboard | 5, 33, 34, 35, 53, 54, 73 | todo |
@@ -26,16 +27,17 @@ before its task.
 | 7. Commands say what happened | dashboard, backend | 21, 22, 23, 24, 29, 30, 39, 68 | todo |
 | 8. MQTT and notifier | backend, notifier, dictionaries | 20, 46, 64, 65 | todo |
 | 9. What the monitor learns | backend, recordings page | 10, 11, 12, 13, rest of 63 | todo |
-| 10. Port 80 and HTTPS | `scripts/web_front.py`, backend | 18, 19, 58, 60, 66 | todo |
+| 10. Port 80 and HTTPS | `scripts/web_front.py`, backend | 18, 19, 58, 60, 66, 83 | todo |
 | 11. Debian 11 and 13, recovery | backend, `ml/`, scripts, CI | 57, 59, 78 | todo |
 | 12. Forms keep what is typed | dashboard | 40, 41, 69 | todo |
 | 13. Pages that tell the truth, lightness | dashboard | 36, 37, 38, 42, 43, 44, 45, 70 | todo |
-| 14. Languages | dashboard, backend, `i18n.py` | 47, 48, 49, 50, 71 | todo |
+| 14. Languages | dashboard, backend, `i18n.py` | 47, 48, 49, 50, 71, 81 | todo |
 | 15. The look | dashboard CSS | 51, 52, 55, 56, 72, 74 | todo |
-| 16. Keyboard and screen readers | dashboard | 75 | todo |
+| 16. Keyboard and screen readers | dashboard | 75, 84 | todo |
 | 17. Android app 1.10.5 | app, dashboard | 76, «zoom» of 71 | todo |
 | 18. Documents and `ml/` runbooks | docs | 61, 62, 77, 80 | todo |
-| 19. Leftover code | dashboard | 79 | todo |
+| 19. Leftover code | dashboard | 79, 82 | todo |
+| 20. Printers different from the owner's | dashboard, backend | 85, 86, 87, 88, 89, 90, 91 | todo |
 | Final review of the whole change | all | | todo |
 | O1. Hide the command buttons from guests (optional, only when the owner names it) | dashboard | «owner's call» | |
 
@@ -587,8 +589,39 @@ the files whose header comments name old pages, the hidden empty blocks of findi
   unused: build and load the page).
 - [ ] **Step 3:** every UI test; release, changelog, build, commit.
 
+### Task 20: Printers different from the owner's
+
+**Files:** `frontend/src/app/42-fans.js` (`CONTROLLABLE_FANS`, `fanLabel`, `fanGcode`), `43a-temperatures.js` (`TEMP_OBJECT`,
+`tempTargetGcode`, the highest temperatures), `43-heaters.js`, `45b-home-cards.js` («Cool down»), `13-capabilities.js`
+(`axisLimitsFrom`, `loadCapabilities`), `41-camera.js` (`CameraWebRtc`), `49-file-actions.js`, `47b-history.js`,
+`71-desktop-pages.js` and `48c-spoolman.js` (the file's materials), `62c-host-warnings.js`, `backend/klippeye_backend.py` (`PRINTER_TEMP_OBJECT`,
+`printer_extras`), `backend/printer_macros.py` (load and unload), `docs/FEATURES.md` and its Italian; tests in `tests/ui/peripherals_test.py`, `temps_test.py`, `cameras_test.py`, `tests/backend/test_services.py`,
+`test_macro_catalog.py`.
+
+- [ ] **Step 1: failing tests.** (a) `fan_generic Chamber fan` has its slider and sends `SET_FAN_SPEED FAN=fan SPEED=…`; a
+  `heater_fan` has none; `fan_generic electronics_compartment_fan` is not called «Part Fan». (b) `heater_generic Chamber
+  heater` and `temperature_sensor Electronics box` are in the temperatures card; the heater refuses more than its
+  `max_temp` and «Set» sends `SET_HEATER_TEMPERATURE HEATER=heater TARGET=…`; `printer_extras` takes both names. (c) With
+  `axis_minimum` -100 and `axis_maximum` 100, «X» to -50 sends `G1 X-50` and 200 becomes 100. (d) The nozzle's two
+  commands hold `T0`; «Cool down» sends `TURN_OFF_HEATERS`; the load and unload macros read the extruder in use. (e) The
+  WebRTC page answers 502: «Camera not reachable…» and no frame; it answers again: the frame is there in a few seconds. (f) `filament_type`
+  `["PLA","PETG","PLA"]` (a text, as Moonraker sends it) reads «PLA, PETG» in the four places, and the spool card says
+  nothing when its spool is one of them. (g) `missing_klippy_requirements: ["pause_resume"]`: the System page says that Pause
+  and Cancel do not work without `[pause_resume]`, with the dot on the tab; a Moonraker warning with line breaks shows no
+  «<br/>».
+- [ ] **Step 2: fans and names.** A `fan_generic` can be changed unless it is shown as «Hotend Fan» or «Drivers Fan»;
+  `heater_fan` and `controller_fan` stay read-only (Klipper refuses `SET_FAN_SPEED` for them). Both rules for the
+  temperatures take a name with spaces and still hide the ones that start with `_`.
+- [ ] **Step 3: limits.** From Klipper's `toolhead.axis_minimum` and `axis_maximum`, for every kinematics.
+- [ ] **Step 4: the camera.** Only for a page of the dashboard's own address: asked once before the frame is opened, again
+  every `CAMERA_RETRY_MS` while it does not answer, never while it works.
+- [ ] **Step 5: materials.** One helper turns Moonraker's text (a name, or a JSON list) into its different names.
+- [ ] **Step 6: what printer.cfg lacks.** Three rows in the card of Moonraker's warnings, the same line in `diagnose.py` and in
+  «Before you start» of the guide.
+- [ ] **Step 7:** release, changelog, documents, build, commit.
+
 ### Final review
 
-- [ ] The whole suite, the install test, the simulated printer: each finding from 1 to 80 checked again where it was seen.
+- [ ] The whole suite, the install test, the simulated printer: each finding from 1 to 91 checked again where it was seen.
 - [ ] One review of the whole change by a fresh reviewer (opus); its fixes in one last release.
 - [ ] CLAUDE.md section 8: this plan's line, the open PRs line, what was not checked on real hardware.

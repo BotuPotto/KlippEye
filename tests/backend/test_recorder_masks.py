@@ -92,6 +92,7 @@ fake.state.update({"print_state": "printing", "progress": 0.5, "file_position": 
 drec = tmp()
 mr = load_brain(NEW_BRAIN, drec, fake, brain_json={"values": {"enabled": False, "persistent_filter": False, "record": True, "check_interval": 1, "cooldown": 10}})
 mr.monitor.detector.call_ai_analysis = lambda *args, **kwargs: None   # no AI in this test: only the recording
+mr.monitor.detector.local_enabled = False   # 1.201.3: alone with the local model, an alarm would start no rest
 mr.monitor.detector.enabled = True
 mr.monitor.detector.start()
 ok_trigger = wait_for(lambda: mr.monitor.recorder.session is not None and len(mr.monitor.recorder.session["live_triggers"]) >= 1, 25)

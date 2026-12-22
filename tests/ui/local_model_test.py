@@ -181,6 +181,13 @@ with sync_playwright() as p:
     ok("... confirmed: forgotten", wait_until(lambda: state().get("false_alarms_forgotten") == 1 and P.pg.locator('[data-false-alarms="0"]').count() == 1), state().get("false_alarms_forgotten"))
     P.shot(os.path.join(out, "false_alarms.png"))
     P.close()
+
+    # 1.201.3: calibrated, the bed watched, the masks off: the page says the calibration is used
+    P = open_page(b, "ai", calibrated=True, brain_cfg={"machine_masks": False, "expected_zone": True})
+    line = P.pg.locator("[data-looking]")
+    ok("1.201.3: the whole bed with the masks off: the AI page says so, not that the calibration is unused",
+       line.get_attribute("data-looking") == "zone" and line.inner_text().startswith("Tutto il piatto") and "non sono esclusi" in line.inner_text(), line.inner_text())
+    P.close()
     b.close()
 
 print("%d FAIL" % len(FAILS))

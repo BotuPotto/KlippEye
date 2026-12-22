@@ -1521,7 +1521,10 @@ def mock_recording_label(sid):
 
 @app.route("/api/camera/calibration")
 def mock_camera_calibration():
-    """Not calibrated, nothing being taken (the calibration itself is tried with the real backend: camcal_test.py)."""
+    """Not calibrated, nothing being taken (the calibration itself is tried with the real backend: camcal_test.py).
+    1.201.3: S["calibrated"] = True for a saved one that can be used (what the AI page says about it)."""
+    if S.get("calibrated"):
+        return jsonify(ok=True, saved={"method": "markers", "usable": True}, watch={"state": "ok"}, usable=True, draft={}, marks={"state": "idle"}, printer=None, targets=[], has_cv2=True)
     return jsonify(ok=True, saved=None, watch={"state": "unknown"}, usable=False, draft={}, marks={"state": "idle"}, printer=None, targets=[], has_cv2=True)
 
 

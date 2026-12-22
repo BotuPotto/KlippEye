@@ -98,6 +98,16 @@ with sync_playwright() as p:
     ok("... and nothing comes back after a reload (no old verdict kept in the browser)", badge(P).get_attribute("data-ai-badge") == "idle" and question(P).count() == 0)
     P.close()
 
+    # ---------------------------------------------------------------- 1.201.3: the service's own words decide nothing
+    P = start(b, printing=True, detector_status="AI: PAUSE - the print is not complete, idle", has_analysis=True, analysis_action="PAUSE")
+    ok("1.201.3: an alarm whose text holds «complete» and «idle»: the badge is the alarm's, not «waiting for a print»",
+       wait_until(lambda: badge(P).get_attribute("data-ai-badge") == "on" and "PAUSA" in (badge(P).get_attribute("title") or "")), badge(P).get_attribute("title"))
+    strip = P.pg.locator("[data-ai-strip]")
+    ok("1.201.3: ... and the strip on Home says it is watching", wait_until(lambda: strip.get_attribute("data-ai-strip") == "watching"), strip.get_attribute("data-ai-strip"))
+    mock.set(detector_status="idle (state=paused)")
+    ok("... «idle (state=paused)» is still a pause", wait_until(lambda: strip.get_attribute("data-ai-strip") == "paused"), strip.get_attribute("data-ai-strip"))
+    P.close()
+
     # «Ignora» and the desktop layout
     P = start(b, w=1440, printing=True, detector_status="scanning", has_analysis=True, analysis_action="PAUSE")
     ok("desktop: the question is in the print card too", wait_until(lambda: question(P).count() == 1))

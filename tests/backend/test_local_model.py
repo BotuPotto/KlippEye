@@ -245,6 +245,93 @@ _det.local_enabled = False
 _with_scores([0.95])
 check("... without the local model (or switched off) an alarm of the motion detection asks nobody", _det._local_look(_frame, 13000.0, True) is False)
 _det.local_enabled = True
+print("== 1.201.3: nobody can answer while the motion detection triggers at every look")
+_lb.AI_CONFIG_PATH = os.path.join(tmp(), "ai.json")
+with open(_lb.AI_CONFIG_PATH, "w") as _f:
+    json.dump({"keys": {"groq": "gsk_" + "x" * 40, "gemini": "AIza" + "x" * 35}, "monitor": {"provider": "groq", "model": ""}, "monitor_backups": [{"provider": "gemini", "model": ""}]}, _f)
+_chain = _ais.resolve_chain(_lb._read_ai_file(), "monitor")
+_keys = [t["provider"] + "/" + t["model"] for t in _chain]
+
+
+def _moving(start, looks=3):
+    """`looks` checks, each one an alarm of the motion detection (FrameJudge.judge has just started the rest)."""
+    asks, rests = [], []
+    for k in range(looks):
+        t = start + 9 * k
+        _det.cooldown_until = t + _det.cooldown_sec
+        asks.append(_det._local_look(_frame, t, True))
+        rests.append(max(0, _det.cooldown_until - t))
+    return asks, rests
+
+
+_det.print_real_at = None
+for _k, (_online, _reason) in enumerate(((True, "unavailable"), (False, "off"))):
+    _det.ai_online, _det.local_state, _det.last_analysis = _online, {}, None
+    _det.ai_quota = {key: time.time() + 600 for key in _keys}
+    _with_scores([0.95, 0.95, 0.95])
+    _asks, _rests = _moving(14000.0 + 1000 * _k)
+    _an = ((_det.last_analysis or {}).get("analysis") or {})
+    check("1.201.3: «%s», score 95 and a motion alarm at every look: nobody is asked, no rest, the third look proposes the pause (which rests)" % _reason,
+          _asks == [False] * 3 and _rests == [0, 0, _det.cooldown_sec] and _an.get("action") == "PAUSE" and _an.get("local_reason") == _reason and not _det.local_state.get("asked"), (_asks, _rests, _an, _det.local_state))
+_det.ai_online, _det.local_state, _det.ai_quota = True, {}, {}
+_with_scores([0.95])
+_asks, _rests = _moving(16000.0, 1)
+check("... the service is back: the next doubt asks online, and the alarm's rest stays", _asks == [True] and _det.local_state["why"] == "motion+local" and _rests == [_det.cooldown_sec], (_asks, _rests, _det.local_state))
+
+
+class _Says:
+    def __init__(self, status, content=""):
+        self.ok, self.status_code, self.text, self.headers, self._content = status == 200, status, content, {}, content
+
+    def json(self):
+        return {"choices": [{"message": {"content": self._content}}]} if self.ok else {"error": {"message": self.text}}
+
+
+def _ask(answer):
+    def post(*a, **k):
+        if isinstance(answer, Exception):
+            raise answer
+        return answer
+    _lb.requests.post = post
+    _det._ask_chain(_chain, _jpg, None, None, 50, "printing", "x.gcode", 10, 210, "en", None)
+
+
+_good = _Says(200, json.dumps({"spaghetti": {"detected": False}, "action": "CONTINUE", "summary": "fine"}))
+_det.ai_quota, _det.ai_fails = {}, {}
+_ask(_Says(404, "no such model"))
+check("1.201.3: every service answers 404: nobody is usable, at once", _det._online_ai_usable() is False and set(_det.ai_quota) == set(_keys), _det.ai_quota)
+for _name, _answer in (("400", _Says(400, "bad request")), ("500", _Says(500, "boom")), ("a read timeout", _lb.requests.ReadTimeout("slow")), ("an answer that cannot be read", _Says(200, "no json"))):
+    _det.ai_quota, _det.ai_fails = {}, {}
+    _ask(_answer)
+    _first = _det._online_ai_usable()
+    _ask(_good)
+    _ask(_answer)
+    _again = _det._online_ai_usable()
+    _ask(_answer)
+    check("1.201.3: %s: usable after one, after a success the count starts again, not usable at the second in a row" % _name,
+          _first is True and _again is True and _det._online_ai_usable() is False, (_first, _again, _det.ai_quota, _det.ai_fails))
+_det.ai_quota, _det.ai_fails = {}, {key: 1 for key in _keys}
+_long = _Says(429, "daily limit")
+_long.headers = {"retry-after": "7200"}
+_ask(_long)
+check("... a longer limit (429) is not shortened by the rest of a failure", min(_det.ai_quota.values()) > time.time() + 7000, _det.ai_quota)
+_det.ai_quota, _det.ai_fails = {}, {}
+_short = _Says(429, "slow down")
+_short.headers = {"retry-after": "45"}
+_ask(_short)
+_det.ai_quota = {}   # the 45 s are over
+_ask(_short)
+_left = [until - time.time() for until in _det.ai_quota.values()]
+check("1.201.3: two 429 in a row that ask for 45 s: left alone for those 45 s, not for 10 minutes", len(_keys) == 2 and len(_left) == 2 and all(40 < left <= 45 for left in _left), _left)
+_det.ai_quota = {}
+_ask(_lb.requests.ReadTimeout("slow"))
+check("... and they do not count: the next single timeout does not rest the service", _det.ai_quota == {}, (_det.ai_quota, _det.ai_fails))
+_det.ai_quota, _det.ai_fails, _det.last_ai_call = {}, {}, 0
+_lb.requests.post = lambda *a, **k: (_ for _ in ()).throw(_lb.requests.ConnectionError("no route"))
+_det.cooldown_until = time.time() + 90   # the rest that started with the question
+_det.call_ai_analysis(_jpg)
+check("1.201.3: the connection dies on a question: nobody answered, the monitor does not rest and can judge alone", _det.cooldown_until <= time.time(), _det.cooldown_until - time.time())
+_det.ai_quota, _det.ai_fails, _det.ai_down, _det.local_state, _det.last_analysis, _det.cooldown_until = {}, {}, set(), {}, None, 0
 check("1.198.21: the by-hand analysis route is gone", _lc.post("/api/print/analyze").status_code == 404)
 _det.ai_online = True
 _det.cooldown_until = 0
