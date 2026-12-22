@@ -25,26 +25,27 @@ import requests
 
 PROVIDERS = {
     "groq": {"name": "Groq", "base": "https://api.groq.com/openai/v1", "key_url": "https://console.groq.com/keys", "prefix": "gsk_",
-             "free": True, "logs": "openai/gpt-oss-20b", "monitor": "qwen/qwen3.8-27b"},
+             "free": True, "logs": "openai/gpt-oss-20b", "monitor": "qwen/qwen3.8-27b", "room": 0},   # its free plan counts the room asked
     "gemini": {"name": "Google Gemini", "base": "https://generativelanguage.googleapis.com/v1beta/openai", "key_url": "https://aistudio.google.com/apikey",
                "prefix": "AIza", "free": True, "logs": "gemini-3.8-flash", "monitor": "gemini-3.8-flash", "json_mode": False},
     "openai": {"name": "OpenAI", "base": "https://api.openai.com/v1", "key_url": "https://platform.openai.com/api-keys", "prefix": "sk-",
-               "free": False, "logs": "gpt-4o-mini", "monitor": "gpt-4o-mini"},
+               "free": False, "logs": "gpt-6-luna", "monitor": "gpt-6-luna",
+               "limit": "max_completion_tokens", "temperature": False},   # 1.201.4: its models refuse max_tokens and a temperature
     "anthropic": {"name": "Anthropic (Claude)", "base": "https://api.anthropic.com/v1", "key_url": "https://platform.claude.com/settings/keys",
                   "prefix": "sk-ant-", "free": False, "logs": "claude-haiku-5-5", "monitor": "claude-haiku-5-5",
                   "json_mode": False, "temperature": False},   # its OpenAI layer refuses json_object and a temperature below 1
     "mistral": {"name": "Mistral", "base": "https://api.mistral.ai/v1", "key_url": "https://console.mistral.ai/api-keys", "prefix": "",
                 "free": True, "logs": "mistral-small-latest", "monitor": "mistral-small-latest"},
     "openrouter": {"name": "OpenRouter", "base": "https://openrouter.ai/api/v1", "key_url": "https://openrouter.ai/keys", "prefix": "sk-or-",
-                   "free": True, "logs": "meta-llama/llama-3.3-70b-instruct", "monitor": "meta-llama/llama-4-scout-17b-16e-instruct",
+                   "free": True, "logs": "meta-llama/llama-3.3-70b-instruct", "monitor": "google/gemma-4-31b-it:free",
                    "headers": {"HTTP-Referer": "https://klippeye.local", "X-Title": "KlippEye"}},
-    "meta": {"name": "Meta Llama", "base": "https://api.llama.com/compat/v1", "key_url": "https://llama.developer.meta.com", "prefix": "LLM",
-             "free": True, "logs": "Llama-4-Maverick-17B-128E-Instruct-FP8", "monitor": "Llama-4-Scout-17B-16E-Instruct"},
+    "meta": {"name": "Meta", "base": "https://api.meta.ai/v1", "key_url": "https://dev.meta.ai", "prefix": "LLM",
+             "free": False, "logs": "muse-ember-1.1", "monitor": "muse-ember-1.1"},
     "together": {"name": "Together AI", "base": "https://api.together.xyz/v1", "key_url": "https://api.together.ai/settings/api-keys", "prefix": "",
-                 "free": False, "logs": "meta-llama/Meta-Llama-3.1-70B-Instruct-Turbo", "monitor": "meta-llama/Llama-4-Scout-17B-16E-Instruct"},
-    "fireworks": {"name": "Fireworks AI", "base": "https://api.fireworks.ai/inference/v1", "key_url": "https://fireworks.ai/account/api-keys", "prefix": "fw_",
-                  "free": False, "logs": "accounts/fireworks/models/llama-v3p3-70b-instruct", "monitor": "accounts/fireworks/models/llama4-scout-instruct-basic"},
-    "custom": {"name": "Other (OpenAI-compatible)", "base": "", "key_url": "", "prefix": "", "free": True, "logs": "", "monitor": "", "key_optional": True},
+                 "free": False, "logs": "Qwen/Qwen3.5-9B", "monitor": "Qwen/Qwen3.5-9B"},
+    "fireworks": {"name": "Fireworks AI", "base": "https://api.fireworks.ai/inference/v1", "key_url": "https://app.fireworks.ai/settings/users/api-keys", "prefix": "fw_",
+                  "free": False, "logs": "accounts/fireworks/models/glm-5p3-flash", "monitor": "accounts/fireworks/models/glm-5p3-flash"},
+    "custom": {"name": "Other (OpenAI-compatible)", "base": "", "key_url": "", "prefix": "", "free": True, "logs": "", "monitor": "", "key_optional": True, "room": 0},
 }
 ORDER = ["groq", "gemini", "openai", "anthropic", "mistral", "openrouter", "meta", "together", "fireworks", "custom"]
 ALIASES = {"llama": "meta", "llama.com": "meta", "google": "gemini", "claude": "anthropic"}
@@ -61,8 +62,8 @@ NOT_CHAT = re.compile(r"(whisper|tts|embed|guard|moderation|dall-e|imagen|image-
                       r"veo|lyria|aqa|davinci|babbage|computer-use|omni-moderation|search-preview|sora|distil-whisper|prompt-guard)", re.I)
 # models known to see pictures when the service does not say it
 SEES = re.compile(r"(vision|[-/]vl\b|-vl-|gpt-4o|gpt-4\.1|gpt-5|\bo3\b|\bo4|gemini|claude|llama-4|llama4|scout|maverick|pixtral|"
-                  r"mistral-(small|medium|large)|magistral|qwen[\w.-]*vl|qwen3\.[5-9]|qwen3\.8|gemma-3|gemma3|llava|grok-4|grok-2-vision|"
-                  r"minicpm-v|moondream|internvl|phi-4-multimodal)", re.I)
+                  r"mistral-(small|medium|large)|magistral|qwen[\w.-]*vl|qwen3\.[5-9]|qwen3\.8|gemma-3|gemma3|gemma-?4|llava|grok-4|grok-2-vision|"
+                  r"minicpm-v|moondream|internvl|phi-4-multimodal|gpt-6|muse-|glm-5p3-flash|glm-5\.3-flash|kimi-k3)", re.I)
 
 _models_cache = {}  # (provider, base, key end) -> (time, list)
 
@@ -194,10 +195,12 @@ def headers_for(provider, key):
 
 
 def chat(target, messages, temperature=None, max_tokens=1000, json_mode=False, timeout=40):
-    """One request to the service of `target` (from resolve). -> the requests Response. A service that refuses the JSON mode
-    or the temperature (400) is asked once more without them."""
+    """One request to the service of `target` (from resolve). -> the requests Response. A service that refuses the JSON mode,
+    the temperature or the name "max_tokens" (400) is asked once more in the plainest form. `max_tokens` is the room for the
+    answer itself: a model that thinks first counts that in the same number, so it gets the service's "room" on top."""
     spec = PROVIDERS[target["provider"]]
-    payload = {"model": target["model"], "messages": messages, "max_tokens": max_tokens}
+    limit = spec.get("limit", "max_tokens")
+    payload = {"model": target["model"], "messages": messages, limit: max_tokens + spec.get("room", 3000)}
     if temperature is not None and spec.get("temperature", True):
         payload["temperature"] = temperature
     if json_mode and spec.get("json_mode", True):
@@ -205,7 +208,11 @@ def chat(target, messages, temperature=None, max_tokens=1000, json_mode=False, t
     headers = headers_for(target["provider"], target["key"])
     response = requests.post(target["endpoint"], headers=headers, json=payload, timeout=timeout)
     refused = (response.text or "").lower() if response.status_code == 400 else ""
-    if refused and any(word in refused for word in ("response_format", "json", "temperature")) and ("response_format" in payload or "temperature" in payload):
+    rename = "max_completion_tokens" in refused and "max_tokens" in payload
+    extras = any(word in refused for word in ("response_format", "json", "temperature")) and ("response_format" in payload or "temperature" in payload)
+    if rename or extras:
+        if rename:
+            payload["max_completion_tokens"] = payload.pop("max_tokens")
         payload.pop("response_format", None)
         payload.pop("temperature", None)
         response = requests.post(target["endpoint"], headers=headers, json=payload, timeout=timeout)

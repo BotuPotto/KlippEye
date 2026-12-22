@@ -504,7 +504,7 @@ def fake_post(url, headers=None, json=None, timeout=None):
 
 
 real_post = __import__("requests").post
-for provider, expected_default in (("groq", "qwen/qwen3.8-27b"), ("openai", "gpt-4o-mini")):
+for provider, expected_default in (("groq", "qwen/qwen3.8-27b"), ("openai", "gpt-6-luna")):
     dm = tmp()
     mm = load_brain(NEW_BRAIN, dm, fake, brain_json={"values": {"enabled": False}})
     mm.requests.post = fake_post

@@ -20,7 +20,7 @@ Findings 81 to 91 came later, while the tasks were being done: 81 to 84 joined t
 |---|---|---|---|
 | 1. Cameras and Moonraker's real addresses | dashboard, backend, mock | 1, 14, 15, 16, 17, 67 | done (1.201.2, branch claude/optimistic-cannon-4arvod) |
 | 2. The monitor when nobody answers | backend, Home's badge | 2, 6, 7, 9, part of 63 | done (1.201.3, branch claude/optimistic-cannon-4arvod) |
-| 3. AI services as they are today | backend, settings page, docs | 3, 8 | todo |
+| 3. AI services as they are today | backend, settings page, docs | 3, 8 | done (1.201.4, branch claude/optimistic-cannon-4arvod) |
 | 4. Progress and weights | dashboard, notifier, backend | 31, 32 | todo |
 | 5. Print card and Home | dashboard | 5, 33, 34, 35, 53, 54, 73 | todo |
 | 6. Shaper, calibration, macros, names with spaces | dashboard, backend | 4, 25, 26, 27, 28 | todo |

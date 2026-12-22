@@ -226,11 +226,10 @@ function AiBackupRow({ index, backup, services, busy, onChange, onRemove, repeat
 function AiBackupsSettings({ ai }) {
   const data = ai.data;
   const services = data.services || [];
-  const backups = Array.isArray(data.monitor_backups) ? data.monitor_backups : [];
+  const backups = data.monitor_backups;
   const max = data.max_backups || 3;
   const [busy, setBusy] = useState(false);
   const [problem, setProblem] = useState("");
-  if (!Array.isArray(data.monitor_backups)) return null; // a KlippEye service older than 1.104
   const save = async (body) => {
     setBusy(true);
     const reply = await ai.save(body);
@@ -351,7 +350,7 @@ function AiKeysList({ ai }) {
   const services = ai.data.services || [];
   const saved = services.filter((s) => s.key_set).length;
   const [more, setMore] = useState(false);
-  const inUse = new Set([ai.data.monitor && ai.data.monitor.provider, ai.data.logs && ai.data.logs.provider, ...(ai.data.monitor_backups || []).map((b) => b.provider)]);
+  const inUse = new Set([ai.data.monitor && ai.data.monitor.provider, ai.data.logs && ai.data.logs.provider, ...ai.data.monitor_backups.map((b) => b.provider)]);
   const upFront = (s) => AI_COMMON_SERVICES.includes(s.id) || s.key_set || inUse.has(s.id);
   const rest = services.filter((s) => !upFront(s));
   const row = (service) => h(AiKeyRow, { key: service.id, service, ai, customBase: ai.data.custom_base });

@@ -28,6 +28,7 @@ HIDDEN = "[hidden]"
 SECRET_PATTERNS = [
     (re.compile(r"-----BEGIN [A-Z ]+-----[\s\S]*?-----END [A-Z ]+-----"), HIDDEN),                      # private keys
     (re.compile(r"\b(?:gsk_|sk-or-|sk-|xai-|LLM-|AIza|fw_)[A-Za-z0-9_\-]{8,}"), HIDDEN),                # AI and Google API keys
+    (re.compile(r"\bLLM(?=[A-Za-z_|\-]*\d)[A-Za-z0-9_|\-]{8,}"), HIDDEN),                             # Meta's: a digit, not "LLM_ENDPOINT"
     (re.compile(r"(?i)(bearer\s+)[A-Za-z0-9._\-]{8,}"), r"\1" + HIDDEN),
     (re.compile(r"(?i)(\"?(?:api_key|apikey|password|passwd|token|secret|authorization|private_key)\"?\s*[:=]\s*)(?:\"[^\"]*\"|'[^']*'|\S+)"),
      r"\1" + HIDDEN),
