@@ -14,7 +14,8 @@ by risk. Documents and leftover code come last and change no behaviour.
 
 **Spec:** `docs/audits/2026-12-22-full-audit.md`. The finding numbers below are its numbers: read each finding there
 before its task.
-Findings 81 to 91 came later, while the tasks were being done: 81 to 84 joined the task of their area, 85 to 91 are task 20.
+Findings 81 to 92 came later, while the tasks were being done: 81 to 84 and 92 joined the task of their area, 85 to 91 are
+task 20.
 
 | Task | What | Findings | Status |
 |---|---|---|---|
@@ -29,7 +30,7 @@ Findings 81 to 91 came later, while the tasks were being done: 81 to 84 joined t
 | 9. What the monitor learns | backend, recordings page | 10, 11, 12, 13, rest of 63 | todo |
 | 10. Port 80 and HTTPS | `scripts/web_front.py`, backend | 18, 19, 58, 60, 66, 83 | todo |
 | 11. Debian 11 and 13, recovery | backend, `ml/`, scripts, CI | 57, 59, 78 | todo |
-| 12. Forms keep what is typed | dashboard | 40, 41, 69 | todo |
+| 12. Forms keep what is typed | dashboard | 40, 41, 69, 92 | todo |
 | 13. Pages that tell the truth, lightness | dashboard | 36, 37, 38, 42, 43, 44, 45, 70 | todo |
 | 14. Languages | dashboard, backend, `i18n.py` | 47, 48, 49, 50, 71, 81 | todo |
 | 15. The look | dashboard CSS | 51, 52, 55, 56, 72, 74 | todo |
@@ -447,11 +448,13 @@ Italian; tests in `tests/ui/shaper_test.py`, `peripherals_test.py`, `lights_test
   offset is 210.5. (e) Two quick Z-offset steps send their sum. (f) Escape while typing in the guided set-up, or with a
   question open, does not close it. (g) A file renamed or deleted from the desktop's list: the open editor follows the
   new name, or says that the file is gone and does not write it again. (h) The arrow keys in the G-code viewer stop at the
-  last layer.
+  last layer. (i) «Confirm print» with six warnings and the maintenance dialog at 320 x 568 and 844 x 390: the card stays
+  inside the screen and its last button can be scrolled into view and pressed.
 - [ ] **Step 2:** the shared rule and the five fields; the key of a material row without its name.
 - [ ] **Step 3:** the password fields inside a `<form>`; one number reader for a decimal comma
   (`parseDecimal(text)` in `11-utils.js`).
-- [ ] **Step 4:** the other items; release, changelog, build, commit.
+- [ ] **Step 4:** the other items; finding 92: every `.confirm-card` at most as tall as the screen less its margins, and
+  scrolling inside, as `.modal-card` does (`css/30-dialogs.css`); release, changelog, build, commit.
 
 ### Task 13: Pages that tell the truth, lightness
 

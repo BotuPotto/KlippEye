@@ -33,7 +33,7 @@ sometimes reached through a VPN, with the optional password and guest link.
 
 «Seen» means reproduced on the simulated printer, in the browser or with a script; «read» means found in the code.
 
-Numbers 81 to 91 were found later, while the fixes were being made: the same checks went on with an accessibility checker,
+Numbers 81 to 92 were found later, while the fixes were being made: the same checks went on with an accessibility checker,
 wrong data sent to every route, the dictionaries compared with themselves, and the simulated printer set up as other
 printers (a minimal one, a delta, two extruders, no camera).
 
@@ -258,6 +258,10 @@ others (4.5 is the readable minimum).
 **55. Warning and danger bars in the look Cloud** (seen) have the accent's gradient.
 
 **56. The save bar of the timelapse settings** (seen) is see-through: its text lies on the fields under it.
+
+**92. Questions taller than the screen cannot be answered** (measured). The «Confirm print» window with its warnings, and the
+one of a maintenance reminder, are centred and do not scroll. On a 320 x 568 phone, or on any phone held sideways, «Cancel»
+and «Print» end up below the screen; at 360 x 640 they are cut.
 
 ### Should fix: systems, install, documents
 

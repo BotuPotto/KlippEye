@@ -297,7 +297,7 @@ Status only. The history of every change is in `CHANGELOG.md` and in the plans; 
 
 ### Plans
 - **Full audit of 22 Dec** (`docs/audits/2026-12-22-full-audit.md`, plan `docs/superpowers/plans/2026-12-22-full-audit-fixes.md`):
-  91 findings (81 to 91 came while fixing), most of them seen on a simulated printer with the real Klipper and Moonraker (5 Must: the cameras page never
+  92 findings (81 to 92 came while fixing), most of them seen on a simulated printer with the real Klipper and Moonraker (5 Must: the cameras page never
   saves on a real Moonraker, the local model never judges alone while the picture moves, five AI services with retired
   models, a saved input shaper undone by SAVE_CONFIG, «Time left» cut on every phone). 20 tasks and one optional (O1, hide
   the command buttons from guests); the owner asked on 22 Dec for all of them to be applied. The plan's table says which are done.
