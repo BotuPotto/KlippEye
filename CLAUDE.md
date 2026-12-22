@@ -293,6 +293,11 @@ is the record that survives between chats.
 Status only. The history of every change is in `CHANGELOG.md` and in the plans; do not copy it here.
 
 ### Plans
+- **Full audit of 22 Dec** (`docs/audits/2026-12-22-full-audit.md`, plan `docs/superpowers/plans/2026-12-22-full-audit-fixes.md`):
+  80 findings, most of them seen on a simulated printer with the real Klipper and Moonraker (5 Must: the cameras page never
+  saves on a real Moonraker, the local model never judges alone while the picture moves, five AI services with retired
+  models, a saved input shaper undone by SAVE_CONFIG, «Time left» cut on every phone). 19 tasks and one optional (O1, hide
+  the command buttons from guests); the owner asked on 22 Dec for all of them to be applied. The plan's table says which are done.
 - **Full audit of 17 Dec** (`docs/audits/2026-12-17-full-audit.md`, plan `docs/superpowers/plans/2026-12-17-full-audit-fixes.md`):
   70 findings (7 Must: the monitor blind when the online AI is unreachable, an unconfirmed CANCEL on a paused print, the
   camera behind the password on port 80, a guest SSRF, unlimited request bodies, the Kaggle notebook on a branch without
@@ -432,4 +437,4 @@ Status only. The history of every change is in `CHANGELOG.md` and in the plans; 
 
 ### Open PRs
 Check with `gh api "repos/BotuPotto/KlippEye/pulls?state=open" --jq '.[]|"\(.number) \(.head.ref) \(.title)"'`; a
-stacked PR says «Built on #N» on its first line. Update this line in any PR that opens or closes others. At the time of writing (21 Dec, 1.201.1): none is open besides the one of this note.
+stacked PR says «Built on #N» on its first line. Update this line in any PR that opens or closes others. At the time of writing (22 Dec, 1.201.1): none is open besides the one of this note.
