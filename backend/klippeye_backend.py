@@ -812,6 +812,19 @@ def moonraker_wait(path, body):
     return 10
 
 
+def moonraker_error(data):
+    """Klipper's words of a refused request (Moonraker's answer, parsed). 1.201.2: with Tornado 6.5.3 and later a message
+    with a line break arrives as «Unknown»; the words are still in the traceback, after the last «ServerError: »."""
+    error = data.get("error") if isinstance(data, dict) else None
+    if not isinstance(error, dict):
+        return str(error or "")
+    message = str(error.get("message") or "")
+    trace = str(error.get("traceback") or "")
+    if message == "Unknown" and "ServerError: " in trace:
+        return trace.rsplit("ServerError: ", 1)[1].split("\n\n", 1)[0].strip()
+    return message
+
+
 def proxy_moonraker(path):
     """The request, as it is, to Moonraker. Our own session cookie and internal token are not passed on."""
     url = "%s/%s" % (MOONRAKER_URL, urllib.parse.quote(path, safe="/"))   # 1.147.0: a # or ? in a file name is part of the name
@@ -827,7 +840,15 @@ def proxy_moonraker(path):
         body = request.get_data()  # no body, or one without a length (chunked): small
     wait = moonraker_wait(path, body)
     try:
-        return relay(requests.request(request.method, url, data=body, headers=headers, timeout=wait, stream=True))
+        upstream = requests.request(request.method, url, data=body, headers=headers, timeout=wait, stream=True)
+        if upstream.status_code >= 400 and "json" in upstream.headers.get("content-type", ""):
+            try:
+                data = upstream.json()
+                data["error"]["message"] = moonraker_error(data)
+                return jsonify(data), upstream.status_code
+            except (ValueError, KeyError, TypeError):  # not an error of Moonraker's shape: on as it came
+                return Response(upstream.content, status=upstream.status_code, content_type=upstream.headers.get("content-type"))
+        return relay(upstream)
     except requests.Timeout:  # 1.155.1: plain words, never the library's "HTTPConnectionPool(...): Read timed out"; the dashboard looks for "in time"
         return jsonify({"error": "Moonraker did not answer in time"}), 502
     except requests.RequestException:
@@ -950,6 +971,15 @@ def api_printer():
     except Exception as e:
         return jsonify({"error": str(e), "state": "error"}), 500
 
+def _refusal(answer):
+    """What to say of a refused request (a requests response): Klipper's words, else the status."""
+    try:
+        message = moonraker_error(answer.json())
+    except ValueError:
+        message = ""
+    return message or "HTTP %s" % answer.status_code
+
+
 @app.route("/api/gcode", methods=["POST"])
 def api_gcode():
     """{script: "G28"} to Moonraker's POST /printer/gcode/script."""
@@ -966,6 +996,8 @@ def api_gcode():
         result = answer.json().get("result", "ok")
     except (ValueError, AttributeError):
         result = answer.text
+    if answer.status_code >= 400:  # 1.201.2: a refusal is a refusal, with Klipper's words
+        return jsonify({"error": _refusal(answer)}), answer.status_code
     return jsonify({"result": result, "moonraker_status": answer.status_code, "sent": script})
 
 
@@ -1800,11 +1832,7 @@ def _schedule_printer_state():
 def _schedule_start_print(filename):
     r = requests.post(f"{MOONRAKER_URL}/printer/print/start", params={"filename": filename}, timeout=15)
     if not r.ok:
-        try:
-            message = r.json()["error"]["message"]
-        except Exception:
-            message = "HTTP %s" % r.status_code
-        raise RuntimeError(message)
+        raise RuntimeError(_refusal(r))
     print("[SCHEDULE] started %s" % filename)
 
 
@@ -1903,11 +1931,7 @@ def _klipper_query(objects):
 def _klipper_gcode(script, timeout):
     r = requests.post(f"{MOONRAKER_URL}/printer/gcode/script", json={"script": script}, timeout=timeout)
     if not r.ok:
-        try:
-            message = r.json()["error"]["message"]
-        except Exception:
-            message = "HTTP %s" % r.status_code
-        raise _camcal.NotReady("Klipper refused the command: {message}", message=message)
+        raise _camcal.NotReady("Klipper refused the command: {message}", message=_refusal(r))
 
 
 def _camera_snapshot():

@@ -11,7 +11,7 @@ const endstopsApi = {
   /** { x: "open" | "TRIGGERED", y: ..., z: ... } of every endstop Klipper has registered. */
   async query() {
     const json = await fetchJson("/printer/query_endstops/status");
-    if (json.error) throw new Error((json.error && json.error.message) || String(json.error));
+    if (json.error) throw new Error(moonrakerError(json));
     const result = json.result || {};
     return Object.keys(result)
       .filter((name) => result[name] === "open" || result[name] === "TRIGGERED")

@@ -106,15 +106,19 @@ function CameraPage() {
   const method = CAMERA_METHODS.find((item) => item.id === camera.method);
   const address = camera.urls[camera.method];
   const isDefault = address === SETTINGS_DEFAULTS.camera.urls[camera.method];
-  const pick = (cam) =>
+  const pick = (cam) => {
+    // 1.201.2: the main camera can only be mirrored and flipped (180° is both); a quarter turn stays with the printer's camera
+    if (cam.rotation === 90 || cam.rotation === 270) return toast.notice(tx("Not imported: the main camera cannot be turned by {degrees}°. It can be added as another camera: it keeps the turn in the camera card's menu.", { degrees: cam.rotation }), 8000);
     update((draft) => {
       draft.camera.method = cam.method;
       draft.camera.urls[cam.method] = cam.address;
       draft.camera.snapshot = cam.snapshot; // the webcam's own snapshot address ("" = automatic)
-      draft.camera.flipH = cam.flipH;
-      draft.camera.flipV = cam.flipV;
+      draft.camera.flipH = cam.flipH !== (cam.rotation === 180);
+      draft.camera.flipV = cam.flipV !== (cam.rotation === 180);
       if (cam.method === "adaptive" && cam.fps) draft.camera.fps = cam.fps;
     });
+    toast.notice(tx("Imported: {name}", { name: cam.name }));
+  };
   return h(
     React.Fragment,
     null,

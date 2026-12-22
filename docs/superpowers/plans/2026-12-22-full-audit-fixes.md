@@ -17,7 +17,7 @@ before its task.
 
 | Task | What | Findings | Status |
 |---|---|---|---|
-| 1. Cameras and Moonraker's real addresses | dashboard, backend, mock | 1, 14, 15, 16, 17, 67 | todo |
+| 1. Cameras and Moonraker's real addresses | dashboard, backend, mock | 1, 14, 15, 16, 17, 67 | done (1.201.2, branch claude/optimistic-cannon-4arvod) |
 | 2. The monitor when nobody answers | backend, Home's badge | 2, 6, 7, 9, part of 63 | todo |
 | 3. AI services as they are today | backend, settings page, docs | 3, 8 | todo |
 | 4. Progress and weights | dashboard, notifier, backend | 31, 32 | todo |

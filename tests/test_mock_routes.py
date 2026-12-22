@@ -67,5 +67,49 @@ ok("1.198.20: every /api/ route the dashboard calls is in the mock (or listed as
 unknown = sorted(c for c in calls if not shape_matches(c, backend))
 ok("1.198.20: every /api/ route the dashboard calls exists in the backend", not unknown, unknown)
 
+# 1.201.2: every Moonraker address the mock answers or the project writes is one Moonraker really has (the mock used to
+# answer invented ones, and the tests passed where a real printer said 404). The list: tests/moonraker_endpoints.txt.
+with open(os.path.join(ROOT, "tests", "moonraker_endpoints.txt"), encoding="utf-8") as f:
+    real = {path: set(methods.split(",")) for methods, path in (line.split() for line in f if line.strip() and not line.startswith("#"))}
+
+
+def real_entries(path):
+    """The list's entries a path fits: "<...>" or "{...}" is a part added in the code, a final "/" a start of an address."""
+    pattern = re.sub(r"<[^>]*>|\{[^}]*\}", "<>", path)
+    regex = re.escape(pattern).replace("<>", ".+") + (".*" if pattern.endswith("/") else "")
+    return [p for p in real if re.match("^%s$" % regex, p) or re.match("^%s$" % re.escape(p).replace("<>", ".+"), pattern)]
+
+
+moonraker_paths = ("/server", "/machine", "/printer", "/access")
+invented = sorted("%s %s" % (m, r) for r, ms in mock.items() if r.startswith(moonraker_paths) for m in ms
+                  if not any(m in real[p] for p in real_entries(r)))
+ok("1.201.2: every Moonraker route and method of the mock is in Moonraker's list", not invented, invented)
+
+written, rpc = set(), set()
+for top in ("frontend/src", "backend", "notifier", "scripts"):
+    for folder, _dirs, files in os.walk(os.path.join(ROOT, top)):
+        for name in files:
+            if "__pycache__" in folder:
+                continue
+            with open(os.path.join(folder, name), encoding="utf-8", errors="ignore") as f:
+                text = f.read()
+            # in quotes, after ${...} / {URL} / $URL, or in an nginx location: not the ones a comment quotes
+            written.update(re.findall(r"""(?:["'`}]|_URL|location\s+[=~^*]*\s*)(/(?:server|machine|printer|access)/[^\s"'`?#$&)\\,;|]*)""", text))
+            rpc.update(re.findall(r"""(?:method["']?\s*:\s*|\.call\(\s*|_send\(\s*)["']((?:server|machine|printer|access)\.[a-z0-9_.]+)["']""", text))
+unknown = sorted(c for c in written if not real_entries(c))
+ok("... and every Moonraker address the dashboard, the backend, the notifier and the scripts write", not unknown, unknown)
+
+
+def rpc_names(path, methods):
+    """The websocket names of an HTTP address: dots for slashes; several request types: get_, post_, delete_ before the last part."""
+    parts = path.strip("/").split("/")
+    if len(methods) == 1 or path.startswith("/printer/"):   # Klipper's webhooks have one name whatever the method
+        return {".".join(parts)}
+    return {".".join(parts[:-1] + [m.lower() + "_" + parts[-1]]) for m in methods}
+
+
+names = set().union(*(rpc_names(p, ms) for p, ms in real.items()))
+ok("... and every websocket method they call", rpc and not rpc - names, sorted(rpc - names))
+
 print("\n%d failure(s)" % len(FAILS) + (": " + ", ".join(FAILS) if FAILS else ""))
 sys.exit(1 if FAILS else 0)

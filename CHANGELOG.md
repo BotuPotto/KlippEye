@@ -1,5 +1,17 @@
 # Changelog (Cosa cambia in ogni release)
 
+## 1.201.2
+
+This release fixes places where KlippEye talked to Moonraker the wrong way. The tests' stand-in for Moonraker had accepted them, so they were never noticed.
+
+- Settings → Camera now saves. Adding, changing, switching off and removing one of the printer's cameras answered «Not saved: Not Found».
+- When Klipper refuses a command, you now read why. With a recent Moonraker a reason of two lines, such as «Extrude below minimum temp», arrived as «Unknown».
+- Save configuration (SAVE_CONFIG) in the top bar says when Klipper refused it. During a print the question now warns that the print will fail.
+- Opening a configuration file no longer asks first for an address that does not exist, and a refused save shows the server's reason.
+- The console reads the stored lines every 3 seconds instead of twice a second while the live connection is open.
+- An error that only contains «print», for example the folder `printer_data`, is no longer read as a print in progress.
+- Importing a camera from the printer keeps a half turn (180°) as mirror and flip, and says what was imported. A quarter turn (90° or 270°) cannot be kept by the main camera: the camera is not imported and a message says so.
+
 ## 1.201.1
 
 The five looks added in 1.201.0 now apply their shape everywhere. Many parts of the dashboard draw their own corners: the light button, the camera picker, the fan steps, the round icon buttons, the status labels, the switches, the dialogs. Those parts kept round shapes inside the square looks. They now follow each look: square in Phosphor, almost square in Visor, slightly rounded in Paper and Block, softer in Dusk.

@@ -32,14 +32,14 @@ const webcamsApi = {
   },
   /** Adds a webcam, or changes the one with the same uid; answers the saved webcam. */
   async save(cam) {
-    const response = await fetchFresh("/server/webcams/post_item", { method: "POST", headers: JSON_HEADERS, body: JSON.stringify(cam) });
+    const response = await fetchFresh("/server/webcams/item", { method: "POST", headers: JSON_HEADERS, body: JSON.stringify(cam) });
     if (!response.ok) throw new Error(await responseError(response));
     webcamsAsk = null; // the camera picker reads the list again
     const json = await response.json().catch(() => ({}));
     return (json.result && json.result.webcam) || cam;
   },
   async remove(uid) {
-    const response = await fetchFresh("/server/webcams/delete_item?uid=" + encodeURIComponent(uid), { method: "DELETE" });
+    const response = await fetchFresh("/server/webcams/item?uid=" + encodeURIComponent(uid), { method: "DELETE" });
     if (!response.ok) throw new Error(await responseError(response));
     webcamsAsk = null;
   },

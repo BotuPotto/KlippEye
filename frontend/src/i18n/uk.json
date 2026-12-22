@@ -3246,5 +3246,7 @@
  "A dark grid, thin lines with marked corners, glowing numbers": "Темна сітка, тонкі лінії з позначеними кутами, світні числа",
  "A terminal screen: monospaced text that glows, dashed frames": "Екран термінала: світний моноширинний текст, пунктирні рамки",
  "Warm paper and ink, serif titles, no glow and no shadow": "Теплий папір і чорнило, заголовки із засічками, без світіння й тіней",
- "A violet sky turning pink, glowing buttons from your colour to pink": "Фіолетове небо, що стає рожевим, світні кнопки від твого кольору до рожевого"
+ "A violet sky turning pink, glowing buttons from your colour to pink": "Фіолетове небо, що стає рожевим, світні кнопки від твого кольору до рожевого",
+ "Not imported: the main camera cannot be turned by {degrees}°. It can be added as another camera: it keeps the turn in the camera card's menu.": "Не імпортовано: основну камеру не можна повернути на {degrees}°. Її можна додати як іншу камеру: в меню картки камери вона залишиться повернутою.",
+ "Imported: {name}": "Імпортовано: {name}"
 }

@@ -144,6 +144,7 @@ def default_state():
         "cfg_delay": 0.0,           # seconds every change takes
         # --- case light (macros luci_on / luci_off, variable VAR_LUCI.stato_luci)
         "light_exec_delay": 0.0,    # seconds the macro needs before the variable changes
+        "gcode_fail": {},
         "light_block": True,        # /api/gcode answers only when Klipper is done (Moonraker's script endpoint does)
         "light_read_delay": 0.0,    # seconds a VAR_LUCI read takes; the value is taken when the request ARRIVES (stale if slow)
         "light_fail": False,        # the macro runs but the variable never changes
@@ -615,9 +616,6 @@ def temperature_store():
             if "power" in v: entry["powers"] = [v["power"]] * n
             out[name] = entry
     return jsonify(result=out)
-@app.route("/printer/config")
-def printer_config():
-    return jsonify(result={"config": CONFIG})
 @app.route("/printer/info")
 def printer_info():
     return jsonify(result={"state": S["webhooks"], "state_message": S["webhooks_msg"], "software_version": "v0.12.0-100-gabcdef", "hostname": "klippeye"})
@@ -692,6 +690,12 @@ def gcode_script():
     S["gcode_log"].append(script)
     words = script.strip().split()
     cmd = words[0].upper() if words else ""
+    failing = S["gcode_fail"].get(cmd)   # 1.201.2: {COMMAND: Klipper's words, or a bare status}
+    if isinstance(failing, int):
+        return jsonify(error={"code": failing, "message": "Bad Gateway (mock)"}), failing
+    if failing:   # as Moonraker with Tornado 6.5.3: a message with a line break is «Unknown», the words stay in the traceback
+        trace = "Traceback (most recent call last):\nmoonraker.utils.exceptions.ServerError: %s\n\n\nThe above exception was the direct cause of the following exception:\n..." % failing
+        return jsonify(error={"code": 400, "message": "Unknown" if "\n" in failing else failing, "traceback": trace}), 400
     if cmd == "M84":
         S["homed"] = ""
     elif cmd in ("PHASE_CORRECTION_ENABLE", "PHASE_CORRECTION_DISABLE") and S["phase_correction"] is not None:   # 1.177.0
@@ -910,6 +914,8 @@ def printer_post(p):
     elif p == "emergency_stop":
         S["actions"].append(("printer/emergency_stop", ""))
         S["webhooks"] = "shutdown"; S["webhooks_msg"] = "Shutdown due to M112 command\nOnce the underlying issue is corrected, use the\n\"FIRMWARE_RESTART\" command to reset the firmware,\nreload the config, and restart the host software.\nPrinter is shutdown"
+    else:   # 1.201.2: an address Moonraker does not have
+        return jsonify(error={"code": 404, "message": "Not Found"}), 404
     return jsonify(result="ok")
 
 @app.route("/machine/services/<action>", methods=["POST"])
@@ -946,9 +952,6 @@ def machine_reboot():
 def machine_shutdown():
     S["actions"].append(("shutdown", ""))
     later(1.0, lambda: S.update(host_off=True))
-    return jsonify(result="ok")
-@app.route("/machine/save_config", methods=["POST"])
-def save_config():
     return jsonify(result="ok")
 
 @app.route("/api/printer")
@@ -1182,13 +1185,6 @@ def cfg_file(p):
     if content is None and p == "moonraker.conf": content = MOONRAKER_TEXT
     # like Moonraker, which always hands a file out as an attachment
     return Response(CFG_TEXT if content is None else content, mimetype="text/plain", headers={"Content-Disposition": attachment_header(p.rsplit("/", 1)[-1])})
-@app.route("/server/files/content")
-def cfg_content():
-    p = request.args.get("path", "")
-    f = S["cfg"]["files"].get(p)
-    if f is None: return cfg_error(404, "File does not exist (config/%s)" % p)
-    return Response((MOONRAKER_TEXT if p == "moonraker.conf" else CFG_TEXT) if f["content"] is None else f["content"], mimetype="text/plain")
-
 @app.route("/server/files/directory", methods=["GET", "POST", "DELETE"])
 def cfg_directory():
     tree = S["cfg"]
@@ -2062,7 +2058,7 @@ def webcams_list():
     return jsonify(result={"webcams": S["webcams"]})
 
 # 1.79: Moonraker reads a file's metadata again
-@app.route("/server/files/metascan", methods=["GET", "POST"])
+@app.route("/server/files/metascan", methods=["POST"])
 def metascan():
     S.setdefault("metascan_log", []).append(request.args.get("filename", ""))
     return jsonify(result={"filename": request.args.get("filename", ""), "estimated_time": 7260})
@@ -2295,7 +2291,7 @@ def printers_peek():
     S["peek_log"].append(host)
     return jsonify(S["peers"].get(host, {"ok": False, "error": "unreachable"}))
 
-@app.route("/server/webcams/post_item", methods=["POST"])
+@app.route("/server/webcams/item", methods=["POST"])
 def webcams_post():
     body = request.get_json(force=True, silent=True) or {}
     S["webcam_log"].append(("post", body))
@@ -2313,7 +2309,7 @@ def webcams_post():
     S["webcams"] = [cam if c is old else c for c in S["webcams"]] if old is not None else S["webcams"] + [cam]
     return jsonify(result={"webcam": cam})
 
-@app.route("/server/webcams/delete_item", methods=["DELETE"])
+@app.route("/server/webcams/item", methods=["DELETE"])
 def webcams_delete():
     uid = request.args.get("uid")
     S["webcam_log"].append(("delete", uid))

@@ -53,16 +53,6 @@ function formatFileDate(unixSeconds) {
 /** Last known server content of every config file opened so far (path → text). */
 const configFileCache = new Map();
 
-/** Moonraker answers either with the raw text or with { result: "text" | { content } }. */
-function extractFileContent(responseText) {
-  try {
-    const json = JSON.parse(responseText);
-    if (typeof json.result === "string") return json.result;
-    if (json.result && typeof json.result === "object" && json.result.content) return json.result.content;
-  } catch (e) {}
-  return responseText;
-}
-
 /** Throws Moonraker's own message when the request failed. */
 async function ensureOk(response) {
   if (!response.ok) throw new Error(await responseError(response));
@@ -85,44 +75,22 @@ const configFilesApi = {
   /** File text (served from the cache after the first read). */
   async read(path) {
     if (configFileCache.has(path)) return configFileCache.get(path);
-    const encoded = encodeURIComponent(path);
-    let response = await fetchFresh("/server/files/content?root=" + CONFIG_ROOT + "&path=" + encoded);
-    if (!response.ok) response = await fetchFresh("/server/files/" + CONFIG_ROOT + "/" + encoded);
+    const response = await fetchFresh(configFileUrl(path));
     if (!response.ok) throw new Error(tx("Cannot load ") + path);
-    const content = extractFileContent(await response.text());
+    const content = await response.text();
     configFileCache.set(path, content);
     return content;
   },
 
-  /** Uploads `content` over `path` (in the config root, or `root`), trying the known Moonraker endpoints in turn. */
+  /** Uploads `content` over `path` (in the config root, or `root`); a refusal throws the server's own words. */
   async save(path, content, root = CONFIG_ROOT) {
     const slash = path.lastIndexOf("/");
-    const directory = slash >= 0 ? path.slice(0, slash) : "";
     const form = new FormData();
-    form.append("file", new Blob([content], { type: "text/plain" }), slash >= 0 ? path.slice(slash + 1) : path);
+    form.append("file", new Blob([content], { type: "text/plain" }), path.slice(slash + 1));
     form.append("root", root);
-    if (directory) form.append("path", directory);
-    const putText = (url) => fetch(url, { method: "PUT", body: content, headers: { "Content-Type": "text/plain" } });
-    const attempts = [
-      () => fetch("/server/files/upload", { method: "POST", body: form }),
-      () => fetch("/machine/files/upload", { method: "POST", body: form }),
-      () => putText("/server/files/" + root + "/" + encodeURIComponent(path)),
-      () => putText("/server/files/content?root=" + root + "&path=" + encodeURIComponent(path)),
-    ];
-    let lastError = null;
-    for (const attempt of attempts) {
-      try {
-        const response = await attempt();
-        if (response.ok) {
-          if (root === CONFIG_ROOT) configFileCache.set(path, content);
-          return;
-        }
-        lastError = "HTTP " + response.status;
-      } catch (error) {
-        lastError = error.message;
-      }
-    }
-    throw new Error(lastError || "404");
+    if (slash >= 0) form.append("path", path.slice(0, slash));
+    await ensureOk(await fetch("/server/files/upload", { method: "POST", body: form }));
+    if (root === CONFIG_ROOT) configFileCache.set(path, content);
   },
 
   /** Puts `file` (a File, or a Blob plus `name`) into `folder`; an existing file of that name is replaced. */

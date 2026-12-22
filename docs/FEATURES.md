@@ -489,7 +489,7 @@ remove. With Spoolman, the spool in use is offered first, with the temperatures 
 ### Camera
 
 The way the camera is shown (WebRTC, MJPEG, adaptive MJPEG, or any web page) and its address. **Import from the printer**
-takes the cameras Moonraker knows. The snapshot (single photo) is what the AI monitor uses: *Try: take a photo* shows it
+takes the cameras Moonraker knows (a half turn becomes mirror and flip; a camera turned by 90° or 270° is not imported). The snapshot (single photo) is what the AI monitor uses: *Try: take a photo* shows it
 as the Raspberry gets it. Each camera of the printer has its own page, with its flips. **Timelapse** is here too.
 
 ### AI monitor

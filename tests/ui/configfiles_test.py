@@ -335,6 +335,19 @@ with sync_playwright() as p:
     card(P).locator("button[aria-label='Aggiorna']").click(); P.idle()
     ok("refresh reads the server again", names(P) == ["extra", "img", "macros", "printer.cfg"], names(P))
     P.close()
+    # ---------------------------------------------------------------- 1.201.2: one address to read, the server's words on a refused save
+    P = fresh()
+    P.take_reqs()
+    row(P, "printer.cfg").locator(".cfg-row__main").click(); P.pg.wait_for_selector(".screen--editor .cm-editor"); P.idle()
+    asked = [r["u"].split("?")[0] for r in P.take_reqs() if r["m"] == "GET" and r["u"].startswith("/server/files/") and "printer.cfg" in r["u"]]
+    ok("1.201.2: opening a config file asks one address", asked == ["/server/files/config/printer.cfg"], asked)
+    ok("... and nothing answers 404", not [e for e in P.errors if "404" in e], P.errors[:3])
+    mock.set(upload_fail={"printer.cfg": 1})
+    P.pg.locator(".screen--editor .cm-content").click(); P.pg.keyboard.type("# x")
+    P.pg.locator(".screen--editor .oui-btn--primary").click(); P.idle()
+    status = P.pg.locator(".screen--editor .editor-status")
+    ok("... a refused save shows the server's own words", "Not enough free space on the disk" in status.inner_text(), status.inner_text())
+    P.close()
     b.close()
 
 print("\nFAILED: %d %s" % (len(FAILS), FAILS))

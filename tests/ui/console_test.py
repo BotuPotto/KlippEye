@@ -205,6 +205,14 @@ with sync_playwright() as p:
     ok("Escape leaves the full screen", wait_until(lambda: pg.locator(".console-full").count() == 0))
     P.close()
 
+    # 1.201.2: the socket needs no subscription: open, it is live, and the stored lines are read every 3 s at most
+    P = fresh(b)
+    P.take_reqs()
+    P.pg.wait_for_timeout(6500)
+    reads = [r["u"] for r in P.take_reqs() if r["u"].startswith("/server/gcode_store")]
+    ok("1.201.2: with the websocket open the console reads the store at most every 3 s", 1 <= len(reads) <= 3, len(reads))
+    P.close()
+
     b.close()
 
 print("\n%d failure(s)" % len(FAILS) + (": " + ", ".join(FAILS) if FAILS else ""))

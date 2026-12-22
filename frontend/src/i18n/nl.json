@@ -3246,5 +3246,7 @@
  "A dark grid, thin lines with marked corners, glowing numbers": "Een donker raster, dunne lijnen met gemarkeerde hoeken, oplichtende cijfers",
  "A terminal screen: monospaced text that glows, dashed frames": "Een terminalscherm: oplichtende tekst met vaste breedte, gestippelde kaders",
  "Warm paper and ink, serif titles, no glow and no shadow": "Warm papier en inkt, schreeftitels, geen gloed en geen schaduw",
- "A violet sky turning pink, glowing buttons from your colour to pink": "Een paarse lucht die roze wordt, oplichtende knoppen van jouw kleur naar roze"
+ "A violet sky turning pink, glowing buttons from your colour to pink": "Een paarse lucht die roze wordt, oplichtende knoppen van jouw kleur naar roze",
+ "Not imported: the main camera cannot be turned by {degrees}°. It can be added as another camera: it keeps the turn in the camera card's menu.": "Niet geïmporteerd: de hoofdcamera kan niet {degrees}° gedraaid worden. Ze kan als extra camera worden toegevoegd: in het menu van de camerakaart blijft ze gedraaid.",
+ "Imported: {name}": "Geïmporteerd: {name}"
 }

@@ -253,7 +253,7 @@ GUEST_GET_EXACT = {
     "/api/print/detector/status", "/api/print/last_analysis", "/api/print/alerts/history", "/api/print/snapshot",
     "/api/camera/snapshot", "/api/schedule", "/api/plugin_pages", "/api/printers/self", "/api/macros/list",
     "/printer/info", "/printer/gcode/help", "/printer/query_endstops/status",
-    "/server/info", "/server/files/list", "/server/files/metadata", "/server/files/directory", "/server/files/content",
+    "/server/info", "/server/files/list", "/server/files/metadata", "/server/files/directory",
     "/server/history/list", "/server/history/totals", "/server/history/job", "/server/job_queue/status",
     "/server/temperature_store", "/server/gcode_store", "/server/webcams/list", "/server/spoolman/status",
     "/server/spoolman/spool_id", "/server/announcements/list",   # 1.166.0: a guest reads the announcements, never dismisses (POST)
@@ -288,7 +288,7 @@ def guest_may(method, path, args=None, raw_query=""):
         fields = [field for key, value in pairs if key == "configfile" for field in value.split(",")]
         if "configfile" in keys and ("" in fields or "config" in fields):
             return False
-    if path == "/server/files/list" or path == "/server/files/content":
+    if path == "/server/files/list":
         return str(args.get("root") or "gcodes") in GUEST_FILE_ROOTS
     if path == "/server/files/directory":
         return str(args.get("path") or "gcodes").strip("/").split("/")[0] in GUEST_FILE_ROOTS

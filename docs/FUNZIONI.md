@@ -498,7 +498,7 @@ togli come vuoi. Con Spoolman la bobina in uso viene proposta per prima, con le 
 ### Telecamera
 
 Il modo in cui si vede la telecamera (WebRTC, MJPEG, MJPEG adattivo, o una qualsiasi pagina web) e il suo indirizzo.
-**Importa dalla stampante** prende le telecamere che Moonraker conosce. Lo snapshot (la foto singola) è quello che usa il
+**Importa dalla stampante** prende le telecamere che Moonraker conosce (mezzo giro diventa specchio e capovolgi; una telecamera ruotata di 90° o 270° non viene importata). Lo snapshot (la foto singola) è quello che usa il
 monitor IA: *Prova: scatta una foto* lo mostra come lo riceve il Raspberry. Ogni telecamera della stampante ha la sua pagina,
 con i suoi ribaltamenti. Qui c'è anche il **Timelapse**.
 

@@ -338,6 +338,17 @@ with sync_playwright() as p:
     ok("... 'Chiudi' leaves the dialog", pg.locator(".sheet-card").count() == 0)
     P.close()
 
+    # 1.201.2: «print» inside another word (the folder printer_data) is not a running print
+    words = "Update aborted: cannot write /home/pi/printer_data/klippeye"
+    P = fresh(b, update_error=words, vz={"commits_behind": [{"sha": "aaa", "subject": "x", "date": "1760000000"}], "commits_behind_count": 1})
+    pg = P.pg
+    open_menu(P); go(P, "software")
+    wait_until(lambda: pg.locator("button", has_text="Aggiorna KlippEye").count() == 1, 5.0)
+    pg.locator("button", has_text="Aggiorna KlippEye").click(); P.settle(500)
+    pg.locator(".sheet-footer button", has_text="Aggiorna").click()
+    ok("1.201.2: an update error that quotes ~/printer_data is shown as it is", wait_until(lambda: words in pg.locator(".sheet-card").inner_text(), 8.0) and "stampa in corso" not in pg.locator(".sheet-card").inner_text(), pg.locator(".sheet-card").inner_text()[:400])
+    P.close()
+
     # Moonraker did the update but did not restart the backend: the dashboard restarts it
     P = fresh(b, update_restart="no", vz={"commits_behind": [{"sha": "aaa", "subject": "x", "date": "1760000000"}], "commits_behind_count": 1})
     pg = P.pg

@@ -271,6 +271,28 @@ with sync_playwright() as p:
     card.locator(".macro-run, .macro-split-run").first.click()
     ok("1.138.0: ... and when the printer is idle one tap still runs it", wait_until(lambda: len(mock.gcode()) > before) and pg.locator(".confirm-card").count() == 0, mock.gcode()[before:])
     P.close()
+    # ------------------------------------------------------------------ 1.201.2: SAVE_CONFIG from the top bar
+    WORDS = "Unable to parse option\nin section 'probe'"
+    RING = ".klipper-state.is-loading"
+
+    def save_config(**st):
+        P = fresh(b, **st)
+        P.pg.locator("button[aria-label='Salva configurazione']").click(); P.idle()
+        card = P.pg.locator(".confirm-card")
+        seen = (card.inner_text(), card.get_attribute("class"))
+        P.take_reqs()
+        card.get_by_role("button", name="Salva", exact=True).click(); P.idle()
+        return P, seen, [r["u"] for r in P.take_reqs() if r["m"] == "POST" and ("gcode" in r["u"] or "save_config" in r["u"])]
+
+    P, seen, sent = save_config(gcode_fail={"SAVE_CONFIG": WORDS})
+    ok("1.201.2: SAVE_CONFIG is one request", sent == ["/printer/gcode/script"], sent)
+    ok("... refused: «Failed: » with Klipper's words, no restart ring", wait_until(lambda: "Non riuscito: Unable to parse option" in toasts(P) and "section 'probe'" in toasts(P)) and P.pg.locator(RING).count() == 0, (toasts(P), P.pg.locator(RING).count()))
+    ok("... idle: the dialog does not speak of a print", "stampa" not in seen[0].lower() and "danger" not in seen[1], seen)
+    P.close()
+    P, seen, sent = save_config(gcode_fail={"SAVE_CONFIG": 502}, printing=True)
+    ok("... answered 502 (Klipper closing): the restart ring", wait_until(lambda: P.pg.locator(RING).count() == 1) and "Non riuscito" not in toasts(P), toasts(P))
+    ok("... during a print the dialog says it will fail, in the danger tone", "Una stampa è in corso: andrà persa!" in seen[0] and "confirm-card--danger" in seen[1], seen)
+    P.close()
     b.close()
 
 print("\n%d failure(s)" % len(FAILS) + (": " + ", ".join(FAILS) if FAILS else ""))
