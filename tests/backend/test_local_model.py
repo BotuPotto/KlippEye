@@ -248,7 +248,7 @@ _det.local_enabled = True
 print("== 1.201.3: nobody can answer while the motion detection triggers at every look")
 _lb.AI_CONFIG_PATH = os.path.join(tmp(), "ai.json")
 with open(_lb.AI_CONFIG_PATH, "w") as _f:
-    json.dump({"keys": {"groq": "gsk_" + "x" * 40, "gemini": "AIza" + "x" * 35}, "monitor": {"provider": "groq", "model": "", "fallbacks": [{"provider": "gemini"}]}}, _f)
+    json.dump({"keys": {"groq": "gsk_" + "x" * 40, "gemini": "AIza" + "x" * 35}, "monitor": {"provider": "groq", "model": ""}, "monitor_backups": [{"provider": "gemini", "model": ""}]}, _f)
 _chain = _ais.resolve_chain(_lb._read_ai_file(), "monitor")
 _keys = [t["provider"] + "/" + t["model"] for t in _chain]
 
@@ -315,6 +315,17 @@ _long = _Says(429, "daily limit")
 _long.headers = {"retry-after": "7200"}
 _ask(_long)
 check("... a longer limit (429) is not shortened by the rest of a failure", min(_det.ai_quota.values()) > time.time() + 7000, _det.ai_quota)
+_det.ai_quota, _det.ai_fails = {}, {}
+_short = _Says(429, "slow down")
+_short.headers = {"retry-after": "45"}
+_ask(_short)
+_det.ai_quota = {}   # the 45 s are over
+_ask(_short)
+_left = [until - time.time() for until in _det.ai_quota.values()]
+check("1.201.3: two 429 in a row that ask for 45 s: left alone for those 45 s, not for 10 minutes", len(_keys) == 2 and len(_left) == 2 and all(40 < left <= 45 for left in _left), _left)
+_det.ai_quota = {}
+_ask(_lb.requests.ReadTimeout("slow"))
+check("... and they do not count: the next single timeout does not rest the service", _det.ai_quota == {}, (_det.ai_quota, _det.ai_fails))
 _det.ai_quota, _det.ai_fails, _det.last_ai_call = {}, {}, 0
 _lb.requests.post = lambda *a, **k: (_ for _ in ()).throw(_lb.requests.ConnectionError("no route"))
 _det.cooldown_until = time.time() + 90   # the rest that started with the question

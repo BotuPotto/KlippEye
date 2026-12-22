@@ -3184,7 +3184,7 @@
  "local model: pause proposed ({percent}%)": "modèle local : pause proposée ({percent}%)",
  "no online AI": "sans IA en ligne",
  "AI: the service's limit is used up, back at {time}": "IA : la limite du service est atteinte, retour à {time}",
- "AI: the service could not be reached, trying again at {time}": "IA : le service est injoignable, nouvel essai à {time}",
+ "AI: the service cannot answer, trying again at {time}": "IA : le service ne peut pas répondre, nouvel essai à {time}",
  "AI: the answer could not be read": "IA : la réponse n'a pas pu être lue",
  "AI: a problem is being checked again": "IA : un problème est revérifié",
  "AI: {action} - {summary}": "IA : {action} - {summary}",

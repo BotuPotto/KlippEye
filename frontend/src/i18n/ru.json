@@ -3184,7 +3184,7 @@
  "local model: pause proposed ({percent}%)": "локальная модель: предложена пауза ({percent}%)",
  "no online AI": "без онлайн-ИИ",
  "AI: the service's limit is used up, back at {time}": "ИИ: лимит сервиса исчерпан, вернётся в {time}",
- "AI: the service could not be reached, trying again at {time}": "ИИ: сервис недоступен, повторная попытка в {time}",
+ "AI: the service cannot answer, trying again at {time}": "ИИ: сервис не может ответить, повторная попытка в {time}",
  "AI: the answer could not be read": "ИИ: ответ не удалось прочитать",
  "AI: a problem is being checked again": "ИИ: проблема проверяется повторно",
  "AI: {action} - {summary}": "ИИ: {action} - {summary}",

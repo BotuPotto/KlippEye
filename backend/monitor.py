@@ -849,9 +849,13 @@ class LightDetector(FrameJudge):
     def _put_off_when_hidden(self, ask, now):
         """1.123: a question for the online AI while the toolhead hides the part is put off (the AI would see an empty
         bed, and the call is spent for nothing) and asked at the first round the part shows again. 1.201.3: after
-        HIDDEN_WAIT_S it is asked anyway: a part that is always hidden was never asked about.
+        HIDDEN_WAIT_S it is asked anyway: a part that is always hidden was never asked about. A question waiting when no
+        service can be asked any more is dropped: its rest would be 90 s in which nobody looks.
         -> whether to ask now."""
-        if not self.ai_online:
+        if not ask and self.ask_waiting is None:
+            return False   # no question: the services are not read
+        if not self._online_ai_usable():
+            self.ask_waiting = self.ask_local = None
             return ask
         waited = self.ask_waiting is not None and now - self.ask_waiting > HIDDEN_WAIT_S
         if ask:
@@ -1001,11 +1005,14 @@ class LightDetector(FrameJudge):
     def _count_failure(self, key, result):
         """A service that cannot answer is left alone as after a 429, so the local model can judge alone. 1.198.9: at
         once with no connection (a read timeout is not) or a key refused; 1.201.3: at once with a model that is gone (404),
-        and at the second failure in a row of any other kind (400, 5xx, timeout, an answer that cannot be read)."""
+        and at the second failure in a row of any other kind (400, 5xx, timeout, an answer that cannot be read).
+        A 429 whose own waiting time is running is not a failure: the service said when to ask again."""
         failed = not result["ok"] or result["parsed"] is None
         (self.ai_down.add if failed and result.get("status") != 429 else self.ai_down.discard)(key)
         if not failed:
             self.ai_fails.pop(key, None)
+            return
+        if result.get("status") == 429 and self.ai_quota.get(key, 0) > time.time():
             return
         at_once = not result["ok"] and (result.get("down") or result["status"] in (401, 403, 404))
         self.ai_fails[key] = self.ai_fails.get(key, 0) + (0 if at_once else 1)
@@ -1067,7 +1074,7 @@ class LightDetector(FrameJudge):
                 # every service's limit is used up (429): no question until the first is back, no alarm for each check
                 back = time.strftime("%H:%M", time.localtime(min(self.ai_quota.get(t["provider"] + "/" + t["model"], now) for t in chain)))
                 unreachable = all(t["provider"] + "/" + t["model"] in self.ai_down for t in chain)
-                self.stats["status"] = f"AI: the service could not be reached, trying again at {back}" if unreachable else f"AI: the service's limit is used up, back at {back}"
+                self.stats["status"] = f"AI: the service cannot answer, trying again at {back}" if unreachable else f"AI: the service's limit is used up, back at {back}"
                 print(f"[OPENCV] AI not asked: the limit of every service is used up until {back}")
                 return
             if now - self.last_ai_call < self.ai_cooldown:

@@ -3184,7 +3184,7 @@
  "local model: pause proposed ({percent}%)": "локальна модель: запропоновано паузу ({percent}%)",
  "no online AI": "без онлайн-ШІ",
  "AI: the service's limit is used up, back at {time}": "ШІ: ліміт сервісу вичерпано, повернеться о {time}",
- "AI: the service could not be reached, trying again at {time}": "ШІ: сервіс недоступний, повторна спроба о {time}",
+ "AI: the service cannot answer, trying again at {time}": "ШІ: сервіс не може відповісти, повторна спроба о {time}",
  "AI: the answer could not be read": "ШІ: відповідь не вдалося прочитати",
  "AI: a problem is being checked again": "ШІ: проблему перевіряють ще раз",
  "AI: {action} - {summary}": "ШІ: {action} - {summary}",

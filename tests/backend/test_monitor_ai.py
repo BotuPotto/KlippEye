@@ -169,6 +169,12 @@ _d.ai_online = False
 _hide["on"] = True
 check("... with the local model only nothing goes online anyway: untouched", _d._put_off_when_hidden(True, 4000.0) is True)
 _d.ai_online = True
+_hide["on"] = True
+_d._put_off_when_hidden(True, 4500.0)
+_hide["on"], _d.cooldown_until = False, 0
+_d._online_ai_usable = lambda: False
+check("1.201.3: the last service goes away while a question waits: dropped, no rest starts", _d._put_off_when_hidden(False, 4503.0) is False and _d.ask_waiting is None and _d.ask_local is None and _d.cooldown_until == 0, (_d.ask_waiting, _d.cooldown_until))
+del _d._online_ai_usable
 del _d._hides_part
 check("... without a calibration it cannot be known: asked as before", _d._part_hidden() is None and _d._put_off_when_hidden(True, 5000.0) is True)
 _stop = {"spaghetti": {"detected": True, "confidence": 90}, "action": "CANCEL", "summary": "nest"}
@@ -237,8 +243,8 @@ b_ai, cur, prev = fresh_ai(_no_network)
 b_ai.monitor.detector.call_ai_analysis(cur, prev, 60)
 b_ai.monitor.detector.last_ai_call = 0
 b_ai.monitor.detector.call_ai_analysis(cur, prev, 60)
-check("1.198.22: every service rests because the network is down: the status says it could not be reached, not that the limit is used up",
-      "could not be reached" in b_ai.monitor.detector.stats.get("status", ""), b_ai.monitor.detector.stats.get("status"))
+check("1.198.22: every service rests because the network is down: the status says it cannot answer, not that the limit is used up",
+      "cannot answer" in b_ai.monitor.detector.stats.get("status", ""), b_ai.monitor.detector.stats.get("status"))
 # ---------------------------------------------------------------------------------------------------------------------
 print("== 1.104: backup services for the monitor, a second opinion from another one")
 import ai_services as _ais  # noqa: E402
