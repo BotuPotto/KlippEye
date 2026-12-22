@@ -1821,7 +1821,7 @@ def logs_analyze():
     if not S["ai_key_ok"]:
         return jsonify(error="Chiave API non configurata", howto="Imposta la key"), 401
     if request.args.get("simple") or S.get("ai_simple"):
-        return jsonify(analysis="Conclusione rapida: tutto ok, nessun errore critico.\n- klippy.log: avvio normale\n- Warning: fallback camera\n- Error: TMC error su driver", used_files=["klippy.log", "moonraker.log"], model="llama-3", provider="groq")
+        return jsonify(analysis="Conclusione rapida: tutto ok, nessun errore critico.\n- klippy.log: avvio normale\n- Warning: fallback camera\n- Error: TMC error su driver", used_files=["klippy.log", "moonraker.log"], model="qwen/qwen3.8-27b", provider="groq")
     if request.args.get("file"):
         return jsonify(analysis=SINGLE_MD, used_files=[request.args.get("file")], model="openai/gpt-oss-20b", provider="groq")
     return jsonify(analysis=ALL_MD, used_files=["klippy.log", "moonraker.log", "crowsnest.log", "telegram.log", "webui.log", "KlipperScreen.log", "webrtc.log", "sonar.log"], model="openai/gpt-oss-20b", provider="groq")
@@ -1877,7 +1877,7 @@ def last_analysis_body():
     inner = json.dumps({"spaghetti": {"detected": False, "confidence": 12, "note": "layers regolari"}, "empty_bed": {"detected": False, "confidence": 3},
                         "layer_shift": {"detected": False, "confidence": 5}, "warping": {"detected": S["analysis_action"] != "CONTINUE", "confidence": 61},
                         "action": S["analysis_action"], "summary": "Stampa regolare, nessun difetto rilevato."})
-    return dict(ok=True, has_analysis=True, timestamp="2026-10-20 14:00:00", model="llama-vision", progress=42,
+    return dict(ok=True, has_analysis=True, timestamp="2026-10-20 14:00:00", model="qwen/qwen3.8-27b", progress=42,
                 analysis={"analysis": inner, "action": S["analysis_action"], "summary": "Stampa regolare." if S["analysis_action"] == "CONTINUE" else "Spaghetti sul piatto, il pezzo si è staccato."},
                 alert_id="20261020-140000", image="20261020-140000-now.jpg", answer=S["ai_answer"])
 @app.route("/api/print/last_analysis/answer", methods=["POST"])

@@ -1,5 +1,17 @@
 # Changelog (Cosa cambia in ogni release)
 
+## 1.201.4
+
+The AI services are set up as they are today.
+
+- OpenAI, OpenRouter, Meta, Together and Fireworks have new default models. The old ones are gone or about to be: OpenAI switches `gpt-4o-mini` off on 14 January 2027.
+- OpenAI's newer models now work. They refused the way KlippEye asked, so every question failed.
+- Meta's service moved to a new address, with a new page for the key, and it has no free plan any more. A key saved for the old service may need to be replaced. The page for a Fireworks key moved too.
+- Models that think before they answer now get more room for it, so their answer is less likely to arrive cut off and unreadable. Groq and your own server get the same room as before.
+- The diagnosis file hides Meta keys.
+
+The new models and addresses come from each service's own pages, read on 22 December. No key was available, so none of them has been tried with a real question.
+
 ## 1.201.3
 
 The AI monitor now acts when no online service can answer.

@@ -297,7 +297,7 @@ Status only. The history of every change is in `CHANGELOG.md` and in the plans; 
 
 ### Plans
 - **Full audit of 22 Dec** (`docs/audits/2026-12-22-full-audit.md`, plan `docs/superpowers/plans/2026-12-22-full-audit-fixes.md`):
-  91 findings (81 to 91 came while fixing), most of them seen on a simulated printer with the real Klipper and Moonraker (5 Must: the cameras page never
+  92 findings (81 to 92 came while fixing), most of them seen on a simulated printer with the real Klipper and Moonraker (5 Must: the cameras page never
   saves on a real Moonraker, the local model never judges alone while the picture moves, five AI services with retired
   models, a saved input shaper undone by SAVE_CONFIG, «Time left» cut on every phone). 20 tasks and one optional (O1, hide
   the command buttons from guests); the owner asked on 22 Dec for all of them to be applied. The plan's table says which are done.
@@ -388,9 +388,11 @@ Status only. The history of every change is in `CHANGELOG.md` and in the plans; 
   the motion triggers (`trig`). The data is the owner's: never commit it.
 
 ### Online AI services
-- Free quotas (Nov 2026, published pages): Groq qwen3.8-27b 1,000/day but 200k tokens/day (~60 to 100 calls with
-  pictures); Gemini 3.8 Flash 20/day; Flash-Lite 500/day; Gemma 4 31B (same key) 14,400/day. Advised chain: Gemma 4 →
-  Gemini 3.8 Flash → Groq → Claude Haiku 5.5 (paid).
+- Free quotas (published pages): Groq qwen3.8-27b 10 a minute, 100 a day, 8K tokens a minute, 200K tokens a day
+  (22 Dec 2026); Gemini 3.8 Flash 20/day, Flash-Lite 500/day, Gemma 4 31B (same key) 14,400/day (Nov 2026). Advised
+  chain: Gemma 4 → Gemini 3.8 Flash → Groq → Claude Haiku 5.5 (paid). GPT-4o mini ends on 14 January 2027.
+- `PROVIDERS` «room»: tokens added to the answer's room for models that think first (3000; 2000 for
+  Fireworks, which refuses over 4096 without a stream; 0 for Groq, whose free plan counts the room asked, and for «custom»).
 - Tried and rejected on the old camera (18 Nov): covering the toolhead or gantry for the local model, a view cut to the
   objects, a per-print threshold, a heavier model.
 

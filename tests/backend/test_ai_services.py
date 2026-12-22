@@ -138,6 +138,53 @@ del CALLS[:]
 requests.post = fake_post([Resp(400, {"error": {"message": "two images not allowed"}})])
 r = ai.chat(ai.resolve(cfg2, "monitor"), [{"role": "user", "content": "x"}], temperature=0.1, json_mode=True)
 check("... any other refusal is not repeated (the monitor tries one picture itself)", not r.ok and len(CALLS) == 1)
+# 1.201.4: the services as they are today
+def one_target(pid):
+    return ai.resolve({"keys": {pid: "k" * 30}, "custom_base": "http://x/v1", "monitor": {"provider": pid, "model": "m" if pid == "custom" else ""}}, "monitor")
+
+
+def ok_reply():
+    return Resp(200, {"choices": [{"message": {"content": "{}"}}]})
+
+
+ASK = [{"role": "user", "content": "x"}]
+del CALLS[:]
+requests.post = fake_post([])
+ai.chat(one_target("openai"), ASK, temperature=0.1, max_tokens=900, json_mode=True)
+sent = CALLS[-1]["json"]
+check("1.201.4: OpenAI gets max_completion_tokens, no max_tokens and no temperature", sent["model"] == "gpt-6-luna" and sent.get("max_completion_tokens") == 3900 and "max_tokens" not in sent
+      and "temperature" not in sent and sent["response_format"] == {"type": "json_object"}, sent)
+for pid, asked in (("custom", 900), ("openrouter", 3900)):
+    del CALLS[:]
+    requests.post = fake_post([Resp(400, {"error": {"message": "Unsupported parameter: 'max_tokens'. Use 'max_completion_tokens' instead."}}), ok_reply()])
+    r = ai.chat(one_target(pid), ASK, temperature=0.1, max_tokens=900, json_mode=True)
+    again = CALLS[-1]["json"]
+    check("... a 400 asking for max_completion_tokens: asked once more with that name, no temperature, no JSON mode (%s)" % pid, r.ok and len(CALLS) == 2
+          and again.get("max_completion_tokens") == asked and "max_tokens" not in again and "temperature" not in again and "response_format" not in again, CALLS)
+del CALLS[:]
+requests.post = fake_post([Resp(400, {"error": {"message": "Use 'max_completion_tokens' instead."}}), ok_reply()])
+r = ai.chat(one_target("custom"), ASK, max_tokens=2000)   # the logs' question: no temperature, no JSON mode
+check("... also when nothing else could be taken away", r.ok and len(CALLS) == 2 and CALLS[-1]["json"].get("max_completion_tokens") == 2000, CALLS)
+del CALLS[:]
+requests.post = fake_post([Resp(400, {"error": {"message": "max_completion_tokens is too large"}})])
+ai.chat(one_target("openai"), ASK)
+check("... a 400 about the name already sent is not repeated", len(CALLS) == 1, CALLS)
+room = {}
+for pid in ai.ORDER:
+    del CALLS[:]
+    requests.post = fake_post([])
+    ai.chat(one_target(pid), ASK, max_tokens=900)
+    room[pid] = CALLS[-1]["json"].get("max_completion_tokens" if pid == "openai" else "max_tokens")
+check("... room for a model that thinks before it answers, except Groq and custom", room == {pid: {"groq": 900, "custom": 900, "fireworks": 2900}.get(pid, 3900) for pid in ai.ORDER}, room)
+del CALLS[:]
+requests.post = fake_post([])
+ai.chat(one_target("fireworks"), ASK, max_tokens=2000)   # the logs' question
+check("... Fireworks is never asked for more than 4096 (it refuses that without a stream)", CALLS[-1]["json"]["max_tokens"] <= 4096, CALLS[-1]["json"])
+seeing = ["google/gemma-4-31b-it:free", "gpt-6-luna", "muse-ember-1.1", "Qwen/Qwen3.5-9B", "accounts/fireworks/models/glm-5p3-flash", "accounts/fireworks/models/kimi-k3"]
+check("... today's models that see pictures are known", all(ai.sees_pictures(m) is True for m in seeing), {m: ai.sees_pictures(m) for m in seeing})
+check("... and text-only ones are not marked", all(ai.sees_pictures(m) is not True for m in ("glm-5", "deepseek-v4p1-flash")))
+check("... every default model of the monitor sees pictures", all(ai.sees_pictures(ai.PROVIDERS[p]["monitor"]) is True for p in ai.ORDER if p != "custom"),
+      {p: ai.PROVIDERS[p]["monitor"] for p in ai.ORDER if ai.sees_pictures(ai.PROVIDERS[p]["monitor"]) is not True})
 check("the answer's text, also when it comes in parts", ai.answer_text(Resp(200, {"choices": [{"message": {"content": [{"type": "text", "text": "a"}, {"type": "text", "text": "b"}]}}]})) == "ab")
 
 print("== ai_precision: the AI's response against the real print")
