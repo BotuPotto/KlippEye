@@ -196,9 +196,10 @@ Values read on the services' own pages on 22 Dec:
 
 **Files:** `frontend/src/app/45-print-progress.js` (`applyPrintObjects`), `47-files.js` (`formatFilamentWeight`,
 `orderedFiles`), `71-desktop-pages.js` (l. ~327), `notifier/klippeye_notifier.py` (`printer_info`,
-`PrinterReader.snapshot`), `backend/mqtt_bridge.py` (`PRINT_OBJECTS`, `build_state`), `backend/printers_peek.py`; tests
+`PrinterReader.snapshot`), `backend/mqtt_bridge.py` (`PRINT_OBJECTS`, `build_state`), `backend/printers_peek.py`,
+`backend/ai_verdict.py` (`real_print_check`), `backend/monitor.py`, `backend/klippeye_backend.py`; tests
 in `tests/ui/print_info_test.py`, `tests/ui/files_search_test.py`, `tests/notifier/test_watcher.py` and
-`test_integration.py`, `tests/backend/test_services.py`, `test_printers_peek.py`.
+`test_integration.py`, `tests/backend/test_services.py`, `test_printers_peek.py`, `test_monitor_ai.py`.
 
 **Interfaces:**
 - Produces: `print_fraction(virtual_sdcard, metadata) -> float` in `backend/printers_peek.py` (standard library only),
@@ -210,10 +211,13 @@ in `tests/ui/print_info_test.py`, `tests/ui/files_search_test.py`, `tests/notifi
   position 1000 → 0, 6000 → 0.5, 11500 → 1; no `gcode_start_byte` → `virtual_sdcard.progress`; `gcode_end_byte` equal to
   the start → `virtual_sdcard.progress`; position before the start → 0. Weights: `filament_weight_total` 4.2 → «4g»;
   only `filament_weights` [2, 3] → «5g»; only `filament_total` 1000 mm → 2.98 g → «3g», in the row, in the desktop panel
-  and in the order «by weight».
+  and in the order «by weight». The monitor: 120 s into a print, nozzle at its target, a file whose first 10 % is the
+  slicer's header, Klipper still at the first command: the real print has not started; at 2 % of the G-code it has; with
+  the slicer's M73 that percentage still decides.
 - [ ] **Step 2:** the formula (Moonraker's own): `(file_position - start) / (end - start)` within 0 and 1 when both
   bytes are known and `end > start`, else `virtual_sdcard.progress`. The notifier and the bridge also ask for
-  `file_position` and read `/server/files/metadata?filename=` once per file.
+  `file_position` and read `/server/files/metadata?filename=` once per file. The same number in every place: the page, the
+  notifications, MQTT, the other printers' cards, the monitor.
 - [ ] **Step 3:** grams: the slicer's total, else the sum of its tools, else length × the section of a 1.75 mm filament
   × 1.24 g/cm³.
 - [ ] **Step 4:** the estimates that use the progress (time left in the page, `{remaining}` in the notifier) start from

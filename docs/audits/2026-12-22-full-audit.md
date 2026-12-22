@@ -187,8 +187,9 @@ Moonraker's setting and say how it is.
 ### Should fix: what the pages show
 
 **31. Progress counts the file's header** (seen). With the picture in the file, a print shows 10 % while the nozzle is
-still heating, and the notifier sent «56 % done» one second after the start. Fix: Moonraker's own formula with
-`gcode_start_byte` and `gcode_end_byte`, in both.
+still heating, and the notifier sent «56 % done» one second after the start. The AI monitor compares the same number with
+its «minimum progress», so with such a file it starts watching during the bed mesh, when the bed is still empty. Fix:
+Moonraker's own formula with `gcode_start_byte` and `gcode_end_byte`, in every place that shows or uses the number.
 
 **32. Filament weight** (seen): 1.24 g per metre is wrong (it is about 3), so a 4 g print reads «2g». Moonraker already
 gives the slicer's weight.
