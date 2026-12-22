@@ -398,7 +398,7 @@ _spec = _iu.spec_from_file_location("diagnose", os.path.join(ROOT, "scripts", "d
 check("diagnose.redact nasconde chiavi, password, token, cookie e credenziali negli indirizzi",
       all("SECRET" not in _dm.redact(t) for t in ("gsk_SECRETSECRETSECRET", '"api_key": "sk-SECRETSECRET1"', "password=SECRETpw", "Bearer SECRETSECRETxx", "klippeye_session=SECRET", "https://u:SECRET@github.com", "-----BEGIN PRIVATE KEY-----\nSECRET\n-----END PRIVATE KEY-----")))
 check("1.201.4: a Meta key (LLM…) is hidden, words that start with LLM are not",
-      "SECRET" not in _dm.redact("asked with LLM1SECRETSECRET") and "SECRET" not in _dm.redact("key LLM|1234|SECRETSECRET")
+      "SECRET" not in _dm.redact("asked with LLM_1607358788850350_SECRETSECRET")
       and _dm.redact("LLMs LLM_ENDPOINT LLMProviderSettings") == "LLMs LLM_ENDPOINT LLMProviderSettings")
 
 # ---------------------------------------------------------------------------------------------------------------------

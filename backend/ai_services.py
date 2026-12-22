@@ -39,12 +39,13 @@ PROVIDERS = {
     "openrouter": {"name": "OpenRouter", "base": "https://openrouter.ai/api/v1", "key_url": "https://openrouter.ai/keys", "prefix": "sk-or-",
                    "free": True, "logs": "meta-llama/llama-3.3-70b-instruct", "monitor": "google/gemma-4-31b-it:free",
                    "headers": {"HTTP-Referer": "https://klippeye.local", "X-Title": "KlippEye"}},
-    "meta": {"name": "Meta", "base": "https://api.meta.ai/v1", "key_url": "https://dev.meta.ai", "prefix": "LLM",
+    "meta": {"name": "Meta", "base": "https://api.meta.ai/v1", "key_url": "https://dev.meta.ai", "prefix": "LLM_",
              "free": False, "logs": "muse-ember-1.1", "monitor": "muse-ember-1.1"},
     "together": {"name": "Together AI", "base": "https://api.together.xyz/v1", "key_url": "https://api.together.ai/settings/api-keys", "prefix": "",
                  "free": False, "logs": "Qwen/Qwen3.5-9B", "monitor": "Qwen/Qwen3.5-9B"},
     "fireworks": {"name": "Fireworks AI", "base": "https://api.fireworks.ai/inference/v1", "key_url": "https://app.fireworks.ai/settings/users/api-keys", "prefix": "fw_",
-                  "free": False, "logs": "accounts/fireworks/models/glm-5p3-flash", "monitor": "accounts/fireworks/models/glm-5p3-flash"},
+                  "free": False, "logs": "accounts/fireworks/models/glm-5p3-flash", "monitor": "accounts/fireworks/models/glm-5p3-flash",
+                  "room": 2000},   # without a stream it refuses more than 4096 tokens: the logs ask 2000 + this
     "custom": {"name": "Other (OpenAI-compatible)", "base": "", "key_url": "", "prefix": "", "free": True, "logs": "", "monitor": "", "key_optional": True, "room": 0},
 }
 ORDER = ["groq", "gemini", "openai", "anthropic", "mistral", "openrouter", "meta", "together", "fireworks", "custom"]

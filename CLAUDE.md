@@ -391,8 +391,8 @@ Status only. The history of every change is in `CHANGELOG.md` and in the plans; 
 - Free quotas (published pages): Groq qwen3.8-27b 10 a minute, 100 a day, 8K tokens a minute, 200K tokens a day
   (22 Dec 2026); Gemini 3.8 Flash 20/day, Flash-Lite 500/day, Gemma 4 31B (same key) 14,400/day (Nov 2026). Advised
   chain: Gemma 4 → Gemini 3.8 Flash → Groq → Claude Haiku 5.5 (paid). GPT-4o mini ends on 14 January 2027.
-- `PROVIDERS` «room»: tokens added to the answer's room for models that think first (3000; 0 for Groq, whose free plan
-  counts the room asked, and for «custom»).
+- `PROVIDERS` «room»: tokens added to the answer's room for models that think first (3000; 2000 for
+  Fireworks, which refuses over 4096 without a stream; 0 for Groq, whose free plan counts the room asked, and for «custom»).
 - Tried and rejected on the old camera (18 Nov): covering the toolhead or gantry for the local model, a view cut to the
   objects, a per-print threshold, a heavier model.
 

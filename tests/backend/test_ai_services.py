@@ -175,7 +175,11 @@ for pid in ai.ORDER:
     requests.post = fake_post([])
     ai.chat(one_target(pid), ASK, max_tokens=900)
     room[pid] = CALLS[-1]["json"].get("max_completion_tokens" if pid == "openai" else "max_tokens")
-check("... room for a model that thinks before it answers, except Groq and custom", room == {pid: 900 if pid in ("groq", "custom") else 3900 for pid in ai.ORDER}, room)
+check("... room for a model that thinks before it answers, except Groq and custom", room == {pid: {"groq": 900, "custom": 900, "fireworks": 2900}.get(pid, 3900) for pid in ai.ORDER}, room)
+del CALLS[:]
+requests.post = fake_post([])
+ai.chat(one_target("fireworks"), ASK, max_tokens=2000)   # the logs' question
+check("... Fireworks is never asked for more than 4096 (it refuses that without a stream)", CALLS[-1]["json"]["max_tokens"] <= 4096, CALLS[-1]["json"])
 seeing = ["google/gemma-4-31b-it:free", "gpt-6-luna", "muse-ember-1.1", "Qwen/Qwen3.5-9B", "accounts/fireworks/models/glm-5p3-flash", "accounts/fireworks/models/kimi-k3"]
 check("... today's models that see pictures are known", all(ai.sees_pictures(m) is True for m in seeing), {m: ai.sees_pictures(m) for m in seeing})
 check("... and text-only ones are not marked", all(ai.sees_pictures(m) is not True for m in ("glm-5", "deepseek-v4p1-flash")))
