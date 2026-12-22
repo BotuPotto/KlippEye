@@ -48,6 +48,10 @@ class Fake:
                 self.end_headers()
                 self.wfile.write(body)
 
+            def _refuse(self):   # s["gcode_fail"]: Klipper's refusal, the message or Moonraker's whole "error"
+                error = fake.state["gcode_fail"]
+                self._send(400, json.dumps({"error": error if isinstance(error, dict) else {"message": error}}).encode())
+
             def do_GET(self):
                 s = fake.state
                 # the camera's photo: camera-streamer's own path, or the one every crowsnest streamer answers (1.23.0's default)
@@ -103,9 +107,11 @@ class Fake:
                     script = json.loads(body or b"{}").get("script", "")
                     fake.scripts.append(script)
                     if fake.state.get("gcode_fail"):
-                        return self._send(400, json.dumps({"error": {"message": fake.state["gcode_fail"]}}).encode())
+                        return self._refuse()
                     fake.run_gcode(script)
                     return self._send(200, b'{"result":"ok"}')
+                if self.path.startswith("/printer/print/start") and fake.state.get("gcode_fail"):
+                    return self._refuse()
                 if self.path == "/server/files/upload":   # Moonraker's file upload (multipart): keep the file's text
                     marker = b'filename="moonraker.conf"'
                     if marker in body:

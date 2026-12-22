@@ -16,8 +16,7 @@ const UPLOAD_CLEAR_MS = 4000;
 function uploadReason(xhr) {
   try {
     const json = JSON.parse(xhr.responseText);
-    const error = json && json.error;
-    const text = typeof error === "string" ? error : error && error.message;
+    const text = moonrakerError(json);
     if (text) return text;
   } catch (e) {}
   return "HTTP " + xhr.status;

@@ -1,6 +1,6 @@
 """How much the dashboard asks of the printer while it sits there, and that the savings do not cost reactivity.
 Usage: traffic_test.py <html> <outdir> <port>"""
-import sys, os, json, time, collections
+import sys, os, time, collections
 from playwright.sync_api import sync_playwright
 from lib import *
 
@@ -15,18 +15,10 @@ def ok(name, cond, extra=""):
     print(("PASS " if cond else "FAIL ") + name + ((" :: " + str(extra)) if extra != "" else ""))
 
 
-def socket_handler(P, deliver):
-    """A websocket that answers the console subscription (like Moonraker does) and can push lines."""
+def socket_handler(P):
+    """An open websocket (1.201.2: the console needs no subscription) that can push lines."""
     sockets = []
-    def handler(ws):
-        sockets.append(ws)
-        def on_message(msg):
-            try: data = json.loads(msg)
-            except Exception: return
-            if data.get("method") == "server.gcode_store.subscribe":
-                ws.send(json.dumps({"jsonrpc": "2.0", "id": data["id"], "result": {"gcode_store": []}}))
-        ws.on_message(on_message)
-    P.pg.route_web_socket("**/websocket", handler)
+    P.pg.route_web_socket("**/websocket", lambda ws: sockets.append(ws))
     return sockets
 
 
@@ -42,7 +34,7 @@ with sync_playwright() as p:
 
     # ---- idle Home, websocket delivering the console: the lean rate
     mock.reset(); P = Page(b, mock, 390, 844)
-    sockets = socket_handler(P, True); P.goto("home", 3500)
+    sockets = socket_handler(P); P.goto("home", 3500)
     reqs, c = rate(P, 20)
     total = len(reqs) / 20
     print("   ", dict(c))
@@ -54,7 +46,9 @@ with sync_playwright() as p:
     ok("[idle home] no page errors", not [e for e in P.errors if "pageerror" in e or "console.error" in e], P.errors[:2]); P.close()
 
     # ---- no live websocket: the console keeps its quick rhythm
-    mock.reset(); P = Page(b, mock, 390, 844); P.goto("home", 3500)
+    mock.reset(); P = Page(b, mock, 390, 844)
+    P.ctx.add_init_script("window.WebSocket = class { constructor() { throw new Error('no websocket'); } };")
+    P.goto("home", 3500)
     reqs, c = rate(P, 10)
     ok("[no websocket] the console is read every 0.5 s as before", c["/server/gcode_store"] >= 18, c["/server/gcode_store"])
     P.close()
@@ -82,7 +76,7 @@ with sync_playwright() as p:
     # ---- 1.198.15: the same limit on desktop, and with queue, Spoolman, power and timelapse on
     for label, width, height, extra in (("desktop", 1440, 900, {}), ("phone with components", 390, 844, {"queue_on": True, "spoolman_on": True, "power_on": True, "timelapse_on": True}),
                                         ("desktop with components", 1440, 900, {"queue_on": True, "spoolman_on": True, "power_on": True, "timelapse_on": True})):
-        mock.reset(); mock.set(**extra); P = Page(b, mock, width, height); socket_handler(P, True); P.goto("home", 3500)
+        mock.reset(); mock.set(**extra); P = Page(b, mock, width, height); socket_handler(P); P.goto("home", 3500)
         reqs, c = rate(P, 20)
         print("   ", dict(c))
         ok("1.198.15: [idle home, %s] total requests <= 5 per second" % label, len(reqs) / 20 <= 5.0, round(len(reqs) / 20, 2))

@@ -3246,5 +3246,7 @@
  "A dark grid, thin lines with marked corners, glowing numbers": "暗いグリッド、角に印のある細い線、光る数字",
  "A terminal screen: monospaced text that glows, dashed frames": "端末の画面：光る等幅の文字、破線の枠",
  "Warm paper and ink, serif titles, no glow and no shadow": "温かみのある紙とインク、セリフ体のタイトル、光も影もなし",
- "A violet sky turning pink, glowing buttons from your colour to pink": "紫からピンクに変わる空、あなたの色からピンクへ光るボタン"
+ "A violet sky turning pink, glowing buttons from your colour to pink": "紫からピンクに変わる空、あなたの色からピンクへ光るボタン",
+ "Not imported: the main camera cannot be turned by {degrees}°. Choose this camera in the camera card's menu: there it is turned.": "インポートしませんでした。メインカメラは {degrees}° 回転できません。カメラカードのメニューでこのカメラを選んでください。そこでは回転して表示されます。",
+ "Imported: {name}": "インポートしました: {name}"
 }

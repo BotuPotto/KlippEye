@@ -49,7 +49,7 @@ below).
 | Method | Path | What |
 |---|---|---|
 | GET | `/api/status`, `/api/printer` | a summary of the printer's state (temperatures, print, position). `?with=a,b` adds objects to the one read: `phase_correction`, `idle_timeout`, `manual_probe`, `bed_screws`, and heaters and temperature sensors by name (at most 24) |
-| POST | `/api/gcode` | `{script: "G28"}` → Moonraker's `/printer/gcode/script` |
+| POST | `/api/gcode` | `{script: "G28"}` → Moonraker's `/printer/gcode/script`. A refused command answers with its status and `{error: "Klipper's words"}` |
 | GET | `/api/macros/list` | the macros with their parameters and defaults |
 | GET | `/api/printer-macros` | the macros KlippEye made (park, wipe, load, unload, lights) |
 | GET | `/api/printer-macros/template?kind=` | the macro proposed for a function (`park`, `wipe`, `load`, `unload`, `light_on`, `light_off`) |

@@ -109,6 +109,15 @@ with sync_playwright() as p:
     pg.locator(".confirm-card").get_by_role("button", name="Rimuovi", exact=True).click(); P.settle(900)
     ok("Remove: deleted from Moonraker, back to the list", wait_until(lambda: state()["webcam_log"][-1][0] == "delete") and wait_until(lambda: pg.locator("[data-webcams] .set-entry").count() == 3), state()["webcam_log"][-1])
 
+    # 1.201.2: Moonraker's real address: /server/webcams/item to add, change, switch off and remove
+    pg.locator('[data-page="webcam:u-piatto"]').click(); P.settle(700)
+    pg.locator(".set-switch", has_text="Accesa").first.click(); P.settle(700)
+    sent = [(r["m"], r["u"]) for r in P.reqs if r["u"].startswith("/server/webcams/") and r["m"] != "GET"]
+    ok("1.201.2: switching a camera off sends POST /server/webcams/item", ("POST", "/server/webcams/item") in sent and posts()[-1].get("enabled") is False, sent[-3:])
+    ok("... removing one DELETE /server/webcams/item?uid=…", any(m == "DELETE" and u.startswith("/server/webcams/item?uid=") for m, u in sent), sent)
+    ok("... nothing says it was not saved", not any("Non salvata" in t or "non è stata" in t for t in pg.locator(".toast").all_inner_texts()) and not [e for e in P.errors if "404" in e], (pg.locator(".toast").all_inner_texts(), P.errors[:3]))
+    back(P)
+
     # ------------------------------------------------------------------ timelapse without the component
     pg.locator('[data-page="camera-timelapse"]').click(); P.settle(700)
     ok("Timelapse without moonraker-timelapse: how to install it", "moonraker-timelapse" in pg.locator(".drawer__body").inner_text() and pg.locator(".drawer__body .ai-codeblock").count() == 3)
@@ -126,6 +135,21 @@ with sync_playwright() as p:
     ok("... which camera and a switch, saved with «Salva» in moonraker.conf (1.67)", wait_until(lambda: state()["timelapse_settings"]["camera"] == "Piatto" and state()["timelapse_settings"]["autorender"] is False, 25), (state()["timelapse_settings"].get("camera"), state()["timelapse_settings"].get("autorender"), state()["actions"][-2:], P.pg.locator(".toast").all_inner_texts(), P.errors[-3:]))
     P.shot(out + "/timelapse.png")
     ok("no page errors", not [e for e in P.errors if "pageerror" in e], P.errors[:3])
+    P.close()
+    # 1.201.2: importing a turned camera: 180° is both flips, a quarter turn cannot be kept and says so
+    turned = [{"name": name, "uid": "u-%s" % rot, "source": "database", "service": "mjpegstreamer", "enabled": True, "stream_url": "/webcam%s/?action=stream" % rot, "snapshot_url": "", "flip_horizontal": name == "Capovolta", "flip_vertical": False, "rotation": rot}
+              for name, rot in (("Capovolta", 180), ("Di lato", 90))]
+    P = open_cameras(b, webcams=turned)
+    pg = P.pg
+    pg.locator('[data-page="camera-main"]').click(); P.settle(600)
+    flips = lambda: [pg.locator(".set-switch", has_text=t).first.get_attribute("aria-checked") for t in ("Specchia", "Capovolgi")]
+    said = lambda: " | ".join(pg.locator(".toast").all_inner_texts())
+    pg.get_by_role("button", name="Importa dalla stampante").click(); P.settle(600)
+    pg.locator(".set-choice", has_text="Capovolta").click(); P.settle(500)
+    ok("1.201.2: a camera turned by 180° sets both flips (mirrored already: flipped back), and says it is imported", flips() == ["false", "true"] and "Capovolta" in said(), (flips(), said()))
+    pg.locator(".set-choice", has_text="Di lato").click(); P.settle(500)
+    ok("... one turned by 90° says to choose it in the camera card's menu, and changes nothing", "Scegli questa telecamera nel menu" in said() and "90" in said() and "/webcam90/" not in pg.locator(".drawer__body input.set-field__input").first.input_value(), (said(), pg.locator(".drawer__body input.set-field__input").first.input_value()))
+    ok("... no page errors", not [e for e in P.errors if "pageerror" in e], P.errors[:3])
     P.close()
     b.close()
 

@@ -3246,5 +3246,7 @@
  "A dark grid, thin lines with marked corners, glowing numbers": "Koyu bir ızgara, köşeleri işaretli ince çizgiler, parlayan sayılar",
  "A terminal screen: monospaced text that glows, dashed frames": "Bir terminal ekranı: parlayan eş aralıklı yazı, kesik çizgili çerçeveler",
  "Warm paper and ink, serif titles, no glow and no shadow": "Sıcak kâğıt ve mürekkep, tırnaklı başlıklar, parıltı ve gölge yok",
- "A violet sky turning pink, glowing buttons from your colour to pink": "Pembeye dönen mor bir gökyüzü, renginden pembeye parlayan düğmeler"
+ "A violet sky turning pink, glowing buttons from your colour to pink": "Pembeye dönen mor bir gökyüzü, renginden pembeye parlayan düğmeler",
+ "Not imported: the main camera cannot be turned by {degrees}°. Choose this camera in the camera card's menu: there it is turned.": "İçe aktarılmadı: ana kamera {degrees}° döndürülemez. Kamera kartının menüsünden bu kamerayı seçin: orada döndürülmüştür.",
+ "Imported: {name}": "İçe aktarıldı: {name}"
 }

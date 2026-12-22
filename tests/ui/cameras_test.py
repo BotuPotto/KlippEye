@@ -79,6 +79,23 @@ with sync_playwright() as p:
     ok("the printer has no other camera: no menu", P.pg.locator(".camera-picker").count() == 0)
     P.close()
 
+    # 1.201.2: a printer camera at the main camera's address but turned a quarter is a view of its own
+    mock.reset()
+    mock.set(webcams=[{"name": "Di lato", "uid": "u-side", "source": "database", "service": "webrtc-camerastreamer", "enabled": True, "stream_url": "/webcam/webrtc", "snapshot_url": "/webcam/snapshot", "rotation": 90}])
+    P = Page(b, mock, 390, 844)
+    CUR[0] = P
+    P.goto("home", 2400)
+    pg = P.pg
+    offered = wait_until(lambda: pg.locator(".camera-picker").count() == 1)
+    turned = ""
+    if offered:
+        pg.locator(".camera-picker").click()
+        pg.locator('.oui-menu [data-camera="w:Di lato"]').click()
+        wait_until(lambda: "rotate(90deg)" in (pg.locator(".camera-frame__video").get_attribute("style") or ""))
+        turned = pg.locator(".camera-frame__video").get_attribute("style") or ""
+    ok("1.201.2: the main camera's address turned by 90°: in the menu, shown turned once chosen", offered and "rotate(90deg)" in turned, (offered, turned))
+    P.close()
+
     # computer
     mock.reset()
     P = Page(b, mock, 1440, 900)

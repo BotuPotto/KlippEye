@@ -8,7 +8,7 @@
 const CONSOLE_STORE_COUNT = 150;
 const CONSOLE_MAX_ENTRIES = 200;
 const WEBSOCKET_RETRY_MS = 3000;
-/** While the websocket is subscribed and delivers every new line, the stored lines are only read this often (otherwise every POLL_MS.consoleStore). */
+/** While the websocket is open and delivers every new line, the stored lines are only read this often (otherwise every POLL_MS.consoleStore). */
 const CONSOLE_SAFETY_POLL_MS = 3000;
 
 /** Style modifier (css/46-console.css) for a console line, by what the line says. */
@@ -64,7 +64,7 @@ function useConsoleFeed(onStore) {
     let retryTimer = null;
     let lastSignature = "";
     let closed = false;
-    let socketLive = false; // subscribed: new lines arrive by themselves
+    let socketLive = false; // open: Moonraker sends the new lines by itself
     let lastRead = 0;
 
     const poll = async () => {
@@ -91,12 +91,10 @@ function useConsoleFeed(onStore) {
       try {
         const protocol = location.protocol === "https:" ? "wss:" : "ws:";
         socket = new WebSocket(protocol + "//" + location.host + "/websocket");
-        socket.onopen = () =>
-          socket.send(JSON.stringify({ jsonrpc: "2.0", method: "server.gcode_store.subscribe", params: { count: CONSOLE_STORE_COUNT }, id: 1 }));
+        socket.onopen = () => (socketLive = true); // 1.201.2: nothing to subscribe to, notify_gcode_response just comes
         socket.onmessage = (event) => {
           try {
             const data = JSON.parse(event.data);
-            if (data.id === 1 && data.result) socketLive = true; // the answer to our subscription
             if (/^notify_announcement_/.test(data.method || "")) loadAnnouncements(); // 1.166.0
             if (data.method === "notify_cpu_throttled") noteThrottled((data.params || [])[0]); // 1.198.0
             if (data.method !== "notify_gcode_response") return;

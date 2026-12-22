@@ -21,11 +21,10 @@ function breakableName(name) {
   return parts.flatMap((part, index) => (index ? [h("wbr", { key: "w" + index }), part] : [part]));
 }
 
-/** Moonraker reports errors as { error: { code, message } }, the backend proxy as { error: "text" }. */
+/** The words of a refused request (moonrakerError), else the status. */
 async function responseError(response) {
   try {
-    const error = (await response.json()).error;
-    const message = typeof error === "string" ? error : error && error.message;
+    const message = moonrakerError(await response.json());
     if (message) return message;
   } catch (e) {}
   return "HTTP " + response.status;

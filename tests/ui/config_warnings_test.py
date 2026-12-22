@@ -40,7 +40,7 @@ with sync_playwright() as p:
     # three warnings in one section: the files are read once for all of them, not once each
     mock.reset(); mock.set(cfg=TREE, config_warnings=WARNING + [dict(WARNING[0], option="a", message="Option 'a' is deprecated."), dict(WARNING[0], option="b", message="Option 'b' is deprecated.")])
     P = Page(b, mock, 390, 844); reads = []
-    P.pg.on("request", lambda r: reads.append(r.url) if "/server/files/content" in r.url else None)
+    P.pg.on("request", lambda r: reads.append(r.url) if "/server/files/config/" in r.url else None)
     P.goto("config", 2500)
     ok("1.165.0: three warnings of one section: three rows, one file read each (printer.cfg, macros/base.cfg)", P.pg.locator("[data-config-warning]").count() == 3 and len(reads) == 2, reads)
     P.close()

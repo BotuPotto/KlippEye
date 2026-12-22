@@ -754,6 +754,25 @@ _rc.post("/api/gcode?script=M114")
 _empty = _rc.post("/api/gcode", json={"other": 1})
 check("1.198.21: /api/gcode takes {script} only: {gcode}, plain text and ?script= send nothing, nothing to send is refused", fake.scripts == ["M115"] and _empty.status_code == 400, fake.scripts)
 
+# 1.201.2: Moonraker (Tornado 6.5.3 and later) calls a refusal with a line break «Unknown»: the words are in its traceback
+_words = "Extrude below minimum temp\nSee the 'min_extrude_temp' config option for details"
+fake.state["gcode_fail"] = {"code": 400, "message": "Unknown", "traceback": "Traceback (most recent call last):\n  File \"x.py\"\nmoonraker.utils.exceptions.ServerError: "
+                            + _words + "\n\n\nThe above exception was the direct cause of the following exception:\n\nTraceback (most recent call last):\n..."}
+_p = _rc.post("/printer/gcode/script", json={"script": "G1 E5"})
+check("1.201.2: a refusal Moonraker calls «Unknown» reaches the page with Klipper's words", _p.status_code == 400 and _p.get_json()["error"]["message"] == _words, _p.get_json())
+_g = _rc.post("/api/gcode", json={"script": "G1 E5"})
+check("... /api/gcode passes the refusal on: the status and the words", _g.status_code == 400 and _g.get_json()["error"] == _words, (_g.status_code, _g.get_json()))
+_why = []
+for _call in (lambda: _rv._klipper_gcode("G1 E5", 5), lambda: _rv._schedule_start_print("a.gcode")):
+    try:
+        _call()
+    except Exception as _e:
+        _why.append(str(getattr(_e, "values", None) or _e))
+check("... the calibration and a scheduled print say them too", len(_why) == 2 and all("min_extrude_temp" in w for w in _why), _why)
+fake.state["gcode_fail"] = None
+_ok = _rc.post("/printer/gcode/script", json={"script": "M115"})
+check("... a 200 passes unchanged", _ok.status_code == 200 and _ok.data == b'{"result":"ok"}', _ok.data)
+
 # 1.100: Home Assistant / MQTT (backend/mqtt_client.py, mqtt_bridge.py, printer_lights.py) against a small broker
 import printer_lights as _pl  # noqa: E402
 import mqtt_bridge as _mb  # noqa: E402

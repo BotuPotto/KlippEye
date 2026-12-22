@@ -122,7 +122,7 @@ function useFileActions(list, openEditor) {
       toast.notice(tx("Deleted: ") + fileName);
     } catch (error) {
       const message = error.message || tx("error");
-      toast.action(tx("Delete failed: ") + (/print|load|busy|in use/i.test(message) ? tx("the file is in use, stop the print first") : message));
+      toast.action(tx("Delete failed: ") + (/currently in use|is loaded/i.test(message) ? tx("the file is in use, stop the print first") : message));
     }
     deleting.current = false;
     setPendingDelete(null);

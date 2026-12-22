@@ -62,13 +62,24 @@ const fireGcode = (script) => {
 /** Sends G-code through the backend (/api/gcode). */
 const sendBackendGcode = (script) => postGcodeTo("/api/gcode", script);
 
-/** Klipper's own words for a failed request: Moonraker's { error: { message } }, a plain { error }, or the raw text. */
+/**
+ * The words of a refused request: Moonraker's { error: { message } } or a plain { error: "text" }; "" when there are none.
+ * 1.201.2: with Tornado 6.5.3 and later a message with a line break arrives as «Unknown» and the words are in the traceback.
+ * The backend does the same for what passes through it (moonraker_error); this is for answers straight from Moonraker (port 80).
+ */
+function moonrakerError(json) {
+  const error = json && json.error;
+  if (!error || typeof error !== "object") return error ? String(error) : "";
+  const trace = String(error.traceback || "");
+  if (error.message === "Unknown" && trace.includes("ServerError: ")) return trace.split("ServerError: ").pop().split("\n\n")[0].trim();
+  return error.message || "";
+}
+
+/** Klipper's own words for a failed request: see moonrakerError; else the raw text. */
 async function errorMessageOf(response) {
   const text = await response.text().catch(() => "");
   try {
-    const json = JSON.parse(text);
-    const error = json.error;
-    return (error && error.message) || (typeof error === "string" ? error : "") || text || "HTTP " + response.status;
+    return moonrakerError(JSON.parse(text)) || text || "HTTP " + response.status;
   } catch (e) {
     return text || "HTTP " + response.status;
   }
@@ -261,7 +272,6 @@ const moonraker = {
   emergencyStop: () => postAction("/printer/emergency_stop"),
   firmwareRestart: () => postAction("/printer/firmware_restart"),
   klipperRestart: () => postAction("/printer/restart"),
-  saveConfig: () => postAction("/machine/save_config"),
   /** The raw answer of /printer/info: { result: { state, state_message } }; 503 while Klipper is not connected to Moonraker. */
   printerInfo: (options) => fetchFresh("/printer/info", options),
   /** The Raspberry itself (`result.system_info`: available_services, service_state, ...). */

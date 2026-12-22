@@ -3246,5 +3246,7 @@
  "A dark grid, thin lines with marked corners, glowing numbers": "Une grille sombre, des lignes fines aux coins marqués, des chiffres lumineux",
  "A terminal screen: monospaced text that glows, dashed frames": "Un écran de terminal : texte à chasse fixe qui brille, cadres en pointillés",
  "Warm paper and ink, serif titles, no glow and no shadow": "Papier chaud et encre, titres à empattements, sans lueur ni ombre",
- "A violet sky turning pink, glowing buttons from your colour to pink": "Un ciel violet qui vire au rose, des boutons lumineux de ta couleur au rose"
+ "A violet sky turning pink, glowing buttons from your colour to pink": "Un ciel violet qui vire au rose, des boutons lumineux de ta couleur au rose",
+ "Not imported: the main camera cannot be turned by {degrees}°. Choose this camera in the camera card's menu: there it is turned.": "Non importée : la caméra principale ne peut pas être tournée de {degrees}°. Choisissez cette caméra dans le menu de la carte caméra : là, elle est tournée.",
+ "Imported: {name}": "Importée : {name}"
 }

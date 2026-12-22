@@ -152,7 +152,7 @@ async function postOrThrow(url, body) {
   } catch (error) {
     json = { result: text };
   }
-  if (!response.ok) throw new Error((json.error && json.error.message) || text || "HTTP " + response.status);
+  if (!response.ok) throw new Error(moonrakerError(json) || text || "HTTP " + response.status);
   return json;
 }
 
@@ -160,7 +160,9 @@ async function postOrThrow(url, body) {
 const isCutConnection = (error) => error instanceof TypeError || /failed to fetch|networkerror|load failed|network request failed/i.test(String((error && error.message) || ""));
 
 /** Errors that mean "try again later" rather than "this endpoint doesn't exist". */
-const isBusyError = (error) => error.message.toLowerCase().includes("busy") || error.message.toLowerCase().includes("print");
+// 1.201.2: Moonraker's own words: any error with «print» in it (the folder printer_data) is not a running print
+const BUSY_WORDS = /Klippy is printing|currently updating|server is busy/i;
+const isBusyError = (error) => BUSY_WORDS.test(error.message);
 
 /** Upgrades `name` (everything when omitted): websocket first, then plain HTTP. */
 async function startUpgrade(name) {
@@ -408,7 +410,7 @@ function confirmationFor(kind, subject) {
 /** Moonraker's refusals in plain Italian (the original text stays in the log). */
 function friendlyUpdateError(message) {
   const text = String(message || "");
-  if (/print|busy/i.test(text)) return tx("A print (or another update) is running: try again when it has finished. ({error})", { error: text });
+  if (BUSY_WORDS.test(text)) return tx("A print (or another update) is running: try again when it has finished. ({error})", { error: text });
   if (/not valid|repo not valid|dirty/i.test(text)) return tx("The program files on the Raspberry are not in order (changed by hand?). Settings → Updates has the button «Restore the program files». ({error})", { error: text });
   return text;
 }
