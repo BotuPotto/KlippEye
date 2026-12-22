@@ -33,6 +33,10 @@ sometimes reached through a VPN, with the optional password and guest link.
 
 «Seen» means reproduced on the simulated printer, in the browser or with a script; «read» means found in the code.
 
+Numbers 81 to 91 were found later, while the fixes were being made: the same checks went on with an accessibility checker,
+wrong data sent to every route, the dictionaries compared with themselves, and the simulated printer set up as other
+printers (a minimal one, a delta, two extruders, no camera).
+
 ## Findings
 
 ### Must fix
@@ -139,6 +143,11 @@ passing `X-Forwarded-For` and `X-Real-IP`: KlippEye has already decided who may 
 **19. The owner's session cookie reaches the camera and Moonraker** (seen, port 80 with the password on). A camera on
 another machine receives it with each picture. Fix: take the cookie out in the nginx site.
 
+**83. A page on another website can command the printer when no password is set** (seen). Moonraker runs Klipper's
+commands with a GET too, and over plain http a browser does not say which page a GET comes from: an image or a link with
+`/printer/emergency_stop` in it, opened at home, stops the printer. The guide promises that such commands are refused.
+Fix: a GET under `/printer/` only reads.
+
 ### Should fix: commands
 
 **20. A retained MQTT «pause» runs again at each reconnection** (read). The client ignores the message's retain bit.
@@ -231,6 +240,10 @@ only in those two.
 **50. The ZeroTier guide** (official pages) describes the old site: a new account finds other names at
 central.zerotier.com.
 
+**81. Dictionaries that disagree with themselves** (measured), about 180 texts: 19 Dutch ones lost the space at their start,
+so two words stick together; six languages mix «tu» and «vous»; the Portuguese is Brazilian with some European words;
+Polish and Chinese mix two kinds of quotes.
+
 ### Should fix: the look
 
 **51. Small texts on the glow** (measured): 2.7 to 3.8 in Aurora dark, 3.3 to 3.5 in Dusk dark, just under 4.5 in six
@@ -267,6 +280,32 @@ leaves with the local model only, which is no longer true with those services.
 
 **62. Two outdated lines in the guide** (read): in the app a plugin's page opens in the browser since 1.10.4; the scenes
 called fine are remembered for ten minutes, not hours.
+
+### Should fix: printers different from the owner's
+
+**85. Only two fans can be changed** (seen), the ones called «Part Fan» and «Aux Fan». Any other `[fan_generic]` (chamber,
+exhaust, filter) is shown without its slider, though Klipper lets a person drive it.
+
+**86. A heater or a sensor with a space in its name is not shown** (seen): `[heater_generic Chamber heater]` is missing from
+the temperatures, so nobody sees that it is on.
+
+**87. A delta has the wrong limits** (seen). They are read from `[stepper_x]`, which a delta does not have: the page sends
+«X 200» where Klipper stops at 100, and turns -50 into 0.
+
+**88. With two extruders «Nozzle» shows one and changes the other** (seen): `M104` acts on the extruder in use. «Cool down»
+after a print leaves the second nozzle and a heated chamber on; the macros that load and unload look at the first
+nozzle's temperature.
+
+**89. Without a camera the picture is an error's raw text** (seen). The camera as it comes is a WebRTC page: when nothing
+answers there, Home shows `{"error": …}` in a black box. The other kinds of camera say «Camera not reachable…».
+
+**90. A file with several materials shows a raw list** (seen): «["PLA","PETG"]» in the file's details, the history and the
+computer's file page. The spool card compares its spool with that text and says that the material differs.
+
+**91. What printer.cfg lacks for printing is told nowhere** (seen): without `[pause_resume]` Pause and Cancel do nothing, and
+without `[display_status]` the slicer's progress is lost. Moonraker says it in `/server/info`
+(`missing_klippy_requirements`); the dashboard reads that answer and drops the field. In the same card Moonraker's own
+warnings show their line breaks as «<br/>».
 
 ### Nice to have
 
@@ -309,6 +348,10 @@ README is in Italian and describes the old rule for doubtful pictures.
 empty blocks, header comments with old Italian page names.
 80. **Documents**: CONTRIBUTING names two of the notifier's seven services; DESIGN.md forbids capitals that three looks use;
 CLAUDE.md's Groq quota (now 100 questions a day).
+82. **Wrong data** sent to the service (17,354 requests to its 133 routes): nothing is damaged and nothing outside its folder
+is read, but 14 routes answer 500 where 400 is right (a JSON body that is not an object, a port `Infinity`).
+84. **The system's high-contrast mode**: no switch or slider can be seen, buttons have no edge, and nothing says which page
+or choice is the selected one.
 
 ## Decisions to keep, and the owner's calls
 
