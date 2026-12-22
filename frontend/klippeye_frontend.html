@@ -11272,7 +11272,7 @@ function usePrinterFunctions() {
    ========================================================================== */
 
 /** Written by build.py from the VERSION file of the release; stays as it is when the page is built by hand. */
-const DASHBOARD_RELEASE = "1.201.4";
+const DASHBOARD_RELEASE = "1.201.5";
 const dashboardRelease = () => (DASHBOARD_RELEASE.startsWith("__") ? "sviluppo" : DASHBOARD_RELEASE);
 
 /** The interface level this page needs from the backend (the backend says its own in /api/version). */
@@ -19330,6 +19330,20 @@ function formatDuration(seconds) {
   return Math.floor(total / 3600) + " " + tx("h") + " " + String(minutes % 60).padStart(2, "0") + " " + tx("min");
 }
 
+/** How much of the print is done, 0-1 (1.201.5, Moonraker's own formula): the file position between the first and the last
+ * byte of G-code, so the slicer's header and pictures do not count; without those bytes Klipper's own progress.
+ * `shown` (display_status) is only for when virtual_sdcard gives nothing.
+ * Written twice: print_fraction in backend/printers_peek.py. */
+function printFraction(sdcard, meta, shown) {
+  const sd = sdcard || {};
+  const start = meta ? meta.gcode_start_byte : null;
+  const end = meta ? meta.gcode_end_byte : null;
+  let value = sd.progress || 0;
+  if (!sd.progress && shown) value = shown;
+  else if (isFinite(start) && start !== null && end > start && isFinite(sd.file_position)) value = (sd.file_position - start) / (end - start);
+  return clamp(value || 0, 0, 1);
+}
+
 /** The remaining time by each method, in seconds (null when it does not apply): file (progress), filament, slicer. */
 /** A time estimate worth showing (positive and finite), else null. */
 const usableEstimate = (value) => (value > 0 && isFinite(value) ? value : null);
@@ -19523,9 +19537,8 @@ function usePrintStatus(capabilities) {
       const { stats, sdcard, display, meta, move = {}, motion = {}, exclude } = data;
       const state = stats.state || "standby";
       const filename = stats.filename || sdcard.file_path || "";
-      let progress = sdcard.progress || display.progress || 0;
-      if (progress > 1) progress = progress / 100;
-      const pct = clamp(Math.round(progress * 100) || 0, 0, 100);
+      const progress = printFraction(sdcard, meta, display.progress);
+      const pct = Math.round(progress * 100);
       const printDuration = stats.print_duration || 0;
       const filamentUsed = stats.filament_used || 0;
       const remaining = estimateRemainingSeconds(printDuration, progress, filamentUsed, meta);
@@ -21287,13 +21300,17 @@ const gcodeFilesApi = {
   },
 };
 
-/** Filament weight from metadata; falls back to an estimate from the length. */
+/** Grams of a file (1.201.5): the slicer's total, else the sum of its tools, else the length of a 1.75 mm filament at
+ * 1.24 g/cm³ (about 3 g a metre); 0 when the file says nothing. */
+function filamentGrams(meta) {
+  const total = meta.filament_weight_total || (meta.filament_weights || []).reduce((sum, grams) => sum + (grams || 0), 0);
+  return total > 0 ? total : (meta.filament_total || 0) * Math.PI * (1.75 / 2) ** 2 * 0.00124;
+}
+
 function formatFilamentWeight(meta) {
-  const grams = meta.filament_weight_total || 0;
-  const millimetres = meta.filament_total || 0;
-  if (grams > 0) return grams >= 1000 ? formatNumber(grams / 1000, 2) + "kg" : Math.round(grams) + "g";
-  if (millimetres > 0) return Math.round((millimetres / 1000) * 1.24) + "g";
-  return "--";
+  const grams = filamentGrams(meta);
+  if (grams <= 0) return "--";
+  return grams >= 1000 ? formatNumber(grams / 1000, 2) + "kg" : Math.round(grams) + "g";
 }
 
 /**
@@ -21408,7 +21425,7 @@ function orderedFiles(list, view) {
     if (!(y > 0)) return -1;
     return (descending ? y - x : x - y) || byName(a, b);
   };
-  const weight = (file) => meta(file).filament_weight_total || (meta(file).filament_total ? meta(file).filament_total * 0.00124 : 0);
+  const weight = (file) => filamentGrams(meta(file));
   const compare = {
     newest: (a, b) => (b.modified || 0) - (a.modified || 0),
     oldest: (a, b) => (a.modified || 0) - (b.modified || 0),

@@ -120,6 +120,20 @@ check("1.148.0: Moonraker does not answer: the status says so", wait_for("Moonra
 kb.MOONRAKER_URL = real_url
 det.stop()
 
+# --- 1.201.5: the loop counts from the first byte of G-code (the slicer's header and picture are not print) --------------------
+_saved = {k: fake.state.get(k) for k in ("print_state", "progress", "file_position", "file_size", "total_duration")}
+fake.state.update({"print_state": "printing", "progress": 0.1, "file_position": 100000, "file_size": 1000000, "total_duration": 120.0, "filename": "head.gcode",
+                   "metadata": {"head.gcode": {"gcode_start_byte": 100000, "gcode_end_byte": 1000000}}})
+det.stats.pop("progress", None)
+det.start()
+end = time.time() + 12
+while time.time() < end and "progress" not in det.stats:
+    time.sleep(0.1)
+check("1.201.5: at the first command the loop waits for the real print",
+      det.stats.get("progress") == 0 and det.stats["real_print_started"] is False and det.meta.get("progress") == 0, (det.stats, det.meta))
+det.stop()
+fake.state.update(_saved)
+
 # --- 1.201.3: the same error of the state read is written once -----------------------------------------------------------------
 _real_read, _outcomes = kb.moonraker_status, ["down", "down", "down", "ok", "down"]
 

@@ -62,7 +62,7 @@ with sync_playwright() as p:
     sort(P, "time-desc")
     ok("Stampa più lunga prima", wait_until(lambda: names(P) == [B, BR, C, V, N]), names(P))
     sort(P, "filament")
-    ok("Più filamento prima (weight, else from the length)", wait_until(lambda: names(P) == [BR, C, B, V, N]), names(P))
+    ok("Più filamento prima (weight, else from the length)", wait_until(lambda: names(P) == [BR, C, V, B, N]), names(P))
     sort(P, "size")
     ok("Più grandi prima", wait_until(lambda: names(P) == [BR, C, B, V, N]), names(P))
     sort(P, "printed")
@@ -111,6 +111,20 @@ with sync_playwright() as p:
     ok("'Avvia stampa' from the details asks to confirm the print", wait_until(lambda: pg.locator(".confirm-card", has_text="Benchy").count() == 1))
     pg.locator(".confirm-card").get_by_role("button", name="Annulla").click()
     P.close()
+
+    # 1.201.5: grams: the slicer's total, else the sum of its tools, else 2.98 g per metre of 1.75 mm filament
+    for extra, shown, what in (({"filament_weight_total": 4.2}, "4g", "the slicer's total"), ({"filament_weight_total": 0, "filament_weights": [2, 3], "filament_total": 10000}, "5g", "the sum of the tools"),
+                               ({"filament_weight_total": 0, "filament_total": 1000}, "3g", "from the length")):
+        mock.reset()
+        mock.set(meta_extra=extra)
+        for width, fact in ((390, ".file-card__fact"), (1440, ".desk-detail")):
+            P = Page(b, mock, width, 900)
+            CUR[0] = P
+            P.goto("files", 2400)
+            text = lambda: " ".join(P.pg.locator(fact).all_inner_texts())
+            ok("1.201.5: %s, %d px: %s" % (what, width, shown), wait_until(lambda: shown in text().split()), text())
+            P.close()
+    mock.reset()
 
     # computer
     P = Page(b, mock, 1440, 900)

@@ -312,6 +312,16 @@ except subprocess.TimeoutExpired: proc.kill(); out, _ = proc.communicate()
 ok("1.198.13: command line: a damaged config file -> the service keeps running with the defaults, logs the error, exit 0 on SIGTERM",
    alive and proc.returncode == 0 and "Cannot read" in out and "starting with the defaults" in out and "started" in out, (alive, proc.returncode, out[-300:]))
 
+# ================================================================================================ 1.201.5: progress from the G-code's first byte
+mock.reset()
+mset(printing=True, file_position=1000, meta_extra={"gcode_start_byte": 1000, "gcode_end_byte": 11000})
+reader = vn.PrinterReader(config)
+first = reader.snapshot(time.monotonic()).info.get("progress")
+mset(file_position=6000, meta_extra={"gcode_start_byte": 0})
+then = reader.snapshot(time.monotonic()).info.get("progress")
+ok("1.201.5: the notifier reads the file's metadata: 0 at the first command, 50% half way", (first, then) == (0, 0.5), (first, then))
+mset(meta_extra={})
+
 print("\nFAILED: %d %s" % (len(FAILS), FAILS) if FAILS else "\nALL PASS")
 sys.stdout.flush()   # os._exit skips the flush: piped (CI), the PASS / FAIL lines were lost and only the exit code was left
 os._exit(1 if FAILS else 0)

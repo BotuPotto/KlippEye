@@ -814,6 +814,11 @@ check("1.100: Klipper in shutdown: state error", _mb.build_state({"print_stats":
 _broker = FakeBroker("ha", "secret")
 check("1.100: test of the connection: a wrong password said, the right one accepted",
       _mq.test_connection("127.0.0.1", _broker.port, "ha", "nope") == (False, "wrong user name or password") and _mq.test_connection("127.0.0.1", _broker.port, "ha", "secret") == (True, ""))
+_ms = {"print_stats": {"state": "printing", "filename": "a.gcode", "print_duration": 600}, "display_status": {"progress": 0.5},
+       "virtual_sdcard": {"progress": 0.5, "file_position": 6000}, "metadata": {"gcode_start_byte": 4000, "gcode_end_byte": 12000}}
+_st = _mb.build_state(_ms)
+check("1.201.5: MQTT publishes the figure from the G-code's first byte, and the time left from it", _st["progress"] == 25.0 and _st["remaining"] == 1800, _st)
+check("... and asks Klipper for the position and the size", {"file_position", "file_size"} <= set(_mb.PRINT_OBJECTS["virtual_sdcard"]), _mb.PRINT_OBJECTS)
 _sent = []
 _status = {"print_stats": {"state": "printing", "filename": "Benchy.gcode", "print_duration": 600}, "display_status": {"progress": 0.5},
            "webhooks": {"state": "ready"}, "neopixel LUCI": {"color_data": [[1, 1, 1, 0]]}}

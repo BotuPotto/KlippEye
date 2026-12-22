@@ -31,6 +31,7 @@ import time
 
 import mqtt_client
 import printer_lights
+from printers_peek import print_fraction
 
 DEFAULTS = {
     "enabled": False, "host": "", "port": 1883, "tls": False, "username": "", "password": "",
@@ -40,7 +41,7 @@ TOPIC_RE = re.compile(r"^[A-Za-z0-9_\-/.]{1,100}$")
 HOST_RE = re.compile(r"^[A-Za-z0-9.\-:\[\]]{1,253}$")
 STATUS_KEYS = ("state", "progress", "elapsed", "remaining", "eta", "file", "layer", "total_layers", "nozzle", "nozzle_target",
                "bed", "bed_target", "ai", "ai_alarm", "ai_summary")
-PRINT_OBJECTS = {"print_stats": None, "display_status": None, "virtual_sdcard": ["progress", "is_active"], "extruder": ["temperature", "target"],
+PRINT_OBJECTS = {"print_stats": None, "display_status": None, "virtual_sdcard": ["progress", "is_active", "file_position", "file_size"], "extruder": ["temperature", "target"],
                  "heater_bed": ["temperature", "target"], "webhooks": None}
 
 
@@ -103,7 +104,7 @@ def _round(value, digits=1):
 
 def build_state(status, ai=None, now=None):
     """The values published, from Moonraker's status ({print_stats, display_status, virtual_sdcard, extruder, heater_bed,
-    webhooks}) and the AI monitor's ({state, action, summary, alarm})."""
+    webhooks, and the file's "metadata"}) and the AI monitor's ({state, action, summary, alarm})."""
     status = status or {}
     now = time.time() if now is None else now
     stats = status.get("print_stats") or {}
@@ -113,10 +114,7 @@ def build_state(status, ai=None, now=None):
         state = "error"
     elif klippy == "startup":
         state = "startup"
-    progress = (status.get("display_status") or {}).get("progress")
-    if not isinstance(progress, (int, float)) or progress <= 0:
-        progress = (status.get("virtual_sdcard") or {}).get("progress") or 0
-    progress = max(0.0, min(1.0, float(progress or 0)))
+    progress = print_fraction(status.get("virtual_sdcard"), status.get("metadata"), (status.get("display_status") or {}).get("progress"))
     active = state in ("printing", "paused")
     elapsed = float(stats.get("print_duration") or 0) if active else 0.0
     remaining = None

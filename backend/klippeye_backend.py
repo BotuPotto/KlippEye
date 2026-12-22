@@ -757,6 +757,34 @@ def moonraker_status(query, timeout=3):
     return r.json().get("result", {}).get("status", {})
 
 
+_FILE_META = {"last": (None, {})}  # ((name, size), metadata) of the last file asked about
+
+
+def print_metadata(filename, file_size):
+    """1.201.5: Moonraker's metadata of the file being printed ({} when there is none), read once per file: by name and
+    size, since a file sliced again has other bytes. «No metadata» is kept; no answer is asked again. Never raises."""
+    if not filename:
+        return {}
+    key, metadata = _FILE_META["last"]
+    if key == (filename, file_size):
+        return metadata
+    try:
+        r = requests.get(f"{MOONRAKER_URL}/server/files/metadata?filename={urllib.parse.quote(filename, safe='')}", timeout=2)
+        if r.status_code != 404:
+            r.raise_for_status()
+        metadata = {} if r.status_code == 404 else r.json().get("result") or {}
+    except Exception:  # noqa: BLE001 - a help only: without it Klipper's own progress is used
+        return {}
+    _FILE_META["last"] = ((filename, file_size), metadata)
+    return metadata
+
+
+def with_metadata(status):
+    """Klipper's status with "metadata": the printed file's, for print_fraction (MQTT, the other printers' cards)."""
+    name = (status.get("print_stats") or {}).get("filename")
+    return dict(status, metadata=print_metadata(name, (status.get("virtual_sdcard") or {}).get("file_size")))
+
+
 # The operations Moonraker answers only when the work is done (updates, service restarts): 10 seconds are not enough.
 LONG_MOONRAKER_PATHS = ("machine/update/", "machine/services/", "server/files/upload", "api/files")  # 1.133.1: big uploads
 # 1.155.1: Pause, Resume and Cancel are answered only when Klipper has run the macro (parking moves, heaters off, and a Resume
@@ -1888,7 +1916,7 @@ def api_printers_self():
         settings = (requests.get(MOONRAKER_URL + "/server/database/item?namespace=klippeye&key=settings", timeout=2).json().get("result") or {}).get("value") or {}
     except Exception:
         settings = {}
-    answer = printers_peek.summary(status, settings, RELEASE)
+    answer = printers_peek.summary(with_metadata(status) if status else status, settings, RELEASE)
     if not status:
         answer["state"] = "offline"  # the KlippEye service answers, Klipper (or Moonraker) does not
     return jsonify(answer)
@@ -2353,12 +2381,12 @@ def _mqtt_dashboard_settings():
 def _mqtt_read_status(objects):
     answer = live_query(objects)
     if answer is not None:
-        return answer
+        return with_metadata(answer)
     try:
         query = "&".join(urllib.parse.quote(name) + ("=" + ",".join(fields) if fields else "") for name, fields in objects.items())
         r = requests.get(f"{MOONRAKER_URL}/printer/objects/query?{query}", timeout=3)
         r.raise_for_status()
-        return r.json().get("result", {}).get("status", {})
+        return with_metadata(r.json().get("result", {}).get("status", {}))
     except Exception:  # noqa: BLE001 - Moonraker not there now: nothing published this time
         return None
 

@@ -63,13 +63,17 @@ const gcodeFilesApi = {
   },
 };
 
-/** Filament weight from metadata; falls back to an estimate from the length. */
+/** Grams of a file (1.201.5): the slicer's total, else the sum of its tools, else the length of a 1.75 mm filament at
+ * 1.24 g/cm³ (about 3 g a metre); 0 when the file says nothing. */
+function filamentGrams(meta) {
+  const total = meta.filament_weight_total || (meta.filament_weights || []).reduce((sum, grams) => sum + (grams || 0), 0);
+  return total > 0 ? total : (meta.filament_total || 0) * Math.PI * (1.75 / 2) ** 2 * 0.00124;
+}
+
 function formatFilamentWeight(meta) {
-  const grams = meta.filament_weight_total || 0;
-  const millimetres = meta.filament_total || 0;
-  if (grams > 0) return grams >= 1000 ? formatNumber(grams / 1000, 2) + "kg" : Math.round(grams) + "g";
-  if (millimetres > 0) return Math.round((millimetres / 1000) * 1.24) + "g";
-  return "--";
+  const grams = filamentGrams(meta);
+  if (grams <= 0) return "--";
+  return grams >= 1000 ? formatNumber(grams / 1000, 2) + "kg" : Math.round(grams) + "g";
 }
 
 /**
@@ -184,7 +188,7 @@ function orderedFiles(list, view) {
     if (!(y > 0)) return -1;
     return (descending ? y - x : x - y) || byName(a, b);
   };
-  const weight = (file) => meta(file).filament_weight_total || (meta(file).filament_total ? meta(file).filament_total * 0.00124 : 0);
+  const weight = (file) => filamentGrams(meta(file));
   const compare = {
     newest: (a, b) => (b.modified || 0) - (a.modified || 0),
     oldest: (a, b) => (a.modified || 0) - (b.modified || 0),

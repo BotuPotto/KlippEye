@@ -48,5 +48,23 @@ check("summary: name, logo, state, file, progress, temperatures", s == {"ok": Tr
 s = pp.summary({"virtual_sdcard": {"progress": 1.7}}, None, "1.61.0")
 check("summary with little known: standby, the logo of KlippEye, progress from the SD card, at most 1, no temperatures", s["state"] == "standby" and s["brand"] == "klippeye" and s["progress"] == 1.0 and s["extruder"] is None and s["name"] == "", s)
 
+# 1.201.5: the figure every place shows: the slicer's header and pictures are not print
+META = {"gcode_start_byte": 1000, "gcode_end_byte": 11000}
+
+
+def sd(position, progress=0.3):
+    return {"file_position": position, "progress": progress}
+
+
+check("1.201.5: print_fraction counts from the first to the last byte of G-code",
+      [pp.print_fraction(sd(p), META) for p in (1000, 6000, 11500, 500)] == [0, 0.5, 1, 0],
+      [pp.print_fraction(sd(p), META) for p in (1000, 6000, 11500, 500)])
+check("... no first byte, or an end that is not after it, or no metadata: Klipper's own progress",
+      [pp.print_fraction(sd(6000), m) for m in ({"gcode_end_byte": 11000}, {"gcode_start_byte": 1000, "gcode_end_byte": 1000}, None)] == [0.3] * 3)
+check("... virtual_sdcard with nothing to say: the screen's figure, the last resort; a header does not count as nothing",
+      pp.print_fraction({}, META, 0.4) == 0.4 and pp.print_fraction({"progress": 0, "file_position": 0}, None, 0.4) == 0.4 and pp.print_fraction(sd(1000, 0.09), META, 0.09) == 0)
+s = pp.summary({"display_status": {"progress": 0.09}, "virtual_sdcard": sd(1000, 0.09), "metadata": META}, None, "1.61.0")
+check("... the other printer's card shows it too", s["progress"] == 0, s)
+
 print("\n%d failure(s)" % len(FAILS))
 sys.exit(1 if FAILS else 0)

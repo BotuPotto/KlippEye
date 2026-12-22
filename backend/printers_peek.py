@@ -50,11 +50,25 @@ def base_url(host):
     return "http://" + host + ("" if re.search(r":\d+$", host) else ":%d" % KLIPPEYE_PORT)
 
 
+def print_fraction(virtual_sdcard, metadata, shown=None):
+    """How much of the print is done, 0-1 (1.201.5, Moonraker's own formula): the file position between the first and the
+    last byte of G-code, so the slicer's header and pictures do not count. Without those bytes: Klipper's own progress.
+    `shown`: display_status.progress, only for when virtual_sdcard gives nothing.
+    Written twice: printFraction in frontend/src/app/45-print-progress.js."""
+    sd, meta = virtual_sdcard or {}, metadata or {}
+    start, end, position = meta.get("gcode_start_byte"), meta.get("gcode_end_byte"), sd.get("file_position")
+    if not sd.get("progress") and shown:
+        value = shown
+    elif all(isinstance(v, (int, float)) for v in (start, end, position)) and end > start:
+        value = (position - start) / (end - start)
+    else:
+        value = sd.get("progress") or 0
+    return max(0.0, min(1.0, float(value)))
+
+
 def summary(status, settings, release):
     """What another dashboard shows of this printer: name, logo, state, progress, file, temperatures."""
     stats = status.get("print_stats") or {}
-    shown = status.get("display_status") or {}
-    sd = status.get("virtual_sdcard") or {}
     printer = (settings or {}).get("printer") or {}
 
     def temps(name):
@@ -63,9 +77,6 @@ def summary(status, settings, release):
             return None
         return [round(float(heater.get("temperature") or 0), 1), round(float(heater.get("target") or 0), 1)]
 
-    progress = shown.get("progress")
-    if progress is None:
-        progress = sd.get("progress")
     return {
         "ok": True,
         "name": str(printer.get("name") or ""),
@@ -73,7 +84,7 @@ def summary(status, settings, release):
         "release": release,
         "state": str(stats.get("state") or "standby"),
         "filename": str(stats.get("filename") or ""),
-        "progress": max(0.0, min(1.0, float(progress or 0))),
+        "progress": print_fraction(status.get("virtual_sdcard"), status.get("metadata"), (status.get("display_status") or {}).get("progress")),
         "duration": float(stats.get("print_duration") or 0),
         "extruder": temps("extruder"),
         "bed": temps("heater_bed"),

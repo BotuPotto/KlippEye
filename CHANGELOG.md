@@ -1,5 +1,13 @@
 # Changelog (Cosa cambia in ogni release)
 
+## 1.201.5
+
+Print progress and filament weight now match the print.
+
+- A file with a preview picture or a long header showed 10 % or more while the nozzle was still heating. Progress now counts from the first command of the G-code to the last one. Home, notifications, Home Assistant and the other printers' cards show the same figure, and the time left starts from it.
+- The AI monitor uses that figure too, so it no longer starts watching an empty bed because of the header. When the slicer writes M73, its percentage still decides.
+- When a file has no slicer weight, KlippEye adds up the weight of each tool, or works it out from the length. A metre of 1.75 mm filament now counts as about 3 g. Before it was 1.24 g.
+
 ## 1.201.4
 
 The AI services are set up as they are today.

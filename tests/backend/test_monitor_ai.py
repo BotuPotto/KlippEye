@@ -99,6 +99,36 @@ import ai_verdict  # noqa: E402
 sbp = ai_verdict.started_by_progress
 check("1.102: with the slicer's M73 its figure decides (0% while the file is at 1.5%: not started yet); without, the file as before",
       not sbp(0.0, 0.015, 2) and sbp(0.02, 0.03, 2) and sbp(0.012, 0.012, 2) and not sbp(0.005, 0.005, 2) and sbp(0.0, 0.0, 0))
+# 1.201.5: a 1 MB file whose first 100 KB are header and picture, 120 s in, nozzle at its target, no M73
+_META = {"gcode_start_byte": 100000, "gcode_end_byte": 1000000}
+
+
+def _real(position, meta=_META, display=None):
+    figure = position / 1000000
+    return ai_verdict.real_print_check({"print_stats": {"total_duration": 120}, "extruder": {"temperature": 150, "target": 150},
+                                        "display_status": {"progress": figure if display is None else display},
+                                        "virtual_sdcard": {"progress": figure, "file_position": position, "file_size": 1000000}}, 2, 8, 90, meta)
+
+
+check("1.201.5: the header is not print: at the first command the real print has not started", _real(100000) == (False, ["progress 0.0% <2%"]), _real(100000))
+check("... at 2% of the G-code it has; without metadata as before",
+      _real(118000)[0] and _real(100000, None)[0] and not _real(9000, None)[0] and _real(10000, None)[0], (_real(118000), _real(100000, None)))
+check("... with the slicer's M73 that figure still decides", _real(100000, display=0.03)[0] and not _real(200000, display=0.0)[0])
+
+# the service reads the metadata of the file being printed: once, kept by name and size, 404 kept, an unreachable Moonraker not
+_name = "sub dir/a #1 100% + b.gcode"
+fake.state["metadata"] = {_name: _META}
+del fake.metadata_asked[:]
+check("1.201.5: print_metadata asks Moonraker for the file (name quoted) and keeps the last one",
+      mm.print_metadata(_name, 10) == _META and mm.print_metadata(_name, 10) == _META and fake.metadata_asked == [_name], fake.metadata_asked)
+check("... the same name with another size is another file", mm.print_metadata(_name, 11) == _META and len(fake.metadata_asked) == 2)
+check("... a file without metadata is asked once", mm.print_metadata("x.gcode", 5) == {} and mm.print_metadata("x.gcode", 5) == {} and len(fake.metadata_asked) == 3, fake.metadata_asked)
+_url, mm.MOONRAKER_URL = mm.MOONRAKER_URL, "http://127.0.0.1:1"
+_down = mm.print_metadata(_name, 12)
+mm.MOONRAKER_URL = _url
+check("... Moonraker not reachable: nothing kept, asked again", _down == {} and mm.print_metadata(_name, 12) == _META, (_down, fake.metadata_asked))
+check("... no file: nothing asked", mm.print_metadata("", 0) == {} and len(fake.metadata_asked) == 4, fake.metadata_asked)
+fake.state.pop("metadata")
 _empty = {"empty_bed": {"detected": True, "confidence": 95}, "spaghetti": {"detected": False, "confidence": 0}, "action": "CANCEL", "summary": "bed empty"}
 v, changed = b_ai.monitor.distrust_empty_bed(_empty, 70, "it", z=0.2)
 check("1.102: «empty bed» on a print 0.2 mm high: not trusted, CANCEL becomes CONTINUE (the original kept), the reason in the language",

@@ -81,6 +81,10 @@ from dataclasses import dataclass, field
 from email.message import EmailMessage
 from typing import Any, Callable, Dict, List, Optional, Tuple
 
+# 1.201.5: the progress rule is the backend's (standard library only). At the END of the path: nothing here is shadowed.
+sys.path.append(os.path.join(os.path.dirname(os.path.realpath(__file__)), "..", "backend"))
+from printers_peek import print_fraction  # noqa: E402
+
 __version__ = "1.7"
 
 LOG = logging.getLogger("klippeye-notifier")
@@ -1272,15 +1276,16 @@ def ai_defects(response: Dict[str, Any]) -> Optional[Dict[str, Tuple[bool, float
     return found or None
 
 
-def printer_info(found: Dict[str, Any]) -> Dict[str, Any]:
+def printer_info(found: Dict[str, Any], metadata: Optional[Dict[str, Any]] = None) -> Dict[str, Any]:
     """From Moonraker's objects: file, print_duration, progress, layer, total_layers, print_message, heaters."""
     stats = _dict(found.get("print_stats"))
     layers = _dict(stats.get("info"))
     number = lambda value: value if isinstance(value, (int, float)) and not isinstance(value, bool) else None
+    sd, shown = _dict(found.get("virtual_sdcard")), number(_dict(found.get("display_status")).get("progress"))
     out: Dict[str, Any] = {
         "file": stats.get("filename") or "",
         "print_duration": number(stats.get("print_duration")),
-        "progress": number(_dict(found.get("virtual_sdcard")).get("progress")),
+        "progress": print_fraction(sd, metadata, shown) if number(sd.get("progress")) is not None or shown else None,
         "layer": layers.get("current_layer") if isinstance(layers.get("current_layer"), int) else None,
         "total_layers": layers.get("total_layer") if isinstance(layers.get("total_layer"), int) else None,
         "print_message": stats.get("message") if isinstance(stats.get("message"), str) else "",
@@ -1306,6 +1311,7 @@ class PrinterReader:
         self._ai: Optional[AiVerdict] = None
         self._settings: Optional[Dict[str, Any]] = None
         self._monitor_blind: Optional[bool] = None
+        self._metadata: Tuple[Any, Dict[str, Any]] = (None, {})  # ((name, size), Moonraker's metadata) of the last file
         self._reachable: Dict[str, bool] = {}
         self._sensors_known: Optional[List[str]] = None
         self._phase_run: Any = False  # 1.180.0: the "finished" of the last run seen, and its report's change (False: nothing read yet)
@@ -1324,6 +1330,22 @@ class PrinterReader:
             except OSError:
                 return []
         return self._sensors_known or []
+
+    def _file_metadata(self, filename: str, size: Any, ask: bool) -> Dict[str, Any]:
+        """1.201.5: the printed file's metadata, read once per name and size; {} when there is none (asked again only when
+        Moonraker did not answer). `ask`: a print is running or paused."""
+        if self._metadata[0] == (filename, size):
+            return self._metadata[1]
+        if not (ask and filename):
+            return {}
+        try:
+            status, answer = http_json(self.moonraker + "/server/files/metadata?filename=" + urllib.parse.quote(filename, safe=""))
+        except (OSError, ValueError, http.client.HTTPException):
+            return {}
+        if status not in (200, 404):
+            return {}
+        self._metadata = ((filename, size), _dict(_dict(answer).get("result")))
+        return self._metadata[1]
 
     def _note(self, name: str, ok: bool, what: str) -> None:
         """Says (once) when something becomes unreachable or comes back."""
@@ -1350,12 +1372,14 @@ class PrinterReader:
         if snap.klippy == "ready":
             sensors = self._sensor_names()
             try:
-                query = "print_stats&virtual_sdcard=progress&extruder=temperature,target&heater_bed=temperature,target&phase_correction=last_run,profile_ok,profile_problems,broken,results_root,results_path" + "".join("&" + urllib.parse.quote(name) for name in sensors)
+                query = "print_stats&virtual_sdcard=progress,file_position,file_size&display_status=progress&extruder=temperature,target&heater_bed=temperature,target&phase_correction=last_run,profile_ok,profile_problems,broken,results_root,results_path" + "".join("&" + urllib.parse.quote(name) for name in sensors)
                 status, stats = http_json(self.moonraker + "/printer/objects/query?" + query)
                 if status == 200 and isinstance(stats, dict):
                     found = (stats.get("result") or {}).get("status") or {}
                     snap.print_state = found.get("print_stats", {}).get("state") or None
-                    snap.info.update(printer_info(found))
+                    stats_now = _dict(found.get("print_stats"))
+                    snap.info.update(printer_info(found, self._file_metadata(stats_now.get("filename") or "", _dict(found.get("virtual_sdcard")).get("file_size"),
+                                                                            snap.print_state in ("printing", "paused"))))
                     snap.phase = found.get("phase_correction") if isinstance(found.get("phase_correction"), dict) else None
                     snap.phase_change = self._read_phase_change(snap.phase)
                     snap.sensors = {name: bool(found[name].get("filament_detected")) for name in sensors

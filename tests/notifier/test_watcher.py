@@ -589,6 +589,9 @@ msg = vn.build_message(cfg(topic="t"), vn.Notice("custom_high", "x"))
 ok("your own notifications: channel 'avvisi', the important ones 'allarmi'; ntfy priority 4 / 5", vn.KIND_CHANNEL["custom"] == "avvisi" and msg["message"]["android"]["notification"]["channel_id"] == "allarmi" and vn.KIND_NTFY["custom"][0] == 4 and vn.KIND_NTFY["custom_high"][0] == 5)
 ok("printer_info reads Moonraker's objects", vn.printer_info({"print_stats": {"filename": "a.gcode", "print_duration": 10.5, "info": {"current_layer": 4, "total_layer": 9}, "message": "x"}, "virtual_sdcard": {"progress": 0.25}, "extruder": {"temperature": 200.1, "target": 210}, "heater_bed": {"temperature": 60, "target": 60}})
    == {"file": "a.gcode", "print_duration": 10.5, "progress": 0.25, "layer": 4, "total_layers": 9, "print_message": "x", "heaters": {"extruder": (200.1, 210.0), "heater_bed": (60.0, 60.0)}})
+_found = {"print_stats": {"filename": "a.gcode"}, "virtual_sdcard": {"progress": 0.56, "file_position": 5600}, "display_status": {"progress": 0.56}}
+ok("1.201.5: the notifier's progress counts from the first byte of G-code", vn.printer_info(_found, {"gcode_start_byte": 5600, "gcode_end_byte": 10000})["progress"] == 0, vn.printer_info(_found, {"gcode_start_byte": 5600, "gcode_end_byte": 10000}))
+ok("... without metadata, Klipper's", vn.printer_info(_found)["progress"] == 0.56)
 
 # ---- 1.141.0: queue prints, announced automatic pauses, the local model's verdict alone
 def step_file(s, file, ai=None, state="printing", dt=2.0):
