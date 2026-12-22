@@ -2239,6 +2239,7 @@
  "The unit is turned off (MMU ENABLE=1 turns it on).": "Блок выключен (MMU ENABLE=1 включает его).",
  "The values are active but not written to printer.cfg yet. ": "Значения действуют, но ещё не записаны в printer.cfg. ",
  "The video": "Видео",
+ "The whole bed, outside the parts being printed. The toolhead and the gantry are not left out: that is switched off.": "Весь стол, кроме печатаемых деталей. Головка и портал не исключаются: это выключено.",
  "The whole bed, outside the parts being printed; the toolhead and the gantry are left out.": "Весь стол, кроме печатаемых деталей; головка и портал исключаются.",
  "The «?» buttons": "Кнопки «?»",
  "The «?» buttons open a short guide wherever you are.": "Кнопки «?» открывают короткое руководство, где бы вы ни были.",

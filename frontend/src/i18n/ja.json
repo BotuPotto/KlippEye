@@ -2279,6 +2279,7 @@
  "The unit is turned off (MMU ENABLE=1 turns it on).": "ユニットはオフです(MMU ENABLE=1 でオンになります)。",
  "The values are active but not written to printer.cfg yet. ": "値は有効ですが、まだ printer.cfg に書き込まれていません。 ",
  "The video": "動画",
+ "The whole bed, outside the parts being printed. The toolhead and the gantry are not left out: that is switched off.": "印刷中のパーツ以外のベッド全体です。ツールヘッドとガントリーは除外されません(除外はオフです)。",
  "The whole bed, outside the parts being printed; the toolhead and the gantry are left out.": "印刷中のパーツ以外のベッド全体です。ツールヘッドとガントリーは除外されます。",
  "The {heater} will heat to {target}°C and stay there for a few minutes. Start?": "{heater} は {target}°C まで加熱し、数分間その温度を保ちます。開始しますか?",
  "The «?» buttons": "「?」ボタン",

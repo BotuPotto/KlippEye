@@ -152,7 +152,18 @@ _d.cooldown_until = 0
 _hide["on"] = True
 _d._put_off_when_hidden(True, 2000.0)
 _hide["on"] = False
-check("... a question that waited longer than 90 s is dropped (the monitor asks again if the problem stays)", _d._put_off_when_hidden(False, 2000.0 + b_ai.monitor.HIDDEN_WAIT_S + 1) is False and _d.ask_waiting is None)
+_hide["on"] = True
+check("1.201.3: ... the head still in front after 90 s: asked anyway, and the rest starts", _d._put_off_when_hidden(False, 2000.0 + b_ai.monitor.HIDDEN_WAIT_S + 1) is True and _d.ask_waiting is None
+      and _d.cooldown_until == 2000.0 + b_ai.monitor.HIDDEN_WAIT_S + 1 + 90, (_d.cooldown_until, _d.ask_waiting))
+_d._put_off_when_hidden(True, 2500.0)
+check("... also when every check raises an alarm while the part stays hidden", _d._put_off_when_hidden(True, 2500.0 + b_ai.monitor.HIDDEN_WAIT_S + 1) is True and _d.ask_waiting is None, _d.ask_waiting)
+_d._put_off_when_hidden(True, 2600.0)
+_d.in_print = False
+_d._follow_print("printing")
+check("... a question still waiting does not pass to the next print", _d.ask_waiting is None)
+_d._follow_print("standby")
+_hide["on"] = False
+_d.cooldown_until = 0
 check("... the part visible: asked as before; no question: nothing", _d._put_off_when_hidden(True, 3000.0) is True and _d._put_off_when_hidden(False, 3003.0) is False)
 _d.ai_online = False
 _hide["on"] = True

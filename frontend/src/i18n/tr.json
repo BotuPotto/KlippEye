@@ -2279,6 +2279,7 @@
  "The unit is turned off (MMU ENABLE=1 turns it on).": "Ünite kapalı (MMU ENABLE=1 açar).",
  "The values are active but not written to printer.cfg yet. ": "Değerler etkin ama henüz printer.cfg dosyasına yazılmadı. ",
  "The video": "Video",
+ "The whole bed, outside the parts being printed. The toolhead and the gantry are not left out: that is switched off.": "Tüm tabla, basılan parçaların dışında. Takım ve portal dışarıda bırakılmaz: bu kapalı.",
  "The whole bed, outside the parts being printed; the toolhead and the gantry are left out.": "Tüm tabla, basılan parçaların dışında; takım ve portal dışarıda bırakılır.",
  "The {heater} will heat to {target}°C and stay there for a few minutes. Start?": "{heater}, {target}°C'ye ısınacak ve birkaç dakika orada kalacak. Başlasın mı?",
  "The «?» buttons": "«?» düğmeleri",

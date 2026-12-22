@@ -376,13 +376,14 @@ only if it sees the problem again. A reflection or the toolhead passing by is go
 - If the print ends during the wait, nothing is stopped.
 - An «empty bed» verdict (the part came off) is the easiest to get wrong. It counts only when the AI saw the part on the
   earlier picture, sees it gone on the new one and is at least 85% sure.
-- While the toolhead is in front of the part, the AI is not asked until the head moves away.
+- While the toolhead is in front of the part, the AI is not asked until the head moves away, or for 90 seconds at most.
 
 #### The local model alone
 
 While the online AI answers, a verdict of the local model alone never pauses or cancels: you get the notification and the
 print goes on. The local model judges alone in two cases: the online AI is switched
-off (*Local model only*), or no service in your chain can answer (no key, daily limit used up). Then three «sure» looks in
+off (*Local model only*), or no service in your chain can answer (no key, daily limit used up, no connection, a model
+that is gone, two failed questions in a row). Then three «sure» looks in
 a row count as a verdict, and the automatic pause and cancel treat it as they treat the online AI's: they act if you
 switched them on, and only notify you if not.
 

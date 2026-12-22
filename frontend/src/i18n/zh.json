@@ -2239,6 +2239,7 @@
  "The unit is turned off (MMU ENABLE=1 turns it on).": "该单元已关闭（MMU ENABLE=1 可开启）。",
  "The values are active but not written to printer.cfg yet. ": "这些值已生效，但尚未写入 printer.cfg。 ",
  "The video": "视频",
+ "The whole bed, outside the parts being printed. The toolhead and the gantry are not left out: that is switched off.": "整个热床，除了正在打印的零件。打印头和龙门没有被排除：该功能已关闭。",
  "The whole bed, outside the parts being printed; the toolhead and the gantry are left out.": "整个热床，除了正在打印的零件；排除打印头和龙门。",
  "The «?» buttons": "“?”按钮",
  "The «?» buttons open a short guide wherever you are.": "无论你在哪里，“?”按钮都会打开一份简短的指南。",

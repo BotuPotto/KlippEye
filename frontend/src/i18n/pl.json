@@ -2239,6 +2239,7 @@
  "The unit is turned off (MMU ENABLE=1 turns it on).": "Jednostka jest wyłączona (MMU ENABLE=1 ją włącza).",
  "The values are active but not written to printer.cfg yet. ": "Wartości są aktywne, ale jeszcze nie zapisane w printer.cfg. ",
  "The video": "Film",
+ "The whole bed, outside the parts being printed. The toolhead and the gantry are not left out: that is switched off.": "Cały stół, poza drukowanymi elementami. Głowica i gantry nie są pomijane: ta opcja jest wyłączona.",
  "The whole bed, outside the parts being printed; the toolhead and the gantry are left out.": "Cały stół, poza drukowanymi elementami; głowica i gantry są pomijane.",
  "The «?» buttons": "Przyciski „?”",
  "The «?» buttons open a short guide wherever you are.": "Przyciski „?” otwierają krótki przewodnik, gdziekolwiek jesteś.",

@@ -390,13 +390,14 @@ guasto vero è ancora lì.
 - Se la stampa finisce durante l'attesa, non si ferma niente.
 - Il giudizio «piatto vuoto» (il pezzo si è staccato) è il più facile da sbagliare. Conta solo se l'IA ha visto il pezzo
   nella foto di prima, lo vede sparito in quella nuova e ne è sicura almeno all'85%.
-- Finché la testina sta davanti al pezzo l'IA non viene interpellata: si aspetta che si sposti.
+- Finché la testina sta davanti al pezzo l'IA non viene interpellata: si aspetta che si sposti, al massimo per 90 secondi.
 
 #### Il modello locale da solo
 
 Finché l'IA online risponde, il giudizio del solo modello locale non mette mai in pausa né annulla: ricevi la notifica e la
 stampa continua. Il modello locale giudica da solo in due casi: l'IA online è spenta (*Solo
-il modello locale*), oppure nessun servizio della tua catena può rispondere (niente chiave, limite del giorno finito). Allora
+il modello locale*), oppure nessun servizio della tua catena può rispondere (niente chiave, limite del giorno finito,
+niente connessione, un modello che non esiste più, due domande fallite di fila). Allora
 tre sguardi «sicuro» di fila valgono come un giudizio, e la pausa e l'annullamento automatici lo trattano come quello
 dell'IA online: agiscono se li hai accesi, altrimenti ti avvisano e basta.
 

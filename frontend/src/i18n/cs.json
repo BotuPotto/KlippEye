@@ -2279,6 +2279,7 @@
  "The unit is turned off (MMU ENABLE=1 turns it on).": "Jednotka je vypnutá (MMU ENABLE=1 ji zapne).",
  "The values are active but not written to printer.cfg yet. ": "Hodnoty jsou aktivní, ale zatím nezapsané do printer.cfg. ",
  "The video": "Video",
+ "The whole bed, outside the parts being printed. The toolhead and the gantry are not left out: that is switched off.": "Celý stůl mimo tištěné díly. Tisková hlava a portál se nevynechávají: tato volba je vypnutá.",
  "The whole bed, outside the parts being printed; the toolhead and the gantry are left out.": "Celý stůl mimo tištěné díly; tisková hlava a portál jsou vynechány.",
  "The {heater} will heat to {target}°C and stay there for a few minutes. Start?": "{heater} se zahřeje na {target} °C a pár minut tam zůstane. Spustit?",
  "The «?» buttons": "Tlačítka „?“",

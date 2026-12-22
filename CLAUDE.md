@@ -115,7 +115,8 @@ warm-up seconds, minimum progress, hotend at temperature), one check every `chec
    **Owner's rules (24 Nov and 1 Dec, 1.141.0 and 1.164.0)**: while an online service can answer, a verdict of the local
    model alone never pauses or cancels (notice only). When the online AI is switched off («off») or no service in the
    chain can answer, no key or quota used up («unavailable»), three «sure» looks make a verdict (`_local_verdict`
-   writes `local_only` and `local_reason` in `last_analysis`) and the notifier (`AiVerdict.local`, `LOCAL_MAY_ACT`)
+   writes `local_only` and `local_reason` in `last_analysis`; while nobody can answer, a motion alarm asks nothing, starts no
+   rest and keeps the runs, 1.201.3) and the notifier (`AiVerdict.local`, `LOCAL_MAY_ACT`)
    treats it as an online verdict: the automatic pause / cancel act only if the person switched them on. There is no
    other switch (`local_alone` was removed in 1.164.0). A local-only verdict never counts towards the confirmations of
    an online one.
@@ -130,7 +131,8 @@ warm-up seconds, minimum progress, hotend at temperature), one check every `chec
    fine **from the start** (10 min since 1.134.3, 6 h before; a stop not confirmed is never learned). Keyed by `memory_version()` (model version +
    view): refreshed after a new model or a calibration change (`_view_changed`).
 6. **Online AI** (`call_ai_analysis`): the chain of services (`ai_services.py`: Groq, Gemini, OpenAI, Anthropic, Mistral,
-   OpenRouter, Meta, Together, Fireworks, any OpenAI-compatible «custom»; backups, per-service quotas/429), prompt `build_ai_prompt` (the prompt and the verdict rules named below live in `ai_verdict.py`; neutral, says what is and is not a problem, «when in
+   OpenRouter, Meta, Together, Fireworks, any OpenAI-compatible «custom»; backups, per-service quotas/429; a service is left alone 10 min at once on 404, 401, 403 or no connection, at
+   the second failure in a row otherwise, `_count_failure`), prompt `build_ai_prompt` (the prompt and the verdict rules named below live in `ai_verdict.py`; neutral, says what is and is not a problem, «when in
    doubt CONTINUE», never an empty bed from one picture, JSON only), with the picture of a minute before when allowed.
    A PAUSE/CANCEL is looked at **again** 40 s later on a new picture, by another service when there is one
    (`confirm_stop`; the local model sure on the new picture can hold it). An unreadable answer is never a stop, and
@@ -138,7 +140,7 @@ warm-up seconds, minimum progress, hotend at temperature), one check every `chec
    verdict (`parsed` None) moves on to the next service; «answer not readable» is written only when none gave one. The
    action is read from the first word (`normalize_action`). One analysis at a time (`_ai_busy`: an alarm during one is dropped).
    `apply_min_confidence` and `distrust_empty_bed` can downgrade. A question while the toolhead hides the part is put
-   off (`_put_off_when_hidden`, the rest starts when it goes). Results → `record_alert` (alert history with pictures,
+   off (`_put_off_when_hidden`, the rest starts when it goes; asked anyway after `HIDDEN_WAIT_S`). Results → `record_alert` (alert history with pictures,
    the person marks right/false) and `last_analysis` (read by the notifier and the dashboard).
 7. **Camera calibration** (`camera_calibration.py` flow, `camera_model.py` maths): pairs (machine point → pixel),
    fisheye or pinhole with radial distortion, DLT start + Levenberg–Marquardt. Method: only «markers» (the 6 blobs of

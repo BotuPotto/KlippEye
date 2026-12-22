@@ -23,17 +23,16 @@ function recommendedAction(verdict) {
 /* ---------------------------------------------------------------------------
    What the detector's status text means
    ------------------------------------------------------------------------- */
-const includesAny = (text, words) => words.some((word) => text.includes(word));
-
 /** Header badge for the current detector status; undefined = leave it as it is. `answer`: the person's answer to the alarm. */
 function headerBadgeFor(stats, action, answer) {
   const status = stats.status;
   const lower = (status || "").toLowerCase();
-  const idle = includesAny(lower, ["idle", "complete", "cancelled", "error"]) || status === "" || (lower === "" && stats.frames_checked === 0);
+  // 1.201.3: the monitor's own lines, from their start: a line «AI: …» holds the service's words, and decides nothing
+  const idle = /^(idle|stopped$)/.test(lower) || status === "" || (lower === "" && stats.frames_checked === 0);
   if (idle) return AI_BADGES.idle;
   if (BLIND_STATUSES.includes(status)) return { ...AI_BADGES.pause, title: detectorStatusText(status) }; // 1.148.0: the monitor cannot see
   if (answer === "false" || answer === "ignore") return AI_BADGES.monitoring; // a false alarm, or one to ignore: green until the next one
-  const printingNow = includesAny(lower, ["scanning", "triggered"]) || (stats.frames_checked > 0 && !lower.includes("idle"));
+  const printingNow = /^(scanning|triggered)/.test(lower) || stats.frames_checked > 0;
   const recommended = aiAction(action);
   if (!recommended) return printingNow ? AI_BADGES.monitoring : undefined;
   if (recommended === "CANCEL") return AI_BADGES.critical;
@@ -92,12 +91,12 @@ function detectorStatusText(status) {
 function describeDetector(json) {
   const stats = json.stats || {};
   const status = stats.status || "";
-  const printing = status.includes("scanning") || status.includes("TRIGGERED");
-  const idle = status.includes("idle") || status.includes("state=");
+  const printing = /^(scanning|TRIGGERED)/.test(status);
+  const idle = /^idle/.test(status);
   const realStarted = json.real_print_started !== undefined ? json.real_print_started : stats.real_print_started;
 
   let pill = { text: tx("Waiting for a print"), tone: "waiting" };
-  if (realStarted === false && /heating|riscaldamento/i.test(status)) pill = { text: tx("Heating/mesh - waiting for the real print"), tone: "warming" };
+  if (realStarted === false && /^heating/.test(status)) pill = { text: tx("Heating/mesh - waiting for the real print"), tone: "warming" };
   else if (printing) pill = { text: tx("Monitoring on • printing"), tone: "active" };
   else if (BLIND_STATUSES.includes(status)) pill = { text: detectorStatusText(status), tone: "warming" };
 
@@ -126,8 +125,8 @@ function describeDetector(json) {
 function stripKind(enabled, status) {
   if (enabled === false) return "off";
   if (BLIND_STATUSES.includes(status)) return "blind";
-  if (status.includes("state=paused")) return "paused";
-  if (/idle|heating\/mesh|stopped|cv2 not installed/.test(status) || status === "") return "waiting";
+  if (/^idle \(state=paused\)/.test(status)) return "paused";
+  if (/^(idle|heating\/mesh|stopped|cv2 not installed)/.test(status) || status === "") return "waiting";
   return "watching";
 }
 

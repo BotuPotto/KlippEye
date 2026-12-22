@@ -1,5 +1,16 @@
 # Changelog (Cosa cambia in ogni release)
 
+## 1.201.3
+
+The AI monitor now acts when no online service can answer.
+
+- With the online AI switched off, without a key, with the daily limit used up or with the connection gone, a failure that keeps moving now gets its pause from the local model. Before, every movement put the monitor to rest for 90 seconds and asked a service that could not answer.
+- A service that keeps failing is left alone for 10 minutes, so the next one or the local model can judge: at once when its model is gone (error 404), and at the second failure in a row for other errors, answers too slow or answers that cannot be read.
+- A question held back because the print head hides the part is now asked after 90 seconds anyway. A part that was always hidden was never checked.
+- The AI badge and the strip on Home no longer say «waiting for a print» during an alarm whose text holds words such as «complete» or «idle».
+- With the toolhead and gantry masks off, the AI page now says that the whole bed is still watched.
+- While Klipper is off, the log gets the same error once instead of every few seconds.
+
 ## 1.201.2
 
 This release fixes places where KlippEye talked to Moonraker the wrong way. The tests' stand-in for Moonraker had accepted them, so they were never noticed.
