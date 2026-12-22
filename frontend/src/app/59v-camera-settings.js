@@ -108,7 +108,7 @@ function CameraPage() {
   const isDefault = address === SETTINGS_DEFAULTS.camera.urls[camera.method];
   const pick = (cam) => {
     // 1.201.2: the main camera can only be mirrored and flipped (180° is both); a quarter turn stays with the printer's camera
-    if (cam.rotation === 90 || cam.rotation === 270) return toast.notice(tx("Not imported: the main camera cannot be turned by {degrees}°. It can be added as another camera: it keeps the turn in the camera card's menu.", { degrees: cam.rotation }), 8000);
+    if (cam.rotation === 90 || cam.rotation === 270) return toast.notice(tx("Not imported: the main camera cannot be turned by {degrees}°. Choose this camera in the camera card's menu: there it is turned.", { degrees: cam.rotation }), 8000);
     update((draft) => {
       draft.camera.method = cam.method;
       draft.camera.urls[cam.method] = cam.address;

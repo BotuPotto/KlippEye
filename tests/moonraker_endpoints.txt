@@ -1,4 +1,4 @@
-# Moonraker 73e8d79, over HTTP: register_endpoint, Klipper's webhooks, the file roots, and two plugins. <> is the rest of a path.
+# Moonraker 73e8d79, over HTTP: register_endpoint, Klipper's webhooks, the file roots, and two plugins. <> is the rest of a path, WS a websocket method only.
 GET,POST /access/api_key
 GET /access/info
 POST /access/login
@@ -84,7 +84,7 @@ GET /server/extensions/list
 POST /server/extensions/request
 GET,DELETE /server/files/config/<>
 POST /server/files/copy
-DELETE /server/files/delete_file
+WS /server/files/delete_file
 GET,POST,DELETE /server/files/directory
 GET,DELETE /server/files/gcodes/<>
 GET /server/files/klippy.log

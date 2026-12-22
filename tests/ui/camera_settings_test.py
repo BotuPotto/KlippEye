@@ -148,7 +148,7 @@ with sync_playwright() as p:
     pg.locator(".set-choice", has_text="Capovolta").click(); P.settle(500)
     ok("1.201.2: a camera turned by 180° sets both flips (mirrored already: flipped back), and says it is imported", flips() == ["false", "true"] and "Capovolta" in said(), (flips(), said()))
     pg.locator(".set-choice", has_text="Di lato").click(); P.settle(500)
-    ok("... one turned by 90° says it can be added as another camera, and changes nothing", "altra telecamera" in said() and "90" in said() and "/webcam90/" not in pg.locator(".drawer__body input.set-field__input").first.input_value(), (said(), pg.locator(".drawer__body input.set-field__input").first.input_value()))
+    ok("... one turned by 90° says to choose it in the camera card's menu, and changes nothing", "Scegli questa telecamera nel menu" in said() and "90" in said() and "/webcam90/" not in pg.locator(".drawer__body input.set-field__input").first.input_value(), (said(), pg.locator(".drawer__body input.set-field__input").first.input_value()))
     ok("... no page errors", not [e for e in P.errors if "pageerror" in e], P.errors[:3])
     P.close()
     b.close()

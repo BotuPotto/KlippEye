@@ -3247,6 +3247,6 @@
  "A terminal screen: monospaced text that glows, dashed frames": "Ein Terminalbildschirm: leuchtende Festbreitenschrift, gestrichelte Rahmen",
  "Warm paper and ink, serif titles, no glow and no shadow": "Warmes Papier und Tinte, Serifentitel, kein Leuchten und kein Schatten",
  "A violet sky turning pink, glowing buttons from your colour to pink": "Ein violetter Himmel, der rosa wird, leuchtende Tasten von deiner Farbe zu Rosa",
- "Not imported: the main camera cannot be turned by {degrees}°. It can be added as another camera: it keeps the turn in the camera card's menu.": "Nicht übernommen: Die Hauptkamera lässt sich nicht um {degrees}° drehen. Sie kann als weitere Kamera hinzugefügt werden: im Menü der Kamerakarte bleibt sie gedreht.",
+ "Not imported: the main camera cannot be turned by {degrees}°. Choose this camera in the camera card's menu: there it is turned.": "Nicht übernommen: Die Hauptkamera lässt sich nicht um {degrees}° drehen. Wähle diese Kamera im Menü der Kamerakarte: dort ist sie gedreht.",
  "Imported: {name}": "Übernommen: {name}"
 }

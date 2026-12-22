@@ -367,17 +367,6 @@ async function restartForFile(target, confirmRestart) {
   if (!response.ok) throw new Error("HTTP " + response.status);
 }
 
-/** Sends SAVE_CONFIG, falling back to the query-string form when the POST fails. */
-async function sendSaveConfig() {
-  let response;
-  try {
-    response = await sendGcode("SAVE_CONFIG");
-  } catch (error) {
-    response = await postAction("/printer/gcode/script?script=SAVE_CONFIG");
-  }
-  if (!response.ok) throw new Error(await errorMessageOf(response)); // 1.138.0: Klipper refused: nothing restarts
-}
-
 /* ---------------------------------------------------------------------------
    Component
    ------------------------------------------------------------------------- */

@@ -3247,6 +3247,6 @@
  "A terminal screen: monospaced text that glows, dashed frames": "Obrazovka terminálu: svítící neproporcionální text, čárkované rámečky",
  "Warm paper and ink, serif titles, no glow and no shadow": "Teplý papír a inkoust, patkové nadpisy, žádná záře ani stíny",
  "A violet sky turning pink, glowing buttons from your colour to pink": "Fialové nebe přecházející do růžové, svítící tlačítka od tvé barvy po růžovou",
- "Not imported: the main camera cannot be turned by {degrees}°. It can be added as another camera: it keeps the turn in the camera card's menu.": "Neimportováno: hlavní kameru nelze otočit o {degrees}°. Lze ji přidat jako další kameru: v nabídce karty kamery zůstane otočená.",
+ "Not imported: the main camera cannot be turned by {degrees}°. Choose this camera in the camera card's menu: there it is turned.": "Neimportováno: hlavní kameru nelze otočit o {degrees}°. Vyberte tuto kameru v nabídce karty kamery: tam je otočená.",
  "Imported: {name}": "Importováno: {name}"
 }

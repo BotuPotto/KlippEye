@@ -161,7 +161,7 @@ const isCutConnection = (error) => error instanceof TypeError || /failed to fetc
 
 /** Errors that mean "try again later" rather than "this endpoint doesn't exist". */
 // 1.201.2: Moonraker's own words: any error with «print» in it (the folder printer_data) is not a running print
-const BUSY_WORDS = /Klippy is printing|currently updating/i;
+const BUSY_WORDS = /Klippy is printing|currently updating|server is busy/i;
 const isBusyError = (error) => BUSY_WORDS.test(error.message);
 
 /** Upgrades `name` (everything when omitted): websocket first, then plain HTTP. */

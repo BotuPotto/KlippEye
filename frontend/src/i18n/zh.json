@@ -3247,6 +3247,6 @@
  "A terminal screen: monospaced text that glows, dashed frames": "终端屏幕：发光的等宽文字，虚线边框",
  "Warm paper and ink, serif titles, no glow and no shadow": "温暖的纸张与墨水，衬线标题，没有光晕也没有阴影",
  "A violet sky turning pink, glowing buttons from your colour to pink": "由紫转粉的天空，从你的颜色渐变到粉色的发光按钮",
- "Not imported: the main camera cannot be turned by {degrees}°. It can be added as another camera: it keeps the turn in the camera card's menu.": "未导入：主摄像头无法旋转 {degrees}°。可以把它作为另一个摄像头添加：在摄像头卡片的菜单里会保持旋转。",
+ "Not imported: the main camera cannot be turned by {degrees}°. Choose this camera in the camera card's menu: there it is turned.": "未导入：主摄像头无法旋转 {degrees}°。请在摄像头卡片的菜单里选择这个摄像头：在那里它是旋转好的。",
  "Imported: {name}": "已导入：{name}"
 }

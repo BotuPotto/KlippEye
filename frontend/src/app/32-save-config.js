@@ -7,6 +7,15 @@
 const SAVE_BUTTON_DIM_MS = 2000;
 const SAVE_TOAST_MS = 3000;
 
+/**
+ * 1.201.2: one request, never a second one (the top bar and the editor's «Save and restart»). A 4xx is Klipper's refusal
+ * and throws its words; an answer, a 5xx or a cut connection counts as sent: Klipper closes to restart.
+ */
+async function sendSaveConfig() {
+  const response = await sendGcode("SAVE_CONFIG").catch(() => null);
+  if (response && !response.ok && response.status < 500) throw new Error(await errorMessageOf(response));
+}
+
 /** `onRestart()` is called when SAVE_CONFIG is sent and not refused: Klipper is about to restart (the state panel shows the ring at once). */
 function useSaveConfig(onRestart = noop) {
   const [dialogOpen, setDialogOpen] = useState(false);
@@ -15,12 +24,12 @@ function useSaveConfig(onRestart = noop) {
   const confirm = async () => {
     setBusy(true);
     setDialogOpen(false);
-    // 1.201.2: one request. A 4xx is Klipper's refusal. An answer, a 5xx or a cut connection is «sent»: Klipper closes to restart
-    const response = await sendGcode("SAVE_CONFIG").catch(() => null);
-    if (response && !response.ok && response.status < 500) toast.notice(tx("Failed: ") + (await errorMessageOf(response)), SAVE_TOAST_MS * 2);
-    else {
+    try {
+      await sendSaveConfig();
       toast.notice(tx("SAVE_CONFIG sent - restarting..."), SAVE_TOAST_MS);
       onRestart();
+    } catch (error) {
+      toast.notice(tx("Failed: ") + error.message, SAVE_TOAST_MS * 2);
     }
     setTimeout(() => setBusy(false), SAVE_BUTTON_DIM_MS);
   };

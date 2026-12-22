@@ -350,6 +350,16 @@ with sync_playwright() as p:
     btn.click()
     ok("... with FIRMWARE_RESTART when nothing waits for SAVE_CONFIG", wait_until(lambda: ["printer/firmware_restart", ""] in [list(a) for a in st()["actions"]], 8) and "SAVE_CONFIG" not in mock.gcode(), (st()["actions"][-2:], mock.gcode()[-3:]))
     P.close()
+    # 1.201.2: SAVE_CONFIG cut off (Klipper closing to restart) counts as sent: never sent a second time
+    P = open_cfg(b, "printer.cfg")
+    mock.set(pending={"probe": {"z_offset": 1.2}})
+    cut = []
+    P.pg.route(re.compile(r".*/printer/gcode/script"), lambda r: (cut.append(r.request.url), r.abort()))
+    P.pg.locator(".cm-content").click(); P.pg.keyboard.type("#")
+    P.pg.locator('.editor-save[data-restarts]').click()
+    seen = lambda: P.pg.locator(".editor-status").count() and "riavvia ✓" in P.pg.locator(".editor-status").inner_text()
+    ok("1.201.2: SAVE_CONFIG on a cut connection is one request, taken as sent", wait_until(lambda: cut) and wait_until(seen, 3) and len(cut) == 1, cut)
+    P.close()
 
     # 1.198.14: a pull to refresh never throws away unsaved edits. First with the editor's layer open (the pull must not
     # start), then with the layer's class taken off so that only the hold (holdPage) stands in the way of the reload

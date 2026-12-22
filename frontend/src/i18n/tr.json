@@ -3247,6 +3247,6 @@
  "A terminal screen: monospaced text that glows, dashed frames": "Bir terminal ekranı: parlayan eş aralıklı yazı, kesik çizgili çerçeveler",
  "Warm paper and ink, serif titles, no glow and no shadow": "Sıcak kâğıt ve mürekkep, tırnaklı başlıklar, parıltı ve gölge yok",
  "A violet sky turning pink, glowing buttons from your colour to pink": "Pembeye dönen mor bir gökyüzü, renginden pembeye parlayan düğmeler",
- "Not imported: the main camera cannot be turned by {degrees}°. It can be added as another camera: it keeps the turn in the camera card's menu.": "İçe aktarılmadı: ana kamera {degrees}° döndürülemez. Başka bir kamera olarak eklenebilir: kamera kartının menüsünde döndürülmüş kalır.",
+ "Not imported: the main camera cannot be turned by {degrees}°. Choose this camera in the camera card's menu: there it is turned.": "İçe aktarılmadı: ana kamera {degrees}° döndürülemez. Kamera kartının menüsünden bu kamerayı seçin: orada döndürülmüştür.",
  "Imported: {name}": "İçe aktarıldı: {name}"
 }

@@ -77,7 +77,7 @@ def real_entries(path):
     """The list's entries a path fits: "<...>" or "{...}" is a part added in the code, a final "/" a start of an address."""
     pattern = re.sub(r"<[^>]*>|\{[^}]*\}", "<>", path)
     regex = re.escape(pattern).replace("<>", ".+") + (".*" if pattern.endswith("/") else "")
-    return [p for p in real if re.match("^%s$" % regex, p) or re.match("^%s$" % re.escape(p).replace("<>", ".+"), pattern)]
+    return [p for p in real if real[p] != {"WS"} and (re.match("^%s$" % regex, p) or re.match("^%s$" % re.escape(p).replace("<>", ".+"), pattern))]
 
 
 moonraker_paths = ("/server", "/machine", "/printer", "/access")
