@@ -19340,7 +19340,7 @@ function printFraction(sdcard, meta, shown) {
   const end = meta ? meta.gcode_end_byte : null;
   let value = sd.progress || 0;
   if (!sd.progress && shown) value = shown;
-  else if (isFinite(start) && start !== null && end > start && isFinite(sd.file_position)) value = (sd.file_position - start) / (end - start);
+  else if (Number.isFinite(start) && Number.isFinite(end) && end > start && Number.isFinite(sd.file_position)) value = (sd.file_position - start) / (end - start);
   return clamp(value || 0, 0, 1);
 }
 
@@ -19571,8 +19571,8 @@ function usePrintStatus(capabilities) {
           ? {
               used: filamentUsed / 1000,
               total: meta && meta.filament_total ? meta.filament_total / 1000 : null,
-              totalG: meta && meta.filament_weight_total ? meta.filament_weight_total : null,
-              usedG: meta && meta.filament_weight_total && meta.filament_total ? (meta.filament_weight_total * filamentUsed) / meta.filament_total : null,
+              totalG: (meta && filamentGrams(meta)) || null,
+              usedG: meta && filamentGrams(meta) && meta.filament_total ? (filamentGrams(meta) * filamentUsed) / meta.filament_total : null,
             }
           : null,
         height: position ? { now: position[2], total: meta && meta.object_height ? meta.object_height : null } : null,
@@ -22116,7 +22116,7 @@ function historyJobRows(job) {
     [tx("Estimated time"), metaNumber(meta.estimated_time) !== null ? formatDuration(meta.estimated_time) : null],
     [tx("Filament used"), job.filament_used > 0 ? formatFilamentLength(job.filament_used) : null],
     [tx("Filament in the file"), metaNumber(meta.filament_total) !== null ? formatFilamentLength(meta.filament_total) : null],
-    [tx("Filament weight"), metaNumber(meta.filament_weight_total) !== null ? formatNumber(Math.round(meta.filament_weight_total * 10) / 10) + " g" : null],
+    [tx("Filament weight"), filamentGrams(meta) > 0 ? formatNumber(Math.round(filamentGrams(meta) * 10) / 10) + " g" : null],
     [tx("Filament"), [meta.filament_type, meta.filament_name].filter(Boolean).join(" Â· ") || null],
     [tx("Slicer"), [meta.slicer, meta.slicer_version].filter(Boolean).join(" ") || null],
     [tx("Layer height"), mm(meta.layer_height, 3)],
@@ -24089,7 +24089,7 @@ function PrintSpoolRow({ path }) {
     fetchJson("/server/files/metadata?filename=" + encodeURIComponent(path))
       .then((json) => {
         const meta = (json && json.result) || {};
-        if (!cancelled) setNeeds({ grams: Number(meta.filament_weight_total) || 0, material: String(meta.filament_type || "").split(";")[0].trim() });
+        if (!cancelled) setNeeds({ grams: filamentGrams(meta), material: String(meta.filament_type || "").split(";")[0].trim() });
       })
       .catch(noop);
     return () => {
@@ -24880,7 +24880,7 @@ const celsius = (value) => (metaNumber(value) !== null ? Math.round(value) + " Â
 function fileDetailRows(file, meta) {
   const folder = file.path.includes("/") ? file.path.split("/").slice(0, -1).join("/") : "";
   const length = metaNumber(meta.filament_total);
-  const weight = metaNumber(meta.filament_weight_total);
+  const weight = metaNumber(filamentGrams(meta));
   const printed = metaNumber(meta.print_start_time);
   return [
     [tx("Folder"), folder ? "/" + folder : null],

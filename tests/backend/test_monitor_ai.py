@@ -128,6 +128,20 @@ _down = mm.print_metadata(_name, 12)
 mm.MOONRAKER_URL = _url
 check("... Moonraker not reachable: nothing kept, asked again", _down == {} and mm.print_metadata(_name, 12) == _META, (_down, fake.metadata_asked))
 check("... no file: nothing asked", mm.print_metadata("", 0) == {} and len(fake.metadata_asked) == 4, fake.metadata_asked)
+_clock, _time = [1000.0], mm.time
+mm.time = type("Clock", (), {"monotonic": staticmethod(lambda: _clock[0]), "time": staticmethod(_time.time)})
+del fake.metadata_asked[:]
+mm.print_metadata("late.gcode", 5)
+_clock[0] += 59
+mm.print_metadata("late.gcode", 5)
+_young = len(fake.metadata_asked)
+_clock[0] += 2
+fake.state["metadata"]["late.gcode"] = _META
+_late = mm.print_metadata("late.gcode", 5)
+_clock[0] += 3600
+check("1.201.5: «no metadata» is asked again after 60 s (Moonraker may still be reading the file); what was found stays",
+      _young == 1 and _late == _META and mm.print_metadata("late.gcode", 5) == _META and len(fake.metadata_asked) == 2, (_young, _late, fake.metadata_asked))
+mm.time = _time
 fake.state.pop("metadata")
 _empty = {"empty_bed": {"detected": True, "confidence": 95}, "spaghetti": {"detected": False, "confidence": 0}, "action": "CANCEL", "summary": "bed empty"}
 v, changed = b_ai.monitor.distrust_empty_bed(_empty, 70, "it", z=0.2)

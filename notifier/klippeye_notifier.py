@@ -1312,6 +1312,7 @@ class PrinterReader:
         self._settings: Optional[Dict[str, Any]] = None
         self._monitor_blind: Optional[bool] = None
         self._metadata: Tuple[Any, Dict[str, Any]] = (None, {})  # ((name, size), Moonraker's metadata) of the last file
+        self._metadata_at = 0.0
         self._reachable: Dict[str, bool] = {}
         self._sensors_known: Optional[List[str]] = None
         self._phase_run: Any = False  # 1.180.0: the "finished" of the last run seen, and its report's change (False: nothing read yet)
@@ -1332,9 +1333,10 @@ class PrinterReader:
         return self._sensors_known or []
 
     def _file_metadata(self, filename: str, size: Any, ask: bool) -> Dict[str, Any]:
-        """1.201.5: the printed file's metadata, read once per name and size; {} when there is none (asked again only when
-        Moonraker did not answer). `ask`: a print is running or paused."""
-        if self._metadata[0] == (filename, size):
+        """1.201.5: the printed file's metadata, read once per name and size; {} when there is none: «no metadata» is asked
+        again after 60 s (Moonraker may still be reading a big file), no answer at the next call. `ask`: a print is running
+        or paused."""
+        if self._metadata[0] == (filename, size) and (self._metadata[1] or time.monotonic() - self._metadata_at < 60):
             return self._metadata[1]
         if not (ask and filename):
             return {}
@@ -1344,7 +1346,7 @@ class PrinterReader:
             return {}
         if status not in (200, 404):
             return {}
-        self._metadata = ((filename, size), _dict(_dict(answer).get("result")))
+        self._metadata, self._metadata_at = ((filename, size), _dict(_dict(answer).get("result"))), time.monotonic()
         return self._metadata[1]
 
     def _note(self, name: str, ok: bool, what: str) -> None:

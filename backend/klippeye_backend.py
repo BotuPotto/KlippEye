@@ -757,16 +757,17 @@ def moonraker_status(query, timeout=3):
     return r.json().get("result", {}).get("status", {})
 
 
-_FILE_META = {"last": (None, {})}  # ((name, size), metadata) of the last file asked about
+_FILE_META = {"last": (None, {}, 0)}  # ((name, size), metadata, when) of the last file asked about
 
 
 def print_metadata(filename, file_size):
     """1.201.5: Moonraker's metadata of the file being printed ({} when there is none), read once per file: by name and
-    size, since a file sliced again has other bytes. «No metadata» is kept; no answer is asked again. Never raises."""
+    size, since a file sliced again has other bytes. «No metadata» is asked again after 60 s (Moonraker may still be
+    reading a big file), no answer at the next call. Never raises."""
     if not filename:
         return {}
-    key, metadata = _FILE_META["last"]
-    if key == (filename, file_size):
+    key, metadata, when = _FILE_META["last"]
+    if key == (filename, file_size) and (metadata or time.monotonic() - when < 60):
         return metadata
     try:
         r = requests.get(f"{MOONRAKER_URL}/server/files/metadata?filename={urllib.parse.quote(filename, safe='')}", timeout=2)
@@ -775,7 +776,7 @@ def print_metadata(filename, file_size):
         metadata = {} if r.status_code == 404 else r.json().get("result") or {}
     except Exception:  # noqa: BLE001 - a help only: without it Klipper's own progress is used
         return {}
-    _FILE_META["last"] = ((filename, file_size), metadata)
+    _FILE_META["last"] = ((filename, file_size), metadata, time.monotonic())
     return metadata
 
 

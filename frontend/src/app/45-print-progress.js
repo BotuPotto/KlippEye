@@ -34,7 +34,7 @@ function printFraction(sdcard, meta, shown) {
   const end = meta ? meta.gcode_end_byte : null;
   let value = sd.progress || 0;
   if (!sd.progress && shown) value = shown;
-  else if (isFinite(start) && start !== null && end > start && isFinite(sd.file_position)) value = (sd.file_position - start) / (end - start);
+  else if (Number.isFinite(start) && Number.isFinite(end) && end > start && Number.isFinite(sd.file_position)) value = (sd.file_position - start) / (end - start);
   return clamp(value || 0, 0, 1);
 }
 
@@ -265,8 +265,8 @@ function usePrintStatus(capabilities) {
           ? {
               used: filamentUsed / 1000,
               total: meta && meta.filament_total ? meta.filament_total / 1000 : null,
-              totalG: meta && meta.filament_weight_total ? meta.filament_weight_total : null,
-              usedG: meta && meta.filament_weight_total && meta.filament_total ? (meta.filament_weight_total * filamentUsed) / meta.filament_total : null,
+              totalG: (meta && filamentGrams(meta)) || null,
+              usedG: meta && filamentGrams(meta) && meta.filament_total ? (filamentGrams(meta) * filamentUsed) / meta.filament_total : null,
             }
           : null,
         height: position ? { now: position[2], total: meta && meta.object_height ? meta.object_height : null } : null,

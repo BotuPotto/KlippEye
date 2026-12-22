@@ -61,6 +61,7 @@ check("1.201.5: print_fraction counts from the first to the last byte of G-code"
       [pp.print_fraction(sd(p), META) for p in (1000, 6000, 11500, 500)])
 check("... no first byte, or an end that is not after it, or no metadata: Klipper's own progress",
       [pp.print_fraction(sd(6000), m) for m in ({"gcode_end_byte": 11000}, {"gcode_start_byte": 1000, "gcode_end_byte": 1000}, None)] == [0.3] * 3)
+check("... a position that is null: Klipper's own progress", pp.print_fraction(sd(None), META) == 0.3)
 check("... virtual_sdcard with nothing to say: the screen's figure, the last resort; a header does not count as nothing",
       pp.print_fraction({}, META, 0.4) == 0.4 and pp.print_fraction({"progress": 0, "file_position": 0}, None, 0.4) == 0.4 and pp.print_fraction(sd(1000, 0.09), META, 0.09) == 0)
 s = pp.summary({"display_status": {"progress": 0.09}, "virtual_sdcard": sd(1000, 0.09), "metadata": META}, None, "1.61.0")
