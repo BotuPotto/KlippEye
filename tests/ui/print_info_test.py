@@ -87,6 +87,26 @@ with sync_playwright() as p:
     ok("... speed now / requested (100 mm/s × 110%) and the two factors", "87 / 110 mm/s" in text and "Fattore di velocità\n110%" in text and "Fattore di flusso\n95%" in text, text)
     pg.screenshot(path=os.path.join(out, "01_card.png"), full_page=True)
 
+    # --- 1.201.5: the header and the pictures of the file are not print (the same cases as print_fraction in test_printers_peek.py)
+    P.close()
+    pct = lambda: P.pg.locator(".print-pct").first.inner_text()
+    for position, meta, expected, what in ((1000, {"gcode_start_byte": 1000, "gcode_end_byte": 11000}, "0", "at the first byte of G-code"),
+                                           (6000, {"gcode_start_byte": 1000, "gcode_end_byte": 11000}, "50", "half way through the G-code"),
+                                           (11500, {"gcode_start_byte": 1000, "gcode_end_byte": 11000}, "100", "past the last byte"),
+                                           (500, {"gcode_start_byte": 1000, "gcode_end_byte": 11000}, "0", "before the first byte"),
+                                           (6000, {"gcode_end_byte": 11000}, "42", "no first byte: Klipper's figure"),
+                                           (6000, {"gcode_start_byte": 1000, "gcode_end_byte": 1000}, "42", "an end that is not after the start: Klipper's figure"),
+                                           (None, {"gcode_start_byte": 1000, "gcode_end_byte": 11000}, "42", "a null position: Klipper's figure")):
+        P = fresh(b, file_position=position, meta_extra=meta)
+        ok("1.201.5: %s: %s%%" % (what, expected), wait_until(lambda: pct() == expected + "%"), pct())
+        P.close()
+    P = fresh(b, meta_extra={"filament_weight_total": 0, "filament_weights": [10, 10]})
+    P.pg.locator("[data-print-more]").click()
+    ok("1.201.5: no total from the slicer: the card adds up the tools' grams", wait_until(lambda: "3,2 / 4,2 m • 15 / 20 g" in P.pg.locator("[data-print-details]").inner_text()), P.pg.locator("[data-print-details]").inner_text())
+    P.close()
+    P = fresh(b, print_objects=OBJECTS)
+    pg = P.pg
+
     # --- exclude an object
     btn = pg.locator("[data-exclude-open]")
     ok("«Escludi un oggetto (3 di 3 in stampa)»", btn.count() == 1 and "3 di 3 in stampa" in btn.inner_text(), btn.inner_text() if btn.count() else "")

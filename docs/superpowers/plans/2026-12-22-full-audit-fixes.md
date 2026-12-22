@@ -14,16 +14,16 @@ by risk. Documents and leftover code come last and change no behaviour.
 
 **Spec:** `docs/audits/2026-12-22-full-audit.md`. The finding numbers below are its numbers: read each finding there
 before its task.
-Findings 81 to 92 came later, while the tasks were being done: 81 to 84 and 92 joined the task of their area, 85 to 91 are
-task 20.
+Findings 81 to 95 came later, while the tasks were being done: 81 to 84, 92, 94 and 95 joined the task of their area, 85 to 91
+and 93 are task 20.
 
 | Task | What | Findings | Status |
 |---|---|---|---|
 | 1. Cameras and Moonraker's real addresses | dashboard, backend, mock | 1, 14, 15, 16, 17, 67 | done (1.201.2, branch claude/optimistic-cannon-4arvod) |
 | 2. The monitor when nobody answers | backend, Home's badge | 2, 6, 7, 9, part of 63 | done (1.201.3, branch claude/optimistic-cannon-4arvod) |
 | 3. AI services as they are today | backend, settings page, docs | 3, 8 | done (1.201.4, branch claude/optimistic-cannon-4arvod) |
-| 4. Progress and weights | dashboard, notifier, backend | 31, 32 | todo |
-| 5. Print card and Home | dashboard | 5, 33, 34, 35, 53, 54, 73 | todo |
+| 4. Progress and weights | dashboard, notifier, backend | 31, 32 | done (1.201.5, branch claude/optimistic-cannon-4arvod) |
+| 5. Print card and Home | dashboard | 5, 33, 34, 35, 53, 54, 73, 94 | todo |
 | 6. Shaper, calibration, macros, names with spaces | dashboard, backend | 4, 25, 26, 27, 28 | todo |
 | 7. Commands say what happened | dashboard, backend | 21, 22, 23, 24, 29, 30, 39, 68 | todo |
 | 8. MQTT and notifier | backend, notifier, dictionaries | 20, 46, 64, 65 | todo |
@@ -33,12 +33,12 @@ task 20.
 | 12. Forms keep what is typed | dashboard | 40, 41, 69, 92 | todo |
 | 13. Pages that tell the truth, lightness | dashboard | 36, 37, 38, 42, 43, 44, 45, 70 | todo |
 | 14. Languages | dashboard, backend, `i18n.py` | 47, 48, 49, 50, 71, 81 | todo |
-| 15. The look | dashboard CSS | 51, 52, 55, 56, 72, 74 | todo |
+| 15. The look | dashboard CSS | 51, 52, 55, 56, 72, 74, 95 | todo |
 | 16. Keyboard and screen readers | dashboard | 75, 84 | todo |
 | 17. Android app 1.10.5 | app, dashboard | 76, «zoom» of 71 | todo |
 | 18. Documents and `ml/` runbooks | docs | 61, 62, 77, 80 | todo |
 | 19. Leftover code | dashboard | 79, 82 | todo |
-| 20. Printers different from the owner's | dashboard, backend | 85, 86, 87, 88, 89, 90, 91 | todo |
+| 20. Printers different from the owner's | dashboard, backend | 85, 86, 87, 88, 89, 90, 91, 93 | todo |
 | Final review of the whole change | all | | todo |
 | O1. Hide the command buttons from guests (optional, only when the owner names it) | dashboard | «owner's call» | |
 
@@ -196,9 +196,10 @@ Values read on the services' own pages on 22 Dec:
 
 **Files:** `frontend/src/app/45-print-progress.js` (`applyPrintObjects`), `47-files.js` (`formatFilamentWeight`,
 `orderedFiles`), `71-desktop-pages.js` (l. ~327), `notifier/klippeye_notifier.py` (`printer_info`,
-`PrinterReader.snapshot`), `backend/mqtt_bridge.py` (`PRINT_OBJECTS`, `build_state`), `backend/printers_peek.py`; tests
+`PrinterReader.snapshot`), `backend/mqtt_bridge.py` (`PRINT_OBJECTS`, `build_state`), `backend/printers_peek.py`,
+`backend/ai_verdict.py` (`real_print_check`), `backend/monitor.py`, `backend/klippeye_backend.py`; tests
 in `tests/ui/print_info_test.py`, `tests/ui/files_search_test.py`, `tests/notifier/test_watcher.py` and
-`test_integration.py`, `tests/backend/test_services.py`, `test_printers_peek.py`.
+`test_integration.py`, `tests/backend/test_services.py`, `test_printers_peek.py`, `test_monitor_ai.py`.
 
 **Interfaces:**
 - Produces: `print_fraction(virtual_sdcard, metadata) -> float` in `backend/printers_peek.py` (standard library only),
@@ -210,10 +211,13 @@ in `tests/ui/print_info_test.py`, `tests/ui/files_search_test.py`, `tests/notifi
   position 1000 → 0, 6000 → 0.5, 11500 → 1; no `gcode_start_byte` → `virtual_sdcard.progress`; `gcode_end_byte` equal to
   the start → `virtual_sdcard.progress`; position before the start → 0. Weights: `filament_weight_total` 4.2 → «4g»;
   only `filament_weights` [2, 3] → «5g»; only `filament_total` 1000 mm → 2.98 g → «3g», in the row, in the desktop panel
-  and in the order «by weight».
+  and in the order «by weight». The monitor: 120 s into a print, nozzle at its target, a file whose first 10 % is the
+  slicer's header, Klipper still at the first command: the real print has not started; at 2 % of the G-code it has; with
+  the slicer's M73 that percentage still decides.
 - [ ] **Step 2:** the formula (Moonraker's own): `(file_position - start) / (end - start)` within 0 and 1 when both
   bytes are known and `end > start`, else `virtual_sdcard.progress`. The notifier and the bridge also ask for
-  `file_position` and read `/server/files/metadata?filename=` once per file.
+  `file_position` and read `/server/files/metadata?filename=` once per file. The same number in every place: the page, the
+  notifications, MQTT, the other printers' cards, the monitor.
 - [ ] **Step 3:** grams: the slicer's total, else the sum of its tools, else length × the section of a 1.75 mm filament
   × 1.24 g/cm³.
 - [ ] **Step 4:** the estimates that use the progress (time left in the page, `{remaining}` in the notifier) start from
@@ -238,7 +242,8 @@ in `tests/ui/print_info_test.py`, `tests/ui/files_search_test.py`, `tests/notifi
   the others), never «Ready». (d) Before the first reading the heaters show «–», the position «–», the badge of the bed
   and nozzle no 0.0°. (e) «How did it go?» shows only when a review waits. (f) The temperature chart in US English: no two
   labels of the time axis overlap; after a restart of Moonraker the line does not start from the zeros of its empty
-  store. (g) A target of 205° stays on the reading's row at 390 px, for nozzle and bed.
+  store. (g) A target of 205° stays on the reading's row at 390 px, for nozzle and bed. (h) Home opened at 390 px: the sum of
+  the layout shifts stays under 0.05 during a print and under 0.1 at rest.
 - [ ] **Step 2: figures.** The units smaller, 28 px on phones and 24 px at 320, less padding; sizes only from the
   design system's list.
 - [ ] **Step 3: states and unknown values.** `cur` and `target` are null until read; `formatNumber` of null is «–»; the
@@ -247,7 +252,9 @@ in `tests/ui/print_info_test.py`, `tests/ui/files_search_test.py`, `tests/notifi
   no second request); the space above it from the tokens.
 - [ ] **Step 5: the chart.** Ticks further apart when their labels are wider; the leading samples that are all zero in
   every series are left out.
-- [ ] **Step 6:** retake the guide's pictures of Home at the end of the plan, not here; release, changelog, build, commit.
+- [ ] **Step 6: the opening.** Home draws its cards when the print's state is known, or after 800 ms; «Next prints» keeps its
+  place while its files are read.
+- [ ] **Step 7:** retake the guide's pictures of Home at the end of the plan, not here; release, changelog, build, commit.
 
 ### Task 6: Shaper, calibration, macros, names with spaces
 
@@ -514,7 +521,7 @@ new small check for the syntax).
 **Files:** `frontend/src/css/00-tokens.css`, `90-looks.css`, `70-desktop.css`, `47c-timelapse.css` (l. 73), `41a-cameras.css`,
 `42-fans.css`, `45-print-progress.css`, `48b-queue.css`, `65-settings.css` and the files of finding 72; `59-settings.js`,
 `59o-appearance.js` (the previews of the looks), `56-system.js` (`UpdatesCard`), `49-file-actions.js` (l. 226), `50b-config-files-card.js`,
-`15-live.js` (the pill); tests in `tests/ui/theme_mode_test.py`, `desktop_test.py`, `visual_test.py`, `look_small_test.py`,
+`15-live.js` (the pill), `frontend/src/index.html`, `19-layout.js` (the first paint); tests in `tests/ui/theme_mode_test.py`, `desktop_test.py`, `visual_test.py`, `look_small_test.py`,
 `narrow_test.py`, `radii_test.py`, `tests/test_look.py`, `tests/test_colours.py`.
 
 - [ ] **Step 1: failing tests.** (a) In the 14 looks, dark and light: the third text colour on the brightest point of the
@@ -523,13 +530,15 @@ new small check for the syntax).
   state and the last tab do not overlap. (c) In every look a warning bar and a danger bar have their own colour, not the
   accent. (d) The timelapse save bar's background is opaque. (e) Every `var(--oui-…)` used in the CSS and in the
   JavaScript exists. (f) On the computer, number fields have no native arrows. (g) No button's text is wider than its
-  box in German at 360 and 1100 px.
+  box in German at 360 and 1100 px. (h) With «Light» chosen, and with «As the device» on a light device, `data-mode` is on
+  `<html>` before `<body>` exists.
 - [ ] **Step 2: contrast.** The third text colour per look, by the smallest change of lightness; the status colours only
   in light mode where they fail.
 - [ ] **Step 3: the rest of finding 72**, one by one, with the tokens; the pictures before and after go in the report.
-- [ ] **Step 4: finding 74**: the two names that do not exist (`--oui-line`, `--oui-text-1`) become `--oui-stroke` and
+- [ ] **Step 4: the first paint.** Mode and look read in the head of the page; the logo while the page loads, after 400 ms.
+- [ ] **Step 5: finding 74**: the two names that do not exist (`--oui-line`, `--oui-text-1`) become `--oui-stroke` and
   `--oui-text`; the rule written twice once.
-- [ ] **Step 5:** release, changelog, build, commit.
+- [ ] **Step 6:** release, changelog, build, commit.
 
 ### Task 16: Keyboard and screen readers
 
@@ -597,7 +606,8 @@ the files whose header comments name old pages, the hidden empty blocks of findi
 **Files:** `frontend/src/app/42-fans.js` (`CONTROLLABLE_FANS`, `fanLabel`, `fanGcode`), `43a-temperatures.js` (`TEMP_OBJECT`,
 `tempTargetGcode`, the highest temperatures), `43-heaters.js`, `45b-home-cards.js` («Cool down»), `13-capabilities.js`
 (`axisLimitsFrom`, `loadCapabilities`), `41-camera.js` (`CameraWebRtc`), `49-file-actions.js`, `47b-history.js`,
-`71-desktop-pages.js` and `48c-spoolman.js` (the file's materials), `62c-host-warnings.js`, `backend/klippeye_backend.py` (`PRINTER_TEMP_OBJECT`,
+`71-desktop-pages.js` and `48c-spoolman.js` (the file's materials), `62c-host-warnings.js`, `30-klipper-state.js`,
+`scripts/diagnose.py`, `scripts/install.sh`, `backend/klippeye_backend.py` (`PRINTER_TEMP_OBJECT`,
 `printer_extras`), `backend/printer_macros.py` (load and unload), `docs/FEATURES.md` and its Italian; tests in `tests/ui/peripherals_test.py`, `temps_test.py`, `cameras_test.py`, `tests/backend/test_services.py`,
 `test_macro_catalog.py`.
 
@@ -611,7 +621,8 @@ the files whose header comments name old pages, the hidden empty blocks of findi
   `["PLA","PETG","PLA"]` (a text, as Moonraker sends it) reads «PLA, PETG» in the four places, and the spool card says
   nothing when its spool is one of them. (g) `missing_klippy_requirements: ["pause_resume"]`: the System page says that Pause
   and Cancel do not work without `[pause_resume]`, with the dot on the tab; a Moonraker warning with line breaks shows no
-  «<br/>».
+  «<br/>». (h) Moonraker answers 401 to everything: a banner says to add the address to `trusted_clients`, and goes when
+  it answers again; KlippEye's own 401 still opens the sign-in page.
 - [ ] **Step 2: fans and names.** A `fan_generic` can be changed unless it is shown as «Hotend Fan» or «Drivers Fan»;
   `heater_fan` and `controller_fan` stay read-only (Klipper refuses `SET_FAN_SPEED` for them). Both rules for the
   temperatures take a name with spaces and still hide the ones that start with `_`.
@@ -621,7 +632,9 @@ the files whose header comments name old pages, the hidden empty blocks of findi
 - [ ] **Step 5: materials.** One helper turns Moonraker's text (a name, or a JSON list) into its different names.
 - [ ] **Step 6: what printer.cfg lacks.** Three rows in the card of Moonraker's warnings, the same line in `diagnose.py` and in
   «Before you start» of the guide.
-- [ ] **Step 7:** release, changelog, documents, build, commit.
+- [ ] **Step 7: a Moonraker that refuses.** A state of its own in the watch and its banner, a line in `diagnose.py` and at the end
+  of the install.
+- [ ] **Step 8:** release, changelog, documents, build, commit.
 
 ### Final review
 

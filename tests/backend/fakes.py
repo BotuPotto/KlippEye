@@ -34,6 +34,7 @@ class Fake:
         self.posts = []
         self.snapshots = 0
         self.status_calls = 0
+        self.metadata_asked = []
         self.lock = threading.Lock()
         fake = self
 
@@ -71,7 +72,8 @@ class Fake:
                         "extruder": {"temperature": s["hotend"], "target": s["hotend_target"]},
                         "heater_bed": {"temperature": s["bed"], "target": s["bed_target"]},
                         "display_status": {"progress": s["progress"]},
-                        "virtual_sdcard": {"file_position": s["file_position"], "file_size": s["file_size"]},
+                        "virtual_sdcard": {"progress": s["file_position"] / s["file_size"] if s["file_size"] else 0, "file_position": s["file_position"],
+                                           "file_size": s["file_size"]},
                         "toolhead": {"position": [120.5, 80.25, s["z"], 0]} if "toolhead=" not in self.path else
                                     {"position": list(s["position"]) + [0], "homed_axes": s["homed"], "axis_minimum": s["axis_min"] + [0], "axis_maximum": s["axis_max"] + [0]},
                         "webhooks": {"state": "ready"},
@@ -79,6 +81,12 @@ class Fake:
                         "configfile": {"settings": s["settings"]},
                     }}}
                     return self._send(200, json.dumps(doc).encode())
+                if self.path.startswith("/server/files/metadata"):   # s["metadata"] = {filename: {...}}
+                    name = urllib.parse.parse_qs(urllib.parse.urlsplit(self.path).query).get("filename", [""])[0]
+                    fake.metadata_asked.append(name)
+                    if name in (s.get("metadata") or {}):
+                        return self._send(200, json.dumps({"result": s["metadata"][name]}).encode())
+                    return self._send(404, b'{"error": {"message": "Metadata not available"}}')
                 if self.path.startswith("/printer/info"):
                     return self._send(200, json.dumps({"result": {"state": "ready"}}).encode())
                 if self.path.startswith("/printer/gcode/help") and s.get("commands") is not None:   # Klipper's commands: s["commands"] = [...]

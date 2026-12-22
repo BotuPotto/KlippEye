@@ -24,6 +24,20 @@ function formatDuration(seconds) {
   return Math.floor(total / 3600) + " " + tx("h") + " " + String(minutes % 60).padStart(2, "0") + " " + tx("min");
 }
 
+/** How much of the print is done, 0-1 (1.201.5, Moonraker's own formula): the file position between the first and the last
+ * byte of G-code, so the slicer's header and pictures do not count; without those bytes Klipper's own progress.
+ * `shown` (display_status) is only for when virtual_sdcard gives nothing.
+ * Written twice: print_fraction in backend/printers_peek.py. */
+function printFraction(sdcard, meta, shown) {
+  const sd = sdcard || {};
+  const start = meta ? meta.gcode_start_byte : null;
+  const end = meta ? meta.gcode_end_byte : null;
+  let value = sd.progress || 0;
+  if (!sd.progress && shown) value = shown;
+  else if (Number.isFinite(start) && Number.isFinite(end) && end > start && Number.isFinite(sd.file_position)) value = (sd.file_position - start) / (end - start);
+  return clamp(value || 0, 0, 1);
+}
+
 /** The remaining time by each method, in seconds (null when it does not apply): file (progress), filament, slicer. */
 /** A time estimate worth showing (positive and finite), else null. */
 const usableEstimate = (value) => (value > 0 && isFinite(value) ? value : null);
@@ -217,9 +231,8 @@ function usePrintStatus(capabilities) {
       const { stats, sdcard, display, meta, move = {}, motion = {}, exclude } = data;
       const state = stats.state || "standby";
       const filename = stats.filename || sdcard.file_path || "";
-      let progress = sdcard.progress || display.progress || 0;
-      if (progress > 1) progress = progress / 100;
-      const pct = clamp(Math.round(progress * 100) || 0, 0, 100);
+      const progress = printFraction(sdcard, meta, display.progress);
+      const pct = Math.round(progress * 100);
       const printDuration = stats.print_duration || 0;
       const filamentUsed = stats.filament_used || 0;
       const remaining = estimateRemainingSeconds(printDuration, progress, filamentUsed, meta);
@@ -252,8 +265,8 @@ function usePrintStatus(capabilities) {
           ? {
               used: filamentUsed / 1000,
               total: meta && meta.filament_total ? meta.filament_total / 1000 : null,
-              totalG: meta && meta.filament_weight_total ? meta.filament_weight_total : null,
-              usedG: meta && meta.filament_weight_total && meta.filament_total ? (meta.filament_weight_total * filamentUsed) / meta.filament_total : null,
+              totalG: (meta && filamentGrams(meta)) || null,
+              usedG: meta && filamentGrams(meta) && meta.filament_total ? (filamentGrams(meta) * filamentUsed) / meta.filament_total : null,
             }
           : null,
         height: position ? { now: position[2], total: meta && meta.object_height ? meta.object_height : null } : null,

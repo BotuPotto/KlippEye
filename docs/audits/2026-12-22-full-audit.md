@@ -33,7 +33,7 @@ sometimes reached through a VPN, with the optional password and guest link.
 
 «Seen» means reproduced on the simulated printer, in the browser or with a script; «read» means found in the code.
 
-Numbers 81 to 92 were found later, while the fixes were being made: the same checks went on with an accessibility checker,
+Numbers 81 to 95 were found later, while the fixes were being made: the same checks went on with an accessibility checker,
 wrong data sent to every route, the dictionaries compared with themselves, and the simulated printer set up as other
 printers (a minimal one, a delta, two extruders, no camera).
 
@@ -187,8 +187,9 @@ Moonraker's setting and say how it is.
 ### Should fix: what the pages show
 
 **31. Progress counts the file's header** (seen). With the picture in the file, a print shows 10 % while the nozzle is
-still heating, and the notifier sent «56 % done» one second after the start. Fix: Moonraker's own formula with
-`gcode_start_byte` and `gcode_end_byte`, in both.
+still heating, and the notifier sent «56 % done» one second after the start. The AI monitor compares the same number with
+its «minimum progress», so with such a file it starts watching during the bed mesh, when the bed is still empty. Fix:
+Moonraker's own formula with `gcode_start_byte` and `gcode_end_byte`, in every place that shows or uses the number.
 
 **32. Filament weight** (seen): 1.24 g per metre is wrong (it is about 3), so a 4 g print reads «2g». Moonraker already
 gives the slicer's weight.
@@ -263,6 +264,16 @@ others (4.5 is the readable minimum).
 one of a maintenance reminder, are centred and do not scroll. On a 320 x 568 phone, or on any phone held sideways, «Cancel»
 and «Print» end up below the screen; at 360 x 640 they are cut.
 
+**94. Home rearranges itself while it opens** (measured). Opened on the phone during a print, it first draws the cards for «nothing
+prints» and after 0.8 s puts the print card on top (layout shift 0.51: 0.1 is good, over 0.25 is poor). At rest «Next prints»
+arrives a second late and pushes the cards under it by 288 px. Fix: Home waits for the first answer, for 0.8 s at most, and
+«Next prints» keeps its place while its files are read.
+
+**95. A light page opens black** (measured). The mode is applied by the page's script, which comes last: with «Light» chosen
+every opening is black for 0.75 s and then jumps to white (2.4 s the first time; processor 4 times slower, 20 Mbit/s). Nothing
+says that the page is loading. Fix: the mode and the look are read before the page is painted, and the logo appears when the
+wait is over 0.4 s.
+
 ### Should fix: systems, install, documents
 
 **57. Debian 11** (seen), which the guide says is supported: the app's icons and the plugins' pages answer 500 (Flask 1.1);
@@ -310,6 +321,11 @@ computer's file page. The spool card compares its spool with that text and says 
 without `[display_status]` the slicer's progress is lost. Moonraker says it in `/server/info`
 (`missing_klippy_requirements`); the dashboard reads that answer and drops the field. In the same card Moonraker's own
 warnings show their line breaks as «<br/>».
+
+**93. A Moonraker that asks for a login is told nowhere** (seen). When `moonraker.conf` does not list the Raspberry itself in
+`trusted_clients`, or has `force_logins: True`, Moonraker refuses every request of KlippEye. Home then shows 0.0° and «waiting
+for Klipper data», Files «0 files», and nothing says why. Fix: a banner that names the two lines to change, and the same in
+the diagnosis.
 
 ### Nice to have
 

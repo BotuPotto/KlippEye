@@ -344,6 +344,15 @@ check("no alarm: answering says so", _ca.post("/api/print/last_analysis/answer",
 print("== 1.61: more printers (this printer for another dashboard; another printer through this service)")
 j = _ca.get("/api/printers/self").get_json()
 check("/api/printers/self: state, file, progress, temperatures, the release", j["ok"] and j["state"] in ("printing", "complete", "standby") and j["filename"] and 0 <= j["progress"] <= 1 and j["extruder"] and j["release"] == _ba.RELEASE, j)
+import mqtt_bridge  # noqa: E402
+_keep = dict(fake.state)
+fake.state.update(filename="wired.gcode", file_position=6000, file_size=12000, progress=0.5, metadata={"wired.gcode": {"gcode_start_byte": 4000, "gcode_end_byte": 12000}})
+j = _ca.get("/api/printers/self").get_json()
+check("1.201.5: /api/printers/self counts from the file's first byte of G-code", j["progress"] == 0.25, j)
+_st = mqtt_bridge.build_state(_ba._mqtt_read_status(dict(mqtt_bridge.PRINT_OBJECTS)))
+check("... and so does what MQTT reads from Moonraker", _st["progress"] == 25.0, _st)
+fake.state.clear()
+fake.state.update(_keep)
 check("peek: not an address -> says so", _ca.get("/api/printers/peek?host=a%20b").get_json() == {"ok": False, "error": "address"})
 r = _ca.get("/api/printers/peek?host=8.8.8.8")
 check("peek: an address outside the home network is never asked", r.get_json() == {"ok": False, "error": "outside"}, r.get_json())
@@ -561,6 +570,12 @@ _fws.broadcast({"jsonrpc": "2.0", "method": "notify_klippy_ready", "params": []}
 check("1.92: Klipper ready again: subscribed again, answering again", wait_for(lambda: _lb._LIVE["live"].query({"extruder": None}) is not None, 3) and len(_fws.subscriptions) > _hits)
 _fws.drop_all()
 check("1.92: the connection lost: not answering, then connected again by itself", wait_for(lambda: _lb._LIVE["live"].query({"extruder": None}) is None, 2) and wait_for(lambda: _lb._LIVE["live"].query({"extruder": None}) is not None, 6))
+fake.state["metadata"] = {"live.gcode": {"gcode_start_byte": 4000, "gcode_end_byte": 12000}}
+_fws.update({"print_stats": {"state": "printing", "filename": "live.gcode"}, "virtual_sdcard": {"progress": 0.5, "file_position": 6000, "file_size": 12000, "is_active": True}})
+_lb._mqtt_read_status(dict(mqtt_bridge.PRINT_OBJECTS))  # asks for the objects, when the copy does not have them yet
+check("1.201.5: ... also when MQTT reads the live copy", wait_for(lambda: _lb.live_query(dict(mqtt_bridge.PRINT_OBJECTS)) is not None
+      and mqtt_bridge.build_state(_lb._mqtt_read_status(dict(mqtt_bridge.PRINT_OBJECTS)))["progress"] == 25.0, 5), _lb.live_query(dict(mqtt_bridge.PRINT_OBJECTS)))
+fake.state.pop("metadata")
 _lb._LIVE["live"].stop()
 os.environ["KLIPPEYE_LIVE"] = "0"
 _lb._LIVE["live"] = None
@@ -814,6 +829,11 @@ check("1.100: Klipper in shutdown: state error", _mb.build_state({"print_stats":
 _broker = FakeBroker("ha", "secret")
 check("1.100: test of the connection: a wrong password said, the right one accepted",
       _mq.test_connection("127.0.0.1", _broker.port, "ha", "nope") == (False, "wrong user name or password") and _mq.test_connection("127.0.0.1", _broker.port, "ha", "secret") == (True, ""))
+_ms = {"print_stats": {"state": "printing", "filename": "a.gcode", "print_duration": 600}, "display_status": {"progress": 0.5},
+       "virtual_sdcard": {"progress": 0.5, "file_position": 6000}, "metadata": {"gcode_start_byte": 4000, "gcode_end_byte": 12000}}
+_st = _mb.build_state(_ms)
+check("1.201.5: MQTT publishes the figure from the G-code's first byte, and the time left from it", _st["progress"] == 25.0 and _st["remaining"] == 1800, _st)
+check("... and asks Klipper for the position and the size", {"file_position", "file_size"} <= set(_mb.PRINT_OBJECTS["virtual_sdcard"]), _mb.PRINT_OBJECTS)
 _sent = []
 _status = {"print_stats": {"state": "printing", "filename": "Benchy.gcode", "print_duration": 600}, "display_status": {"progress": 0.5},
            "webhooks": {"state": "ready"}, "neopixel LUCI": {"color_data": [[1, 1, 1, 0]]}}

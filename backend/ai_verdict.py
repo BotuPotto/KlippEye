@@ -2,6 +2,7 @@
 Moved out of klippeye_backend.py (1.196.3) as they were; no Flask, no module state."""
 import re
 
+from printers_peek import print_fraction
 from texts import LANGUAGE_NAMES, bt
 
 AI_CONFIRM_DELAY_S = 40  # 1.102: a stop the AI proposes is looked at again this much later, on a new picture
@@ -166,14 +167,26 @@ def confirm_stop(first, second, language="en"):
     return out
 
 
-def real_print_check(status, min_progress, hotend_tol, warmup):
+def progress_pair(status, metadata=None):
+    """(progress, file position), 0-1, as started_by_progress takes them. With the slicer's M73 the two differ and both
+    are Klipper's. Without it the screen only repeats the file position, header and pictures included: both are then
+    print_fraction, from the first byte of G-code (1.201.5)."""
+    sd = status.get("virtual_sdcard") or {}
+    shown = (status.get("display_status") or {}).get("progress") or 0
+    size = sd.get("file_size") or 0
+    file_progress = (sd.get("file_position") or 0) / size if size > 0 else 0
+    if abs(shown - file_progress) <= 0.002:
+        shown = file_progress = print_fraction(sd, metadata, shown)
+    return shown, file_progress
+
+
+def real_print_check(status, min_progress, hotend_tol, warmup, metadata=None):
     """Has the real print started (not the heating, the mesh, the purge)? -> (started, [what is still missing, notes]).
-    `status`: Klipper's print_stats, display_status, virtual_sdcard, extruder, heater_bed, toolhead."""
-    stats, sd = status.get("print_stats") or {}, status.get("virtual_sdcard") or {}
+    `status`: Klipper's print_stats, display_status, virtual_sdcard, extruder, heater_bed, toolhead; `metadata`:
+    Moonraker's, of the file being printed."""
+    stats = status.get("print_stats") or {}
     extruder, bed = status.get("extruder") or {}, status.get("heater_bed") or {}
-    progress = (status.get("display_status") or {}).get("progress") or 0  # 0-1
-    file_size = sd.get("file_size") or 0
-    file_progress = (sd.get("file_position") or 0) / file_size if file_size > 0 else 0
+    progress, file_progress = progress_pair(status, metadata)
     duration = stats.get("total_duration") or 0
     started, reasons = True, []
     if not started_by_progress(progress, file_progress, min_progress):

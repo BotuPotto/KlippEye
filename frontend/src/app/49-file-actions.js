@@ -244,7 +244,7 @@ const celsius = (value) => (metaNumber(value) !== null ? Math.round(value) + " Â
 function fileDetailRows(file, meta) {
   const folder = file.path.includes("/") ? file.path.split("/").slice(0, -1).join("/") : "";
   const length = metaNumber(meta.filament_total);
-  const weight = metaNumber(meta.filament_weight_total);
+  const weight = metaNumber(filamentGrams(meta));
   const printed = metaNumber(meta.print_start_time);
   return [
     [tx("Folder"), folder ? "/" + folder : null],

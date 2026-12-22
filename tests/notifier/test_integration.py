@@ -312,6 +312,32 @@ except subprocess.TimeoutExpired: proc.kill(); out, _ = proc.communicate()
 ok("1.198.13: command line: a damaged config file -> the service keeps running with the defaults, logs the error, exit 0 on SIGTERM",
    alive and proc.returncode == 0 and "Cannot read" in out and "starting with the defaults" in out and "started" in out, (alive, proc.returncode, out[-300:]))
 
+# ================================================================================================ 1.201.5: progress from the G-code's first byte
+mock.reset()
+mset(printing=True, file_position=1000, meta_extra={"gcode_start_byte": 1000, "gcode_end_byte": 11000})
+reader = vn.PrinterReader(config)
+first = reader.snapshot(time.monotonic()).info.get("progress")
+mset(file_position=6000, meta_extra={"gcode_start_byte": 0})
+then = reader.snapshot(time.monotonic()).info.get("progress")
+ok("1.201.5: the notifier reads the file's metadata: 0 at the first command, 50% half way", (first, then) == (0, 0.5), (first, then))
+mset(meta_extra={})
+# «no metadata» (404) does not last: Moonraker may still be reading the file
+_clock, _real_http, _real_time, _asked, _answer = [1000.0], vn.http_json, vn.time, [], [(404, {})]
+vn.time = type("Clock", (), {"monotonic": staticmethod(lambda: _clock[0])})
+vn.http_json = lambda url, *a, **k: _asked.append(url) or _answer[0]
+reader = vn.PrinterReader(config)
+reader._file_metadata("late.gcode", 5, True)
+_clock[0] += 59
+reader._file_metadata("late.gcode", 5, True)
+_young = len(_asked)
+_clock[0] += 2
+_answer[0] = (200, {"result": {"gcode_start_byte": 1}})
+_late = reader._file_metadata("late.gcode", 5, True)
+_clock[0] += 3600
+ok("1.201.5: the notifier asks again about a file without metadata after 60 s, and keeps what it finds",
+   _young == 1 and _late == {"gcode_start_byte": 1} and reader._file_metadata("late.gcode", 5, True) == _late and len(_asked) == 2, (_young, _late, _asked))
+vn.http_json, vn.time = _real_http, _real_time
+
 print("\nFAILED: %d %s" % (len(FAILS), FAILS) if FAILS else "\nALL PASS")
 sys.stdout.flush()   # os._exit skips the flush: piped (CI), the PASS / FAIL lines were lost and only the exit code was left
 os._exit(1 if FAILS else 0)

@@ -23,7 +23,7 @@ import requests
 import ai_services
 import atomic
 import monitor_core
-from ai_verdict import AI_CONFIRM_DELAY_S, AI_DEFECT_KEYS, apply_min_confidence, bed_rect, build_ai_prompt, confirm_stop, crop_rect, distrust_empty_bed, largest_side, normalize_action, part_hint, real_print_check, same_place
+from ai_verdict import AI_CONFIRM_DELAY_S, AI_DEFECT_KEYS, apply_min_confidence, bed_rect, build_ai_prompt, confirm_stop, crop_rect, distrust_empty_bed, largest_side, normalize_action, part_hint, progress_pair, real_print_check, same_place
 from monitor_config import LOCAL_DOUBT_DEFAULT, LOCAL_SURE_DEFAULT
 from monitor_core import FrameJudge, OPENCV_HEIGHT, OPENCV_WIDTH
 from texts import bt
@@ -448,9 +448,10 @@ class LightDetector(FrameJudge):
                         self._nap(generation, 5)
                         continue
 
-                    real_started, reasons = real_print_check(status, self.min_progress, self.hotend_tol, self.warmup)
-                    progress = (status.get("display_status") or {}).get("progress") or 0  # 0-1
                     v_sd = status.get("virtual_sdcard") or {}
+                    metadata = host.print_metadata(ps.get("filename"), v_sd.get("file_size"))
+                    real_started, reasons = real_print_check(status, self.min_progress, self.hotend_tol, self.warmup, metadata)
+                    progress = progress_pair(status, metadata)[0]  # 0-1
                     self.stats["real_print_started"] = real_started
                     info = ps.get("info") or {}
                     position = (status.get("toolhead") or {}).get("position") or []
@@ -1099,7 +1100,7 @@ class LightDetector(FrameJudge):
             print_stats = telemetry.get("print_stats", {})
             state = print_stats.get("state", "unknown")
             filename = print_stats.get("filename", "")
-            progress = telemetry.get("display_status", {}).get("progress", 0) * 100
+            progress = progress_pair(telemetry, host.print_metadata(filename, (telemetry.get("virtual_sdcard") or {}).get("file_size")))[0] * 100
             temp_h = telemetry.get("extruder", {}).get("temperature", 0)
 
             language = host.shared_language()

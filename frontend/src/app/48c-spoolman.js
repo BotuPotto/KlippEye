@@ -185,7 +185,7 @@ function PrintSpoolRow({ path }) {
     fetchJson("/server/files/metadata?filename=" + encodeURIComponent(path))
       .then((json) => {
         const meta = (json && json.result) || {};
-        if (!cancelled) setNeeds({ grams: Number(meta.filament_weight_total) || 0, material: String(meta.filament_type || "").split(";")[0].trim() });
+        if (!cancelled) setNeeds({ grams: filamentGrams(meta), material: String(meta.filament_type || "").split(";")[0].trim() });
       })
       .catch(noop);
     return () => {

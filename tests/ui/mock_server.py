@@ -351,7 +351,7 @@ def status_for(keys, fields=None):
                      "total_duration": 1300 if p else 0, "filament_used": 3200 if p else 0,
                      "info": {"current_layer": 42 if p else None, "total_layer": 100 if p else None}}
         elif k == "virtual_sdcard":
-            st[k] = {"progress": 0.42 if p else 0, "is_active": p, "file_position": S.get("file_position", 1000), "file_path": "Benchy_0.2mm_PLA.gcode" if p else ""}
+            st[k] = {"progress": 0.42 if p else 0, "is_active": p, "file_position": S.get("file_position", 1000), "file_size": 123456, "file_path": "Benchy_0.2mm_PLA.gcode" if p else ""}
         elif k == "display_status":
             st[k] = {"progress": 0.42 if p else 0, "message": None}
         elif k == "toolhead":
