@@ -489,7 +489,8 @@ new small check for the syntax).
   print card says the German word for «Layer»; no English «Console», «Download», «Password» twice, «default: », « PARAM».
   (c) A log date of 5 October in US English starts with 10. (d) «API key not set» in German opens the key's
   instructions. (e) In US English the schedule's shortcuts say «Tonight 11:00 PM» and «Tomorrow 7:00 AM». (f) The
-  network guide names «Member Devices» and «Authorize». (g) A second Settings › Home Assistant section in the help.
+  network guide names «Member Devices» and «Authorize». (g) The help's «Home Assistant» chapter says in a whole sentence
+  that commands (pause, resume, lights) work only when switched on (today it shows a switch's caption).
 - [ ] **Step 2: the log report.** The prompt asks for the fixed words `ERROR`, `WARNING`, `INFO` at the start of each
   point and for the text in the person's language; the page translates the words. The backend answers `configured: false`
   as today and the page reads that, not the words. All its errors go through `bt()`.
