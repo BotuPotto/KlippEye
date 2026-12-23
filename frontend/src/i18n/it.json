@@ -3280,5 +3280,6 @@
  "Phase correction: verification finished, motor vibration {message}": "Correzione di fase: verifica finita, vibrazione del motore {message}",
  "Phase correction: verification failed: {message}": "Correzione di fase: verifica fallita: {message}",
  "Phase correction: verification stopped": "Correzione di fase: verifica fermata",
- "Printer error: {message}": "Stampante in errore: {message}"
+ "Printer error: {message}": "Stampante in errore: {message}",
+ "Moonraker's update manager is not set up: add [update_manager] to moonraker.conf and restart Moonraker.": "Il gestore degli aggiornamenti di Moonraker non è configurato: aggiungi [update_manager] a moonraker.conf e riavvia Moonraker."
 }

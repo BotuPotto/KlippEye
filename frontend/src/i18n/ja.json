@@ -3280,5 +3280,6 @@
  "Phase correction: verification finished, motor vibration {message}": "位相補正：検証完了、モーターの振動 {message}",
  "Phase correction: verification failed: {message}": "位相補正：検証に失敗しました：{message}",
  "Phase correction: verification stopped": "位相補正：検証を停止しました",
- "Printer error: {message}": "プリンターエラー：{message}"
+ "Printer error: {message}": "プリンターエラー：{message}",
+ "Moonraker's update manager is not set up: add [update_manager] to moonraker.conf and restart Moonraker.": "Moonraker の更新マネージャーが設定されていません。moonraker.conf に [update_manager] を追加して Moonraker を再起動してください。"
 }

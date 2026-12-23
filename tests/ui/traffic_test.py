@@ -1,6 +1,6 @@
 """How much the dashboard asks of the printer while it sits there, and that the savings do not cost reactivity.
 Usage: traffic_test.py <html> <outdir> <port>"""
-import sys, os, time, collections
+import sys, os, time, collections, json, urllib.request
 from playwright.sync_api import sync_playwright
 from lib import *
 
@@ -38,10 +38,11 @@ with sync_playwright() as p:
     reqs, c = rate(P, 20)
     total = len(reqs) / 20
     print("   ", dict(c))
-    ok("[idle home] total requests <= 5 per second", total <= 5.0, round(total, 2))
-    ok("[idle home] the console store is read at most every 3 s (websocket live)", c["/server/gcode_store"] <= 8, c["/server/gcode_store"])
-    ok("[idle home] the list of fans is not asked every second", c["/printer/objects/list"] <= 2, c["/printer/objects/list"])
-    ok("[idle home] the light is asked at most every 1.4 s", len([r for r in reqs if "VAR_LUCI" in r["u"]]) <= 16, len([r for r in reqs if "VAR_LUCI" in r["u"]]))
+    ok("[idle home] total requests <= 4.2 per second", total <= 4.2, round(total, 2))
+    ok("[idle home] the console store is read at most every 3 s (websocket live)", c["/server/gcode_store"] <= 7, c["/server/gcode_store"])
+    ok("[idle home] the list of fans is not asked every second", c["/printer/objects/list"] <= 1, c["/printer/objects/list"])
+    lights = len([r for r in reqs if "neopixel%20LUCI" in r["u"]])
+    ok("[idle home] the light is asked at most every 1.4 s", 8 <= lights <= 15, lights)
     ok("[idle home] temperatures still every second", c["/api/printer"] >= 18, c["/api/printer"])
     ok("[idle home] no page errors", not [e for e in P.errors if "pageerror" in e or "console.error" in e], P.errors[:2]); P.close()
 
@@ -79,11 +80,86 @@ with sync_playwright() as p:
         mock.reset(); mock.set(**extra); P = Page(b, mock, width, height); socket_handler(P); P.goto("home", 3500)
         reqs, c = rate(P, 20)
         print("   ", dict(c))
-        ok("1.198.15: [idle home, %s] total requests <= 5 per second" % label, len(reqs) / 20 <= 5.0, round(len(reqs) / 20, 2))
+        ok("1.198.15: [idle home, %s] total requests <= 4.8 per second" % label, len(reqs) / 20 <= 4.8, round(len(reqs) / 20, 2))
         ok("1.198.15: [idle home, %s] no page errors" % label, not [e for e in P.errors if "pageerror" in e or "console.error" in e], P.errors[:2])
         if label == "desktop":
             ok("1.198.15: [idle home] the chart and the paper test have no read of their own", not [r for r in reqs if r["u"].startswith("/printer/objects/query?extruder=temperature") or r["u"].startswith("/printer/objects/query?manual_probe")], len(reqs))
             ok("1.198.15: [idle home] one call for the AI status and last analysis", c["/api/print/detector/status"] + c["/api/print/last_analysis"] <= 6, (c["/api/print/detector/status"], c["/api/print/last_analysis"]))
+        P.close()
+
+    # ---- 1.201.14: every light in one request each 1.5 s, also with the camera in full screen (which has its own buttons)
+    mock.reset(); mock.set(extra_lights=True); P = Page(b, mock, 390, 844); socket_handler(P); P.goto("home", 3500)
+    lit = lambda u: "objects/query" in u and "neopixel%20LUCI" in u
+    for label in ("card", "full screen"):
+        if label == "full screen":
+            P.pg.locator(".camera-more").first.click(); P.pg.locator(".camera-full-open").first.click(); P.pg.wait_for_timeout(1000)
+        reqs, c = rate(P, 9, lambda r: lit(r["u"]))
+        ok("1.201.14: [3 lights, %s] one request each 1.5 s for all of them" % label, 4 <= len(reqs) <= 7 and all("caselight" in r["u"] and "neopixel%20STRIP" in r["u"] for r in reqs), [r["u"] for r in reqs][:3] + [len(reqs)])
+    P.close()
+
+    # ---- 1.201.14: the mesh is read when the page opens and when Klipper says it changed, not whole every 2.5 s
+    mock.reset(); P = Page(b, mock, 390, 844); socket_handler(P); P.goto("controllo", 3500)
+    whole = lambda reqs: [r for r in reqs if r["u"] == "/printer/objects/query?bed_mesh"]
+    opening = len(whole(P.take_reqs()))
+    reqs, c = rate(P, 10)
+    ok("1.201.14: [mesh] read whole once when the page opens, not again while nothing changes", opening == 1 and not whole(reqs), (opening, len(whole(reqs))))
+    mock.set(mesh_active="adaptive")
+    P.pg.wait_for_timeout(5500)
+    ok("... a profile loaded elsewhere is read, once", P.pg.locator('[data-active-profile="adaptive"]').count() == 1 and len(whole(P.take_reqs())) == 1)
+    P.close()
+
+    # ---- 1.201.14: KlippEye's own port has no websocket: tried once a minute, and the console looks at its newest line only
+    mock.reset(); P = Page(b, mock, 390, 844)
+    P.ctx.add_init_script("""window.__sockets = 0; window.WebSocket = class { constructor() { window.__sockets++; setTimeout(() => { if (this.onerror) this.onerror({}); if (this.onclose) this.onclose({}); }, 20); } close() {} addEventListener() {} };""")
+    P.goto("home", 3500)
+    reqs, c = rate(P, 12)
+    ok("1.201.14: [no websocket] it is not tried again within a minute", P.pg.evaluate("window.__sockets") == 1, P.pg.evaluate("window.__sockets"))
+    store = [r["u"] for r in reqs if r["u"].startswith("/server/gcode_store")]
+    ok("... the console asks for one line while nothing is new", len(store) >= 18 and all(u.endswith("count=1") for u in store), [len(store), [u for u in store if not u.endswith("count=1")][:3]])
+    mock.set(console_extra=[{"message": "// something new", "time": time.time(), "type": "response"}])
+    P.pg.wait_for_timeout(2000)
+    ok("... and reads the store once when a line arrives", len([r for r in P.take_reqs() if r["u"] == "/server/gcode_store?count=150"]) == 1)
+    P.close()
+
+    # ---- 1.201.14: a printer with many files: 60 rows and «Show more», the metadata a folder at a time
+    mock.reset()
+    many = [["part_%03d.gcode" % i if i % 2 else "Folder %d/part_%03d.gcode" % (i % 4, i), time.time() - 600000 - i, 1000 + i] for i in range(400)]
+    mock.set(extra_gcodes=many, file_meta={many[351][0]: {"estimated_time": 5}})
+    P = Page(b, mock, 390, 844); socket_handler(P); P.goto("files", 3500)
+    cards = P.pg.locator(".file-card")
+    more = P.pg.locator(".history-more")
+    ok("1.201.14: [400 files] 60 are drawn, the badge counts them all", cards.count() == 60 and "405" in P.pg.locator(".files-sort .oui-badge").inner_text() and "345" in more.inner_text(), (cards.count(), more.all_inner_texts()))
+    more.click(); P.pg.wait_for_timeout(600)
+    ok("... «Show more» draws 60 more", cards.count() == 120 and "285" in more.inner_text(), cards.count())
+    P.pg.locator(".files-search__input").fill("part_398"); P.pg.wait_for_timeout(600)
+    ok("... the search finds a file that was not drawn", cards.count() == 1, cards.count())
+    P.pg.locator(".files-search__input").fill("")
+    P.take_reqs()
+    P.pg.locator(".files-sort__btn").click(); P.pg.locator('[data-sort="time"]').click()
+    P.pg.wait_for_timeout(6000)
+    asked = [r["u"] for r in P.take_reqs()]
+    folders = [u for u in asked if u.startswith("/server/files/directory?path=gcodes")]
+    ok("... sorting by print time: one request for each folder that has files, none for each file", 1 <= len(folders) <= 6 and len(set(folders)) == len(folders) and not [u for u in asked if "metadata" in u], (folders, len([u for u in asked if "metadata" in u])))
+    ok("... and the shortest is first, 60 drawn again", cards.count() == 60 and cards.first.get_attribute("title") == many[351][0].split("/")[-1], (cards.count(), cards.first.get_attribute("title")))
+    ok("... no page errors", not [e for e in P.errors if "pageerror" in e or "console.error" in e], P.errors[:2])
+    P.close()
+
+    # ---- 1.201.14: long lists at rest build no date or number formatter
+    COUNT = """window.__made = 0; const count = (of, name) => { const real = of[name]; of[name] = function (...args) { window.__made++; return real.apply(this, args); }; };
+      for (const n of ["toLocaleString", "toLocaleDateString", "toLocaleTimeString"]) count(Date.prototype, n);
+      count(Number.prototype, "toLocaleString");
+      for (const n of ["DateTimeFormat", "NumberFormat"]) Intl[n] = new Proxy(Intl[n], { construct: (t, a) => (window.__made++, new t(...a)), apply: (t, s, a) => (window.__made++, t(...a)) });"""
+    mock.reset()
+    cfg = json.loads(urllib.request.urlopen(mock.base + "/__mock/state").read())["cfg"]
+    one = next(iter(cfg["files"].values()))
+    cfg["files"].update({"extra_%03d.cfg" % i: dict(one, modified=time.time() - i) for i in range(300)})
+    for label, state, tab, rows in (("300 configuration files", {"cfg": cfg}, "config", ".cfg-row"), ("400 timelapse videos", {"timelapse_on": True, "timelapse_files": {"timelapse_%03d.mp4" % i: time.time() - i for i in range(400)}}, "files", ".timelapse-row")):
+        mock.reset(); mock.set(**state); P = Page(b, mock, 390, 844); socket_handler(P); P.ctx.add_init_script(COUNT); P.goto(tab, 3500)
+        if rows == ".timelapse-row":
+            P.pg.locator('[data-files-section="timelapse"]').click(); P.pg.wait_for_timeout(2000)
+            ok("1.201.14: [400 videos] 60 are drawn, «Show more» offers the rest", P.pg.locator(rows).count() == 60 and "340" in P.pg.locator(".history-more").inner_text(), P.pg.locator(rows).count())
+        P.pg.evaluate("window.__made = 0"); P.pg.wait_for_timeout(9000)
+        ok("1.201.14: [%s] at rest no formatter is built" % label, P.pg.locator(rows).count() >= 60 and P.pg.evaluate("window.__made") == 0, (P.pg.locator(rows).count(), P.pg.evaluate("window.__made")))
         P.close()
 
     # ---- 1.198.15: a camera page nobody looks at is taken away (its last picture stays) and comes back with the page

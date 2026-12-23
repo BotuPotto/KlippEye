@@ -8,6 +8,7 @@
 const GCODES_ROOT = "gcodes";
 const FILES_METADATA_LIMIT = 8; // metadata (and thumbnails) are fetched for the newest N files...
 const FILES_METADATA_LIMIT_WIDE = 24; // ...a wide screen shows far more tiles at once
+const FILES_SHOWN_STEP = 60; // 1.201.14: files (and videos) drawn at first, and added by "Show more": a thousand froze a phone
 
 /* ---------------------------------------------------------------------------
    Moonraker file API (the "gcodes" root). The backend forwards every
@@ -17,8 +18,12 @@ const encodeRemotePath = (path) => path.split("/").map(encodeURIComponent).join(
 
 /** 1.107.1: a file's name that wraps after its separators (_ . -) rather than in the middle of a word. */
 function breakableName(name) {
-  const parts = String(name || "").split(/(?<=[_.\-])/);
+  const parts = String(name || "").match(/[^_.\-]*[_.\-]?/g).filter(Boolean); // no lookbehind: Safari before 16.4 cannot read it
   return parts.flatMap((part, index) => (index ? [h("wbr", { key: "w" + index }), part] : [part]));
+}
+
+function ShowMore({ left, onClick }) {
+  return left > 0 ? h("button", { type: "button", className: "oui-btn oui-btn--block history-more", onClick }, tx("Show more ({count} left)", { count: left })) : null;
 }
 
 /** The words of a refused request (moonrakerError), else the status. */
@@ -94,6 +99,32 @@ function useFileList(active, metadataLimit = FILES_METADATA_LIMIT, pollMs = POLL
     if (!active) return;
     let cancelled = false;
 
+    const keep = (path, modified, result) => {
+      fetchedVersion.current[path] = modified;
+      return [path, result, result.thumbnails && result.thumbnails.length > 0 ? thumbnailUrl(path, result) : null];
+    };
+    const show = (found) => {
+      setMeta((previous) => ({ ...previous, ...Object.fromEntries(found.map(([path, result]) => [path, result])) }));
+      const pictured = found.filter(([, , thumbnail]) => thumbnail);
+      if (pictured.length) setThumbs((previous) => ({ ...previous, ...Object.fromEntries(pictured.map(([path, , thumbnail]) => [path, thumbnail])) }));
+    };
+    /** 1.201.14: every file's metadata: one request for each folder that holds an unread file (hundreds of files took a minute one by one). */
+    const readFolders = async (files) => {
+      const unread = new Map(files.filter((file) => fetchedVersion.current[file.path] !== file.modified).map((file) => [file.path, file.modified]));
+      const folders = new Set([...unread.keys()].map((path) => path.slice(0, path.lastIndexOf("/") + 1)));
+      for (const folder of folders) {
+        if (cancelled) break;
+        try {
+          const path = [GCODES_ROOT, folder.slice(0, -1)].filter(Boolean).join("/");
+          const result = (await fetchJson("/server/files/directory?path=" + encodeURIComponent(path) + "&extended=true")).result || {};
+          if (cancelled) break;
+          // a file Moonraker has not read yet has only these four: asked again at the next look
+          const read = (result.files || []).filter((entry) => Object.keys(entry).some((key) => !["filename", "modified", "size", "permissions"].includes(key)));
+          show(read.filter((entry) => unread.has(folder + entry.filename)).map((entry) => keep(folder + entry.filename, unread.get(folder + entry.filename), entry)));
+        } catch (e) {}
+      }
+    };
+
     const refresh = async () => {
       try {
         const json = await fetchJson("/server/files/list?root=gcodes");
@@ -101,19 +132,17 @@ function useFileList(active, metadataLimit = FILES_METADATA_LIMIT, pollMs = POLL
         files.sort((a, b) => (b.modified || 0) - (a.modified || 0));
         if (cancelled) return;
         setState({ files, loading: false, error: null });
-        for (const file of files.slice(0, limit)) {
-          if (cancelled) break;
-          if (fetchedVersion.current[file.path] === file.modified) continue;
-          try {
-            const result = (await fetchJson("/server/files/metadata?filename=" + encodeURIComponent(file.path))).result || {};
+        if (limit === Infinity) await readFolders(files);
+        else
+          for (const file of files.slice(0, limit)) {
             if (cancelled) break;
-            fetchedVersion.current[file.path] = file.modified;
-            setMeta((previous) => ({ ...previous, [file.path]: result }));
-            if (result.thumbnails && result.thumbnails.length > 0) {
-              setThumbs((previous) => ({ ...previous, [file.path]: thumbnailUrl(file.path, result) }));
-            }
-          } catch (e) {}
-        }
+            if (fetchedVersion.current[file.path] === file.modified) continue;
+            try {
+              const result = (await fetchJson("/server/files/metadata?filename=" + encodeURIComponent(file.path))).result || {};
+              if (cancelled) break;
+              show([keep(file.path, file.modified, result)]);
+            } catch (e) {}
+          }
       } catch (e) {
         if (!cancelled) setState((previous) => ({ ...previous, loading: false, error: e.message || tx("Error") }));
       }
@@ -296,7 +325,9 @@ function FilesCard({ list, onPrint, onMenu, onQueue, printing, selectedPath, onS
     if (list.needAllMeta) list.needAllMeta(needsMeta);
   }, [needsMeta]);
   const files = orderedFiles(list, view);
-  const fileRows = useRowExit(files, (file) => file.path, "file:");
+  const [shown, setShown] = useState(FILES_SHOWN_STEP);
+  useEffect(() => setShown(FILES_SHOWN_STEP), [view.sort, view.query]);
+  const fileRows = useRowExit(files.slice(0, shown), (file) => file.path, "file:");
   // 1.160.0: files from this device or dragged from the computer go to the print files, one row and one bar each
   const uploads = useUploads({
     send: (file, onProgress) => configFilesApi.uploadTracked(file, "", onProgress, GCODES_ROOT),
@@ -375,6 +406,7 @@ function FilesCard({ list, onPrint, onMenu, onQueue, printing, selectedPath, onS
     ),
     !list.loading && !list.error && list.files.length > 0 && h("div", { className: "oui-caption files-hint ui-hint" }, tx("Tap ⋯ or long-press a file for its details, the layers, the editor or to delete it")),
     h("div", { className: "grid grid-cols-2 files-grid" }, body),
+    h(ShowMore, { left: files.length - shown, onClick: () => setShown(shown + FILES_SHOWN_STEP) }),
     h(UploadAnswer, { over: drop.over, where: tx("Into {folder}", { folder: "/gcodes" }) }),
   );
 }

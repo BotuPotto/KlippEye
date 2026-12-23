@@ -58,6 +58,13 @@ for look in ("block", "visor", "phosphor", "paper", "dusk"):
 check("... the shared rule reaches the light button and keeps its two halves joined",
       "border-radius: var(--oui-look-r) !important" in looks and ".light-group.is-split > .light-btn { border-radius: var(--oui-look-r) 0 0 var(--oui-look-r); }" in looks)
 
+APP = os.path.join(ROOT, "frontend", "src", "app")
+behind = []
+for name in sorted(os.listdir(APP)):
+    with open(os.path.join(APP, name), encoding="utf-8") as f:
+        behind += [name for line in f if "(?<=" in line or "(?<!" in line]
+check("1.201.14: no regular expression with a lookbehind (Safari before 16.4 shows a blank page)", not behind, behind)
+
 motion = css("22-motion.css")
 reduced = " ".join(re.findall(r"@media \(prefers-reduced-motion: reduce\) \{(.*?)\n\}", motion, re.S))
 for sel in (".ai-dot--alert", ".ai-dot--pulse", ".logs-hint--busy .oui-dot", ".klipper-state__ring circle"):

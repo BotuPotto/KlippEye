@@ -20,7 +20,7 @@ const FUNCTION_CANDIDATES = {
   unload: ["KLIPPEYE_UNLOAD_FILAMENT", "UNLOAD_FILAMENT", "FILAMENT_UNLOAD", "M702"],
 };
 // 1.153.0: whole words (not "enabled", "chamber_heater_relay"); "light" also inside a name ("caselight")
-const LIGHT_WORDS = /(?<![a-z])(?:led|luci|luce|lamp)s?(?![a-z])|light/i;
+const LIGHT_WORDS = /(?:^|[^a-z])(?:led|luci|luce|lamp)s?(?![a-z])|light/i;
 
 /** The first of `names` that Klipper knows as a command. */
 const firstRegistered = (names, commands) => names.find((name) => name in (commands || {})) || "";

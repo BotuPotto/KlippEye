@@ -3280,5 +3280,6 @@
  "Phase correction: verification finished, motor vibration {message}": "相位校正：验证完成，电机振动 {message}",
  "Phase correction: verification failed: {message}": "相位校正：验证失败：{message}",
  "Phase correction: verification stopped": "相位校正：验证已停止",
- "Printer error: {message}": "打印机错误：{message}"
+ "Printer error: {message}": "打印机错误：{message}",
+ "Moonraker's update manager is not set up: add [update_manager] to moonraker.conf and restart Moonraker.": "Moonraker 的更新管理器尚未设置：请在 moonraker.conf 中添加 [update_manager]，然后重启 Moonraker。"
 }

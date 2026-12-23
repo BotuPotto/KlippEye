@@ -207,6 +207,19 @@ with sync_playwright() as p:
         wait_until(lambda: pg.locator(sel).count() == 0)
     ok("1.198.16: no page errors", not errs(P), errs(P)[:2])
     P.close()
+    # 1.201.14: the live region of the messages is in the page before the first one
+    mock.reset()
+    P = Page(b, mock, 390, 844)
+    CUR[0] = P
+    P.goto("controllo", 2500)
+    ok("1.201.14: no message yet, the region is already there", P.pg.locator("[role=status][aria-atomic=false]").count() == 1 and P.pg.locator(".toast").count() == 0)
+    P.pg.evaluate("() => { window.__region = document.querySelector('[role=status][aria-atomic=false]'); }")
+    mock.set(gcode_fail={"M117": "Unknown command"})
+    box = P.pg.get_by_placeholder("Invia codice...")
+    box.fill("M117 hi")
+    box.press("Enter")
+    ok("... a message arrives inside it", wait_until(lambda: P.pg.evaluate("() => document.querySelector('.toast') !== null && window.__region.contains(document.querySelector('.toast'))"), 8))
+    P.close()
     b.close()
 
 print("\n%d failure(s)" % len(FAILS) + (": " + ", ".join(FAILS) if FAILS else ""))

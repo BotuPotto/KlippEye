@@ -41,6 +41,13 @@ const historyApi = {
     }
     return all;
   },
+  /** The newest job alone, and how many there are: what an open page asks every HISTORY_POLL_MS. */
+  async newest() {
+    const response = await fetchFresh("/server/history/list?limit=1&start=0&order=desc");
+    if (!response.ok) throw new Error(await historyError(response));
+    const result = (await response.json()).result || {};
+    return { count: result.count || 0, job: (result.jobs || [])[0] || null };
+  },
   /** Moonraker's own totals (they count every job ever, also the ones removed from the list). */
   async totals() {
     const response = await fetchFresh("/server/history/totals");
@@ -57,7 +64,8 @@ const historyApi = {
   },
 };
 
-/** The jobs and totals, read again every HISTORY_POLL_MS while `active`, and the notes. */
+/** The jobs and totals, and the notes. While `active` the newest job is looked at every HISTORY_POLL_MS and the list is read
+ * again only when that job or the count changed (1.201.14), or on reload(). */
 function useHistory(active) {
   const [state, setState] = useState({ jobs: [], totals: null, loading: true, error: null });
   const [notes, setNotes] = useState({});
@@ -65,11 +73,18 @@ function useHistory(active) {
   useEffect(() => {
     if (!active) return undefined;
     let cancelled = false;
-    const refresh = async () => {
+    let seen = ""; // the newest job and the count of the list on screen
+    const refresh = async (whole) => {
       try {
-        const [jobs, totals] = await Promise.all([historyApi.jobs(), historyApi.totals()]);
-        if (!cancelled) setState({ jobs, totals, loading: false, error: null });
+        const { count, job } = await historyApi.newest();
+        const signature = JSON.stringify([count, job && job.job_id, job && job.status, job && job.exists]);
+        if (whole || signature !== seen) {
+          const [jobs, totals] = await Promise.all([historyApi.jobs(), historyApi.totals()]);
+          seen = signature;
+          if (!cancelled) setState({ jobs, totals, loading: false, error: null });
+        } else if (job && job.status === "in_progress" && !cancelled) setState((previous) => ({ ...previous, jobs: previous.jobs.map((one) => (one.job_id === job.job_id ? job : one)) }));
       } catch (error) {
+        seen = "";
         if (!cancelled) setState((previous) => ({ ...previous, loading: false, error: error.message || tx("Error") }));
       }
       try {
@@ -77,8 +92,8 @@ function useHistory(active) {
         if (!cancelled && stored.ok) setNotes(isPlainObject(stored.value) ? stored.value : {});
       } catch (error) {}
     };
-    refreshRef.current = refresh;
-    const stop = startPolling(refresh, HISTORY_POLL_MS);
+    refreshRef.current = () => refresh(true);
+    const stop = startPolling(() => refresh(false), HISTORY_POLL_MS);
     return () => {
       cancelled = true;
       stop();

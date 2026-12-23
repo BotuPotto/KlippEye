@@ -802,6 +802,17 @@ with sync_playwright() as p:
     ok("1.201.13: ... and remembered as sent", P.pg.locator(".modal-input").input_value() == "210.5", P.pg.locator(".modal-input").input_value())
     P.close()
 
+    # ====================================================================================== 1.201.14: the MQTT line of the menu
+    line = lambda pg: pg.locator('.set-entry[data-page="homeauto"] .set-entry__meta').inner_text()
+    for mqtt, want in ((dict(enabled=False), "Spenta"), (dict(enabled=True, host="broker", running={"connected": True}), "Connesso"), (dict(enabled=True, host="broker", running={"connected": False, "error": "refused"}), "Scollegato")):
+        P = fresh(b, mqtt=mqtt)
+        pg = P.pg
+        open_menu(P)
+        before = line(pg)
+        go(P, "homeauto"); wait_until(lambda: pg.locator("[data-mqtt-status]").count() == 1); back_if(P); P.settle(600)
+        ok("1.201.14: «Home Assistant / MQTT» in the menu says its own state (%s)" % want, before == "" and wait_until(lambda: line(pg) == want), (before, line(pg)))
+        P.close()
+
     b.close()
 
 print("FAILS:", FAILS if FAILS else "none")

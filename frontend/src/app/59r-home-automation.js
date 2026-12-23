@@ -7,6 +7,20 @@
 
 const MQTT_FORM_KEYS = ["enabled", "host", "port", "tls", "username", "base_topic", "discovery", "discovery_prefix", "commands", "allow_cancel"];
 
+/** What this page read last: the line of the settings menu shows it and asks for nothing (null: not read yet). */
+const mqttStore = (() => {
+  const listeners = new Set();
+  let info = null;
+  return {
+    subscribe: (fn) => (listeners.add(fn), () => listeners.delete(fn)),
+    snapshot: () => info,
+    set(next) {
+      info = next;
+      listeners.forEach((fn) => fn());
+    },
+  };
+})();
+
 function HomeAutomationPage() {
   const [info, setInfo] = useState(null);
   const [form, setForm] = useState(null);
@@ -28,6 +42,9 @@ function HomeAutomationPage() {
   useEffect(() => {
     return startPolling(load, 5000); // the connection's state, while the page is open
   }, [load]);
+  useEffect(() => {
+    if (info && !info.guest && !info.missing) mqttStore.set(info);
+  }, [info]);
 
   if (!info) return h("div", { className: "set-status" }, h("span", { className: "set-status__dot" }), tx("Reading…"));
   if (info.guest) return h("div", { className: "set-status set-status--warn" }, h("span", { className: "set-status__dot" }), tx("Guests can only look: log in with the main password to command the printer."));

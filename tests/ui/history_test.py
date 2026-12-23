@@ -208,6 +208,24 @@ with sync_playwright() as p:
         ok("... once", len(writes) == 1, writes)
         P.close()
 
+    # 1.201.14: an open history asks for one job, and for the list only when that job changed
+    mock.reset()
+    P = Page(b, mock, 390, 844)
+    CUR[0] = P
+    P.ctx.add_init_script("const tick = window.setInterval; window.setInterval = (fn, ms) => tick(fn, ms === 30000 ? 700 : ms);")
+    P.goto("files", 1800)
+    P.pg.locator('[data-files-section="history"]').click()
+    wait_until(lambda: len(rows(P)) == 6)
+    P.pg.wait_for_timeout(900)
+    lists = lambda reqs: [r["u"] for r in reqs if r["u"].startswith("/server/history/list")]
+    P.take_reqs(); P.pg.wait_for_timeout(3000)
+    quiet = P.take_reqs()
+    ok("1.201.14: nothing new: one job at each look, not the list", len(lists(quiet)) >= 2 and all("limit=1&" in u for u in lists(quiet)), lists(quiet))
+    mock.set(history_added=[{"job_id": "0000AA", "filename": "New.gcode", "status": "completed", "exists": True, "start_time": time.time() - 30, "end_time": time.time(), "print_duration": 20, "total_duration": 30, "filament_used": 10, "metadata": {}}])
+    ok("... a new print: the list is read and shows it", wait_until(lambda: len(rows(P)) == 7 and "New" in rows(P)[0], 8), rows(P)[:2])
+    ok("... with one request for the whole list", len([u for u in lists(P.take_reqs()) if "limit=200" in u]) == 1)
+    P.close()
+
     b.close()
 
 print("\n%d failure(s)" % len(FAILS) + (": " + ", ".join(FAILS) if FAILS else ""))

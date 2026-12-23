@@ -437,7 +437,7 @@ def status_for(keys, fields=None):
         elif k.startswith("filament_") and S.get("extra_devices") and k.split(" ", 1)[1] in S["sensors"]:
             st[k] = dict(S["sensors"][k.split(" ", 1)[1]])
         elif k.startswith("mcu"):
-            st[k] = {"mcu_version": "v0.12.0-100-gabcd", "version": "v0.12.0-100"}
+            st[k] = {} if k in S.get("mcu_silent", []) else {"mcu_version": "v0.12.0-100-gabcd", "version": "v0.12.0-100"}
     return st
 
 @app.route("/")
@@ -1020,7 +1020,9 @@ def files_list():
     return jsonify(result=[{"path": p, "modified": f["modified"], "size": f["size"], "permissions": "rw"} for p, f in files.items()])
 @app.route("/server/files/metadata")
 def files_meta():
-    fn = request.args.get("filename", "")
+    return jsonify(result=file_metadata(request.args.get("filename", "")))
+
+def file_metadata(fn):
     # 1.40: every file its own figures (the sort by print time / filament / last print, the details); the Benchy as before
     size = next((g[2] for g in GCODES if g[0] == fn), 50000)
     extra = {"slicer": "OrcaSlicer", "slicer_version": "2.1.1", "layer_height": 0.2, "first_layer_height": 0.25, "nozzle_diameter": 0.4,
@@ -1032,7 +1034,8 @@ def files_meta():
                                {"width": 32, "height": 32, "size": 100, "relative_path": ".thumbs/thumb-32x32.png"},
                                {"width": 300, "height": 300, "size": 900, "relative_path": ".thumbs/thumb-300x300.png"}]})
     result.update(S.get("meta_extra") or {})   # 1.83: a file sliced differently (the checks before a print)
-    return jsonify(result=result)
+    result.update((S.get("file_meta") or {}).get(fn, {}))
+    return result
 def png(w=64, h=64, color=(200, 90, 40)):
     im = Image.new("RGB", (w, h), color)
     for x in range(w):
@@ -1156,6 +1159,19 @@ gcode:
     G1 X{params.X|default(10)} Y100 F6000
     M118 "Parked"
 """
+def gcodes_directory(path, extended):
+    """Moonraker's _list_directory of a folder of gcodes: with extended, each file read carries its metadata."""
+    folder = path[len("gcodes"):].strip("/")
+    prefix = folder + "/" if folder else ""
+    files, dirs = [], set()
+    for p, m, s in GCODES + [tuple(g) for g in S.get("extra_gcodes", [])]:
+        if p in S.get("deleted", []) or not p.startswith(prefix): continue
+        rest = p[len(prefix):]
+        if "/" in rest: dirs.add(rest.split("/")[0]); continue
+        entry = dict(file_metadata(p), filename=rest) if extended else {"filename": rest}
+        files.append(dict(entry, modified=m, size=s, permissions="rw"))
+    return jsonify(result={"dirs": [{"dirname": d, "modified": NOW, "size": 4096, "permissions": "rw"} for d in sorted(dirs)], "files": files, "root_info": {"name": "gcodes", "permissions": "rw"}})
+
 def cfg_error(code, message):
     return jsonify(error={"code": code, "message": message}), code
 def cfg_rel(path):
@@ -1204,6 +1220,7 @@ def cfg_file(p):
 def cfg_directory():
     tree = S["cfg"]
     if request.method == "GET":
+        if request.args.get("path", "").split("/")[0] == "gcodes": return gcodes_directory(request.args["path"], request.args.get("extended") == "true")
         rel = cfg_rel(request.args.get("path", "config"))
         if S.get("phase_list_status") and rel == "phase_correction": return cfg_error(S["phase_list_status"], "Moonraker does not answer")   # 1.179.0
         mine = [q for q in S["phase_reports"] if rel and q.startswith(rel + "/") and "/" not in q[len(rel) + 1:]]
@@ -1310,6 +1327,7 @@ def procstats():
     return jsonify(result={"system_cpu_usage": {"cpu": 23.5}, "cpu_temp": 48.2, "system_memory": {"total": 3900000, "used": 1650000}, "throttled_state": S["throttled"]})
 @app.route("/machine/update/status")
 def upd_status():
+    if S.get("no_update_manager"): return jsonify(error={"code": 404, "message": "Not Found"}), 404   # no [update_manager] in moonraker.conf
     info = {
         "klipper": {"name": "klipper", "version": "v0.12.0-100", "remote_version": "v0.12.0-120", "commits_behind": [{}, {}, {}], "rollback_version": "v0.12.0-90", "is_valid": True, "anomalies": S["update_anomalies"]},
         "moonraker": {"name": "moonraker", "version": "v0.9.0-10", "remote_version": "v0.9.0-10", "commits_behind": [], "is_valid": True},
@@ -1415,8 +1433,10 @@ def mock_https():
 @app.route("/api/mqtt", methods=["GET", "POST"])
 def mock_mqtt():
     """1.100: Home Assistant / MQTT, off (its real behaviour is tested by mqtt_test.py with the real backend and a broker)."""
-    return jsonify(ok=True, enabled=False, host="", port=1883, tls=False, username="", base_topic="", discovery=True, discovery_prefix="homeassistant",
-                   commands=True, allow_cancel=False, has_password=False, node="voron", default_base_topic="klippeye/voron", running=None)
+    state = dict(enabled=False, host="", port=1883, tls=False, username="", base_topic="", discovery=True, discovery_prefix="homeassistant",
+                 commands=True, allow_cancel=False, has_password=False, node="voron", default_base_topic="klippeye/voron", running=None)
+    state.update(S.get("mqtt") or {})
+    return jsonify(ok=True, **state)
 
 
 @app.route("/api/web", methods=["GET", "POST"])
@@ -2036,7 +2056,8 @@ def history_now(job):
 def history_list():
     if S["history_mode"] == "missing": return jsonify(error={"code": 404, "message": "Not Found"}), 404
     limit, start = int(request.args.get("limit", 50)), int(request.args.get("start", 0))
-    jobs = S["history"] if request.args.get("order", "desc") == "desc" else list(reversed(S["history"]))
+    jobs = S.get("history_added", []) + S["history"]
+    jobs = jobs if request.args.get("order", "desc") == "desc" else list(reversed(jobs))
     return jsonify(result={"count": len(jobs), "jobs": [history_now(j) for j in jobs[start:start + limit]]})
 @app.route("/server/history/totals")
 def history_totals():

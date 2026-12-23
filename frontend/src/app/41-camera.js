@@ -33,12 +33,6 @@ const LIGHT_CONFIRM_MS = 3500;
 const LIGHT_GIVE_UP_MS = 12000;
 const LIGHT_SEND_TIMEOUT_MS = 10000;
 
-async function fetchLightState(signal, light) {
-  if (!light || !light.object) return null;
-  const status = await moonraker.queryObjects(lightQuery(light.object), { signal });
-  return lightIsOn(status, light.object);
-}
-
 /** Sends the light's "on" or "off" G-code; "" when Klipper took it (or is still at it), else what to tell the person. */
 async function sendLightCommand(turnOn, light) {
   let timer = 0;
@@ -54,6 +48,55 @@ async function sendLightCommand(turnOn, light) {
 }
 
 /**
+ * 1.201.14: one request reads every light. An engine joins with { read(status, startedAt), query(), waiting() }.
+ */
+const lightReader = (() => {
+  const members = new Set();
+  let timer = 0;
+  let loop = 0; // identifies the current reading loop, so that a cancelled one does not reschedule
+  let reading = null; // AbortController of the reading in flight
+  let stopListening = noop;
+  const tick = async () => {
+    const mine = loop;
+    const parts = pageIsHidden() ? [] : [...new Set([...members].flatMap((member) => member.query()))]; // nobody is looking: no need to ask
+    if (parts.length) {
+      const startedAt = Date.now();
+      const controller = new AbortController(); // fetchFresh also gives every reading a time limit
+      reading = controller;
+      try {
+        const status = await moonraker.queryObjects(parts.join("&"), { signal: controller.signal });
+        members.forEach((member) => member.read(status, startedAt));
+      } catch (e) {
+        /* cancelled or failed: the next one will do */
+      } finally {
+        if (reading === controller) reading = null;
+      }
+    }
+    if (mine === loop && members.size) timer = setTimeout(tick, [...members].some((member) => member.waiting()) ? LIGHT_CONFIRM_POLL_MS : POLL_MS.light);
+  };
+  const restart = (delay) => {
+    loop += 1;
+    clearTimeout(timer);
+    if (reading) reading.abort();
+    if (members.size) timer = setTimeout(tick, delay);
+  };
+  return {
+    restart,
+    add(member) {
+      if (!members.size) stopListening = onResume(() => restart(0)); // back from a sleep: ask at once
+      members.add(member);
+      restart(0);
+      return () => {
+        members.delete(member);
+        if (members.size) return;
+        stopListening();
+        restart(0);
+      };
+    },
+  };
+})();
+
+/**
  * The state machine behind the switch, kept out of React so that it reads top to bottom.
  * `publish({ on, waiting, failures })` is called whenever what the switch shows changes.
  */
@@ -63,15 +106,12 @@ function createLightEngine(publish, getLight) {
   let wish = null; // what the person asked for and Klipper has not shown yet (null: nothing pending)
   let commanded = null; // what the last finished command asked for (null: none since the wish was settled)
   let sending = false; // a command is on its way
-  let generation = 0; // grows with every tap
-  let loop = 0; // identifies the current reading loop, so that a cancelled one does not reschedule
+  let tappedAt = 0; // a reading that left before the last tap is out of date
   let confirmFrom = 0; // time after which a disagreeing reading means "Klipper did not follow"
   let failures = 0;
   let answeredAt = 0; // 1.164.1: when the last reading came back
-  let timer = 0;
   let giveUpTimer = 0;
-  let reading = null; // AbortController of the reading in flight
-  let stopListening = noop; // unsubscribes from "the page is back" (app/15-live.js)
+  let leave = noop; // out of the shared reading (lightReader)
   let shown = null;
 
   const emit = () => {
@@ -96,41 +136,20 @@ function createLightEngine(publish, getLight) {
     failures += 1;
     toast.notice(message, 2600);
     emit();
-    restartReading(0);
+    lightReader.restart(0);
   };
 
-  const readOnce = async () => {
-    const startedAt = Date.now();
-    const myGeneration = generation;
-    const controller = new AbortController(); // fetchFresh also gives every reading a time limit
-    reading = controller;
-    try {
-      const state = await fetchLightState(controller.signal, getLight());
-      if (!alive || myGeneration !== generation || state === null) return; // out of date: a tap came after it left
-      real = state;
-      answeredAt = Date.now();
-      if (wish === null) return emit();
-      if (state === wish && !sending) return settle(); // Klipper has followed
-      if (!sending && confirmFrom && startedAt >= confirmFrom) giveUp(tx("The light did not respond")); // asked again after the grace time: still no
-    } catch (e) {
-      /* cancelled or failed: the next one will do */
-    } finally {
-      if (reading === controller) reading = null;
-    }
+  /** What one shared reading says of this light. */
+  const read = (status, startedAt) => {
+    const light = getLight();
+    const state = light.object ? lightIsOn(status, light.object) : null;
+    if (!alive || startedAt < tappedAt || state === null) return; // out of date: a tap came after it left
+    real = state;
+    answeredAt = Date.now();
+    if (wish === null) return emit();
+    if (state === wish && !sending) return settle(); // Klipper has followed
+    if (!sending && confirmFrom && startedAt >= confirmFrom) giveUp(tx("The light did not respond")); // asked again after the grace time: still no
   };
-
-  const tick = async () => {
-    const mine = loop;
-    if (!pageIsHidden()) await readOnce(); // nobody is looking: no need to ask
-    if (mine === loop && alive) timer = setTimeout(tick, wish !== null ? LIGHT_CONFIRM_POLL_MS : POLL_MS.light);
-  };
-
-  function restartReading(delay) {
-    loop += 1;
-    clearTimeout(timer);
-    if (reading) reading.abort();
-    if (alive) timer = setTimeout(tick, delay);
-  }
 
   /** Sends what the person wants, one command at a time, and only if Klipper does not already have it. */
   const pump = async () => {
@@ -165,15 +184,12 @@ function createLightEngine(publish, getLight) {
   return {
     start() {
       alive = true;
-      stopListening = onResume(() => restartReading(0)); // back from a sleep: ask at once
-      restartReading(0);
+      leave = lightReader.add({ read, query: () => (getLight().object ? lightQuery(getLight().object).split("&") : []), waiting: () => wish !== null });
     },
     stop() {
       alive = false;
-      stopListening();
-      clearTimeout(timer);
+      leave();
       clearTimeout(giveUpTimer);
-      if (reading) reading.abort();
     },
     /** What the switch shows now (the wish while one is pending). */
     current: () => (wish !== null ? wish : real === true),
@@ -181,20 +197,67 @@ function createLightEngine(publish, getLight) {
     set(target) {
       if (wish === null && real === target) return;
       wish = target;
-      generation += 1; // readings that left before this tap are out of date
+      tappedAt = Date.now();
       confirmFrom = 0;
       clearTimeout(giveUpTimer);
       emit();
-      restartReading(LIGHT_CONFIRM_POLL_MS);
+      lightReader.restart(LIGHT_CONFIRM_POLL_MS);
       pump();
     },
     toggle() {
       this.set(!(wish !== null ? wish : real === true));
     },
     /** Ask Klipper now (after a brightness or colour sent around the switch). */
-    refresh: () => restartReading(150),
+    refresh: () => lightReader.restart(150),
   };
 }
+
+/** 1.201.14: the engines are shared: the camera and its full screen showed two, and each asked on its own. */
+const lightBank = (() => {
+  const listeners = new Set();
+  let engines = new Map();
+  let views = {};
+  let built = null; // the key of the lights the engines were made for
+  let users = 0;
+  const publish = (next) => {
+    views = next;
+    listeners.forEach((fn) => fn());
+  };
+  const stop = () => {
+    engines.forEach((engine) => engine.stop());
+    engines = new Map();
+    built = null;
+    views = {};
+  };
+  const bank = {
+    lights: [], // as the settings say now
+    subscribe: (fn) => (listeners.add(fn), () => listeners.delete(fn)),
+    snapshot: () => views,
+    get: (id) => engines.get(id),
+    use(key) {
+      if (key !== built) {
+        stop();
+        built = key;
+        engines = new Map(
+          bank.lights.map((light) => {
+            const engine = createLightEngine(
+              (view) => publish({ ...views, [light.id]: view }),
+              () => bank.lights.find((one) => one.id === light.id) || light,
+            );
+            engine.start();
+            return [light.id, engine];
+          }),
+        );
+      }
+      users += 1;
+      return () => {
+        users -= 1;
+        if (!users) stop();
+      };
+    },
+  };
+  return bank;
+})();
 
 /**
  * The lights (1.37): one engine each, and the round button over the ones it switches (`main`, or all when none is):
@@ -204,34 +267,21 @@ function createLightEngine(publish, getLight) {
 function useCaseLight() {
   const functions = usePrinterFunctions();
   const lights = functions.lights;
-  const lightsRef = useRef(lights);
-  lightsRef.current = lights;
-  const engines = useRef(new Map());
-  const [views, setViews] = useState({});
+  lightBank.lights = lights;
+  const views = useSyncExternalStore(lightBank.subscribe, lightBank.snapshot);
   const capabilities = usePrinterCapabilities();
   const key = lights.map((light) => [light.id, light.mode, light.object ? light.object.object : "", light.on, light.off].join("|")).join(";");
-  useEffect(() => {
-    const made = lights.map((light) => {
-      const engine = createLightEngine(
-        (view) => setViews((previous) => ({ ...previous, [light.id]: view })),
-        () => lightsRef.current.find((one) => one.id === light.id) || light,
-      );
-      engine.start();
-      return [light.id, engine];
-    });
-    engines.current = new Map(made);
-    return () => made.forEach(([, engine]) => engine.stop());
-  }, [key]);
+  useEffect(() => lightBank.use(key), [key]);
 
   const chosen = lights.filter((light) => light.main);
   const group = chosen.length ? chosen : lights;
   const viewOf = (light) => views[light.id] || { on: false, waiting: false, failures: 0 };
   const toggle = () => {
     const now = group.some((light) => {
-      const engine = engines.current.get(light.id);
+      const engine = lightBank.get(light.id);
       return engine ? engine.current() : viewOf(light).on;
     });
-    group.forEach((light) => engines.current.get(light.id) && engines.current.get(light.id).set(!now));
+    group.forEach((light) => lightBank.get(light.id) && lightBank.get(light.id).set(!now));
   };
   return {
     lights,
@@ -241,11 +291,11 @@ function useCaseLight() {
     waiting: group.some((light) => viewOf(light).waiting),
     failures: group.reduce((sum, light) => sum + viewOf(light).failures, 0),
     toggle,
-    set: (id, on) => engines.current.get(id) && engines.current.get(id).set(on),
+    set: (id, on) => lightBank.get(id) && lightBank.get(id).set(on),
     /** Brightness 0-100 and colour of a light switched on its output; true when Klipper took it. */
     async sendLevel(light, level, color) {
       const ok = await runGcode(lightLevelCommand(light, level, color, capabilities.commands));
-      const engine = engines.current.get(light.id);
+      const engine = lightBank.get(light.id);
       if (engine) engine.refresh();
       return ok;
     },

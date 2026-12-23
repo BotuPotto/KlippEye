@@ -90,7 +90,8 @@ with sync_playwright() as p:
     # --- 1.201.9: the time left, the same cases as remaining_seconds in tests/backend/test_printers_peek.py
     left = [[600, 0.25, 0, None, 1800], [600, 0.25, 1000, {"filament_total": 3000, "estimated_time": 1800}, 1418], [20, 0.5, 0, None, 20],
             [600, 0.01, 0, {"estimated_time": 900}, 300], [600, 0.25, 4000, {"filament_total": 3000}, 1800], [2000, 0.5, 0, {"estimated_time": 1800}, 2000],
-            [0, 0, 0, {"estimated_time": 900}, 900], [600, 0, 0, None, None], [600, 1, 0, None, None], [None, None, None, {}, None], [10692, 0.99, 0, {"estimated_time": 14400}, 144]]
+            [0, 0, 0, {"estimated_time": 900}, 900], [600, 0, 0, None, None], [600, 1, 0, None, None], [None, None, None, {}, None], [10692, 0.99, 0, {"estimated_time": 14400}, 144],
+                [10800, 1, 4200, {"filament_total": 4000, "estimated_time": 14400}, None]]
     # the page's functions are inside its closure: the same source, run on its own
     src = open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", "frontend", "src", "app", "45-print-progress.js"), encoding="utf-8").read()
     fns = "const tx = (s) => s;\n" + src[src.index("function formatDuration("):src.index("/** 1.201.6: a figure")] \
