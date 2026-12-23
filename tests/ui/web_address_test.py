@@ -4,6 +4,7 @@ port. (scripts/web_front.py itself, on an nginx configuration, is tested by the 
 Usage: web_address_test.py <html> <outdir> <port>"""
 import json
 import os
+import re
 import sys
 import time
 import urllib.request
@@ -80,6 +81,16 @@ with sync_playwright() as p:
     wait_until(lambda: pg.locator("[data-web-main]").count() == 1)
     pg.locator("[data-web-main]").click()
     ok("no rights: said, with the command to run on the Raspberry", wait_until(lambda: pg.locator("[data-web-command]").inner_text() == "klippeye web main" and "permessi di amministratore" in pg.locator(".set-status--warn[role=alert]").last.inner_text()))
+    P.close()
+
+    # a second printer's KlippEye answers on 8086: the links and the way back from HTTPS name it, not 8085
+    P = open_access(b, web_port=8086, https_secure=True, web={"nginx": True, "main": False, "https": True, "moved": [], "sites": {}})
+    pg = P.pg
+    went = []
+    pg.route(re.compile(r"^http://127\.0\.0\.1:80(85|86)/"), lambda route: (went.append(route.request.url), route.fulfill(status=200, body="gone", content_type="text/plain")))
+    ok("1.201.11: a KlippEye on port 8086: the Address group names 8086", wait_until(lambda: "127.0.0.1:8086" in pg.locator("[data-web-status]").inner_text()) and "8085" not in pg.locator(".set-group", has=pg.locator("[data-web-status]")).inner_text())
+    pg.locator(".set-switch", has_text="Ingresso cifrato").click()
+    ok("1.201.11: ... HTTPS switched off from the encrypted page goes back to port 8086", wait_until(lambda: went == ["http://127.0.0.1:8086/"]), went)
     P.close()
 
     # a Raspberry without nginx: no Address group

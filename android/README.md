@@ -189,7 +189,8 @@ printers without a written port are looked for the same way.
 KlippEye's HTTPS certificate (1.93) is made by the Raspberry and no authority signs it. The dashboard, as soon as it opens in the app,
 passes the certificate's SHA-256 fingerprint with `setCertificate` ("" when HTTPS is off); the app remembers it for that address and from
 then on opens the dashboard over https accepting **only** that certificate: in the WebView (`onReceivedSslError`), for downloaded files and
-for the app's update. Another certificate is refused.
+for the app's update. Another certificate is refused. The certificate lasts 800 days (KlippEye 1.201.11); when the Raspberry
+makes a new one, the app says it changed and «Addresses», saved, accepts it again.
 
 ## Links and the back key
 

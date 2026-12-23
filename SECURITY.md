@@ -18,6 +18,9 @@ Only the latest release receives security fixes. Update from the dashboard (*Set
   printer from outside, use a VPN such as ZeroTier, Tailscale or WireGuard ([guide, chapter 8](docs/GUIDE.md#8-using-it-away-from-home)).
 - Turn on the optional password (*Settings → Access*, or `klippeye password`) when other people or devices share your network.
   The password protects KlippEye only: Moonraker (port 7125) has its own `[authorization]` settings.
+- Moonraker's own port 7125 trusts the whole home network by default and runs a command sent with a `GET`, even from a
+  web page opened at home. To close it, leave only `127.0.0.1` in `trusted_clients` under `[authorization]` in
+  `moonraker.conf`. KlippEye asks Moonraker from there; a slicer that sends files to port 7125 then needs Moonraker's API key.
 - With the online AI on, the AI monitor sends the pictures of an alarm to the service you configured, and only those. With
   *Local model only*, no picture leaves the Raspberry.
 - With the password on, a guest can only look: the camera address of the snapshot test, repeated or typed query keys and

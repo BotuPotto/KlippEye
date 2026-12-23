@@ -20,7 +20,10 @@ below).
 * **Network checks** (on by default): the service answers only when called by an IP address, the Raspberry's name or a
   home-network name (`.local`, `.lan`…), and refuses commands (POST, DELETE…) coming from pages of other sites
   (`Origin` header). Scripts that send no `Origin` header are not affected. `klippeye access host-add NAME` allows
-  another name.
+  another name. The `Sec-Fetch-Site` header is checked too, but browsers send it only over HTTPS.
+* **Commands need a POST** (1.201.11): over plain http a browser does not say which page a `GET` comes from. Under
+  `/printer/` a `GET` or `HEAD` answers only for `info`, `objects/list`, `objects/query`, `gcode/help` and
+  `query_endstops/status`; any other answers `405`. An address with a `.` or `..` part answers `404`.
 * Refusals have the form `{"ok": false, "error": "<code>", "message": "<words>"}`.
 
 | Method | Path | What |

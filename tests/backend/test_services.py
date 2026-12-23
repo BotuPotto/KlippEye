@@ -653,10 +653,12 @@ _ng = tmp()
 for _sub in ("sites-available", "sites-enabled", "conf.d"):
     os.makedirs(os.path.join(_ng, _sub))
 open(os.path.join(_ng, "conf.d", "upstreams.conf"), "w").write("upstream apiserver {\n    server 127.0.0.1:7125;\n}\nupstream mjpgstreamer1 {\n    server 127.0.0.1:8080;\n}\n")
+sys.path.insert(0, os.path.join(ROOT, "scripts"))
+import web_front as _front  # noqa: E402
+_ipv6 = os.path.exists("/proc/net/if_inet6")
 open(os.path.join(_ng, "sites-available", "webui"), "w").write("""server {
     listen 80 default_server;
-    listen [::]:80 default_server;
-    root %s;
+%s    root %s;
     server_name _;
     location / {
         try_files $uri $uri/ /index.html;
@@ -670,7 +672,7 @@ open(os.path.join(_ng, "sites-available", "webui"), "w").write("""server {
         proxy_pass http://mjpgstreamer1/;
     }
 }
-""" % _ng)
+""" % ("    listen [::]:80 default_server;\n" if _ipv6 else "", _ng))
 open(os.path.join(_ng, "sites-available", "webui2"), "w").write("server {\n    listen 81;\n    root %s;\n}\n" % _ng)
 for _site in ("webui", "webui2"):
     os.symlink(os.path.join(_ng, "sites-available", _site), os.path.join(_ng, "sites-enabled", _site))
@@ -695,7 +697,7 @@ _ms = open(os.path.join(_ng, "sites-available", "webui")).read()
 _kpath = os.path.join(_ng, "sites-available", "klippeye")
 _ks = open(_kpath).read() if os.path.exists(_kpath) else ""
 check("1.94: «main»: the page on port 80 moved to the next free port (81 is taken), KlippEye on 80, a copy kept%s" % ("" if _nginx else " (nginx not installed here: its check skipped)"),
-      _r.returncode == 0 and "listen 82 default_server;" in _ms and "listen [::]:82 default_server;" in _ms and "listen 81;" in open(os.path.join(_ng, "sites-available", "webui2")).read()
+      _r.returncode == 0 and "listen 82 default_server;" in _ms and ("listen [::]:82 default_server;" in _ms or not _ipv6) and "listen 81;" in open(os.path.join(_ng, "sites-available", "webui2")).read()
       and _st["main"] is True and _st["moved"] == ["webui"] and os.path.islink(os.path.join(_ng, "sites-enabled", "klippeye")), _r.stdout + _r.stderr)
 check("1.94: KlippEye's site: the camera as the previous page had it, Moonraker's WebSocket and uploads straight to Moonraker, the rest to the service",
       "proxy_pass http://mjpgstreamer1/;" in _ks and "location /websocket" in _ks and "location = /server/files/upload" in _ks and "location /api/files/" in _ks
@@ -724,6 +726,45 @@ _bad = dict(_wenv, KLIPPEYE_NGINX_TEST="false")
 _r4 = subprocess.run([sys.executable, _wf, "main"], capture_output=True, text=True, env=_bad, timeout=60)
 check("1.94: nginx refusing the new configuration: everything put back as it was",
       _r4.returncode == 1 and "put back" in _r4.stdout and "listen 80 default_server;" in open(os.path.join(_ng, "sites-available", "webui")).read() and not os.path.exists(os.path.join(_ng, "sites-available", "klippeye")), _r4.stdout)
+# 1.201.11: the owner's cookie never leaves for Moonraker or a camera: the site's map, run by a real nginx
+if _nginx:
+    class _Cookies(_hs.BaseHTTPRequestHandler):
+        def do_GET(self):
+            body = (self.headers.get("Cookie") or "").encode()
+            self.send_response(200)
+            self.send_header("Content-Length", str(len(body)))
+            self.end_headers()
+            self.wfile.write(body)
+
+        def log_message(self, *args):
+            pass
+
+    _cookies = _hs.ThreadingHTTPServer(("127.0.0.1", 0), _Cookies)
+    threading.Thread(target=_cookies.serve_forever, daemon=True).start()
+    with socket.socket() as _probe:
+        _probe.bind(("127.0.0.1", 0))
+        _cport = _probe.getsockname()[1]
+    _map = re.search(r"^map \$http_cookie \$klippeye_cookie \{.*?^\}", _front.site_text([]), re.M | re.S)
+    _cconf = os.path.join(_ng, "cookie.conf")
+    open(_cconf, "w").write("daemon off;\npid %s/cookie.pid;\nerror_log %s/cookie.log;\nevents {}\nhttp {\n    access_log off;\n" % (_ng, _ng)
+                            + "".join("    %s_temp_path %s/c_%s;\n" % (kind, _ng, kind) for kind in ("client_body", "proxy", "fastcgi", "uwsgi", "scgi"))
+                            + (_map.group(0) if _map else "") + "\n    server {\n        listen 127.0.0.1:%d;\n        location / {\n"
+                            "            proxy_set_header Cookie $klippeye_cookie;\n            proxy_pass http://127.0.0.1:%d;\n        }\n    }\n}\n" % (_cport, _cookies.server_address[1]))
+    _proc = subprocess.Popen([_nginx, "-p", _ng, "-c", _cconf, "-e", _ng + "/cookie.log"], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+    _got = {}
+    for _sent_cookie in ("a=1; klippeye_session=x.y; b=2", "klippeye_session=x.y; b=2", "a=1; klippeye_session=x.y", "klippeye_session=x.y", "a=1; b=2", "xklippeye_session=1; a=2"):
+        for _try in range(50):
+            try:
+                _got[_sent_cookie] = _ur.urlopen(_ur.Request("http://127.0.0.1:%d/" % _cport, headers={"Cookie": _sent_cookie}), timeout=2).read().decode()
+                break
+            except OSError:
+                time.sleep(0.1)
+    _proc.terminate()
+    _proc.wait(10)
+    _cookies.shutdown()
+    check("1.201.11: through a real nginx, klippeye_session is taken out of the Cookie header (first, middle, last, alone); the others pass as they were",
+          list(_got.values()) == ["a=1; b=2", "b=2", "a=1", "", "a=1; b=2", "xklippeye_session=1; a=2"], _got)
+
 # the service's side: /api/web (the script run with sudo -n: replaced here) and the slicers' OctoPrint-style questions
 _wb = load_brain(NEW_BRAIN, tmp(), fake=fake, brain_json={"values": {"enabled": False}})
 _wc = _wb.app.test_client()

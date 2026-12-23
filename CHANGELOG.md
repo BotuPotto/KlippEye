@@ -1,5 +1,20 @@
 # Changelog (Cosa cambia in ogni release)
 
+## 1.201.11
+
+Port 80 and HTTPS, and a page on another website can no longer command the printer.
+
+If KlippEye is on port 80 (the address without `:8085`), run `klippeye web main` once after this update.
+
+- With no password set, an image or a link on any website could make your printer run a command or stop it. Now only a `POST` commands. A script of yours that sends commands with a `GET` gets «405 Method Not Allowed» and has to use `POST`.
+- On port 80 a phone on the VPN is no longer refused.
+- On port 80 your login cookie no longer reaches the camera or Moonraker.
+- `klippeye web main` works on a Raspberry without IPv6.
+- `klippeye web restore` keeps what a plugin added to the previous page.
+- The HTTPS certificate now lasts 800 days and is made again before it runs out, so iPhones and Macs can accept it. If HTTPS is on, you get a new certificate at this update. Each browser warns once, and the Android app says the certificate changed: open **Addresses** and save.
+- A damaged HTTPS settings file no longer stops KlippEye from starting.
+- A second printer's KlippEye no longer sends you to port 8085 when you switch HTTPS off.
+
 ## 1.201.10
 
 The monitor learns only from what you said, and finds the walls of a part without object labels.

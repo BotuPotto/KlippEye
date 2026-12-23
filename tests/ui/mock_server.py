@@ -1404,8 +1404,10 @@ def api_version():
 def mock_https():
     """1.93: the encrypted entrance, off (its real behaviour is tested by access_test.py with the real backend)."""
     web = S.get("web") or {}
+    if request.method == "POST" and web:
+        web["https"] = bool((request.get_json(force=True) or {}).get("enabled", web.get("https")))
     return jsonify(ok=True, enabled=bool(web.get("https")), port=8443, running=bool(web.get("https")), fingerprint="AB:" * 31 + "CD" if web.get("https") else None, error=None,
-                   addresses=["192.168.1.50"], secure=False, nginx=bool(web.get("main")))
+                   addresses=["192.168.1.50"], secure=bool(S.get("https_secure")), nginx=bool(web.get("main")))
 
 
 @app.route("/api/mqtt", methods=["GET", "POST"])
@@ -1428,7 +1430,7 @@ def mock_web():
             web.update(main=True, moved=["webui"], sites={"webui": [82], "webui2": [81]})
         else:
             web.update(main=False, moved=[], sites={"webui": [80], "webui2": [81]})
-    return jsonify(ok=True, port=8085, **web)
+    return jsonify(ok=True, port=S.get("web_port", 8085), **web)
 
 
 @app.route("/api/auth/status")

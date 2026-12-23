@@ -7,6 +7,7 @@ import os
 import socket
 import re
 import ssl
+import subprocess
 import sys
 import tempfile
 import threading
@@ -128,7 +129,7 @@ cams = web_front.kept_locations("server {\n    location /webcam/ {\n        prox
 site2 = web_front.site_text(cams)
 blocks = [b for b in cams] + [site.split("# the camera and the plugins' pages, as the previous page had them")[1].split("# everything else")[0]]
 check("1.147.0: nginx asks KlippEye before every camera block (the one made here and the copied ones), with the real method and address",
-      site2.count("auth_request /_klippeye_auth;") == 1 and "location /webcam2/ {\n        proxy_set_header X-KlippEye-Token \"\";\n        proxy_pass http://m2/;" in site2 and "location /webcam/" in blocks[-1]
+      site2.count("auth_request /_klippeye_auth;") == 1 and "location /webcam2/ {\n        proxy_set_header X-KlippEye-Token \"\";\n        proxy_set_header Cookie $klippeye_cookie;\n        proxy_pass http://m2/;" in site2 and "location /webcam/" in blocks[-1]
       and "proxy_set_header X-Original-Method $request_method;" in site and "proxy_set_header X-Original-URI $request_uri;" in site, site2[:900])
 
 
@@ -145,7 +146,7 @@ check("1.147.0: the site made again from its own text (run again, port 80 and HT
 # 1.198.22: the internal token sent to port 80 is cleared in every copied block (a camera on another device must not get it)
 _lan = web_front.site_text(web_front.kept_locations("server {\n    location /webcam2/ {\n        proxy_pass http://192.168.1.30/;\n    }\n}\n"))
 check("1.198.22: each camera block clears X-KlippEye-Token before proxying, once, also when the site is made again",
-      'location /webcam2/ {\n        proxy_set_header X-KlippEye-Token "";\n        proxy_pass http://192.168.1.30/;' in _lan
+      'location /webcam2/ {\n        proxy_set_header X-KlippEye-Token "";\n        proxy_set_header Cookie $klippeye_cookie;\n        proxy_pass http://192.168.1.30/;' in _lan
       and 'location /webcam/ {\n        proxy_set_header X-KlippEye-Token "";' in site
       and web_front.site_text(web_front.kept_locations(_lan)) == _lan, _lan[:600])
 
@@ -360,6 +361,118 @@ def never_sent(method, url, **kw):
 kb.requests.request = never_sent
 r = c.post("/printer/gcode/script", json={"script": "CANCEL_PRINT"}, headers=H)
 check("1.201.8: a connection that never opens is «not reachable», not «no answer in time»", r.status_code == 502 and r.get_json() == {"error": "Moonraker is not reachable"}, r.get_data())
+
+# --- 1.201.11: port 80, the cookie, IPv6, and a GET that never commands -------------------------------------------------------
+kb.ACCESS.save(access.clear_password(kb.ACCESS.load()))
+reached = []
+
+
+def reach(method, url, **kw):
+    reached.append((method, url, {k.lower() for k in kw.get("headers") or {}}))
+    return Answer()
+
+
+kb.requests.request = reach
+kb.requests.get = lambda url, **kw: reach("GET", url, **kw)
+c = kb.app.test_client()
+c.post("/printer/gcode/script", json={"script": "G28"}, headers=dict(H, **{"X-Real-IP": "100.64.0.7", "X-Forwarded-For": "100.64.0.7", "X-Forwarded-Proto": "https"})).close()
+c.get("/server/info", headers=dict(H, **{"X-Real-IP": "100.64.0.7", "X-Forwarded-For": "100.64.0.7", "X-Forwarded-Proto": "https"})).close()
+check("1.201.11: the proxy tells Moonraker nothing about who came in (no X-Forwarded-For, X-Real-IP, X-Forwarded-Proto)",
+      len(reached) == 2 and not any({"x-forwarded-for", "x-real-ip", "x-forwarded-proto"} & h for _, _, h in reached), reached)
+reached.clear()
+commands = ["/printer/gcode/script?script=G28", "/printer/emergency_stop", "/printer/phase_correction/stop", "/printer/gcode/script/", "/printer//gcode/script",
+            "/printer/info/", "/printer/print/pause"]
+answers = [(path, m, c.open(path, method=m, headers=H, follow_redirects=True)) for path in commands for m in ("GET", "HEAD")]
+check("1.201.11: a GET or HEAD never commands: 405 in Moonraker's form, and Moonraker gets nothing",
+      not reached and all(r.status_code == 405 for _, _, r in answers) and answers[0][2].get_json() == {"error": {"code": 405, "message": "Method Not Allowed"}},
+      [(p, m, r.status_code) for p, m, r in answers if r.status_code != 405] + reached)
+# requests itself folds «..» away: /server/..%2Fprinter/... would reach Moonraker as /printer/...
+dotted = ["/server/..%2Fprinter/emergency_stop", "/server/%2E%2E/printer/emergency_stop", "/machine/x/..%2F..%2Fprinter/emergency_stop",
+          "/webcam/..%2Fprinter/emergency_stop", "/api/files/..%2F..%2Fprinter/emergency_stop", "/server/.%2Finfo"]
+codes = [c.get(path, headers=H).status_code for path in dotted] + [c.post(dotted[0], headers=H).status_code]
+check("1.201.11: an address with «.» or «..» in it goes nowhere (it would slip past the rule above)", not reached and codes == [404] * len(codes), (codes, reached))
+reading = ["/printer/info", "/printer/objects/list", "/printer/objects/query?print_stats", "/printer/gcode/help", "/printer/query_endstops/status"]
+codes = [c.get(path, headers=H).status_code for path in reading] + [c.post("/printer/emergency_stop", headers=H).status_code,
+                                                                  c.get("/server/files/gcodes/..a.gcode", headers=H).status_code]
+check("1.201.11: the five reading addresses, a POST and a file whose name starts with dots still pass", codes == [200] * 7 and len(reached) == 7, (codes, reached))
+
+site = web_front.site_text(web_front.kept_locations(
+    "server {\n    location /webcam2/ {\n        proxy_set_header Cookie $http_cookie;\n        proxy_pass http://192.168.1.30/;\n    }\n    include /etc/nginx/snippets/w.conf;\n}\n"))
+blocks = dict((m.group(1).strip(), m.group(2)) for m in re.finditer(r"^    location ([^{]*)\{(.*?)\n    \}", site, re.M | re.S))
+towards = [b for name, b in blocks.items() if name not in ("/", "= /_klippeye_auth")]
+check("1.201.11: the site sends Moonraker no X-Forwarded-For, X-Real-IP or X-Forwarded-Proto, and still sends X-Forwarded-For to KlippEye",
+      all('proxy_set_header %s "";' % h in blocks[n] for n in ("/websocket", "= /server/files/upload", "/api/files/") for h in ("X-Real-IP", "X-Forwarded-For", "X-Forwarded-Proto"))
+      and "$remote_addr" not in "".join(towards) and "proxy_set_header X-Forwarded-For $remote_addr;" in blocks["/"] and "proxy_set_header X-Forwarded-For $remote_addr;" in blocks["= /_klippeye_auth"], site)
+check("1.201.11: every copied location and every block towards Moonraker sets Cookie $klippeye_cookie, once; so does the server, for included files",
+      len(towards) == 4 and all(b.count("proxy_set_header Cookie $klippeye_cookie;") == 1 and "$http_cookie" not in b for b in towards)
+      and "\n    proxy_set_header Cookie $klippeye_cookie;\n" in site and "Cookie $klippeye_cookie" not in blocks["/"] + blocks["= /_klippeye_auth"]
+      and access.COOKIE_NAME in site and web_front.site_text(web_front.kept_locations(site)) == site, site)
+
+_inet6 = web_front.IF_INET6
+web_front.IF_INET6 = os.path.join(DATA, "no-such-file")
+v4 = web_front.site_text([], ("c.pem", "k.pem"))
+web_front.IF_INET6 = os.path.join(DATA, "if_inet6")
+open(web_front.IF_INET6, "w").write("00000000000000000000000000000001 01 80 10 80 lo\n")
+v6 = web_front.site_text([], ("c.pem", "k.pem"))
+web_front.IF_INET6 = _inet6
+check("1.201.11: a kernel without IPv6 gets no [::] line, also with HTTPS; with IPv6 both are there",
+      "[::]" not in v4 and "listen 443 ssl default_server;" in v4 and "listen [::]:80 default_server;" in v6 and "listen [::]:443 ssl default_server;" in v6, v4[:700])
+
+_ng3 = tempfile.mkdtemp(prefix="nginx_restore_")
+os.makedirs(os.path.join(_ng3, "conf.d"))
+web_front.NGINX, web_front.TEST, web_front.RELOAD = _ng3, "true", "true"
+_page = os.path.join(_ng3, "conf.d", "page.conf")
+open(_page, "w").write("server {\n    listen 80 default_server;\n    listen [::]:80 default_server;\n    root /tmp;\n}\n")
+web_front.main()
+_text = open(_page).read()   # read first: "w" empties the file
+open(_page, "w").write(_text.replace("    root", "    include /etc/nginx/snippets/plugin.conf;\n    root"))
+web_front.restore()
+after = open(_page).read()
+web_front.main()
+open(_page, "w").write("server {\n    listen 81;\n}\n")   # the number of listen lines changed: the kept copy
+web_front.restore()
+copied = open(_page).read()
+web_front.NGINX, web_front.TEST, web_front.RELOAD = _saved
+check("1.201.11: restore keeps what a plugin added to the moved page and puts it back on port 80",
+      "include /etc/nginx/snippets/plugin.conf;" in after and "listen 80 default_server;" in after and "listen [::]:80 default_server;" in after, after)
+check("1.201.11: restore copies the kept file when the listen lines no longer match", "listen [::]:80 default_server;" in copied and "plugin.conf" in copied, copied)
+
+
+def cert_info(path):
+    days = lambda n: subprocess.run(["openssl", "x509", "-in", path, "-noout", "-checkend", str(n * 86400)], capture_output=True).returncode == 0
+    text = subprocess.run(["openssl", "x509", "-in", path, "-noout", "-ext", "extendedKeyUsage"], capture_output=True, text=True).stdout
+    return days(799) and not days(801), "TLS Web Server Authentication" in text
+
+
+folder = tempfile.mkdtemp()
+cert, key = https_relay.ensure_certificate(folder, names=["p"], addresses=[])
+check("1.201.11: a certificate made now lasts 800 days and is a server's (serverAuth)", cert_info(cert) == (True, True), cert_info(cert))
+pem, secret = open(cert).read(), open(key).read()
+https_relay.ensure_certificate(folder)
+check("1.201.11: a good certificate is kept", open(cert).read() == pem)
+for days in (30, 3650):
+    subprocess.run(["openssl", "req", "-x509", "-key", key, "-days", str(days), "-subj", "/CN=old", "-out", cert], check=True, capture_output=True)
+    old = open(cert).read()
+    https_relay.ensure_certificate(folder, names=["p"], addresses=[])
+    check("1.201.11: a certificate with %d days left is made again, with the same key" % days,
+          open(cert).read() != old and cert_info(cert) == (True, True) and open(key).read() == secret)
+
+# nginx serves HTTPS: a new certificate runs «web main» again
+kb.web_status = lambda: {"main": True}
+runs = []
+kb.web_run = lambda arguments: (runs.append(arguments), (True, ""))[1]
+kb._https_apply({"enabled": True, "port": 8443})
+kb._https_apply({"enabled": True, "port": 8443})
+check("1.201.11: behind nginx a new certificate runs «web main» again, an unchanged one does not", len(runs) == 1 and runs[0][:2] == ["main", "--https"], runs)
+
+for bad in ("[]", '"x"', "5", "null"):
+    open(kb.HTTPS_FILE, "w").write(bad)
+    try:
+        got = kb._https_settings()
+    except Exception as error:  # noqa: BLE001
+        got = error
+    check("1.201.11: https.json holding %s: HTTPS off" % bad, got == {"enabled": False, "port": kb.HTTPS_DEFAULT_PORT}, got)
+os.remove(kb.HTTPS_FILE)
 
 # --- 42: passwords sent at the same moment ---------------------------------------------------------------------------------
 kb.ACCESS.save(access.set_password(kb.ACCESS.load(), "segreta123"))
