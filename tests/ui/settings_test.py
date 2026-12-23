@@ -813,6 +813,19 @@ with sync_playwright() as p:
         ok("1.201.14: «Home Assistant / MQTT» in the menu says its own state (%s)" % want, before == "" and wait_until(lambda: line(pg) == want), (before, line(pg)))
         P.close()
 
+    # 1.201.14: a state already known is asked once more when the menu opens
+    P = fresh(b, mqtt=dict(enabled=True, host="broker", running={"connected": True}))
+    pg = P.pg
+    open_menu(P); go(P, "homeauto"); wait_until(lambda: pg.locator("[data-mqtt-status]").count() == 1); back_if(P); P.settle(600)
+    pg.keyboard.press("Escape"); P.settle(600)
+    mock.set(mqtt=dict(enabled=True, host="broker", running={"connected": False, "error": "refused"}))
+    P.take_reqs(); open_menu(P)
+    ok("1.201.14: the broker dropped: the menu, opened again, says «Scollegato»", wait_until(lambda: line(pg) == "Scollegato"), line(pg))
+    P.settle(1000)
+    asked = [r["u"] for r in P.take_reqs() if r["u"].startswith("/api/mqtt")]
+    ok("... with one request", len(asked) == 1, asked)
+    P.close()
+
     b.close()
 
 print("FAILS:", FAILS if FAILS else "none")

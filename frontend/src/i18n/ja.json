@@ -3281,5 +3281,6 @@
  "Phase correction: verification failed: {message}": "位相補正：検証に失敗しました：{message}",
  "Phase correction: verification stopped": "位相補正：検証を停止しました",
  "Printer error: {message}": "プリンターエラー：{message}",
- "Moonraker's update manager is not set up: add [update_manager] to moonraker.conf and restart Moonraker.": "Moonraker の更新マネージャーが設定されていません。moonraker.conf に [update_manager] を追加して Moonraker を再起動してください。"
+ "Moonraker's update manager is not set up: add [update_manager] to moonraker.conf and restart Moonraker.": "Moonraker の更新マネージャーが設定されていません。moonraker.conf に [update_manager] を追加して Moonraker を再起動してください。",
+ "Not reloaded: a file is still being sent.": "再読み込みしていません: ファイルを送信中です。"
 }

@@ -11,13 +11,22 @@ const MQTT_FORM_KEYS = ["enabled", "host", "port", "tls", "username", "base_topi
 const mqttStore = (() => {
   const listeners = new Set();
   let info = null;
+  const set = (next) => {
+    info = next;
+    listeners.forEach((fn) => fn());
+  };
   return {
+    set,
+    /** A state already known is asked once more; an unknown one is not asked for. */
+    async refresh() {
+      if (!info) return;
+      try {
+        const response = await fetchFresh("/api/mqtt", { timeout: BACKEND_READ_TIMEOUT_MS });
+        if (response.ok) set(await response.json());
+      } catch (error) {}
+    },
     subscribe: (fn) => (listeners.add(fn), () => listeners.delete(fn)),
     snapshot: () => info,
-    set(next) {
-      info = next;
-      listeners.forEach((fn) => fn());
-    },
   };
 })();
 

@@ -1020,6 +1020,7 @@ def files_list():
     return jsonify(result=[{"path": p, "modified": f["modified"], "size": f["size"], "permissions": "rw"} for p, f in files.items()])
 @app.route("/server/files/metadata")
 def files_meta():
+    if request.args.get("filename", "") in S.get("unscanned", []): return jsonify(error={"code": 404, "message": "Metadata not available"}), 404
     return jsonify(result=file_metadata(request.args.get("filename", "")))
 
 def file_metadata(fn):
@@ -1168,7 +1169,7 @@ def gcodes_directory(path, extended):
         if p in S.get("deleted", []) or not p.startswith(prefix): continue
         rest = p[len(prefix):]
         if "/" in rest: dirs.add(rest.split("/")[0]); continue
-        entry = dict(file_metadata(p), filename=rest) if extended else {"filename": rest}
+        entry = dict(file_metadata(p), filename=rest) if extended and p not in S.get("unscanned", []) else {"filename": rest}
         files.append(dict(entry, modified=m, size=s, permissions="rw"))
     return jsonify(result={"dirs": [{"dirname": d, "modified": NOW, "size": 4096, "permissions": "rw"} for d in sorted(dirs)], "files": files, "root_info": {"name": "gcodes", "permissions": "rw"}})
 
@@ -2058,7 +2059,8 @@ def history_list():
     limit, start = int(request.args.get("limit", 50)), int(request.args.get("start", 0))
     jobs = S.get("history_added", []) + S["history"]
     jobs = jobs if request.args.get("order", "desc") == "desc" else list(reversed(jobs))
-    return jsonify(result={"count": len(jobs), "jobs": [history_now(j) for j in jobs[start:start + limit]]})
+    page = jobs[start:start + limit]
+    return jsonify(result={"count": len(page), "jobs": [history_now(j) for j in page]})   # Moonraker's count is the length of this answer, not a total
 @app.route("/server/history/totals")
 def history_totals():
     if S["history_mode"] == "missing": return jsonify(error={"code": 404, "message": "Not Found"}), 404

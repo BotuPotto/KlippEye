@@ -124,7 +124,7 @@ with sync_playwright() as p:
     # ---- 1.201.14: a printer with many files: 60 rows and «Show more», the metadata a folder at a time
     mock.reset()
     many = [["part_%03d.gcode" % i if i % 2 else "Folder %d/part_%03d.gcode" % (i % 4, i), time.time() - 600000 - i, 1000 + i] for i in range(400)]
-    mock.set(extra_gcodes=many, file_meta={many[351][0]: {"estimated_time": 5}})
+    mock.set(extra_gcodes=many, file_meta={many[351][0]: {"estimated_time": 5}}, unscanned=[many[41][0]])
     P = Page(b, mock, 390, 844); socket_handler(P); P.goto("files", 3500)
     cards = P.pg.locator(".file-card")
     more = P.pg.locator(".history-more")
@@ -139,7 +139,14 @@ with sync_playwright() as p:
     P.pg.wait_for_timeout(6000)
     asked = [r["u"] for r in P.take_reqs()]
     folders = [u for u in asked if u.startswith("/server/files/directory?path=gcodes")]
-    ok("... sorting by print time: one request for each folder that has files, none for each file", 1 <= len(folders) <= 6 and len(set(folders)) == len(folders) and not [u for u in asked if "metadata" in u], (folders, len([u for u in asked if "metadata" in u])))
+    ok("... sorting by print time: one request for each folder that has files, none for each file", 1 <= len(folders) <= 6 and len(folders) - len(set(folders)) <= 1 and not [u for u in asked if "metadata" in u], (folders, len([u for u in asked if "metadata" in u])))
+    root = "/server/files/directory?path=gcodes&extended=true"
+    P.pg.wait_for_timeout(9000)
+    again = [r["u"] for r in P.take_reqs() if "/files/directory" in r["u"]]
+    ok("... a file Moonraker has not read yet: its folder alone is asked again", set(again) == {root}, again)
+    mock.set(unscanned=[])
+    P.pg.wait_for_timeout(9000); P.take_reqs(); P.pg.wait_for_timeout(9000)
+    ok("... and no more once it was read", not [r for r in P.take_reqs() if "/files/directory" in r["u"]])
     ok("... and the shortest is first, 60 drawn again", cards.count() == 60 and cards.first.get_attribute("title") == many[351][0].split("/")[-1], (cards.count(), cards.first.get_attribute("title")))
     ok("... no page errors", not [e for e in P.errors if "pageerror" in e or "console.error" in e], P.errors[:2])
     P.close()

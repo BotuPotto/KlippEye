@@ -38,7 +38,9 @@ function useBedMesh() {
             setMesh(status.bed_mesh);
           }
         }
-      } catch (error) {}
+      } catch (error) {
+        seen = ""; // Klipper or Moonraker went away: the profiles may differ when it is back
+      }
       if (!cancelled) setLoading(false);
     };
     const stopPolling = startPolling(load, MESH_POLL_MS);

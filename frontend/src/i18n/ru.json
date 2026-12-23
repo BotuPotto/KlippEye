@@ -3281,5 +3281,6 @@
  "Phase correction: verification failed: {message}": "Коррекция фазы: проверка не удалась: {message}",
  "Phase correction: verification stopped": "Коррекция фазы: проверка остановлена",
  "Printer error: {message}": "Ошибка принтера: {message}",
- "Moonraker's update manager is not set up: add [update_manager] to moonraker.conf and restart Moonraker.": "Менеджер обновлений Moonraker не настроен: добавьте [update_manager] в moonraker.conf и перезапустите Moonraker."
+ "Moonraker's update manager is not set up: add [update_manager] to moonraker.conf and restart Moonraker.": "Менеджер обновлений Moonraker не настроен: добавьте [update_manager] в moonraker.conf и перезапустите Moonraker.",
+ "Not reloaded: a file is still being sent.": "Страница не перезагружена: файл ещё отправляется."
 }

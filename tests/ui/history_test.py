@@ -226,6 +226,21 @@ with sync_playwright() as p:
     ok("... with one request for the whole list", len([u for u in lists(P.take_reqs()) if "limit=200" in u]) == 1)
     P.close()
 
+    # 1.201.14: more prints than one page of Moonraker's: all of them are read
+    mock.reset()
+    mock.set(history_added=[{"job_id": "B%05d" % i, "filename": "Old_%03d.gcode" % i, "status": "completed", "exists": True, "start_time": time.time() - 100000 - i, "end_time": time.time() - 90000 - i, "print_duration": 60, "total_duration": 70, "filament_used": 10, "metadata": {}} for i in range(444)])
+    one = json.loads(urllib.request.urlopen(mock.base + "/server/history/list?limit=1").read())["result"]
+    ok("1.201.14: the mock's count is the length of the answer, as Moonraker's", one["count"] == 1, one["count"])
+    P = Page(b, mock, 390, 844)
+    CUR[0] = P
+    P.goto("files", 1800)
+    P.pg.locator('[data-files-section="history"]').click()
+    badge = P.pg.locator(".history-list-card .oui-badge").first
+    ok("... 450 prints: the page knows all of them", wait_until(lambda: "450" in badge.inner_text(), 10), badge.inner_text())
+    P.pg.locator(".history-search").fill("Old_443")
+    ok("... and the search finds the oldest", wait_until(lambda: len(rows(P)) == 1), rows(P)[:2])
+    P.close()
+
     b.close()
 
 print("\n%d failure(s)" % len(FAILS) + (": " + ", ".join(FAILS) if FAILS else ""))

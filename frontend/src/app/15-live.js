@@ -63,17 +63,20 @@ const liveAnswered = () => {
   lastAnswer = Date.now();
 };
 
-const pageHolds = new Set();
+const pageHolds = new Map(); // key -> what holds it ("": unsaved changes)
 /** 1.126: `on`: something that would be lost (unsaved changes) holds the page: the dashboard does not reload itself. */
-function holdPage(key, on) {
-  if (on) pageHolds.add(key);
+function holdPage(key, on, why = "") {
+  if (on) pageHolds.set(key, why);
   else pageHolds.delete(key);
 }
+
+/** Why the page is not reloading: unsaved changes come first, they are the ones the person has to act on. */
+const heldWords = () => ([...pageHolds.values()].includes("") ? tx("Not reloaded: you have unsaved changes.") : [...pageHolds.values()][0]);
 
 /** Reloads the page unless unsaved changes hold it (then it says so). Every reload the dashboard starts by itself goes through here. -> whether it reloads. */
 function reloadPage() {
   if (pageHolds.size) {
-    toast.notice(tx("Not reloaded: you have unsaved changes."), 5000);
+    toast.notice(heldWords(), 5000);
     return false;
   }
   window.location.reload();

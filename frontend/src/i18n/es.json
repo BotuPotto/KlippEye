@@ -3281,5 +3281,6 @@
  "Phase correction: verification failed: {message}": "Corrección de fase: la verificación falló: {message}",
  "Phase correction: verification stopped": "Corrección de fase: verificación detenida",
  "Printer error: {message}": "Impresora en error: {message}",
- "Moonraker's update manager is not set up: add [update_manager] to moonraker.conf and restart Moonraker.": "El gestor de actualizaciones de Moonraker no está configurado: añade [update_manager] a moonraker.conf y reinicia Moonraker."
+ "Moonraker's update manager is not set up: add [update_manager] to moonraker.conf and restart Moonraker.": "El gestor de actualizaciones de Moonraker no está configurado: añade [update_manager] a moonraker.conf y reinicia Moonraker.",
+ "Not reloaded: a file is still being sent.": "No se ha recargado: todavía se está enviando un archivo."
 }

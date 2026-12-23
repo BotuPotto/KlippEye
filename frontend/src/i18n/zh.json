@@ -3281,5 +3281,6 @@
  "Phase correction: verification failed: {message}": "相位校正：验证失败：{message}",
  "Phase correction: verification stopped": "相位校正：验证已停止",
  "Printer error: {message}": "打印机错误：{message}",
- "Moonraker's update manager is not set up: add [update_manager] to moonraker.conf and restart Moonraker.": "Moonraker 的更新管理器尚未设置：请在 moonraker.conf 中添加 [update_manager]，然后重启 Moonraker。"
+ "Moonraker's update manager is not set up: add [update_manager] to moonraker.conf and restart Moonraker.": "Moonraker 的更新管理器尚未设置：请在 moonraker.conf 中添加 [update_manager]，然后重启 Moonraker。",
+ "Not reloaded: a file is still being sent.": "未重新加载：仍有文件正在发送。"
 }

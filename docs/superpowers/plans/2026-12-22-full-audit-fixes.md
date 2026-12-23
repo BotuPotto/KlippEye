@@ -14,7 +14,7 @@ by risk. Documents and leftover code come last and change no behaviour.
 
 **Spec:** `docs/audits/2026-12-22-full-audit.md`. The finding numbers below are its numbers: read each finding there
 before its task.
-Findings 81 to 103 came later, while the tasks were being done: 81 to 84, 92 and 94 to 103 joined the task of their area, 85
+Findings 81 to 104 came later, while the tasks were being done: 81 to 84, 92 and 94 to 104 joined the task of their area, 85
 to 91 and 93 are task 20.
 
 | Task | What | Findings | Status |
@@ -31,7 +31,7 @@ to 91 and 93 are task 20.
 | 10. Port 80 and HTTPS | `scripts/web_front.py`, backend | 18, 19, 58, 60, 66, 83 | done (1.201.11, branch claude/optimistic-cannon-4arvod) |
 | 11. Debian 11 and 13, recovery | backend, `ml/`, scripts, CI | 57, 59, 78 | done (1.201.12, branch claude/optimistic-cannon-4arvod) |
 | 12. Forms keep what is typed | dashboard | 40, 41, 69, 92 | done (1.201.13, branch claude/optimistic-cannon-4arvod) |
-| 13. Pages that tell the truth, lightness | dashboard | 36, 37, 38, 42, 43, 44, 45, 70, 98 | done (1.201.14, branch claude/optimistic-cannon-4arvod) |
+| 13. Pages that tell the truth, lightness | dashboard | 36, 37, 38, 42, 43, 44, 45, 70, 98, 104 | done (1.201.14, branch claude/optimistic-cannon-4arvod) |
 | 14. Languages | dashboard, backend, `i18n.py` | 47, 48, 49, 50, 71, 81, 97, 101 | todo |
 | 15. The look | dashboard CSS | 51, 52, 55, 56, 72, 74, 95, 99, 100, 102 | todo |
 | 16. Keyboard and screen readers | dashboard | 75, 84 | todo |

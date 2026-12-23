@@ -71,7 +71,7 @@ function useUploads({ send, onSettled }) {
       patch(row.id, { state: "sending", loaded: 0, startedAt: Date.now(), error: "" });
       const started = Date.now();
       const hold = {}; // 1.201.14: no reload while a file is on its way, also when its card is no longer on screen
-      holdPage(hold, true);
+      holdPage(hold, true, tx("Not reloaded: a file is still being sent."));
       Promise.resolve()
         .then(() => sendRef.current(files.current.get(row.id).file, (loaded, total) => patch(row.id, { loaded, total, startedAt: started }), files.current.get(row.id).target))
         .then(

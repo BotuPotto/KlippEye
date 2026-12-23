@@ -65,7 +65,7 @@ with sync_playwright() as p:
     btn = pg.locator(".camera-full-open").first
     ok("the camera card has a full-screen button", btn.count() == 1 and "Schermo intero" in btn.inner_text())
     btn.click()
-    ok("it opens the camera over the whole screen", wait_until(lambda: full(P).count() == 1) and full(P).bounding_box()["width"] >= 389 and full(P).bounding_box()["height"] >= 843)
+    ok("it opens the camera over the whole screen", wait_until(lambda: full(P).count() == 1 and full(P).bounding_box()["width"] >= 389 and full(P).bounding_box()["height"] >= 843))   # its entrance moves first
     ok("the screen stays upright: the picture is turned 90°", wait_until(lambda: full(P).get_attribute("data-rotated") == "true"))
     box = pg.locator(".camera-full__stage").bounding_box()
     ok("... and fills the screen turned (its long side along the screen's height)", box["height"] > box["width"] and box["height"] >= 840, box)

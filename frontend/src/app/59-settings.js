@@ -312,6 +312,7 @@ function SettingsHome({ menu }) {
   }, []);
   const shown = (entry) => !entry.component || (components && components.has(entry.component));
   const mqtt = useSyncExternalStore(mqttStore.subscribe, mqttStore.snapshot);
+  useEffect(() => void mqttStore.refresh(), []); // the broker may have dropped since that page was open
   const backendState = { mqtt, version: useBackendVersion(true), update: useProgramUpdate(true), app: useAppRelease(true), access: useAccessStatus(true)[0], recordings: useBackendJson("/api/recordings", true, BACKEND_POLL_MS), camcal: useBackendJson("/api/camera/calibration", true, BACKEND_POLL_MS) };
   return h(
     React.Fragment,

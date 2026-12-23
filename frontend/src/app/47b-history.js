@@ -37,16 +37,15 @@ const historyApi = {
       const result = (await response.json()).result || {};
       const jobs = Array.isArray(result.jobs) ? result.jobs : [];
       all = all.concat(jobs);
-      if (jobs.length < HISTORY_PAGE || all.length >= (result.count || 0)) break;
+      if (jobs.length < HISTORY_PAGE) break; // Moonraker's count is the length of this answer, not a total
     }
     return all;
   },
-  /** The newest job alone, and how many there are: what an open page asks every HISTORY_POLL_MS. */
+  /** The newest job alone: what an open page asks every HISTORY_POLL_MS (null: an empty history). */
   async newest() {
     const response = await fetchFresh("/server/history/list?limit=1&start=0&order=desc");
     if (!response.ok) throw new Error(await historyError(response));
-    const result = (await response.json()).result || {};
-    return { count: result.count || 0, job: (result.jobs || [])[0] || null };
+    return (((await response.json()).result || {}).jobs || [])[0] || null;
   },
   /** Moonraker's own totals (they count every job ever, also the ones removed from the list). */
   async totals() {
@@ -65,7 +64,9 @@ const historyApi = {
 };
 
 /** The jobs and totals, and the notes. While `active` the newest job is looked at every HISTORY_POLL_MS and the list is read
- * again only when that job or the count changed (1.201.14), or on reload(). */
+ * again only when that job changed (1.201.14), or on reload().
+ * shortcut: an older job deleted from another device leaves only then (Moonraker gives no total to compare); compare
+ * /server/history/totals too if that matters. */
 function useHistory(active) {
   const [state, setState] = useState({ jobs: [], totals: null, loading: true, error: null });
   const [notes, setNotes] = useState({});
@@ -73,11 +74,11 @@ function useHistory(active) {
   useEffect(() => {
     if (!active) return undefined;
     let cancelled = false;
-    let seen = ""; // the newest job and the count of the list on screen
+    let seen = ""; // the newest job of the list on screen
     const refresh = async (whole) => {
       try {
-        const { count, job } = await historyApi.newest();
-        const signature = JSON.stringify([count, job && job.job_id, job && job.status, job && job.exists]);
+        const job = await historyApi.newest();
+        const signature = JSON.stringify([job && job.job_id, job && job.status, job && job.exists]);
         if (whole || signature !== seen) {
           const [jobs, totals] = await Promise.all([historyApi.jobs(), historyApi.totals()]);
           seen = signature;

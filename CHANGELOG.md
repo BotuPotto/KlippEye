@@ -7,8 +7,9 @@ Pages that tell the truth, and a lighter page.
 - When Moonraker does not answer, the Host and Updates cards on the System page now say so and offer «Retry». Before, they stayed on «Loading» forever. Without `[update_manager]` in moonraker.conf, the Updates card says that too.
 - A board that Klipper has lost, or that reports no firmware version, now reads «Disconnected» instead of «Connected».
 - While a print runs, the power menu says the print will fail only for Klipper, the firmware and the Raspberry. Restarting Moonraker, KlippEye, the camera or the notifications does not stop a print.
-- The page no longer reloads by itself while a file is uploading.
+- The page no longer reloads by itself while a file is uploading, and says a file is still being sent.
 - In the settings menu, «Home Assistant / MQTT» now shows its own state (off, connected or disconnected) once you have opened its page. Before, it showed the AI monitor's line.
+- The print history now shows every print, up to 2000. It stopped at the newest 200, so the list, the search and the statistics missed the older ones.
 - Messages at the bottom of the screen are now read out by screen readers.
 - iPhones older than iOS 16.4 no longer get a blank page.
 - When the print file has been read to the end and the end macro is still running, the time left reads «--:--». It used to jump to the slicer's figure, for example from 20 seconds to 1 hour. Notifications and MQTT follow.

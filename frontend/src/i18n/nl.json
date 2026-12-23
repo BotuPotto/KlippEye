@@ -3281,5 +3281,6 @@
  "Phase correction: verification failed: {message}": "Fasecorrectie: controle mislukt: {message}",
  "Phase correction: verification stopped": "Fasecorrectie: controle gestopt",
  "Printer error: {message}": "Printerfout: {message}",
- "Moonraker's update manager is not set up: add [update_manager] to moonraker.conf and restart Moonraker.": "De updatebeheerder van Moonraker is niet ingesteld: voeg [update_manager] toe aan moonraker.conf en herstart Moonraker."
+ "Moonraker's update manager is not set up: add [update_manager] to moonraker.conf and restart Moonraker.": "De updatebeheerder van Moonraker is niet ingesteld: voeg [update_manager] toe aan moonraker.conf en herstart Moonraker.",
+ "Not reloaded: a file is still being sent.": "Niet herladen: er wordt nog een bestand verzonden."
 }

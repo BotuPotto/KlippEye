@@ -521,7 +521,7 @@ function useUpdateDialog() {
     }
     progress(100, tx("Completed!"));
     log(tx("Completed!"));
-    showDone(h(ResultBox, { tone: "ok", title: doneTitle, text: pageHolds.size ? tx("Not reloaded: you have unsaved changes.") : tx("Release {release}: reloading the page...", { release: result.info.release }) }));
+    showDone(h(ResultBox, { tone: "ok", title: doneTitle, text: pageHolds.size ? heldWords() : tx("Release {release}: reloading the page...", { release: result.info.release }) }));
     return setTimeout(reloadPage, BACKEND_RELOAD_DELAY_MS);
   };
 
@@ -727,11 +727,12 @@ function McuCard({ data }) {
   // 1.201.14: Klipper names the board it lost in the words of its shutdown
   const fault = printer.state === "shutdown" || printer.state === "error" ? printer.state_message || "" : "";
   const lost = (name) => fault.includes("Lost communication with MCU '" + name.replace(/^mcu /, "") + "'");
-  const names = Object.keys(mcus).length ? Object.keys(mcus) : ["mcu"];
+  const names = Object.keys(mcus); // none: the list could not be read, and nothing is made up
   return h(
     SystemCard,
-    { label: tx("MCU and firmware"), sublabel: "Klipper " + (printer.software_version || "") },
-    h(
+    { label: tx("MCU and firmware"), sublabel: printer.software_version ? "Klipper " + printer.software_version : "" },
+    !names.length && h("div", { className: "oui-caption" }, tx("not known yet")),
+    names.length > 0 && h(
       "div",
       { className: "oui-list" },
       names.map((name) => {
@@ -827,6 +828,8 @@ function useSystemData() {
       updateSocket.onRefreshed = noop;
     };
   }, []);
+
+  useEffect(() => onKlipperReady(reload), []); // 1.201.14: a board gives no version while Klipper starts
 
   // CPU and memory change all the time: read again every 5 seconds while the page is open (only those, 1.24)
   useEffect(() => {

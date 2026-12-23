@@ -178,6 +178,8 @@ with sync_playwright() as p:
     P.pg.evaluate(PULL)
     P.pg.wait_for_timeout(1500)
     ok("1.201.14: no reload while a file is uploading", P.pg.evaluate("() => window.__marker === 1") and row(P, "slow.gcode").get_attribute("data-state") == "sending")
+    said = P.pg.locator(".toast").all_inner_texts()
+    ok("1.201.14: ... and it says why: a file is still being sent", any("Pagina non ricaricata: un file è ancora in invio." in t for t in said), said)
     mock.set(upload_delay=0)
     wait_until(lambda: row(P, "slow.gcode").count() == 0, 30)
     P.pg.evaluate(PULL)

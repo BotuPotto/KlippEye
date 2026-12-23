@@ -3281,5 +3281,6 @@
  "Phase correction: verification failed: {message}": "Korekce fáze: ověření selhalo: {message}",
  "Phase correction: verification stopped": "Korekce fáze: ověření zastaveno",
  "Printer error: {message}": "Chyba tiskárny: {message}",
- "Moonraker's update manager is not set up: add [update_manager] to moonraker.conf and restart Moonraker.": "Správce aktualizací Moonrakeru není nastaven: přidejte [update_manager] do moonraker.conf a restartujte Moonraker."
+ "Moonraker's update manager is not set up: add [update_manager] to moonraker.conf and restart Moonraker.": "Správce aktualizací Moonrakeru není nastaven: přidejte [update_manager] do moonraker.conf a restartujte Moonraker.",
+ "Not reloaded: a file is still being sent.": "Stránka se nenačetla znovu: soubor se ještě odesílá."
 }

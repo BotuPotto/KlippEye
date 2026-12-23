@@ -335,7 +335,8 @@ with sync_playwright() as p:
     P = fresh(tab="sistema", wait=3000, moonraker_down=True)
     texts = [card(P, t).first.inner_text() for t in ("Host", "Aggiornamenti")]
     ok("1.201.14: Moonraker down: Host and Updates say why and offer «Riprova»", all("Moonraker non risponde" in t and "Riprova" in t for t in texts), texts)
-    ok("... no board is shown as connected", "Connesso" not in card(P, "MCU e firmware").inner_text() and "Scollegato" in card(P, "MCU e firmware").inner_text(), card(P, "MCU e firmware").inner_text())
+    text = card(P, "MCU e firmware").inner_text()
+    ok("... with no list of boards: no row and no badge, only «not known yet»", card(P, "MCU e firmware").locator(".mcu-row").count() == 0 and "non ancora noto" in text and "Scollegato" not in text and "Connesso" not in text, text)
     mock.set(moonraker_down=False)
     card(P, "Host").first.locator("[data-retry]").evaluate("e => e.click()")
     ok("... a retry that works shows the cards", wait_for(P, lambda: "CPU" in card(P, "Host").first.inner_text() and "moonraker" in card(P, "Aggiornamenti").first.inner_text(), 12) is not None, [card(P, t).first.inner_text() for t in ("Host", "Aggiornamenti")])
@@ -350,6 +351,13 @@ with sync_playwright() as p:
         rows = card(P, "MCU e firmware").locator(".mcu-row").all_inner_texts()
         ok("1.201.14: %s: it is not «Connected», the other board is" % label, len(rows) == 2 and "Scollegato" in rows[1] and "Connesso" in rows[0] and "Scollegato" not in rows[0], rows)
         P.close()
+
+    P = fresh(tab="sistema", wait=3000, webhooks="startup", mcu_silent=["mcu EBBCan"])
+    board = card(P, "MCU e firmware").locator(".mcu-row").nth(1)
+    wait_for(P, lambda: "Scollegato" in board.inner_text(), 8)
+    mock.set(webhooks="ready", mcu_silent=[])
+    ok("1.201.14: Klipper ready again: the boards are read again", wait_for(P, lambda: "Connesso" in board.inner_text(), 15) is not None, board.inner_text())
+    P.close()
 
     # ------------------------------------------------------------ 1.201.14: the power menu warns only for what stops a print
     P = fresh(printing=True, services={name: ["active", "running"] for name in ("klipper", "moonraker", "klippeye", "klippeye-notifier", "crowsnest")})
