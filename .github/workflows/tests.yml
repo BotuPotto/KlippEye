@@ -82,6 +82,7 @@ jobs:
         run: |
           python -m playwright install --with-deps chromium || { echo "::warning::Ubuntu's archive not reachable, Chromium without --with-deps"; python -m playwright install chromium; }
       - name: Lint the Python code (settings in pyproject.toml)
+        if: matrix.system == 'Debian 12'
         run: |
           pip install ruff==0.16.9
           ruff check .

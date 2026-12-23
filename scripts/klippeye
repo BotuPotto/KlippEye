@@ -87,6 +87,8 @@ PY
     # By hand, when the dashboard cannot be opened: the newest commit of the branch (dev channel) or the newest release (stable), then a restart.
     export GIT_CEILING_DIRECTORIES="$(dirname "$REPO")"   # with a damaged .git, never fall through to a repository above this folder
     [ -e "$REPO/.git" ] || { echo "$REPO is not a git repository: nothing to update."; exit 1; }
+    # 1.201.12: git refuses another user's folder (which is no damage), and what that user writes the owner cannot change
+    [ -O "$REPO" ] || { echo "Run klippeye update as the user who installed KlippEye, without sudo."; exit 1; }
     branch="$(git -C "$REPO" rev-parse --abbrev-ref HEAD 2>/dev/null)"
     # 1.201.12: a power cut can leave git's own files empty. Asked only when something failed: fsck takes a while on a Raspberry.
     damaged() { ! git -C "$REPO" rev-parse -q --verify 'HEAD^{commit}' >/dev/null 2>&1 || ! git -C "$REPO" fsck --no-dangling >/dev/null 2>&1; }
@@ -118,9 +120,10 @@ PY
       # 1.201.12: a whole new .git next to the program; it takes the damaged one's place only when the clone is complete
       origin="$(git config -f "$REPO/.git/config" remote.origin.url 2>/dev/null)"; origin="${origin:-$(um origin)}"
       case "$branch" in ""|HEAD) branch="$(sed -n 's|^ref: refs/heads/||p' "$REPO/.git/HEAD" 2>/dev/null)"; branch="${branch:-main}" ;; esac
-      fresh="$(mktemp -d "$REPO.XXXXXX")" || exit 1
-      trap 'rm -rf "$fresh"' EXIT
-      git clone --quiet --no-checkout --branch "$branch" "$origin" "$fresh/new" || { echo "Cannot reach the repository (internet?). Nothing was changed."; exit 1; }
+      fresh="$REPO.new-git"   # one name, so that what a power cut left of an earlier try goes now
+      rm -rf "$fresh" && mkdir "$fresh" || exit 1
+      trap '[ ! -e "$REPO/.git" ] || rm -rf "$fresh"' EXIT   # stopped between the two renames: the old .git is in there
+      git clone --quiet --no-checkout --branch "$branch" "$origin" "$fresh/new" || { echo "The new copy did not arrive (no internet, no room on the card, or no branch $branch on the repository). Nothing was changed."; exit 1; }
       git -C "$fresh/new" config core.fileMode false
       mv "$REPO/.git" "$fresh/damaged" && mv "$fresh/new/.git" "$REPO/.git" || { echo "Cannot replace $REPO/.git."; [ -e "$REPO/.git" ] || mv "$fresh/damaged" "$REPO/.git"; exit 1; }
       move || { echo "git could not put the program files in place (see above)."; exit 1; }

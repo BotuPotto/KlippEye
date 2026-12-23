@@ -49,13 +49,20 @@ def without_identities(path):
 
 def portable(src, dst):
     """`src` written to `dst` (may be the same file) in a form OpenCV 4.5.1 reads too: every HardSigmoid as Add 3, Clip 0..6
-    and Mul 1/6, with Clip's limits as attributes (4.5.1 does not read them as inputs), which needs opset 10. Same results."""
+    and Mul 1/6, with Clip's limits as attributes (4.5.1 does not read them as inputs), which needs opset 10. Same results.
+    Only a file with a HardSigmoid is relabelled, and only one made of the base model's operations: others (Softmax before 13)
+    mean something else at opset 10 while passing the checker."""
     import numpy as np
     import onnx
     from onnx import helper, numpy_helper
 
     model = onnx.load(src)
     graph = model.graph
+    old = any(node.op_type == "HardSigmoid" for node in graph.node)
+    if old:
+        others = {n.op_type for n in graph.node} - {"Add", "Clip", "Conv", "Flatten", "Gemm", "GlobalAveragePool", "HardSigmoid", "Mul", "Relu"}
+        if others:
+            raise ValueError("not rewritten for opset 10, these may mean something else there: %s" % ", ".join(sorted(others)))
     nodes = []
     for node in graph.node:
         if node.op_type != "HardSigmoid":
@@ -68,12 +75,12 @@ def portable(src, dst):
         nodes += [helper.make_node("Add", [source, "hardsigmoid_three"], [target + "_add"]),
                   helper.make_node("Clip", [target + "_add"], [target + "_clip"], min=0.0, max=6.0),
                   helper.make_node("Mul", [target + "_clip", "hardsigmoid_sixth"], [target])]
-    if len(nodes) != len(graph.node):
+    if old:
         graph.initializer.extend([numpy_helper.from_array(np.array([value], np.float32), name)
                                   for name, value in (("hardsigmoid_three", 3.0), ("hardsigmoid_sixth", 1 / 6))])
         del graph.node[:]
         graph.node.extend(nodes)
-    model.opset_import[0].version = 10
+        model.opset_import[0].version = 10
     onnx.checker.check_model(model, full_check=True)   # refuses a node opset 10 does not have in that shape
     onnx.save(model, dst)
 

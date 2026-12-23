@@ -60,6 +60,27 @@ with contextlib.redirect_stdout(said):
 assert "resuming after epoch 2/2" in said.getvalue() and "epoch 1/2" not in said.getvalue(), said.getvalue()
 assert os.path.exists(os.path.join(out2, "model.onnx"))
 assert b"\x22\x0bHardSigmoid" not in open(os.path.join(out2, "model.onnx"), "rb").read()   # 1.201.12: no such node, Debian 11's OpenCV has none
+# 1.201.12: onnx_tidy.portable relabels to opset 10 only what it rewrote, and only what means the same there
+import onnx  # noqa: E402
+import onnx_tidy  # noqa: E402
+from onnx import TensorProto, helper  # noqa: E402
+
+
+def _tiny(*ops):
+    nodes = [helper.make_node(op, ["x%d" % i], ["x%d" % (i + 1)], **({"alpha": 1 / 6, "beta": 0.5} if op == "HardSigmoid" else {})) for i, op in enumerate(ops)]
+    ends = [[helper.make_tensor_value_info("x%d" % i, TensorProto.FLOAT, [1, 4])] for i in (0, len(ops))]
+    onnx.save(helper.make_model(helper.make_graph(nodes, "t", *ends), opset_imports=[helper.make_opsetid("", 13)]), os.path.join(root, "tiny.onnx"))
+    onnx_tidy.portable(os.path.join(root, "tiny.onnx"), os.path.join(root, "tiny-out.onnx"))
+    return onnx.load(os.path.join(root, "tiny-out.onnx")).opset_import[0].version
+
+
+assert _tiny("Softmax") == 13, "a model without HardSigmoid keeps its opset"
+try:
+    _tiny("HardSigmoid", "Softmax")
+    raise AssertionError("a Softmax was relabelled to opset 10")
+except ValueError:
+    pass
+assert _tiny("HardSigmoid") == 10
 model = local_model.load(out, cv2, np)
 score, embedding = model.predict(cv2.imread(os.path.join(paths["klippeye"], "recordings", "20261101-100000-good", "000001.jpg")))
 assert 0.0 <= score <= 1.0 and embedding.shape == (1024,), (score, embedding.shape)

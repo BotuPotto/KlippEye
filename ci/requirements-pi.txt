@@ -1,5 +1,6 @@
 # The Python packages the tests install, at the versions Debian Bookworm gives the Raspberry (1.198.20).
-# Every Tests job installs this file (the backend job also runs with requirements-debian11.txt and -debian13.txt), so code that needs a newer Flask or numpy fails in CI, not on the printer.
+# The Tests jobs install this file (the backend job runs with requirements-debian11.txt and -debian13.txt too), so code
+# that needs a newer Flask or numpy fails in CI, not on the printer.
 # opencv: Bookworm's python3-opencv is 4.6.0; 4.6.0.66 is the pip build closest to it that has a Python 3.11 wheel.
 flask==2.2.2
 werkzeug==2.2.2
