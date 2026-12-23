@@ -14,8 +14,8 @@ by risk. Documents and leftover code come last and change no behaviour.
 
 **Spec:** `docs/audits/2026-12-22-full-audit.md`. The finding numbers below are its numbers: read each finding there
 before its task.
-Findings 81 to 95 came later, while the tasks were being done: 81 to 84, 92, 94 and 95 joined the task of their area, 85 to 91
-and 93 are task 20.
+Findings 81 to 98 came later, while the tasks were being done: 81 to 84, 92 and 94 to 98 joined the task of their area, 85 to
+91 and 93 are task 20.
 
 | Task | What | Findings | Status |
 |---|---|---|---|
@@ -26,13 +26,13 @@ and 93 are task 20.
 | 5. Print card and Home | dashboard | 5, 33, 34, 35, 53, 54, 73, 94 | done (1.201.6, branch claude/optimistic-cannon-4arvod) |
 | 6. Shaper, calibration, macros, names with spaces | dashboard, backend | 4, 25, 26, 27, 28 | todo |
 | 7. Commands say what happened | dashboard, backend | 21, 22, 23, 24, 29, 30, 39, 68 | todo |
-| 8. MQTT and notifier | backend, notifier, dictionaries | 20, 46, 64, 65 | todo |
+| 8. MQTT and notifier | backend, notifier, dictionaries | 20, 46, 64, 65, 96 | todo |
 | 9. What the monitor learns | backend, recordings page | 10, 11, 12, 13, rest of 63 | todo |
 | 10. Port 80 and HTTPS | `scripts/web_front.py`, backend | 18, 19, 58, 60, 66, 83 | todo |
 | 11. Debian 11 and 13, recovery | backend, `ml/`, scripts, CI | 57, 59, 78 | todo |
 | 12. Forms keep what is typed | dashboard | 40, 41, 69, 92 | todo |
-| 13. Pages that tell the truth, lightness | dashboard | 36, 37, 38, 42, 43, 44, 45, 70 | todo |
-| 14. Languages | dashboard, backend, `i18n.py` | 47, 48, 49, 50, 71, 81 | todo |
+| 13. Pages that tell the truth, lightness | dashboard | 36, 37, 38, 42, 43, 44, 45, 70, 98 | todo |
+| 14. Languages | dashboard, backend, `i18n.py` | 47, 48, 49, 50, 71, 81, 97 | todo |
 | 15. The look | dashboard CSS | 51, 52, 55, 56, 72, 74, 95 | todo |
 | 16. Keyboard and screen readers | dashboard | 75, 84 | todo |
 | 17. Android app 1.10.5 | app, dashboard | 76, «zoom» of 71 | todo |
@@ -343,7 +343,9 @@ Italian; tests in `tests/ui/shaper_test.py`, `peripherals_test.py`, `lights_test
 **Interfaces:**
 - Consumes: `texts.bt`, `texts.btn`, `texts.LANGUAGES` (standard library only: the notifier imports them from
   `../backend`).
-- Produces: `MESSAGES`, one table of English texts `{key: btn("…")}`; `message_text(config, language, key)` unchanged for
+- Consumes from task 4: `print_fraction`, and the file's metadata in the notifier and in MQTT's status.
+- Produces: `remaining_seconds(print_duration, fraction, filament_used, metadata)` in `backend/printers_peek.py`, the twin of
+  `estimateRemainingSeconds`; `MESSAGES`, one table of English texts `{key: btn("…")}`; `message_text(config, language, key)` unchanged for
   its callers.
 
 - [ ] **Step 1: failing tests.** (a) A retained «pause» delivered at the subscription does nothing; the same message not
@@ -352,13 +354,14 @@ Italian; tests in `tests/ui/shaper_test.py`, `peripherals_test.py`, `lights_test
   second pause waits its turn. (d) Every message in Dutch, Czech, Japanese and Turkish differs from the English one; the
   ten languages of today keep their words. (e) Telegram, Discord and Pushover answering 400 or 413 to a photo get the
   text alone; 401 does not. (f) An e-mail has `Date` and `Message-ID`. (g) A Chinese text that ends with «：» and has
-  nothing after it loses the colon.
+  nothing after it loses the colon. (h) The time left in a notification and on MQTT is the one Home shows.
 - [ ] **Step 2: MQTT.** The retain bit reaches `on_message`, which ignores retained commands; PINGRESP counts as life;
   pause and resume run in one worker thread.
 - [ ] **Step 3: the texts.** Move the ten languages' sentences that the dictionaries lack into them, word for word; write
   the missing Dutch, Czech, Japanese and Turkish ones; delete the tables. Where the two differ today, the dictionary wins.
   `i18n.py` reads the notifier too. When the dictionaries cannot be read the English text goes out.
-- [ ] **Step 4:** the senders; release, changelog, build, commit.
+- [ ] **Step 4: the time left.** One rule for the notifier and MQTT, the page's.
+- [ ] **Step 5:** the senders; release, changelog, build, commit.
 
 ### Task 9: What the monitor learns
 
@@ -481,7 +484,9 @@ new small check for the syntax).
   when that job changed. (g) No regular-expression lookbehind in `frontend/src/app/*.js`. (h) A toast is inside a
   `role="status"` region that is there before the message. (i) Two lights: one request each 1.5 s, also in full screen.
   (j) The mesh page reads the mesh when it opens and when Klipper says it changed, not whole every 2.5 s. (k) On port
-  8085 the websocket that does not exist is tried again at most every 60 s.
+  8085 the websocket that does not exist is tried again at most every 60 s. (l) With 400 files the Files page draws 60 and
+  offers the others; sorting by print time asks one request for each folder. (m) With 300 configuration files or 400 timelapse
+  videos the page at rest builds no date formatter (count them in the test).
 - [ ] **Step 2:** the fixes in that order. The two split rules without lookbehind keep the same results on the examples of
   their tests; `printer_lights.py` and `printer_macros.py` hold the same rule: keep them equal.
 - [ ] **Step 3:** `traffic_test.py` with the numbers lowered to what is measured now; release, changelog, build, commit.
@@ -502,7 +507,8 @@ new small check for the syntax).
   (c) A log date of 5 October in US English starts with 10. (d) «API key not set» in German opens the key's
   instructions. (e) In US English the schedule's shortcuts say «Tonight 11:00 PM» and «Tomorrow 7:00 AM». (f) The
   network guide names «Member Devices» and «Authorize». (g) The help's «Home Assistant» chapter says in a whole sentence
-  that commands (pause, resume, lights) work only when switched on (today it shows a switch's caption).
+  that commands (pause, resume, lights) work only when switched on (today it shows a switch's caption). (h) One job waiting in
+  the queue is written in the singular.
 - [ ] **Step 2: the log report.** The prompt asks for the fixed words `ERROR`, `WARNING`, `INFO` at the start of each
   point and for the text in the person's language; the page translates the words. The backend answers `configured: false`
   as today and the page reads that, not the words. All its errors go through `bt()`.
