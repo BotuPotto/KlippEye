@@ -507,6 +507,7 @@
  "Delete {name}": "Borrar {name}",
  "Deleted": "Borrado",
  "Deleted: ": "Borrado: ",
+ "Deleted: it is not saved": "Borrado: no se guarda",
  "Deletes the file for good": "Borra el archivo definitivamente",
  "Depth (Y)": "Profundidad (Y)",
  "Deselect all": "Deseleccionar todo",

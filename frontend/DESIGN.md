@@ -60,7 +60,7 @@ keeps it readable).
   (`done`, `icon`/`doneIcon`, `label`/`doneLabel`) for a button that changes state (the Copy buttons): its width is animated with the
   spring by the web animations API (the one width animation, like `Collapse` animates a height), the icon pops in; use it for any
   Copy → Copied or Save → Saved button. `TextSetting` has a floating label (`set-field--float`, `is-floated` when focused or filled;
-  still a real `<label>`, the input stays 16 px, the placeholder shows once the label has moved); other `set-field` labels stay above
+  still a real `<label>`, the input stays 16 px, the placeholder shows once the label has moved). A field that saves when it is left uses `useCommitOnLeave` (1.201.13, `app/59t-settings-widgets.js`): blur alone misses Escape and the phone's back; other `set-field` labels stay above
   their field. The guided set-up's steps are dots joined by `setup__line` (fill 450 ms, then the next dot grows: `transition-delay`
   = `--oui-dur-bar`). A removed row: `useRowExit(items, keyOf, prefix, always)` keeps a row that left the list for one exit and
   `rowExitRef` plays it (slide, fade, height and gap close; a tile of a multi-column grid only shrinks and fades), but only for a

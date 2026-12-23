@@ -208,6 +208,15 @@ with sync_playwright() as p:
     overflow = P.pg.evaluate("() => document.documentElement.scrollWidth - document.documentElement.clientWidth")
     ok("no horizontal scrolling", overflow <= 0, overflow)
     P.close()
+    # 1.201.13: a macro's name typed and the menu closed with Escape is kept
+    P = fresh(b)
+    open_page(P); unfold(P, "park")
+    group(P, "park").locator(".oui-chip", has_text="Macro").click(); P.settle(300)
+    P.pg.locator('[data-macro="park"]').fill("MY_PARK")
+    P.pg.keyboard.press("Escape")
+    ok("1.201.13: a macro field typed, then Escape: saved", wait_until(lambda: (stored().get("functions", {}).get("park") or {}).get("macro") == "MY_PARK"), stored().get("functions", {}).get("park"))
+    P.close()
+
     b.close()
 
 print("\nFAILS:", FAILS if FAILS else "none")

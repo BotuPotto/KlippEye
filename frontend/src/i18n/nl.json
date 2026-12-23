@@ -517,6 +517,7 @@
  "Delete {name}": "{name} verwijderen",
  "Deleted": "Verwijderd",
  "Deleted: ": "Verwijderd: ",
+ "Deleted: it is not saved": "Verwijderd: wordt niet opgeslagen",
  "Deletes the file for good": "Verwijdert het bestand definitief",
  "Depth (Y)": "Diepte (Y)",
  "Deselect all": "Alles deselecteren",

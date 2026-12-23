@@ -1,5 +1,18 @@
 # Changelog (Cosa cambia in ogni release)
 
+## 1.201.13
+
+Forms keep what you type.
+
+- A history note, a notification text, a console filter, a macro name or a material typed and then closed with Escape or the phone's back button is now saved. Before, it was lost.
+- Renaming a material and tapping its temperature keeps the keyboard open. A temperature typed as «210,5» is now 210.5 instead of 0.
+- Enter in a password field now presses the button.
+- Two quick taps on «Raise» or «Lower» in the Z-offset card now both reach the printer. The second one could be dropped.
+- In the guided set-up, Escape while you type no longer leaves the step or closes the guide.
+- On a computer, renaming or moving the file open in the editor now moves the editor with it. If you delete it, the editor says so and does not write it again. Ctrl+S right after the first letter now saves.
+- The arrow keys in the G-code viewer stop at the last layer.
+- On small screens and on a phone held sideways, «Confirm print» and the maintenance window now scroll, so you can reach their buttons.
+
 ## 1.201.12
 
 Debian 11 and 13, and updating after a power cut.

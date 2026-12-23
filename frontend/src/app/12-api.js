@@ -14,12 +14,14 @@ const JSON_HEADERS = { "Content-Type": "application/json" };
 const GCODE_DUPLICATE_WINDOW_MS = 500;
 /** A jog: "G91", the move, "G90" in one script. */
 const RELATIVE_MOVE = /^G91\b[\s\S]*\bG90$/;
+/** A Z-offset step is relative too: two of them are two steps. */
+const RELATIVE_OFFSET = /^SET_GCODE_OFFSET\b.*\bZ_ADJUST=/;
 const gcodeGuard = {
   lastScript: "",
   lastTime: 0,
   /** Returns true when `script` repeats the previous one inside the window. */
   isDuplicate(script) {
-    if (RELATIVE_MOVE.test(script)) return false; // 1.138.0: five taps on a jog button are five moves
+    if (RELATIVE_MOVE.test(script) || RELATIVE_OFFSET.test(script)) return false; // 1.138.0: five taps on a jog button are five moves
     const squash = (s) => s.replace(/\s+/g, " ").trim();
     const now = Date.now();
     const duplicate = squash(script) === squash(this.lastScript) && now - this.lastTime < GCODE_DUPLICATE_WINDOW_MS;

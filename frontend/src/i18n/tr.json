@@ -517,6 +517,7 @@
  "Delete {name}": "{name} sil",
  "Deleted": "Silindi",
  "Deleted: ": "Silindi: ",
+ "Deleted: it is not saved": "Silindi: kaydedilmiyor",
  "Deletes the file for good": "Dosyayı kalıcı olarak siler",
  "Depth (Y)": "Derinlik (Y)",
  "Deselect all": "Seçimi kaldır",

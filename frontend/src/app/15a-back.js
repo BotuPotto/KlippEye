@@ -54,7 +54,8 @@ window.addEventListener(
   "keydown",
   (event) => {
     if (event.key !== "Escape" || event.defaultPrevented || event.isComposing) return;
-    if (document.querySelector(".oui-menu, .console-suggest") || (event.target.closest && event.target.closest(".cm-editor"))) return;
+    // 1.201.13: not while typing in the guided set-up: it would throw the step (or the whole guide) away
+    if (document.querySelector(".oui-menu, .console-suggest") || (event.target.closest && event.target.closest(".cm-editor, .setup input, .setup textarea, .setup select"))) return;
     if (runBackHandlers()) {
       event.preventDefault();
       event.stopPropagation();

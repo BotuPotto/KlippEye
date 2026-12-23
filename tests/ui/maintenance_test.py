@@ -196,6 +196,27 @@ with sync_playwright() as p:
     ok("1.183.0: with Wobblescope alone the line only links to its page", wait_until(lambda: link.count() == 1) and P2.pg.locator("[data-belts-measure]").count() == 0 and "/wobblescope/" in link.get_attribute("href"), P2.pg.locator(".maintenance-card").inner_text())
     P2.close()
     P.close()
+    # 1.201.13: the maintenance window fits a small or sideways phone
+    for w, hh in ((320, 568), (844, 390)):
+        mock.reset()
+        P = Page(b, mock, w, hh, wide_font=True)
+        CUR[0] = P
+        open_history(P)
+        P.pg.locator("[data-maintenance-add]").click()
+        wait_until(lambda: P.pg.locator(".maintenance-dialog").count() == 1)
+        P.pg.wait_for_timeout(900)
+        r = P.pg.locator(".maintenance-dialog").bounding_box()
+        ok("1.201.13: %dx%d: the maintenance window stays inside the screen" % (w, hh), r["y"] >= 0 and r["y"] + r["height"] <= hh, r)
+        P.pg.locator("[data-maintenance-name]").fill("Prova")
+        P.pg.locator('[data-every="hours"]').fill("5")
+        save = P.pg.locator(".maintenance-dialog__save")
+        save.scroll_into_view_if_needed()
+        b_ = save.bounding_box()
+        ok("... its button can be scrolled into view", b_["y"] >= 0 and b_["y"] + b_["height"] <= hh, b_)
+        save.click()
+        ok("... and pressed", wait_until(lambda: P.pg.locator(".maintenance-dialog").count() == 0 and len(items()) == 1))
+        P.close()
+
     b.close()
 
 print("\n%d failure(s)" % len(FAILS) + (": " + ", ".join(FAILS) if FAILS else ""))

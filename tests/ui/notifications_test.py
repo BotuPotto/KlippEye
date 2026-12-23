@@ -248,6 +248,16 @@ with sync_playwright() as p:
     ok("320 px: no horizontal scroll", wide <= 320, wide)
     P.shot(out + "/narrow.png")
     P.close()
+    # 1.201.13: a text typed and the menu closed with Escape or the phone's back is saved
+    for close, label in ((lambda pg: pg.keyboard.press("Escape"), "Escape"), (lambda pg: pg.evaluate("() => window.klippeyeBack()"), "the phone's back")):
+        P = open_notifications(b)
+        P.pg.locator('[data-notify-kind="complete"] .notify-kind__edit').click()
+        P.pg.locator('[data-notify-text="complete"]').fill("Done: " + label)
+        close(P.pg)
+        saved = lambda: ((json.loads(urllib.request.urlopen(mock.base + "/__mock/db").read())["db"].get("klippeye/settings") or {}).get("notify") or {}).get("texts", {}).get("complete")
+        ok("1.201.13: a notification text typed, then %s: saved" % label, wait_until(lambda: saved() == "Done: " + label), saved())
+        P.close()
+
     b.close()
 
 

@@ -177,6 +177,16 @@ function App() {
     settingsMenu.close();
     power.service("restart", name);
   };
+  useEffect(() => {
+    const follow = ({ detail: { from, to } }) =>
+      setEditorSession((session) => {
+        if (!session || session.onSave || (session.root || CONFIG_ROOT) !== CONFIG_ROOT) return session;
+        if (session.path !== from && !session.path.startsWith(from + "/")) return session;
+        return to === null ? { ...session, gone: true } : { ...session, path: to + session.path.slice(from.length) };
+      });
+    window.addEventListener(CONFIG_MOVED_EVENT, follow);
+    return () => window.removeEventListener(CONFIG_MOVED_EVENT, follow);
+  }, []);
   const openEditor = (path, content, options) => setEditorSession({ path, content, token: Date.now(), ...options });
   const openEditorAskingFirst = (path, content, options) => unlessUnsaved(() => openEditor(path, content, options));
   const fileActions = useFileActions(files, openEditor);

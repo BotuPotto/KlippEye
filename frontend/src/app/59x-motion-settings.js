@@ -5,8 +5,8 @@
 
 /* ---- Z-offset ---- */
 const parseStepText = (text) => {
-  const number = Number(String(text).trim().replace(",", "."));
-  return text.trim() !== "" && Number.isFinite(number) && number >= Z_STEP_MIN && number <= Z_STEP_MAX ? Math.round(number * 1000) / 1000 : null;
+  const number = parseDecimal(text);
+  return Number.isFinite(number) && number >= Z_STEP_MIN && number <= Z_STEP_MAX ? Math.round(number * 1000) / 1000 : null;
 };
 
 /** One line for the menu: what Z moves and the steps. */

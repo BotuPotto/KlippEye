@@ -180,6 +180,20 @@ with sync_playwright() as p:
     ok("320 px: the set-up fits, no sideways scroll", wide <= 320, wide)
     P.shot_vp(out + "/narrow.png")
     P.close()
+    # 1.201.13: Escape while typing, or with a question open, does not leave the guide
+    P = open_page(b)
+    P.pg.locator("[data-setup-next]").click(); P.settle(700)
+    field = P.pg.locator(".setup input[type=text], .setup input:not([type])").first
+    field.click()
+    P.pg.keyboard.press("Escape"); P.settle(500)
+    ok("1.201.13: Escape while typing keeps the guide on its step", P.pg.locator(".setup").count() == 1 and step_id(P) == "printer", P.pg.locator(".setup").count())
+    P.pg.evaluate("() => document.activeElement.blur()")
+    P.pg.keyboard.press("Escape"); P.settle(500)
+    ok("... otherwise it goes a step back", step_id(P) == "welcome")
+    P.pg.keyboard.press("Escape"); P.settle(500)
+    ok("... and on the first step leaves", P.pg.locator(".setup").count() == 0)
+    P.close()
+
     b.close()
 
 print("\nFAILED: %d %s" % (len(FAILS), FAILS) if FAILS else "\nALL PASS")

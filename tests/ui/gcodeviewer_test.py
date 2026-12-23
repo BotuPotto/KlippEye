@@ -212,6 +212,21 @@ with sync_playwright() as p:
     P.pg.screenshot(path=out + "/desktop.png")
     ok("desktop: no page errors", not errs(P), errs(P)[:2])
     P.close()
+    # 1.201.13: the arrows stop at the last layer
+    mock.reset()
+    P = Page(b, mock, 1440, 900)
+    CUR[0] = P
+    P.goto("files", 2400)
+    P.pg.locator(".desk-detail__layers").click()
+    wait_until(lambda: layer(P) is not None, 30)
+    P.pg.evaluate("() => document.activeElement.blur()")
+    last = layer(P)[1] - 1
+    for _ in range(5):
+        P.pg.keyboard.press("ArrowUp")
+    P.pg.keyboard.press("ArrowDown")
+    ok("1.201.13: the arrows stop at the last layer", wait_until(lambda: layer(P)[0] == last - 1, 4), (layer(P), last))
+    P.close()
+
     b.close()
 
 print("\n%d failure(s)" % len(FAILS) + (": " + ", ".join(FAILS) if FAILS else ""))

@@ -263,21 +263,23 @@ function ConsoleFiltersDialog({ onClose }) {
   const view = useConsoleView();
   const [text, setText] = useState("");
   const filters = view.filters || [];
-  const regex = text.trim().match(/^\/(.+)\/([imsu]*)$/);
-  let broken = false;
-  if (regex) {
+  const isBroken = (value) => {
+    const regex = value.match(/^\/(.+)\/([imsu]*)$/);
+    if (!regex) return false;
     try {
       new RegExp(regex[1], regex[2]);
+      return false;
     } catch (e) {
-      broken = true;
+      return true;
     }
-  }
-  const add = () => {
-    const value = text.trim();
-    if (!value || broken || filters.includes(value) || filters.length >= CONSOLE_FILTERS_MAX) return;
+  };
+  const broken = isBroken(text.trim());
+  const field = useCommitOnLeave((typed) => {
+    const value = typed.trim();
+    if (!value || isBroken(value) || filters.includes(value) || filters.length >= CONSOLE_FILTERS_MAX) return;
     consoleViewStore.set({ filters: filters.concat(value) });
     setText("");
-  };
+  });
   return h(
     Layer,
     { className: "confirm-overlay", label: tx("Hidden lines"), onClose: onClose },
@@ -289,8 +291,8 @@ function ConsoleFiltersDialog({ onClose }) {
       h(
         "div",
         { className: "console-filters__add" },
-        h("input", { className: "oui-field oui-mono", "data-console-filter-input": "1", value: text, placeholder: tx("e.g. Unknown command"), onChange: (event) => setText(event.target.value), onKeyDown: (event) => event.key === "Enter" && add() }),
-        h("button", { type: "button", className: "oui-btn oui-btn--primary", disabled: !text.trim() || broken, onClick: add }, tx("Add")),
+        h("input", { className: "oui-field oui-mono", "data-console-filter-input": "1", value: text, placeholder: tx("e.g. Unknown command"), onChange: (event) => (setText(event.target.value), field.type(event.target.value)), onBlur: field.save, onKeyDown: (event) => event.key === "Enter" && field.save() }),
+        h("button", { type: "button", className: "oui-btn oui-btn--primary", disabled: !text.trim() || broken, onClick: field.save }, tx("Add")),
       ),
       broken && h("div", { className: "set-field__hint set-field__hint--warn" }, tx("This regular expression is not valid.")),
       filters.length === 0

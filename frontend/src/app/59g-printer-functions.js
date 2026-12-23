@@ -67,11 +67,16 @@ function lightNow(light, item) {
 function MacroField({ label, value, macros, onCommit, testId }) {
   const [text, setText] = useState(value);
   const menu = useDropdown();
-  useEffect(() => setText(value), [value]);
+  const field = useCommitOnLeave((typed) => typed !== value && onCommit(typed));
+  useEffect(() => {
+    setText(value);
+    field.type(null);
+  }, [value]);
   const choose = (name) => {
     menu.close();
     setText(name);
-    onCommit(name);
+    field.type(name);
+    field.save();
   };
   return h(
     "div",
@@ -88,8 +93,12 @@ function MacroField({ label, value, macros, onCommit, testId }) {
         "aria-labelledby": "macro-label-" + testId,
         "data-macro": testId,
         placeholder: tx("Name of the macro"),
-        onChange: (event) => setText(event.target.value.toUpperCase().replace(/[^A-Z0-9_]/g, "")),
-        onBlur: () => onCommit(text),
+        onChange: (event) => {
+          const next = event.target.value.toUpperCase().replace(/[^A-Z0-9_]/g, "");
+          setText(next);
+          field.type(next);
+        },
+        onBlur: field.save,
         onKeyDown: (event) => event.key === "Enter" && event.currentTarget.blur(),
       }),
       h(

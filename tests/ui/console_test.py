@@ -213,6 +213,21 @@ with sync_playwright() as p:
     ok("1.201.2: with the websocket open the console reads the store at most every 3 s", 1 <= len(reads) <= 3, len(reads))
     P.close()
 
+    # 1.201.13: a filter typed and the window closed with Escape is added, once
+    P = fresh(b)
+    P.pg.locator('button[aria-label="Opzioni della console"]').first.click()
+    P.pg.wait_for_selector(".oui-menu")
+    P.pg.locator('.console-option[data-option="filters"]').click()
+    wait_until(lambda: P.pg.locator(".oui-menu").count() == 0)
+    P.pg.locator("[data-console-filter-input]").fill("kept filter")
+    P.pg.keyboard.press("Escape")
+    ok("1.201.13: ... the window closed", wait_until(lambda: P.pg.locator(".console-filters").count() == 0))
+    P.pg.locator('button[aria-label="Opzioni della console"]').first.click()
+    P.pg.wait_for_selector(".oui-menu")
+    P.pg.locator('.console-option[data-option="filters"]').click()
+    ok("1.201.13: a filter typed, then Escape: added once", wait_until(lambda: P.pg.locator("[data-console-filter]").all_inner_texts() == ["kept filter"]), P.pg.locator("[data-console-filter]").all_inner_texts())
+    P.close()
+
     b.close()
 
 print("\n%d failure(s)" % len(FAILS) + (": " + ", ".join(FAILS) if FAILS else ""))

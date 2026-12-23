@@ -218,12 +218,7 @@ function SetupGuide({ menu, printing }) {
     update((draft) => (draft.setup.done = true));
     closeSetupGuide();
   };
-  useEffect(() => {
-    const onKey = (event) => event.key === "Escape" && !document.querySelector(".help-overlay") && leave();
-    window.addEventListener("keydown", onKey);
-    return () => window.removeEventListener("keydown", onKey);
-  }, []);
-  // the phone's back button: the step before (on the first step it leaves, like the X)
+  // the phone's back button and Escape (15a-back.js, not while typing): the step before (on the first step it leaves, like the X)
   useBackHandler(() => {
     if (index > 0) go(index - 1);
     else leave();

@@ -13,21 +13,28 @@ function materialsSummary(materials) {
 /** One material: its name and two temperatures, saved when a field is left; the bin removes it. */
 function MaterialRow({ material, index, onChange, onRemove }) {
   const [draft, setDraft] = useState(material);
-  useEffect(() => setDraft(material), [material.name, material.hotend, material.bed]);
-  const commit = () => {
-    const name = String(draft.name || "").trim().slice(0, MATERIAL_NAME_MAX);
-    const hotend = Math.round(clamp(Number(draft.hotend) || 0, 0, MATERIAL_HOTEND_MAX));
-    const bed = Math.round(clamp(Number(draft.bed) || 0, 0, MATERIAL_BED_MAX));
+  const row = useCommitOnLeave((typed) => {
+    const name = String(typed.name || "").trim().slice(0, MATERIAL_NAME_MAX);
+    const hotend = clamp(parseDecimal(typed.hotend) || 0, 0, MATERIAL_HOTEND_MAX);
+    const bed = clamp(parseDecimal(typed.bed) || 0, 0, MATERIAL_BED_MAX);
     if (!name) return setDraft(material); // a name is needed: the old one comes back
     if (name !== material.name || hotend !== material.hotend || bed !== material.bed) onChange({ name, hotend, bed });
     else setDraft(material);
-  };
+  });
+  useEffect(() => {
+    setDraft(material);
+    row.type(null);
+  }, [material.name, material.hotend, material.bed]);
   const field = (key, extra) =>
     h("input", {
       className: "oui-field material-row__" + key,
       value: draft[key],
-      onChange: (event) => setDraft({ ...draft, [key]: event.target.value }),
-      onBlur: commit,
+      onChange: (event) => {
+        const next = { ...draft, [key]: event.target.value };
+        setDraft(next);
+        row.type(next);
+      },
+      onBlur: row.save,
       onKeyDown: (event) => event.key === "Enter" && event.target.blur(),
       "data-material-field": key,
       ...extra,
@@ -62,7 +69,7 @@ function MaterialsPage() {
         h("div", { className: "material-row material-row--head", "aria-hidden": "true" }, h("span", null, tx("Name")), h("span", null, tx("Nozzle")), h("span", null, tx("Bed")), h("span")),
         materials.map((material, index) =>
           h(MaterialRow, {
-            key: index + ":" + material.name,
+            key: index, // 1.201.13: not the name: a renamed row stays, and keeps the focus
             material,
             index,
             onChange: (value) => set((list) => (list[index] = value)),

@@ -507,6 +507,7 @@
  "Delete {name}": "Удалить {name}",
  "Deleted": "Удалено",
  "Deleted: ": "Удалено: ",
+ "Deleted: it is not saved": "Удалено: не сохраняется",
  "Deletes the file for good": "Удаляет файл навсегда",
  "Depth (Y)": "Глубина (Y)",
  "Deselect all": "Снять выделение",

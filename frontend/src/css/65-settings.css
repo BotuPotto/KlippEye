@@ -100,6 +100,7 @@
 
 /* ---- groups of controls ---- */
 .set-group { display: flex; flex-direction: column; gap: 10px; }
+.set-form { display: flex; flex-direction: column; gap: 10px; } /* 1.201.13: the password fields and their button */
 .set-group__label { margin: 4px 6px 0; font-size: 12px; font-weight: 600; letter-spacing: 0.04em; color: var(--oui-text-3); }
 .set-group__note { margin: 0 6px; font-size: 12px; line-height: 1.45; color: var(--oui-text-3); }
 .set-group__note--warn { color: var(--oui-warn); }

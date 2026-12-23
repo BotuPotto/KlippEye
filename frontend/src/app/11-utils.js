@@ -6,6 +6,11 @@
 const noop = () => {};
 
 const clamp = (value, min, max) => Math.max(min, Math.min(max, value));
+/** A number typed by hand, with a point or a comma; NaN for an empty box or anything else. */
+const parseDecimal = (text) => {
+  const clean = String(text).trim().replace(",", ".");
+  return clean === "" ? NaN : Number(clean);
+};
 
 const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 

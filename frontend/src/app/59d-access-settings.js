@@ -163,6 +163,15 @@ function PasswordField({ label, value, onChange, autoComplete, id, shake }) {
   );
 }
 
+/** 1.201.13: Enter in a password field presses the button (and password managers see a form). */
+function PasswordForm({ onSubmit, children }) {
+  const submit = (event) => {
+    event.preventDefault();
+    onSubmit();
+  };
+  return h("form", { className: "set-form", onSubmit: submit }, children);
+}
+
 function AccessMessage({ result }) {
   if (!result) return null;
   return h("div", { className: cx("set-status", result.ok ? "set-status--ok" : "set-status--warn"), role: result.ok ? "status" : "alert" }, h("span", { className: "set-status__dot" }), result.message);
@@ -242,10 +251,14 @@ function AccessPage({ active }) {
           : tx("Optional. Without a password anyone who reaches the dashboard from your network (or the VPN) can control the printer. With a password every device asks for it once, then remembers it for 6 months."),
       },
       h("div", { className: cx("set-status", info.enabled ? "set-status--ok" : "set-status--warn") }, h("span", { className: "set-status__dot" }), info.enabled ? tx("Password on") : tx("Password off")),
+      h(
+        PasswordForm,
+        { onSubmit: setPassword },
       info.enabled && h(PasswordField, { label: tx("Current password"), value: current, onChange: setCurrent, autoComplete: "current-password", id: "access-current", shake: feedback.shakeOf("current") }),
       h(PasswordField, { label: info.enabled ? tx("New password") : tx("Password (at least {min} characters)", { min }), value: first, onChange: setFirst, autoComplete: "new-password", id: "access-new", shake: feedback.shakeOf("new") }),
       h(PasswordField, { label: tx("Repeat the password"), value: second, onChange: setSecond, autoComplete: "new-password", id: "access-repeat" }),
-      h(MorphButton, { className: "oui-btn oui-btn--primary oui-btn--block", "data-access-set": "1", disabled: busy || (!first && !feedback.done), onClick: setPassword, busy: feedback.saving, done: feedback.done, doneIcon: h(Icons.Check, { size: 14 }), label: info.enabled ? tx("Change the password") : tx("Turn on the password"), doneLabel: tx("Done") }),
+      h(MorphButton, { type: "submit", className: "oui-btn oui-btn--primary oui-btn--block", "data-access-set": "1", disabled: busy || (!first && !feedback.done), busy: feedback.saving, done: feedback.done, doneIcon: h(Icons.Check, { size: 14 }), label: info.enabled ? tx("Change the password") : tx("Turn on the password"), doneLabel: tx("Done") }),
+      ),
       h(AccessMessage, { result }),
     ),
     info.enabled && h(GuestPasswordGroup, { info, min, onChanged: reload }),
@@ -317,10 +330,14 @@ function GuestPasswordGroup({ info, min, onChanged }) {
         note: tx("A second password, for who should only look: the printer's state, the camera, the files and the history. Guests cannot send commands, start or stop prints, or read the configuration and the settings."),
       },
       h("div", { className: cx("set-status", info.guest_enabled ? "set-status--ok" : "set-status--warn") }, h("span", { className: "set-status__dot" }), info.guest_enabled ? tx("Guest password on") : tx("Guest password off")),
+      h(
+        PasswordForm,
+        { onSubmit: set },
       h(PasswordField, { label: tx("Main password"), value: current, onChange: setCurrent, autoComplete: "current-password", id: "guest-current", shake: feedback.shakeOf("current") }),
       h(PasswordField, { label: info.guest_enabled ? tx("New guest password") : tx("Guest password (at least {min} characters)", { min }), value: first, onChange: setFirst, autoComplete: "new-password", id: "guest-new", shake: feedback.shakeOf("new") }),
       h(PasswordField, { label: tx("Repeat the password"), value: second, onChange: setSecond, autoComplete: "new-password", id: "guest-repeat" }),
-      h(MorphButton, { className: "oui-btn oui-btn--primary oui-btn--block", "data-guest-set": "1", disabled: busy || ((!first || !current) && !feedback.done), onClick: set, busy: feedback.saving, done: feedback.done, doneIcon: h(Icons.Check, { size: 14 }), label: info.guest_enabled ? tx("Change the guest password") : tx("Turn on the guest password"), doneLabel: tx("Done") }),
+      h(MorphButton, { type: "submit", className: "oui-btn oui-btn--primary oui-btn--block", "data-guest-set": "1", disabled: busy || ((!first || !current) && !feedback.done), busy: feedback.saving, done: feedback.done, doneIcon: h(Icons.Check, { size: 14 }), label: info.guest_enabled ? tx("Change the guest password") : tx("Turn on the guest password"), doneLabel: tx("Done") }),
+      ),
       info.guest_enabled && h("button", { type: "button", className: "oui-btn oui-btn--danger-soft oui-btn--block", "data-guest-remove": "1", disabled: busy || !current, onClick: () => run("/api/auth/guest/remove", { current }, tx("Guest password removed: guests are logged out.")) }, tx("Remove the guest password")),
       h(AccessMessage, { result }),
     ),

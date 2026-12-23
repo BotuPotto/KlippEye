@@ -179,6 +179,20 @@ with sync_playwright() as p:
     P.pg.screenshot(path=out + "/desktop.png")
     ok("desktop: no page errors", not errs(P), errs(P)[:2])
     P.close()
+    # 1.201.13: a note typed and the sheet closed (Escape, the phone's back) is saved, once
+    for n, (close, label) in enumerate(((lambda pg: pg.keyboard.press("Escape"), "Escape"), (lambda pg: pg.evaluate("() => window.klippeyeBack()"), "the phone's back"))):
+        P = open_history(b)
+        wait_until(lambda: len(rows(P)) == 6)
+        P.pg.locator('.history-row[data-job="000006"]').click()
+        P.pg.locator(".history-job .history-note__input").fill("Kept %d" % n)
+        P.take_reqs()
+        close(P.pg)
+        ok("1.201.13: a note typed, then %s: saved" % label, wait_until(lambda: db().get("klippeye/history_notes", {}).get("000006") == "Kept %d" % n), db().get("klippeye/history_notes"))
+        P.pg.wait_for_timeout(600)
+        writes = [r for r in P.take_reqs() if r["m"] == "POST" and "history_notes" in (str(r["b"]) + r["u"])]
+        ok("... once", len(writes) == 1, writes)
+        P.close()
+
     b.close()
 
 print("\n%d failure(s)" % len(FAILS) + (": " + ", ".join(FAILS) if FAILS else ""))

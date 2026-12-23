@@ -474,9 +474,8 @@ function historyJobRows(job) {
 function HistoryNote({ value, onSave }) {
   const [text, setText] = useState(value || "");
   const [state, setState] = useState("");
-  useEffect(() => setText(value || ""), [value]);
-  const commit = async () => {
-    const clean = text.trim();
+  const field = useCommitOnLeave(async (typed) => {
+    const clean = typed.trim();
     if (clean === (value || "")) return;
     setState(tx("Saving..."));
     try {
@@ -484,13 +483,18 @@ function HistoryNote({ value, onSave }) {
       setState(tx("Saved ✓"));
     } catch (error) {
       setState(tx("Error: ") + (error.message || error));
+      toast.action(tx("Error: ") + (error.message || error)); // the sheet may be closed by now
     }
-  };
+  });
+  useEffect(() => {
+    setText(value || "");
+    field.type(null);
+  }, [value]);
   return h(
     "label",
     { className: "set-field history-note" },
     h("span", { className: "set-field__label" }, tx("Note")),
-    h("textarea", { className: "oui-field set-field__input history-note__input", rows: 2, maxLength: HISTORY_NOTE_MAX, value: text, placeholder: tx("e.g. new spool, warping in a corner…"), onChange: (event) => setText(event.target.value), onBlur: commit }),
+    h("textarea", { className: "oui-field set-field__input history-note__input", rows: 2, maxLength: HISTORY_NOTE_MAX, value: text, placeholder: tx("e.g. new spool, warping in a corner…"), onChange: (event) => (setText(event.target.value), field.type(event.target.value)), onBlur: field.save }),
     h("span", { className: "set-field__hint" }, state || tx("Kept on the Raspberry: every device sees it.")),
   );
 }
