@@ -29,17 +29,23 @@ const SYSTEM_STATS_POLL_MS = 5000;
    Moonraker access
    ------------------------------------------------------------------------- */
 
-/** Moonraker's `result` (or the whole body); null when the request fails. */
-async function fetchResult(url, options) {
+/** Moonraker's `result` (or the whole body) as { data }; a request that fails says why: { error, status }. */
+async function readResult(url, options) {
+  let status = 0;
   try {
     const response = await fetchFresh(url, { timeout: SYSTEM_READ_TIMEOUT_MS, ...options });
-    if (!response.ok) throw new Error(url + " " + response.status);
-    const json = await response.json();
-    return json.result !== undefined ? json.result : json;
-  } catch (error) {
-    return null;
-  }
+    status = response.status;
+    if (!response.ok && status < 502) return { error: await responseError(response), status };
+    if (response.ok) {
+      const json = await response.json();
+      return { data: json.result !== undefined ? json.result : json };
+    }
+  } catch (error) {}
+  return { error: tx("Moonraker does not answer: try again shortly."), status };
 }
+
+/** `data` alone; null when the request fails. */
+const fetchResult = async (url, options) => (await readResult(url, options)).data || null;
 
 async function loadMcuStatus() {
   try {
@@ -57,13 +63,14 @@ async function loadMcuStatus() {
 
 async function loadSystemInfo() {
   const [system, proc, printer, updates] = await Promise.all([
-    fetchResult("/machine/system_info"),
+    readResult("/machine/system_info"),
     fetchResult("/machine/proc_stats"),
     fetchResult("/printer/info"),
-    fetchResult("/machine/update/status"),
+    readResult("/machine/update/status"),
   ]);
   const mcus = await loadMcuStatus();
-  return { system: system && system.system_info ? system.system_info : system, proc, printer, updates, mcus };
+  const info = system.data && system.data.system_info ? system.data.system_info : system.data;
+  return { system: info, proc, printer, updates: updates.data, mcus, failed: { system, updates } };
 }
 
 /**
@@ -514,7 +521,7 @@ function useUpdateDialog() {
     }
     progress(100, tx("Completed!"));
     log(tx("Completed!"));
-    showDone(h(ResultBox, { tone: "ok", title: doneTitle, text: pageHolds.size ? tx("Not reloaded: you have unsaved changes.") : tx("Release {release}: reloading the page...", { release: result.info.release }) }));
+    showDone(h(ResultBox, { tone: "ok", title: doneTitle, text: pageHolds.size ? heldWords() : tx("Release {release}: reloading the page...", { release: result.info.release }) }));
     return setTimeout(reloadPage, BACKEND_RELOAD_DELAY_MS);
   };
 
@@ -680,6 +687,10 @@ function SystemCard({ label, sublabel, actions, children }) {
 }
 const LoadingCard = ({ label, text }) => h(Card, null, h(SectionTitle, null, label), h("div", { className: "oui-caption mt-2" }, text));
 
+/** 1.201.14: a card that could not be read says why; `onRetry` is left out when asking again cannot help. */
+const FailedCard = ({ label, text, onRetry }) =>
+  h(Card, null, h(SectionTitle, null, label), h("div", { className: "oui-tile oui-tile--danger history-error", role: "alert" }, h("div", { className: "oui-notice" }, text), onRetry && h("button", { type: "button", className: "oui-btn oui-btn--sm", "data-retry": "", onClick: onRetry }, tx("Retry"))));
+
 function StatBox({ label, value, percent, tone, footnote }) {
   return h(
     "div",
@@ -692,7 +703,7 @@ function StatBox({ label, value, percent, tone, footnote }) {
 }
 
 function HostCard({ data, onRefresh }) {
-  if (!data.system && !data.proc) return h(LoadingCard, { label: "Host", text: tx("Loading...") });
+  if (!data.system) return h(FailedCard, { label: "Host", text: data.failed.system.error || tx("Moonraker does not answer: try again shortly."), onRetry: onRefresh });
   const host = describeHost(data.system, data.proc);
   return h(
     SystemCard,
@@ -713,11 +724,15 @@ function HostCard({ data, onRefresh }) {
 function McuCard({ data }) {
   const printer = data.printer || {};
   const mcus = data.mcus || {};
-  const names = Object.keys(mcus).length ? Object.keys(mcus) : ["mcu"];
+  // 1.201.14: Klipper names the board it lost in the words of its shutdown
+  const fault = printer.state === "shutdown" || printer.state === "error" ? printer.state_message || "" : "";
+  const lost = (name) => fault.includes("Lost communication with MCU '" + name.replace(/^mcu /, "") + "'");
+  const names = Object.keys(mcus); // none: the list could not be read, and nothing is made up
   return h(
     SystemCard,
-    { label: tx("MCU and firmware"), sublabel: "Klipper " + (printer.software_version || "") },
-    h(
+    { label: tx("MCU and firmware"), sublabel: printer.software_version ? "Klipper " + printer.software_version : "" },
+    !names.length && h("div", { className: "oui-caption" }, tx("not known yet")),
+    names.length > 0 && h(
       "div",
       { className: "oui-list" },
       names.map((name) => {
@@ -725,8 +740,10 @@ function McuCard({ data }) {
         return h(
           "div",
           { key: name, className: "mcu-row" },
-          h("div", { className: "min-w-0" }, h("div", { className: "oui-label" }, name), h("div", { className: "mcu-row__version" }, info.mcu_version || info.version || printer.software_version || "-")),
-          h("span", { className: "oui-badge oui-badge--ok" }, h("span", { className: "oui-dot" }), tx("Connected")),
+          h("div", { className: "min-w-0" }, h("div", { className: "oui-label" }, name), h("div", { className: "mcu-row__version" }, info.mcu_version || "-")),
+          info.mcu_version && !lost(name)
+            ? h("span", { className: "oui-badge oui-badge--ok" }, h("span", { className: "oui-dot" }), tx("Connected"))
+            : h("span", { className: "oui-badge oui-badge--danger" }, h("span", { className: "oui-dot" }), tx("Disconnected")),
         );
       }),
     ),
@@ -768,8 +785,16 @@ function UpdateRow({ component, onUpdate, onRollback, checking }) {
 }
 
 // 1.196: while a check runs the button spins and the actions wait, so an update never starts on what is being re-read
-function UpdatesCard({ data, controller, onCheck, checking }) {
-  if (!data.updates) return h(LoadingCard, { label: tx("Updates"), text: tx("Loading...") });
+function UpdatesCard({ data, controller, onCheck, checking, onRetry }) {
+  if (!data.updates) {
+    // 1.201.14: without [update_manager] in moonraker.conf there is no such address, and asking again finds none either
+    const missing = data.failed.updates.status === 404;
+    return h(FailedCard, {
+      label: tx("Updates"),
+      text: missing ? tx("Moonraker's update manager is not set up: add [update_manager] to moonraker.conf and restart Moonraker.") : data.failed.updates.error || tx("Moonraker does not answer: try again shortly."),
+      onRetry: missing ? null : onRetry,
+    });
+  }
   const { components, availableCount, busy } = describeUpdates(data.updates);
   return h(
     SystemCard,
@@ -803,6 +828,8 @@ function useSystemData() {
       updateSocket.onRefreshed = noop;
     };
   }, []);
+
+  useEffect(() => onKlipperReady(reload), []); // 1.201.14: a board gives no version while Klipper starts
 
   // CPU and memory change all the time: read again every 5 seconds while the page is open (only those, 1.24)
   useEffect(() => {
@@ -857,7 +884,7 @@ function SystemPage({ controller, onEditFile }) {
         h(HostCard, { data, onRefresh: reload }),
         h(McuCard, { data }),
         h(PeripheralsCard),
-        h(UpdatesCard, { data, controller, onCheck: checkForUpdates, checking }),
+        h(UpdatesCard, { data, controller, onCheck: checkForUpdates, checking, onRetry: reload }),
         h(LogsCard, { onEditFile }), // 1.113: the logs are system things (they were on the Config page)
         h(PluginPagesCard),
       )

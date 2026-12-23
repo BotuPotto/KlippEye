@@ -74,6 +74,8 @@ def remaining_seconds(print_duration, fraction, filament_used, metadata):
     Written twice: estimateRemainingSeconds in frontend/src/app/45-print-progress.js."""
     meta = metadata or {}
     duration, fraction, used = print_duration or 0, fraction or 0, filament_used or 0
+    if fraction >= 1:  # 1.201.14: the file is read (the end macro runs): nothing says how long is left
+        return None
     total, estimated = meta.get("filament_total"), meta.get("estimated_time")
 
     def usable(value):

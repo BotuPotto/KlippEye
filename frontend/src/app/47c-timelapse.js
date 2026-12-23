@@ -336,6 +336,7 @@ function TimelapseVideoRow({ video, onPlay, onDelete }) {
 
 function TimelapseVideosCard({ timelapse, onPlay, onDelete }) {
   const { videos, frames, settings } = timelapse;
+  const [shown, setShown] = useState(FILES_SHOWN_STEP);
   const waitingFrames = frames > 0 && !(settings && settings.autorender && timelapse.rendering);
   return h(
     Card,
@@ -349,7 +350,8 @@ function TimelapseVideosCard({ timelapse, onPlay, onDelete }) {
         h("span", { className: "timelapse-frames__text" }, timelapse.rendering ? tx("Making the video… it appears here when ready.") : frames === 1 ? tx("1 frame of the last print, not a video yet") : tx("{count} frames of the last print, not a video yet", { count: frames })),
         !timelapse.rendering && h("button", { type: "button", className: "oui-btn oui-btn--sm oui-btn--primary timelapse-render", onClick: timelapse.render }, tx("Make the video")),
       ),
-    timelapse.error && !settings ? h("div", { className: "oui-caption" }, timelapse.error) : !settings ? h("div", { className: "oui-caption" }, tx("Loading...")) : videos.length === 0 ? h("div", { className: "oui-caption timelapse-empty" }, tx("No video yet: with the timelapse on, each print makes one.")) : h("div", { className: "timelapse-list" }, videos.map((video) => h(TimelapseVideoRow, { key: video.path, video, onPlay, onDelete }))),
+    timelapse.error && !settings ? h("div", { className: "oui-caption" }, timelapse.error) : !settings ? h("div", { className: "oui-caption" }, tx("Loading...")) : videos.length === 0 ? h("div", { className: "oui-caption timelapse-empty" }, tx("No video yet: with the timelapse on, each print makes one.")) : h("div", { className: "timelapse-list" }, videos.slice(0, shown).map((video) => h(TimelapseVideoRow, { key: video.path, video, onPlay, onDelete }))),
+    h(ShowMore, { left: videos.length - shown, onClick: () => setShown(shown + FILES_SHOWN_STEP) }),
   );
 }
 

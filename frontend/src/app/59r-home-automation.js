@@ -7,6 +7,29 @@
 
 const MQTT_FORM_KEYS = ["enabled", "host", "port", "tls", "username", "base_topic", "discovery", "discovery_prefix", "commands", "allow_cancel"];
 
+/** What this page read last: the line of the settings menu shows it and asks for nothing (null: not read yet). */
+const mqttStore = (() => {
+  const listeners = new Set();
+  let info = null;
+  const set = (next) => {
+    info = next;
+    listeners.forEach((fn) => fn());
+  };
+  return {
+    set,
+    /** A state already known is asked once more; an unknown one is not asked for. */
+    async refresh() {
+      if (!info) return;
+      try {
+        const response = await fetchFresh("/api/mqtt", { timeout: BACKEND_READ_TIMEOUT_MS });
+        if (response.ok) set(await response.json());
+      } catch (error) {}
+    },
+    subscribe: (fn) => (listeners.add(fn), () => listeners.delete(fn)),
+    snapshot: () => info,
+  };
+})();
+
 function HomeAutomationPage() {
   const [info, setInfo] = useState(null);
   const [form, setForm] = useState(null);
@@ -28,6 +51,9 @@ function HomeAutomationPage() {
   useEffect(() => {
     return startPolling(load, 5000); // the connection's state, while the page is open
   }, [load]);
+  useEffect(() => {
+    if (info && !info.guest && !info.missing) mqttStore.set(info);
+  }, [info]);
 
   if (!info) return h("div", { className: "set-status" }, h("span", { className: "set-status__dot" }), tx("Reading…"));
   if (info.guest) return h("div", { className: "set-status set-status--warn" }, h("span", { className: "set-status__dot" }), tx("Guests can only look: log in with the main password to command the printer."));

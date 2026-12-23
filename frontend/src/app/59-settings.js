@@ -134,6 +134,10 @@ function settingsSummary(page, settings, backendState) {
       return cameraCalibrationSummary(backendState.camcal);
     case "access":
       return accessSummary(backendState.access);
+    case "homeauto": {
+      const mqtt = backendState.mqtt; // not read yet: the line says nothing
+      return !mqtt ? "" : !mqtt.enabled ? tx("Off") : mqtt.running && mqtt.running.connected ? tx("Connected") : tx("Disconnected");
+    }
     case "software":
       return softwareSummary(backendState.version, backendState.update, appUpdateWaiting(backendState.app, readInstalledApp()));
     case "printer":
@@ -307,7 +311,9 @@ function SettingsHome({ menu }) {
     };
   }, []);
   const shown = (entry) => !entry.component || (components && components.has(entry.component));
-  const backendState = { version: useBackendVersion(true), update: useProgramUpdate(true), app: useAppRelease(true), access: useAccessStatus(true)[0], recordings: useBackendJson("/api/recordings", true, BACKEND_POLL_MS), camcal: useBackendJson("/api/camera/calibration", true, BACKEND_POLL_MS) };
+  const mqtt = useSyncExternalStore(mqttStore.subscribe, mqttStore.snapshot);
+  useEffect(() => void mqttStore.refresh(), []); // the broker may have dropped since that page was open
+  const backendState = { mqtt, version: useBackendVersion(true), update: useProgramUpdate(true), app: useAppRelease(true), access: useAccessStatus(true)[0], recordings: useBackendJson("/api/recordings", true, BACKEND_POLL_MS), camcal: useBackendJson("/api/camera/calibration", true, BACKEND_POLL_MS) };
   return h(
     React.Fragment,
     null,

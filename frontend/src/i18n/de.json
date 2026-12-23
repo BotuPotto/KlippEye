@@ -3280,5 +3280,7 @@
  "Phase correction: verification finished, motor vibration {message}": "Phasenkorrektur: Überprüfung beendet, Motorvibration {message}",
  "Phase correction: verification failed: {message}": "Phasenkorrektur: Überprüfung fehlgeschlagen: {message}",
  "Phase correction: verification stopped": "Phasenkorrektur: Überprüfung gestoppt",
- "Printer error: {message}": "Druckerfehler: {message}"
+ "Printer error: {message}": "Druckerfehler: {message}",
+ "Moonraker's update manager is not set up: add [update_manager] to moonraker.conf and restart Moonraker.": "Die Update-Verwaltung von Moonraker ist nicht eingerichtet: Füge [update_manager] in moonraker.conf ein und starte Moonraker neu.",
+ "Not reloaded: a file is still being sent.": "Nicht neu geladen: Eine Datei wird noch gesendet."
 }

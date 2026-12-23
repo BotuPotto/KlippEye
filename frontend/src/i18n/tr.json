@@ -3280,5 +3280,7 @@
  "Phase correction: verification finished, motor vibration {message}": "Faz düzeltme: doğrulama bitti, motor titreşimi {message}",
  "Phase correction: verification failed: {message}": "Faz düzeltme: doğrulama başarısız: {message}",
  "Phase correction: verification stopped": "Faz düzeltme: doğrulama durduruldu",
- "Printer error: {message}": "Yazıcı hatası: {message}"
+ "Printer error: {message}": "Yazıcı hatası: {message}",
+ "Moonraker's update manager is not set up: add [update_manager] to moonraker.conf and restart Moonraker.": "Moonraker'ın güncelleme yöneticisi kurulu değil: moonraker.conf dosyasına [update_manager] ekleyip Moonraker'ı yeniden başlatın.",
+ "Not reloaded: a file is still being sent.": "Yeniden yüklenmedi: bir dosya hâlâ gönderiliyor."
 }

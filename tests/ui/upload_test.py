@@ -163,6 +163,28 @@ with sync_playwright() as p:
         ok(tag + "config: Retry succeeds", wait_until(lambda: row(P, "two.cfg").count() == 0 or row(P, "two.cfg").get_attribute("data-state") == "done", 6))
         ok(tag + "config: the folder lists the new files", wait_until(lambda: {"one.cfg", "two.cfg", "three.cfg"} <= set(P.pg.locator(".cfg-row__name").all_inner_texts()), 6), P.pg.locator(".cfg-row__name").all_inner_texts())
         P.close()
+    # ---- 1.201.14: a reload waits for the upload (here the pull to refresh; Klipper coming back goes the same way)
+    P = fresh(b, "files", 390)
+    PULL = """() => new Promise((done) => { const el = document.querySelector('.files-sort'); const r = el.getBoundingClientRect();
+      const mk = (type, y) => { const t = new Touch({ identifier: 1, target: el, clientX: r.left + 150, clientY: y });
+        return new TouchEvent(type, { bubbles: true, cancelable: true, touches: type === 'touchend' ? [] : [t], changedTouches: [t] }); };
+      el.dispatchEvent(mk('touchstart', r.top + 10));
+      [40, 90, 150, 230, 300].forEach((dy, i) => setTimeout(() => el.dispatchEvent(mk('touchmove', r.top + 10 + dy)), 30 * (i + 1)));
+      setTimeout(() => { el.dispatchEvent(mk('touchend', r.top + 310)); done(); }, 250); })"""
+    mock.set(upload_delay=0.4)
+    P.pg.evaluate("() => { window.__marker = 1; }")
+    P.pg.locator("input[type=file]").first.set_input_files([FILE("slow.gcode", 3 * 1024 * 1024)])
+    wait_until(lambda: row(P, "slow.gcode").count() == 1)
+    P.pg.evaluate(PULL)
+    P.pg.wait_for_timeout(1500)
+    ok("1.201.14: no reload while a file is uploading", P.pg.evaluate("() => window.__marker === 1") and row(P, "slow.gcode").get_attribute("data-state") == "sending")
+    said = P.pg.locator(".toast").all_inner_texts()
+    ok("1.201.14: ... and it says why: a file is still being sent", any("Pagina non ricaricata: un file è ancora in invio." in t for t in said), said)
+    mock.set(upload_delay=0)
+    wait_until(lambda: row(P, "slow.gcode").count() == 0, 30)
+    P.pg.evaluate(PULL)
+    ok("... and after it the page reloads again", wait_until(lambda: P.pg.evaluate("() => !window.__marker"), 8))
+    P.close()
     b.close()
 
 print("\nFAILED: %d" % len(FAILS) if FAILS else "\nALL PASS")

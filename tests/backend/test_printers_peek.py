@@ -52,7 +52,8 @@ check("summary with little known: standby, the logo of KlippEye, progress from t
 LEFT = [(600, 0.25, 0, None, 1800), (600, 0.25, 1000, {"filament_total": 3000, "estimated_time": 1800}, 1418), (20, 0.5, 0, None, 20),
         (600, 0.01, 0, {"estimated_time": 900}, 300), (600, 0.25, 4000, {"filament_total": 3000}, 1800), (2000, 0.5, 0, {"estimated_time": 1800}, 2000),
         (0, 0, 0, {"estimated_time": 900}, 900), (600, 0, 0, None, None), (600, 1, 0, None, None), (None, None, None, {}, None),
-        (10692, 0.99, 0, {"estimated_time": 14400}, 144)]  # the slicer said 4 h, the print takes 3: at 99 % under 3 minutes
+        (10692, 0.99, 0, {"estimated_time": 14400}, 144),
+        (10800, 1, 4200, {"filament_total": 4000, "estimated_time": 14400}, None)]  # 1.201.14: the end macro runs (the purge line beat the slicer's total)  # the slicer said 4 h, the print takes 3: at 99 % under 3 minutes
 got = [None if v is None else round(v) for v in (pp.remaining_seconds(*row[:4]) for row in LEFT)]
 check("1.201.9: remaining_seconds: the average of the estimates that apply, else the plain division, else nothing", got == [row[4] for row in LEFT], got)
 

@@ -37,6 +37,9 @@ async function loadServices() {
 
 const PRINT_WARNING = tx("A print is running: it will fail!");
 
+/** 1.201.14: only what takes Klipper or the Raspberry down stops a print: not Moonraker, KlippEye, a camera, the notifier. */
+const stopsPrint = (kind, service) => ["klipper", "firmware", "reboot", "shutdown"].includes(kind) || ((kind === "restart" || kind === "stop") && /^klipper([-_]\d+)?$/.test(service || ""));
+
 /** What each confirmation says. `always`: asked even when nothing prints. `service`: the systemd name, for the ones that need their own words. */
 function powerConfirmation(kind, label, service) {
   if (kind === "restart" && service === "klippeye") {
@@ -214,7 +217,7 @@ function PowerMenuDialogs({ menu, klipper }) {
       tone: "danger",
       icon: h(Icons.Power),
       title: confirmation ? confirmation.title : "",
-      subtitle: menu.printing ? PRINT_WARNING : "",
+      subtitle: menu.printing && pending && stopsPrint(pending.kind, pending.service) ? PRINT_WARNING : "",
       message: confirmation ? confirmation.message : "",
       confirmLabel: confirmation ? confirmation.confirmLabel : "",
       onConfirm: menu.confirm,

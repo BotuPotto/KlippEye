@@ -3280,5 +3280,7 @@
  "Phase correction: verification finished, motor vibration {message}": "Корекція фази: перевірку завершено, вібрація мотора {message}",
  "Phase correction: verification failed: {message}": "Корекція фази: перевірка не вдалася: {message}",
  "Phase correction: verification stopped": "Корекція фази: перевірку зупинено",
- "Printer error: {message}": "Помилка принтера: {message}"
+ "Printer error: {message}": "Помилка принтера: {message}",
+ "Moonraker's update manager is not set up: add [update_manager] to moonraker.conf and restart Moonraker.": "Менеджер оновлень Moonraker не налаштований: додайте [update_manager] до moonraker.conf і перезапустіть Moonraker.",
+ "Not reloaded: a file is still being sent.": "Сторінку не перезавантажено: файл ще надсилається."
 }

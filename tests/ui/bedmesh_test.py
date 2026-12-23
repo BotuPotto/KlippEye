@@ -140,6 +140,24 @@ with sync_playwright() as p:
     ok("desktop: the card on the Calibrazione page", wait_until(lambda: P.pg.locator(".desk-col .mesh-card").count() == 1))
     P.pg.locator(".desk-col .mesh-card").screenshot(path=out + "/desktop.png")
     P.close()
+    # 1.201.14: Klipper restarting answers 503 for a while; a profile edited by hand meanwhile is read when it is back.
+    # Only the whole of bed_mesh changes: what the card watches stays as it was, as after a real restart
+    P = fresh(b)
+    wait_until(lambda: profiles(P) == ["default", "adaptive"])
+    now = {"down": True}
+    def restart(route):
+        if now["down"]: return route.fulfill(status=503, content_type="application/json", body='{"error":{"code":503,"message":"Klippy Host not connected"}}')
+        answer = route.fetch()
+        body = answer.json()
+        if route.request.url.endswith("query?bed_mesh"): body["result"]["status"]["bed_mesh"]["profiles"]["edited_by_hand"] = {}
+        route.fulfill(response=answer, json=body)
+    P.page_errors_expected = True
+    P.pg.route("**/printer/objects/query?bed_mesh*", restart)
+    P.pg.wait_for_timeout(6000)
+    now["down"] = False
+    ok("1.201.14: Klipper back after a restart: the profiles are read again", wait_until(lambda: "edited_by_hand" in profiles(P), 10), profiles(P))
+    P.close()
+
     b.close()
 
 print("\n%d failure(s)" % len(FAILS) + (": " + ", ".join(FAILS) if FAILS else ""))

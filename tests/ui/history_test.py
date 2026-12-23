@@ -208,6 +208,40 @@ with sync_playwright() as p:
         ok("... once", len(writes) == 1, writes)
         P.close()
 
+    # 1.201.14: an open history asks for one job, and for the list only when that job changed
+    mock.reset()
+    P = Page(b, mock, 390, 844)
+    CUR[0] = P
+    P.ctx.add_init_script("const tick = window.setInterval; window.setInterval = (fn, ms) => tick(fn, ms === 30000 ? 700 : ms);")
+    P.goto("files", 1800)
+    P.pg.locator('[data-files-section="history"]').click()
+    wait_until(lambda: len(rows(P)) == 6)
+    P.pg.wait_for_timeout(900)
+    lists = lambda reqs: [r["u"] for r in reqs if r["u"].startswith("/server/history/list")]
+    P.take_reqs(); P.pg.wait_for_timeout(3000)
+    quiet = P.take_reqs()
+    ok("1.201.14: nothing new: one job at each look, not the list", len(lists(quiet)) >= 2 and all("limit=1&" in u for u in lists(quiet)), lists(quiet))
+    mock.set(history_added=[{"job_id": "0000AA", "filename": "New.gcode", "status": "completed", "exists": True, "start_time": time.time() - 30, "end_time": time.time(), "print_duration": 20, "total_duration": 30, "filament_used": 10, "metadata": {}}])
+    ok("... a new print: the list is read and shows it", wait_until(lambda: len(rows(P)) == 7 and "New" in rows(P)[0], 8), rows(P)[:2])
+    ok("... with one request for the whole list", len([u for u in lists(P.take_reqs()) if "limit=200" in u]) == 1)
+    P.close()
+
+    # 1.201.14: more prints than one page of Moonraker's: all of them are read
+    mock.reset()
+    older = [{"job_id": "B%05d" % i, "filename": "Old_%03d.gcode" % i, "status": "completed", "exists": True, "start_time": time.time() - 100000 - i, "end_time": time.time() - 90000 - i, "print_duration": 60, "total_duration": 70, "filament_used": 10, "metadata": {}} for i in range(444)]
+    mock.set(history_added=older[:200] + [older[199]] + older[200:])   # one job at the end of a page and at the start of the next: a print started between the two reads
+    one = json.loads(urllib.request.urlopen(mock.base + "/server/history/list?limit=1").read())["result"]
+    ok("1.201.14: the mock's count is the length of the answer, as Moonraker's", one["count"] == 1, one["count"])
+    P = Page(b, mock, 390, 844)
+    CUR[0] = P
+    P.goto("files", 1800)
+    P.pg.locator('[data-files-section="history"]').click()
+    badge = P.pg.locator(".history-list-card .oui-badge").first
+    ok("... 450 prints: the page knows all of them", wait_until(lambda: "450" in badge.inner_text(), 10), badge.inner_text())
+    P.pg.locator(".history-search").fill("Old_443")
+    ok("... and the search finds the oldest", wait_until(lambda: len(rows(P)) == 1), rows(P)[:2])
+    P.close()
+
     b.close()
 
 print("\n%d failure(s)" % len(FAILS) + (": " + ", ".join(FAILS) if FAILS else ""))

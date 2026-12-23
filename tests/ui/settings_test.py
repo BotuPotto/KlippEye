@@ -802,6 +802,30 @@ with sync_playwright() as p:
     ok("1.201.13: ... and remembered as sent", P.pg.locator(".modal-input").input_value() == "210.5", P.pg.locator(".modal-input").input_value())
     P.close()
 
+    # ====================================================================================== 1.201.14: the MQTT line of the menu
+    line = lambda pg: pg.locator('.set-entry[data-page="homeauto"] .set-entry__meta').inner_text()
+    for mqtt, want in ((dict(enabled=False), "Spenta"), (dict(enabled=True, host="broker", running={"connected": True}), "Connesso"), (dict(enabled=True, host="broker", running={"connected": False, "error": "refused"}), "Scollegato")):
+        P = fresh(b, mqtt=mqtt)
+        pg = P.pg
+        open_menu(P)
+        before = line(pg)
+        go(P, "homeauto"); wait_until(lambda: pg.locator("[data-mqtt-status]").count() == 1); back_if(P); P.settle(600)
+        ok("1.201.14: «Home Assistant / MQTT» in the menu says its own state (%s)" % want, before == "" and wait_until(lambda: line(pg) == want), (before, line(pg)))
+        P.close()
+
+    # 1.201.14: a state already known is asked once more when the menu opens
+    P = fresh(b, mqtt=dict(enabled=True, host="broker", running={"connected": True}))
+    pg = P.pg
+    open_menu(P); go(P, "homeauto"); wait_until(lambda: pg.locator("[data-mqtt-status]").count() == 1); back_if(P); P.settle(600)
+    pg.keyboard.press("Escape"); P.settle(600)
+    mock.set(mqtt=dict(enabled=True, host="broker", running={"connected": False, "error": "refused"}))
+    P.take_reqs(); open_menu(P)
+    ok("1.201.14: the broker dropped: the menu, opened again, says «Scollegato»", wait_until(lambda: line(pg) == "Scollegato"), line(pg))
+    P.settle(1000)
+    asked = [r["u"] for r in P.take_reqs() if r["u"].startswith("/api/mqtt")]
+    ok("... with one request", len(asked) == 1, asked)
+    P.close()
+
     b.close()
 
 print("FAILS:", FAILS if FAILS else "none")

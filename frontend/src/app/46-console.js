@@ -63,7 +63,9 @@ function useConsoleFeed(onStore, onDrop) {
     let socket = null;
     let retryTimer = null;
     let lastSignature = "";
+    let lastLine = ""; // time and text of the newest stored line
     let closed = false;
+    let everOpened = false; // KlippEye's own port has no websocket: there it is tried once a minute, not every 3 s
     let socketLive = false; // open: Moonraker sends the new lines by itself
     let lastRead = 0;
 
@@ -71,12 +73,19 @@ function useConsoleFeed(onStore, onDrop) {
       if (socketLive && !echoPending.current && Date.now() - lastRead < CONSOLE_SAFETY_POLL_MS) return;
       lastRead = Date.now();
       try {
+        // 1.201.14: without live lines the whole store is read only when its newest line changed (and after a command typed here)
+        if (!socketLive && !echoPending.current && lastLine) {
+          const head = await fetchJson("/server/gcode_store?count=1");
+          const newest = ((head.result && head.result.gcode_store) || []).slice(-1)[0];
+          if (!newest || newest.time + "|" + newest.message === lastLine) return;
+        }
         const json = await fetchJson("/server/gcode_store?count=" + CONSOLE_STORE_COUNT);
         const store = (json.result && json.result.gcode_store) || [];
         if (store.length === 0) return;
         store.sort((a, b) => (a.time || 0) - (b.time || 0));
         const last = store[store.length - 1];
-        const signature = store.length + "|" + last.time + "|" + last.message;
+        lastLine = last.time + "|" + last.message;
+        const signature = store.length + "|" + lastLine;
         if (signature !== lastSignature || echoPending.current) {
           lastSignature = signature;
           echoPending.current = false;
@@ -92,7 +101,7 @@ function useConsoleFeed(onStore, onDrop) {
         const protocol = location.protocol === "https:" ? "wss:" : "ws:";
         socket = new WebSocket(protocol + "//" + location.host + "/websocket");
         let opened = false;
-        socket.onopen = () => (opened = socketLive = true); // 1.201.2: nothing to subscribe to, notify_gcode_response just comes
+        socket.onopen = () => (opened = socketLive = everOpened = true); // 1.201.2: nothing to subscribe to, notify_gcode_response just comes
         socket.onmessage = (event) => {
           try {
             const data = JSON.parse(event.data);
@@ -110,7 +119,7 @@ function useConsoleFeed(onStore, onDrop) {
         socket.onclose = () => {
           socketLive = false;
           if (!closed && opened) onDrop(); // 1.201.11: a quick restart of Moonraker falls between two looks at Klipper
-          if (!closed) retryTimer = setTimeout(connect, WEBSOCKET_RETRY_MS);
+          if (!closed) retryTimer = setTimeout(connect, everOpened ? WEBSOCKET_RETRY_MS : WS_RETRY_AFTER_MS);
         };
         socket.onerror = () => {
           socketLive = false;

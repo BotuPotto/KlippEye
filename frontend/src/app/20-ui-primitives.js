@@ -313,9 +313,10 @@ function ToastHost() {
     return () => clearTimeout(timer);
   }, [actionMessage]);
 
+  // 1.201.14: the live region is there before any message, or screen readers do not announce it
   return h(
-    React.Fragment,
-    null,
+    "div",
+    { role: "status", "aria-atomic": "false" },
     h(Presence, null, actionMessage && h("div", { className: "toast toast--action" }, actionMessage)),
     notice.created && h("div", { className: cx("toast toast--notice", notice.visible && "is-visible") }, notice.message),
   );

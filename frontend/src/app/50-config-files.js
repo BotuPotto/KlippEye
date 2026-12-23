@@ -37,10 +37,11 @@ function formatBytes(bytes) {
 }
 
 /** "09/10, 10:53" */
+const fileDateFormatter = new Intl.DateTimeFormat(LOCALE, { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" }); // one for every row
 function formatFileDate(unixSeconds) {
   if (!unixSeconds) return "";
   try {
-    return new Date(unixSeconds * 1000).toLocaleString(LOCALE, { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" });
+    return fileDateFormatter.format(new Date(unixSeconds * 1000));
   } catch (e) {
     return "";
   }

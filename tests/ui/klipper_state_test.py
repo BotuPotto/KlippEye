@@ -330,6 +330,51 @@ with sync_playwright() as p:
         ok(f"[menu {tag}] fits the screen", P.pg.evaluate("() => { const c = document.querySelector('.sheet-overlay--power .sheet-card').getBoundingClientRect(); return c.top >= 0 && c.bottom <= innerHeight && c.left >= 0 && c.right <= innerWidth; }"))
         ok(f"[page {tag}] no page errors", not errs(P), errs(P)[:2]); P.close()
 
+    # ------------------------------------------------------------ 1.201.14: the System page with Moonraker away, a board lost
+    card = lambda P, title: P.pg.locator(".sys-grid .oui-card", has_text=title)
+    P = fresh(tab="sistema", wait=3000, moonraker_down=True)
+    texts = [card(P, t).first.inner_text() for t in ("Host", "Aggiornamenti")]
+    ok("1.201.14: Moonraker down: Host and Updates say why and offer «Riprova»", all("Moonraker non risponde" in t and "Riprova" in t for t in texts), texts)
+    text = card(P, "MCU e firmware").inner_text()
+    ok("... with no list of boards: no row and no badge, only «not known yet»", card(P, "MCU e firmware").locator(".mcu-row").count() == 0 and "non ancora noto" in text and "Scollegato" not in text and "Connesso" not in text, text)
+    mock.set(moonraker_down=False)
+    card(P, "Host").first.locator("[data-retry]").evaluate("e => e.click()")
+    ok("... a retry that works shows the cards", wait_for(P, lambda: "CPU" in card(P, "Host").first.inner_text() and "moonraker" in card(P, "Aggiornamenti").first.inner_text(), 12) is not None, [card(P, t).first.inner_text() for t in ("Host", "Aggiornamenti")])
+    P.close()
+    P = fresh(tab="sistema", wait=3000, no_update_manager=True)
+    text = card(P, "Aggiornamenti").first.inner_text()
+    ok("1.201.14: without [update_manager] the Updates card says so, with no retry that cannot help", "[update_manager]" in text and "Riprova" not in text and "Caricamento" not in text, text)
+    P.close()
+    lost = "Lost communication with MCU 'EBBCan'\nOnce the underlying issue is corrected, use the\n\"FIRMWARE_RESTART\" command"
+    for st, label in ((dict(webhooks="shutdown", webhooks_msg=lost), "Klipper says it lost EBBCan"), (dict(mcu_silent=["mcu EBBCan"]), "EBBCan reports no version")):
+        P = fresh(tab="sistema", wait=3000, **st)
+        rows = card(P, "MCU e firmware").locator(".mcu-row").all_inner_texts()
+        ok("1.201.14: %s: it is not «Connected», the other board is" % label, len(rows) == 2 and "Scollegato" in rows[1] and "Connesso" in rows[0] and "Scollegato" not in rows[0], rows)
+        P.close()
+
+    P = fresh(tab="sistema", wait=3000, webhooks="startup", mcu_silent=["mcu EBBCan"])
+    board = card(P, "MCU e firmware").locator(".mcu-row").nth(1)
+    wait_for(P, lambda: "Scollegato" in board.inner_text(), 8)
+    mock.set(webhooks="ready", mcu_silent=[])
+    ok("1.201.14: Klipper ready again: the boards are read again", wait_for(P, lambda: "Connesso" in board.inner_text(), 15) is not None, board.inner_text())
+    P.close()
+
+    # ------------------------------------------------------------ 1.201.14: the power menu warns only for what stops a print
+    P = fresh(printing=True, services={name: ["active", "running"] for name in ("klipper", "moonraker", "klippeye", "klippeye-notifier", "crowsnest")})
+    warns = {}
+    rows = ("Riavvia Klipper", "Riavvia firmware", "Riavvia il Raspberry", "Spegni il Raspberry")   # their words; the services' buttons have only a name
+    services = ("Riavvia Klipper", "Riavvia Moonraker", "Riavvia Servizio KlippEye", "Riavvia Crowsnest", "Riavvia Notifiche KlippEye")
+    for label, row_of_sheet in [(x, True) for x in rows] + [(x, False) for x in services]:
+        P.pg.locator("button[aria-label='Alimentazione e servizi']").click(); P.idle()
+        sheet = P.pg.locator(".sheet-overlay--power")
+        (sheet.get_by_text(label, exact=True) if row_of_sheet else sheet.locator("button[aria-label='%s']" % label)).click()
+        P.idle()
+        warns[label if row_of_sheet else "service: " + label] = "andrà persa" in P.pg.locator(".confirm-card").inner_text()
+        click(P, "Annulla"); P.idle()
+    quiet = [k for k, v in warns.items() if not v]
+    ok("1.201.14: printing: the warning is for Klipper, firmware, its service and the Raspberry only", quiet == ["service: " + name for name in services[1:]], warns)
+    P.close()
+
     b.close()
 print("\nFAILS:", FAILS if FAILS else "none")
 sys.exit(1 if FAILS else 0)

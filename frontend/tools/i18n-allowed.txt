@@ -180,3 +180,4 @@
 "sudo apt install -y python3-waitress && klippeye "
 "sudo zerotier-cli join NETWORK_ID"
 "timelapse-camera"
+"Lost communication with MCU '"

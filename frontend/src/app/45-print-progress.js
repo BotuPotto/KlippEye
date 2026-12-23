@@ -53,6 +53,7 @@ const usableEstimate = (value) => (value > 0 && isFinite(value) ? value : null);
 function remainingEstimates(printDuration, progress, filamentUsed, meta) {
   const usable = usableEstimate;
   const out = { file: null, filament: null, slicer: null };
+  if (progress >= 1) return out; // 1.201.14: the file is read (the end macro runs): nothing says how long is left
   if (progress > 0.02 && printDuration > 30) out.file = usable((printDuration / progress) * (1 - progress));
   if (meta && meta.filament_total && filamentUsed > 0 && meta.filament_total > filamentUsed) out.filament = usable((printDuration / filamentUsed) * (meta.filament_total - filamentUsed));
   if (meta && meta.estimated_time) out.slicer = usable(meta.estimated_time - printDuration);

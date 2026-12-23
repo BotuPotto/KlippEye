@@ -33,7 +33,7 @@ sometimes reached through a VPN, with the optional password and guest link.
 
 «Seen» means reproduced on the simulated printer, in the browser or with a script; «read» means found in the code.
 
-Numbers 81 to 103 were found later, while the fixes were being made: the same checks went on with an accessibility checker,
+Numbers 81 to 105 were found later, while the fixes were being made: the same checks went on with an accessibility checker,
 wrong data sent to every route, the dictionaries compared with themselves, and the simulated printer set up as other
 printers (a minimal one, a delta, two extruders, no camera).
 
@@ -312,6 +312,16 @@ the value on the right, as in the other lists.
 file's progress, the filament and the slicer's total. When the slicer expects 4 hours and the print takes 3, the first two
 fall to zero and the third stays at one hour, so Home says «21 min» with 2 minutes left. A notification rule «10 minutes
 left» that reads the same figure would never fire. Fix: the slicer's estimate counts less as the print goes on.
+
+**104. The history stops at 200 prints** (read, in Moonraker's code). Moonraker's `count` is the number of jobs in the
+answer, and the page took it for the total: it stopped after the first page of 200. The list, its search, the statistics
+and the charts left out everything older without saying so. Should, dashboard. Fix: stop only on a page shorter than asked
+(2000 jobs at most).
+
+**105. A file listed before Moonraker has read it stays without its figures** (read). The answer of
+`/server/files/metadata` is then a 404, which the page kept as empty metadata: no time, weight or picture while the page
+stays open. With `enable_object_processing` the scan of a large file lasts minutes. Nice, dashboard. Fix: do not keep an
+answer that is an error.
 
 ### Should fix: systems, install, documents
 

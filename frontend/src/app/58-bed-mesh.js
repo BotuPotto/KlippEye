@@ -10,6 +10,9 @@
    ========================================================================== */
 
 const MESH_POLL_MS = 2500;
+/** 1.201.14: what tells that the mesh or its profiles changed (a profile saved or removed waits for SAVE_CONFIG); the whole
+ * of bed_mesh, with every profile's points, is read only then. */
+const MESH_WATCH_QUERY = "bed_mesh=profile_name,probed_matrix&configfile=save_config_pending_items";
 const MESH_ZOOM_RANGE = [0.5, 1.6];
 const MESH_TILT_RANGE = [8, 85]; // the eye's height above the bed, degrees
 const MESH_DEFAULT_VIEW = { tilt: 30, rotation: -28, zoom: 1 };
@@ -24,12 +27,20 @@ function useBedMesh() {
 
   useEffect(() => {
     let cancelled = false;
+    let seen = "";
     const load = async () => {
       try {
-        const status = await moonraker.queryObjects("bed_mesh");
-        // keep the previous object when nothing changed, so the canvas is not redrawn for nothing
-        if (!cancelled && status.bed_mesh) setMesh((previous) => (JSON.stringify(previous) === JSON.stringify(status.bed_mesh) ? previous : status.bed_mesh));
-      } catch (error) {}
+        const signature = JSON.stringify(await moonraker.queryObjects(MESH_WATCH_QUERY));
+        if (signature !== seen) {
+          const status = await moonraker.queryObjects("bed_mesh");
+          if (!cancelled && status.bed_mesh) {
+            seen = signature;
+            setMesh(status.bed_mesh);
+          } else seen = ""; // no mesh in the answer (a 503 while Klipper restarts reads as {}): read it whole again
+        }
+      } catch (error) {
+        seen = ""; // Klipper or Moonraker went away: the profiles may differ when it is back
+      }
       if (!cancelled) setLoading(false);
     };
     const stopPolling = startPolling(load, MESH_POLL_MS);

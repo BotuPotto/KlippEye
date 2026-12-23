@@ -37,9 +37,15 @@ const historyApi = {
       const result = (await response.json()).result || {};
       const jobs = Array.isArray(result.jobs) ? result.jobs : [];
       all = all.concat(jobs);
-      if (jobs.length < HISTORY_PAGE || all.length >= (result.count || 0)) break;
+      if (jobs.length < HISTORY_PAGE) break; // Moonraker's count is the length of this answer, not a total
     }
-    return all;
+    return [...new Map(all.map((job) => [job.job_id, job])).values()]; // a print that starts between two pages shifts one into both
+  },
+  /** The newest job alone: what an open page asks every HISTORY_POLL_MS (null: an empty history). */
+  async newest() {
+    const response = await fetchFresh("/server/history/list?limit=1&start=0&order=desc");
+    if (!response.ok) throw new Error(await historyError(response));
+    return (((await response.json()).result || {}).jobs || [])[0] || null;
   },
   /** Moonraker's own totals (they count every job ever, also the ones removed from the list). */
   async totals() {
@@ -57,7 +63,10 @@ const historyApi = {
   },
 };
 
-/** The jobs and totals, read again every HISTORY_POLL_MS while `active`, and the notes. */
+/** The jobs and totals, and the notes. While `active` the newest job is looked at every HISTORY_POLL_MS and the list is read
+ * again only when that job changed (1.201.14), or on reload().
+ * shortcut: an older job deleted from another device leaves only then (Moonraker gives no total to compare); compare
+ * /server/history/totals too if that matters. */
 function useHistory(active) {
   const [state, setState] = useState({ jobs: [], totals: null, loading: true, error: null });
   const [notes, setNotes] = useState({});
@@ -65,11 +74,18 @@ function useHistory(active) {
   useEffect(() => {
     if (!active) return undefined;
     let cancelled = false;
-    const refresh = async () => {
+    let seen = ""; // the newest job of the list on screen
+    const refresh = async (whole) => {
       try {
-        const [jobs, totals] = await Promise.all([historyApi.jobs(), historyApi.totals()]);
-        if (!cancelled) setState({ jobs, totals, loading: false, error: null });
+        const job = await historyApi.newest();
+        const signature = JSON.stringify([job && job.job_id, job && job.status, job && job.exists]);
+        if (whole || signature !== seen) {
+          const [jobs, totals] = await Promise.all([historyApi.jobs(), historyApi.totals()]);
+          seen = signature;
+          if (!cancelled) setState({ jobs, totals, loading: false, error: null });
+        } else if (job && job.status === "in_progress" && !cancelled) setState((previous) => ({ ...previous, jobs: previous.jobs.map((one) => (one.job_id === job.job_id ? job : one)) }));
       } catch (error) {
+        seen = "";
         if (!cancelled) setState((previous) => ({ ...previous, loading: false, error: error.message || tx("Error") }));
       }
       try {
@@ -77,8 +93,8 @@ function useHistory(active) {
         if (!cancelled && stored.ok) setNotes(isPlainObject(stored.value) ? stored.value : {});
       } catch (error) {}
     };
-    refreshRef.current = refresh;
-    const stop = startPolling(refresh, HISTORY_POLL_MS);
+    refreshRef.current = () => refresh(true);
+    const stop = startPolling(() => refresh(false), HISTORY_POLL_MS);
     return () => {
       cancelled = true;
       stop();
