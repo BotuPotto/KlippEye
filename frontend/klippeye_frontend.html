@@ -19473,12 +19473,15 @@ function remainingEstimates(printDuration, progress, filamentUsed, meta) {
 
 /**
  * Remaining time in seconds, as the average of the available estimates
- * (progress-based, filament-based, slicer estimate); null when none applies.
+ * (progress-based, filament-based, slicer estimate); null when none applies. The slicer's counts less as the print goes
+ * on (weight 1 - progress, 1.201.9): near the end it keeps all the slicer's error, the other two go to zero with the print.
+ * Written twice: remaining_seconds in backend/printers_peek.py.
  */
 function estimateRemainingSeconds(printDuration, progress, filamentUsed, meta) {
   const parts = remainingEstimates(printDuration, progress, filamentUsed, meta);
-  const estimates = [parts.file, parts.filament, parts.slicer].filter((value) => value !== null);
-  if (estimates.length > 0) return estimates.reduce((sum, value) => sum + value, 0) / estimates.length;
+  // never 0: alone, the slicer's estimate is its own figure
+  const estimates = [[parts.file, 1], [parts.filament, 1], [parts.slicer, Math.max(0.01, 1 - (progress || 0))]].filter(([value]) => value !== null);
+  if (estimates.length > 0) return estimates.reduce((sum, [value, weight]) => sum + value * weight, 0) / estimates.reduce((sum, [, weight]) => sum + weight, 0);
   if (progress > 0 && printDuration > 0) {
     const fallback = (printDuration / progress) * (1 - progress);
     // 1.33.1: this called a helper that only exists inside remainingEstimates: after a finished print (progress 100 %, a

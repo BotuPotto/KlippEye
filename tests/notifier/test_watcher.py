@@ -603,11 +603,19 @@ ok("... without metadata, Klipper's", vn.printer_info(_found)["progress"] == 0.5
 _left = {"file": "a.gcode", "print_duration": 599, "progress": 0.25, "filament_used": 1000, "metadata": {"filament_total": 2000, "estimated_time": 1198}}
 s = Sim(); s.info = {}; s.settings = {"notify": {"rules": [{"id": "r", "kind": "remaining", "value": 20, "on": True}]}}
 s.step(); s.step(state="printing"); s.info = dict(_left)
-s.step()  # file 1797 s, filament 599 s, slicer 599 s: 998 s, where the file alone says 30 minutes
-ok("1.201.9: «20 minutes left» goes out when Home shows it, not when the file's progress alone does", s.log and s.log[-1][2] == "a: about 16 min left", s.log)
+s.step()  # file 1797 s, filament 599 s, slicer 599 s (weighs 0.75): 1035 s, where the file alone says 30 minutes
+ok("1.201.9: «20 minutes left» goes out when Home shows it, not when the file's progress alone does", s.log and s.log[-1][2] == "a: about 17 min left", s.log)
 ok("... seconds read as on the page: 599 s is «9 min», never «0 min»", vn.duration_text(599) == "9 min" and vn.duration_text(20) == "1 min" and vn.duration_text(3725) == "1h 02m", (vn.duration_text(599), vn.duration_text(20)))
 _pi = vn.printer_info({"print_stats": {"filament_used": 12.5}}, {"estimated_time": 60})
 ok("... printer_info carries the filament used and the metadata", _pi["filament_used"] == 12.5 and _pi["metadata"] == {"estimated_time": 60}, _pi)
+
+# 1.201.9: the slicer said 4 h, the print takes 3: the rule still goes out near the end
+s = Sim(); s.info = {}; s.settings = {"notify": {"rules": [{"id": "r", "kind": "remaining", "value": 10, "on": True}]}}
+s.step(); s.step(state="printing"); s.info = {"file": "a.gcode", "print_duration": 5400, "progress": 0.5, "metadata": {"estimated_time": 14400}}
+s.step(); _early = list(s.log)
+s.info.update(print_duration=10368, progress=0.96)  # 7 minutes from the end; the plain average said 37
+s.step()
+ok("1.201.9: «10 minutes left» goes out near the end of a print the slicer expected to be longer", _early == [] and s.log and s.log[-1][2] == "a: about 9 min left", (_early, s.log))
 
 # 1.201.9: a Chinese colon with nothing after it goes
 ok("1.201.9: «打印已开始：» with no file loses the colon; with one it keeps it", vn.fill("打印已开始：{file}", {}) == "打印已开始" and vn.fill("打印已开始：{file}", {"file": "a"}) == "打印已开始：a", vn.fill("打印已开始：{file}", {}))

@@ -4,11 +4,13 @@
 
 Notifications and Home Assistant show the same time left as Home, and a few ways of losing a message are gone.
 
-- The time left in a notification and in Home Assistant is now the one Home shows. «Little time left» goes out at that moment. Before, both counted from the file's progress alone.
+- The time left in a notification and in Home Assistant is now the one Home shows, and «Little time left» goes by it. Before, both counted from the file's progress alone.
+- On Home, the slicer's estimate counts less as the print goes on. Near the end, a print that runs faster than the slicer expected no longer shows much more time than it needs.
 - Notifications are written in Dutch, Czech, Japanese and Turkish. Until now they came in English.
 - A «pause» left retained on the MQTT broker no longer runs again each time KlippEye connects.
 - When the broker stops answering, KlippEye notices and connects again.
-- While a pause from Home Assistant waits for its macro, the light buttons keep working.
+- While a pause from Home Assistant waits for its macro, KlippEye keeps answering the broker. A light pressed meanwhile changes once the pause is done.
+- A «pause», «resume» or «cancel» that waited its turn is dropped if the print's state has changed in the meantime.
 - When Telegram, Discord or Pushover will not take the photo, the text arrives by itself.
 - E-mails have a date and a message ID.
 - A Chinese notification no longer ends with a colon when there is nothing after it.

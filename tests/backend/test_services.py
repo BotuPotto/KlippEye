@@ -915,6 +915,8 @@ _mc.post("/api/mqtt", json={"enabled": False})
 check("1.100: switched off from the page: stopped", _mc.get("/api/mqtt").get_json()["running"] is None)
 _broker.close()
 
+import types  # noqa: E402
+
 # 1.201.9: retained commands, a broker that goes silent, a pause that takes its time
 _broker = FakeBroker()
 _broker.publish("klippeye/voron/command", "pause", retain=True)
@@ -982,8 +984,36 @@ check("... and runs after it", _sent == ["LUCI_OFF", "pause", "pause"], _sent)
 _br.stop()
 _broker.close()
 
+_go, _started, _now = _th.Event(), [], {"print_stats": {"state": "printing"}}
+_br = _mb.Bridge(_mb.clean({"host": "127.0.0.1"}), lambda objects: _now, None, None, _slow_action, None, None, node="voron")
+_br.last["state"] = "printing"
+_acting = _th.Thread(target=_br._act, daemon=True)
+_acting.start()
+_br.on_message(_br.base + "/command", b"pause")
+_br.on_message(_br.base + "/command", b"pause")
+wait_for(lambda: _started, 5)
+_now = {"print_stats": {"state": "paused"}}  # the first pause took; the person has not resumed yet
+_go.set()
+wait_for(lambda: (_br.last_command or {}).get("ok") is False, 5)
+check("1.201.9: a command that waited looks at the print again: the second «pause» is not sent",
+      _started == ["pause"] and (_br.last_command or {}).get("why") == "state paused", (_started, _br.last_command))
+_br._actions.put(None)
+
+_broker = FakeBroker()
+_jump = [0]
+_mq.time = types.SimpleNamespace(time=lambda: time.time() + _jump[0], monotonic=time.monotonic)
+_cl = _mq.MqttClient("127.0.0.1", _broker.port, keepalive=2)
+_cl.start()
+wait_for(lambda: _cl.connected, 5)
+_jump[0] = 3600  # the network sets the clock of a Raspberry without a clock battery
+time.sleep(3)
+check("1.201.9: a jump of the wall clock does not drop a healthy connection", len(_broker.connects) == 1 and _cl.connected, (_broker.connects, _cl.error))
+_cl.stop()
+_mq.time = time
+_broker.close()
+
 _ms = {"print_stats": {"state": "printing", "print_duration": 600, "filament_used": 1000}, "virtual_sdcard": {"progress": 0.25},
        "metadata": {"filament_total": 3000, "estimated_time": 1800}}
-check("1.201.9: MQTT's time left is the page's: the average of file, filament and slicer", _mb.build_state(_ms)["remaining"] == 1400, _mb.build_state(_ms))
+check("1.201.9: MQTT's time left is the page's: the average of file, filament and slicer", _mb.build_state(_ms)["remaining"] == 1418, _mb.build_state(_ms))
 
 finish()

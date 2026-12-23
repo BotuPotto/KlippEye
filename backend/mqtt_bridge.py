@@ -273,12 +273,23 @@ class Bridge:
             self._fresh.wait(self.INTERVAL)
             self._fresh.clear()
 
+    @staticmethod
+    def _fits(word, state):
+        """A pause only while printing, a resume only while paused, a cancel in either."""
+        return state in {"pause": ("printing",), "resume": ("paused",), "cancel": ("printing", "paused")}[word]
+
     def _act(self):
         while True:
             word = self._actions.get()
             if word is None or self._stop.is_set():
                 return
             try:
+                # asked again now: a second «pause» that waited must not stop a print the person has resumed since
+                status = self.read_status({"print_stats": None})
+                state = build_state(status)["state"] if status else None
+                if not self._fits(word, state):
+                    self.last_command = {"command": word, "ok": False, "at": time.time(), "why": "state %s" % state}
+                    continue
                 ok = self.print_action(word)
             except Exception as error:  # noqa: BLE001 - one failed command must not end the thread
                 print("[MQTT] command %s failed: %s" % (word, error))
@@ -351,7 +362,7 @@ class Bridge:
             word = text.lower()
             if word in ("pause", "resume") or (word == "cancel" and self.settings.get("allow_cancel")):
                 state = self.last.get("state")
-                if (word == "pause" and state != "printing") or (word == "resume" and state != "paused") or (word == "cancel" and state not in ("printing", "paused")):
+                if not self._fits(word, state):
                     self.last_command = {"command": word, "ok": False, "at": time.time(), "why": "state %s" % state}
                     return
                 self._actions.put(word)

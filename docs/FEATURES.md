@@ -52,7 +52,9 @@ button, with Klipper's own message when there was an error.
 The file name with its thumbnail and the progress. Two large figures give the clock time when the print ends and the time
 left. Below them: the time printed, the layer, the speed and the volumetric flow right now. **More details** shows the
 estimates one by one (from the file, the
-filament and the slicer), the total time with the pauses, the filament used, the height, and the speed and flow factors.
+filament and the slicer), the total time with the pauses, the filament used, the height, and the speed and flow factors. The time left at the top is the
+average of those three estimates, and the slicer's counts less as the print goes on. Notifications and Home Assistant
+give the same figure.
 
 **Pause**, **Resume** and **Cancel print** are here. Cancel print is held for about a second: a red fill grows over the
 button, and the print is cancelled when it is full. A shorter press only shows a hint to hold it. From the keyboard or a

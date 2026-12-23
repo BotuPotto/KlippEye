@@ -52,7 +52,9 @@ pulsante giusto, con il messaggio di Klipper se c'è stato un errore.
 Il nome del file con la sua anteprima e l'avanzamento. Due cifre grandi dicono l'ora in cui finisce la stampa e il tempo che
 manca. Sotto: il tempo di stampa, il layer, la velocità e il flusso volumetrico del momento. **Più dettagli** mostra le
 stime una per una (dal file, dal filamento e dallo
-slicer), il tempo totale con le pause, il filamento usato, l'altezza, e i fattori di velocità e flusso.
+slicer), il tempo totale con le pause, il filamento usato, l'altezza, e i fattori di velocità e flusso. Il tempo rimanente in alto è la media di
+queste tre stime, e quella dello slicer pesa meno man mano che la stampa avanza. Le notifiche e Home Assistant danno lo
+stesso valore.
 
 Qui ci sono **Pausa**, **Riprendi** e **Annulla stampa**. **Annulla stampa** si tiene premuto per circa un secondo: un
 riempimento rosso cresce sul pulsante e la stampa si annulla quando è pieno. Un tocco più breve mostra solo il

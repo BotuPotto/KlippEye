@@ -203,19 +203,19 @@ class MqttClient:
         """Reads until the connection breaks (or stop): PINGREQ every half keepalive, messages to on_message
         (topic, payload, retained)."""
         reader = _Reader(self.sock)
-        last_ping = last_heard = time.time()
+        last_ping = last_heard = time.monotonic()
         while not self._stop.is_set() and self.sock:
             ready, _, _ = select.select([self.sock], [], [], 1.0)
             if not ready and not (hasattr(self.sock, "pending") and self.sock.pending()):
                 # 1.201.9: judged only with nothing left to read, so a slow handler never counts against the broker
-                if time.time() - last_heard >= self.keepalive * 1.5:
+                if time.monotonic() - last_heard >= self.keepalive * 1.5:
                     raise MqttError("the broker stopped answering")
-                if time.time() - last_ping >= self.keepalive / 2:
+                if time.monotonic() - last_ping >= self.keepalive / 2:
                     self._send(packet(0xC0))
-                    last_ping = time.time()
+                    last_ping = time.monotonic()
                 continue
             kind, body = read_packet(reader)
-            last_heard = time.time()  # a PINGRESP or anything else: the broker is there
+            last_heard = time.monotonic()  # a PINGRESP or anything else: the broker is there
             if kind >> 4 == 3:
                 topic, payload, packet_id = parse_publish(kind, body)
                 if packet_id is not None:
@@ -225,9 +225,9 @@ class MqttClient:
                         self.on_message(topic, payload, bool(kind & 0x01))
                     except Exception as error:  # noqa: BLE001 - one bad message must not drop the connection
                         print("[MQTT] message on %s not handled: %s" % (topic, error))
-            if time.time() - last_ping >= self.keepalive / 2:
+            if time.monotonic() - last_ping >= self.keepalive / 2:
                 self._send(packet(0xC0))
-                last_ping = time.time()
+                last_ping = time.monotonic()
 
     # --- the thread that keeps it connected ------------------------------------------------------------------------
     def start(self):
