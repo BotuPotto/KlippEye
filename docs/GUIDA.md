@@ -236,8 +236,9 @@ pulsante **Riprova** che rimanda solo quel file. Lo stesso vale per i file di co
 
 **Controllo** (sul computer, **Calibrazione**) ha una card Input shaper per le stampanti con un accelerometro. **Misura X** e
 **Misura Y** lanciano il test delle risonanze di Klipper e disegnano le vibrazioni a ogni frequenza. Scegli uno shaper nella
-tabella e **Salva** lo scrive in `printer.cfg` e lo applica subito. Una misura viene rifiutata durante una stampa o una
-pausa. Un ospite può guardare ma non misurare né salvare.
+tabella e **Salva** lo scrive in `printer.cfg`, lo applica subito e chiede di riavviare Klipper. Riavvialo: fino ad allora
+Klipper tiene i valori di prima, e il suo prossimo `SAVE_CONFIG` li riscrive. Una misura viene rifiutata durante una
+stampa o una pausa. Un ospite può guardare ma non misurare né salvare.
 
 Se Shake&Tune o Wobblescope sono installati, un selettore in cima alla card ti fa scegliere lo strumento che misura. La
 freccia accanto a **Misura X** apre le impostazioni di quello strumento; quello che lasci vuoto resta al valore predefinito
@@ -436,7 +437,8 @@ muove da sola: tieni le mani lontane.
 1. Apri **Impostazioni → Monitor IA → Calibrazione della telecamera**.
 2. **Come si muove l'asse Z?** Il piatto (la maggior parte delle CoreXY) o la testina. KlippEye propone la risposta leggendo
    la tua configurazione. Le stampanti con il piatto che va avanti e indietro (bed slinger) non sono ancora supportate.
-3. Fai l'**homing** della stampante.
+3. Fai l'**homing** della stampante. Mentre calibri, KlippEye allunga l'idle timeout di Klipper, così i motori restano
+   accesi. Il tuo valore torna quando lasci la pagina, o dopo 20 minuti senza un tocco.
 4. **I segni** (solo quando Z muove il piatto). Con il piatto che si muove, la punta dell'ugello è sempre alla stessa
    altezza, quindi a KlippEye servono punti a una seconda altezza: sei segni sul piatto. Il modo veloce è **Crea le 6
    gocce**: la stampante deposita sei gocce di filamento (le temperature le scegli tu). L'altro modo è **Scarica i segni
@@ -555,8 +557,9 @@ scrivere il tuo, con le parole tra graffe riempite al momento dell'invio: `{file
 `{message}` (il motivo di un errore secondo Klipper) e altre.
 
 **Le tue notifiche** ne aggiunge altre: *Stampa avviata*, *Avanzamento raggiunto*, *Manca poco*, *Layer raggiunto*, *Una
-riga nella console* (parole che le tue macro scrivono con `M118` o `RESPOND`), *Temperatura raggiunta*. Ognuna si può segnare
-come *Importante*, per farla arrivare come un allarme.
+riga nella console* (parole che le tue macro scrivono con `{action_respond_info("…")}`), *Temperatura raggiunta*. Ognuna si può segnare
+come *Importante*, per farla arrivare come un allarme. Klipper prepara tutta la macro prima di eseguirla, quindi `{action_respond_info("…")}` scrive la riga quando
+la macro parte, ovunque si trovi; per scriverla a metà servono `RESPOND` e una sezione `[respond]` in `printer.cfg`.
 
 Se non arriva niente, sul Raspberry `klippeye notify check` elenca cosa manca e `klippeye notify test` manda una prova.
 

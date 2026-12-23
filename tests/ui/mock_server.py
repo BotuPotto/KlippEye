@@ -1527,6 +1527,11 @@ def mock_recording_label(sid):
     return jsonify(ok=True, label=r["label"])
 
 
+@app.route("/api/camera/calibration/leave", methods=["POST"])
+def mock_camera_leave():
+    return jsonify(ok=True)
+
+
 @app.route("/api/camera/calibration")
 def mock_camera_calibration():
     """Not calibrated, nothing being taken (the calibration itself is tried with the real backend: camcal_test.py).

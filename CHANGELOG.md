@@ -1,5 +1,16 @@
 # Changelog (Cosa cambia in ogni release)
 
+## 1.201.7
+
+A shaper you save stays saved, names with spaces work, and the macros KlippEye writes no longer need extra settings in `printer.cfg`.
+
+- After **Save** on the input shaper card, KlippEye asks to restart Klipper. Until then Klipper keeps the old values and writes them back at its next `SAVE_CONFIG`. During a print there is no question: restart after the print.
+- Fans, heaters, lights, pins and sensors whose name has spaces now answer. Klipper knows each by one word of the name, and KlippEye sends that word.
+- In the camera calibration, a refused move no longer leaves Klipper in relative moves. The longer idle timeout ends when you leave the page, or after 20 minutes without a tap.
+- The unload and load macros that KlippEye proposes move at most 45 mm at a time, so Klipper no longer stops the unload half way.
+- The filament change is announced without `RESPOND`, which needs a `[respond]` section in `printer.cfg`. The advice for your own macros says `{action_respond_info("…")}`.
+- Macros KlippEye wrote before stay as they are until you save them. The filament change lines are written again when you save one of KlippEye's macros in **Settings › Printer functions**, or remove a command that announces the filament change and apply. A load or unload macro keeps your text: in its editor, split a move longer than 45 mm into shorter ones.
+
 ## 1.201.6
 
 The print card and Home read better on a phone, and they no longer invent values.

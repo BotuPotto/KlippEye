@@ -88,7 +88,7 @@ function PinSlider({ pin }) {
   const percent = draft !== null ? draft : Math.round((pin.value / pin.scale) * 100);
   const send = (value) => {
     clearTimeout(timer.current);
-    fireGcode("SET_PIN PIN=" + pin.name + " VALUE=" + Number(((value / 100) * pin.scale).toFixed(3)));
+    fireGcode("SET_PIN PIN=" + gcodeName("output_pin", pin.name) + " VALUE=" + Number(((value / 100) * pin.scale).toFixed(3)));
     devicesStore.patch((state) => ({ ...state, pins: state.pins.map((one) => (one.object === pin.object ? { ...one, value: (value / 100) * pin.scale } : one)) }));
     setTimeout(() => setDraft(null), DEVICES_POLL_MS);
   };
@@ -130,11 +130,11 @@ function DevicesCard() {
     devicesStore.refresh();
   };
   const setPin = (pin, on) => {
-    fireGcode("SET_PIN PIN=" + pin.name + " VALUE=" + (on ? pin.scale : 0));
+    fireGcode("SET_PIN PIN=" + gcodeName("output_pin", pin.name) + " VALUE=" + (on ? pin.scale : 0));
     devicesStore.patch((state) => ({ ...state, pins: state.pins.map((one) => (one.object === pin.object ? { ...one, value: on ? pin.scale : 0 } : one)) }));
   };
   const setSensor = (sensor, enabled) => {
-    fireGcode("SET_FILAMENT_SENSOR SENSOR=" + sensor.name + " ENABLE=" + (enabled ? 1 : 0));
+    fireGcode("SET_FILAMENT_SENSOR SENSOR=" + gcodeName(sensor.kind, sensor.name) + " ENABLE=" + (enabled ? 1 : 0));
     devicesStore.patch((state) => ({ ...state, sensors: state.sensors.map((one) => (one.object === sensor.object ? { ...one, enabled } : one)) }));
   };
   const power = devices.power || [];

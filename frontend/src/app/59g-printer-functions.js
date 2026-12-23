@@ -396,7 +396,7 @@ function FilamentFunction({ settings, capabilities, update, wraps, onWraps, busy
         { className: "set-chips fn-wraps", role: "group", "aria-label": tx("Macros that announce a filament change") },
         chosen.map((name) => h("button", { key: name, type: "button", "data-wrap": name, className: cx("oui-chip", "is-selected"), "aria-pressed": true, onClick: () => drop(name) }, name)),
       ),
-    h("p", { className: "set-group__note" }, tx("A macro of yours cannot be announced from here: Klipper would not start. Add a line such as RESPOND MSG=\"Filament change\" to your macro and write the same words in the console line below.")),
+    h("p", { className: "set-group__note" }, tx("A macro of yours cannot be announced from here: Klipper would not start. Add a line such as {action_respond_info(\"Filament change\")} to your macro and write the same words in the console line below.")),
     changed && h("button", { type: "button", className: "oui-btn oui-btn--primary oui-btn--block", "data-apply-wraps": "1", disabled: busy, onClick: () => onWraps(chosen) }, tx("Apply ({count} macros)", { count: chosen.length })),
     h(
       "label",

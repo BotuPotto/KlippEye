@@ -51,8 +51,9 @@ function tempTargetGcode(name, value) {
   const target = Math.max(0, Math.round(Number(value) || 0));
   if (name === "extruder") return "M104 S" + target;
   if (name === "heater_bed") return "M140 S" + target;
-  if (/^temperature_fan /.test(name)) return "SET_TEMPERATURE_FAN_TARGET TEMPERATURE_FAN=" + name.split(" ")[1] + " TARGET=" + target;
-  return "SET_HEATER_TEMPERATURE HEATER=" + name.replace(/^heater_generic /, "") + " TARGET=" + target;
+  const known = gcodeName(name.split(" ")[0], name.replace(/^\S+ /, ""));
+  if (/^temperature_fan /.test(name)) return "SET_TEMPERATURE_FAN_TARGET TEMPERATURE_FAN=" + known + " TARGET=" + target;
+  return "SET_HEATER_TEMPERATURE HEATER=" + known + " TARGET=" + target;
 }
 
 /* ---------------------------------------------------------------------------

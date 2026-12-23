@@ -98,7 +98,7 @@ function NotifyRuleEditor({ rule, index, settings, update }) {
     when = h(TextSetting, {
       label: tx("When the console shows"),
       value: rule.value || "",
-      placeholder: tx("e.g. COLOR CHANGE (from M118 in your macro)"),
+      placeholder: tx("e.g. COLOR CHANGE"),
       validate: (text) => (text.trim().length <= 120 ? text.trim() : null),
       onCommit: (value) => change((draft) => (draft.value = value)),
     });

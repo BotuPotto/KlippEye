@@ -329,5 +329,39 @@ def _settings_of(kinematics):
 check("1.156.0: a delta has no gantry bar in its default shape", cc.CameraCalibration(tempfile.mkdtemp(), _settings_of("delta"), gcode, render, cv2, np).get_shape()["gantry"]["on"] is False)
 check("... a CoreXY keeps it", cc.CameraCalibration(tempfile.mkdtemp(), _settings_of("corexy"), gcode, render, cv2, np).get_shape()["gantry"]["on"] is True)
 
+print("== 1.201.7: a refused jog, and the idle timeout left alone")
+SENT = []
+
+
+def refusing(script, timeout=30):
+    SENT.append(script)
+    if script.startswith("G91"):
+        raise cc.NotReady("Klipper refused the command: {message}", message="Move out of range")
+
+
+STATE["homed"] = "xyz"
+cal5 = cc.CameraCalibration(tempfile.mkdtemp(), query, refusing, render, cv2, np)
+try:
+    cal5.jog(1, 0, 0)
+    check("1.201.7: a refused jog raises Klipper's refusal", False)
+except cc.NotReady as error:
+    check("1.201.7: a refused jog raises Klipper's refusal", error.values["message"] == "Move out of range")
+check("... and is followed by G90: Klipper does not stay in relative moves", SENT[-1] == "G90" and SENT[-2].startswith("G91"), SENT)
+check("... 20 minutes without a calibration request is the wait", cc.IDLE_RESTORE_S == 1200)
+cc.IDLE_RESTORE_S = 0.6
+SENT.clear()
+cal5.restore_idle()
+cal5._keep_motors()
+time.sleep(0.4)
+cal5.touch()   # a request of the page: the countdown starts again
+time.sleep(0.4)
+check("... a request in between keeps the long idle timeout", SENT[-1] == "SET_IDLE_TIMEOUT TIMEOUT=3600", SENT)
+time.sleep(0.6)
+check("... with no request the printer's own idle timeout comes back", SENT[-1].startswith("SET_IDLE_TIMEOUT TIMEOUT=") and SENT[-1] != "SET_IDLE_TIMEOUT TIMEOUT=3600" and cal5._idle_was is None, SENT)
+count = len(SENT)
+cal5.touch()
+time.sleep(0.8)
+check("... and nothing is sent again after that", len(SENT) == count, SENT)
+
 print("\n%d FAIL" % len(FAILS) if FAILS else "\nall passed")
 sys.exit(1 if FAILS else 0)

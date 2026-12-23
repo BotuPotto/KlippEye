@@ -216,7 +216,8 @@ risonanze di Klipper (`SHAPER_CALIBRATE`). Il risultato è un grafico delle vibr
 dopo lo shaper consigliato da Klipper e le fasce che contano per le tue stampe. Una tabella confronta gli shaper (frequenza,
 vibrazioni rimaste, smussatura, accelerazione massima). **Salva** scrive lo shaper scelto nella configurazione e lo applica
 subito, con il rapporto di smorzamento nella stessa sezione `[input_shaper]` (0,1 per il risultato di Klipper, altrimenti
-quello misurato). Con Shake&Tune installato, un selettore in cima sceglie lo strumento che misura (la scelta resta su questo
+quello misurato). Poi chiede di riavviare Klipper, che fino ad allora tiene i valori di prima e li riscrive al suo prossimo
+`SAVE_CONFIG`. Se nel frattempo è partita una stampa, dice di riavviare dopo la stampa. Con Shake&Tune installato, un selettore in cima sceglie lo strumento che misura (la scelta resta su questo
 dispositivo). Shake&Tune ha le sue impostazioni (`FREQ_START`, `FREQ_END`, `HZ_PER_SEC`, `ACCEL_PER_HZ`, `SCV`,
 `MAX_SMOOTHING`, `Z_HEIGHT`; vuoto vuol dire il suo valore predefinito), mostra l'ultimo grafico dell'asse e i suoi consigli
 come scelte. I suoi numeri si leggono dalla console e restano in `tune_results.json`. Misurare e salvare sono rifiutati
@@ -472,8 +473,8 @@ Il telefono riceve *Filamento esaurito* quando:
 
 - un sensore del filamento dice che il filamento è finito durante una stampa;
 - compare una riga della console che scegli (*Printer paused due to filament runout!* viene sempre riconosciuta). Per una
-  macro tua (`M600`, la tua macro di fine filamento…), aggiungile una riga come `RESPOND MSG="Cambio filamento"` e scrivi
-  qui le stesse parole. KlippEye non può avvolgere una macro tua: Klipper non partirebbe.
+  macro tua (`M600`, la tua macro di fine filamento…), aggiungile una riga come `{action_respond_info("Cambio filamento")}`
+  e scrivi qui le stesse parole. KlippEye non può avvolgere una macro tua: Klipper non partirebbe.
 
 ### Macro
 

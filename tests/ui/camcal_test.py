@@ -384,8 +384,10 @@ with sync_playwright() as p:
     pg.locator(".cal-frame").first.screenshot(path=os.path.join(out, "07_corrected.png"))
     pg.click("[data-undo-correction]")
     ok("... «Do not trust it»: the page says to calibrate again", wait(pg, lambda: "La telecamera si è spostata dalla calibrazione" in body(pg), 10) and not b.camera_cal.usable(), body(pg)[:400])
+    b.camera_cal._idle_was = 700   # as if the toolhead had just been moved for a point
     pg.click('button[aria-label="Indietro"]')
     pg.wait_for_timeout(1500)
+    ok("1.201.7: leaving the page puts the printer's own idle timeout back at once", wait(pg, lambda: "SET_IDLE_TIMEOUT TIMEOUT=700" in fake.scripts, 4), [sc for sc in fake.scripts if "IDLE" in sc])
     ok("... and the menu line says it too", wait(pg, lambda: "Telecamera spostata" in pg.locator('.set-entry[data-page="camcal"]').inner_text(), 20), pg.locator('.set-entry[data-page="camcal"]').inner_text())
     overflow = pg.evaluate("() => { const d = document.querySelector('.drawer__body'); return d.scrollWidth - d.clientWidth; }")
     ok("no horizontal scrolling", overflow <= 0, overflow)

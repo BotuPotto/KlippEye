@@ -69,6 +69,25 @@ with sync_playwright() as p:
         ok("%d: CAN: no network here, said in words" % w, wait_until(lambda: "Nessuna rete CAN" in pg.locator(".peripherals-note").first.inner_text()))
         ok("%d: no horizontal overflow, no page errors" % w, pg.evaluate("document.documentElement.scrollWidth <= document.documentElement.clientWidth") and not [e for e in errs(P) if "404" not in e], errs(P)[:2])
         P.close()
+    # 1.201.7: a pin and a sensor with a space in the name, switched from the Devices card
+    mock.reset()
+    ctx = Page(b, mock, 1440, 900)
+    CUR[0] = ctx
+    pg = ctx.pg
+
+    def more(route):
+        answer = route.fetch()
+        data = answer.json()
+        data["result"]["objects"] += ["output_pin Case light", "filament_switch_sensor Left runout"]
+        route.fulfill(response=answer, json=data)
+    pg.route("**/printer/objects/list*", more)
+    ctx.goto("home", 2600)
+    sent = lambda: json.loads(urllib.request.urlopen(mock.base + "/__mock/gcode").read())
+    wait_until(lambda: pg.locator('[data-pin="Case light"]').count() == 1, 8)
+    pg.locator('[data-pin="Case light"] [role="switch"]').click()
+    pg.locator('[data-sensor="Left runout"] [role="switch"]').click()
+    ok("1.201.7: a pin and a sensor with a space are called by the word Klipper knows", wait_until(lambda: "SET_PIN PIN=Case VALUE=1" in sent() and "SET_FILAMENT_SENSOR SENSOR=runout ENABLE=0" in sent()), sent()[-4:])
+    ctx.close()
     b.close()
 
 print("\n%d failure(s)" % len(FAILS) + (": " + ", ".join(FAILS) if FAILS else ""))

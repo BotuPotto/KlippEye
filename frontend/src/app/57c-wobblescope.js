@@ -4,7 +4,7 @@
    its test (POST /api/wobblescope/tests, a narrow proxy of the backend) and follows the session until it is sealed;
    it cannot analyse it: the analysis runs in Wobblescope's page. So when the test ends the card offers «Analyse in
    Wobblescope»; the person saves the result there and it appears in the list here, drawn with the same chart as the
-   other tools. «Save» writes type, frequency and damping ratio like the other tools (saveAndApplyShaper).
+   other tools. «Save» writes type, frequency and damping ratio like the other tools (the card's `onSave`).
    The plugin is not polled at rest: its chips and results are read when the tool opens (and by «Refresh»), the session
    every WOBBLE_POLL_MS only while a test runs.
    ========================================================================== */
@@ -71,7 +71,7 @@ function useWobbleResult(id, axis, chip) {
 }
 
 /** Wobblescope measures (its test started from here, analysed in its page); its saved results are drawn and a choice is saved with its damping. */
-function WobblescopeBody({ lockReason, homedAxes, onGcode, guest, setSaved, wait, setWait, pageUrl, sealed, setSealed }) {
+function WobblescopeBody({ lockReason, homedAxes, onGcode, guest, onSave, wait, setWait, pageUrl, sealed, setSealed }) {
   const { state, reload } = useWobbleOverview();
   const [params, setParams] = useState(() => storage.getJson(WOBBLE_PARAMS_KEY) || {});
   const [openParams, setOpenParams] = useState(null);
@@ -153,15 +153,8 @@ function WobblescopeBody({ lockReason, homedAxes, onGcode, guest, setSaved, wait
     setAsking(false);
     if (!chosen || lockReason) return lockReason && toast.notice(lockReason);
     setSaving(true);
-    try {
-      const path = await saveAndApplyShaper(data.axis, chosen.type, chosen.freq, chosen.damping, onGcode);
-      setSaved((was) => ({ ...was, [data.axis]: { type: chosen.type, freq: chosen.freq } }));
-      toast.notice(tx("{shaper} at {freq} for {axis} saved in {file}, and in use already.", { shaper: shaperName(chosen.type), freq: formatHz(chosen.freq), axis: data.axis.toUpperCase(), file: path }), 6000);
-    } catch (problem) {
-      toast.notice(tx("Could not save: ") + (problem.message || String(problem)), 6000);
-    } finally {
-      setSaving(false);
-    }
+    await onSave(data.axis, chosen.type, chosen.freq, chosen.damping);
+    setSaving(false);
   };
   const confirmParams = confirm
     ? WOBBLE_FIELDS.map((field) => [field.key, shaperParamValue(params[confirm], field.key, {})])

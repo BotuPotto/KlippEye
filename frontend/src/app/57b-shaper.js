@@ -11,7 +11,7 @@
    wrote in the console (backend/shaper_data.py finds them there or in
    klippy.log; without them it works them out from the file as Klipper does).
    «Measure X/Y» each have their settings (empty: Klipper's own); «Save» writes
-   the chosen shaper in the printer's config and applies it at once.
+   the chosen shaper in the printer's config, applies it at once and asks to restart Klipper (1.201.7).
    The files are the ones Klipper leaves in /tmp: they go away when the
    Raspberry restarts.
    1.181.0: a switch above chooses the tool that measures: Klipper's SHAPER_CALIBRATE (everything above) or, when it is
@@ -511,7 +511,7 @@ function ShaperMeasureButtons({ fields, params, defaults, openParams, onToggle, 
 }
 
 /** Klipper's own measurement: its files, the chart and the table (the card's body until 1.181.0). */
-function ShaperKlipperBody({ capabilities, lockReason, homedAxes, onGcode, guest, saved, setSaved, busy }) {
+function ShaperKlipperBody({ capabilities, lockReason, homedAxes, onGcode, guest, saved, onSave, busy }) {
   const { files, error: listError, reload } = useShaperFiles();
   useBusyEnded(busy, reload); // 1.185.0: the measurement's file is there when Klipper stops being busy
   const axes = files ? Array.from(new Set(files.map((file) => file.axis))).sort() : [];
@@ -571,18 +571,9 @@ function ShaperKlipperBody({ capabilities, lockReason, homedAxes, onGcode, guest
     if (!chosen || !shownAxis) return;
     if (lockReason) return toast.notice(lockReason);
     setSaving(true);
-    try {
-      // 1.181.0: the damping the shapers were fitted with: SHAPER_CALIBRATE's 0.1, or the one measured on the curve
-      const damping = analysis.mode === "measured" ? analysis.damping : 0.1;
-      const path = await saveAndApplyShaper(shownAxis, chosen.name, chosen.freq, damping, onGcode);
-      const name = shownAxis.toUpperCase();
-      setSaved((was) => ({ ...was, [shownAxis]: { type: chosen.name, freq: chosen.freq } }));
-      toast.notice(tx("{shaper} at {freq} for {axis} saved in {file}, and in use already.", { shaper: shaperName(chosen.name), freq: formatHz(chosen.freq), axis: name, file: path }), 6000);
-    } catch (problem) {
-      toast.notice(tx("Could not save: ") + (problem.message || String(problem)), 6000);
-    } finally {
-      setSaving(false);
-    }
+    // 1.181.0: the damping the shapers were fitted with: SHAPER_CALIBRATE's 0.1, or the one measured on the curve
+    await onSave(shownAxis, chosen.name, chosen.freq, analysis.mode === "measured" ? analysis.damping : 0.1);
+    setSaving(false);
   };
   const confirmParams = confirm ? shaperMeasureCommand(confirm, params[confirm], defaults).split(" ").slice(2).join(" ") : "";
 
@@ -743,21 +734,10 @@ function ShaperKlipperBody({ capabilities, lockReason, homedAxes, onGcode, guest
       }),
       document.body,
     ),
-    createPortal(
-      h(ConfirmDialog, {
-        open: asking && Boolean(chosen),
-        icon: h(Icons.Save),
-        title: chosen && shownAxis ? tx("Save {shaper} at {freq} for {axis}?", { shaper: shaperName(chosen.name), freq: formatHz(chosen.freq), axis: shownAxis.toUpperCase() }) : "",
-        subtitle: tx("Input shaper"),
-        message: tx("KlippEye writes it in [input_shaper] where Klipper reads it (printer.cfg, or the file it includes with that section), keeping a copy of the file first. It is applied at once: no restart needed."),
-        confirmLabel: tx("Save"),
-        onConfirm: save,
-        onCancel: () => setAsking(false),
-      }),
-      document.body,
-    ),
+    h(ShaperSaveDialog, { open: asking && Boolean(chosen), chosen: chosen && { type: chosen.name, freq: chosen.freq }, axis: shownAxis || "x", onConfirm: save, onCancel: () => setAsking(false) }),
   );
 }
+
 
 /* ---- Shake&Tune (1.181.0) --------------------------------------------------------------------------------------- */
 
@@ -800,7 +780,7 @@ function ShaperSaveDialog({ open, chosen, axis, onConfirm, onCancel }) {
       title: chosen ? tx("Save {shaper} at {freq} for {axis}?", { shaper: shaperName(chosen.type), freq: formatHz(chosen.freq), axis: axis.toUpperCase() }) : "",
       subtitle: tx("Input shaper"),
       message:
-        tx("KlippEye writes it in [input_shaper] where Klipper reads it (printer.cfg, or the file it includes with that section), keeping a copy of the file first. It is applied at once: no restart needed.") +
+        tx("KlippEye writes it in [input_shaper] where Klipper reads it (printer.cfg, or the file it includes with that section), keeping a copy of the file first. It is applied at once. Until Klipper restarts, its next SAVE_CONFIG writes the old values back, so KlippEye then asks to restart it.") +
         (chosen && chosen.damping ? " " + tx("The damping ratio ({value}) is saved with it.", { value: shaperNumber(chosen.damping, 3) }) : ""),
       confirmLabel: tx("Save"),
       onConfirm,
@@ -811,7 +791,7 @@ function ShaperSaveDialog({ open, chosen, axis, onConfirm, onCancel }) {
 }
 
 /** Shake&Tune measures (AXES_SHAPER_CALIBRATION with its own settings); its graph and recommendations are shown, a choice is saved with its damping. */
-function ShakeTuneBody({ lockReason, homedAxes, onGcode, guest, setSaved, wait, setWait, busy }) {
+function ShakeTuneBody({ lockReason, homedAxes, onGcode, guest, onSave, wait, setWait, busy }) {
   const { state, reload } = useTuneResults();
   const [axis, setAxis] = useState("x");
   const [params, setParams] = useState(() => storage.getJson(SHAKETUNE_PARAMS_KEY) || {});
@@ -856,15 +836,8 @@ function ShakeTuneBody({ lockReason, homedAxes, onGcode, guest, setSaved, wait, 
     setAsking(false);
     if (!chosen || lockReason) return lockReason && toast.notice(lockReason);
     setSaving(true);
-    try {
-      const path = await saveAndApplyShaper(axis, chosen.type, chosen.freq, chosen.damping, onGcode);
-      setSaved((was) => ({ ...was, [axis]: { type: chosen.type, freq: chosen.freq } }));
-      toast.notice(tx("{shaper} at {freq} for {axis} saved in {file}, and in use already.", { shaper: shaperName(chosen.type), freq: formatHz(chosen.freq), axis: axis.toUpperCase(), file: path }), 6000);
-    } catch (problem) {
-      toast.notice(tx("Could not save: ") + (problem.message || String(problem)), 6000);
-    } finally {
-      setSaving(false);
-    }
+    await onSave(axis, chosen.type, chosen.freq, chosen.damping);
+    setSaving(false);
   };
   const confirmParams = confirm ? shaperMeasureCommand(confirm, params[confirm], {}, "AXES_SHAPER_CALIBRATION", SHAKETUNE_FIELDS).split(" ").slice(2).join(" ") : "";
 
@@ -931,7 +904,7 @@ function ShakeTuneBody({ lockReason, homedAxes, onGcode, guest, setSaved, wait, 
 }
 
 /** The input shaper card: the tool that measures (a switch, only when there is a choice) and its body. A third tool is one more entry of `tools`. */
-function ShaperCard({ capabilities, lockReason, homedAxes, onGcode, busy }) {
+function ShaperCard({ capabilities, lockReason, homedAxes, onGcode, onRestartKlipper, busy }) {
   const guest = useAccessRole() === "guest";
   const shaper = (capabilities && capabilities.shaper) || { canMeasure: true, current: null };
   const pageUrl = usePluginPages().wobblescope; // 1.182.0: where Wobblescope's page is served; none: not installed
@@ -941,6 +914,35 @@ function ShaperCard({ capabilities, lockReason, homedAxes, onGcode, busy }) {
   const [toolId, setToolId] = useState(() => storage.get(SHAPER_TOOL_KEY));
   const tool = tools.find((one) => one.id === toolId) || tools[0];
   const [saved, setSaved] = useState({}); // what this page wrote, until Klipper restarts and says it
+  // 1.201.7: every tool's «Save». Klipper keeps the values it read at start (and a measurement's own pick) and writes them
+  // back at its next SAVE_CONFIG: the restart is offered at once, never during a print
+  const [askRestart, setAskRestart] = useState(false);
+  const locked = useRef(lockReason); // read when the file is written, not when «Save» was tapped
+  locked.current = lockReason;
+  const savedLine = useRef(""); // the question's first sentence: what was just saved
+  const onScreen = useRef(true);
+  useEffect(() => {
+    onScreen.current = true;
+    return () => (onScreen.current = false);
+  }, []);
+  useEffect(() => {
+    if (lockReason) setAskRestart(false);
+  }, [lockReason]);
+  const saveShaper = async (axis, type, freq, damping) => {
+    try {
+      const path = await saveAndApplyShaper(axis, type, freq, damping, onGcode);
+      setSaved((was) => ({ ...was, [axis]: { type, freq } }));
+      const values = { shaper: shaperName(type), freq: formatHz(freq), axis: axis.toUpperCase(), file: path };
+      if (locked.current) return toast.notice(tx("{shaper} at {freq} for {axis} saved in {file}. Restart Klipper after the print, before saving anything else: until then SAVE_CONFIG writes the old values back.", values), 12000);
+      const line = tx("{shaper} at {freq} for {axis} saved in {file}, and in use already.", values);
+      // the page was swiped away while the file was written: nothing is left to ask with
+      if (!onScreen.current) return toast.notice(line + " " + tx("Restart Klipper before saving anything else: until then SAVE_CONFIG writes the old values back."), 12000);
+      savedLine.current = line;
+      setAskRestart(true); // no notice over the question: the question says it
+    } catch (problem) {
+      toast.notice(tx("Could not save: ") + (problem.message || String(problem)), 6000);
+    }
+  };
   // 1.181.0: a Shake&Tune run in progress locks both tools, across a tool switch and a reload, until its result or SHAKETUNE_WAIT_MS
   const [wait, setWaitState] = useState(() => {
     const kept = storage.getJson(SHAPER_WAIT_KEY);
@@ -1004,6 +1006,23 @@ function ShaperCard({ capabilities, lockReason, homedAxes, onGcode, busy }) {
           ),
         ),
       ),
-    h(tool.body, { key: tool.id, capabilities, lockReason: tool.id === "klipper" ? lockReason || shaperWaitReason(wait) : lockReason, homedAxes, onGcode, guest, saved, setSaved, wait, setWait, pageUrl, sealed, setSealed, busy }),
+    h(tool.body, { key: tool.id, capabilities, lockReason: tool.id === "klipper" ? lockReason || shaperWaitReason(wait) : lockReason, homedAxes, onGcode, guest, saved, onSave: saveShaper, wait, setWait, pageUrl, sealed, setSealed, busy }),
+    createPortal(
+      h(ConfirmDialog, {
+        open: askRestart,
+        icon: h(Icons.RotateCw),
+        title: tx("Restart Klipper now?"),
+        subtitle: tx("Input shaper"),
+        message: savedLine.current + " " + tx("Klipper still holds the old values: its next SAVE_CONFIG (a bed mesh, a Z-offset) would write them back. A restart reads the new ones. It turns the heaters off, the axes must be homed again and anything not yet saved with SAVE_CONFIG is lost."),
+        confirmLabel: tx("Restart"),
+        cancelLabel: tx("Later"),
+        onConfirm: () => {
+          setAskRestart(false);
+          onRestartKlipper(false);
+        },
+        onCancel: () => setAskRestart(false),
+      }),
+      document.body,
+    ),
   );
 }

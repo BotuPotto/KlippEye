@@ -89,5 +89,31 @@ with_st = {m["name"]: m for m in mc.catalog("http://moonraker", http, config, [s
 check("Shake&Tune's folder is there: its commands are listed by name", all(name in with_st for name in mc.SHAKETUNE_COMMANDS) and with_st["BELT_TUNING"]["source"] == "shaketune_scan")
 check("... without it they are not", "BELT_TUNING" not in by_name)
 
+print("== 1.201.7: the macros KlippEye writes, rendered as Klipper does")
+import re  # noqa: E402
+
+import jinja2  # noqa: E402
+import printer_macros as pm  # noqa: E402
+
+
+def extrusions(kind, **lengths):
+    """The E values of the template's G1 moves, rendered with Klipper's Jinja delimiters."""
+    name, text = pm.template(kind)
+    variables = {k: float(v) for k, v in re.findall(r"^variable_(\w+): *([\d.]+)", text, re.MULTILINE)}
+    variables.update(lengths)
+    body = "\n".join(line for line in text.split("\ngcode:\n", 1)[1].splitlines() if not line.strip().startswith("#"))
+    printer = {"gcode_macro " + name: variables, "extruder": {"temperature": 250.0}}
+    out = jinja2.Environment("{%", "%}", "{", "}").from_string(body).render(printer=printer, params={})
+    return [float(value) for value in re.findall(r"^\s*G1 E(-?[\d.]+)", out, re.MULTILINE)]
+
+
+for length in (80, 300):
+    moves = extrusions("unload", length=length)
+    check("1.201.7: unload %d mm: no move over 45 mm, and they add up" % length, max(map(abs, moves)) <= 45 and abs(sum(moves[2:]) + length) < 0.001, moves)
+    moves = extrusions("load", fast_length=length, slow_length=length)
+    check("... load %d mm fast and %d mm slow the same" % (length, length), max(moves) <= 45 and abs(sum(moves) - 2 * length) < 0.001, moves)
+written = "".join(text for _name, text in map(pm.template, pm.TEMPLATES))
+check("... no template needs [respond]", "RESPOND" not in written and 'action_respond_info("KLIPPEYE_LIGHT_ON' in written)
+
 print("\n%d failure(s)" % len(FAILS) + (": " + ", ".join(FAILS) if FAILS else ""))
 sys.exit(1 if FAILS else 0)

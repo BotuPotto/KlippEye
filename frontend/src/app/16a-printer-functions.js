@@ -143,8 +143,9 @@ const lightByObject = (lights, name) => lights.find((light) => light.object === 
 
 /** The standard Klipper commands that switch an output on and off (and stop the effects drawn on it). */
 function lightCommands(light, commands) {
-  if (light.kind === "output_pin") return { on: "SET_PIN PIN=" + light.name + " VALUE=1", off: "SET_PIN PIN=" + light.name + " VALUE=0" };
-  const set = (value) => "SET_LED LED=" + light.name + " RED=" + value + " GREEN=" + value + " BLUE=" + value + " WHITE=" + value;
+  const known = gcodeName(light.kind, light.name);
+  if (light.kind === "output_pin") return { on: "SET_PIN PIN=" + known + " VALUE=1", off: "SET_PIN PIN=" + known + " VALUE=0" };
+  const set = (value) => "SET_LED LED=" + known + " RED=" + value + " GREEN=" + value + " BLUE=" + value + " WHITE=" + value;
   const stop = light.effects.length && "STOP_LED_EFFECTS" in (commands || {}) ? 'STOP_LED_EFFECTS LEDS="' + light.kind + ":" + light.name + '"\n' : "";
   return { on: set(1), off: stop + set(0) };
 }
@@ -160,12 +161,13 @@ const unitToHex = (rgb) => "#" + rgb.map((c) => Math.round(clamp(c, 0, 1) * 255)
 function lightLevelCommand(light, level, color, commands) {
   const object = light.object;
   const k = clamp(level, 0, 100) / 100;
-  if (object.kind === "output_pin") return "SET_PIN PIN=" + object.name + " VALUE=" + (object.dim ? Number(k.toFixed(3)) : k > 0 ? 1 : 0);
+  const known = gcodeName(object.kind, object.name);
+  if (object.kind === "output_pin") return "SET_PIN PIN=" + known + " VALUE=" + (object.dim ? Number(k.toFixed(3)) : k > 0 ? 1 : 0);
   const [r, g, b] = hexToUnit(LIGHT_HEX.test(color || "") ? color : "#ffffff");
   const pureWhite = r === 1 && g === 1 && b === 1;
   const channel = (value) => Number((value * k).toFixed(3));
   const stop = object.effects.length && "STOP_LED_EFFECTS" in (commands || {}) ? 'STOP_LED_EFFECTS LEDS="' + object.kind + ":" + object.name + '"\n' : "";
-  return stop + "SET_LED LED=" + object.name + " RED=" + channel(r) + " GREEN=" + channel(g) + " BLUE=" + channel(b) + " WHITE=" + (object.white && pureWhite ? channel(1) : object.white ? 0 : channel(1));
+  return stop + "SET_LED LED=" + known + " RED=" + channel(r) + " GREEN=" + channel(g) + " BLUE=" + channel(b) + " WHITE=" + (object.white && pureWhite ? channel(1) : object.white ? 0 : channel(1));
 }
 
 /** What an output does now: { on, level (0-100), color ("#rrggbb" or "") }; null when Klipper did not say. */

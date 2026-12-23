@@ -80,6 +80,13 @@ def _camera_body():
     return body if isinstance(body, dict) else {}
 
 
+@bp.before_request
+def _calibration_in_use():
+    """1.201.7: each request of the calibration keeps the long idle timeout for twenty minutes more."""
+    if request.method == "POST" and request.path.startswith("/api/camera/calibration"):
+        host.camera_cal.touch()
+
+
 @bp.route("/api/camera/calibration", methods=["GET"])
 def api_camera_calibration():
     """The saved calibration, the points being taken, the points to take and the printer (homed, limits, position)."""
@@ -102,6 +109,12 @@ def api_camera_calibration():
     if isinstance(response, Response):
         response.headers["Cache-Control"] = "no-store"
     return response
+
+
+@bp.route("/api/camera/calibration/leave", methods=["POST"])
+def api_camera_leave():
+    """1.201.7: the page was left: the printer's own idle timeout comes back at once."""
+    return _camera_call(lambda: host.camera_cal.restore_idle(), needs_numpy=False)
 
 
 @bp.route("/api/camera/calibration/options", methods=["POST"])

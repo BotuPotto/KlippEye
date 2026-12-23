@@ -14,8 +14,8 @@ by risk. Documents and leftover code come last and change no behaviour.
 
 **Spec:** `docs/audits/2026-12-22-full-audit.md`. The finding numbers below are its numbers: read each finding there
 before its task.
-Findings 81 to 98 came later, while the tasks were being done: 81 to 84, 92 and 94 to 98 joined the task of their area, 85 to
-91 and 93 are task 20.
+Findings 81 to 102 came later, while the tasks were being done: 81 to 84, 92 and 94 to 102 joined the task of their area, 85
+to 91 and 93 are task 20.
 
 | Task | What | Findings | Status |
 |---|---|---|---|
@@ -24,7 +24,7 @@ Findings 81 to 98 came later, while the tasks were being done: 81 to 84, 92 and 
 | 3. AI services as they are today | backend, settings page, docs | 3, 8 | done (1.201.4, branch claude/optimistic-cannon-4arvod) |
 | 4. Progress and weights | dashboard, notifier, backend | 31, 32 | done (1.201.5, branch claude/optimistic-cannon-4arvod) |
 | 5. Print card and Home | dashboard | 5, 33, 34, 35, 53, 54, 73, 94 | done (1.201.6, branch claude/optimistic-cannon-4arvod) |
-| 6. Shaper, calibration, macros, names with spaces | dashboard, backend | 4, 25, 26, 27, 28 | todo |
+| 6. Shaper, calibration, macros, names with spaces | dashboard, backend | 4, 25, 26, 27, 28 | done (1.201.7, branch claude/optimistic-cannon-4arvod) |
 | 7. Commands say what happened | dashboard, backend | 21, 22, 23, 24, 29, 30, 39, 68 | todo |
 | 8. MQTT and notifier | backend, notifier, dictionaries | 20, 46, 64, 65, 96 | todo |
 | 9. What the monitor learns | backend, recordings page | 10, 11, 12, 13, rest of 63 | todo |
@@ -32,8 +32,8 @@ Findings 81 to 98 came later, while the tasks were being done: 81 to 84, 92 and 
 | 11. Debian 11 and 13, recovery | backend, `ml/`, scripts, CI | 57, 59, 78 | todo |
 | 12. Forms keep what is typed | dashboard | 40, 41, 69, 92 | todo |
 | 13. Pages that tell the truth, lightness | dashboard | 36, 37, 38, 42, 43, 44, 45, 70, 98 | todo |
-| 14. Languages | dashboard, backend, `i18n.py` | 47, 48, 49, 50, 71, 81, 97 | todo |
-| 15. The look | dashboard CSS | 51, 52, 55, 56, 72, 74, 95 | todo |
+| 14. Languages | dashboard, backend, `i18n.py` | 47, 48, 49, 50, 71, 81, 97, 101 | todo |
+| 15. The look | dashboard CSS | 51, 52, 55, 56, 72, 74, 95, 99, 100, 102 | todo |
 | 16. Keyboard and screen readers | dashboard | 75, 84 | todo |
 | 17. Android app 1.10.5 | app, dashboard | 76, «zoom» of 71 | todo |
 | 18. Documents and `ml/` runbooks | docs | 61, 62, 77, 80 | todo |
@@ -508,7 +508,7 @@ new small check for the syntax).
   instructions. (e) In US English the schedule's shortcuts say «Tonight 11:00 PM» and «Tomorrow 7:00 AM». (f) The
   network guide names «Member Devices» and «Authorize». (g) The help's «Home Assistant» chapter says in a whole sentence
   that commands (pause, resume, lights) work only when switched on (today it shows a switch's caption). (h) One job waiting in
-  the queue is written in the singular.
+  the queue is written in the singular. (i) In German an endstop that is not pressed says «Offen» and the heaters' table says «Leistung».
 - [ ] **Step 2: the log report.** The prompt asks for the fixed words `ERROR`, `WARNING`, `INFO` at the start of each
   point and for the text in the person's language; the page translates the words. The backend answers `configured: false`
   as today and the page reads that, not the words. All its errors go through `bt()`.
@@ -537,7 +537,8 @@ new small check for the syntax).
   accent. (d) The timelapse save bar's background is opaque. (e) Every `var(--oui-…)` used in the CSS and in the
   JavaScript exists. (f) On the computer, number fields have no native arrows. (g) No button's text is wider than its
   box in German at 360 and 1100 px. (h) With «Light» chosen, and with «As the device» on a light device, `data-mode` is on
-  `<html>` before `<body>` exists.
+  `<html>` before `<body>` exists. (i) The name in the phone's top bar is whole at every width from 320 to 700 px. (j) During a
+  print no text of the AI strip and no button of the queue covers another at 320, 360 and 390 px, in 13 languages.
 - [ ] **Step 2: contrast.** The third text colour per look, by the smallest change of lightness; the status colours only
   in light mode where they fail.
 - [ ] **Step 3: the rest of finding 72**, one by one, with the tokens; the pictures before and after go in the report.
