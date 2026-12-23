@@ -53,7 +53,7 @@ const CUTS_CONNECTION = ["moonraker", "klippeye"];
 const isShutdownMessage = (msg) => msg.includes("klipper state: shutdown") || msg.includes("shutdown due to") || msg.includes("printer is shutdown");
 
 const klipperReadyListeners = new Set();
-/** `listener()` runs when Klipper is ready again after having been away or in a fault (the config may have changed). Returns the unsubscribe. */
+/** `listener()` runs when Klipper is ready again after a fault, or after nobody answered (the config may have changed). Returns the unsubscribe. */
 function onKlipperReady(listener) {
   klipperReadyListeners.add(listener);
   return () => klipperReadyListeners.delete(listener);
@@ -152,9 +152,11 @@ function createKlipperWatch(publish) {
     }
   };
 
+  let lost = false; // nobody answered the last looks: the next «ready» is a return (Moonraker may have restarted)
   const apply = (result) => {
     const now = Date.now();
     if (result.phase === "unreachable") {
+      lost = true;
       if (restart) {
         restart.sawDown = true;
         restart.seen = "unreachable";
@@ -163,6 +165,8 @@ function createKlipperWatch(publish) {
       if (hostOff) hostWentDown = true;
     } else {
       const before = phase;
+      const returned = lost;
+      lost = false;
       phase = result.phase;
       message = result.message;
       if (phase === "disconnected" && before !== "disconnected") disconnectedSince = now;
@@ -172,7 +176,7 @@ function createKlipperWatch(publish) {
         if (phase === "startup" || phase === "disconnected") restart.sawDown = true;
         const settled = phase === "ready" || phase === "shutdown" || phase === "error" || (restart.anyAnswer && phase === "disconnected" && (restart.gone || now - restart.startedAt >= restart.grace));
         if (settled && (restart.sawDown || now - restart.startedAt >= restart.grace)) endRestart();
-      } else if (before !== "ready" && phase === "ready" && !finishing) announceReady();
+      } else if ((returned || before !== "ready") && phase === "ready" && !finishing) announceReady();
     }
     if (restart && now - restart.startedAt > restart.limit) restart = null; // nobody came back: show what is known
     emit();
@@ -340,7 +344,7 @@ function useKlipperState() {
     actions.watchClosely();
     if (!(await worked)) toast.notice(tx("The emergency stop did not go through. If the printer is still moving, cut its power."), 10000);
   };
-  return { view, emergencyStop, evaluateConsoleStore: actions.noteConsole, restartKlipper: actions.restartKlipper, serviceAction: actions.serviceAction, rebootHost: actions.rebootHost, shutdownHost: actions.shutdownHost, expectRestart: actions.expectRestart };
+  return { view, emergencyStop, evaluateConsoleStore: actions.noteConsole, restartKlipper: actions.restartKlipper, serviceAction: actions.serviceAction, rebootHost: actions.rebootHost, shutdownHost: actions.shutdownHost, expectRestart: actions.expectRestart, watchClosely: actions.watchClosely };
 }
 
 /* ---------------------------------------------------------------------------

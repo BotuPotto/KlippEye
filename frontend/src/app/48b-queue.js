@@ -47,7 +47,8 @@ const jobQueueApi = {
  * [job_queue] automatic_transition, read once. false (Moonraker's default): each job waits for the person, «start» prints one
  * and only when the printer is free, adding never prints. null: not known (a failed read, a guest), and nothing changes.
  */
-// Read with the components: once, again when Klipper is back (moonraker.conf may have changed), a failed read after a pause.
+// Read once; again after a failed read (with a pause) and when Klipper's watch announces «ready»: after a fault, or after nobody answered.
+// shortcut: a restart of Moonraker that falls between two looks (4 s) without a websocket (port 8085) is missed; a reload reads it
 let queueAutomaticAsk = null;
 let queueAutomaticFailedAt = 0;
 function readQueueAutomatic() {

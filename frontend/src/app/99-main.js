@@ -123,7 +123,7 @@ function App() {
 
   const status = usePrinterStatus();
   const klipper = useKlipperState();
-  const consoleFeed = useConsoleFeed(klipper.evaluateConsoleStore);
+  const consoleFeed = useConsoleFeed(klipper.evaluateConsoleStore, klipper.watchClosely);
   const capabilities = usePrinterCapabilities();
   const printStatus = usePrintStatus(capabilities);
   const printControls = usePrintControls(printStatus.state);

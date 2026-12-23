@@ -51,9 +51,9 @@ const onConsoleStore = (listener) => {
 
 /**
  * Console entries plus `echo(lines)` to append local lines ({ msg, color }).
- * `onStore(items)` receives every batch of raw store items.
+ * `onStore(items)` receives every batch of raw store items; `onDrop()` runs when an open websocket closes by itself.
  */
-function useConsoleFeed(onStore) {
+function useConsoleFeed(onStore, onDrop) {
   const [entries, setEntries] = useState([]);
   const onStoreRef = useRef(onStore);
   const echoPending = useRef(false); // local lines are replaced by the server's own record on the next poll
@@ -91,7 +91,8 @@ function useConsoleFeed(onStore) {
       try {
         const protocol = location.protocol === "https:" ? "wss:" : "ws:";
         socket = new WebSocket(protocol + "//" + location.host + "/websocket");
-        socket.onopen = () => (socketLive = true); // 1.201.2: nothing to subscribe to, notify_gcode_response just comes
+        let opened = false;
+        socket.onopen = () => (opened = socketLive = true); // 1.201.2: nothing to subscribe to, notify_gcode_response just comes
         socket.onmessage = (event) => {
           try {
             const data = JSON.parse(event.data);
@@ -108,6 +109,7 @@ function useConsoleFeed(onStore) {
         };
         socket.onclose = () => {
           socketLive = false;
+          if (!closed && opened) onDrop(); // 1.201.8: a quick restart of Moonraker falls between two looks at Klipper
           if (!closed) retryTimer = setTimeout(connect, WEBSOCKET_RETRY_MS);
         };
         socket.onerror = () => {

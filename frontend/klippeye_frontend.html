@@ -13365,7 +13365,7 @@ const CUTS_CONNECTION = ["moonraker", "klippeye"];
 const isShutdownMessage = (msg) => msg.includes("klipper state: shutdown") || msg.includes("shutdown due to") || msg.includes("printer is shutdown");
 
 const klipperReadyListeners = new Set();
-/** `listener()` runs when Klipper is ready again after having been away or in a fault (the config may have changed). Returns the unsubscribe. */
+/** `listener()` runs when Klipper is ready again after a fault, or after nobody answered (the config may have changed). Returns the unsubscribe. */
 function onKlipperReady(listener) {
   klipperReadyListeners.add(listener);
   return () => klipperReadyListeners.delete(listener);
@@ -13464,9 +13464,11 @@ function createKlipperWatch(publish) {
     }
   };
 
+  let lost = false; // nobody answered the last looks: the next «ready» is a return (Moonraker may have restarted)
   const apply = (result) => {
     const now = Date.now();
     if (result.phase === "unreachable") {
+      lost = true;
       if (restart) {
         restart.sawDown = true;
         restart.seen = "unreachable";
@@ -13475,6 +13477,8 @@ function createKlipperWatch(publish) {
       if (hostOff) hostWentDown = true;
     } else {
       const before = phase;
+      const returned = lost;
+      lost = false;
       phase = result.phase;
       message = result.message;
       if (phase === "disconnected" && before !== "disconnected") disconnectedSince = now;
@@ -13484,7 +13488,7 @@ function createKlipperWatch(publish) {
         if (phase === "startup" || phase === "disconnected") restart.sawDown = true;
         const settled = phase === "ready" || phase === "shutdown" || phase === "error" || (restart.anyAnswer && phase === "disconnected" && (restart.gone || now - restart.startedAt >= restart.grace));
         if (settled && (restart.sawDown || now - restart.startedAt >= restart.grace)) endRestart();
-      } else if (before !== "ready" && phase === "ready" && !finishing) announceReady();
+      } else if ((returned || before !== "ready") && phase === "ready" && !finishing) announceReady();
     }
     if (restart && now - restart.startedAt > restart.limit) restart = null; // nobody came back: show what is known
     emit();
@@ -13652,7 +13656,7 @@ function useKlipperState() {
     actions.watchClosely();
     if (!(await worked)) toast.notice(tx("The emergency stop did not go through. If the printer is still moving, cut its power."), 10000);
   };
-  return { view, emergencyStop, evaluateConsoleStore: actions.noteConsole, restartKlipper: actions.restartKlipper, serviceAction: actions.serviceAction, rebootHost: actions.rebootHost, shutdownHost: actions.shutdownHost, expectRestart: actions.expectRestart };
+  return { view, emergencyStop, evaluateConsoleStore: actions.noteConsole, restartKlipper: actions.restartKlipper, serviceAction: actions.serviceAction, rebootHost: actions.rebootHost, shutdownHost: actions.shutdownHost, expectRestart: actions.expectRestart, watchClosely: actions.watchClosely };
 }
 
 /* ---------------------------------------------------------------------------
@@ -20519,9 +20523,9 @@ const onConsoleStore = (listener) => {
 
 /**
  * Console entries plus `echo(lines)` to append local lines ({ msg, color }).
- * `onStore(items)` receives every batch of raw store items.
+ * `onStore(items)` receives every batch of raw store items; `onDrop()` runs when an open websocket closes by itself.
  */
-function useConsoleFeed(onStore) {
+function useConsoleFeed(onStore, onDrop) {
   const [entries, setEntries] = useState([]);
   const onStoreRef = useRef(onStore);
   const echoPending = useRef(false); // local lines are replaced by the server's own record on the next poll
@@ -20559,7 +20563,8 @@ function useConsoleFeed(onStore) {
       try {
         const protocol = location.protocol === "https:" ? "wss:" : "ws:";
         socket = new WebSocket(protocol + "//" + location.host + "/websocket");
-        socket.onopen = () => (socketLive = true); // 1.201.2: nothing to subscribe to, notify_gcode_response just comes
+        let opened = false;
+        socket.onopen = () => (opened = socketLive = true); // 1.201.2: nothing to subscribe to, notify_gcode_response just comes
         socket.onmessage = (event) => {
           try {
             const data = JSON.parse(event.data);
@@ -20576,6 +20581,7 @@ function useConsoleFeed(onStore) {
         };
         socket.onclose = () => {
           socketLive = false;
+          if (!closed && opened) onDrop(); // 1.201.8: a quick restart of Moonraker falls between two looks at Klipper
           if (!closed) retryTimer = setTimeout(connect, WEBSOCKET_RETRY_MS);
         };
         socket.onerror = () => {
@@ -23864,7 +23870,8 @@ const jobQueueApi = {
  * [job_queue] automatic_transition, read once. false (Moonraker's default): each job waits for the person, «start» prints one
  * and only when the printer is free, adding never prints. null: not known (a failed read, a guest), and nothing changes.
  */
-// Read with the components: once, again when Klipper is back (moonraker.conf may have changed), a failed read after a pause.
+// Read once; again after a failed read (with a pause) and when Klipper's watch announces «ready»: after a fault, or after nobody answered.
+// shortcut: a restart of Moonraker that falls between two looks (4 s) without a websocket (port 8085) is missed; a reload reads it
 let queueAutomaticAsk = null;
 let queueAutomaticFailedAt = 0;
 function readQueueAutomatic() {
@@ -42622,7 +42629,7 @@ function App() {
 
   const status = usePrinterStatus();
   const klipper = useKlipperState();
-  const consoleFeed = useConsoleFeed(klipper.evaluateConsoleStore);
+  const consoleFeed = useConsoleFeed(klipper.evaluateConsoleStore, klipper.watchClosely);
   const capabilities = usePrinterCapabilities();
   const printStatus = usePrintStatus(capabilities);
   const printControls = usePrintControls(printStatus.state);

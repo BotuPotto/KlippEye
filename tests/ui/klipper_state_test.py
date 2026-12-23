@@ -174,6 +174,13 @@ with sync_playwright() as p:
     ok("[Moonraker away, nobody asked] no panel (it says nothing about Klipper)", banner(P) is None, banner(P))
     mock.set(moonraker_down=False); P.pg.wait_for_timeout(5000)
     ok("[Moonraker back] still no panel, no reload", banner(P) is None and not reloaded(P)); P.close()
+    mock.reset(); P = Page(b, mock, 390, 844)
+    sockets = []; P.pg.route_web_socket("**/websocket", lambda ws: sockets.append(ws)); P.goto("home")
+    mock.set(moonraker_down=True); P.take_reqs(); sockets[-1].close(); P.pg.wait_for_timeout(10000)
+    n = sum(r["u"].startswith("/printer/info") for r in P.take_reqs())
+    # 6 s at 500 ms, then every 4 s; the reconnects that fail must not start the quick rhythm again
+    ok("1.201.8: an open connection that drops: a quick look for 6 s, once", 8 <= n <= 15, n)
+    mock.set(moonraker_down=False); P.close()
 
     # ------------------------------------------------------------ 8. SAVE_CONFIG restarts Klipper: ring, no reload, capabilities read again
     P = fresh()
