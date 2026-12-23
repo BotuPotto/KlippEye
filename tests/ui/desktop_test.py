@@ -290,6 +290,18 @@ with sync_playwright() as p:
     ok("1.201.16: the timelapse save bar's background is opaque", r[1] == 1, r)
     P.close()
 
+    # 1.201.16: the AI badge's words are one piece (the badge's gap doubled the space); «Full screen» on the picture has the light button's ground
+    mock.reset(); mock.set(printing=True)
+    P = Page(b, mock, 1440, 900, wide_font=True)
+    P.ctx.add_init_script("localStorage.setItem('ke_layout', JSON.stringify({ mode: 'light' }))")
+    P.goto("home", 2000)
+    P.pg.wait_for_selector("[data-ai-strip-verdict]", timeout=8000)
+    r = P.pg.evaluate("""() => [document.querySelector('[data-ai-strip-verdict]').childNodes.length,
+        getComputedStyle(document.querySelector('.desk-camera__full')).backgroundColor, getComputedStyle(document.querySelector('.desk-camera__light .light-group.is-split') || document.querySelector('.desk-camera__light .light-btn')).backgroundColor]""")
+    ok("1.201.16: the AI verdict is one piece in its badge", r[0] == 1, r)
+    ok("1.201.16: the camera's full screen button has the ground of the light button beside it", r[1] == r[2], r)
+    P.close()
+
     # a very small desktop (1100x600) still usable
     P = fresh(1100, 600)
     ov = overflow(P); ok("1100x600: no page scroll", ov["sw"] <= ov["cw"] and ov["sh"] <= ov["ch"], ov)

@@ -24,7 +24,7 @@ html[data-mode="light"] {
   --oui-glass-solid: #fafafc;
 
   --oui-text: #15171d;
-  --oui-text-2: #4a505e;
+  --oui-text-2: #464c5a;
   --oui-text-3: #555b69; /* 1.201.16: 4.5:1 also on the darkest spot of the page's glow */
 
   --oui-ok: #0b6e40; /* 1.119: 4.8:1 on its own soft badge in every look (#0e7a47 was 4.1-4.5) */
@@ -34,6 +34,7 @@ html[data-mode="light"] {
   --oui-danger: #b82a2a;
   --oui-danger-strong: #d62f32;
   --oui-danger-soft: rgba(217, 54, 54, 0.11);
+  --oui-danger-mix: 12%;
   --oui-heat: #e0582a;
   --oui-cool: #1a8ed1;
 
@@ -76,18 +77,18 @@ html[data-mode="light"] .photo-viewer {
   --oui-glass: rgba(26, 28, 34, 0.68);
   --oui-glass-solid: #1a1c22;
   --oui-text: #f3f4f6;
-  --oui-text-2: #aeb3be;
+  --oui-text-2: #b0b5c0;
   --oui-text-3: #9ba0ad;
   --oui-ok: #3ddc8a;
   --oui-warn: #ffb740;
   --oui-danger: #ff7a7a;
+  --oui-danger-mix: 16%;
   --oui-accent-text: color-mix(in srgb, var(--oui-accent) 45%, #ffffff); /* the light page's deep accent is unreadable on the dark well */
   color: var(--oui-text);
 }
 
 /* the looks on the light page */
 html[data-mode="light"][data-look="glass"] {
-  --oui-glow: 0.15;
   --oui-surface: rgba(255, 255, 255, 0.6);
   --oui-surface-2: rgba(255, 255, 255, 0.55);
   --oui-surface-3: rgba(255, 255, 255, 0.8);

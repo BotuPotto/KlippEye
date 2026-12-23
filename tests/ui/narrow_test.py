@@ -219,6 +219,16 @@ def part_narrow_look():
             if (Math.min(a.right, b.right) - Math.max(a.left, b.left) > 1 && Math.min(a.bottom, b.bottom) - Math.max(a.top, b.top) > 1) out.push([kids[i].textContent, kids[j].textContent]); }
           for (const k of kids) if (k.scrollWidth > k.clientWidth + 1 && k.clientWidth) out.push(['wider than its box', k.textContent]); }
         return out; }"""
+    # the tab bar: the names' glyphs against each other and the bar, and the marker against its tab
+    NAV = """() => { const bar = document.querySelector('.bottom-nav').getBoundingClientRect(), out = [];
+        const t = [...document.querySelectorAll('.bottom-nav__label')].map((e) => { const r = document.createRange(); r.selectNodeContents(e); const q = r.getBoundingClientRect(); return [e.textContent, q.left, q.right]; });
+        t.forEach(([n, l, r], i) => { if (l < bar.left || r > bar.right) out.push(['out of the bar', n]); if (i && l - t[i - 1][2] < 2) out.push(['close', t[i - 1][0], n, Math.round((l - t[i - 1][2]) * 10) / 10]); });
+        const pill = document.querySelector('.bottom-nav__pill').getBoundingClientRect(), tab = document.querySelector('.bottom-nav__tab.is-active').getBoundingClientRect();
+        if (Math.abs(pill.left - tab.left) > 1 || Math.abs(pill.width - tab.width) > 1) out.push(['marker', Math.round(pill.left - tab.left), Math.round(pill.width - tab.width)]);
+        return out; }"""
+    # the words of the temperature list's heading
+    HEAD = """() => { const c = [...document.querySelectorAll('.temp-row--head > span')].filter((e) => e.offsetWidth).map((e) => { const r = document.createRange(); r.selectNodeContents(e); const q = r.getBoundingClientRect(); return [e.textContent, q.left, q.right]; });
+        return c.length ? c.slice(1).map((x, i) => [c[i][0], x[0], Math.round((x[1] - c[i][2]) * 10) / 10]).filter((x) => x[2] < 4) : [['no heading']]; }"""
     with sync_playwright() as p:
         b = p.chromium.launch()
         for light in (False, True):
@@ -250,7 +260,7 @@ def part_narrow_look():
                     cut.append((loc, look))
                 P.close()
         ok("1.201.16: at 360 px the settings title is whole, in the wide looks too", not cut, cut)
-        bad, wide = [], []
+        bad, wide, nav, head = [], [], [], []
         for loc in ("en-US", "it-IT", "de-DE", "fr-FR", "es-ES", "pt-BR", "pl-PL", "ru-RU", "uk-UA", "zh-CN", "nl-NL", "cs-CZ", "ja-JP", "tr-TR"):
             mock.reset()
             mock.set(printing=True, **QUEUE)
@@ -260,10 +270,21 @@ def part_narrow_look():
                 P.pg.set_viewport_size({"width": w, "height": 800})
                 P.settle(250)
                 bad += [(loc, w) + tuple(x) for x in P.pg.evaluate(COVER)]
+                # the tab bar has its own check below: a long name may use its tab's padding, never come near its neighbour
                 wide += [(loc, w) + tuple(x) for x in P.pg.evaluate(WIDE) if not x[0].startswith('bottom-nav')]
+                nav += [(loc, w) + tuple(x) for x in P.pg.evaluate(NAV)]
+                head += [(loc, w) + tuple(x) for x in P.pg.evaluate(HEAD)]
             P.close()
         ok("1.201.16: during a print nothing of the AI strip or the queue covers anything at 320, 360 and 390 px, in the 14 languages", not bad, bad)
         ok("1.201.16: ... and no button of Home has words wider than itself", not wide, wide)
+        ok("1.201.16: ... the tab bar's names are 2 px or more apart and inside the bar, the marker on its tab, in the 14 languages", not nav, nav)
+        mock.reset()
+        P = Page(b, mock, 390, 800, wide_font=True)
+        P.goto("home", 1800)
+        r = P.pg.evaluate("() => [document.querySelector('.bottom-nav').getBoundingClientRect().width, document.querySelector('.oui-card').getBoundingClientRect().width]")
+        ok("1.201.16: ... in the temperature list's heading no two words are closer than 4 px", not head, head)
+        ok("1.201.16: in Italian at 390 px the tab bar is as wide as the cards", abs(r[0] - r[1]) < 1, r)
+        P.close()
         wide = []
         for w, h in ((360, 800), (1100, 900)):
             mock.reset()

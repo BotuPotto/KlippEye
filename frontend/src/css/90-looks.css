@@ -19,10 +19,10 @@ html[data-look="glass"] {
   --oui-r-field: 20px;
   --oui-blur: 36px;
 }
-html[data-look="glass"]:not([data-mode="light"]) { --oui-text-3: #a3a9b5; } /* 1.119: its lighter surfaces need a lighter grey text (4.5:1) */
+html[data-look="glass"]:not([data-mode="light"]) { --oui-text-2: #bcc1cc; --oui-text-3: #a3a9b5; } /* 1.119: its lighter surfaces need a lighter grey text (4.5:1) */
 html[data-look="glass"] body::before {
   background:
-    radial-gradient(70% 40% at 15% 0%, rgba(var(--oui-backdrop-rgb), var(--oui-glow, 0.3)), transparent 70%),
+    radial-gradient(70% 40% at 15% 0%, rgba(var(--oui-backdrop-rgb), 0.31), transparent 70%),
     radial-gradient(60% 40% at 95% 30%, rgba(var(--oui-accent-rgb), 0.18), transparent 70%),
     radial-gradient(80% 34% at 50% 108%, rgba(var(--oui-backdrop-rgb), 0.25), transparent 70%),
     var(--oui-bg);
@@ -198,8 +198,8 @@ html[data-look="aurora"] body::before {
   height: 140%;
   background:
     radial-gradient(60% 45% at 10% 5%, rgba(var(--oui-accent-rgb), var(--oui-glow, 0.22)), transparent 70%),
-    radial-gradient(55% 40% at 95% 35%, color-mix(in srgb, var(--oui-accent) 40%, rgba(255, 110, 180, var(--oui-glow, 0.22))), transparent 70%),
-    radial-gradient(70% 45% at 40% 105%, rgba(var(--oui-backdrop-rgb), var(--oui-glow, 0.22)), transparent 70%),
+    radial-gradient(55% 40% at 95% 35%, color-mix(in srgb, color-mix(in srgb, var(--oui-accent) 62%, #ff6eb4) calc(var(--oui-glow-side, 0.42) * 100%), transparent), transparent 70%),
+    radial-gradient(70% 45% at 40% 105%, rgba(var(--oui-backdrop-rgb), var(--oui-glow-low, 0.35)), transparent 70%),
     var(--oui-bg);
   animation: aurora-drift 40s ease-in-out infinite alternate;
 }
@@ -207,18 +207,22 @@ html[data-look="aurora"] body::before {
 @media (prefers-reduced-motion: reduce) { html[data-look="aurora"] body::before { animation: none; } }
 html[data-look="aurora"] .oui-card { -webkit-backdrop-filter: blur(26px) saturate(1.6); backdrop-filter: blur(26px) saturate(1.6); }
 html[data-mode="light"][data-look="aurora"] {
-  --oui-glow: 0.11; /* 1.201.16: the light page's deep accent makes dark spots under dark text */
+  /* 1.201.16: each layer as strong as the small texts allow (theme_mode_test): the light page's deep accent makes dark spots */
+  --oui-glow: 0.16;
+  --oui-glow-side: 0.22;
+  --oui-glow-low: 0.35;
   --oui-surface: rgba(255, 255, 255, 0.62);
   --oui-surface-2: rgba(40, 20, 80, 0.05);
   --oui-surface-3: rgba(40, 20, 80, 0.09);
   --oui-glass: rgba(255, 255, 255, 0.65);
 }
 
-/* 1.201.16: where the page glows behind the cards, a lighter grey keeps the small texts readable (4.5:1); Aurora and Dusk
-   lift the second grey with it, so the two stay apart */
+/* 1.201.16: where the page glows behind the cards, a lighter grey keeps the small texts readable (4.5:1); the second grey
+   goes up with it, so the two stay apart */
 html:is([data-look="night"], [data-look="fluent"], [data-look="dusk"]):not([data-mode="light"]) { --oui-text-3: #a3a8b3; }
 html[data-look="aurora"]:not([data-mode="light"]) { --oui-text-3: #a9aeb9; }
 html:is([data-look="aurora"], [data-look="dusk"]):not([data-mode="light"]) { --oui-text-2: #c0c5cf; }
+html:is([data-look="night"], [data-look="fluent"]):not([data-mode="light"]) { --oui-text-2: #bcc1cc; }
 
 /* ---- Night (1.193): deep glass tinted by the colour, a light line on top of the cards, glowing filled buttons and
    marker, tighter corners, cards that glow under a mouse. Its motions (the stretching marker, cards from below, bars
@@ -500,7 +504,8 @@ html[data-look="dusk"] {
   --oui-look-r: 12px;
 }
 html[data-mode="light"][data-look="dusk"] {
-  --oui-glow: 0.12;
+  --oui-glow: 0.3;
+  --oui-glow-high: 0.17;
   --oui-bg: #fbf3fb;
   --oui-surface: rgba(255, 255, 255, 0.8);
   --oui-surface-2: rgba(200, 60, 160, 0.06);
@@ -513,11 +518,11 @@ html[data-mode="light"][data-look="dusk"] {
 html[data-look="dusk"] body::before {
   background:
     radial-gradient(130% 30% at 50% -4%, rgba(255, 95, 200, var(--oui-glow, 0.18)), transparent 70%),
-    radial-gradient(120% 50% at 50% 0%, rgba(var(--oui-backdrop-rgb), var(--oui-glow, 0.28)), transparent 75%),
+    radial-gradient(120% 50% at 50% 0%, rgba(var(--oui-backdrop-rgb), var(--oui-glow-high, 0.28)), transparent 75%),
     var(--oui-bg);
 }
 html[data-look="dusk"]:not([data-mode="light"]) .oui-card {
-  background: linear-gradient(180deg, rgba(var(--oui-backdrop-rgb), 0.16), rgba(var(--oui-backdrop-rgb), 0.06));
+  background: linear-gradient(180deg, rgba(var(--oui-backdrop-rgb), 0.2), rgba(var(--oui-backdrop-rgb), 0.067));
   box-shadow: inset 0 1px 0 rgba(255, 180, 240, 0.16), 0 12px 30px rgba(255, 60, 200, 0.08);
 }
 html[data-look="dusk"] :is(.oui-page-title, .oui-card-title, .dialog-title, .drawer__title, .help-sheet__title) { text-transform: uppercase; letter-spacing: 0.08em; }

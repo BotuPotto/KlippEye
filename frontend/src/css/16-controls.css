@@ -40,9 +40,9 @@
 .oui-btn--accent-soft:hover { background: rgba(var(--oui-accent-rgb), 0.28); }
 .oui-btn--accent-soft:active { background: rgba(var(--oui-accent-rgb), 0.34); }
 /* 1.201.16: a soft red of its own colour, not a veil: on an amber or red box two veils left the text under 4.5:1 */
-.oui-btn--danger-soft { background: color-mix(in srgb, var(--oui-danger) 14%, var(--oui-glass-solid)); color: var(--oui-danger); }
-.oui-btn--danger-soft:hover { background: color-mix(in srgb, var(--oui-danger) 20%, var(--oui-glass-solid)); }
-.oui-btn--danger-soft:active { background: color-mix(in srgb, var(--oui-danger) 26%, var(--oui-glass-solid)); }
+.oui-btn--danger-soft { background: color-mix(in srgb, var(--oui-danger-strong) var(--oui-danger-mix), var(--oui-glass-solid)); color: var(--oui-danger); }
+.oui-btn--danger-soft:hover { background: color-mix(in srgb, var(--oui-danger-strong) calc(var(--oui-danger-mix) + 6%), var(--oui-glass-solid)); }
+.oui-btn--danger-soft:active { background: color-mix(in srgb, var(--oui-danger-strong) calc(var(--oui-danger-mix) + 12%), var(--oui-glass-solid)); }
 .oui-btn--quiet { background: transparent; color: var(--oui-accent-text); }
 .oui-btn--quiet:hover { background: var(--oui-accent-soft); }
 
@@ -162,7 +162,7 @@ select.oui-field option { background: var(--oui-glass-solid); color: var(--oui-t
 }
 .oui-badge--ok { background: var(--oui-ok-soft); color: var(--oui-ok); }
 .oui-badge--warn { background: var(--oui-warn-soft); color: var(--oui-warn); }
-.oui-badge--danger { background: color-mix(in srgb, var(--oui-danger) 14%, var(--oui-glass-solid)); color: var(--oui-danger); }
+.oui-badge--danger { background: color-mix(in srgb, var(--oui-danger-strong) var(--oui-danger-mix), var(--oui-glass-solid)); color: var(--oui-danger); }
 .oui-badge--info { background: var(--oui-accent-soft); color: var(--oui-accent-text); }
 .oui-dot { width: 8px; height: 8px; border-radius: 50%; background: currentColor; flex-shrink: 0; }
 

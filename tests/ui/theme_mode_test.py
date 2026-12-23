@@ -50,6 +50,9 @@ BOXES = """() => [...document.querySelectorAll('#probe [data-p]')].map(e => { co
 BARS = """() => [['warn', 'color-mix(in srgb, var(--oui-warn) 84%, var(--oui-black)), var(--oui-warn)'], ['danger', 'var(--oui-danger-strong), var(--oui-danger)']].map(([tone, colours]) => {
   const bar = document.createElement('div'); bar.className = 'oui-progress__bar oui-progress__bar--' + tone; const want = document.createElement('i'); want.style.backgroundImage = 'linear-gradient(90deg, ' + colours + ')';
   document.body.append(bar, want); return [tone, getComputedStyle(bar).backgroundImage === getComputedStyle(want).backgroundImage]; })"""
+# the three greys as they are computed, as [r, g, b]
+GREYS = """() => ['--oui-text', '--oui-text-2', '--oui-text-3'].map((v) => { const e = document.createElement('i'); e.style.color = 'var(' + v + ')'; document.body.appendChild(e);
+  const c = document.createElement('canvas').getContext('2d'); c.fillStyle = getComputedStyle(e).color; c.fillRect(0, 0, 1, 1); e.remove(); return Array.from(c.getImageData(0, 0, 1, 1).data).slice(0, 3); })"""
 LOOK_IDS = "oneui glass material hyperos studio soft fluent aurora night block visor phosphor paper dusk".split()
 
 
@@ -161,7 +164,7 @@ with sync_playwright() as p:
         ok("... and the wait's logo is gone once the page is drawn", P.pg.locator(".boot-wait").count() == 0 and P.pg.locator(".oui-card").count() > 0)
         P.close()
 
-    low, plain = [], []
+    low, plain, close = [], [], []
     for look in LOOK_IDS:
         for mode in ("dark", "light"):
             mock.reset()
@@ -169,8 +172,15 @@ with sync_playwright() as p:
             P.ctx.add_init_script("localStorage.setItem('ke_layout', JSON.stringify({ look: '%s', mode: '%s' }))" % (look, mode))
             P.goto("home", 500)
             low += ["%s %s %s %.2f" % (look, mode, name, ratio) for name, ratio in painted(P, mode == "light").items() if ratio < 4.5]
+            if look == "aurora":  # its glow drifts: the far end of the drift too
+                P.pg.evaluate("() => document.getElementById('probe').remove()")
+                P.pg.add_style_tag(content="html body::before { transform: translate(-28.57%, -17.14%) !important; }")
+                low += ["%s %s end of the drift %s %.2f" % (look, mode, name, ratio) for name, ratio in painted(P, mode == "light").items() if ratio < 4.5]
             plain += ["%s %s %s" % (look, mode, tone) for tone, same in P.pg.evaluate(BARS) if not same]
+            one, two, three = P.pg.evaluate(GREYS)
+            close += ["%s %s %s %.2f" % (look, mode, pair, contrast(a, b)) for pair, a, b in (("text / text-2", one, two), ("text-2 / text-3", two, three)) if contrast(a, b) < 1.25]
             P.close()
+    ok("1.201.16: in the 14 looks, dark and light, the three greys stay apart (1.25 to 1 from one to the next)", not close, "; ".join(close))
     ok("1.201.16: in the 14 looks, dark and light, the third grey and the status colours can be read (4.5 to 1) on the page, on a card and on an amber box", not low, "; ".join(low))
     print("\n".join(low))
     ok("... a warning bar and a danger bar have their own colour in every look, not the accent's", not plain, plain)

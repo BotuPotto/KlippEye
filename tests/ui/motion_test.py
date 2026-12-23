@@ -220,6 +220,8 @@ with sync_playwright() as p:
     t1 = P.pg.locator(".header-tabs__tab.is-active").bounding_box()
     ok("header tabs: marker lands on the new tab, same width", abs(xe[0] - t1["x"]) < 1.0 and abs(xe[1] - t1["width"]) < 1.0, (xe, t1))
     P.pg.set_viewport_size({"width": 1200, "height": 900}); P.idle()
+    # 1.201.16: below 1280 px the tabs are narrower, so the marker is measured again (a ResizeObserver) and slides: wait for it
+    P.until("() => { const a = document.querySelector('.header-tabs__pill').getBoundingClientRect(), t = document.querySelector('.header-tabs__tab.is-active').getBoundingClientRect(); return Math.abs(a.x - t.x) < 1 && Math.abs(a.width - t.width) < 1; }")
     xr = P.pg.evaluate("() => { const r = document.querySelector('.header-tabs__pill').getBoundingClientRect(); return [r.x, r.width] }")
     t2 = P.pg.locator(".header-tabs__tab.is-active").bounding_box()
     ok("header tabs: marker follows after a resize", abs(xr[0] - t2["x"]) < 1.0 and abs(xr[1] - t2["width"]) < 1.0, (xr, t2))

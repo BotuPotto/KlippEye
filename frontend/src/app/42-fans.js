@@ -364,8 +364,9 @@ function FanControl({ fan, locked, onSet, onInteract }) {
             setTyped(e.target.value); // keep exactly what is typed, even an empty box
             setDraft(null);
           },
-          onBlur: () => {
-            if (typed !== null && typed.trim() !== "") return commit(parse(typed));
+          onBlur: (e) => {
+            // 1.201.16: the lock disables the box, which leaves it: a number half typed then is dropped, not sent
+            if (!e.target.disabled && typed !== null && typed.trim() !== "") return commit(parse(typed));
             setTyped(null);
             onInteract(false);
           },

@@ -41,7 +41,7 @@
 
   /* ---- text ---- */
   --oui-text: #f3f4f6;
-  --oui-text-2: #aeb3be;
+  --oui-text-2: #b0b5c0; /* 1.201.16: the three greys stay 1.25 to 1 apart (tests/ui/theme_mode_test.py) */
   --oui-text-3: #9ba0ad; /* 1.201.16: 4.5:1 or more on the page's own glow, the cards and the chosen rows (tests/ui/theme_mode_test.py) */
 
   /* ---- accent ---- */
@@ -60,6 +60,7 @@
   --oui-danger: #ff7a7a; /* 1.201.16: 4.5 to 1 also on a soft red over a soft amber (#ff5d5d was 3.5) */
   --oui-danger-strong: #e5383b;
   --oui-danger-soft: rgba(255, 93, 93, 0.16);
+  --oui-danger-mix: 16%; /* 1.201.16: the soft red button and badge, --oui-danger-strong over the solid ground */
   --oui-heat: #ff7b4a;
   --oui-cool: #5cc8ff;
   /* the same colours as r, g, b for rgba(), and the few fixed colours the pages use (the same on the light page) */
