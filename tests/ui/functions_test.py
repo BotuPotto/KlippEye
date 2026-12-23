@@ -218,7 +218,7 @@ with sync_playwright() as p:
     ok("1.201.13: a macro field typed, then Escape: saved", wait_until(lambda: (stored().get("functions", {}).get("park") or {}).get("macro") == "MY_PARK"), stored().get("functions", {}).get("park"))
     P.pg.wait_for_timeout(1500)
     writes = [r for r in P.take_reqs() if r["m"] == "POST" and "MY_PARK" in str(r["b"])]
-    ok("... once", len(writes) == 1, len(writes))
+    ok("... with one write to Moonraker", len(writes) == 1, len(writes))
     P.close()
 
     b.close()
