@@ -47,9 +47,9 @@ const SHAPE_SEND_EVERY_MS = 400; // while a handle is dragged, the new size goes
 const QUALITY_TEXT = { good: tx("good"), fair: tx("acceptable"), poor: tx("not good enough") };
 
 /** POST to the calibration API; resolves { ok, data, message } like backendPost, with a longer wait (moves take time). */
-async function camcalPost(path, body) {
+async function camcalPost(path, body, keepalive) {
   try {
-    const response = await fetch("/api/camera/" + path, { method: "POST", headers: JSON_HEADERS, body: JSON.stringify(body || {}) });
+    const response = await fetch("/api/camera/" + path, { method: "POST", headers: JSON_HEADERS, body: JSON.stringify(body || {}), keepalive });
     let data = null;
     try {
       data = await response.json();
@@ -879,6 +879,16 @@ function CameraCalibrationPage({ active }) {
   const [problem, setProblem] = useState("");
   const [calibrating, setCalibrating] = useState(false);
   const [askForget, setAskForget] = useState(false);
+  // 1.201.7: leaving the page (another page, or the tab closed) puts Klipper's own idle timeout back at once
+  useEffect(() => {
+    if (!active) return undefined;
+    const leave = () => camcalPost("calibration/leave", {}, true); // keepalive: it goes out while the page closes
+    window.addEventListener("pagehide", leave);
+    return () => {
+      window.removeEventListener("pagehide", leave);
+      leave();
+    };
+  }, [active]);
   /** One step on the backend. `here`: the caller shows the error next to its own button (it gets the whole reply). */
   const run = async (path, body, here) => {
     setBusy(true);

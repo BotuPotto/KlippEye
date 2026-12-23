@@ -102,7 +102,7 @@ function maxPowerFromConfig(fanName, config) {
 function fanGcode(fanName, fraction) {
   if (fanName === "fan") return "M106 S" + Math.round(fraction * 255);
   const usesFullName = fanName.indexOf("heater_fan ") === 0 || fanName.indexOf("controller_fan ") === 0;
-  return "SET_FAN_SPEED FAN=" + (usesFullName ? fanName : stripFanPrefix(fanName)) + " SPEED=" + fraction;
+  return "SET_FAN_SPEED FAN=" + (usesFullName ? fanName : gcodeName("fan_generic", stripFanPrefix(fanName))) + " SPEED=" + fraction;
 }
 
 /* ---------------------------------------------------------------------------

@@ -150,7 +150,7 @@ with sync_playwright() as p:
     fil = group(P, "filament")
     unfold(P, "filament")
     ok("filament: no sensor in this printer (the switch says so and is off)", "Nessun sensore del filamento" in fil.inner_text())
-    ok("1.143.0: filament: the printer's macros are not offered as announcers (Klipper would not start), the note says what to do", fil.locator(".fn-wraps-fold").count() == 0 and fil.locator('[data-wrap]').count() == 0 and "RESPOND MSG" in fil.inner_text() and "Una macro tua non si può annunciare" in fil.inner_text(), fil.inner_text()[:600])
+    ok("1.143.0: filament: the printer's macros are not offered as announcers (Klipper would not start), the note says what to do", fil.locator(".fn-wraps-fold").count() == 0 and fil.locator('[data-wrap]').count() == 0 and "{action_respond_info(" in fil.inner_text() and "Una macro tua non si può annunciare" in fil.inner_text(), fil.inner_text()[:600])
     ph = P.pg.locator('[data-phrases="1"]')
     ph.fill("Cambio filamento!\n  M600 in corso  "); ph.blur(); P.settle(700)
     ok("filament: console lines kept one per line, trimmed (the notification service reads them)", wait_until(lambda: stored().get("functions", {}).get("filament", {}).get("phrases") == ["Cambio filamento!", "M600 in corso"]), stored().get("functions", {}).get("filament"))

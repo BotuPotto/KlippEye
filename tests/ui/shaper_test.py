@@ -90,12 +90,28 @@ def open_page(b, w, hh, files=None, mode="klipper", **st):
     return P
 
 
+def restarts():
+    return [a for a in state()["actions"] if a[0] == "printer/restart"]
+
+
+def later(pg, button="Più tardi"):
+    """1.201.7: after a «Save» the restart is asked; answers it and waits for it to go."""
+    dialog = pg.locator(".confirm-card", has_text="Riavviare Klipper ora?")
+    asked = wait_until(lambda: dialog.count() == 1)
+    text = dialog.inner_text() if dialog.count() else ""
+    if asked:
+        dialog.locator("button", has_text=button).click()
+        wait_until(lambda: pg.locator(".confirm-card").count() == 0)
+    return text
+
+
 def save(card, pg, shaper):
     card.locator('[data-shaper-row="%s"] .shaper-row__pick' % shaper).click()
     card.locator('[data-shaper-save="%s"]' % shaper).click()
     dialog = pg.locator(".confirm-card")
     wait_until(lambda: dialog.count() == 1)
     dialog.locator(".oui-btn--primary").click()
+    later(pg)
 
 
 # what SHAPER_CALIBRATE says in the console for the X file: its figures differ from the mock file's own, its choice is EI
@@ -197,6 +213,9 @@ with sync_playwright() as p:
             ok("«Save» asks first", wait_until(lambda: dialog.count() == 1 and "Salvare ZV a 58,2 Hz per X?" in dialog.inner_text()), dialog.inner_text() if dialog.count() else "")
             pg.screenshot(path=out + "/phone_save.png")
             dialog.locator(".oui-btn--primary").click()
+            asked = later(pg)
+            ok("1.201.7: then asks «Restart Klipper now?» and says why", "SAVE_CONFIG" in asked and "valori di prima" in asked, asked)
+            ok("... «Later»: no restart", not restarts(), restarts())
             ok("saved: a new [input_shaper] in printer.cfg, the rest kept", wait_until(lambda: "[input_shaper]\nshaper_type_x: zv\nshaper_freq_x: 58.2" in (cfg_text("printer.cfg") or "") and "[gcode_macro PARK]" in cfg_text("printer.cfg"), 8), (cfg_text("printer.cfg") or "")[-200:])
             ok("saved: the version before kept, then SET_INPUT_SHAPER", "printer.cfg" in state().get("versions_log", []) and wait_until(lambda: any(g == "SET_INPUT_SHAPER SHAPER_TYPE_X=zv SHAPER_FREQ_X=58.2 DAMPING_RATIO_X=0.100" for g in gcodes())), [state().get("versions_log"), gcodes()[-3:]])
             ok("saved: the card says ZV is in use for X", wait_until(lambda: "X ZV 58,2 Hz" in card.locator("[data-shaper-current]").inner_text() and "in uso" in card.locator('[data-shaper-row="zv"]').inner_text()))
@@ -392,6 +411,8 @@ with sync_playwright() as p:
     dialog = pg.locator(".confirm-card")
     ok("1.181.0: «Save» asks first and says the damping goes with it", wait_until(lambda: dialog.count() == 1 and "Salvare MZV a 54,2 Hz per X?" in dialog.inner_text() and "0,080" in dialog.inner_text()), dialog.inner_text() if dialog.count() else "")
     dialog.locator(".oui-btn--primary").click()
+    asked = later(pg)
+    ok("1.201.7: Shake&Tune asks the same, and «Later» sends no restart", "SAVE_CONFIG" in asked and not restarts(), (asked, restarts()))
     ok("1.181.0: saved in a new [input_shaper]: type, frequency and damping together", wait_until(lambda: "[input_shaper]\nshaper_type_x: mzv\nshaper_freq_x: 54.2\ndamping_ratio_x: 0.080" in (cfg_text("printer.cfg") or ""), 8), (cfg_text("printer.cfg") or "")[-200:])
     ok("1.181.0: and applied with the damping", wait_until(lambda: "SET_INPUT_SHAPER SHAPER_TYPE_X=mzv SHAPER_FREQ_X=54.2 DAMPING_RATIO_X=0.080" in gcodes()), gcodes()[-3:])
     ok("1.181.0: the card says MZV is in use for X", wait_until(lambda: "X MZV 54,2 Hz" in card.locator("[data-shaper-current]").inner_text()))
@@ -401,6 +422,7 @@ with sync_playwright() as p:
     card.locator("[data-shaketune-save]").click()
     wait_until(lambda: dialog.count() == 1)
     dialog.locator(".oui-btn--primary").click()
+    later(pg)
     ok("1.181.0: the performance choice saved with its own damping, in the same section", wait_until(lambda: "shaper_type_y: mzv\nshaper_freq_y: 50.0\ndamping_ratio_y: 0.070" in (cfg_text("printer.cfg") or "") and (cfg_text("printer.cfg") or "").count("[input_shaper]") == 1, 8), cfg_text("printer.cfg"))
     # the console forgets (Klipper restarted): the result seen before is still there, from tune_results.json
     mock.set(console_extra=CONSOLE)
@@ -421,6 +443,7 @@ with sync_playwright() as p:
     card.locator("[data-shaketune-save]").click()
     wait_until(lambda: P.pg.locator(".confirm-card").count() == 1)
     P.pg.locator(".confirm-card .oui-btn--primary").click()
+    later(P.pg)
     ok("1.181.0: autosave: type, frequency and damping in Klipper's block, no second section", wait_until(lambda: "#*# shaper_type_x = mzv\n#*# shaper_freq_x = 54.2\n#*# shaper_type_y = ei\n#*# shaper_freq_y = 55.0\n#*# damping_ratio_x = 0.080\n" in text() and "\n[input_shaper]" not in text() and text().count("[input_shaper]") == 1, 8), text())
     P.close()
     P = open_page(b, 390, 844, files={"printer.cfg": "[include hardware/*.cfg]\n[printer]\nkinematics: corexy\n", "hardware/shaper.cfg": "[input_shaper]\nshaper_type_x: mzv\nshaper_freq_x: 52.4\n"}, mode="none", shaketune=True, tune_pngs=TUNE_PNGS, console_extra=TUNE_CONSOLE)
@@ -430,6 +453,7 @@ with sync_playwright() as p:
     card.locator("[data-shaketune-save]").click()
     wait_until(lambda: P.pg.locator(".confirm-card").count() == 1)
     P.pg.locator(".confirm-card .oui-btn--primary").click()
+    later(P.pg)
     ok("1.181.0: include: the damping in the included file, printer.cfg untouched", wait_until(lambda: cfg_text("hardware/shaper.cfg") == "[input_shaper]\nshaper_type_x: mzv\nshaper_freq_x: 54.2\ndamping_ratio_x: 0.080\n", 8) and cfg_text("printer.cfg") == "[include hardware/*.cfg]\n[printer]\nkinematics: corexy\n", [cfg_text("hardware/shaper.cfg"), cfg_text("printer.cfg")])
     P.close()
 
@@ -541,12 +565,21 @@ with sync_playwright() as p:
     dialog = pg.locator(".confirm-card")
     ok("1.182.0: «Save» asks first, with the damping", wait_until(lambda: dialog.count() == 1 and "Salvare MZV a 50,2 Hz per X?" in dialog.inner_text() and "0,070" in dialog.inner_text()), dialog.inner_text() if dialog.count() else "")
     dialog.locator(".oui-btn--primary").click()
+    asked = later(pg, "Riavvia")
+    ok("1.201.7: Wobblescope asks the same, and «Restart» sends one restart", "SAVE_CONFIG" in asked and wait_until(lambda: len(restarts()) == 1), (asked, restarts()))
+    pg.wait_for_timeout(9000)   # the restart's ring, then the page reloads
+    card = pg.locator(".shaper-card")
+    wait_until(lambda: card.count() == 1, 15)
+    card.scroll_into_view_if_needed()
+    wait_until(lambda: card.locator("[data-wobblescope-save]").count() == 1, 15)
     ok("1.182.0: saved in a new [input_shaper]: type, frequency and damping together", wait_until(lambda: "[input_shaper]\nshaper_type_x: mzv\nshaper_freq_x: 50.2\ndamping_ratio_x: 0.070" in (cfg_text("printer.cfg") or ""), 8), (cfg_text("printer.cfg") or "")[-200:])
     ok("1.182.0: and applied with the damping", wait_until(lambda: "SET_INPUT_SHAPER SHAPER_TYPE_X=mzv SHAPER_FREQ_X=50.2 DAMPING_RATIO_X=0.070" in gcodes()), gcodes()[-3:])
     card.locator('[data-wobblescope-choice="performance"]').click()
     card.locator("[data-wobblescope-save]").click()
     wait_until(lambda: dialog.count() == 1)
     dialog.locator(".oui-btn--primary").click()
+    later(pg)
+    ok("... and «Later» after it sends no other restart", len(restarts()) == 1, restarts())
     ok("1.182.0: the performance choice replaces it in the same section", wait_until(lambda: "shaper_type_x: zv\nshaper_freq_x: 55.0\ndamping_ratio_x: 0.070" in (cfg_text("printer.cfg") or "") and (cfg_text("printer.cfg") or "").count("[input_shaper]") == 1, 8), cfg_text("printer.cfg"))
     P.close()
 
@@ -587,6 +620,25 @@ with sync_playwright() as p:
     card = P.pg.locator(".shaper-card")
     card.locator('[data-shaper-tool="wobblescope"]').click()
     ok("1.182.0: a guest sees the result and nothing to press", wait_until(lambda: card.locator(".shaper-chart").count() == 1 and card.locator("[data-wobblescope-choice]").count() == 2) and card.locator("[data-shaper-measure]").count() == 0 and card.locator("[data-wobblescope-save]").count() == 0 and card.locator("[data-wobblescope-chip]").count() == 0)
+    P.close()
+
+    # 1.201.7: a print that starts while the file is being written: no question, restart after the print
+    P = open_page(b, 390, 844)
+    pg, card = P.pg, P.pg.locator(".shaper-card")
+    held = []
+    pg.route("**/server/files/upload*", lambda route: held.append(route))
+    card.locator('[data-shaper-row="zv"] .shaper-row__pick').click()
+    card.locator('[data-shaper-save="zv"]').click()
+    wait_until(lambda: pg.locator(".confirm-card").count() == 1)
+    pg.locator(".confirm-card .oui-btn--primary").click()
+    wait_until(lambda: len(held) == 1)
+    mock.set(printing=True)
+    wait_until(lambda: card.locator('[data-shaper-save="zv"]').get_attribute("title") is not None, 15)
+    pg.unroute("**/server/files/upload*")
+    held[0].continue_() if held else None
+    said = lambda: "Riavvia Klipper dopo la stampa, prima di salvare altro" in pg.locator("body").inner_text()
+    ok("1.201.7: during a print the message says to restart after it, before saving anything else", wait_until(said, 8), pg.locator("body").inner_text()[-600:])
+    ok("... and no restart is asked", pg.locator(".confirm-card").count() == 0 and not restarts(), restarts())
     P.close()
 
     # not homed: the measurement homes first

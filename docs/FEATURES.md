@@ -213,7 +213,9 @@ test (`SHAPER_CALIBRATE`). The result is
 drawn as a chart of the vibrations at each frequency, with what is left after the shaper Klipper recommends and the bands
 that matter for your prints. A table compares the shapers (frequency, vibrations left, smoothing, highest acceleration).
 **Save** writes the chosen shaper into the configuration and applies it at once, with its damping ratio in the same
-`[input_shaper]` section (0.1 for Klipper's own result, the measured one otherwise). With Shake&Tune installed, a switch at
+`[input_shaper]` section (0.1 for Klipper's own result, the measured one otherwise). It then asks to restart Klipper,
+which until then keeps the old values and writes them back at its next `SAVE_CONFIG`. If a print has started in the
+meantime, it says to restart after the print. With Shake&Tune installed, a switch at
 the top picks the tool that measures (kept on this device). Shake&Tune has its own settings (`FREQ_START`, `FREQ_END`,
 `HZ_PER_SEC`, `ACCEL_PER_HZ`, `SCV`, `MAX_SMOOTHING`, `Z_HEIGHT`; empty means its default), shows its newest graph for the
 axis and its recommendations as choices. Its numbers are read from the console and kept in `tune_results.json`. Measuring and
@@ -465,8 +467,8 @@ The phone gets *Filament run out* when:
 
 - a filament sensor says the filament is gone during a print;
 - a line of the console you choose appears (*Printer paused due to filament runout!* is always recognised). For a
-  macro of yours (`M600`, your runout macro…), add a line such as `RESPOND MSG="Filament change"` to it and write the
-  same words here. KlippEye cannot wrap a macro of yours: Klipper would not start.
+  macro of yours (`M600`, your runout macro…), add a line such as `{action_respond_info("Filament change")}` to it and
+  write the same words here. KlippEye cannot wrap a macro of yours: Klipper would not start.
 
 ### Macros
 

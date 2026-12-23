@@ -227,7 +227,8 @@ that sends only that file. The same works for the configuration files in **Confi
 
 **Control** (on a computer, **Calibration**) has an Input shaper card for printers with an accelerometer. **Measure X** and
 **Measure Y** run Klipper's resonance test and draw the vibrations at each frequency. Pick a shaper in the table and
-**Save** writes it in `printer.cfg` and applies it at once. A measurement is refused during a print or a pause. A guest
+**Save** writes it in `printer.cfg`, applies it at once and asks to restart Klipper. Restart it: until then Klipper keeps
+the old values, and its next `SAVE_CONFIG` writes them back. A measurement is refused during a print or a pause. A guest
 can look but not measure or save.
 
 If Shake&Tune or Wobblescope is installed, a switch at the top of the card lets you choose the tool that measures. The
@@ -422,7 +423,8 @@ calibration: keep your hands away.
 1. Open **Settings → AI monitor → Camera calibration**.
 2. **How does the Z axis move?** The bed (most CoreXY printers) or the toolhead. KlippEye proposes the answer from your
    configuration. Printers whose bed moves forward and back (bed slingers) are not supported yet.
-3. **Home** the printer.
+3. **Home** the printer. While you calibrate, KlippEye makes Klipper's idle timeout longer, so the motors stay on. Your
+   own value comes back when you leave the page, or after 20 minutes without a tap.
 4. **The markers** (only when Z moves the bed). With the bed moving, the nozzle tip is always at the same height, so
    KlippEye needs points at a second height: six markers on the bed. The quick way is **Make the 6 blobs**: the printer
    puts down six drops of filament (you can choose the temperatures). The other way is **Download the markers (STL)**,
@@ -540,7 +542,7 @@ text* lets you write your own, with words in braces filled in when it goes out: 
 `{layer}`, `{message}` (Klipper's reason for an error) and others.
 
 **Your notifications** adds more: *Print started*, *Progress reached*, *Little time left*, *Layer reached*, *A line in the
-console* (words your macros write with `M118` or `RESPOND`), *Temperature reached*. Each one can be marked *Important* to
+console* (words your macros write with `{action_respond_info("…")}`), *Temperature reached*. Each one can be marked *Important* to
 arrive as an alarm.
 
 Nothing arrives? On the Raspberry, `klippeye notify check` lists what is missing and `klippeye notify test` sends a test.

@@ -172,6 +172,24 @@ with sync_playwright() as p:
     P.pg.locator(".desk-camera .light-more").click()
     ok("desktop: the arrow on the camera panel opens the lights", wait_until(lambda: P.pg.locator(".lights-panel .light-row").count() == 3))
     P.pg.screenshot(path=out + "/desktop.png")
+    # 1.201.7: a name with spaces is sent as the one word Klipper knows it by (the functions as the page's sources write them)
+    import re
+    app = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", "frontend", "src", "app")
+    def source(file, *names):
+        text = open(os.path.join(app, file), encoding="utf-8").read()
+        return "\n".join(re.search(r"(?ms)^(?:function %s\(.*?^\}|const %s = .*?;$)" % (name, name), text).group(0) for name in names)
+    code = "\n".join([source("13-capabilities.js", "SECOND_WORD_KINDS", "gcodeName"), source("42-fans.js", "FAN_PREFIXES", "stripFanPrefix", "fanGcode"),
+                      source("43a-temperatures.js", "tempTargetGcode"), source("16a-printer-functions.js", "lightCommands")])
+    said = P.pg.evaluate("() => { " + code + """
+        return [gcodeName("fan_generic", "Chamber fan"), gcodeName("heater_generic", "chamber heater"), gcodeName("output_pin", "Case light"),
+                gcodeName("temperature_fan", "mcu fan"), gcodeName("neopixel", "my strip"), gcodeName("output_pin", "caselight")]; }""")
+    ok("1.201.7: names with spaces: the word Klipper knows each section by", said == ["fan", "heater", "Case", "mcu", "strip", "caselight"], said)
+    sent = P.pg.evaluate("() => { " + code + """
+        return [fanGcode("fan_generic Chamber fan", 0.5), tempTargetGcode("heater_generic chamber heater", 50), tempTargetGcode("temperature_fan mcu fan", 40),
+                tempTargetGcode("extruder1", 200), lightCommands({ kind: "output_pin", name: "Case light" }, {}).on,
+                lightCommands({ kind: "neopixel", name: "my strip", effects: [] }, {}).on]; }""")
+    ok("... and the commands carry it", sent == ["SET_FAN_SPEED FAN=fan SPEED=0.5", "SET_HEATER_TEMPERATURE HEATER=heater TARGET=50", "SET_TEMPERATURE_FAN_TARGET TEMPERATURE_FAN=mcu TARGET=40",
+        "SET_HEATER_TEMPERATURE HEATER=extruder1 TARGET=200", "SET_PIN PIN=Case VALUE=1", "SET_LED LED=strip RED=1 GREEN=1 BLUE=1 WHITE=1"], sent)
     P.close()
     b.close()
 

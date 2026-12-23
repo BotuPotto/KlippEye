@@ -31,6 +31,16 @@ def label(text):
     return words[:1].upper() + words[1:] if words else "Light"
 
 
+SECOND_WORD_KINDS = ("output_pin", "pwm_tool", "pwm_cycle_time", "servo", "temperature_fan")
+
+
+def gcode_name(kind, name):
+    """1.201.7: the one word Klipper knows a section's object by in its commands: «fan_generic Chamber fan» is FAN=fan,
+    «output_pin Case light» is PIN=Case. The same as gcodeName in frontend/src/app/13-capabilities.js."""
+    words = str(name).split()
+    return words[0 if kind in SECOND_WORD_KINDS else -1] if words else ""
+
+
 def outputs_from(objects, configfile):
     """The outputs that may drive a light: [{object, kind, name, effects}]. `objects`: /printer/objects/list;
     `configfile`: Klipper's configfile object (its `settings`, as the dashboard reads them: lower-case section names)."""
@@ -119,11 +129,12 @@ def detect(outputs, macros):
 
 
 def switch_commands(output, commands):
+    known = gcode_name(output["kind"], output["name"])
     if output["kind"] == "output_pin":
-        return "SET_PIN PIN=%s VALUE=1" % output["name"], "SET_PIN PIN=%s VALUE=0" % output["name"]
+        return "SET_PIN PIN=%s VALUE=1" % known, "SET_PIN PIN=%s VALUE=0" % known
 
     def led(value):
-        return "SET_LED LED=%s RED=%s GREEN=%s BLUE=%s WHITE=%s" % (output["name"], value, value, value, value)
+        return "SET_LED LED=%s RED=%s GREEN=%s BLUE=%s WHITE=%s" % (known, value, value, value, value)
     stop = 'STOP_LED_EFFECTS LEDS="%s:%s"\n' % (output["kind"], output["name"]) if output["effects"] and "STOP_LED_EFFECTS" in (commands or {}) else ""
     return led(1), stop + led(0)
 

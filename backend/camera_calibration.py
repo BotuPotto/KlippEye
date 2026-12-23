@@ -50,6 +50,7 @@ BUSY_STATES = ("printing", "paused")
 FIND_SHIFT = 90.0     # mm the toolhead moves aside while the nozzle is looked for (more than its width: the two do not overlap)
 SETTLE_S = 1.2            # after a move, before the picture: the camera's stream is a little late
 IDLE_DURING_CALIBRATION_S = 3600   # 1.29.1: the motors stay on this long during the calibration (Klipper's idle timeout)
+IDLE_RESTORE_S = 20 * 60           # 1.201.7: no calibration request for this long: the printer's own idle timeout comes back
 SETTINGS_TTL_S = 60        # Klipper's configuration is read again after this long
 BED_FROM_MESH_MM = 10.0    # 1.127: the bed worked out from the mesh area, this much wider on each side (the probe stays off the edges)
 
@@ -219,6 +220,8 @@ class CameraCalibration:
         self.auto = {"state": "idle"}   # 1.29: finding the nozzle at every point by itself
         self._settings = (0.0, None)
         self._idle_was = None   # Klipper's idle timeout before the calibration made it longer
+        self._idle_lock = threading.Lock()
+        self._idle_timer = None
         self._auto_thread = None
         self._auto_stop = False
         self.last_watch = 0.0
@@ -353,23 +356,41 @@ class CameraCalibration:
 
     def _keep_motors(self):
         """The motors stay on during the calibration (a long idle timeout); restore_idle() puts back Klipper's own."""
+        with self._idle_lock:
+            if self._idle_was is None:
+                try:
+                    was = (self.settings().get("idle_timeout") or {}).get("timeout", 600)
+                    self.gcode("SET_IDLE_TIMEOUT TIMEOUT=%d" % IDLE_DURING_CALIBRATION_S, 10)
+                    self._idle_was = int(float(was))
+                except Exception as error:
+                    print("[CAMERA] idle timeout not changed: %s" % error)
+            self._arm_idle_timer()
+
+    def _arm_idle_timer(self):
+        """Holding _idle_lock: (re)starts the countdown to restore_idle(), only while the idle timeout is the long one."""
+        if self._idle_timer:
+            self._idle_timer.cancel()
+            self._idle_timer = None
         if self._idle_was is not None:
-            return
-        try:
-            was = (self.settings().get("idle_timeout") or {}).get("timeout", 600)
-            self.gcode("SET_IDLE_TIMEOUT TIMEOUT=%d" % IDLE_DURING_CALIBRATION_S, 10)
-            self._idle_was = int(float(was))
-        except Exception as error:
-            print("[CAMERA] idle timeout not changed: %s" % error)
+            self._idle_timer = threading.Timer(IDLE_RESTORE_S, self.restore_idle)
+            self._idle_timer.daemon = True
+            self._idle_timer.start()
+
+    def touch(self):
+        """A request of the calibration page: the countdown starts again."""
+        with self._idle_lock:
+            self._arm_idle_timer()
 
     def restore_idle(self):
-        if self._idle_was is None:
-            return
-        try:
-            self.gcode("SET_IDLE_TIMEOUT TIMEOUT=%d" % self._idle_was, 10)
-        except Exception as error:
-            print("[CAMERA] idle timeout not restored: %s" % error)
-        self._idle_was = None
+        with self._idle_lock:
+            if self._idle_was is None:
+                return
+            try:
+                self.gcode("SET_IDLE_TIMEOUT TIMEOUT=%d" % self._idle_was, 10)
+            except Exception as error:
+                print("[CAMERA] idle timeout not restored: %s" % error)
+            self._idle_was = None
+            self._arm_idle_timer()   # nothing left to restore: the countdown is cancelled
 
     def home(self, force=False):
         printer = self.printer()
@@ -409,7 +430,14 @@ class CameraCalibration:
         for d in (dx, dy, dz):
             if not isinstance(d, (int, float)) or isinstance(d, bool) or abs(d) > 50:
                 raise ValueError("a step is at most 50 mm")
-        self.gcode("G91\nG0 X%.2f Y%.2f F%d\nG0 Z%.2f F%d\nG90\nM400" % (dx, dy, TRAVEL_FEED, dz, Z_FEED), 60)
+        try:
+            self.gcode("G91\nG0 X%.2f Y%.2f F%d\nG0 Z%.2f F%d\nG90\nM400" % (dx, dy, TRAVEL_FEED, dz, Z_FEED), 60)
+        except Exception:
+            try:
+                self.gcode("G90", 10)   # 1.201.7: a refused move ends the script there, with Klipper still in relative moves
+            except Exception:
+                pass   # the refusal below is what the person has to read
+            raise
 
     def add_point(self, target_id, u, v):
         """The tap: (u, v) fractions of the picture where the nozzle tip (or the blob) is. The machine position is read

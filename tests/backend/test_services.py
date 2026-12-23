@@ -4,6 +4,7 @@
     python3 test_services.py [--quick]
 """
 from brain import *  # noqa: F401,F403
+import re
 
 sys.path.insert(0, os.path.join(ROOT, "backend"))
 import recorder as _rec  # noqa: E402
@@ -86,7 +87,10 @@ delete_cookie(_mc, "klippeye_lang")
 r = _mc.post("/api/printer-macros/wraps", json={"names": ["m600", "FILAMENT_CHANGE_STATE1"]})
 _file = open(os.path.join(_cfgdir, "klippeye_macros.cfg")).read()
 check("announcers: a wrapper per macro, with rename_existing, the KlippEye line, then the original with its parameters", r.status_code == 200 and r.get_json()["wraps"] == ["M600", "FILAMENT_CHANGE_STATE1"]
-      and "[gcode_macro M600]\nrename_existing: KLIPPEYE_ORIGINAL_M600" in _file and 'RESPOND MSG="KlippEye: filament change (M600)"' in _file and "KLIPPEYE_ORIGINAL_M600 {rawparams}" in _file, _file[-500:])
+      and "[gcode_macro M600]\nrename_existing: KLIPPEYE_ORIGINAL_M600" in _file and '{action_respond_info("KlippEye: filament change (M600)")}' in _file and "KLIPPEYE_ORIGINAL_M600 {rawparams}" in _file, _file[-500:])
+check("1.201.7: the wrapper needs no [respond]: no RESPOND in the file", "RESPOND" not in _file, _file)
+_notifier_tag = re.search(r'^FILAMENT_TAG = "([^"]+)"', open(os.path.join(os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)))), "notifier", "klippeye_notifier.py")).read(), re.M).group(1)
+check("... and the notifier still knows the line it writes", _notifier_tag.lower() in "// klippeye: filament change (m600)" and _notifier_tag in _file, _notifier_tag)
 fake.state["commands"] = "down"
 r = _mc.post("/api/printer-macros/wraps", json={"names": ["M600", "PARK"]})
 check("Klipper not answering: announcers are not added (they could not be checked)", r.status_code == 400 and "Klipper" in r.get_json()["error"])
@@ -96,7 +100,7 @@ check("after a restart of the backend the macros are still known", load_brain(NE
 open(os.path.join(_cfgdir, "macros.cfg"), "w").write("[gcode_macro M600]\ngcode:\n  PAUSE\n")
 set_cookie(_mc, "klippeye_lang", "it")
 r = _mc.post("/api/printer-macros/wraps", json={"names": ["M600", "FILAMENT_CHANGE_STATE1"]})
-check("1.143.0: a macro of the person's own (M600 in macros.cfg) is refused as an announcer, in Italian", r.status_code == 400 and "M600" in r.get_json()["error"] and "RESPOND" in r.get_json()["error"], r.get_json())
+check("1.143.0: a macro of the person's own (M600 in macros.cfg) is refused as an announcer, in Italian", r.status_code == 400 and "M600" in r.get_json()["error"] and "action_respond_info" in r.get_json()["error"], r.get_json())
 delete_cookie(_mc, "klippeye_lang")
 fake.state["commands"] = "down"
 r = _mc.post("/api/printer-macros/wraps", json={"names": ["FILAMENT_CHANGE_STATE1"]})
@@ -107,6 +111,11 @@ os.remove(os.path.join(_cfgdir, "macros.cfg"))
 _mc.post("/api/printer-macros/wraps", json={"names": ["m600", "FILAMENT_CHANGE_STATE1"]})
 r = _mc.post("/api/printer-macros/wraps", json={"names": []})
 check("announcers removed: the wrappers leave the file, the created macro stays", "rename_existing" not in open(os.path.join(_cfgdir, "klippeye_macros.cfg")).read() and "KLIPPEYE_PARK" in open(os.path.join(_cfgdir, "klippeye_macros.cfg")).read())
+_mb.camera_cal.gcode = lambda script, timeout: _sent.append(script)
+_sent = []
+_mb.camera_cal._idle_was = 900
+_r = _mc.post("/api/camera/calibration/leave")
+check("1.201.7: leaving the calibration page puts the printer's idle timeout back", _r.status_code == 200 and _sent == ["SET_IDLE_TIMEOUT TIMEOUT=900"] and _mb.camera_cal._idle_timer is None, (_r.get_json(), _sent))
 _lk = tmp()
 os.makedirs(os.path.join(_lk, "repo"))
 os.makedirs(os.path.join(_lk, "config"))
@@ -804,6 +813,12 @@ _objs = ["neopixel LUCI", "output_pin case_light", "output_pin buzzer", "led_eff
 _cf = {"settings": {"gcode_macro luci_on": {}, "gcode_macro luci_off": {}, "gcode_macro _hidden": {}, "gcode_macro park": {},
                     "led_effect idle": {"leds": "neopixel:LUCI (1-10)"}}}   # 1.198.22: the effects are read from settings, as the dashboard does
 _outs = _pl.outputs_from(_objs, _cf)
+_names = [("fan_generic", "Chamber fan", "fan"), ("heater_generic", "chamber heater", "heater"), ("output_pin", "Case light", "Case"),
+          ("temperature_fan", "mcu fan", "mcu"), ("neopixel", "my strip", "strip"), ("filament_switch_sensor", "runout sensor", "sensor"),
+          ("pwm_tool", "a b", "a"), ("servo", "a b", "a"), ("output_pin", "caselight", "caselight")]
+check("1.201.7: names with spaces: the word Klipper knows each section by", [_pl.gcode_name(k, n) for k, n, _w in _names] == [w for _k, _n, w in _names], [_pl.gcode_name(k, n) for k, n, _w in _names])
+check("... a light's commands carry that word", _pl.switch_commands({"kind": "output_pin", "name": "Case light", "effects": []}, {})[0] == "SET_PIN PIN=Case VALUE=1"
+      and _pl.switch_commands({"kind": "neopixel", "name": "my strip", "effects": []}, {})[1].startswith("SET_LED LED=strip RED=0"))
 check("1.100: the outputs that may be lights, with the effects drawn on them", [o["object"] for o in _outs] == ["neopixel LUCI", "output_pin case_light", "output_pin buzzer"]
       and _outs[0]["effects"] == ["led_effect idle"], _outs)
 _found = _pl.resolve({"configured": False}, _outs, _pl.macros_from(_cf), {"STOP_LED_EFFECTS": ""})

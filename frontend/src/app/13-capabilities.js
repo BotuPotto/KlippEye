@@ -54,6 +54,14 @@ const UNKNOWN_CAPABILITIES = {
 /** Klipper objects that can be a light, and the command that switches each kind. */
 const LIGHT_KINDS = ["output_pin", "led", "neopixel", "dotstar", "pca9533", "pca9632"];
 
+/** 1.201.7: the one word Klipper knows a section's object by in its commands: «fan_generic Chamber fan» is FAN=fan, «output_pin
+ *  Case light» is PIN=Case. The same as gcode_name in backend/printer_lights.py (a rule written twice). */
+const SECOND_WORD_KINDS = ["output_pin", "pwm_tool", "pwm_cycle_time", "servo", "temperature_fan"];
+function gcodeName(kind, name) {
+  const words = String(name).trim().split(/\s+/);
+  return words[SECOND_WORD_KINDS.includes(kind) ? 0 : words.length - 1];
+}
+
 /**
  * The parts of the printer that "Printer functions" (59g-printer-functions.js) can use, read from Klipper:
  *   macros:  every [gcode_macro] (the names as commands, upper case), sorted;

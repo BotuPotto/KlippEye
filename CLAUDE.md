@@ -81,6 +81,7 @@ Home Assistant / MQTT, updates, guided set-up. A help button (`HelpButton`) next
 **Rules written twice (change both)**:
 - `normalize_action` in `backend/ai_verdict.py` ↔ `Watcher._level` in `notifier/klippeye_notifier.py` (the verdict's first word);
 - `backend/printer_lights.py` ↔ `frontend/src/app/13-capabilities.js` (`deriveParts`);
+- `gcode_name` in `backend/printer_lights.py` ↔ `gcodeName` in `frontend/src/app/13-capabilities.js` (the word Klipper knows a section by);
 - `backend/camera_snapshot.py` ↔ `frontend/src/app/16-settings.js` (the default snapshot);
 - `--oui-dur-exit` in `00-tokens.css` ↔ `LAYER_EXIT_MS` in `app/22-motion.js`;
 - `print_fraction` in `backend/printers_peek.py` ↔ `printFraction` in `app/45-print-progress.js`;

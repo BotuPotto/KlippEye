@@ -132,7 +132,7 @@ class PrinterMacros:
         own = self._own_macros()
         taken = [n for n in clean if n in own]
         if taken:
-            raise MacroError("{name} is a macro of yours: Klipper would not start with it. Add a RESPOND line to it and use «A line in the console»", name=taken[0])
+            raise MacroError("{name} is a macro of yours: Klipper would not start with it. Add a line with {action_respond_info(\"Filament change\")} to it and use «A line in the console»", name=taken[0])
         new = [n for n in clean if n not in self.wraps]  # taking one away needs no answer from Klipper (it may not start)
         known = self._known() if new else set()
         missing = [n for n in new if n not in known]
@@ -173,7 +173,8 @@ class PrinterMacros:
                       "rename_existing: %s%s" % (ORIGINAL_PREFIX, name),
                       "description: %s announced to KlippEye as a filament change (the original runs right after)" % name,
                       "gcode:",
-                      '  RESPOND MSG="%s (%s)"' % (TAG, name),
+                      # 1.201.7: not RESPOND, which exists only with [respond] in printer.cfg
+                      '  {action_respond_info("%s (%s)")}' % (TAG, name),
                       "  %s%s {rawparams}" % (ORIGINAL_PREFIX, name), ""]
         return "\n".join(lines)
 
@@ -268,7 +269,8 @@ gcode:
 """),
     "load": ("KLIPPEYE_LOAD_FILAMENT", """[gcode_macro KLIPPEYE_LOAD_FILAMENT]
 description: Load the filament: heats if needed, then pushes it to the nozzle (made by KlippEye: change it as you like)
-# TEMP=... chooses the temperature (default below); the lengths in mm: fast to the hotend, then slowly through the nozzle
+# TEMP=... chooses the temperature (default below); the lengths in mm: fast to the hotend, then slowly through the nozzle.
+# Klipper refuses a longer extrude-only move than max_extrude_only_distance (50 mm by default): the lengths go in pieces
 variable_temperature: 220
 variable_fast_length: 50
 variable_slow_length: 30
@@ -280,8 +282,14 @@ gcode:
   {% endif %}
   SAVE_GCODE_STATE NAME=klippeye_load
   M83
-  G1 E{me.fast_length} F1200
-  G1 E{me.slow_length} F300
+  {% set parts = (me.fast_length / 45)|round(0, "ceil")|int %}
+  {% for i in range(parts) %}
+    G1 E{me.fast_length / parts} F1200
+  {% endfor %}
+  {% set parts = (me.slow_length / 45)|round(0, "ceil")|int %}
+  {% for i in range(parts) %}
+    G1 E{me.slow_length / parts} F300
+  {% endfor %}
   RESTORE_GCODE_STATE NAME=klippeye_load
 """),
     "unload": ("KLIPPEYE_UNLOAD_FILAMENT", """[gcode_macro KLIPPEYE_UNLOAD_FILAMENT]
@@ -299,7 +307,10 @@ gcode:
   M83
   G1 E5 F300
   G1 E-15 F3000
-  G1 E-{me.length} F1800
+  {% set parts = (me.length / 45)|round(0, "ceil")|int %}
+  {% for i in range(parts) %}
+    G1 E-{me.length / parts} F1800
+  {% endfor %}
   RESTORE_GCODE_STATE NAME=klippeye_unload
 """),
     "light_on": ("KLIPPEYE_LIGHT_ON", """[gcode_macro KLIPPEYE_LIGHT_ON]
@@ -307,14 +318,14 @@ description: Switch the light on (made by KlippEye: write here what switches YOU
 gcode:
   # for example, a light on [output_pin caselight]:  SET_PIN PIN=caselight VALUE=1
   # a LED strip [neopixel lights]:                    SET_LED LED=lights RED=1 GREEN=1 BLUE=1
-  RESPOND MSG="KLIPPEYE_LIGHT_ON: write the command of your light in this macro"
+  {action_respond_info("KLIPPEYE_LIGHT_ON: write the command of your light in this macro")}
 """),
     "light_off": ("KLIPPEYE_LIGHT_OFF", """[gcode_macro KLIPPEYE_LIGHT_OFF]
 description: Switch the light off (made by KlippEye: write here what switches YOUR light off)
 gcode:
   # for example, a light on [output_pin caselight]:  SET_PIN PIN=caselight VALUE=0
   # a LED strip [neopixel lights]:                    SET_LED LED=lights RED=0 GREEN=0 BLUE=0
-  RESPOND MSG="KLIPPEYE_LIGHT_OFF: write the command of your light in this macro"
+  {action_respond_info("KLIPPEYE_LIGHT_OFF: write the command of your light in this macro")}
 """),
 }
 
