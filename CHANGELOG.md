@@ -1,5 +1,18 @@
 # Changelog (Cosa cambia in ogni release)
 
+## 1.201.16
+
+Easier to read, and tidier on every screen.
+
+- The palest grey and the green, amber and red of the states are easier to read in every look, light and dark.
+- The warning and danger bars keep their own colour instead of your accent colour.
+- A phone no longer flashes dark before a light page appears, and shows the logo if the page takes a moment to start.
+- At 1100 px the state no longer touches the tabs while printing, and the printer's name stays whole, on phones too.
+- On narrow phones, long words no longer cover each other or run past their buttons: the AI line during a print, the queue's buttons, the homing buttons, the tabs of the Files page, the tab bar, the settings title, the temperature list and the sort button.
+- Number fields no longer show the browser's small arrows.
+- Small fixes: the guided set-up button, the camera picker, the labels of the 3D bed mesh, the icons in the file menu and the configuration folders, the spacing of the exclude question, the offline notice (now above the tabs), and the previews of the looks in light and dark.
+- The result of a PID calibration shows each number apart from its name.
+
 ## 1.201.15
 
 The words are in your language.

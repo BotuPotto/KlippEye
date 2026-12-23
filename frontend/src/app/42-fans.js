@@ -353,6 +353,7 @@ function FanControl({ fan, locked, onSet, onInteract }) {
           min: "0",
           max: "100",
           value: typed !== null ? typed : pct,
+          disabled: locked,
           className: "fan-value__input",
           onFocus: (e) => {
             onInteract(true);

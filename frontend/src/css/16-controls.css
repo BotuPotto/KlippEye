@@ -39,9 +39,10 @@
 .oui-btn--accent-soft { background: var(--oui-accent-soft); color: var(--oui-accent-text); }
 .oui-btn--accent-soft:hover { background: rgba(var(--oui-accent-rgb), 0.28); }
 .oui-btn--accent-soft:active { background: rgba(var(--oui-accent-rgb), 0.34); }
-.oui-btn--danger-soft { background: var(--oui-danger-soft); color: var(--oui-danger); }
-.oui-btn--danger-soft:hover { background: rgba(var(--oui-danger-rgb), 0.26); }
-.oui-btn--danger-soft:active { background: rgba(var(--oui-danger-rgb), 0.32); }
+/* 1.201.16: a soft red of its own colour, not a veil: on an amber or red box two veils left the text under 4.5:1 */
+.oui-btn--danger-soft { background: color-mix(in srgb, var(--oui-danger) 14%, var(--oui-glass-solid)); color: var(--oui-danger); }
+.oui-btn--danger-soft:hover { background: color-mix(in srgb, var(--oui-danger) 20%, var(--oui-glass-solid)); }
+.oui-btn--danger-soft:active { background: color-mix(in srgb, var(--oui-danger) 26%, var(--oui-glass-solid)); }
 .oui-btn--quiet { background: transparent; color: var(--oui-accent-text); }
 .oui-btn--quiet:hover { background: var(--oui-accent-soft); }
 
@@ -125,6 +126,10 @@
   transition: border-color var(--oui-dur-fast) var(--oui-ease), box-shadow var(--oui-dur-fast) var(--oui-ease);
 }
 .oui-field::placeholder { color: var(--oui-text-3); }
+/* 1.201.16: no number field has the browser's grey arrows (the computer drew them; the fields have their own steps or are typed) */
+input[type="number"] { -moz-appearance: textfield; appearance: textfield; }
+input[type="number"]::-webkit-outer-spin-button,
+input[type="number"]::-webkit-inner-spin-button { -webkit-appearance: none; margin: 0; }
 .oui-field:focus { border-color: var(--oui-accent); box-shadow: 0 0 0 3px rgba(var(--oui-accent-rgb), 0.25); }
 .oui-field--num { font-variant-numeric: tabular-nums; font-weight: 600; }
 textarea.oui-field { padding: 12px 16px; line-height: 1.5; }
@@ -157,7 +162,7 @@ select.oui-field option { background: var(--oui-glass-solid); color: var(--oui-t
 }
 .oui-badge--ok { background: var(--oui-ok-soft); color: var(--oui-ok); }
 .oui-badge--warn { background: var(--oui-warn-soft); color: var(--oui-warn); }
-.oui-badge--danger { background: var(--oui-danger-soft); color: var(--oui-danger); }
+.oui-badge--danger { background: color-mix(in srgb, var(--oui-danger) 14%, var(--oui-glass-solid)); color: var(--oui-danger); }
 .oui-badge--info { background: var(--oui-accent-soft); color: var(--oui-accent-text); }
 .oui-dot { width: 8px; height: 8px; border-radius: 50%; background: currentColor; flex-shrink: 0; }
 

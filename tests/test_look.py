@@ -70,5 +70,13 @@ reduced = " ".join(re.findall(r"@media \(prefers-reduced-motion: reduce\) \{(.*?
 for sel in (".ai-dot--alert", ".ai-dot--pulse", ".logs-hint--busy .oui-dot", ".klipper-state__ring circle"):
     check("1.198.17: reduced motion stops %s" % sel, sel in reduced, sel)
 
+# 1.201.16: a var() of a name that nothing sets paints nothing (--oui-line was a border that was not there)
+everything = "\n".join([css(n) for n in sorted(os.listdir(CSS)) if n.endswith(".css")] + [open(os.path.join(APP, n), encoding="utf-8").read() for n in sorted(os.listdir(APP)) if n.endswith(".js")])
+defined = set(re.findall(r"(--oui-[\w-]+)\s*:", everything)) | set(re.findall(r"[\"'`](--oui-[\w-]+)[\"'`]", everything))
+# a name that ends in a dash is put together in the code («--oui-chart-» and a number)
+missing = sorted(set(re.findall(r"var\((--oui-[\w-]+)", everything)) - defined)
+missing = [name for name in missing if not (name.endswith("-") and any(d.startswith(name) for d in defined))]
+check("1.201.16: every var(--oui-…) of the CSS and the JavaScript names a token that exists", not missing, missing)
+
 print("\n%d failed" % len(FAILS))
 sys.exit(1 if FAILS else 0)

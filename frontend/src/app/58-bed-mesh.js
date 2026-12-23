@@ -199,13 +199,13 @@ function drawBuildVolume(ctx, { place, boxHeight, heightScale, mid }, stats) {
     const t = (i / STEPS) * 2 - 1;
     const xValue = area ? area.min[0] + ((area.max[0] - area.min[0]) * i) / STEPS : null;
     const yValue = area ? area.min[1] + ((area.max[1] - area.min[1]) * i) / STEPS : null;
-    const px = place(t, nearY * 1.14, low);
-    const py = place(nearX * 1.14, t, low);
+    const px = place(t, nearY * 1.2, low);
+    const py = place(nearX * 1.2, t, low);
     if (xValue !== null) ctx.fillText(Math.round(xValue), px.x, px.y + 4);
     if (yValue !== null) ctx.fillText(Math.round(yValue), py.x, py.y + 4);
   }
-  const xLabel = place(0, nearY * 1.32, low);
-  const yLabel = place(nearX * 1.32, 0, low);
+  const xLabel = place(0, nearY * 1.52, low);
+  const yLabel = place(nearX * 1.52, 0, low);
   ctx.font = "700 11px system-ui, sans-serif";
   ctx.fillStyle = tokenColor("--oui-danger");
   ctx.fillText("X", xLabel.x, xLabel.y + 4);

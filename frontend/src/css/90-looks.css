@@ -22,7 +22,7 @@ html[data-look="glass"] {
 html[data-look="glass"]:not([data-mode="light"]) { --oui-text-3: #a3a9b5; } /* 1.119: its lighter surfaces need a lighter grey text (4.5:1) */
 html[data-look="glass"] body::before {
   background:
-    radial-gradient(70% 40% at 15% 0%, rgba(var(--oui-backdrop-rgb), 0.45), transparent 70%),
+    radial-gradient(70% 40% at 15% 0%, rgba(var(--oui-backdrop-rgb), var(--oui-glow, 0.3)), transparent 70%),
     radial-gradient(60% 40% at 95% 30%, rgba(var(--oui-accent-rgb), 0.18), transparent 70%),
     radial-gradient(80% 34% at 50% 108%, rgba(var(--oui-backdrop-rgb), 0.25), transparent 70%),
     var(--oui-bg);
@@ -135,7 +135,7 @@ html[data-look="soft"] body::before {
 html[data-look="soft"] .oui-card { -webkit-backdrop-filter: none; backdrop-filter: none; box-shadow: 0 1px 0 rgba(255, 255, 255, 0.04) inset, 0 18px 40px rgba(0, 0, 0, 0.35); }
 html[data-look="soft"] .oui-btn--primary { background: linear-gradient(135deg, var(--oui-accent-strong), color-mix(in srgb, var(--oui-accent-strong) 70%, #ff7ab6)); }
 html[data-look="soft"] .oui-btn--primary:disabled { background: var(--oui-surface-3); } /* 1.188.4: a disabled main button is not the gradient */
-html[data-look="soft"] .oui-progress__bar:not(.oui-progress__bar--ok) { background: linear-gradient(90deg, var(--oui-accent), color-mix(in srgb, var(--oui-accent) 60%, #ff7ab6)); }
+html[data-look="soft"] .oui-progress__bar:not(.oui-progress__bar--ok, .oui-progress__bar--warn, .oui-progress__bar--danger) { background: linear-gradient(90deg, var(--oui-accent), color-mix(in srgb, var(--oui-accent) 60%, #ff7ab6)); }
 html[data-mode="light"][data-look="soft"] {
   --oui-bg: #f5f6fb;
   --oui-surface: #ffffff;
@@ -197,9 +197,9 @@ html[data-look="aurora"] body::before {
   width: 140%;
   height: 140%;
   background:
-    radial-gradient(60% 45% at 10% 5%, rgba(var(--oui-accent-rgb), 0.38), transparent 70%),
-    radial-gradient(55% 40% at 95% 35%, color-mix(in srgb, var(--oui-accent) 40%, rgba(255, 110, 180, 0.4)), transparent 70%),
-    radial-gradient(70% 45% at 40% 105%, rgba(var(--oui-backdrop-rgb), 0.35), transparent 70%),
+    radial-gradient(60% 45% at 10% 5%, rgba(var(--oui-accent-rgb), var(--oui-glow, 0.22)), transparent 70%),
+    radial-gradient(55% 40% at 95% 35%, color-mix(in srgb, var(--oui-accent) 40%, rgba(255, 110, 180, var(--oui-glow, 0.22))), transparent 70%),
+    radial-gradient(70% 45% at 40% 105%, rgba(var(--oui-backdrop-rgb), var(--oui-glow, 0.22)), transparent 70%),
     var(--oui-bg);
   animation: aurora-drift 40s ease-in-out infinite alternate;
 }
@@ -207,11 +207,18 @@ html[data-look="aurora"] body::before {
 @media (prefers-reduced-motion: reduce) { html[data-look="aurora"] body::before { animation: none; } }
 html[data-look="aurora"] .oui-card { -webkit-backdrop-filter: blur(26px) saturate(1.6); backdrop-filter: blur(26px) saturate(1.6); }
 html[data-mode="light"][data-look="aurora"] {
+  --oui-glow: 0.11; /* 1.201.16: the light page's deep accent makes dark spots under dark text */
   --oui-surface: rgba(255, 255, 255, 0.62);
   --oui-surface-2: rgba(40, 20, 80, 0.05);
   --oui-surface-3: rgba(40, 20, 80, 0.09);
   --oui-glass: rgba(255, 255, 255, 0.65);
 }
+
+/* 1.201.16: where the page glows behind the cards, a lighter grey keeps the small texts readable (4.5:1); Aurora and Dusk
+   lift the second grey with it, so the two stay apart */
+html:is([data-look="night"], [data-look="fluent"], [data-look="dusk"]):not([data-mode="light"]) { --oui-text-3: #a3a8b3; }
+html[data-look="aurora"]:not([data-mode="light"]) { --oui-text-3: #a9aeb9; }
+html:is([data-look="aurora"], [data-look="dusk"]):not([data-mode="light"]) { --oui-text-2: #c0c5cf; }
 
 /* ---- Night (1.193): deep glass tinted by the colour, a light line on top of the cards, glowing filled buttons and
    marker, tighter corners, cards that glow under a mouse. Its motions (the stretching marker, cards from below, bars
@@ -493,6 +500,7 @@ html[data-look="dusk"] {
   --oui-look-r: 12px;
 }
 html[data-mode="light"][data-look="dusk"] {
+  --oui-glow: 0.12;
   --oui-bg: #fbf3fb;
   --oui-surface: rgba(255, 255, 255, 0.8);
   --oui-surface-2: rgba(200, 60, 160, 0.06);
@@ -504,16 +512,16 @@ html[data-mode="light"][data-look="dusk"] {
 }
 html[data-look="dusk"] body::before {
   background:
-    radial-gradient(130% 30% at 50% -4%, rgba(255, 95, 200, 0.3), transparent 70%),
-    radial-gradient(120% 50% at 50% 0%, rgba(var(--oui-backdrop-rgb), 0.45), transparent 75%),
+    radial-gradient(130% 30% at 50% -4%, rgba(255, 95, 200, var(--oui-glow, 0.18)), transparent 70%),
+    radial-gradient(120% 50% at 50% 0%, rgba(var(--oui-backdrop-rgb), var(--oui-glow, 0.28)), transparent 75%),
     var(--oui-bg);
 }
 html[data-look="dusk"]:not([data-mode="light"]) .oui-card {
-  background: linear-gradient(180deg, rgba(var(--oui-backdrop-rgb), 0.24), rgba(var(--oui-backdrop-rgb), 0.08));
+  background: linear-gradient(180deg, rgba(var(--oui-backdrop-rgb), 0.16), rgba(var(--oui-backdrop-rgb), 0.06));
   box-shadow: inset 0 1px 0 rgba(255, 180, 240, 0.16), 0 12px 30px rgba(255, 60, 200, 0.08);
 }
 html[data-look="dusk"] :is(.oui-page-title, .oui-card-title, .dialog-title, .drawer__title, .help-sheet__title) { text-transform: uppercase; letter-spacing: 0.08em; }
-html[data-look="dusk"] .oui-card-title { font-size: 15px; font-weight: 700; }
+html[data-look="dusk"] .oui-card-title { font-size: 15px; font-weight: 700; letter-spacing: 0.03em; } /* 1.201.16: wider, it pushed the camera's buttons under the title */
 html[data-look="dusk"] :is(.oui-btn--primary:not(:disabled), .oui-segmented > button.is-selected, .bottom-nav__pill, .header-tabs__pill) {
   background: linear-gradient(90deg, var(--oui-accent-strong), color-mix(in srgb, var(--oui-accent-strong) 45%, var(--oui-dusk-pink)));
   color: var(--oui-on-accent);
@@ -534,7 +542,7 @@ html[data-look="dusk"] .oui-progress__bar:not(.oui-progress__bar--ok, .oui-progr
 :is(html[data-look="block"], html[data-look="visor"], html[data-look="phosphor"], html[data-look="paper"], html[data-look="dusk"])
   :not(.oui-card, .color-wheel__disc, .color-wheel__dim, .color-wheel__knob, .spool-swatch, .spool-swatch__hole, .mmu-gate__swatch,
     .pull-refresh__spinner, .logs-busy__spinner, .dialog-spinner, .cal-handle, .history-days__slot, .history-days__bar,
-    .help-sheet, .light-group.is-split > *),
+    .help-sheet, .light-group.is-split > *, .look-choice__preview, .look-choice__preview > *),
 :is(html[data-look="block"], html[data-look="visor"], html[data-look="phosphor"], html[data-look="paper"], html[data-look="dusk"])
   :not(.cal-handle)::before,
 :is(html[data-look="block"], html[data-look="visor"], html[data-look="phosphor"], html[data-look="paper"], html[data-look="dusk"])

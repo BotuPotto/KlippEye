@@ -200,6 +200,86 @@ def part_narrow_small():
 
 
 
+
+def part_narrow_look():
+    """1.201.16: at 320 to 700 px the name is whole; during a print nothing of the AI strip or the queue lies on anything; no button's words are wider than their button."""
+    QUEUE = dict(queue_on=True, queue=[{"filename": "Benchy_0.2mm_PLA.gcode", "job_id": "1", "time_added": 1}, {"filename": "Vase_mode.gcode", "job_id": "2", "time_added": 2}])
+    # boxes of a button's words that reach past its inside
+    WIDE = """() => [...document.querySelectorAll('button, .oui-btn')].filter((b) => b.offsetWidth).flatMap((b) => {
+        const q = b.getBoundingClientRect(), walk = document.createTreeWalker(b, NodeFilter.SHOW_TEXT), out = [];
+        while (walk.nextNode()) { const e = walk.currentNode.parentElement; if (!walk.currentNode.data.trim() || getComputedStyle(e).position === 'absolute') continue;
+          const r = document.createRange(); r.selectNodeContents(walk.currentNode); const t = r.getBoundingClientRect();
+          if (t.width && (t.left < q.left - 0.5 || t.right > q.right + 0.5) && !e.closest('.home-next__name, .files-item, [class*=name]')) out.push([String(b.className).slice(0, 40), walk.currentNode.data.trim().slice(0, 30), Math.round(t.width), Math.round(q.width)]); }
+        return out; })"""
+    # the elements of the AI strip and of the queue's buttons that cross one another
+    COVER = """() => { const out = [];
+        for (const box of document.querySelectorAll('.home-ai__top, .queue-actions')) { const kids = [...box.children].filter((c) => c.offsetWidth);
+          const rects = kids.map((c) => { const r = document.createRange(); r.selectNodeContents(c); return c.matches('button, .oui-badge') ? c.getBoundingClientRect() : r.getBoundingClientRect(); });
+          for (let i = 0; i < kids.length; i++) for (let j = i + 1; j < kids.length; j++) { const a = rects[i], b = rects[j];
+            if (Math.min(a.right, b.right) - Math.max(a.left, b.left) > 1 && Math.min(a.bottom, b.bottom) - Math.max(a.top, b.top) > 1) out.push([kids[i].textContent, kids[j].textContent]); }
+          for (const k of kids) if (k.scrollWidth > k.clientWidth + 1 && k.clientWidth) out.push(['wider than its box', k.textContent]); }
+        return out; }"""
+    with sync_playwright() as p:
+        b = p.chromium.launch()
+        for light in (False, True):
+            mock.reset()
+            P = Page(b, mock, 320, 700, wide_font=True)
+            if light:
+                P.ctx.add_init_script("localStorage.setItem('ke_layout', JSON.stringify({mode: 'light'}))")
+            P.goto("home", 1500)
+            cut = []
+            for w in range(320, 701, 5):
+                P.pg.set_viewport_size({"width": w, "height": 700})
+                P.settle(60)
+                over = P.pg.evaluate("() => { const e = document.querySelector('.app-header__name'); return e.scrollWidth - e.clientWidth; }")
+                if over > 0:
+                    cut.append((w, over))
+            ok("1.201.16: the name in the top bar is whole at every width from 320 to 700 px (%s)" % ("light" if light else "dark"), not cut, cut)
+            P.close()
+        cut = []
+        for loc, label in (("it-IT", "Impostazioni"), ("de-DE", "Einstellungen")):
+            for look in ("oneui", "dusk", "phosphor", "visor"):
+                mock.reset()
+                P = Page(b, mock, 360, 800, locale=loc, wide_font=True)
+                P.ctx.add_init_script("localStorage.setItem('ke_layout', JSON.stringify({look: '%s'}))" % look)
+                P.goto("home", 900)
+                P.pg.click('.app-header button[aria-label="%s"]' % label)
+                P.pg.wait_for_selector(".drawer__title")
+                P.settle(500)
+                if P.pg.evaluate("() => { const e = document.querySelector('.drawer__title'); return e.scrollWidth - e.clientWidth; }") > 1:
+                    cut.append((loc, look))
+                P.close()
+        ok("1.201.16: at 360 px the settings title is whole, in the wide looks too", not cut, cut)
+        bad, wide = [], []
+        for loc in ("en-US", "it-IT", "de-DE", "fr-FR", "es-ES", "pt-BR", "pl-PL", "ru-RU", "uk-UA", "zh-CN", "nl-NL", "cs-CZ", "ja-JP", "tr-TR"):
+            mock.reset()
+            mock.set(printing=True, **QUEUE)
+            P = Page(b, mock, 320, 800, locale=loc, wide_font=True)
+            P.goto("home", 1800)
+            for w in (320, 360, 390):
+                P.pg.set_viewport_size({"width": w, "height": 800})
+                P.settle(250)
+                bad += [(loc, w) + tuple(x) for x in P.pg.evaluate(COVER)]
+                wide += [(loc, w) + tuple(x) for x in P.pg.evaluate(WIDE) if not x[0].startswith('bottom-nav')]
+            P.close()
+        ok("1.201.16: during a print nothing of the AI strip or the queue covers anything at 320, 360 and 390 px, in the 14 languages", not bad, bad)
+        ok("1.201.16: ... and no button of Home has words wider than itself", not wide, wide)
+        wide = []
+        for w, h in ((360, 800), (1100, 900)):
+            mock.reset()
+            mock.set(extra_temps=True, power_on=True, extra_devices=True, spoolman_on=True, timelapse_on=True, printing=True, **QUEUE)
+            P = Page(b, mock, w, h, locale="de-DE", wide_font=True)
+            for tab in ("home", "controllo", "files", "config", "sistema"):
+                P.goto(tab, 1800)
+                wide += [(w, tab) + tuple(x) for x in P.pg.evaluate(WIDE)]
+            P.close()
+        ok("1.201.16: in German at 360 and 1100 px no button has words wider than itself", not wide, wide)
+        b.close()
+
+
+
 part_narrow_small()
+part_narrow_look()
 print("\n%d failure(s)" % len(FAILS) + (": " + ", ".join(FAILS) if FAILS else ""))
 sys.exit(1 if FAILS else 0)
+

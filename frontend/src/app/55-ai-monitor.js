@@ -499,7 +499,7 @@ function AiStrip({ monitor }) {
       { className: "home-ai__top" },
       h("span", { className: cx("oui-dot home-ai__dot", detector.kind === "watching" && "ai-dot--pulse") }),
       h("span", { className: "home-ai__state" }, text.label),
-      action && h("span", { className: cx("oui-badge", "oui-badge--" + (ACTION_TONES[action] || "ok")), "data-ai-strip-verdict": action }, tx("Online AI") + ": " + aiActionLabel(action)),
+      action && h("span", { className: cx("oui-badge", "oui-badge--" + (ACTION_TONES[action] || "ok")), "data-ai-strip-verdict": action }, h("span", { className: "home-ai__who" }, tx("Online AI") + ": "), aiActionLabel(action)),
       h(Icons.Chevron, { size: 16 }),
     ),
     detail && h("span", { className: "oui-caption home-ai__detail" }, detail),

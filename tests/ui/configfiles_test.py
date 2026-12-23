@@ -89,7 +89,7 @@ with sync_playwright() as p:
     P.pg.locator(".editor-close").click(); P.idle()
     if P.pg.locator(".confirm-overlay").count(): P.pg.locator(".confirm-card .oui-btn").last.click(); P.idle()
     ok("back on the list, file listed", names(P) == ["fan.cfg"], names(P))
-    ok("up chip goes to root", (card(P).locator("button:text-is('..')").click(), P.idle(), names(P))[2] == ["backup"] + ROOT, names(P))
+    ok("up chip goes to root", (card(P).locator("button[title='Cartella superiore']").click(), P.idle(), names(P))[2] == ["backup"] + ROOT, names(P))
     ok("no page errors", not [e for e in P.errors if "pageerror" in e], P.errors[:3])
     P.close()
 
@@ -119,7 +119,7 @@ with sync_playwright() as p:
     row(P, "macro").locator(".cfg-row__main").click(); P.idle()
     ok("folder renamed, contents follow", names(P) == ["led.cfg", "park.cfg"], names(P))
     # critical file warning in rename
-    card(P).locator("button:text-is('/')").click(); P.idle()
+    card(P).locator("button[title='Cartella principale']").click(); P.idle()
     open_menu(P, "printer.cfg"); pick(P, "Rinomina")
     ok("rename printer.cfg shows the warning", "Klipper e Moonraker" in name_dialog(P).inner_text())
     P.pg.screenshot(path=f"{out}/rename_critical.png", animations="disabled")
@@ -160,7 +160,7 @@ with sync_playwright() as p:
     # clash: create a README in macros via UI then try to move root README there
     new_menu(P, "Nuovo file"); type_name(P, "README"); submit(P)
     if P.pg.locator(".screen--editor").count(): P.pg.locator(".editor-close").click(); P.idle()
-    card(P).locator("button:text-is('/')").click(); P.idle()
+    card(P).locator("button[title='Cartella principale']").click(); P.idle()
     open_menu(P, "README"); pick(P, "Sposta in")
     sh = P.pg.locator(".sheet-overlay--folders"); sh.locator(".cfg-pick", has_text="macros").click(); P.idle()
     ok("destination already has the name -> hint + disabled", "esiste già" in sh.locator(".cfg-pick__hint").inner_text() and sh.locator("button.oui-btn--primary").is_disabled(), sh.locator(".cfg-pick__hint").inner_text())
@@ -294,16 +294,16 @@ with sync_playwright() as p:
     ok("drag a file onto a folder moves it", log("MOVE") == ["MOVE:notes.txt>macros/notes.txt"] and "notes.txt" not in names(P), (log(), names(P)))
     row(P, "macros").locator(".cfg-row__main").click(); P.idle()
     ok("(in macros)", names(P) == ["led.cfg", "notes.txt", "park.cfg"], names(P))
-    row(P, "led.cfg").drag_to(card(P).locator("button:text-is('..')")); P.idle()
+    row(P, "led.cfg").drag_to(card(P).locator("button[title='Cartella superiore']")); P.idle()
     ok("drag onto '..' moves up one level", log("MOVE")[-1] == "MOVE:macros/led.cfg>led.cfg" and "led.cfg" not in names(P), (log(), names(P)))
-    row(P, "notes.txt").drag_to(card(P).locator("button:text-is('/')")); P.idle()
+    row(P, "notes.txt").drag_to(card(P).locator("button[title='Cartella principale']")); P.idle()
     ok("drag onto '/' moves to the root", log("MOVE")[-1] == "MOVE:macros/notes.txt>notes.txt", log())
     n = len(log("MOVE"))
     row(P, "park.cfg").drag_to(card(P).locator(".cfg-path")); P.idle()
     P.pg.wait_for_timeout(1000)   # the wait is what is tested: nothing may appear or be sent meanwhile
     ok("dropping anywhere else does nothing", len(log("MOVE")) == n and P.pg.locator(".screen--editor").count() == 0)
     # highlight while dragging over a folder
-    card(P).locator("button:text-is('/')").click(); P.idle()
+    card(P).locator("button[title='Cartella principale']").click(); P.idle()
     src = row(P, "moonraker.conf").bounding_box(); dst = row(P, "macros").bounding_box()
     P.pg.mouse.move(src["x"] + 100, src["y"] + 20); P.pg.mouse.down(); P.pg.mouse.move(src["x"] + 110, src["y"] + 30, steps=3)
     P.pg.mouse.move(dst["x"] + 100, dst["y"] + 20, steps=8); P.pg.wait_for_timeout(200)

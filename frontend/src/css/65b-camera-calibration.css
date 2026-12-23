@@ -56,7 +56,7 @@
 .cal-handle--bed { background: var(--oui-photo-bg); }   /* 1.136.0: the corners of the dashed bed outline */
 .cal-handle.is-held { transform: scale(1.25); cursor: grabbing; }
 .cal-handle-line { margin-top: 6px; color: var(--oui-text-3); font-size: 13px; font-variant-numeric: tabular-nums; }
-.cal-handle-line.is-active { color: var(--oui-text-1, inherit); font-weight: 600; }
+.cal-handle-line.is-active { color: var(--oui-text); font-weight: 600; }
 .cal-auto { display: flex; flex-direction: column; gap: 8px; margin: 8px 0; }
 .cal-target.is-proposed { box-shadow: inset 0 0 0 2px var(--oui-blue); color: var(--oui-blue); }
 .cal-cross--proposal line { stroke: var(--oui-blue); }

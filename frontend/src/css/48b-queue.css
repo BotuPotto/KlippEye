@@ -29,7 +29,7 @@
 }
 
 .queue-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; } /* 1.201.8: a long button takes its own row */
-.queue-actions > .oui-btn { flex: 1; }
+.queue-actions > .oui-btn { flex: 1 1 auto; } /* 1.201.16: each at least as wide as its words */
 .queue-start,
 .queue-pause,
 .queue-clear { white-space: nowrap; }

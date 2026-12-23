@@ -84,7 +84,7 @@
 .shaper-legend__swatch.is-warning { background: rgba(var(--oui-warn-rgb), 0.4); }
 /* the switch fits a 320 px phone in every language: the two halves share the width and their text wraps */
 .shaper-mode .oui-segmented { display: flex; max-width: 100%; }
-.shaper-mode .oui-segmented > button { flex: 1 1 auto; min-width: 0; white-space: normal; line-height: 1.2; padding-top: 4px; padding-bottom: 4px; text-wrap: balance; }
+.shaper-mode .oui-segmented > button { flex: 1 1 auto; min-width: 0; white-space: normal; line-height: 1.2; padding-top: 4px; padding-bottom: 4px; text-wrap: balance; overflow-wrap: anywhere; }
 
 /* 1.101: the narrowest phones: «SHAPER_CALIBRATE (ζ = 0,1)» is one long word, a smaller type keeps it in its button */
 @media (max-width: 359px) {

@@ -759,7 +759,7 @@ function UpdateRow({ component, onUpdate, onRollback, checking }) {
   const versions = component.key === PROGRAM_COMPONENT
     ? component.behind
       ? (component.behind === 1 ? tx("1 change coming") : tx("{count} changes coming", { count: component.behind }))
-      : tx("up to date")
+      : null
     : component.current +
     (component.remote ? " -> " + component.remote : "") +
     " " +
@@ -773,7 +773,8 @@ function UpdateRow({ component, onUpdate, onRollback, checking }) {
       "div",
       { className: "update-row-main" },
       h("div", { className: "update-row-title" }, h("span", { className: "update-row-name" }, component.name), h("span", { className: cx("oui-badge", UPDATE_BADGE_CLASS[badge.tone]) }, badge.text)),
-      h("div", { className: "update-row-versions" }, versions),
+      // 1.201.16: the program's «up to date» is what its badge says already
+      (component.key !== PROGRAM_COMPONENT || component.behind > 0) && h("div", { className: "update-row-versions" }, versions),
       component.notes.map((note) => h("div", { key: note, className: "update-row-note", "data-update-note": "1" }, note)),
     ),
     (component.hasUpdate || component.canRollback) &&

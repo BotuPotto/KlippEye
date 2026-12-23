@@ -3,8 +3,10 @@ the top bar and the side menu are light and the text dark (enough contrast), the
 colour too; «As the device» follows the device's setting, also when it changes; kept on this device; the code
 editor's well stays dark. Against the mock.
 Usage: theme_mode_test.py <html> <outdir> <port>"""
+import io
 import os
 import sys
+from PIL import Image
 from playwright.sync_api import sync_playwright
 from lib import *
 
@@ -26,6 +28,63 @@ LUM = """(sel) => { const el = document.querySelector(sel); if (!el) return null
   const rgb = (c) => (c.match(/[\\d.]+/g) || []).slice(0, 3).map(Number);
   const lum = ([r, g, b]) => { const f = (v) => { v /= 255; return v <= 0.03928 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4); }; return 0.2126 * f(r) + 0.7152 * f(g) + 0.0722 * f(b); };
   return lum(rgb(getComputedStyle(el).color)); }"""
+# 1.201.16: what the painted page really shows under a probe: the third grey and the status colours, on the page's own
+# background where it is worst and on a card there. The probe is a card with the app's own classes and nothing else around it.
+PAINT_SPOT = """([light]) => { document.getElementById('root').style.visibility = 'hidden';
+  for (const a of document.getAnimations()) a.cancel(); }"""
+PROBE = """([x, y]) => { const d = document.createElement('div'); d.id = 'probe'; d.className = 'oui-card';
+  d.style.cssText = 'position:fixed;left:' + x + 'px;top:' + y + 'px;width:260px;padding:8px;display:flex;flex-direction:column;align-items:flex-start;gap:8px';
+  const add = (name, cls, style) => { const e = document.createElement('span'); e.className = cls; e.dataset.p = name; e.textContent = 'i i';
+    e.style.cssText = 'display:block;padding:4px 40px 4px 8px;' + (style || ''); d.appendChild(e); };
+  add('card', '', 'color:var(--oui-text-3)');
+  add('row', '', 'color:var(--oui-text-3);background:var(--oui-surface-2)');
+  add('badge', 'oui-badge');
+  for (const tone of ['ok', 'warn', 'danger']) add(tone, 'oui-badge oui-badge--' + tone);
+  add('danger button', 'oui-btn oui-btn--danger-soft');
+  // the alarm's question: a soft red button on a soft amber box
+  const box = document.createElement('div'); box.className = 'oui-tile oui-tile--warn'; box.style.padding = '8px'; d.appendChild(box);
+  const b = document.createElement('span'); b.className = 'oui-btn oui-btn--danger-soft'; b.dataset.p = 'danger on amber'; b.textContent = 'i i'; b.style.cssText = 'padding:4px 40px 4px 8px'; box.appendChild(b);
+  document.body.appendChild(d); }"""
+BOXES = """() => [...document.querySelectorAll('#probe [data-p]')].map(e => { const r = e.getBoundingClientRect(); const s = getComputedStyle(e);
+  const c = document.createElement('canvas').getContext('2d'); c.fillStyle = s.color; c.fillRect(0, 0, 1, 1); return { name: e.dataset.p, x: Math.round(r.right - 14), y: Math.round(r.top + r.height / 2), fg: [...c.getImageData(0, 0, 1, 1).data] }; })"""
+BARS = """() => [['warn', 'color-mix(in srgb, var(--oui-warn) 84%, var(--oui-black)), var(--oui-warn)'], ['danger', 'var(--oui-danger-strong), var(--oui-danger)']].map(([tone, colours]) => {
+  const bar = document.createElement('div'); bar.className = 'oui-progress__bar oui-progress__bar--' + tone; const want = document.createElement('i'); want.style.backgroundImage = 'linear-gradient(90deg, ' + colours + ')';
+  document.body.append(bar, want); return [tone, getComputedStyle(bar).backgroundImage === getComputedStyle(want).backgroundImage]; })"""
+LOOK_IDS = "oneui glass material hyperos studio soft fluent aurora night block visor phosphor paper dusk".split()
+
+
+def luminance(rgb):
+    f = [(v / 255 / 12.92) if v / 255 <= 0.03928 else (((v / 255) + 0.055) / 1.055) ** 2.4 for v in rgb[:3]]
+    return 0.2126 * f[0] + 0.7152 * f[1] + 0.0722 * f[2]
+
+
+def contrast(a, b):
+    a, b = sorted((luminance(a), luminance(b)), reverse=True)
+    return (a + 0.05) / (b + 0.05)
+
+
+def pixels(P):
+    return Image.open(io.BytesIO(P.pg.screenshot(animations="disabled"))).convert("RGB")
+
+
+def painted(P, light):
+    """{what: contrast} of the probe's texts over the pixels really painted."""
+    P.pg.evaluate(PAINT_SPOT, [light])
+    img = pixels(P)
+    spots = sorted((luminance(img.getpixel((x, y))), x, y) for x in range(4, 390, 6) for y in range(4, 844, 6))
+    # the hardest 1 % is left out: a grid line or a scan line one pixel wide is not the background of a word
+    worst, x, y = spots[len(spots) // 100] if light else spots[-len(spots) // 100]
+    page = img.getpixel((x, y))
+    P.pg.evaluate(PROBE, [max(0, min(x - 100, 130)), max(0, min(y - 100, 560))])
+    P.pg.wait_for_timeout(60)
+    img, out = pixels(P), {}
+    boxes = P.pg.evaluate(BOXES)
+    for box in boxes:
+        out[box["name"]] = contrast(box["fg"], img.getpixel((box["x"], box["y"])))
+    out["page"] = contrast([b for b in boxes if b["name"] == "card"][0]["fg"], page)
+    return out
+
+
 BG = """() => getComputedStyle(document.documentElement).getPropertyValue('--oui-bg').trim()"""
 
 
@@ -87,6 +146,34 @@ with sync_playwright() as p:
            and (P.pg.evaluate(LUM, ".oui-card-title") or 1) < 0.05 and P.pg.evaluate("() => { const c = getComputedStyle(document.documentElement).getPropertyValue('--oui-bg').trim(); return c.startsWith('#f') || c.startsWith('#e') || c.startsWith('color-mix'); }"),
            P.pg.evaluate(BG))
         P.close()
+    # 1.201.16: mode and look are on <html> before the page is painted: seen at the moment <body> appears, long before the page's script
+    seen = """new MutationObserver((m, o) => { if (document.body) { o.disconnect(); window.__first = [document.documentElement.getAttribute('data-mode'), document.documentElement.getAttribute('data-look'),
+      !!document.querySelector('.boot-wait')]; } }).observe(document, { childList: true, subtree: true });"""
+    for name, saved, device, want in (("«Light» chosen", '{"mode":"light","look":"paper"}', "dark", ["light", "paper"]), ("«As the device», the device light", '{"mode":"auto"}', "light", ["light", None]), ("a broken choice", "{oops", "light", [None, None])):
+        mock.reset()
+        P = Page(b, mock)
+        P.ctx.add_init_script("localStorage.setItem('ke_layout', %r);" % saved)
+        P.ctx.add_init_script(seen)
+        P.pg.emulate_media(color_scheme=device)
+        P.goto("home", 900)
+        first = P.pg.evaluate("window.__first")
+        ok("1.201.16: %s: the page is painted that way from the first moment" % name, first and first[:2] == want and not P.errors, (first, P.errors))
+        ok("... and the wait's logo is gone once the page is drawn", P.pg.locator(".boot-wait").count() == 0 and P.pg.locator(".oui-card").count() > 0)
+        P.close()
+
+    low, plain = [], []
+    for look in LOOK_IDS:
+        for mode in ("dark", "light"):
+            mock.reset()
+            P = Page(b, mock)
+            P.ctx.add_init_script("localStorage.setItem('ke_layout', JSON.stringify({ look: '%s', mode: '%s' }))" % (look, mode))
+            P.goto("home", 500)
+            low += ["%s %s %s %.2f" % (look, mode, name, ratio) for name, ratio in painted(P, mode == "light").items() if ratio < 4.5]
+            plain += ["%s %s %s" % (look, mode, tone) for tone, same in P.pg.evaluate(BARS) if not same]
+            P.close()
+    ok("1.201.16: in the 14 looks, dark and light, the third grey and the status colours can be read (4.5 to 1) on the page, on a card and on an amber box", not low, "; ".join(low))
+    print("\n".join(low))
+    ok("... a warning bar and a danger bar have their own colour in every look, not the accent's", not plain, plain)
     b.close()
 
 print("%d FAIL" % len(FAILS))

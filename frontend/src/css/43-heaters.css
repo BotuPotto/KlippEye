@@ -74,3 +74,6 @@
 
 /* 1.163.0: a folded heaters card (while a job prints) says the temperatures in its header */
 .oui-card__summary { min-width: 0; color: var(--oui-text-2); font-size: 14px; font-variant-numeric: tabular-nums; }
+
+/* 1.201.16: the result of a PID calibration: the name on the left, its number on the right («Kp26.417» read as one word) */
+.pid-result .oui-list__row { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; }
