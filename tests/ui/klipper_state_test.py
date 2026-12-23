@@ -161,8 +161,12 @@ with sync_playwright() as p:
     bn = banner(P)
     ok("[emergency stop] the panel appears within 2 s with Klipper's own message", t is not None and t <= 2 and bn and "M112" in (bn["message"] or ""), (t, bn))
     P.close()
-    P = fresh()
+    mock.reset(); P = Page(b, mock, 390, 844)
+    sockets = []; P.pg.route_web_socket("**/websocket", lambda ws: sockets.append(ws)); P.goto("home")
+    P.pg.route("**/server/gcode_store*", lambda r: r.fulfill(json={"result": {"gcode_store": []}}))   # the stored console would show the line too
+    P.take_reqs(); wait_for(P, lambda: any(r["u"].startswith("/printer/info") for r in P.take_reqs()), 8)   # just after a read: the next is 4 s away
     mock.set(webhooks="shutdown", webhooks_msg=SHUT_MSG)
+    sockets[-1].send(json.dumps({"jsonrpc": "2.0", "method": "notify_gcode_response", "params": ["!! Printer is shutdown"]}))   # as Moonraker does
     t = wait_for(P, lambda: banner(P) is not None, 8)
     ok("[console line] a shutdown line asks Klipper at once (panel within 2.5 s)", t is not None and t <= 2.5, t); P.close()
     P = fresh()

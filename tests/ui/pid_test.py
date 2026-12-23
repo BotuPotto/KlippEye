@@ -83,7 +83,8 @@ with sync_playwright() as p:
     pg.locator(".confirm-card .oui-btn--primary").click()
     ok("1.169.0: confirmed: PID_CALIBRATE HEATER=extruder TARGET=210 is sent", wait_until(lambda: "PID_CALIBRATE HEATER=extruder TARGET=210" in pid_log(), pg), pid_log())
     ok("1.169.0: while it runs the dialog shows the live temperature", pg.locator("[data-pid-live]").count() == 1 and "215" in pg.locator("[data-pid-live]").inner_text(), pg.locator("[data-pid-dialog]").inner_text())
-    ok("1.169.0: the result shows the three values", wait_until(lambda: pg.locator("[data-pid-result]").count() == 1 and all(v in pg.locator("[data-pid-result]").inner_text() for v in ("22.865", "1.292", "101.178")), pg), pg.locator("[data-pid-dialog]").inner_text())
+    # 10 s: the 2 s of the run plus one safety read of the console (3 s), as this websocket sends no lines
+    ok("1.169.0: the result shows the three values", wait_until(lambda: pg.locator("[data-pid-result]").count() == 1 and all(v in pg.locator("[data-pid-result]").inner_text() for v in ("22.865", "1.292", "101.178")), pg, 10), pg.locator("[data-pid-dialog]").inner_text())
     pg.screenshot(path=out + "/result.png")
     pg.click("[data-pid-save]"); pg.wait_for_selector(".confirm-card"); pg.wait_for_timeout(400)
     ok("1.169.0: «Save to config» asks the restart question, SAVE_CONFIG not sent yet", "SAVE_CONFIG" not in pid_log() and "SAVE_CONFIG" in pg.locator(".confirm-card").inner_text(), pid_log())
