@@ -280,6 +280,11 @@ function ConsoleFiltersDialog({ onClose }) {
     consoleViewStore.set({ filters: filters.concat(value) });
     setText("");
   });
+  // no save on blur: a half-typed rule would hide lines. «Add», Enter or closing the window
+  const add = () => {
+    field.type(text);
+    field.save();
+  };
   return h(
     Layer,
     { className: "confirm-overlay", label: tx("Hidden lines"), onClose: onClose },
@@ -291,8 +296,8 @@ function ConsoleFiltersDialog({ onClose }) {
       h(
         "div",
         { className: "console-filters__add" },
-        h("input", { className: "oui-field oui-mono", "data-console-filter-input": "1", value: text, placeholder: tx("e.g. Unknown command"), onChange: (event) => (setText(event.target.value), field.type(event.target.value)), onBlur: field.save, onKeyDown: (event) => event.key === "Enter" && field.save() }),
-        h("button", { type: "button", className: "oui-btn oui-btn--primary", disabled: !text.trim() || broken, onClick: field.save }, tx("Add")),
+        h("input", { className: "oui-field oui-mono", "data-console-filter-input": "1", value: text, placeholder: tx("e.g. Unknown command"), onChange: (event) => (setText(event.target.value), field.type(event.target.value)), onKeyDown: (event) => event.key === "Enter" && add() }),
+        h("button", { type: "button", className: "oui-btn oui-btn--primary", disabled: !text.trim() || broken, onClick: add }, tx("Add")),
       ),
       broken && h("div", { className: "set-field__hint set-field__hint--warn" }, tx("This regular expression is not valid.")),
       filters.length === 0

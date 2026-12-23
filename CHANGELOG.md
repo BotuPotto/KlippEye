@@ -5,7 +5,7 @@
 Forms keep what you type.
 
 - A history note, a notification text, a console filter, a macro name or a material typed and then closed with Escape or the phone's back button is now saved. Before, it was lost.
-- Renaming a material and tapping its temperature keeps the keyboard open. A temperature typed as «210,5» is now 210.5 instead of 0.
+- Renaming a material and tapping its temperature keeps the keyboard open. A temperature typed as «210,5» is now 210.5 instead of 0, and is shown with your decimal comma.
 - Enter in a password field now presses the button.
 - Two quick taps on «Raise» or «Lower» in the Z-offset card now both reach the printer. The second one could be dropped.
 - In the guided set-up, Escape while you type no longer leaves the step or closes the guide.

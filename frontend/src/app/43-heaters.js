@@ -112,7 +112,7 @@ function useTemperatureDialog() {
   const edit = (kind, currentTarget) => {
     const first = (settings.materials || [])[0];
     const known = Number(storage.get(lastTempKey(kind))) || (first && first[kind]) || 0;
-    const prefill = Number.isInteger(currentTarget) && currentTarget > 0 ? String(currentTarget) : known > 0 ? String(known) : "";
+    const prefill = Number.isInteger(currentTarget) && currentTarget > 0 ? String(currentTarget) : known > 0 ? decimalText(known) : "";
     setDialog({ open: true, kind, value: prefill });
   };
   const close = () => setDialog((d) => ({ ...d, open: false }));
@@ -214,7 +214,7 @@ function TemperatureDialog({ dialog, onChange, onClose, onConfirm, onMaterial, o
                 "button",
                 { key: preset.name + preset.hotend + preset.bed, type: "button", className: "oui-chip temp-preset", "data-temp-preset": preset.name, onClick: () => onMaterial(preset) },
                 h("span", { className: "temp-preset__name" }, preset.name),
-                h("span", { className: "temp-preset__values" }, preset.hotend + "° / " + preset.bed + "°"),
+                h("span", { className: "temp-preset__values" }, formatNumber(preset.hotend) + "° / " + formatNumber(preset.bed) + "°"),
               ),
             ),
             onOff && h("button", { type: "button", className: "oui-chip temp-preset temp-preset--off", "data-temp-preset": "off", onClick: onOff }, h(Icons.Power, { size: 14 }), txc("heater", "Off")),

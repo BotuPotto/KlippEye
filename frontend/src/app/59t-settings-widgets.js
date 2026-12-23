@@ -48,14 +48,16 @@ function ChipChoice({ options, value, onChange, label }) {
 /**
  * 1.201.13: what is typed in a field is saved when the field is left, or leaves the page before that (Escape, the phone's
  * back), once. `type(value)` at every change (null: nothing to save), `save()` on blur; `commit(value)` compares it with
- * the saved one.
+ * the saved one. `again(value)` after a save that failed: the next leave writes it once more, unless newer text was typed.
  */
 function useCommitOnLeave(commit) {
   const latest = useRef(commit);
   latest.current = commit;
   const typed = useRef(null); // typed and not saved yet
+  const last = useRef(null);
   const [field] = useState(() => ({
-    type: (value) => (typed.current = value),
+    type: (value) => (typed.current = last.current = value),
+    again: (value) => last.current === value && (typed.current = value),
     save: () => {
       const value = typed.current;
       typed.current = null;

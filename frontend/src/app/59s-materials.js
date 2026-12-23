@@ -12,17 +12,19 @@ function materialsSummary(materials) {
 
 /** One material: its name and two temperatures, saved when a field is left; the bin removes it. */
 function MaterialRow({ material, index, onChange, onRemove }) {
-  const [draft, setDraft] = useState(material);
+  // the temperatures as the person writes them («210,5»)
+  const shown = () => ({ name: material.name, hotend: formatNumber(material.hotend), bed: formatNumber(material.bed) });
+  const [draft, setDraft] = useState(shown);
   const row = useCommitOnLeave((typed) => {
     const name = String(typed.name || "").trim().slice(0, MATERIAL_NAME_MAX);
     const hotend = clamp(parseDecimal(typed.hotend) || 0, 0, MATERIAL_HOTEND_MAX);
     const bed = clamp(parseDecimal(typed.bed) || 0, 0, MATERIAL_BED_MAX);
-    if (!name) return setDraft(material); // a name is needed: the old one comes back
+    if (!name) return setDraft(shown()); // a name is needed: the old one comes back
     if (name !== material.name || hotend !== material.hotend || bed !== material.bed) onChange({ name, hotend, bed });
-    else setDraft(material);
+    else setDraft(shown());
   });
   useEffect(() => {
-    setDraft(material);
+    setDraft(shown());
     row.type(null);
   }, [material.name, material.hotend, material.bed]);
   const field = (key, extra) =>
@@ -43,8 +45,8 @@ function MaterialRow({ material, index, onChange, onRemove }) {
     "div",
     { className: "material-row", "data-material": index },
     field("name", { maxLength: MATERIAL_NAME_MAX, "aria-label": tx("Name") }),
-    h("label", { className: "material-row__temp" }, field("hotend", { inputMode: "numeric", "aria-label": tx("Nozzle") }), h("span", null, "°")),
-    h("label", { className: "material-row__temp" }, field("bed", { inputMode: "numeric", "aria-label": tx("Bed") }), h("span", null, "°")),
+    h("label", { className: "material-row__temp" }, field("hotend", { inputMode: "decimal", "aria-label": tx("Nozzle") }), h("span", null, "°")),
+    h("label", { className: "material-row__temp" }, field("bed", { inputMode: "decimal", "aria-label": tx("Bed") }), h("span", null, "°")),
     h("button", { type: "button", className: "oui-btn oui-btn--quiet oui-btn--sm oui-btn--icon", "aria-label": tx("Remove"), "data-material-remove": index, onClick: onRemove }, h(Icons.Trash, { size: 16 })),
   );
 }

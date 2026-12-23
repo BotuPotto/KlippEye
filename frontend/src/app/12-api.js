@@ -21,7 +21,7 @@ const gcodeGuard = {
   lastTime: 0,
   /** Returns true when `script` repeats the previous one inside the window. */
   isDuplicate(script) {
-    if (RELATIVE_MOVE.test(script) || RELATIVE_OFFSET.test(script)) return false; // 1.138.0: five taps on a jog button are five moves
+    if (RELATIVE_MOVE.test(script) || RELATIVE_OFFSET.test(script)) return false; // 1.138.0: five taps on a jog button are five moves; Z-offset steps too
     const squash = (s) => s.replace(/\s+/g, " ").trim();
     const now = Date.now();
     const duplicate = squash(script) === squash(this.lastScript) && now - this.lastTime < GCODE_DUPLICATE_WINDOW_MS;

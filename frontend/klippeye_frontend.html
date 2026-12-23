@@ -9140,7 +9140,7 @@ const gcodeGuard = {
   lastTime: 0,
   /** Returns true when `script` repeats the previous one inside the window. */
   isDuplicate(script) {
-    if (RELATIVE_MOVE.test(script) || RELATIVE_OFFSET.test(script)) return false; // 1.138.0: five taps on a jog button are five moves
+    if (RELATIVE_MOVE.test(script) || RELATIVE_OFFSET.test(script)) return false; // 1.138.0: five taps on a jog button are five moves; Z-offset steps too
     const squash = (s) => s.replace(/\s+/g, " ").trim();
     const now = Date.now();
     const duplicate = squash(script) === squash(this.lastScript) && now - this.lastTime < GCODE_DUPLICATE_WINDOW_MS;
@@ -10250,7 +10250,7 @@ window.addEventListener(
   (event) => {
     if (event.key !== "Escape" || event.defaultPrevented || event.isComposing) return;
     // 1.201.13: not while typing in the guided set-up: it would throw the step (or the whole guide) away
-    if (document.querySelector(".oui-menu, .console-suggest") || (event.target.closest && event.target.closest(".cm-editor, .setup input, .setup textarea, .setup select"))) return;
+    if (document.querySelector(".oui-menu, .console-suggest") || (event.target.closest && event.target.closest(".cm-editor, .setup input:not([type=checkbox]):not([type=radio]):not([type=range]), .setup textarea, .setup select"))) return;
     if (runBackHandlers()) {
       event.preventDefault();
       event.stopPropagation();
@@ -16729,7 +16729,7 @@ function useTemperatureDialog() {
   const edit = (kind, currentTarget) => {
     const first = (settings.materials || [])[0];
     const known = Number(storage.get(lastTempKey(kind))) || (first && first[kind]) || 0;
-    const prefill = Number.isInteger(currentTarget) && currentTarget > 0 ? String(currentTarget) : known > 0 ? String(known) : "";
+    const prefill = Number.isInteger(currentTarget) && currentTarget > 0 ? String(currentTarget) : known > 0 ? decimalText(known) : "";
     setDialog({ open: true, kind, value: prefill });
   };
   const close = () => setDialog((d) => ({ ...d, open: false }));
@@ -16831,7 +16831,7 @@ function TemperatureDialog({ dialog, onChange, onClose, onConfirm, onMaterial, o
                 "button",
                 { key: preset.name + preset.hotend + preset.bed, type: "button", className: "oui-chip temp-preset", "data-temp-preset": preset.name, onClick: () => onMaterial(preset) },
                 h("span", { className: "temp-preset__name" }, preset.name),
-                h("span", { className: "temp-preset__values" }, preset.hotend + "° / " + preset.bed + "°"),
+                h("span", { className: "temp-preset__values" }, formatNumber(preset.hotend) + "° / " + formatNumber(preset.bed) + "°"),
               ),
             ),
             onOff && h("button", { type: "button", className: "oui-chip temp-preset temp-preset--off", "data-temp-preset": "off", onClick: onOff }, h(Icons.Power, { size: 14 }), txc("heater", "Off")),
@@ -20764,6 +20764,11 @@ function ConsoleFiltersDialog({ onClose }) {
     consoleViewStore.set({ filters: filters.concat(value) });
     setText("");
   });
+  // no save on blur: a half-typed rule would hide lines. «Add», Enter or closing the window
+  const add = () => {
+    field.type(text);
+    field.save();
+  };
   return h(
     Layer,
     { className: "confirm-overlay", label: tx("Hidden lines"), onClose: onClose },
@@ -20775,8 +20780,8 @@ function ConsoleFiltersDialog({ onClose }) {
       h(
         "div",
         { className: "console-filters__add" },
-        h("input", { className: "oui-field oui-mono", "data-console-filter-input": "1", value: text, placeholder: tx("e.g. Unknown command"), onChange: (event) => (setText(event.target.value), field.type(event.target.value)), onBlur: field.save, onKeyDown: (event) => event.key === "Enter" && field.save() }),
-        h("button", { type: "button", className: "oui-btn oui-btn--primary", disabled: !text.trim() || broken, onClick: field.save }, tx("Add")),
+        h("input", { className: "oui-field oui-mono", "data-console-filter-input": "1", value: text, placeholder: tx("e.g. Unknown command"), onChange: (event) => (setText(event.target.value), field.type(event.target.value)), onKeyDown: (event) => event.key === "Enter" && add() }),
+        h("button", { type: "button", className: "oui-btn oui-btn--primary", disabled: !text.trim() || broken, onClick: add }, tx("Add")),
       ),
       broken && h("div", { className: "set-field__hint set-field__hint--warn" }, tx("This regular expression is not valid.")),
       filters.length === 0
@@ -22307,6 +22312,7 @@ function HistoryNote({ value, onSave }) {
       await onSave(clean);
       setState(tx("Saved ✓"));
     } catch (error) {
+      field.again(typed);
       setState(tx("Error: ") + (error.message || error));
       toast.action(tx("Error: ") + (error.message || error)); // the sheet may be closed by now
     }
@@ -40929,17 +40935,19 @@ function materialsSummary(materials) {
 
 /** One material: its name and two temperatures, saved when a field is left; the bin removes it. */
 function MaterialRow({ material, index, onChange, onRemove }) {
-  const [draft, setDraft] = useState(material);
+  // the temperatures as the person writes them («210,5»)
+  const shown = () => ({ name: material.name, hotend: formatNumber(material.hotend), bed: formatNumber(material.bed) });
+  const [draft, setDraft] = useState(shown);
   const row = useCommitOnLeave((typed) => {
     const name = String(typed.name || "").trim().slice(0, MATERIAL_NAME_MAX);
     const hotend = clamp(parseDecimal(typed.hotend) || 0, 0, MATERIAL_HOTEND_MAX);
     const bed = clamp(parseDecimal(typed.bed) || 0, 0, MATERIAL_BED_MAX);
-    if (!name) return setDraft(material); // a name is needed: the old one comes back
+    if (!name) return setDraft(shown()); // a name is needed: the old one comes back
     if (name !== material.name || hotend !== material.hotend || bed !== material.bed) onChange({ name, hotend, bed });
-    else setDraft(material);
+    else setDraft(shown());
   });
   useEffect(() => {
-    setDraft(material);
+    setDraft(shown());
     row.type(null);
   }, [material.name, material.hotend, material.bed]);
   const field = (key, extra) =>
@@ -40960,8 +40968,8 @@ function MaterialRow({ material, index, onChange, onRemove }) {
     "div",
     { className: "material-row", "data-material": index },
     field("name", { maxLength: MATERIAL_NAME_MAX, "aria-label": tx("Name") }),
-    h("label", { className: "material-row__temp" }, field("hotend", { inputMode: "numeric", "aria-label": tx("Nozzle") }), h("span", null, "°")),
-    h("label", { className: "material-row__temp" }, field("bed", { inputMode: "numeric", "aria-label": tx("Bed") }), h("span", null, "°")),
+    h("label", { className: "material-row__temp" }, field("hotend", { inputMode: "decimal", "aria-label": tx("Nozzle") }), h("span", null, "°")),
+    h("label", { className: "material-row__temp" }, field("bed", { inputMode: "decimal", "aria-label": tx("Bed") }), h("span", null, "°")),
     h("button", { type: "button", className: "oui-btn oui-btn--quiet oui-btn--sm oui-btn--icon", "aria-label": tx("Remove"), "data-material-remove": index, onClick: onRemove }, h(Icons.Trash, { size: 16 })),
   );
 }
@@ -41061,14 +41069,16 @@ function ChipChoice({ options, value, onChange, label }) {
 /**
  * 1.201.13: what is typed in a field is saved when the field is left, or leaves the page before that (Escape, the phone's
  * back), once. `type(value)` at every change (null: nothing to save), `save()` on blur; `commit(value)` compares it with
- * the saved one.
+ * the saved one. `again(value)` after a save that failed: the next leave writes it once more, unless newer text was typed.
  */
 function useCommitOnLeave(commit) {
   const latest = useRef(commit);
   latest.current = commit;
   const typed = useRef(null); // typed and not saved yet
+  const last = useRef(null);
   const [field] = useState(() => ({
-    type: (value) => (typed.current = value),
+    type: (value) => (typed.current = last.current = value),
+    again: (value) => last.current === value && (typed.current = value),
     save: () => {
       const value = typed.current;
       typed.current = null;

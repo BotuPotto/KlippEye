@@ -574,6 +574,27 @@ with sync_playwright() as p:
     P.pg.locator(".cm-content").click(); P.pg.keyboard.press("Control+s"); P.pg.wait_for_timeout(800)
     ok("... not even with Ctrl+S", not exists("moved.txt"))
     ok("1.201.13: no page errors", not errs(P), errs(P)[:2])
+    # 1.201.13: the folder that holds the open file renamed, then deleted
+    P.close()
+    mock.reset()
+    P = Page(b, mock, 1440, 900)
+    CUR[0] = P
+    P.goto("config", 2000)
+    def enter(name):
+        P.pg.locator(".cfg-row", has=P.pg.locator(".cfg-row__name", has_text=re.compile("^" + re.escape(name) + "$"))).first.locator(".cfg-row__main").click()
+        P.pg.wait_for_timeout(700)
+
+    enter("macros"); enter("park.cfg")
+    P.pg.wait_for_selector(".desk-editor .cm-editor")
+    P.pg.locator(".oui-chip[title='Cartella superiore']").click(); P.pg.wait_for_timeout(700)
+    act(P, "macros", "Rinomina")
+    P.pg.locator(".confirm-card input, .modal-card input").last.fill("extra")
+    P.pg.keyboard.press("Enter")
+    ok("1.201.13: its folder renamed: the editor follows", wait_until(lambda: P.pg.locator(".editor-title").inner_text() == "extra/park.cfg"), P.pg.locator(".editor-title").all_inner_texts())
+    act(P, "extra", "Elimina dal Raspberry")
+    P.pg.locator(".confirm-card .oui-btn--danger").click()
+    ok("... its folder deleted: the editor says so", wait_until(lambda: "eliminato" in P.pg.locator(".editor-status").inner_text().lower()), status(P))
+    ok("1.201.13: no page errors", not errs(P), errs(P)[:2])
     P.close()
 
     b.close()

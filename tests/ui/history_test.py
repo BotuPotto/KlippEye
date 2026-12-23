@@ -170,6 +170,21 @@ with sync_playwright() as p:
     ok("1.201.6: the statistics' figures are whole at 320 to 430 px in five languages", not bad, bad[:8])
     ok("... with their units small", small > 0, small)
 
+    # 1.201.13: a note whose save failed is written again when the box is left again
+    P = open_history(b)
+    wait_until(lambda: len(rows(P)) == 6)
+    P.pg.locator('.history-row[data-job="000006"]').click()
+    note = P.pg.locator(".history-job .history-note__input")
+    mock.set(db_mode="down")
+    note.fill("Second try")
+    note.blur()
+    ok("1.201.13: a note that could not be saved says so", wait_until(lambda: "Errore" in P.pg.locator(".history-job .history-note .set-field__hint").inner_text()))
+    mock.set(db_mode="ok")
+    note.focus()
+    note.blur()
+    ok("... and leaving the box again saves it", wait_until(lambda: db().get("klippeye/history_notes", {}).get("000006") == "Second try"), db().get("klippeye/history_notes"))
+    P.close()
+
     # computer
     P = open_history(b, 1440, 900)
     ok("desktop: statistics and list side by side", wait_until(lambda: len(rows(P)) == 6) and P.pg.locator(".desk-split--history .history-stats-card").count() == 1)

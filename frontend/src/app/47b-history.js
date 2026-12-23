@@ -482,6 +482,7 @@ function HistoryNote({ value, onSave }) {
       await onSave(clean);
       setState(tx("Saved ✓"));
     } catch (error) {
+      field.again(typed);
       setState(tx("Error: ") + (error.message || error));
       toast.action(tx("Error: ") + (error.message || error)); // the sheet may be closed by now
     }
