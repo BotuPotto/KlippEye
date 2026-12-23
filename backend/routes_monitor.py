@@ -17,7 +17,6 @@ from flask import Blueprint, jsonify, request, Response
 
 from monitor_config import config_defaults, CONFIG_GROUPS, CONFIG_SPEC
 from monitor_core import HAS_CV2
-from personal_layer import forget_kept
 from print_review import PROBLEMS as REVIEW_PROBLEMS
 from recorder import ID_RE as RECORDING_ID_RE
 from texts import bt
@@ -330,6 +329,7 @@ def api_print_review_answer(rid):
     except ValueError as error:
         return jsonify({"ok": False, "error": str(error)}), 400
     answer = review["answer"]
+    forgot = monitor.forget_examples("rev/%s/" % rid)   # an answer given before is taken back
     marked = 0
     if answer["outcome"] in ("ok", "failed"):
         for entry in _alerts_of_print(review):
@@ -353,16 +353,17 @@ def api_print_review_answer(rid):
                 continue
             try:
                 when = answer["failed_at"]
-                if answer["outcome"] == "failed":
-                    if when is None or when < began - 1:
-                        when = ended if when is None else began   # no moment: the end; the failure was before this part: all of it
+                outcome = answer["outcome"]
+                if outcome == "failed" and when is not None:   # no moment: none for the recording either, nothing is learned
+                    if when < began - 1:
+                        when = began   # the failure was before this part: all of it
                     elif when > ended + 1:
-                        monitor.recorder.set_label(sid, "ok")   # this part went fine: the failure came later
-                        continue
-                monitor.recorder.set_label(sid, answer["outcome"], when)
+                        outcome = "ok"   # this part went fine: the failure came later
+                monitor.recorder.set_label(sid, outcome, when if outcome == "failed" else None)
+                forgot += monitor.forget_examples("rec/%s/" % sid)
             except (KeyError, ValueError) as error:
                 print("[REVIEW] recording not labelled: %s" % error)
-    if answer["outcome"] in ("ok", "failed"):
+    if forgot or answer["outcome"] in ("ok", "failed"):
         monitor.keep_examples_later()
         monitor.train_personal_later("print answered")
     return jsonify({"ok": True, "review": _review_public(review), "alarms_marked": marked})
@@ -454,11 +455,9 @@ def api_recording_label(sid):
         return jsonify({"ok": False, "error": "no such recording"}), 404
     except ValueError as error:
         return jsonify({"ok": False, "error": str(error)}), 400
-    if label and label.get("outcome") in ("ok", "failed"):
-        monitor.keep_examples_later()
-        monitor.train_personal_later("recording labelled")
-    elif not label:
-        forget_kept(host.DATA_DIR, "rec/%s/" % sid)   # the label taken away: its pictures are no examples any more
+    monitor.forget_examples("rec/%s/" % sid)   # what was said before is taken back
+    monitor.keep_examples_later()
+    monitor.train_personal_later("recording labelled")
     return jsonify({"ok": True, "label": label})
 
 

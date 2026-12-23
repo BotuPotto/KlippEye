@@ -2820,6 +2820,7 @@
  "replaced $ matches": "$ eşleşme değiştirildi",
  "replaced match on line $": "$. satırdaki eşleşme değiştirildi",
  "right {percent}% of the times": "zamanın %{percent}'inde haklı",
+ "not measured": "ölçülmedi",
  "round button": "yuvarlak düğme",
  "same": "aynı",
  "scanning": "taranıyor",

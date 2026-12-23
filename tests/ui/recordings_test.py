@@ -365,6 +365,25 @@ with sync_playwright() as p:
     P.pg.screenshot(path=os.path.join(out, "05_360.png"), full_page=True)
     P.ctx.close()
 
+    # --- 1.201.10: an ended recording's detail is read once, one still running every 30 s
+    for ended, sid in ((T0 + 183, "an ended recording"), (None, "a running recording")):
+        mock.reset()
+        mock.set(recordings=[dict(SESSIONS[0], ended=ended)], rec_frames={SESSIONS[0]["id"]: FRAMES})
+        P = Page(b, mock, 390, 844)
+        CUR[0] = P
+        P.goto("home", 1400)
+        open_recordings(P)
+        asked = []
+        P.pg.on("request", lambda r: asked.append(r.url) if r.url.split("?")[0].endswith("/api/recordings/" + SESSIONS[0]["id"]) else None)
+        P.pg.clock.install()
+        P.pg.locator('.rec-row[data-recording="%s"]' % SESSIONS[0]["id"]).click()
+        wait_until(lambda: P.pg.locator(".rec-viewer").count() == 1)
+        for _ in range(2):
+            P.pg.clock.run_for(31000)
+            P.pg.wait_for_timeout(400)
+        ok("1.201.10: %s: read %s" % (sid, "once" if ended else "again every 30 s"), len(asked) == 1 if ended else len(asked) >= 3, len(asked))
+        P.ctx.close()
+
     # --- English
     mock.reset()
     P = Page(b, mock, 390, 844, locale="en-US")

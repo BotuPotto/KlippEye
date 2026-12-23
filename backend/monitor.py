@@ -284,8 +284,9 @@ class LightDetector(FrameJudge):
             recorder.observe("standby", name, time.time())
             reviews.observe("standby", name, time.time())
         self._follow_print(state)
-        recorder.observe(state, name, time.time(), host.backend_config.snapshot())
-        reviews.observe(state, name, time.time())  # 1.103: «how did it go?» at the end
+        now = time.time()   # one moment: a print's recording and its review get the same id
+        recorder.observe(state, name, now, host.backend_config.snapshot())
+        reviews.observe(state, name, now)  # 1.103: «how did it go?» at the end
 
     def _record_during_cooldown(self):
         """After an alarm the monitor rests, but the recording goes on (a replay with a shorter pause needs those pictures)."""
@@ -1223,7 +1224,7 @@ detector = LightDetector()
 detector.apply_config(host.backend_config.snapshot())  # the saved thresholds (or the defaults) apply from the first check
 recorder.configure(host.backend_config.snapshot()["record"], host.backend_config.snapshot()["record_max_mb"])
 from print_review import PrintReviews  # noqa: E402  (1.103: how each print went)
-from personal_layer import PersonalLayer, keep_examples  # noqa: E402  (1.107: the local model's layer of each printer)
+from personal_layer import PersonalLayer, forget_kept, keep_examples  # noqa: E402  (1.107: the local model's layer of each printer)
 import local_model  # noqa: E402  (1.106: the local model)
 
 LOCAL_MODEL_OWN_DIR = os.path.join(host.DATA_DIR, "model")             # a model trained by the person (ml/), if any
@@ -1322,6 +1323,17 @@ def keep_examples_now():
             return keep_examples(host.DATA_DIR, cv2 if HAS_CV2 else None)
         except Exception as error:  # a help only
             print("[PERSONAL] examples not kept apart: %s" % error)
+            return 0
+
+
+def forget_examples(prefix):
+    """1.201.10: drops the kept copies of a print whose judgement changes (keep_examples makes them again from the new
+    one). -> how many."""
+    with _keep_lock:
+        try:
+            return forget_kept(host.DATA_DIR, prefix)
+        except OSError as error:  # a help only
+            print("[PERSONAL] copies not forgotten: %s" % error)
             return 0
 
 

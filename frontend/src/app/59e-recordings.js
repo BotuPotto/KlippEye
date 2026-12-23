@@ -71,13 +71,15 @@ function recorderStatusText(status) {
 
 const END_STATE_TEXTS = { complete: txc("print", "completed"), cancelled: txc("print", "cancelled"), error: txc("print", "error"), standby: txc("print", "stopped") };
 
-/** { phase: "loading" | "ok" | "gone" | "down", data, reload } of GET url, read every `ms` while `active`. */
-function useBackendJson(url, active, ms = RECORDINGS_POLL_MS) {
+/** { phase: "loading" | "ok" | "gone" | "down", data, reload } of GET url, read every `ms` while `active`, until `over(data)` says
+ *  it will not change any more. */
+function useBackendJson(url, active, ms = RECORDINGS_POLL_MS, over = null) {
   const [state, setState] = useState({ phase: "loading", data: null });
   const reloadRef = useRef(noop);
   useEffect(() => {
     if (!active || !url) return undefined;
     let cancelled = false;
+    let stop = noop;
     const read = async () => {
       try {
         const response = await fetchFresh(url, { timeout: BACKEND_READ_TIMEOUT_MS });
@@ -85,12 +87,13 @@ function useBackendJson(url, active, ms = RECORDINGS_POLL_MS) {
         if (response.status === 404 && url.startsWith("/api/recordings/")) return setState({ phase: "gone", data: null });
         const data = await response.json();
         if (!cancelled) setState(response.ok && isPlainObject(data) ? { phase: "ok", data } : (previous) => ({ ...previous, phase: previous.phase === "ok" ? "ok" : "down" }));
+        if (over && response.ok && isPlainObject(data) && over(data)) stop();
       } catch (error) {
         if (!cancelled) setState((previous) => ({ ...previous, phase: previous.phase === "ok" ? "ok" : "down" }));
       }
     };
     reloadRef.current = read;
-    const stop = startPolling(read, ms);
+    stop = startPolling(read, ms);
     return () => {
       cancelled = true;
       stop();
@@ -263,8 +266,10 @@ function AlertsGroup({ active, recorded, open }) {
 /* ---------------------------------------------------------------------------
    One recording: pictures, label, alarms, delete
    ------------------------------------------------------------------------- */
+const recordingEnded = (detail) => !!(detail.session && detail.session.ended);
+
 function RecordingDetail({ id, onClose }) {
-  const detail = useBackendJson(RECORDING_ID.test(id) ? "/api/recordings/" + id : null, true, RECORDINGS_POLL_MS * 3);
+  const detail = useBackendJson(RECORDING_ID.test(id) ? "/api/recordings/" + id : null, true, RECORDINGS_POLL_MS * 3, recordingEnded);
   const [index, setIndex] = useState(null);
   const [busy, setBusy] = useState(false);
   const [problem, setProblem] = useState("");

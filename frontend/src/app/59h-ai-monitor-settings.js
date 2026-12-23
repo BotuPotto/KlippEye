@@ -269,7 +269,7 @@ function PersonalLayerPart({ personal, reload, control, on }) {
   else if (personal.trained)
     status =
       tx("Learned from {count} examples ({failed} failed, {fine} fine)", { count: personal.examples || 0, failed: personal.failed || 0, fine: personal.fine || 0 }) +
-      (Number.isFinite(measured.right) ? " • " + tx("right {percent}% of the times", { percent: Math.round(measured.right * 100) }) : "");
+      " • " + (Number.isFinite(measured.right) ? tx("right {percent}% of the times", { percent: Math.round(measured.right * 100) }) : tx("not measured"));
   else
     status = tx("Not enough examples yet: {failed} of {needFailed} failed and {fine} of {needFine} fine pictures", {
       failed: have.failed,

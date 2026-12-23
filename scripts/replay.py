@@ -226,7 +226,7 @@ def measure(data_dir, ids=None, current=False, overrides=None):
         if false is not None:
             total["false"] += false
             total["known_hours"] += known_hours
-        if outcome == "failed":
+        if outcome == "failed" and seen is not None:   # without the moment, caught or not cannot be said
             total["failures"] += 1
             if seen:
                 total["seen"] += 1

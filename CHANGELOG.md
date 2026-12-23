@@ -1,5 +1,16 @@
 # Changelog (Cosa cambia in ogni release)
 
+## 1.201.10
+
+The monitor learns only from what you said, and finds the walls of a part without object labels.
+
+- When you clear a print's label, or change it, the personal layer forgets what the old answer had taught it.
+- «It failed» without a moment now teaches nothing. Before, every picture of that print went in as a fine one.
+- A power cut while recording no longer hides the whole recording from the personal layer.
+- A part with straight walls gets its expected zone, so its own walls no longer raise false alarms.
+- The «right N% of the times» figure is now measured on whole prints the layer did not learn from. When there are too few prints for that, the page says «not measured».
+- The page of a finished recording reads it once instead of every 30 seconds.
+
 ## 1.201.9
 
 Notifications and Home Assistant show the same time left as Home, and a few ways of losing a message are gone.

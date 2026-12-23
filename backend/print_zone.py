@@ -55,14 +55,33 @@ def objects_from_gcode(lines):
     Each 5 mm cell of the bed keeps only the corners of what was extruded in it, so memory stays small whatever the file."""
     if isinstance(lines, str):
         lines = lines.splitlines()
-    cells, upper, first = {}, {}, None
-    for x, y, z in camera_markers.iter_extrusions(lines):
+    cells, upper, first, last = {}, {}, None, None
+    for x, y, z, x0, y0 in camera_markers.iter_extrusions(lines, starts=True):
         if first is None:
             first = z
-        key = (int(math.floor(x / GRID_MM)), int(math.floor(y / GRID_MM)))
-        for target in (cells, upper) if z >= first + FIRST_LAYER_MM else (cells,):
-            box = target.get(key)
-            target[key] = [x, y, x, y] if box is None else [min(box[0], x), min(box[1], y), max(box[2], x), max(box[3], y)]
+        targets = (cells, upper) if z >= first + FIRST_LAYER_MM else (cells,)
+        # 1.201.10: points along the move, not its end alone: a straight wall is one long move
+        if (x0, y0, z) == last and -GRID_MM < x - x0 < GRID_MM and -GRID_MM < y - y0 < GRID_MM:
+            points = ((x, y),)
+        else:
+            pieces = int(math.hypot(x - x0, y - y0) // GRID_MM) + 1
+            points = [(x0 + (x - x0) * k / pieces, y0 + (y - y0) * k / pieces) for k in range(pieces + 1)]
+        last = (x, y, z)
+        for u, v in points:
+            key = (int(math.floor(u / GRID_MM)), int(math.floor(v / GRID_MM)))
+            for target in targets:
+                box = target.get(key)
+                if box is None:
+                    target[key] = [u, v, u, v]
+                    continue
+                if u < box[0]:   # in place, without min()/max(): this runs for every point of a big file
+                    box[0] = u
+                elif u > box[2]:
+                    box[2] = u
+                if v < box[1]:
+                    box[1] = v
+                elif v > box[3]:
+                    box[3] = v
     use = upper if len(upper) >= 3 else cells
     seen, groups = set(), []
     for start in use:

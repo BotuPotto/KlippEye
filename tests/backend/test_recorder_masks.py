@@ -192,6 +192,12 @@ rp3 = _sub2.run([sys.executable, REPLAY, "--data", drec, "--json", out_json], ca
 res3 = json.load(open(out_json))
 check("replay: a print failed from the start, its first alarm caught it (with the delay)", res3["sessions"][0]["seen"] is True and res3["sessions"][0]["false"] == 0
       and res3["total"]["failures"] == 1 and res3["total"]["seen"] == 1 and res3["sessions"][0]["delay_s"] >= 0, res3["sessions"][0])
+mr.monitor.recorder.set_label(sid, "failed", None)
+_sub2.run([sys.executable, REPLAY, "--data", drec, "--json", out_json], capture_output=True, timeout=120)
+res5 = json.load(open(out_json))
+check("1.201.10: replay: a failed print without the moment is read, and says nothing about caught or false",
+      res5["sessions"][0]["outcome"] == "failed" and res5["sessions"][0]["seen"] is None and res5["sessions"][0]["false"] is None and res5["total"]["failures"] == 0, res5["total"])
+mr.monitor.recorder.set_label(sid, "failed", fr[0]["t"])
 rpc = _sub2.run([sys.executable, REPLAY, "--data", drec, "--json", out_json, "--current", "--compare"], capture_output=True, text=True, timeout=300)
 resc = json.load(open(out_json))
 _variants = {v["id"]: v for v in resc.get("compare") or []}
@@ -789,4 +795,65 @@ check("replay: with the recorded objects the failure next to the part is caught,
       and resz["sessions"][0]["false"] == 0 and resz["total"]["zoned_frames"] >= 150 and "Whole bed watched outside the parts: yes" in rpz.stdout, (resz["sessions"][0], rpz.stdout[-300:], rpz.stderr[-500:]))
 check("replay --set expected_zone=off: the same failure is missed (outer band only)", resz_off["total"]["zone"] == "off" and resz_off["sessions"][0]["seen"] is False, resz_off["sessions"][0])
 
+
+print("== 1.201.10: a judgement taken back, and «it failed» without the moment")
+dj = tmp()
+mj = load_brain(NEW_BRAIN, dj, fake, brain_json={"values": {"enabled": False}})
+cj = mj.app.test_client()
+_trained = []
+mj.monitor.train_personal_later = lambda why="": _trained.append(why)
+_T = time.time() - 4000
+
+
+def _recording(sid, count):
+    folder = os.path.join(mj.monitor.recorder.root, sid)
+    os.makedirs(folder)
+    with open(os.path.join(folder, "frames.jsonl"), "w") as f:
+        for n in range(1, count + 1):
+            _core.cv2.imwrite(os.path.join(folder, "%06d.jpg" % n), _core.np.full((36, 54, 3), 90, _core.np.uint8))
+            f.write(json.dumps({"n": n, "t": _T + n * 30}) + "\n")
+    json.dump({"id": sid, "file": "x.gcode", "started": _T, "ended": _T + 3000, "end_state": "cancelled", "frames": count, "bytes": 1,
+               "label": {"outcome": None, "failed_at": None}, "alerts": [], "live_triggers": []}, open(os.path.join(folder, "session.json"), "w"))
+
+
+def _wait(fn):
+    for _ in range(100):
+        if fn():
+            return True
+        time.sleep(0.05)
+    return False
+
+
+def _copies(prefix):
+    return [e for e in _pl._kept_labels(dj).values() if e["key"].startswith(prefix)]
+
+
+_sid = "20261201-100000-x"
+_recording(_sid, 40)
+cj.post("/api/recordings/%s/label" % _sid, json={"outcome": "ok"})
+_had = _wait(lambda: _copies("rec/%s/" % _sid))
+del _trained[:]
+r = cj.post("/api/recordings/%s/label" % _sid, json={"outcome": None})
+check("1.201.10: the label taken away: its copies are gone and the layer trains again", _had and r.status_code == 200 and not _copies("rec/%s/" % _sid)
+      and not _pl.examples_of(dj) and len(_trained) == 1, (_had, len(_copies("rec/%s/" % _sid)), _trained))
+
+mj.monitor.reviews.observe("printing", "y.gcode", _T)
+mj.monitor.reviews.observe("cancelled", "", _T + 3000)
+_rid = mj.monitor.reviews.pending(_T + 3100)["id"]
+cj.post("/api/recordings/%s/label" % _sid, json={"outcome": "ok"})
+os.rename(os.path.join(mj.monitor.recorder.root, _sid), os.path.join(mj.monitor.recorder.root, _rid))
+_s = json.load(open(os.path.join(mj.monitor.recorder.root, _rid, "session.json")))
+json.dump(dict(_s, id=_rid, file="y.gcode"), open(os.path.join(mj.monitor.recorder.root, _rid, "session.json"), "w"))
+mj.monitor.keep_examples_now()
+_had = _copies("rec/%s/" % _rid)
+r = cj.post("/api/print/review/" + _rid, json={"outcome": "failed", "problems": ["spaghetti"], "failed_at": None})
+_label = mj.monitor.recorder.load(_rid)["label"]
+time.sleep(0.5)
+check("... «it failed» without the moment: the recording is failed with no moment, and no picture of it is an example, not even an old «fine» copy",
+      _had and r.status_code == 200 and _label["outcome"] == "failed" and _label["failed_at"] is None and not _pl.examples_of(dj) and not _copies("rec/"),
+      (r.get_json(), _label, len(_copies("rec/"))))
+r = cj.post("/api/recordings/%s/label" % _rid, json={"outcome": "failed", "failed_at": None})
+check("... the recording's own route takes «failed» with no moment too", r.status_code == 200 and r.get_json()["label"]["failed_at"] is None, r.get_json())
+r = cj.post("/api/recordings/%s/label" % _rid, json={"outcome": "failed", "failed_at": 5})
+check("... a moment outside the recording is still refused", r.status_code == 400, r.get_json())
 finish()

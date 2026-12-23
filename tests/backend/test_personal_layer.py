@@ -352,5 +352,33 @@ _prints = {k.split("/")[1] for k, _, label in pl.examples_of(_many) if label == 
 check("1.144.0: past the limit, the failed examples come from every failed print (%d of 4)" % len(_prints), len(_prints) == 4, sorted(_prints))
 pl.MAX_EXAMPLES = 3000
 
+# 1.201.10: what the layer learns from, and how it is measured
+torn = tempfile.mkdtemp()
+folder = os.path.join(torn, "recordings", "20261201-110000-y")
+os.makedirs(folder)
+with open(os.path.join(folder, "frames.jsonl"), "w") as handle:
+    for n in range(1, 9):
+        picture(os.path.join(folder, "%06d.jpg" % n), 0.1)
+        handle.write(json.dumps({"n": n, "t": 1000 + n * 3}) + "\n")
+    handle.write('{"n": 9, "t": 10')
+json.dump({"id": "20261201-110000-y", "label": {"outcome": "ok"}}, open(os.path.join(folder, "session.json"), "w"))
+found = pl.labelled_prints.prints_of(torn)
+check("1.201.10: half a last line in frames.jsonl (a power cut): the print is read with its other pictures",
+      len(found) == 1 and len(found[0]["pictures"]) == 8, [len(one["pictures"]) for one in found])
+
+keys = ["%s/%s/%d" % (kind, pid, n) for kind, pid in (("rec", "a"), ("rev", "a"), ("rec", "b"), ("rec", "c"), ("imp", "other")) for n in range(4)]
+held = pl.held_prints(keys)
+aside = {k.split("/")[1] for k, h in zip(keys, held) if h}
+check("... measured on whole prints kept aside: none of their pictures is in the training (a recording and its answer are one print)",
+      len(aside) == 1 and not aside & {k.split("/")[1] for k, h in zip(keys, held) if not h}, (sorted(aside), list(held)))
+check("... an imported picture is never kept aside", not any(h for k, h in zip(keys, held) if k.startswith("imp/")))
+check("... one print in five", len({k.split("/")[1] for k, h in zip(["rec/p%d/1" % i for i in range(10)], pl.held_prints(["rec/p%d/1" % i for i in range(10)])) if h}) == 2)
+check("... fewer than three prints: none can be kept aside", pl.held_prints([k for k in keys if k.split("/")[1] in "ab"]) is None)
+twins = tempfile.mkdtemp()
+review(twins, "t1", "failed", 1000 + 12 * 60)
+shutil.copytree(os.path.join(twins, "reviews", "t1"), os.path.join(twins, "reviews", "t2"))
+info = pl.PersonalLayer(twins, np, cv2).train(FakeModel())
+check("... two prints (copies of each other): trained, and «not measured» instead of a number", info.get("trained") and info.get("measured") is None, info)
+
 print("\n%d failure(s)" % len(FAILS) + (": " + ", ".join(FAILS) if FAILS else ""))
 sys.exit(1 if FAILS else 0)

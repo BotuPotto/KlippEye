@@ -366,14 +366,15 @@ class Recorder:
                 "status": self.status, "current": self.session["id"] if self.session else None, "sessions": rows}
 
     def set_label(self, sid, outcome, failed_at=None):
-        """outcome "ok" (the print went fine), "failed" (it went wrong from `failed_at`, a time of the recording) or None."""
+        """outcome "ok" (the print went fine), "failed" (it went wrong from `failed_at`, a time of the recording, or None:
+        not known) or None."""
         if outcome not in OUTCOMES + (None,):
             raise ValueError("outcome must be ok, failed or null")
         with self.lock:
             session = self.session if self.session and self.session["id"] == sid else self.load(sid)
             if session is None:
                 raise KeyError(sid)
-            if outcome == "failed":
+            if outcome == "failed" and failed_at is not None:
                 if not isinstance(failed_at, (int, float)) or isinstance(failed_at, bool) or not (session["started"] - 1 <= failed_at <= (session.get("ended") or time.time()) + 1):
                     raise ValueError("failed_at must be a moment of the recording")
                 failed_at = round(float(failed_at), 2)

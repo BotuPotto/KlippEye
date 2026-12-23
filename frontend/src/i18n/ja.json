@@ -2820,6 +2820,7 @@
  "replaced $ matches": "$ 件を置換しました",
  "replaced match on line $": "$ 行目の一致を置換しました",
  "right {percent}% of the times": "{percent}% の確率で正解",
+ "not measured": "未測定",
  "round button": "丸いボタン",
  "same": "同じ",
  "scanning": "スキャン中",

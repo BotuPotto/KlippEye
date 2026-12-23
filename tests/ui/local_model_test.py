@@ -163,6 +163,12 @@ with sync_playwright() as p:
        and "set-group__note--warn" in judge.get_attribute("class") and "non può giudicare nulla" in judge.inner_text(), judge.inner_text())
     P.close()
 
+    P = open_page(b, "ai", local_model=dict(model, personal=dict(personal, enabled=True, trained=True, examples=31, failed=9, fine=22, measured=None)))
+    P.pg.locator('.set-switch:has-text("Impara dalle stampe di questa stampante")').click()
+    P.settle(1200)
+    ok("1.201.10: learned from too few prints to measure: it says so instead of a number", "non misurato" in P.pg.locator("[data-personal]").inner_text(), P.pg.locator("[data-personal]").inner_text())
+    P.close()
+
     P = open_page(b, "ai", 320, 700, local_model=dict(model, personal=dict(personal, enabled=True, trained=True, examples=31, failed=9, fine=22,
                                                                                           imported=[{"origin": "a", "printer": "a-printer-with-a-very-long-name", "pictures": 12}])))
     P.pg.locator('.set-switch:has-text("Impara dalle stampe di questa stampante")').click()
