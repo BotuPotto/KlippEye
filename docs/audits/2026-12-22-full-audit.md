@@ -33,7 +33,7 @@ sometimes reached through a VPN, with the optional password and guest link.
 
 «Seen» means reproduced on the simulated printer, in the browser or with a script; «read» means found in the code.
 
-Numbers 81 to 98 were found later, while the fixes were being made: the same checks went on with an accessibility checker,
+Numbers 81 to 101 were found later, while the fixes were being made: the same checks went on with an accessibility checker,
 wrong data sent to every route, the dictionaries compared with themselves, and the simulated printer set up as other
 printers (a minimal one, a delta, two extruders, no camera).
 
@@ -288,6 +288,21 @@ arrives a second late and pushes the cards under it by 288 px. Fix: Home waits f
 every opening is black for 0.75 s and then jumps to white (2.4 s the first time; processor 4 times slower, 20 Mbit/s). Nothing
 says that the page is loading. Fix: the mode and the look are read before the page is painted, and the logo appears when the
 wait is over 0.4 s.
+
+**99. The name in the top bar is cut on large phones** (measured). From 421 to 468 px of width (the largest phones on the
+market are 430 and 440) «KlippEye» reads «Kl…», and from 341 to 352 px it loses its last letters. The smaller buttons
+of the bar stop at 420 px and at 340 px. Fix: up to 479 and 359 px.
+
+**100. Texts that lie on one another** (measured in ten languages). During a print the badge «Online AI: CONTINUE» covers the
+monitor's state in the strip of Home: at 320 px in every language, in Russian and Ukrainian up to 375 px. In German and
+Italian the text of «Pause the queue» leaves its button and lies on «Empty»; in German the four home buttons of the Motion
+card lie on one another; in French two headers of the temperatures table do. Fix: a shorter badge on narrow screens, buttons
+as wide as their text, shorter words.
+
+**101. Short words with the wrong meaning** (read in the 13 dictionaries). An English word with two meanings got the wrong one.
+The state «Open» of an endstop is the command «open it» in every language but Italian. The red button «Checked: home», which homes the
+printer, says «start page» in German, French and Spanish. The heaters' «Power» is the electricity supply in ten languages,
+«750 g left» is the left-hand side in four, the queue's button «Empty» is an adjective in nine. Fix: about twenty words.
 
 ### Should fix: systems, install, documents
 
