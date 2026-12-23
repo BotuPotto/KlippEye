@@ -42,9 +42,19 @@
 /* gap between the two tiles and the fan list below them */
 .heater-tiles { margin-bottom: 20px; }
 
-/* 1.101: the narrowest phones (320 px): the big reading fits its half of the card */
-@media (max-width: 359px) {
+/* 1.201.6: on a phone the target stays beside the reading, from 100° too (less padding, smaller figures); on the
+ * narrowest ones it goes under it in both tiles */
+@media (max-width: 479px) {
+  .heater-tile { padding: 10px; }
   .heater-tile .oui-value { font-size: 28px; }
+  .heater-tile__reading { column-gap: 2px; }
+  .heater-tile__target { font-size: 12px; }
+}
+@media (max-width: 389px) {
+  .heater-tile .oui-value { font-size: 24px; }
+}
+@media (max-width: 359px) {
+  .heater-tile__reading { flex-direction: column; align-items: flex-start; }
 }
 
 /* 1.112: the materials in the temperature window */

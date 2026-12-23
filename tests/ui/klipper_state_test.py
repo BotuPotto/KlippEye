@@ -286,6 +286,16 @@ with sync_playwright() as p:
     ok("[menu, restarting] Klipper entries disabled", P.pg.get_by_role("button", name="Riavvia Klipper", exact=False).first.is_disabled())
     P.close()
 
+    # ------------------------------------------------------------ 1.201.6: the computer's top bar follows Klipper first
+    for st, text, tone in (({"webhooks": "shutdown", "webhooks_msg": SHUT_MSG}, "Fermo", "danger"), ({"webhooks": "error", "webhooks_msg": "Option x is not valid"}, "Errore", "danger"),
+                           ({"webhooks": "startup"}, "Avvio", "info"), ({"disconnected": True}, "Scollegato", "info")):
+        P = fresh(1280, 900, **st)
+        pill = P.pg.locator(".header-state")
+        P.until("() => document.querySelector('.header-state') && !/Pronta/.test(document.querySelector('.header-state').innerText)", timeout=8000)
+        got = (pill.inner_text() if pill.count() else "", pill.get_attribute("class") if pill.count() else "")
+        ok("1.201.6: top bar with Klipper %s" % list(st.values())[0], got[0] == text and "oui-badge--" + tone in got[1], got)
+        P.close()
+
     # ------------------------------------------------------------ 10. layouts
     for w, h_, tag in ((360, 780, "360"), (390, 844, "390"), (1440, 900, "wide")):
         P = fresh(w, h_, webhooks="shutdown", webhooks_msg=SHUT_MSG)

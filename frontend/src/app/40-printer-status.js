@@ -11,7 +11,7 @@ const isHot = (heater) => heater.cur >= HOT_THRESHOLD_C || heater.target >= HOT_
 
 const heaterFromSnapshot = (data) => {
   const source = data || {};
-  return { cur: source.temperature ?? source.cur ?? 0, target: source.target ?? 0 };
+  return { cur: source.temperature ?? source.cur ?? null, target: source.target ?? null }; // 1.201.6: null until read: «–», never 0.0°
 };
 
 /** Toolhead position [x, y, z] from a snapshot, or null when unavailable. */
@@ -41,8 +41,8 @@ function printerRead(good) {
 
 function usePrinterStatus() {
   const [status, setStatus] = useState({
-    hotend: { cur: 0, target: 0 },
-    bed: { cur: 0, target: 0 },
+    hotend: { cur: null, target: null },
+    bed: { cur: null, target: null },
     position: null, // { x, y, z } once the printer has reported one
     homedAxes: undefined, // e.g. "xyz" or "xy" once known
     zOffset: 0, // the live G-code Z offset (baby stepping), mm

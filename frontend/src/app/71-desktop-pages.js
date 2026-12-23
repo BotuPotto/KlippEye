@@ -142,15 +142,16 @@ function IdlePrintCard({ status, onOpenFiles, onPrint }) {
 /** The phone's heaters-and-fans card in two: on a wide screen the fans (tall) must not push the movement controls out of view. */
 function DesktopHeatersCard({ hotend, bed, onEditTemperature, printing }) {
   const foldState = useHeatersFold(printing);
+  const { heaterBed } = usePrinterCapabilities();
   return h(
     Card,
     { cardId: "heaters", foldState },
-    h(CardHeader, { title: tx("Heaters"), summary: heatersSummary(hotend, bed) }),
+    h(CardHeader, { title: tx("Heaters"), summary: heatersSummary(hotend, heaterBed && bed) }),
     h(
       "div",
       { className: "grid grid-cols-2 heater-tiles heater-tiles--last" },
       h(HeaterTile, { kind: "hotend", heater: hotend, onEdit: () => onEditTemperature("hotend", hotend.target) }),
-      h(HeaterTile, { kind: "bed", heater: bed, onEdit: () => onEditTemperature("bed", bed.target) }),
+      heaterBed && h(HeaterTile, { kind: "bed", heater: bed, onEdit: () => onEditTemperature("bed", bed.target) }),
     ),
   );
 }
@@ -206,16 +207,18 @@ function DesktopDevicePage({ printStatus, printControls, status, capabilities, m
   const placement = zOffsetPlacement(printStatus, status.zOffset);
   useLayout(); // 1.66: the computer's own layout (Settings → Appearance → Cards)
   const done = useLastJob(printStatus, status);
+  const review = usePrintReview(printStatus.printing);
+  const ready = useHomeReady(printStatus.loaded && !done.pending);
   const moment = homeMoment(printStatus, status, aiMonitor.badge, done.lastJob, done.now);
   // the Speed and flow card is the moment's own while printing, unless the reader hid it: then Tune keeps its Print rows
   const speedShown = moment === "print" && ["main", "side"].some((column) => layoutStore.shown("home", column).includes("speed"));
   const main = {
-    done: moment === "done" && h(DoneCard, { job: done.lastJob, state: printStatus.state, thumbnail: printStatus.thumbnail, onPrint, onGcode, onDismiss: done.dismiss }),
+    done: moment === "done" && h(DoneCard, { job: done.lastJob, state: printStatus.state, review: review.review, thumbnail: printStatus.thumbnail, onPrint, onGcode, onDismiss: done.dismiss }),
     camera: h(CameraPanel),
     ai: h(AiStrip, { monitor: aiMonitor }), // 1.163.0: under the camera again, as a strip of its own
     print: printStatus.printing
       ? h(DesktopPrintCard, { status: printStatus, controls: printControls, monitor: aiMonitor })
-      : h(React.Fragment, null, h(PrintReviewCard, { printing: false }), h(IdlePrintCard, { status: printStatus, onOpenFiles: () => onNavigate("files"), onPrint })), // 1.103
+      : h(React.Fragment, null, h(PrintReviewCard, { waiting: review }), h(IdlePrintCard, { status: printStatus, onOpenFiles: () => onNavigate("files"), onPrint })), // 1.103
     temps: h(TemperatureCard, { onEditTemperature }),
   };
   const side = {
@@ -236,7 +239,7 @@ function DesktopDevicePage({ printStatus, printControls, status, capabilities, m
     filament: h(FilamentPauseCard, { onGcode }),
     speed: h(SpeedFlowCard, { capabilities, onGcode }),
   };
-  const cards = { ...main, ...side }; // any card can go in either column (Settings → Appearance → Cards)
+  const cards = ready ? { ...main, ...side } : {}; // any card can go in either column (Settings → Appearance → Cards)
   const mainRef = useRef(null);
   useCameraRoom(mainRef);
   // 1.163.0: the moment sets some cards aside (the phone drops them): here they go to the end of the side column
@@ -275,7 +278,7 @@ function DesktopDevicePage({ printStatus, printControls, status, capabilities, m
 function DesktopCalibrationPage({ capabilities, lockReason, homedAxes, phaseLive, busy, printState, onGcode, onMacroSettings }) {
   useLayout(); // 1.66: the computer's own layout
   const cards = {
-    bedmesh: h(BedMeshCard, { onGcode, lockReason, homedAxes }),
+    bedmesh: capabilities.bedMesh && h(BedMeshCard, { onGcode, lockReason, homedAxes }),
     macros: h(MacroCards, { printState, onGcode, onSettings: onMacroSettings }),
     endstops: h(EndstopsCard, { capabilities, lockReason }),
     shaper: h(ShaperCard, { capabilities, lockReason, homedAxes, onGcode, busy }),

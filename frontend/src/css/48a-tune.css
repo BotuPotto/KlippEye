@@ -123,5 +123,8 @@
 .home-next__name { flex: 1; min-width: 0; overflow: hidden; font-size: 15px; font-weight: 600; text-overflow: ellipsis; white-space: nowrap; }
 .home-recent { display: flex; flex-direction: column; gap: 8px; }
 .home-recent__thumb { flex: none; width: 48px; height: 48px; border-radius: 12px; }
+.home-ghost { background: var(--oui-surface-2); }
+.home-ghost--name { flex: 1; height: 12px; border-radius: 3px; }
+.home-done__what { margin-bottom: var(--oui-gutter); } /* 1.201.6: room above the buttons, with or without «How did it go?» */
 .home-done__row { flex-wrap: wrap; }
 .home-done__row > .oui-btn { flex: 1 1 auto; white-space: nowrap; }

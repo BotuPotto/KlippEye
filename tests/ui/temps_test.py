@@ -141,6 +141,32 @@ with sync_playwright() as p:
     ok("[320] nothing sticks out", P.pg.evaluate("document.documentElement.scrollWidth <= document.documentElement.clientWidth"))
     P.close()
 
+    # 1.201.6: a 12-hour clock: no two times of the axis touch; the zeros Moonraker starts with are left out
+    mock.reset()
+    mock.set(store_zeros=300)
+    P = Page(b, mock, 390, 844, locale="en-US")
+    CUR[0] = P
+    P.goto("home", 2600)
+    for minutes in ("5", "10", "20"):
+        P.pg.locator('.temp-ranges [data-range="%s"]' % minutes).click()
+        P.pg.wait_for_timeout(300)
+        boxes = P.pg.evaluate("() => [...document.querySelectorAll('.temp-chart__tick[data-time]')].map(t => { const r = t.getBoundingClientRect(); return [r.left, r.right, t.textContent]; })")
+        ok("1.201.6: %s minutes, en-US: the clock times of the axis do not overlap" % minutes, len(boxes) >= 2 and all(a[1] + 2 <= c[0] for a, c in zip(boxes, boxes[1:])), boxes)
+    samples = int(P.pg.locator(".temp-chart").get_attribute("data-samples"))
+    ok("... the store's 300 leading zeros are not drawn", 890 <= samples <= 910, samples)
+    P.close()
+
+    # 1.201.6: a target of 205° stays beside the reading on a phone, nozzle and bed
+    for lang in ("it-IT", "en-US", "de-DE"):
+        for width in (360, 390, 430, 431, 1100, 1280):
+            mock.reset()
+            mock.set(ext_t=215.0, ext_target=205, bed_t=105.0, bed_target=205)
+            P = Page(b, mock, width, 844, locale=lang)
+            P.goto("home", 2000)
+            rows = P.pg.evaluate("() => [...document.querySelectorAll('.heater-tile__reading')].map(r => { const v = r.querySelector('.oui-value').getBoundingClientRect(), t = r.querySelector('.heater-tile__target').getBoundingClientRect(), box = r.getBoundingClientRect(); return {same: t.top < v.bottom && t.left >= v.right, fits: t.right <= box.right + 0.5, w: [v.width, t.width, box.width]}; })")
+            ok("1.201.6: %s %d px wide: the target stays on the reading's row, both tiles" % (lang, width), len(rows) >= 2 and all(r["same"] and r["fits"] for r in rows), rows)
+            P.close()
+
     # computer
     P = fresh(b, 1440, 900)
     ok("desktop: the card under the camera and the print", wait_until(lambda: P.pg.locator(".desk-device__main .temp-card").count() == 1 and len(names(P)) == 6))

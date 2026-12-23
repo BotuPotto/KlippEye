@@ -1,5 +1,18 @@
 # Changelog (Cosa cambia in ogni release)
 
+## 1.201.6
+
+The print card and Home read better on a phone, and they no longer invent values.
+
+- «Ends at» and «Time left» are whole on every phone, with smaller units. The tiles of Statistics too.
+- A paused print says «Paused» instead of «Printing».
+- When Klipper is stopped, starting, in error or not connected, the computer's top bar says so. It no longer says «Ready».
+- Before the first reading, temperatures and positions show a dash, not 0. A printer without a heated bed has no bed tile, and the Bed mesh card needs a `[bed_mesh]` section.
+- «How did it go?» shows only when there is something to answer, and the buttons of the finished card have room above them.
+- A target of 100° or more stays beside the reading on phones of 360 px and more. On narrower ones it sits under it.
+- The times under the temperature chart no longer overlap with a 12-hour clock, and after a restart the line no longer climbs from zero.
+- Home waits for the printer's first answer, at most 0.8 seconds, and then draws its cards already in place. They move much less while the page loads. On a slow network the first card can appear later than before.
+
 ## 1.201.5
 
 Print progress and filament weight now match the print.

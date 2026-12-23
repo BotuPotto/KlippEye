@@ -273,8 +273,11 @@ def settings_now():
     out["stepper_y"] = {"position_max": 350}
     out["extruder"] = dict(out.get("extruder") or {}, max_temp=285, nozzle_diameter=0.4)
     out["heater_bed"] = dict(out.get("heater_bed") or {}, max_temp=110)
+    out["bed_mesh"] = dict(out.get("bed_mesh") or {})
     for name, control in S["heater_control"].items():
         out[name]["control"] = control
+    if S.get("no_bed"):   # 1.201.6: a printer without a heated bed and without a mesh
+        del out["heater_bed"], out["bed_mesh"]
     if S.get("extra_temps"):
         out["heater_generic chamber_heater"] = {"max_temp": 70}
     if S["twist_kind"] == "cartographer":
@@ -347,7 +350,7 @@ def status_for(keys, fields=None):
             st[k] = {"progress": 1.0, "is_active": False, "file_position": 5000, "file_path": "Benchy_0.2mm_PLA.gcode"}
         elif k == "print_stats":
             state = S.get("print_state") or ("paused" if S["paused"] else ("printing" if p else "standby"))
-            st[k] = {"state": state, "filename": "Benchy_0.2mm_PLA.gcode" if p else "", "print_duration": 1260 if p else 0,
+            st[k] = {"state": state, "filename": "Benchy_0.2mm_PLA.gcode" if p else "", "print_duration": S.get("print_duration", 1260) if p else 0,
                      "total_duration": 1300 if p else 0, "filament_used": 3200 if p else 0,
                      "info": {"current_layer": 42 if p else None, "total_layer": 100 if p else None}}
         elif k == "virtual_sdcard":
@@ -615,6 +618,9 @@ def temperature_store():
             if "target" in v: entry["targets"] = [v["target"]] * n
             if "power" in v: entry["powers"] = [v["power"]] * n
             out[name] = entry
+    for entry in out.values():   # 1.201.6: after a restart Moonraker's store is zeros until the first samples
+        for values in entry.values():
+            values[:S.get("store_zeros", 0)] = [0.0] * len(values[:S.get("store_zeros", 0)])
     return jsonify(result=out)
 @app.route("/printer/info")
 def printer_info():
@@ -997,6 +1003,8 @@ GCODES = [("Benchy_0.2mm_PLA.gcode", NOW-3600, 123456), ("Calibration_cube_long_
 @app.route("/server/files/list")
 def files_list():
     root = request.args.get("root", "gcodes")
+    if root == "gcodes" and S.get("files_delay"):   # 1.201.6: a slow card
+        time.sleep(S["files_delay"])
     if root == "timelapse":
         return jsonify(result=[{"path": p, "modified": m, "size": 2400000 if p.endswith(".mp4") else 50000, "permissions": "rw"} for p, m in S["timelapse_files"].items()])
     if root == "gcodes":

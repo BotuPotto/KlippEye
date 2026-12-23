@@ -31,6 +31,8 @@ const UNKNOWN_CAPABILITIES = {
   twistAxes: ["X", "Y"],
   twistSamples: 3,
   probe: true,
+  heaterBed: true,
+  bedMesh: true,
   zOffsetApply: "Z_OFFSET_APPLY_PROBE",
   axisLimits: DEFAULT_AXIS_LIMITS,
   maxTemp: DEFAULT_MAX_TEMP,
@@ -180,6 +182,8 @@ function deriveCapabilities(configfile, commands) {
     twistManual: nativeTwist,
     twistAxes: nativeTwist ? ["X"].concat(twistSection.calibrate_start_y !== undefined ? ["Y"] : []) : ["X", "Y"],
     twistSamples: 3, // AXIS_TWIST_COMPENSATION_CALIBRATE's default SAMPLE_COUNT
+    heaterBed: hasSection("heater_bed"), // 1.201.6: no tile or card for a part that is not there
+    bedMesh: hasSection("bed_mesh"),
     probe: registered("QUERY_PROBE") || PROBE_SECTIONS.some(hasSection) || Object.keys(settings).some((name) => name.startsWith("probe_eddy_current ")),
     zOffsetApply: registered(applyCommand) ? applyCommand : null,
     axisLimits: axisLimitsFrom(settings),

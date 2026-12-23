@@ -51,7 +51,7 @@ def rows(P):
 
 
 def stat(P, sid):
-    return P.pg.locator('[data-stat="%s"] .history-stat__value' % sid).inner_text()
+    return P.pg.locator('[data-stat="%s"] .history-stat__value' % sid).inner_text().replace("\xa0", " ")
 
 
 def errs(P):
@@ -150,6 +150,25 @@ with sync_playwright() as p:
     wait_until(lambda: len(rows(P)) == 6)
     ok("[320] nothing sticks out", P.pg.evaluate("document.documentElement.scrollWidth <= document.documentElement.clientWidth"))
     P.close()
+
+    # 1.201.6: the figures of the statistics are whole, big numbers and small units
+    mock.reset()
+    totals = {"total_jobs": 1234, "total_time": 4000000.0, "total_print_time": 3600000.0, "total_filament_used": 12345678.0, "longest_job": 200000.0, "longest_print": 183600.0}
+    bad, small = [], 0
+    for locale in ("it-IT", "en-US", "de-DE", "ru-RU", "ja-JP"):
+        for width in (320, 360, 390, 430):
+            mock.reset(); mock.set(history_totals=totals)
+            P = Page(b, mock, width, 844, locale=locale)
+            CUR[0] = P
+            P.goto("files", 800)
+            P.pg.locator('[data-files-section="history"]').click()
+            wait_until(lambda: P.pg.locator(".history-stat__value").count() == 6)
+            got = P.pg.evaluate("() => [...document.querySelectorAll('.history-stat__value')].map(e => ({t: e.textContent, over: e.scrollWidth > e.clientWidth, dots: getComputedStyle(e).textOverflow, small: e.querySelectorAll('small').length}))")
+            bad += [(locale, width, f["t"]) for f in got if f["over"] or f["dots"] == "ellipsis"]
+            small += sum(f["small"] for f in got)
+            P.close()
+    ok("1.201.6: the statistics' figures are whole at 320 to 430 px in five languages", not bad, bad[:8])
+    ok("... with their units small", small > 0, small)
 
     # computer
     P = open_history(b, 1440, 900)

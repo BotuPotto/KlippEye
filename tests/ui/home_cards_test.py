@@ -2,7 +2,7 @@
 job prints, the cards of the moment (next prints, filament and park in a pause, speed and flow), the cards in Settings →
 Appearance → Cards, and on the computer the cards the moment sets aside going to the side column.
 Usage: home_cards_test.py <html> <outdir> <port>"""
-import sys, os, re
+import sys, os, re, time, datetime
 from playwright.sync_api import sync_playwright
 from lib import *
 
@@ -76,7 +76,7 @@ with sync_playwright() as p:
     ok("1.163.0: «Ends at» is a clock time", re.match(r"^\d\d:\d\d$", eta) is not None or "dom" in eta.lower() or "/" in eta or "domani" in eta.lower(), eta)
     ok("... «Time left» is a duration", re.search(r"\d", left) is not None and left != "--:--", left)
     sizes = P.pg.evaluate("() => [document.querySelector('.print-big__value'), document.querySelector('.print-stat__value')].map(e => parseFloat(getComputedStyle(e).fontSize) + '|' + getComputedStyle(e).fontVariantNumeric)")
-    ok("... large tabular numbers (34 px), bigger than the other figures", sizes[0].startswith("34|") and "tabular-nums" in sizes[0] and float(sizes[1].split("|")[0]) < 34, sizes)
+    ok("... large tabular numbers (28 px on a phone), bigger than the other figures", sizes[0].startswith("28|") and "tabular-nums" in sizes[0] and float(sizes[1].split("|")[0]) < 34, sizes)
     card = P.pg.locator("[data-slot=print]").inner_text()
     ok("... the rest of the card is as before: Time, Layer, Speed, Flow, Pause, Cancel", all(w in card for w in ("Tempo", "Layer", "Velocità", "Flusso", "Pausa", "Annulla stampa")) and "Rimanente" not in card, card)
     P.close()
@@ -180,6 +180,86 @@ with sync_playwright() as p:
     P.close()
     P = start(b, 1440, 900, printing=True, paused=True, extra_commands=PRINTER_MACROS, wait=3200)
     ok("1.163.0 computer: paused: the filament card is in the side column", P.pg.locator(".desk-side .desk-slot--filament").count() == 1 and P.pg.locator("[data-desk-aside]").count() == 0)
+    P.close()
+
+    # ---------------------------------------------------------------- 1.201.6: the two big figures are never cut
+    FIGURES = "() => [...document.querySelectorAll('.print-big__value')].map(e => ({t: e.textContent, over: e.scrollWidth > e.clientWidth || e.getBoundingClientRect().right > e.parentElement.getBoundingClientRect().right + 0.5, dots: getComputedStyle(e).textOverflow, small: e.querySelectorAll('small').length}))"
+    NOON = datetime.datetime(2026, 12, 22, 14, 0, tzinfo=datetime.timezone(datetime.timedelta(hours=1)))
+    META = {"estimated_time": 400000, "filament_total": 100, "gcode_start_byte": 1000, "gcode_end_byte": 100000}   # only the slicer's estimate is left
+    bad, seen = [], set()
+    for locale in ("it-IT", "en-US", "de-DE", "ru-RU", "ja-JP"):
+        mock.reset(); mock.set(printing=True, meta_extra=META, print_duration=400000 - 45)
+        P = Page(b, mock, 390, 844, locale=locale); P.pg.clock.set_fixed_time(NOON); P.goto("home", 2600)
+        for left in (45, 1260, 13620, 43800, 183600):
+            mock.set(print_duration=400000 - left); P.pg.wait_for_timeout(2300)
+            for width in (320, 360, 390, 430):
+                P.pg.set_viewport_size({"width": width, "height": 844})
+                got = P.pg.evaluate(FIGURES)
+                bad += [(locale, width, f["t"]) for f in got if f["over"] or f["dots"] == "ellipsis"]
+                seen |= {(locale, f["t"].replace("\xa0", " ")) for f in got if f["small"]}
+        P.close()
+    ok("1.201.6: «Ends at» and «Time left» are whole at 320 to 430 px in five languages", not bad, bad[:8])
+    ok("... with the long ones among them (45 s, 3 h 47 min, 2 d 3 h, tomorrow 02:10, 2:00 PM)", {("en-US", "45 s"), ("en-US", "3 h 47 min"), ("en-US", "2 d 3 h"), ("en-US", "tomorrow 02:10 AM")} <= seen, sorted(t for l, t in seen if l == "en-US"))
+
+    # ---------------------------------------------------------------- 1.201.6: a paused print says so
+    P = start(b, printing=True, paused=True)
+    title = P.pg.locator("[data-slot=print] .oui-card-title").inner_text()
+    ok("1.201.6: paused: the print card's title is «In pausa»", title == "In pausa", title)
+    P.close()
+
+    # ---------------------------------------------------------------- 1.201.6: «How did it go?» only when a review waits
+    ABOVE = "() => { const top = q => document.querySelector(q).getBoundingClientRect(), what = top('.home-done__what'), b = document.querySelector('[data-done-review]'); return {review: b ? top('[data-done-review]').top - what.bottom : null, row: top('.home-done__row > button').top - (b ? top('[data-done-review]').bottom : what.bottom)}; }"
+    review = {"id": "20261222-100000", "file": "Benchy_0.2mm_PLA.gcode", "end_state": "complete", "ended": time.time(), "thumbs": []}
+    P = start(b, done_print=True, wait=3200)
+    ok("1.201.6: finished, no review waiting: no «How did it go?»", P.pg.locator("[data-home-done]").count() == 1 and P.pg.locator("[data-done-review]").count() == 0)
+    gap = P.pg.evaluate(ABOVE)
+    ok("... with room above it: the buttons do not touch the line above", 12 <= gap["row"] <= 20, gap)
+    P.close()
+    P = start(b, done_print=True, print_state="cancelled", wait=3200)
+    gap = P.pg.evaluate(ABOVE)
+    ok("... also after a cancelled print", 12 <= gap["row"] <= 20, gap)
+    P.close()
+    P = start(b, done_print=True, review=review, wait=3200)
+    ok("... one waiting: the button is there, one review card", P.pg.locator("[data-done-review]").count() == 1 and P.pg.locator("[data-print-review]").count() == 1)
+    gap = P.pg.evaluate(ABOVE)
+    ok("... with room above it, once, and above the row under it", 12 <= gap["review"] <= 20 and 12 <= gap["row"] <= 20, gap)
+    P.close()
+
+    # ---------------------------------------------------------------- 1.201.6: Home opens already arranged
+    SHIFT = "window.__shift = 0; new PerformanceObserver(l => { for (const e of l.getEntries()) window.__shift += e.value; }).observe({type: 'layout-shift', buffered: true});"
+    for name, state, limit in (("while printing", {"printing": True}, 0.05), ("at rest", {"queue_on": True, "queue": QUEUE}, 0.1)):
+        mock.reset(); mock.set(files_delay=0.6, **state)
+        P = Page(b, mock, 390, 844); P.pg.add_init_script(SHIFT); P.goto("home", 3500)
+        shift = P.pg.evaluate("window.__shift")
+        ok("1.201.6: the phone's Home opens %s without rearranging itself (layout shift under %s)" % (name, limit), shift < limit, shift)
+        P.close()
+    for width in (390, 1280):   # the finished card comes from the history, one request after the print's state
+        mock.reset(); mock.set(done_print=True, review=review)
+        P = Page(b, mock, width, 844); P.pg.add_init_script(SHIFT)
+        cdp = P.pg.context.new_cdp_session(P.pg); cdp.send("Network.enable")
+        cdp.send("Network.emulateNetworkConditions", {"offline": False, "latency": 60, "downloadThroughput": 6e6, "uploadThroughput": 6e6})
+        P.goto("home", 4000)
+        shift = P.pg.evaluate("window.__shift")
+        ok("... also after a finished print, %d px wide, the server answering in 60 ms" % width, P.pg.locator("[data-home-done]").count() == 1 and shift < 0.1, shift)
+        P.close()
+    mock.reset(); mock.set(files_delay=2.5)
+    P = Page(b, mock, 390, 844); P.goto("home", 1500)
+    loading = P.pg.locator("[data-home-next-loading]")
+    ok("1.201.6: «Next prints» keeps its place while its files are read (three empty rows)", loading.count() == 1 and loading.locator(".home-recent__row").count() == 3, loading.count())
+    before = P.pg.locator("[data-slot=next]").bounding_box()["height"] if loading.count() else 0
+    P.pg.wait_for_timeout(2500)
+    after = P.pg.locator("[data-slot=next]").bounding_box()["height"]
+    ok("... as tall as the full card", loading.count() == 0 and abs(before - after) <= 2, (before, after))
+    P.close()
+    mock.reset(); mock.set(moonraker_down=True)
+    P = Page(b, mock, 390, 844); P.goto("home", 1500)
+    ok("1.201.6: nobody answers: the cards are there within 1.5 s", P.pg.locator("[data-slot=heaters]").count() == 1, P.pg.evaluate(SLOTS))
+    ok("... unknown temperatures and position are «–», no invented 0.0° or 125", P.pg.locator("[data-slot=heaters] .oui-value").all_inner_texts() == ["–", "–"] and "0,0°" not in P.pg.locator("body").inner_text() and P.pg.locator(".axis-tile__value").all_inner_texts() == ["–", "–", "–"], (P.pg.locator("[data-slot=heaters]").inner_text(), P.pg.locator(".axis-tile__value").all_inner_texts()))
+    P.close()
+
+    # ---------------------------------------------------------------- 1.201.6: no tile for a part that is not there
+    P = start(b, no_bed=True, wait=3200)
+    ok("1.201.6: a printer with no heated bed has no bed tile", P.pg.locator(".heater-tile").count() == 1, P.pg.locator(".heater-tile__name").all_inner_texts())
     P.close()
     b.close()
 

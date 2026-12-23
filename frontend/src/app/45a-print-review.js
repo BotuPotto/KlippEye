@@ -58,9 +58,9 @@ const reviewPicture = (review, thumb) => "/api/print/review/" + encodeURICompone
 
 const reviewClock = (seconds) => new Date(seconds * 1000).toLocaleTimeString(LOCALE, { hour: "2-digit", minute: "2-digit" });
 
-/** The card. `printing`: no question while a print runs. */
-function PrintReviewCard({ printing }) {
-  const { review, problems, clear } = usePrintReview(printing);
+/** The card. `waiting`: usePrintReview, read once by the page (the finished card asks it too). */
+function PrintReviewCard({ waiting }) {
+  const { review, problems, clear } = waiting;
   const [step, setStep] = useState("ask"); // ask | problem | done
   const [chosen, setChosen] = useState([]);
   const [picture, setPicture] = useState(null); // index of the picture where the problem shows; null: not known
