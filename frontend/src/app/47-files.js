@@ -404,7 +404,7 @@ function FilesCard({ list, onPrint, onMenu, onQueue, printing, selectedPath, onS
       "div",
       { className: "files-sort" },
       h(GcodeSortButton, { view }),
-      h("span", { className: "oui-badge" }, list.loading ? "..." : (view.query.trim() ? files.length + " / " : "") + list.files.length + tx(" files")),
+      h("span", { className: "oui-badge" }, list.loading ? "..." : (view.query.trim() ? files.length + " / " : "") + filesText(list.files.length)),
     ),
     !list.loading && !list.error && list.files.length > 0 && h("div", { className: "oui-caption files-hint ui-hint" }, tx("Tap ⋯ or long-press a file for its details, the layers, the editor or to delete it")),
     h("div", { className: "grid grid-cols-2 files-grid" }, body),

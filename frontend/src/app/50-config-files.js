@@ -28,6 +28,9 @@ const configPath = (path) => joinPath(CONFIG_ROOT, path);
 /** Where the server hands out the file itself (to read, to show as an image, to download). */
 const configFileUrl = (path) => "/server/files/" + CONFIG_ROOT + "/" + encodeRemotePath(path);
 
+/** "1 file", "3 files". */
+const filesText = (count) => (count === 1 ? tx("1 file") : tx("{count} files", { count }));
+
 /** "900 B", "4.0 KB", "1.2 MB"; "" when unknown. */
 function formatBytes(bytes) {
   if (!bytes && bytes !== 0) return "";

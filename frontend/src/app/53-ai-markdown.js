@@ -208,6 +208,27 @@ function severityOf(cell) {
   return rule ? rule.tone : null;
 }
 
+/* 1.201.15: the log report is asked to write these three words as they are; the page says them in the person's language. */
+const LOG_LEVELS = { ERROR: tx("Error"), WARNING: tx("Warning"), INFO: tx("Info") };
+const LOG_POINT = /^\**(ERROR|WARNING|INFO)\**:\**\s*/; // the word, a colon, also bold
+
+/** Like renderInline, with the level word at the start of a point as a badge. */
+function renderPoint(text, key) {
+  const match = String(text || "").match(LOG_POINT);
+  if (!match) return renderInline(text, key);
+  return [h("span", { key: key + "lv", className: "oui-badge ai-sev ai-sev--" + severityOf(match[1]) }, LOG_LEVELS[match[1]]), " "].concat(renderInline(text.slice(match[0].length), key));
+}
+
+/** The severity of every finding of a block: the rows of a table, the points of a list or a paragraph that open with a level. */
+function blockSeverities(block) {
+  if (block.type === "table") {
+    const { severity } = tableLayout(block);
+    return severity >= 0 ? block.rows.map((row) => severityOf(row[severity])) : [];
+  }
+  const texts = block.type === "list" ? block.items.flatMap((item) => [item].concat(item.children)).map((item) => item.text) : block.type === "paragraph" ? [block.text] : [];
+  return texts.map((text) => String(text).match(LOG_POINT)).map((match) => match && severityOf(match[1]));
+}
+
 /** Which column is the title, which the severity and which are shown as fields. */
 function tableLayout(table) {
   const headers = table.headers.map((header) => plainText(header).toLowerCase());
@@ -294,7 +315,7 @@ function FindingCard({ row, layout, headers, showLabels }) {
       "div",
       { className: "ai-finding__head" },
       h("span", { className: cx("ai-finding__title", looksLikeFile(title) && "ai-finding__title--file") }, looksLikeFile(title) ? plainText(title) : renderInline(title, "t")),
-      severity && h("span", { className: "oui-badge ai-sev ai-sev--" + severity }, plainText(row[layout.severity])),
+      severity && h("span", { className: "oui-badge ai-sev ai-sev--" + severity }, LOG_LEVELS[plainText(row[layout.severity])] || plainText(row[layout.severity])),
     ),
     fields.map((column) =>
       h(
@@ -323,8 +344,8 @@ function MdList({ block }) {
       h(
         "li",
         { key: index, "data-n": block.ordered ? (item.number != null ? item.number : index + 1) : undefined },
-        renderInline(item.text, "l" + index),
-        item.children.length > 0 && h("ul", { className: "ai-list" }, item.children.map((child, childIndex) => h("li", { key: childIndex }, renderInline(child.text, "c" + childIndex)))),
+        renderPoint(item.text, "l" + index),
+        item.children.length > 0 && h("ul", { className: "ai-list" }, item.children.map((child, childIndex) => h("li", { key: childIndex }, renderPoint(child.text, "c" + childIndex)))),
       ),
     ),
   );
@@ -335,7 +356,7 @@ function renderBlock(block, index) {
     case "heading":
       return h("div", { key: index, className: "ai-sub" }, renderInline(block.text, "h" + index));
     case "paragraph":
-      return h("p", { key: index, className: "ai-p" }, renderInline(block.text, "p" + index));
+      return h("p", { key: index, className: "ai-p" }, renderPoint(block.text, "p" + index));
     case "list":
       return h(MdList, { key: index, block });
     case "table":
@@ -366,10 +387,7 @@ const SUMMARY_FALLBACK_PARAGRAPHS = 2;
 const blockChars = (blocks) => JSON.stringify(blocks).length;
 /** Red / amber only when the section really lists such findings; blue for fixes and actions. */
 function sectionTone(section) {
-  const severities = section.blocks.filter((block) => block.type === "table").flatMap((table) => {
-    const layout = tableLayout(table);
-    return layout.severity >= 0 ? table.rows.map((row) => severityOf(row[layout.severity])) : [];
-  });
+  const severities = section.blocks.flatMap(blockSeverities);
   if (severities.includes("danger")) return "danger";
   if (severities.includes("warn")) return "warn";
   return /fix|soluzion|rimedi|suggerim|comand|azion|raccomand|priorit|cosa fare|intervent|riavvi/i.test(section.title) ? "accent" : "neutral";
@@ -422,11 +440,10 @@ function buildReport(text) {
   const stats = { danger: 0, warn: 0, info: 0, files: [] };
   for (const section of sections) {
     for (const block of section.blocks) {
+      for (const tone of blockSeverities(block)) if (tone) stats[tone]++;
       if (block.type !== "table") continue;
       const layout = tableLayout(block);
       for (const row of block.rows) {
-        const tone = layout.severity >= 0 ? severityOf(row[layout.severity]) : null;
-        if (tone) stats[tone]++;
         const file = plainText(row[layout.title]);
         if (looksLikeFile(file) && !stats.files.includes(file)) stats.files.push(file);
       }
@@ -435,14 +452,12 @@ function buildReport(text) {
   return { leadText, conclusion, sections: sections.filter((section) => section.blocks.length > 0), stats };
 }
 
-const plural = (count, one, many) => count + " " + (count === 1 ? one : many);
-
 function ReportSummary({ report }) {
   const { stats, conclusion } = report;
   const chips = [
-    stats.danger > 0 && h("span", { key: "d", className: "oui-badge oui-badge--danger" }, h("span", { className: "oui-dot" }), plural(stats.danger, tx("error"), tx("errors"))),
-    stats.warn > 0 && h("span", { key: "w", className: "oui-badge oui-badge--warn" }, h("span", { className: "oui-dot" }), plural(stats.warn, "avviso", "avvisi")),
-    stats.info > 0 && h("span", { key: "i", className: "oui-badge oui-badge--info" }, h("span", { className: "oui-dot" }), plural(stats.info, "nota", "note")),
+    stats.danger > 0 && h("span", { key: "d", className: "oui-badge oui-badge--danger" }, h("span", { className: "oui-dot" }), stats.danger === 1 ? tx("1 error") : tx("{count} errors", { count: stats.danger })),
+    stats.warn > 0 && h("span", { key: "w", className: "oui-badge oui-badge--warn" }, h("span", { className: "oui-dot" }), stats.warn === 1 ? tx("1 warning") : tx("{count} warnings", { count: stats.warn })),
+    stats.info > 0 && h("span", { key: "i", className: "oui-badge oui-badge--info" }, h("span", { className: "oui-dot" }), stats.info === 1 ? tx("1 note") : tx("{count} notes", { count: stats.info })),
   ].filter(Boolean);
   if (chips.length === 0 && conclusion.length === 0) return null;
   return h(
@@ -466,7 +481,7 @@ function ReportSection({ section, number }) {
       { className: "ai-sec__head" },
       h("span", { className: "ai-sec__num" }, number),
       h("span", { className: "ai-sec__title" }, renderInline(section.title, "s")),
-      findings > 0 && h("span", { className: "oui-badge" }, plural(findings, "voce", "voci")),
+      findings > 0 && h("span", { className: "oui-badge" }, findings === 1 ? tx("1 entry") : tx("{count} entries", { count: findings })),
       h("span", { className: "ai-sec__chev" }, h(Icons.Chevron, { size: 18 })),
     ),
     h("div", { className: "ai-sec__body" }, section.blocks.map(renderBlock)),

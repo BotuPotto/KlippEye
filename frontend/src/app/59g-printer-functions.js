@@ -348,7 +348,7 @@ function LightsSettings({ settings, resolved, capabilities, update, editor, crea
             h(
               "div",
               { key: scene.id, className: "oui-row", "data-scene-row": scene.id },
-              h("span", { className: "oui-row__text" }, h("span", { className: "oui-row__name" }, scene.name), h("span", { className: "oui-row__meta" }, tx("{count} lights", { count: Object.keys(scene.set).length }))),
+              h("span", { className: "oui-row__text" }, h("span", { className: "oui-row__name" }, scene.name), h("span", { className: "oui-row__meta" }, Object.keys(scene.set).length === 1 ? tx("1 light") : tx("{count} lights", { count: Object.keys(scene.set).length }))),
               h(MacroEditButton, { label: tx("Remove") + " " + scene.name, icon: h(Icons.Trash, { size: 16 }), danger: true, onClick: () => update((draft) => draft.functions.lights.scenes.splice(index, 1)) }),
             ),
           ),
@@ -406,7 +406,7 @@ function FilamentFunction({ settings, capabilities, update, wraps, onWraps, busy
         chosen.map((name) => h("button", { key: name, type: "button", "data-wrap": name, className: cx("oui-chip", "is-selected"), "aria-pressed": true, onClick: () => drop(name) }, name)),
       ),
     h("p", { className: "set-group__note" }, tx("A macro of yours cannot be announced from here: Klipper would not start. Add a line such as {action_respond_info(\"Filament change\")} to your macro and write the same words in the console line below.")),
-    changed && h("button", { type: "button", className: "oui-btn oui-btn--primary oui-btn--block", "data-apply-wraps": "1", disabled: busy, onClick: () => onWraps(chosen) }, tx("Apply ({count} macros)", { count: chosen.length })),
+    changed && h("button", { type: "button", className: "oui-btn oui-btn--primary oui-btn--block", "data-apply-wraps": "1", disabled: busy, onClick: () => onWraps(chosen) }, chosen.length === 1 ? tx("Apply (1 macro)") : tx("Apply ({count} macros)", { count: chosen.length })),
     h(
       "label",
       { className: "set-field" },

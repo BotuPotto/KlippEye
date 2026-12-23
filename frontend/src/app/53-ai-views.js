@@ -69,7 +69,7 @@ function PrintAnalysis({ text, progress, detector }) {
   let realReason = detector.realReason || "";
   if (progress !== undefined && progress !== null && parseFloat(progress) < WARMUP_PROGRESS_PERCENT) {
     realStarted = false;
-    realReason = "progress " + parseFloat(progress) + tx("% <2% - heating/mesh");
+    realReason = tx("progress {percent}% <2% - heating/mesh", { percent: formatNumber(parseFloat(progress)) });
   }
 
   const verdict = parsePrintVerdict(text);

@@ -282,7 +282,7 @@ function LocalTry() {
   return h(
     "div",
     { className: "monitor-try" },
-    h("button", { type: "button", className: "oui-btn oui-btn--sm", "data-local-test": "", disabled: state.phase === "busy", onClick: run }, h(Icons.Camera, { size: 16 }), state.phase === "busy" ? tx("Looking…") : tx("Try the local model now")),
+    h("button", { type: "button", className: "oui-btn oui-btn--sm", "data-local-test": "", disabled: state.phase === "busy", onClick: run }, h(Icons.Camera, { size: 16 }), state.phase === "busy" ? txc("picture", "Looking…") : tx("Try the local model now")),
     result,
   );
 }

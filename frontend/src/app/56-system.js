@@ -29,6 +29,8 @@ const SYSTEM_STATS_POLL_MS = 5000;
    Moonraker access
    ------------------------------------------------------------------------- */
 
+const packagesText = (count) => (count === 1 ? tx("1 package") : tx("{count} packages", { count }));
+
 /** Moonraker's `result` (or the whole body) as { data }; a request that fails says why: { error, status }. */
 async function readResult(url, options) {
   let status = 0;
@@ -230,7 +232,7 @@ const shortHash = (hash) => (hash ? hash.substring(0, 7) : "-");
 /** One entry of Moonraker's update status, ready to display. */
 function describeComponent(key, info) {
   const isSystem = info.configured_type === "system" || key === "system";
-  const current = isSystem ? (info.package_count != null ? info.package_count + " pkg" : "system") : info.version || shortHash(info.current_hash);
+  const current = isSystem ? (info.package_count != null ? tx("{count} pkg", { count: info.package_count }) : tx("system")) : info.version || shortHash(info.current_hash);
   const remote = isSystem ? "" : info.remote_version || shortHash(info.remote_hash);
   const behind = info.commits_behind ? info.commits_behind.length : 0;
   const hasUpdate = isSystem ? info.package_count > 0 : (current !== remote && remote && remote !== "-" && remote !== "system") || behind > 0 || (info.package_count && info.package_count > 0);
@@ -252,7 +254,7 @@ function describeComponent(key, info) {
     packageList: info.package_list ? info.package_list.slice(0, 5).join(", ") : "",
     packageCount: info.package_count || 0,
     canRollback: !!info.rollback_version && !isSystem,
-    rollbackVersion: info.rollback_version || "precedente",
+    rollbackVersion: info.rollback_version || "",
     // 1.198.0: why Moonraker refuses to update it (warnings) or would rather not (anomalies), in Moonraker's words
     notes: [].concat(info.warnings || [], info.anomalies || []).filter((note) => typeof note === "string" && note.trim()),
   };
@@ -367,7 +369,7 @@ function confirmationFor(kind, subject) {
     return {
       mode: "confirm-full",
       confirmText: tx("Update all"),
-      view: { title: tx("Update everything?"), sub: tx("{count} components", { count: subject.length }), info: h(InfoBox, null, h(InfoValue, null, subject.join(", "))) },
+      view: { title: tx("Update everything?"), sub: subject.length === 1 ? tx("1 component") : tx("{count} components", { count: subject.length }), info: h(InfoBox, null, h(InfoValue, null, subject.join(", "))) },
     };
   }
   if (kind === "rollback") {
@@ -387,13 +389,13 @@ function confirmationFor(kind, subject) {
       confirmText: tx("Update system"),
       view: {
         title: tx("Update the system?"),
-        sub: subject.packageCount ? tx("{count} packages", { count: subject.packageCount }) : tx("OS update"),
+        sub: subject.packageCount ? packagesText(subject.packageCount) : tx("OS update"),
         info: h(
           InfoBox,
           { className: "update-info--packages" },
           h("div", { className: "update-info-label" }, tx("Packages")),
-          h(InfoValue, { wrap: true }, subject.packageList || "system"),
-          h("div", { className: "update-info-count" }, tx("{count} packages", { count: subject.packageCount })),
+          h(InfoValue, { wrap: true }, subject.packageList || tx("system")),
+          h("div", { className: "update-info-count" }, packagesText(subject.packageCount)),
         ),
       },
     };
@@ -516,7 +518,7 @@ function useUpdateDialog() {
     const outcome = await verify();
     if (outcome !== true) {
       progress(100, tx("Not completed"));
-      log("ESITO: " + outcome);
+      log(tx("Result: {outcome}", { outcome }));
       return showFailure(outcome);
     }
     progress(100, tx("Completed!"));

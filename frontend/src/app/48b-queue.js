@@ -146,7 +146,7 @@ function QueueAddDialog({ item, onClose }) {
           : startsNow
           ? tx("The printer is free and the queue is running: the first copy starts printing at once.")
           : queue.jobs.length > 0
-            ? tx("It goes after the {count} already waiting.", { count: queue.jobs.length })
+            ? queue.jobs.length === 1 ? tx("It goes after the one already waiting.") : tx("It goes after the {count} already waiting.", { count: queue.jobs.length })
             : queue.state === "paused"
               ? tx("The queue is paused: start it from the Queue card.")
               : tx("It prints when the printer is free."),

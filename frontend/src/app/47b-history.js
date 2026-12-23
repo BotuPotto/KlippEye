@@ -262,7 +262,7 @@ const useFilesSection = () => useSyncExternalStore(filesSectionStore.subscribe, 
 
 function FilesSectionSwitch({ section }) {
   const option = (id, label) => h("button", { type: "button", className: cx(section === id && "is-selected"), "aria-pressed": section === id, "data-files-section": id, onClick: () => filesSectionStore.set(id) }, label);
-  return h("div", { className: "oui-segmented files-section-switch has-three", role: "group", "aria-label": tx("Files") }, option("files", tx("Print files")), option("history", tx("History")), option("timelapse", "Timelapse"));
+  return h("div", { className: "oui-segmented files-section-switch has-three", role: "group", "aria-label": tx("Files") }, option("files", tx("Print files")), option("history", tx("History")), option("timelapse", tx("Timelapse")));
 }
 
 /** Whether Moonraker has the timelapse component (moonraker-timelapse), asked again when Klipper is back: null until known. */

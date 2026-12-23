@@ -38,9 +38,9 @@ function formatUptime(seconds) {
   const days = Math.floor(total / 86400);
   const hours = Math.floor((total % 86400) / 3600);
   const minutes = Math.floor((total % 3600) / 60);
-  if (days) return days + " g " + hours + " h";
-  if (hours) return hours + " h " + minutes + " min";
-  return Math.max(1, minutes) + " min";
+  if (days) return days + " " + tx("d") + " " + hours + " " + tx("h");
+  if (hours) return hours + " " + tx("h") + " " + minutes + " " + tx("min");
+  return Math.max(1, minutes) + " " + tx("min");
 }
 
 const formatCommitDate = (unix) => {
@@ -192,7 +192,7 @@ function CommitList({ commits }) {
     "ul",
     { className: "set-commits" },
     list.map((commit, index) => h("li", { key: commit.sha || index }, h("span", { className: "set-commits__subject" }, commit.subject || tx("(no description)")), h("span", { className: "set-commits__date" }, formatCommitDate(commit.date)))),
-    more > 0 && h("li", { className: "set-commits__more" }, tx("and {count} more changes", { count: more })),
+    more > 0 && h("li", { className: "set-commits__more" }, more === 1 ? tx("and 1 more change") : tx("and {count} more changes", { count: more })),
   );
 }
 

@@ -17,7 +17,6 @@ Groq's 404 and 413) with what release 1.0 and later added:
     (apk/version.json names it) and offers it to the phone (/api/app/version says which version, /app/KlippEye.apk is the file);
   * texts for people are in English and translated with the dashboard's dictionaries (bt()).
 """
-import datetime
 import functools
 import glob
 import gzip
@@ -1325,10 +1324,6 @@ def _log_path(name):
     return os.path.join(_logs_dir(), name)
 
 
-def _size_text(size):
-    return "%.1f KB" % (size / 1024) if size < 1024 * 1024 else "%.1f MB" % (size / 1024 / 1024)
-
-
 @app.route("/api/logs/list", methods=["GET"])
 def api_logs_list():
     """The log files, newest first (the rotated copies are left out)."""
@@ -1347,8 +1342,7 @@ def api_logs_list():
         except OSError as error:
             files.append({"name": name, "error": str(error)})
             continue
-        files.append({"name": name, "size": stat.st_size, "size_h": _size_text(stat.st_size), "modified": int(stat.st_mtime),
-                      "modified_str": datetime.datetime.fromtimestamp(stat.st_mtime).strftime("%d/%m %H:%M")})
+        files.append({"name": name, "size": stat.st_size, "modified": int(stat.st_mtime)})
     files.sort(key=lambda entry: entry.get("modified", 0), reverse=True)
     return jsonify({"dir": folder, "files": files, "count": len(files)})
 
@@ -1504,6 +1498,10 @@ def api_ai_models():
     return _no_store(jsonify({"ok": True, "provider": provider, "models": models}))
 
 
+# 1.201.15: fixed words the page finds and translates, whatever the language of the rest
+LOGS_POINTS = ("Start each point about a problem or a remark with ERROR:, WARNING: or INFO:, in English and in capitals. "
+               "In a table, write one of the three words alone in the severity cell. Write everything else in {language}.")
+
 LOGS_PROMPT_ONE = """You are an expert in Klipper and Moonraker.
 Analyse ONLY this single log file: {files}
 
@@ -1516,6 +1514,8 @@ Task for a single file:
 3) Critical errors in THIS file only
 4) For each error: cause + immediate fix
 5) If there are no errors, say so clearly
+
+{points}
 
 Answer in {language}, short markdown, about this file only.
 """
@@ -1535,6 +1535,8 @@ Task:
 4) Say whether FIRMWARE_RESTART, a Klipper restart or a hardware check is needed
 5) Give priorities: what to fix first
 6) End with a short "Conclusion" section
+
+{points}
 
 Answer in {language}, technical but clear, with bullet points and commands ready to copy. If you see no critical errors, say so explicitly.
 """
@@ -1568,7 +1570,8 @@ def api_logs_analyze():
         if not content:
             return jsonify({"error": bt("no log found", language)}), 404
         template = LOGS_PROMPT_ALL
-    prompt = template.format(files=", ".join(used_files), content=content, language=LANGUAGE_NAMES.get(language, "English"))
+    tongue = LANGUAGE_NAMES.get(language, "English")
+    prompt = template.format(files=", ".join(used_files), content=content, language=tongue, points=LOGS_POINTS.format(language=tongue))
 
     provider, model, endpoint = target["provider"], target["model"], target["endpoint"]
     try:
@@ -1577,14 +1580,17 @@ def api_logs_analyze():
             {"role": "user", "content": prompt},
         ], temperature=0.3, max_tokens=2000, timeout=60)
     except requests.RequestException as error:
-        return jsonify({"error": "%s call failed: %s" % (target["name"], error), "used_files": used_files, "endpoint": endpoint}), 500
+        return jsonify({"error": bt("{name} call failed: {error}", language, name=target["name"], error=error), "used_files": used_files, "endpoint": endpoint}), 500
     if not answer.ok:
-        return jsonify({"error": "%s API error %s: %s" % (target["name"], answer.status_code, ai_services.error_detail(answer) or answer.text[:800]),
-                        "used_files": used_files, "endpoint": endpoint, "model": model}), 500
+        detail = ai_services.error_detail(answer) or answer.text[:800]
+        # 1.201.15: the page opens the key's instructions from this, not from the words (Gemini refuses a key with a 400)
+        refused = answer.status_code in (401, 403) or (answer.status_code == 400 and "api key" in detail.lower())
+        return jsonify({"error": bt("{name} API error {status}: {detail}", language, name=target["name"], status=answer.status_code, detail=detail),
+                        "key_refused": refused, "used_files": used_files, "endpoint": endpoint, "model": model}), 500
     try:
         analysis = ai_services.answer_text(answer)
     except ValueError:
-        return jsonify({"error": "%s: the answer could not be read" % target["name"], "used_files": used_files, "endpoint": endpoint, "model": model}), 500
+        return jsonify({"error": bt("{name}: the answer could not be read", language, name=target["name"]), "used_files": used_files, "endpoint": endpoint, "model": model}), 500
     return jsonify({"ok": True, "provider": provider, "model": model, "endpoint": endpoint, "used_files": used_files,
                     "prompt_chars": len(prompt), "analysis": analysis})
 

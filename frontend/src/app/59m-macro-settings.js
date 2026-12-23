@@ -11,7 +11,7 @@
 
 const MACRO_COLOR_OPTIONS = [
   { id: "none", label: tx("Neutral") },
-  { id: "accent", label: tx("Violet") },
+  { id: "accent", label: tx("Accent") },
   { id: "cool", label: tx("Blue") },
   { id: "ok", label: tx("Green") },
   { id: "warn", label: tx("Orange") },

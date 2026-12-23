@@ -70,7 +70,7 @@ function NotifyKindRow({ kind, settings, update }) {
             h(ChipChoice, {
               label: tx("Wait before announcing it"),
               value: delay === null ? 4 : delay,
-              options: NOTIFY_PAUSE_DELAYS.map((seconds) => ({ id: seconds, label: seconds === 0 ? tx("At once") : seconds + " s" })),
+              options: NOTIFY_PAUSE_DELAYS.map((seconds) => ({ id: seconds, label: seconds === 0 ? tx("At once") : seconds + " " + tx("s") })),
               onChange: (seconds) => update((draft) => (draft.notify.pauseDelay = seconds)),
             }),
             h("p", { className: "set-group__note" }, tx("If a filament runout explains the pause meanwhile, that is the notification that goes out.")),

@@ -5,6 +5,7 @@
 .temp-card .oui-card__head:not(.has-fold) { flex-wrap: wrap; gap: 8px; }
 .temp-ranges { flex: none; }
 .temp-ranges > button { padding: 0 10px; white-space: nowrap; }
+@media (max-width: 360px) { .temp-ranges.oui-segmented--sm > button { padding: 0 4px; } } /* 1.201.15: «20 Min.», «20 мин» */
 
 /* the chart: hairline grid, 2 px lines, the target dashed in the same colour */
 .temp-chart { position: relative; width: 100%; min-height: 210px; touch-action: pan-y; -webkit-user-select: none; user-select: none; }

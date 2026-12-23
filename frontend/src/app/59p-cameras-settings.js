@@ -131,7 +131,7 @@ function CamerasPage({ menu }) {
     ),
     h(
       SettingsGroup,
-      { title: "Timelapse" },
+      { title: tx("Timelapse") },
       h("div", { className: "oui-list" }, h(CameraRow, { page: "camera-timelapse", title: tx("Timelapse settings"), meta: timelapse === false ? tx("moonraker-timelapse is not installed: how to") : tx("Videos of the prints: when photos are taken, the video"), icon: h(Icons.Play), menu })),
     ),
     h(SettingsGroup, { title: tx("For the AI monitor") }, h(SubpageRow, { entry: AI_SUBPAGES[0], meta: tx("Where the bed and the nozzle are in the picture: needed to watch the whole bed"), menu })),

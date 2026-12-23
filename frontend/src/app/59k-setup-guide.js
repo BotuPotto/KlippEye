@@ -175,7 +175,7 @@ function setupSteps(menuTo, printing) {
       intro: tx("If the camera is already set up on the printer, «Import from the printer» at the bottom is the quickest way. The preview shows at once whether it is right."),
       body: () => h(React.Fragment, null, h(SetupCameraPreview), h(CameraPage)),
     },
-    { id: "functions", title: tx("Printer functions"), page: "functions", intro: tx("What the buttons that use your macros do. KlippEye has looked for them by itself: check each one and press «All right» at the bottom."), body: () => h(PrinterFunctionsPage, { printing }) },
+    { id: "functions", title: tx("Printer functions"), page: "functions", intro: tx("What the buttons that use your macros do. KlippEye has looked for them by itself: check each one and press «All right» at the top."), body: () => h(PrinterFunctionsPage, { printing }) },
     { id: "notifications", title: tx("Notifications"), page: "notifications", intro: tx("Print finished, errors, filament run out, AI alarms: on the phone, also with the app closed."), body: () => h(SetupNotifications) },
     { id: "ai", title: tx("AI monitor"), page: "ai", intro: tx("It watches the print through the camera and warns you of a failure. A free key for an online AI makes it more precise; without one, the local model judges alone. To watch the whole bed, calibrate the camera."), body: () => h(SetupAi, { onCalibrate: () => menuTo("camcal") }) },
     { id: "network", title: tx("Addresses"), page: "network", intro: tx("Only if you open KlippEye from outside your home with ZeroTier, Tailscale or another VPN. Otherwise leave them empty and go on."), body: () => h(NetworkPage) },

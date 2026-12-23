@@ -41,7 +41,7 @@ def enter(P, folder): row(P, folder).locator(".cfg-row__main").click(); P.pg.wai
 def log_download(P, name, back=True):
     # 1.113: the logs are on the System page; back to Config afterwards
     P.pg.locator(".bottom-nav__tab[data-tab=sistema]").click(); P.pg.wait_for_selector(".log-row", timeout=15000)
-    P.pg.locator(".log-row", has_text=name).locator("button[aria-label='Download']").click(); P.pg.wait_for_timeout(600)
+    P.pg.locator(".log-row", has_text=name).locator("button[aria-label='Scarica']").click(); P.pg.wait_for_timeout(600)
     if back:
         P.pg.locator(".bottom-nav__tab[data-tab=config]").click(); P.pg.wait_for_timeout(900)
 def get(url): return urllib.request.urlopen(mock.base + url).read().decode()

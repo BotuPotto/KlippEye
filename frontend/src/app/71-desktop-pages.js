@@ -79,7 +79,7 @@ function DesktopPrintCard({ status, controls, monitor }) {
         "div",
         { className: "desk-print__stats" },
         h(PrintStat, { label: tx("Time"), value: status.time }),
-        h(PrintStat, { label: "Layer", value: status.layer }),
+        h(PrintStat, { label: tx("Layer"), value: status.layer }),
         h(PrintLiveStats, { status, className: "desk-print__live" }),
       ),
       h(AiAlarmQuestion, { monitor }),

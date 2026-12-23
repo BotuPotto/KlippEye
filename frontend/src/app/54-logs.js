@@ -8,11 +8,7 @@
    reports the key missing or rejected.
    ========================================================================== */
 
-const KEY_ERROR_WORDS = ["api key", "configurata", "invalid", "unauthorized", "authentication"];
 const KEY_MIN_LENGTH = 10;
-
-const looksLikeKeyProblem = (message) => KEY_ERROR_WORDS.some((word) => message.toLowerCase().includes(word));
-const looksLikeAuthFailure = (message) => message.toLowerCase().includes("api key") || message.includes("401") || message.includes("403");
 
 const logsApi = {
   async list() {
@@ -70,7 +66,8 @@ function useLogs() {
     try {
       const { ok, status, json } = await logsApi.analyze(name);
       if (!ok) {
-        if (json.error && looksLikeKeyProblem(json.error)) return setResult({ kind: "key", message: [json.error, h("br", { key: "br" }), json.howto || ""] });
+        // 1.201.15: the backend says so; the words of the error are in the person's language
+        if (json.configured === false || json.key_refused) return setResult({ kind: "key", message: [json.error, h("br", { key: "br" }), json.howto || ""] });
         throw new Error(json.error || "HTTP " + status);
       }
       setResult({ kind: "done", scope, name, json });
@@ -78,12 +75,11 @@ function useLogs() {
         setHint({ tone: "done", text: tx("Single analysis done: ") + name });
       } else {
         const used = (json.used_files || []).length;
-        setHint({ tone: "done", text: tx("Analysis completed • ") + used + tx(" files") });
+        setHint({ tone: "done", text: tx("Analysis completed • ") + filesText(used) });
         setBadge(tx("Completed"));
       }
     } catch (error) {
-      if (looksLikeAuthFailure(error.message)) setResult({ kind: "key", message: error.message });
-      else setResult({ kind: "error", scope, name, message: error.message });
+      setResult({ kind: "error", scope, name, message: error.message });
     }
   };
 
@@ -162,7 +158,7 @@ function AnalysisResult({ logs }) {
     case "busy":
       return result.scope === "single"
         ? h(Spinner, { title: tx("Analysing: ") + result.name, detail: tx("one file • ~8 s") })
-        : h(Spinner, { title: tx("Analysing all the logs with AI"), detail: "klippy • moonraker • crowsnest • " + result.fileCount + tx(" files • ~15 s") });
+        : h(Spinner, { title: tx("Analysing all the logs with AI"), detail: "klippy • moonraker • crowsnest • " + filesText(result.fileCount) + " • " + tx("~15 s") });
     case "done":
       return h(AnalysisDone, { scope: result.scope, name: result.name, json: result.json });
     case "error":
@@ -190,14 +186,14 @@ function LogRow({ file, onAnalyze, onOpen }) {
       "div",
       { className: "log-row__main" },
       h(FileGlyph, { kind: fileKind(file.name) }),
-      h("div", { className: "log-row__info" }, h("span", { className: "log-row__name" }, file.name), h("span", { className: "oui-caption oui-num" }, (file.size_h || formatBytes(file.size)) + " • " + (file.modified_str || ""))),
+      h("div", { className: "log-row__info" }, h("span", { className: "log-row__name" }, file.name), h("span", { className: "oui-caption oui-num" }, formatBytes(file.size) + " • " + formatFileDate(file.modified))),
     ),
     h(
       "div",
       { className: "log-row__actions" },
       h("button", { title: tx("Analyse only this one"), onClick: () => onAnalyze(file.name), className: "oui-btn oui-btn--sm log-row__ai" }, tx("AI")), // «IA» in Italian (the header badge stays «AI»)
       h("button", { onClick: () => onOpen(file.name), className: "oui-btn oui-btn--sm" }, txc("verb", "Open")),
-      h("button", { title: "Download", "aria-label": "Download", onClick: () => logsApi.download(file.name), className: "oui-btn oui-btn--sm oui-btn--icon" }, h(Icons.Download, { size: 18 })),
+      h("button", { title: tx("Download"), "aria-label": tx("Download"), onClick: () => logsApi.download(file.name), className: "oui-btn oui-btn--sm oui-btn--icon" }, h(Icons.Download, { size: 18 })),
     ),
   );
 }

@@ -595,7 +595,7 @@ function ManualProbeSheet({ controller }) {
             h(
               "button",
               { key: step, type: "button", className: cx("oui-btn oui-btn--sm manual-probe__step", busy === "TESTZ Z=" + step && "is-busy"), disabled: Boolean(busy) || !active, onClick: () => send("TESTZ Z=" + step) },
-              (step > 0 ? "+" : "−") + Math.abs(step),
+              (step > 0 ? "+" : "−") + formatNumber(Math.abs(step)),
             ),
           ),
         ),
