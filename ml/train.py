@@ -179,7 +179,7 @@ def export(model, size, out, info):
     model.eval().cpu()
     dummy = torch.randn(1, 3, size, size)
     path = os.path.join(out, "model.onnx")
-    # opset 13: Hardswish becomes HardSigmoid x Mul, which OpenCV's DNN module runs
+    # opset 13: Hardswish becomes HardSigmoid x Mul (rewritten below for the oldest OpenCV)
     torch.onnx.export(model, dummy, path, input_names=["image"], output_names=["logit", "embedding"], opset_version=13, do_constant_folding=True,
                       dynamo=False)
     try:   # 1.129: newer PyTorch versions write Identity nodes that OpenCV 4.6 (Debian Bookworm's) refuses
@@ -188,6 +188,7 @@ def export(model, size, out, info):
         sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
         import onnx_tidy
     onnx_tidy.without_identities(path)
+    onnx_tidy.portable(path, path)   # 1.201.12: Debian 11's OpenCV 4.5.1 has no HardSigmoid
     with open(os.path.join(out, "model.json"), "w", encoding="utf-8") as handle:
         json.dump(info, handle, indent=1)
     # the same answer from OpenCV as from PyTorch (what the Raspberry will run)

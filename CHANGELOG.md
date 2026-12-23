@@ -1,5 +1,15 @@
 # Changelog (Cosa cambia in ogni release)
 
+## 1.201.12
+
+Debian 11 and 13, and updating after a power cut.
+
+- On Debian 11 the local model now loads, so you have the local monitor there too. It gives the same scores as before.
+- On Debian 11 the app's icons and the plugins' pages open instead of showing an error.
+- On Debian 11 a slow Wobblescope now reads «did not answer in time» instead of «not reachable».
+- If a power cut damaged git, `klippeye update --force` now downloads git's data again and updates. It used to fail and blame the internet connection. Your settings and recordings are not touched. `klippeye update` on its own tells you about the damage and names that command.
+- The tests now also run with the Python and package versions of Debian 11 and 13.
+
 ## 1.201.11
 
 Port 80 and HTTPS, and a page on another website can no longer command the printer.

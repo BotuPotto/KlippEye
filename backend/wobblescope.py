@@ -7,6 +7,7 @@ Standard library only.
 import bisect
 import json
 import re
+import socket
 import urllib.error
 import urllib.request
 
@@ -40,7 +41,8 @@ def call(method, path, body=None):
         except ValueError:
             return error.code, {}
     except (OSError, ValueError) as error:  # refused, timed out, or not JSON
-        slow = isinstance(error, TimeoutError) or isinstance(getattr(error, "reason", None), TimeoutError)
+        late = (TimeoutError, socket.timeout)  # two classes before Python 3.10 (Debian 11 has 3.9)
+        slow = isinstance(error, late) or isinstance(getattr(error, "reason", None), late)
         return 0, {"timeout": True} if slow else {}
 
 

@@ -124,6 +124,8 @@ wb.BASE = "http://127.0.0.1:%d/api/" % mute.getsockname()[1]
 wb.START_TIMEOUT, wb.TIMEOUT = 0.5, 0.5
 answer = client.post("/api/wobblescope/tests", data=b"{}", content_type="application/json")
 check("1.182.0: a start that times out is a 504 marked maybe_started, not 'not reachable'", answer.status_code == 504 and answer.get_json().get("maybe_started") is True and "may have started" in answer.get_json()["error"], answer.get_data())
+# 1.201.12: red on Python 3.9 only (Debian 11), where socket.timeout is not TimeoutError: CI runs it there
+check("1.201.12: a late Wobblescope reads «did not answer in time», on Python 3.9 too", "did not answer in time" in client.post("/api/wobblescope/tests", data=b"{}", content_type="application/json").get_json()["error"])
 answer = client.get("/api/wobblescope/chips")
 check("1.182.0: a read that times out stays the plain 502", answer.status_code == 502 and "not reachable" in answer.get_json()["error"], answer.get_data())
 answer = client.post("/api/wobblescope/tests/abc/emergency-stop", data=b"{}", content_type="application/json")

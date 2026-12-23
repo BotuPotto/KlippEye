@@ -59,6 +59,7 @@ with contextlib.redirect_stdout(said):
     assert train.main(small + ["--out", out2]) == 0
 assert "resuming after epoch 2/2" in said.getvalue() and "epoch 1/2" not in said.getvalue(), said.getvalue()
 assert os.path.exists(os.path.join(out2, "model.onnx"))
+assert b"\x22\x0bHardSigmoid" not in open(os.path.join(out2, "model.onnx"), "rb").read()   # 1.201.12: no such node, Debian 11's OpenCV has none
 model = local_model.load(out, cv2, np)
 score, embedding = model.predict(cv2.imread(os.path.join(paths["klippeye"], "recordings", "20261101-100000-good", "000001.jpg")))
 assert 0.0 <= score <= 1.0 and embedding.shape == (1024,), (score, embedding.shape)

@@ -16,7 +16,7 @@ bash tests/run_all.sh --quick    # skips the two slow detector runs at the real 
 
 `test_mock_routes.py` (no browser) checks that every `/api/` route of the browser tests' mock server (`ui/mock_server.py`) exists in the backend (`klippeye_backend.py` and the Blueprints in `routes_*.py`). The backend tests read the monitor's names through `<service>.monitor` and the update routes' through `<service>.routes_updates`: a part of the service is a module of its own.
 
-The tests also run on GitHub for every pull request (`.github/workflows/tests.yml`). CI installs `ci/requirements-pi.txt`, the
+The tests also run on GitHub for every pull request (`.github/workflows/tests.yml`). CI installs `ci/requirements-pi.txt` (the backend job also runs with `requirements-debian11.txt` and `-debian13.txt`, each with its own Python), the
 versions Raspberry Pi OS (Bookworm) gives the printer, so a test that passes on a newer Flask or numpy than the Pi has cannot hide a break.
 The browser tests wait for what an action starts (`P.idle()`, `P.until()` in `ui/lib.py`) and not for a fixed time.
 A few test names are still in Italian, from the project's first releases.

@@ -2,6 +2,8 @@
 newer PyTorch versions write "Identity" nodes (a value passed on unchanged) that OpenCV 4.6 refuses ("ERROR during
 processing node ... [Identity]"). They are taken out; what the network computes does not change.
 
+portable() goes further, for Debian 11 (OpenCV 4.5.1), which has no HardSigmoid at all.
+
     python ml/onnx_tidy.py model.onnx [more.onnx ...]
 """
 import sys
@@ -45,6 +47,38 @@ def without_identities(path):
     return removed
 
 
+def portable(src, dst):
+    """`src` written to `dst` (may be the same file) in a form OpenCV 4.5.1 reads too: every HardSigmoid as Add 3, Clip 0..6
+    and Mul 1/6, with Clip's limits as attributes (4.5.1 does not read them as inputs), which needs opset 10. Same results."""
+    import numpy as np
+    import onnx
+    from onnx import helper, numpy_helper
+
+    model = onnx.load(src)
+    graph = model.graph
+    nodes = []
+    for node in graph.node:
+        if node.op_type != "HardSigmoid":
+            nodes.append(node)
+            continue
+        given = {a.name: a.f for a in node.attribute}   # ONNX's own defaults: alpha 0.2, beta 0.5
+        if abs(given.get("alpha", 0.2) - 1 / 6) > 1e-6 or given.get("beta", 0.5) != 0.5:
+            raise ValueError("%s: a HardSigmoid other than PyTorch's (x + 3) / 6" % node.name)
+        source, target = node.input[0], node.output[0]
+        nodes += [helper.make_node("Add", [source, "hardsigmoid_three"], [target + "_add"]),
+                  helper.make_node("Clip", [target + "_add"], [target + "_clip"], min=0.0, max=6.0),
+                  helper.make_node("Mul", [target + "_clip", "hardsigmoid_sixth"], [target])]
+    if len(nodes) != len(graph.node):
+        graph.initializer.extend([numpy_helper.from_array(np.array([value], np.float32), name)
+                                  for name, value in (("hardsigmoid_three", 3.0), ("hardsigmoid_sixth", 1 / 6))])
+        del graph.node[:]
+        graph.node.extend(nodes)
+    model.opset_import[0].version = 10
+    onnx.checker.check_model(model, full_check=True)   # refuses a node opset 10 does not have in that shape
+    onnx.save(model, dst)
+
+
 if __name__ == "__main__":
     for file in sys.argv[1:]:
         print("%s: %d Identity node(s) taken out" % (file, without_identities(file)))
+        portable(file, file)

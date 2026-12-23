@@ -48,7 +48,9 @@ class LocalModel:
             self.net = cv2.dnn.readNetFromONNX(os.path.join(folder, "model.onnx"))
         except Exception as error:  # noqa: BLE001 - OpenCV's own errors
             raise ModelError("model.onnx not readable: %s" % error) from error
-        self.outputs = list(self.net.getUnconnectedOutLayersNames())
+        # 1.201.12: by name, OpenCV 4.5.1 does not count the embedding (it also feeds the score) among the unconnected ones
+        named = {"logit", "embedding"} <= set(self.net.getLayerNames())
+        self.outputs = ["logit", "embedding"] if named else list(self.net.getUnconnectedOutLayersNames())
 
     def blob(self, frame_bgr):
         """A BGR picture (any size) -> the network's input."""

@@ -17,7 +17,7 @@ printers. To use KlippEye, the [user guide](docs/GUIDE.md) is the place to start
 | `apk/` | `version.json` of the latest app built by GitHub (the APK itself is in the release `app-v<version>`). Written by the *Android app* workflow, never by hand |
 | `models/base/` | the local model of the AI monitor, with the credits of its training pictures |
 | `ml/` | the tools that train and measure that model ([ml/README.md](ml/README.md)); not needed on the Raspberry |
-| `ci/` | what the GitHub workflows run: `app_ci.py` (building the app), `release.py` (tagging a release), `requirements-pi.txt` (the Python packages the tests install, at Raspberry Pi OS's versions) |
+| `ci/` | what the GitHub workflows run: `app_ci.py` (building the app), `release.py` (tagging a release), `requirements-pi.txt`, `requirements-debian11.txt` and `requirements-debian13.txt` (the Python packages the tests install, at Raspberry Pi OS's versions) |
 | `docs/` | the guides in English and Italian, the API, and their pictures (`docs/images`, made by `tests/ui/docs_screenshots.py`) |
 | `tests/` | the automatic tests ([tests/README.md](tests/README.md)) |
 | `logos/` | printer logos ([logos/README.md](logos/README.md)) |

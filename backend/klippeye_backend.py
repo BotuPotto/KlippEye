@@ -36,7 +36,8 @@ import urllib.parse
 from html import escape
 
 import requests
-from flask import Flask, Response, jsonify, redirect, request, send_from_directory
+from flask import Flask, Response, jsonify, redirect, request
+from flask import send_from_directory as _flask_send_from_directory
 from flask import send_file as _flask_send_file
 
 try:  # optional since 1.2.0: only needed with KLIPPEYE_CORS (development)
@@ -85,6 +86,15 @@ def send_file(path, **options):
         if "max_age" in old:
             old["cache_timeout"] = old.pop("max_age")
         return _flask_send_file(path, **old)
+
+
+def send_from_directory(folder, name, **options):
+    """The same for Flask's send_from_directory, which in 1.x hands max_age on to send_file and fails (1.201.12)."""
+    try:
+        return _flask_send_from_directory(folder, name, **options)
+    except TypeError:
+        options["cache_timeout"] = options.pop("max_age", None)
+        return _flask_send_from_directory(folder, name, **options)
 
 
 def _default_data_dir():

@@ -1259,6 +1259,35 @@ if scenario("blackout"):
     r = w.run(["bash", os.path.join(broken, "scripts", "repair.sh")], env_extra={"KLIPPEYE_DATA": os.path.join(broken, "data")})
     ok("[blackout] git damaged: exits with 0, logs the error with the remedy (Recover), invents nothing", r.returncode == 0 and "Recover" in open(os.path.join(broken, "data", "repair.log")).read()
        and os.path.getsize(os.path.join(broken, "frontend", "klippeye_frontend.html")) == 0, r.stdout + r.stderr)
+    # 1.201.12: git's own files emptied by the power cut: «klippeye update --force» brings a new .git and updates
+    cut = os.path.join(w.root, "git_cut")
+    shutil.copytree(w.repo, cut, symlinks=True)
+    for folder, _dirs, files in os.walk(os.path.join(cut, ".git", "objects")):
+        for name in files:
+            os.chmod(os.path.join(folder, name), 0o644)
+            open(os.path.join(folder, name), "wb").close()
+    cut_cli = os.path.join(cut, "scripts", "klippeye")
+    origin = w.git("config", "remote.origin.url", cwd=cut)
+    r = w.run(["bash", cut_cli, "update"])
+    ok("1.201.12: [blackout] update on a damaged git: names the damage and «klippeye update --force»", r.returncode == 1 and "damaged" in r.stdout and "klippeye update --force" in r.stdout and "internet" not in r.stdout, r.stdout + r.stderr)
+    w.git("config", "remote.origin.url", origin + ".gone", cwd=cut)
+    r = w.run(["bash", cut_cli, "update", "--force"])
+    ok("1.201.12: ... without internet it says so, and the damaged .git stays as it was", r.returncode == 1 and "internet" in r.stdout
+       and os.path.isdir(os.path.join(cut, ".git")) and not [n for n in os.listdir(w.root) if n.startswith("git_cut.")], r.stdout + r.stderr + str(os.listdir(w.root)))
+    w.git("config", "remote.origin.url", origin, cwd=cut)
+
+    def healed(label, r):
+        ok(label, r.returncode == 0 and "Updated to release 1.0.0" in r.stdout and tree_clean_at(cut) == ["frontend/mine.txt"]   # README.md: a hand change, --force throws it away
+            and not [n for n in os.listdir(w.root) if n.startswith("git_cut.")]
+           and w.git("rev-parse", "--abbrev-ref", "HEAD", cwd=cut) == "main" and w.git("config", "core.fileMode", cwd=cut) == "false"
+           and open(os.path.join(cut, "frontend", "mine.txt")).read() == "my notes" and open(os.path.join(w.data, "ai.json")).read() == ai_before, r.stdout + r.stderr)
+
+    def tree_clean_at(folder):
+        return sorted(line.split()[-1] for line in w.git("status", "--porcelain", cwd=folder).splitlines())
+
+    healed("1.201.12: ... --force: a working checkout on the channel's version, the person's things untouched", w.run(["bash", cut_cli, "update", "--force"]))
+    open(os.path.join(cut, ".git", "HEAD"), "w").close()
+    healed("1.201.12: ... an empty .git/HEAD (git sees no repository there) is healed too", w.run(["bash", cut_cli, "update", "--force"]))
     nogit = os.path.join(w.root, "no_git")
     shutil.copytree(w.repo, nogit, symlinks=True, ignore=shutil.ignore_patterns(".git"))
     r = w.run(["bash", os.path.join(nogit, "scripts", "repair.sh")], env_extra={"KLIPPEYE_DATA": os.path.join(nogit, "data")})

@@ -793,7 +793,7 @@ comandi sono in inglese.
 | `klippeye version` | la versione installata |
 | `klippeye log` · `klippeye log notifier` | le ultime righe del log della dashboard o delle notifiche |
 | `klippeye restart` · `restart notifier` · `restart all` | riavvia i servizi |
-| `klippeye update` · `update --force` | aggiorna a mano; `--force` butta via le modifiche fatte a mano |
+| `klippeye update` · `update --force` | aggiorna a mano; `--force` butta via le modifiche fatte a mano e riscarica i dati di git se un'interruzione di corrente li ha rovinati |
 | `klippeye repair` · `repair log` | controlla subito i file del programma · dice cosa è stato ripristinato |
 | `klippeye notify test` · `notify check` | manda una notifica di prova · elenca cosa manca |
 | `klippeye password` · `password remove` | imposta · toglie la password della dashboard (anche `status`, `logout-all`, `guest-set`, `guest-remove`) |

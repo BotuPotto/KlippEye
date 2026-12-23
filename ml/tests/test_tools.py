@@ -3,7 +3,9 @@ source gives with their labels, the split by group, the alarms counted by ml/eva
 missing or broken model."""
 import csv
 import json
+import math
 import os
+import random
 import sys
 import shutil
 import tempfile
@@ -128,6 +130,19 @@ check("... while once the print has failed only the usual rest", any(b - a < 600
 check("1.135: ... a print both recorded and reviewed counted once, by its recording; a review alone kept",
       [p["id"] for p in evaluate.same_print_once([{"id": "r", "kind": "recording", "started": 1000}, {"id": "v", "kind": "review", "started": 1100},
                                                   {"id": "w", "kind": "review", "started": 5000}])] == ["r", "w"])
+
+# 1.201.12: the shipped model reads on Debian 11 (OpenCV 4.5.1) too. The numbers are what the file of 1.135.0, which still
+# had HardSigmoid, gave for the same four synthetic pictures: the logit, three numbers of the embedding and its sum / 1000
+base = os.path.join(HERE, "..", "..", "models", "base")
+check("1.201.12: models/base/model.onnx has no HardSigmoid node", b"\x22\x0bHardSigmoid" not in open(os.path.join(base, "model.onnx"), "rb").read())   # the op_type field; tensor names keep the word
+shipped, rng, got = local_model.load(base, cv2, np), random.Random(3), []
+for i in range(4):
+    score, emb = shipped.predict(synthetic.picture(i % 2 == 0, rng)[0])
+    got.append([math.log(score / (1 - score))] + ([float(emb[k]) for k in (100, 500, 1000)] + [float(emb.sum()) / 1000] if emb is not None else []))
+were = [[10.36531, 0.0, 0.0, 0.0, 0.90909], [-0.72189, -0.02766, 0.49897, -0.23158, -0.15935],
+        [10.37133, 0.0, 0.0, 0.0, 0.97429], [0.21531, -0.34065, -0.29514, 0.0, -0.13020]]
+check("... and gives the same score and embedding as before the rewrite",
+      all(len(g) == 5 and max(abs(a - b) for a, b in zip(g, w)) < 1e-4 for g, w in zip(got, were)), got)
 
 check("local_model: no folder or no model.onnx: None (the monitor works without)", local_model.load("", cv2, np) is None and local_model.load(root, cv2, np) is None)
 broken = os.path.join(root, "broken")
