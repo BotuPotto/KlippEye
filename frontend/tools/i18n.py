@@ -38,8 +38,8 @@ ITALIAN = re.compile(r"[àèéìòùÀÈÌÒÙ]|\b(il|lo|la|gli|le|di|da|del|del
                      r"|(?<![-\w.])(avviso|avvisi|nota|note|voce|voci|precedente|predefinito|foto/s|esito)(?![-\w])", re.I)   # 1.201.15: not inside a class name
 
 # 1.201.15: forms that were there once: the other form of address, European Portuguese, two broken Turkish words
-NEVER = {"cs": r"\b(zkuste|jste|vaš\w*)\b", "tr": r"\b(tutun|başlatın|çalıştırın)\b|kafasıa|kafası başı",
-         "pt": r"\b(consola|definições|ecrã|ficheiro\w*|guardad\w*|est(á|ão) a \w+r)\b"}
+NEVER = {"cs": r"\b(zkuste|jste|vaš\w*)\b", "tr": r"\b(tutun|başlatın|çalıştırın)\b|kafasıa|kafası başı|başlatca",
+         "pt": r"\b(consola|definições|ecrã|ficheiro\w*|guardad\w*|est(á|ão) a (?!(cor|par|melhor|maior|menor)\b)\w+(ar|er|ir))\b"}
 
 
 def strip_comments(src):
