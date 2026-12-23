@@ -9,7 +9,7 @@ A shaper you save stays saved, names with spaces work, and the macros KlippEye w
 - In the camera calibration, a refused move no longer leaves Klipper in relative moves. The longer idle timeout ends when you leave the page, or after 20 minutes without a tap.
 - The unload and load macros that KlippEye proposes move at most 45 mm at a time, so Klipper no longer stops the unload half way.
 - The filament change is announced without `RESPOND`, which needs a `[respond]` section in `printer.cfg`. The advice for your own macros says `{action_respond_info("…")}`.
-- Macros KlippEye wrote before stay as they are until you save them. The filament change lines are rewritten the next time you change something in **Settings › Printer functions**. A load or unload macro keeps your text: in its editor, split a move longer than 45 mm into shorter ones.
+- Macros KlippEye wrote before stay as they are until you save them. The filament change lines are written again when you save one of KlippEye's macros in **Settings › Printer functions**, or remove a command that announces the filament change and apply. A load or unload macro keeps your text: in its editor, split a move longer than 45 mm into shorter ones.
 
 ## 1.201.6
 

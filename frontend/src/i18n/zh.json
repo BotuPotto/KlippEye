@@ -2611,7 +2611,7 @@
  "current match": "当前匹配",
  "d": "天",
  "days": "天",
- "e.g. COLOR CHANGE (from M118 in your macro)": "例如 COLOR CHANGE（来自你宏中的 M118）",
+ "e.g. COLOR CHANGE": "例如 COLOR CHANGE",
  "e.g. Calibrations, Filament": "例如 校准、耗材",
  "e.g. Case light, LED strip": "例如 机箱灯、LED 灯带",
  "e.g. Grease the rails": "例如 给导轨上油",
@@ -3255,6 +3255,7 @@
  "Not imported: the main camera cannot be turned by {degrees}°. Choose this camera in the camera card's menu: there it is turned.": "未导入：主摄像头无法旋转 {degrees}°。请在摄像头卡片的菜单里选择这个摄像头：在那里它是旋转好的。",
  "Imported: {name}": "已导入：{name}",
  "Restart Klipper now?": "现在重启 Klipper 吗？",
- "The new shaper is saved and in use. Klipper still holds the old values, and any result a measurement left waiting: its next SAVE_CONFIG (a bed mesh, a Z-offset) writes them over yours. A restart reads the new ones. It turns the heaters off and the axes must be homed again.": "新的整形器已保存并在使用。Klipper 仍记着旧值以及测量后等待保存的结果：下一次 SAVE_CONFIG（热床网格、Z 偏移）会用它们覆盖你的选择。重启后它会读取新值。重启会关闭加热器，各轴需要重新归零。",
+ "Klipper still holds the old values: its next SAVE_CONFIG (a bed mesh, a Z-offset) would write them back. A restart reads the new ones. It turns the heaters off, the axes must be homed again and anything not yet saved with SAVE_CONFIG is lost.": "Klipper 中仍是旧值：下一次 SAVE_CONFIG（热床网格、Z 偏移）会把旧值写回去。重启后才读取新值。重启会关闭加热器，各轴需要重新归位，尚未用 SAVE_CONFIG 保存的内容会丢失。",
+ "Restart Klipper before saving anything else: until then SAVE_CONFIG writes the old values back.": "保存其他内容之前请先重启 Klipper：在此之前，SAVE_CONFIG 会把旧值写回去。",
  "{shaper} at {freq} for {axis} saved in {file}. Restart Klipper after the print, before saving anything else: until then SAVE_CONFIG writes the old values back.": "{axis} 轴的 {shaper}（{freq}）已保存到 {file}。请在打印结束后、保存任何其他内容之前重启 Klipper：在此之前 SAVE_CONFIG 会把旧值写回去。"
 }

@@ -558,7 +558,8 @@ scrivere il tuo, con le parole tra graffe riempite al momento dell'invio: `{file
 
 **Le tue notifiche** ne aggiunge altre: *Stampa avviata*, *Avanzamento raggiunto*, *Manca poco*, *Layer raggiunto*, *Una
 riga nella console* (parole che le tue macro scrivono con `{action_respond_info("…")}`), *Temperatura raggiunta*. Ognuna si può segnare
-come *Importante*, per farla arrivare come un allarme.
+come *Importante*, per farla arrivare come un allarme. Klipper prepara tutta la macro prima di eseguirla, quindi `{action_respond_info("…")}` scrive la riga quando
+la macro parte, ovunque si trovi; per scriverla a metà servono `RESPOND` e una sezione `[respond]` in `printer.cfg`.
 
 Se non arriva niente, sul Raspberry `klippeye notify check` elenca cosa manca e `klippeye notify test` manda una prova.
 

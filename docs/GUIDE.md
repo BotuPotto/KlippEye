@@ -543,7 +543,8 @@ text* lets you write your own, with words in braces filled in when it goes out: 
 
 **Your notifications** adds more: *Print started*, *Progress reached*, *Little time left*, *Layer reached*, *A line in the
 console* (words your macros write with `{action_respond_info("…")}`), *Temperature reached*. Each one can be marked *Important* to
-arrive as an alarm.
+arrive as an alarm. Klipper works out a whole macro before running it, so `{action_respond_info("…")}` writes its line when the
+macro starts, wherever it stands; a line that must be written half way needs `RESPOND` and a `[respond]` section in `printer.cfg`.
 
 Nothing arrives? On the Raspberry, `klippeye notify check` lists what is missing and `klippeye notify test` sends a test.
 

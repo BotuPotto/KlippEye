@@ -2655,7 +2655,7 @@
  "current match": "geçerli eşleşme",
  "d": "g",
  "days": "gün",
- "e.g. COLOR CHANGE (from M118 in your macro)": "örn. COLOR CHANGE (makronuzdaki M118'den)",
+ "e.g. COLOR CHANGE": "örn. COLOR CHANGE",
  "e.g. Calibrations, Filament": "örn. Kalibrasyonlar, Filament",
  "e.g. Case light, LED strip": "örn. Kasa ışığı, LED şerit",
  "e.g. Grease the rails": "örn. Rayları yağla",
@@ -3255,6 +3255,7 @@
  "Not imported: the main camera cannot be turned by {degrees}°. Choose this camera in the camera card's menu: there it is turned.": "İçe aktarılmadı: ana kamera {degrees}° döndürülemez. Kamera kartının menüsünden bu kamerayı seçin: orada döndürülmüştür.",
  "Imported: {name}": "İçe aktarıldı: {name}",
  "Restart Klipper now?": "Klipper şimdi yeniden başlatılsın mı?",
- "The new shaper is saved and in use. Klipper still holds the old values, and any result a measurement left waiting: its next SAVE_CONFIG (a bed mesh, a Z-offset) writes them over yours. A restart reads the new ones. It turns the heaters off and the axes must be homed again.": "Yeni shaper kaydedildi ve kullanımda. Klipper hâlâ eski değerleri ve bir ölçümün beklettiği sonucu tutuyor: sonraki SAVE_CONFIG (tabla ağı, Z ofseti) bunları sizinkilerin üzerine yazar. Yeniden başlatınca yenilerini okur. Yeniden başlatma ısıtıcıları kapatır ve eksenlerin yeniden sıfırlanması gerekir.",
+ "Klipper still holds the old values: its next SAVE_CONFIG (a bed mesh, a Z-offset) would write them back. A restart reads the new ones. It turns the heaters off, the axes must be homed again and anything not yet saved with SAVE_CONFIG is lost.": "Klipper'da hâlâ eski değerler var: bir sonraki SAVE_CONFIG (yatak ağı, Z-offset) onları geri yazar. Yeniden başlatınca yenilerini okur. Yeniden başlatma ısıtıcıları kapatır, eksenlerin yeniden sıfırlanması gerekir ve SAVE_CONFIG ile henüz kaydedilmemiş her şey kaybolur.",
+ "Restart Klipper before saving anything else: until then SAVE_CONFIG writes the old values back.": "Başka bir şey kaydetmeden önce Klipper'ı yeniden başlatın: o zamana kadar SAVE_CONFIG eski değerleri geri yazar.",
  "{shaper} at {freq} for {axis} saved in {file}. Restart Klipper after the print, before saving anything else: until then SAVE_CONFIG writes the old values back.": "{axis} için {freq} değerinde {shaper} {file} dosyasına kaydedildi. Başka bir şey kaydetmeden önce, baskıdan sonra Klipper'ı yeniden başlatın: o zamana kadar SAVE_CONFIG eski değerleri geri yazar."
 }

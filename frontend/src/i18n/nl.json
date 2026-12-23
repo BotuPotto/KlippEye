@@ -2655,7 +2655,7 @@
  "current match": "huidige treffer",
  "d": "d",
  "days": "dagen",
- "e.g. COLOR CHANGE (from M118 in your macro)": "bijv. COLOR CHANGE (uit M118 in je macro)",
+ "e.g. COLOR CHANGE": "bijv. COLOR CHANGE",
  "e.g. Calibrations, Filament": "bijv. Kalibraties, Filament",
  "e.g. Case light, LED strip": "bijv. Kastlicht, ledstrip",
  "e.g. Grease the rails": "bijv. De rails smeren",
@@ -3255,6 +3255,7 @@
  "Not imported: the main camera cannot be turned by {degrees}°. Choose this camera in the camera card's menu: there it is turned.": "Niet geïmporteerd: de hoofdcamera kan niet {degrees}° gedraaid worden. Kies deze camera in het menu van de camerakaart: daar is ze gedraaid.",
  "Imported: {name}": "Geïmporteerd: {name}",
  "Restart Klipper now?": "Klipper nu herstarten?",
- "The new shaper is saved and in use. Klipper still holds the old values, and any result a measurement left waiting: its next SAVE_CONFIG (a bed mesh, a Z-offset) writes them over yours. A restart reads the new ones. It turns the heaters off and the axes must be homed again.": "De nieuwe shaper is opgeslagen en in gebruik. Klipper houdt de oude waarden nog vast, en een meetresultaat dat nog wacht: de volgende SAVE_CONFIG (een bedmesh, een Z-offset) schrijft die over de jouwe. Na een herstart leest hij de nieuwe. De herstart zet de verwarmingen uit en de assen moeten opnieuw worden gehomed.",
+ "Klipper still holds the old values: its next SAVE_CONFIG (a bed mesh, a Z-offset) would write them back. A restart reads the new ones. It turns the heaters off, the axes must be homed again and anything not yet saved with SAVE_CONFIG is lost.": "Klipper heeft nog de oude waarden: de volgende SAVE_CONFIG (een bedmesh, een Z-offset) zou ze terugschrijven. Na een herstart leest hij de nieuwe. De herstart zet de verwarmingen uit, de assen moeten opnieuw gehomed worden en alles wat nog niet met SAVE_CONFIG is opgeslagen, gaat verloren.",
+ "Restart Klipper before saving anything else: until then SAVE_CONFIG writes the old values back.": "Herstart Klipper voordat je iets anders opslaat: tot die tijd schrijft SAVE_CONFIG de oude waarden terug.",
  "{shaper} at {freq} for {axis} saved in {file}. Restart Klipper after the print, before saving anything else: until then SAVE_CONFIG writes the old values back.": "{shaper} op {freq} voor {axis} opgeslagen in {file}. Herstart Klipper na de print, voordat je iets anders opslaat: tot dan schrijft SAVE_CONFIG de oude waarden terug."
 }

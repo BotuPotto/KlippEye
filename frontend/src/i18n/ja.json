@@ -2655,7 +2655,7 @@
  "current match": "現在の一致",
  "d": "日",
  "days": "日",
- "e.g. COLOR CHANGE (from M118 in your macro)": "例:COLOR CHANGE(マクロ内の M118 から)",
+ "e.g. COLOR CHANGE": "例: COLOR CHANGE",
  "e.g. Calibrations, Filament": "例:キャリブレーション, フィラメント",
  "e.g. Case light, LED strip": "例:ケースライト, LEDストリップ",
  "e.g. Grease the rails": "例:レールのグリス塗布",
@@ -3255,6 +3255,7 @@
  "Not imported: the main camera cannot be turned by {degrees}°. Choose this camera in the camera card's menu: there it is turned.": "インポートしませんでした。メインカメラは {degrees}° 回転できません。カメラカードのメニューでこのカメラを選んでください。そこでは回転して表示されます。",
  "Imported: {name}": "インポートしました: {name}",
  "Restart Klipper now?": "今すぐ Klipper を再起動しますか？",
- "The new shaper is saved and in use. Klipper still holds the old values, and any result a measurement left waiting: its next SAVE_CONFIG (a bed mesh, a Z-offset) writes them over yours. A restart reads the new ones. It turns the heaters off and the axes must be homed again.": "新しいシェイパーは保存され、使用中です。Klipper は以前の値と、測定で保存待ちになった結果をまだ保持しています。次の SAVE_CONFIG（ベッドメッシュ、Z オフセット）でそれらが上書きされます。再起動すると新しい値を読み込みます。再起動するとヒーターが切れ、軸の原点復帰がもう一度必要です。",
+ "Klipper still holds the old values: its next SAVE_CONFIG (a bed mesh, a Z-offset) would write them back. A restart reads the new ones. It turns the heaters off, the axes must be homed again and anything not yet saved with SAVE_CONFIG is lost.": "Klipper にはまだ古い値が残っています。次の SAVE_CONFIG（ベッドメッシュ、Zオフセット）で古い値が書き戻されます。再起動すると新しい値が読み込まれます。再起動するとヒーターが切れ、各軸の原点出しが必要になり、SAVE_CONFIG でまだ保存していないものは失われます。",
+ "Restart Klipper before saving anything else: until then SAVE_CONFIG writes the old values back.": "他のものを保存する前に Klipper を再起動してください。それまでは SAVE_CONFIG が古い値を書き戻します。",
  "{shaper} at {freq} for {axis} saved in {file}. Restart Klipper after the print, before saving anything else: until then SAVE_CONFIG writes the old values back.": "{axis} の {shaper}（{freq}）を {file} に保存しました。ほかの保存をする前に、印刷の後で Klipper を再起動してください。それまで SAVE_CONFIG は以前の値を書き戻します。"
 }

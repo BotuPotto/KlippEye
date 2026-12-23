@@ -919,6 +919,12 @@ function ShaperCard({ capabilities, lockReason, homedAxes, onGcode, onRestartKli
   const [askRestart, setAskRestart] = useState(false);
   const locked = useRef(lockReason); // read when the file is written, not when «Save» was tapped
   locked.current = lockReason;
+  const savedLine = useRef(""); // the question's first sentence: what was just saved
+  const onScreen = useRef(true);
+  useEffect(() => {
+    onScreen.current = true;
+    return () => (onScreen.current = false);
+  }, []);
   useEffect(() => {
     if (lockReason) setAskRestart(false);
   }, [lockReason]);
@@ -928,8 +934,11 @@ function ShaperCard({ capabilities, lockReason, homedAxes, onGcode, onRestartKli
       setSaved((was) => ({ ...was, [axis]: { type, freq } }));
       const values = { shaper: shaperName(type), freq: formatHz(freq), axis: axis.toUpperCase(), file: path };
       if (locked.current) return toast.notice(tx("{shaper} at {freq} for {axis} saved in {file}. Restart Klipper after the print, before saving anything else: until then SAVE_CONFIG writes the old values back.", values), 12000);
-      toast.notice(tx("{shaper} at {freq} for {axis} saved in {file}, and in use already.", values), 6000);
-      setAskRestart(true);
+      const line = tx("{shaper} at {freq} for {axis} saved in {file}, and in use already.", values);
+      // the page was swiped away while the file was written: nothing is left to ask with
+      if (!onScreen.current) return toast.notice(line + " " + tx("Restart Klipper before saving anything else: until then SAVE_CONFIG writes the old values back."), 12000);
+      savedLine.current = line;
+      setAskRestart(true); // no notice over the question: the question says it
     } catch (problem) {
       toast.notice(tx("Could not save: ") + (problem.message || String(problem)), 6000);
     }
@@ -1004,7 +1013,7 @@ function ShaperCard({ capabilities, lockReason, homedAxes, onGcode, onRestartKli
         icon: h(Icons.RotateCw),
         title: tx("Restart Klipper now?"),
         subtitle: tx("Input shaper"),
-        message: tx("The new shaper is saved and in use. Klipper still holds the old values, and any result a measurement left waiting: its next SAVE_CONFIG (a bed mesh, a Z-offset) writes them over yours. A restart reads the new ones. It turns the heaters off and the axes must be homed again."),
+        message: savedLine.current + " " + tx("Klipper still holds the old values: its next SAVE_CONFIG (a bed mesh, a Z-offset) would write them back. A restart reads the new ones. It turns the heaters off, the axes must be homed again and anything not yet saved with SAVE_CONFIG is lost."),
         confirmLabel: tx("Restart"),
         cancelLabel: tx("Later"),
         onConfirm: () => {

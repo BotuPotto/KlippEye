@@ -100,6 +100,8 @@ def later(pg, button="Più tardi"):
     asked = wait_until(lambda: dialog.count() == 1)
     text = dialog.inner_text() if dialog.count() else ""
     if asked:
+        # the question itself says what was saved and what a restart drops, and no notice lies over it
+        ok("1.201.7: the question starts with what was saved and says what is lost, with no notice over it", "salvato in" in text and "e già in uso. Klipper ha ancora" in text and "va perso" in text and pg.locator(".toast").filter(has_text="e già in uso").count() == 0, text)
         dialog.locator("button", has_text=button).click()
         wait_until(lambda: pg.locator(".confirm-card").count() == 0)
     return text
@@ -639,6 +641,24 @@ with sync_playwright() as p:
     said = lambda: "Riavvia Klipper dopo la stampa, prima di salvare altro" in pg.locator("body").inner_text()
     ok("1.201.7: during a print the message says to restart after it, before saving anything else", wait_until(said, 8), pg.locator("body").inner_text()[-600:])
     ok("... and no restart is asked", pg.locator(".confirm-card").count() == 0 and not restarts(), restarts())
+    P.close()
+
+    # 1.201.7: the page left while the file is being written: nothing can ask, the message says to restart
+    P = open_page(b, 390, 844)
+    pg, card = P.pg, P.pg.locator(".shaper-card")
+    held = []
+    pg.route("**/server/files/upload*", lambda route: held.append(route))
+    card.locator('[data-shaper-row="zv"] .shaper-row__pick').click()
+    card.locator('[data-shaper-save="zv"]').click()
+    wait_until(lambda: pg.locator(".confirm-card").count() == 1)
+    pg.locator(".confirm-card .oui-btn--primary").click()
+    wait_until(lambda: len(held) == 1)
+    pg.get_by_role("button", name="Sistema").first.click()
+    wait_until(lambda: card.count() == 0)
+    pg.unroute("**/server/files/upload*")
+    held[0].continue_() if held else None
+    said = lambda: "già in uso. Riavvia Klipper prima di salvare altro" in pg.locator("body").inner_text()
+    ok("1.201.7: the page left during the write: the message says to restart", wait_until(said, 8), pg.locator("body").inner_text()[-600:])
     P.close()
 
     # not homed: the measurement homes first
