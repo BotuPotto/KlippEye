@@ -374,6 +374,10 @@ check("... measured on whole prints kept aside: none of their pictures is in the
 check("... an imported picture is never kept aside", not any(h for k, h in zip(keys, held) if k.startswith("imp/")))
 check("... one print in five", len({k.split("/")[1] for k, h in zip(["rec/p%d/1" % i for i in range(10)], pl.held_prints(["rec/p%d/1" % i for i in range(10)])) if h}) == 2)
 check("... fewer than three prints: none can be kept aside", pl.held_prints([k for k in keys if k.split("/")[1] in "ab"]) is None)
+# recorder.py and print_review.py cut a long file name at different lengths: the same print, two ids
+long_name = "a_part_with_a_very_long_slicer_name_PLA_0.2mm_3h42m"
+both = ["rec/2026120%d-100000-%s/1" % (d, long_name[:40]) for d in (1, 2)] + ["rev/2026120%d-100000-%s/1" % (d, long_name) for d in (1, 2)]
+check("... a long file name: the recording and the answer are still one print (two prints, not four)", pl.held_prints(both) is None, pl.held_prints(both))
 twins = tempfile.mkdtemp()
 review(twins, "t1", "failed", 1000 + 12 * 60)
 shutil.copytree(os.path.join(twins, "reviews", "t1"), os.path.join(twins, "reviews", "t2"))

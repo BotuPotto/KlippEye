@@ -2748,7 +2748,7 @@
  "no app published": "公開されたアプリがありません",
  "no camera fits these points: check that each tap is on the nozzle tip": "これらの点に合うカメラがありません。各タップがノズルの先端にあるか確認してください",
  "no content": "内容なし",
- "no failed print marked": "失敗した印刷のマークなし",
+ "no failed print with a known moment": "時点がわかる失敗はありません",
  "no files": "ファイルなし",
  "no key": "キーなし",
  "no key saved for this service": "このサービスのキーが保存されていません",

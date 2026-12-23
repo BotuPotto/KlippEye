@@ -2702,7 +2702,7 @@
  "no app published": "aucune app publiée",
  "no camera fits these points: check that each tap is on the nozzle tip": "aucune caméra ne correspond à ces points : vérifiez que chaque appui est sur la pointe de la buse",
  "no content": "aucun contenu",
- "no failed print marked": "aucune impression échouée marquée",
+ "no failed print with a known moment": "aucun échec dont le moment est connu",
  "no files": "aucun fichier",
  "no key": "pas de clé",
  "no key saved for this service": "aucune clé enregistrée pour ce service",

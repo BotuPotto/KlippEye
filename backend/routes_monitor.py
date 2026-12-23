@@ -354,6 +354,8 @@ def api_print_review_answer(rid):
             try:
                 when = answer["failed_at"]
                 outcome = answer["outcome"]
+                if outcome == "failed" and when is None and (session.get("label") or {}).get("failed_at") is not None:
+                    continue   # the moment marked on the recording says more than an answer without one
                 if outcome == "failed" and when is not None:   # no moment: none for the recording either, nothing is learned
                     if when < began - 1:
                         when = began   # the failure was before this part: all of it

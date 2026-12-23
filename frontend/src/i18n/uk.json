@@ -2702,7 +2702,7 @@
  "no app published": "застосунок не опубліковано",
  "no camera fits these points: check that each tap is on the nozzle tip": "жодна камера не підходить до цих точок: перевірте, що кожне натискання — на кінчику сопла",
  "no content": "немає вмісту",
- "no failed print marked": "немає позначених невдалих друків",
+ "no failed print with a known moment": "немає невдач із відомим моментом",
  "no files": "немає файлів",
  "no key": "немає ключа",
  "no key saved for this service": "для цієї служби не збережено ключ",

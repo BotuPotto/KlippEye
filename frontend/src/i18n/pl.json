@@ -2702,7 +2702,7 @@
  "no app published": "nie opublikowano aplikacji",
  "no camera fits these points: check that each tap is on the nozzle tip": "żadna kamera nie pasuje do tych punktów: sprawdź, czy każde dotknięcie jest na czubku dyszy",
  "no content": "brak zawartości",
- "no failed print marked": "nie oznaczono żadnego nieudanego wydruku",
+ "no failed print with a known moment": "brak porażek o znanym momencie",
  "no files": "brak plików",
  "no key": "brak klucza",
  "no key saved for this service": "brak zapisanego klucza dla tej usługi",

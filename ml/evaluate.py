@@ -111,7 +111,8 @@ def count(results, times_of):
     """-> (false alarms an hour on fine prints, false alarms, fine hours, caught, failed, median delay or None)."""
     fine_hours, false_alarms, caught, failed, delays = 0.0, 0, 0, 0, []
     for one in results:
-        if not one["scored"]:
+        # 1.201.10: failed, from when not known: an alarm cannot be told caught or false (as scripts/replay.py)
+        if not one["scored"] or (one["outcome"] != "ok" and one["failed_at"] is None):
             continue
         times = times_of(one["scored"])
         span = (one["scored"][-1][0] - one["scored"][0][0]) / 3600.0
@@ -121,14 +122,12 @@ def count(results, times_of):
         else:
             failed += 1
             moment = one["failed_at"]
-            after = [t for t in times if moment is None or t >= moment - 30]
-            before = [t for t in times if moment is not None and t < moment - 30]
-            false_alarms += len(before)
-            fine_hours += ((moment - one["scored"][0][0]) / 3600.0) if moment else 0.0
+            after = [t for t in times if t >= moment - 30]
+            false_alarms += len(times) - len(after)
+            fine_hours += (moment - one["scored"][0][0]) / 3600.0
             if after:
                 caught += 1
-                if moment is not None:
-                    delays.append(max(0.0, after[0] - moment))
+                delays.append(max(0.0, after[0] - moment))
     delays.sort()
     per_hour = false_alarms / fine_hours if fine_hours > 0 else 0.0
     return per_hour, false_alarms, fine_hours, caught, failed, (delays[len(delays) // 2] if delays else None)

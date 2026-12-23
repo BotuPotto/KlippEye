@@ -1366,17 +1366,34 @@ def personal_stale():
     return layer.get("version") != model.version or tuple(layer.get("view") or ()) != tuple(view or ())
 
 
+_train_lock = threading.Lock()
+_training = {"busy": False, "again": None}
+
+
 def train_personal_later(why=""):
     """Trains the personal layer again in the background (after an answer, an import, a new base model): only when it
-    is on and there is a model; one training at a time."""
-    if not (personal.enabled and local_ai.model is not None) or personal.training:
+    is on and there is a model; one training at a time. 1.201.10: asked while one runs (a label taken back), it trains
+    once more when that one ends. -> whether it starts now."""
+    if not (personal.enabled and local_ai.model is not None):
         return False
+    with _train_lock:
+        if _training["busy"]:
+            _training["again"] = why
+            return False
+        _training["busy"] = True
 
-    def run():
-        personal.view = personal_view()   # 1.130: the examples looked at as the monitor looks: the bed
-        info = personal.train(local_ai.model)
-        print("[PERSONAL] trained%s: %s" % (" (" + why + ")" if why else "", {k: info.get(k) for k in ("trained", "examples", "failed", "fine", "error")}))
-    threading.Thread(target=run, daemon=True).start()
+    def run(why):
+        while why is not None:
+            try:
+                personal.view = personal_view()   # 1.130: the examples looked at as the monitor looks: the bed
+                info = personal.train(local_ai.model)
+                print("[PERSONAL] trained%s: %s" % (" (" + why + ")" if why else "", {k: info.get(k) for k in ("trained", "examples", "failed", "fine", "error")}))
+            except Exception as error:  # a help only
+                print("[PERSONAL] not trained: %s" % error)
+            with _train_lock:
+                why, _training["again"] = _training["again"], None
+                _training["busy"] = why is not None
+    threading.Thread(target=run, args=(why,), daemon=True).start()
     return True
 
 

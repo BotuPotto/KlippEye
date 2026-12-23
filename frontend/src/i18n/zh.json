@@ -2702,7 +2702,7 @@
  "no app published": "未发布应用",
  "no camera fits these points: check that each tap is on the nozzle tip": "没有摄像头能吻合这些点：请检查每次点击是否都在喷嘴尖端",
  "no content": "无内容",
- "no failed print marked": "未标记失败的打印",
+ "no failed print with a known moment": "没有已知出错时刻的失败打印",
  "no files": "无文件",
  "no key": "无密钥",
  "no key saved for this service": "没有为此服务保存密钥",

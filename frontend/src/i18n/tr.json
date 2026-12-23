@@ -2748,7 +2748,7 @@
  "no app published": "yayınlanmış uygulama yok",
  "no camera fits these points: check that each tap is on the nozzle tip": "bu noktalara uyan kamera yok: her dokunuşun nozul ucunda olduğunu kontrol et",
  "no content": "içerik yok",
- "no failed print marked": "işaretlenmiş başarısız baskı yok",
+ "no failed print with a known moment": "anı bilinen başarısız baskı yok",
  "no files": "dosya yok",
  "no key": "anahtar yok",
  "no key saved for this service": "bu hizmet için kayıtlı anahtar yok",

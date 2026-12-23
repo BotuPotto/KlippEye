@@ -2748,7 +2748,7 @@
  "no app published": "není publikována žádná aplikace",
  "no camera fits these points: check that each tap is on the nozzle tip": "žádná kamera těmto bodům neodpovídá: zkontroluj, že každé klepnutí je na špičce trysky",
  "no content": "žádný obsah",
- "no failed print marked": "není označen žádný selhaný tisk",
+ "no failed print with a known moment": "žádný nezdar se známým okamžikem",
  "no files": "žádné soubory",
  "no key": "žádný klíč",
  "no key saved for this service": "pro tuto službu není uložený žádný klíč",

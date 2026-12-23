@@ -840,7 +840,7 @@ check("1.201.10: the label taken away: its copies are gone and the layer trains 
 mj.monitor.reviews.observe("printing", "y.gcode", _T)
 mj.monitor.reviews.observe("cancelled", "", _T + 3000)
 _rid = mj.monitor.reviews.pending(_T + 3100)["id"]
-cj.post("/api/recordings/%s/label" % _sid, json={"outcome": "ok"})
+mj.monitor.recorder.set_label(_sid, "ok")   # not the route: its copy thread would race the rename
 os.rename(os.path.join(mj.monitor.recorder.root, _sid), os.path.join(mj.monitor.recorder.root, _rid))
 _s = json.load(open(os.path.join(mj.monitor.recorder.root, _rid, "session.json")))
 json.dump(dict(_s, id=_rid, file="y.gcode"), open(os.path.join(mj.monitor.recorder.root, _rid, "session.json"), "w"))
@@ -856,4 +856,8 @@ r = cj.post("/api/recordings/%s/label" % _rid, json={"outcome": "failed", "faile
 check("... the recording's own route takes «failed» with no moment too", r.status_code == 200 and r.get_json()["label"]["failed_at"] is None, r.get_json())
 r = cj.post("/api/recordings/%s/label" % _rid, json={"outcome": "failed", "failed_at": 5})
 check("... a moment outside the recording is still refused", r.status_code == 400, r.get_json())
+cj.post("/api/recordings/%s/label" % _rid, json={"outcome": "failed", "failed_at": _T + 600})
+r = cj.post("/api/print/review/" + _rid, json={"outcome": "failed", "problems": ["spaghetti"], "failed_at": None})
+_label = mj.monitor.recorder.load(_rid)["label"]
+check("... the moment marked on the recording is kept when the answer has none", r.status_code == 200 and _label["outcome"] == "failed" and _label["failed_at"] == round(_T + 600, 2), _label)
 finish()

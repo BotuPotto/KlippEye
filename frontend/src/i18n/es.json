@@ -2702,7 +2702,7 @@
  "no app published": "ninguna app publicada",
  "no camera fits these points: check that each tap is on the nozzle tip": "ninguna cámara encaja con estos puntos: comprueba que cada toque está en la punta de la boquilla",
  "no content": "sin contenido",
- "no failed print marked": "ninguna impresión fallida marcada",
+ "no failed print with a known moment": "ningún fallo con momento conocido",
  "no files": "sin archivos",
  "no key": "sin clave",
  "no key saved for this service": "no hay clave guardada para este servicio",

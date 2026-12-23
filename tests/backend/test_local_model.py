@@ -381,6 +381,36 @@ _on = _det.local_state["score"]
 check("1.107: switched on, the personal layer's rating is blended with the base model's (off: the base model's alone)",
       _lb.monitor.personal.enabled is True and _off == 20.0 and abs(_on - 59.98) < 0.1, (_off, _on))
 check("... switching it on starts a training", _trained_on == ["switched on"], _trained_on)
+import threading as _threading  # noqa: E402
+_runs, _gate, _real_train = [], _threading.Event(), _lb.monitor.personal.train
+
+
+def _slow_train(model):
+    _lb.monitor.personal.training = True
+    _runs.append(1)
+    _gate.wait(10)
+    _lb.monitor.personal.training = False
+    return {}
+
+
+def _until(count):
+    for _ in range(100):
+        if len(_runs) >= count:
+            break
+        time.sleep(0.05)
+    return len(_runs)
+
+
+_lb.monitor.personal.train = _slow_train
+_lb.monitor.train_personal_later("labelled")
+_until(1)
+_lb.monitor.train_personal_later("cleared")
+_lb.monitor.train_personal_later("cleared again")
+_gate.set()
+_until(2)
+time.sleep(0.3)
+check("1.201.10: asked while a training runs: it trains once more when that one ends (not once for each)", len(_runs) == 2, len(_runs))
+_lb.monitor.personal.train = _real_train
 _lb.monitor.personal.layer = None
 _r = _lc.get("/api/local_model/personal/export")
 import zipfile as _zf

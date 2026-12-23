@@ -5,10 +5,11 @@
 The monitor learns only from what you said, and finds the walls of a part without object labels.
 
 - When you clear a print's label, or change it, the personal layer forgets what the old answer had taught it.
-- «It failed» without a moment now teaches nothing. Before, every picture of that print went in as a fine one.
+- «It failed» without a moment now teaches nothing. Before, every picture of that print went in as a fine one. A moment you had already marked on the recording stays.
 - A power cut while recording no longer hides the whole recording from the personal layer.
 - A part with straight walls gets its expected zone, so its own walls no longer raise false alarms.
 - The «right N% of the times» figure is now measured on whole prints the layer did not learn from. When there are too few prints for that, the page says «not measured».
+- «Measure now» leaves a failed print with no moment out of «Failures caught», since it cannot tell whether an alarm caught it.
 - The page of a finished recording reads it once instead of every 30 seconds.
 
 ## 1.201.9

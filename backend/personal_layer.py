@@ -197,9 +197,9 @@ def fit(np, x, y, l2=1e-3, steps=400, lr=0.5):
 def held_prints(keys):
     """1.201.10: which examples are kept aside to measure the layer: whole prints, one in five and at least one, the
     newest first (the pictures of a print are much alike: one in five of the pictures measured the layer on the
-    neighbours of its own training). A recording and the answer for the same print have the same id. Imported pictures
-    are never kept aside. -> a list of True/False, or None with fewer than three prints."""
-    prints = [None if key.startswith("imp/") else key.split("/")[1] for key in keys]
+    neighbours of its own training). A print is told by the time its id starts with: a recording and its answer cut a
+    long file name at different lengths. Imported pictures are never kept aside. -> a list of True/False, or None with fewer than three prints."""
+    prints = [None if key.startswith("imp/") else key.split("/")[1][:15] for key in keys]
     names = sorted({name for name in prints if name})
     if len(names) < 3:
         return None

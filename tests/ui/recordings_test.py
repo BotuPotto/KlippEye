@@ -384,6 +384,19 @@ with sync_playwright() as p:
         ok("1.201.10: %s: read %s" % (sid, "once" if ended else "again every 30 s"), len(asked) == 1 if ended else len(asked) >= 3, len(asked))
         P.ctx.close()
 
+    # --- 1.201.10: only a failed print without its moment: the line says so, and fits at 320 px
+    mock.reset()
+    mock.set(recordings=SESSIONS, measure_result=dict(RESULT, total=dict(RESULT["total"], failures=0, seen=0, average_delay_s=None)))
+    P = Page(b, mock, 320, 700, wide_font=True)
+    CUR[0] = P
+    P.goto("home", 1400)
+    open_recordings(P)
+    P.pg.locator('[data-measure="start"]').click()
+    ok("1.201.10: no failed print with a known moment: «Failures caught» says that, not that none was marked",
+       wait_until(lambda: "nessuna stampa fallita con un momento noto" in body(P), 8), body(P)[-700:])
+    ok("... nothing sideways at 320 px", overflow(P) <= 0, overflow(P))
+    P.ctx.close()
+
     # --- English
     mock.reset()
     P = Page(b, mock, 390, 844, locale="en-US")
