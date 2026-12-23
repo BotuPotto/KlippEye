@@ -109,7 +109,7 @@ function useConsoleFeed(onStore, onDrop) {
         };
         socket.onclose = () => {
           socketLive = false;
-          if (!closed && opened) onDrop(); // 1.201.8: a quick restart of Moonraker falls between two looks at Klipper
+          if (!closed && opened) onDrop(); // 1.201.11: a quick restart of Moonraker falls between two looks at Klipper
           if (!closed) retryTimer = setTimeout(connect, WEBSOCKET_RETRY_MS);
         };
         socket.onerror = () => {

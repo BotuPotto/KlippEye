@@ -239,7 +239,7 @@ function watchAnswers(resumed) {
  * asks for the data and calls `set(next)`; `onSet(before, next)` sees every change first. `refresh()` reads at once; `patch(fn)`
  * shows a change before the next reading confirms it. Read it with useSyncExternalStore(store.subscribe, store.snapshot).
  */
-function polledStore(initial, ms, read, onSet) {
+function polledStore(initial, ms, read, onSet, onStart) {
   const listeners = new Set();
   let state = initial;
   let users = 0;
@@ -257,7 +257,10 @@ function polledStore(initial, ms, read, onSet) {
     patch: (fn) => set(fn(state)),
     use() {
       users++;
-      if (users === 1) stop = startPolling(() => read(state, set), ms);
+      if (users === 1) {
+        if (onStart) onStart(); // 1.201.11: what `read` keeps outside the state is forgotten like the rest of it
+        stop = startPolling(() => read(state, set), ms);
+      }
       return () => {
         users--;
         if (users === 0 && stop) {

@@ -10114,7 +10114,7 @@ function watchAnswers(resumed) {
  * asks for the data and calls `set(next)`; `onSet(before, next)` sees every change first. `refresh()` reads at once; `patch(fn)`
  * shows a change before the next reading confirms it. Read it with useSyncExternalStore(store.subscribe, store.snapshot).
  */
-function polledStore(initial, ms, read, onSet) {
+function polledStore(initial, ms, read, onSet, onStart) {
   const listeners = new Set();
   let state = initial;
   let users = 0;
@@ -10132,7 +10132,10 @@ function polledStore(initial, ms, read, onSet) {
     patch: (fn) => set(fn(state)),
     use() {
       users++;
-      if (users === 1) stop = startPolling(() => read(state, set), ms);
+      if (users === 1) {
+        if (onStart) onStart(); // 1.201.11: what `read` keeps outside the state is forgotten like the rest of it
+        stop = startPolling(() => read(state, set), ms);
+      }
       return () => {
         users--;
         if (users === 0 && stop) {
@@ -20581,7 +20584,7 @@ function useConsoleFeed(onStore, onDrop) {
         };
         socket.onclose = () => {
           socketLive = false;
-          if (!closed && opened) onDrop(); // 1.201.8: a quick restart of Moonraker falls between two looks at Klipper
+          if (!closed && opened) onDrop(); // 1.201.11: a quick restart of Moonraker falls between two looks at Klipper
           if (!closed) retryTimer = setTimeout(connect, WEBSOCKET_RETRY_MS);
         };
         socket.onerror = () => {
@@ -23870,8 +23873,8 @@ const jobQueueApi = {
  * [job_queue] automatic_transition, read once. false (Moonraker's default): each job waits for the person, «start» prints one
  * and only when the printer is free, adding never prints. null: not known (a failed read, a guest), and nothing changes.
  */
-// Read once; again after a failed read (with a pause) and when Klipper's watch announces «ready»: after a fault, or after nobody answered.
-// shortcut: a restart of Moonraker that falls between two looks (4 s) without a websocket (port 8085) is missed; a reload reads it
+// Read once each time the queue comes on screen; again after a failed read (with a pause) and when Klipper's watch announces «ready».
+// shortcut: a page that stays on the queue on port 8085 (no websocket) misses a quick restart made elsewhere; leaving it reads again
 let queueAutomaticAsk = null;
 let queueAutomaticFailedAt = 0;
 function readQueueAutomatic() {
@@ -23885,10 +23888,11 @@ function readQueueAutomatic() {
       });
   return queueAutomaticAsk || Promise.resolve(null);
 }
-onKlipperReady(() => {
+function forgetQueueAutomatic() {
   queueAutomaticAsk = null;
   queueAutomaticFailedAt = 0;
-});
+}
+onKlipperReady(forgetQueueAutomatic);
 
 const jobQueueStore = polledStore({ available: null, jobs: [], state: "", automatic: null, error: null }, QUEUE_POLL_MS, async (state, set) => {
   try {
@@ -23899,7 +23903,7 @@ const jobQueueStore = polledStore({ available: null, jobs: [], state: "", automa
   } catch (error) {
     set({ ...state, error: error.message || tx("Error") });
   }
-});
+}, undefined, forgetQueueAutomatic);
 
 function useJobQueue() {
   useEffect(() => jobQueueStore.use(), []);

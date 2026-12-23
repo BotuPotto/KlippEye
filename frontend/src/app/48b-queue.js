@@ -47,8 +47,8 @@ const jobQueueApi = {
  * [job_queue] automatic_transition, read once. false (Moonraker's default): each job waits for the person, «start» prints one
  * and only when the printer is free, adding never prints. null: not known (a failed read, a guest), and nothing changes.
  */
-// Read once; again after a failed read (with a pause) and when Klipper's watch announces «ready»: after a fault, or after nobody answered.
-// shortcut: a restart of Moonraker that falls between two looks (4 s) without a websocket (port 8085) is missed; a reload reads it
+// Read once each time the queue comes on screen; again after a failed read (with a pause) and when Klipper's watch announces «ready».
+// shortcut: a page that stays on the queue on port 8085 (no websocket) misses a quick restart made elsewhere; leaving it reads again
 let queueAutomaticAsk = null;
 let queueAutomaticFailedAt = 0;
 function readQueueAutomatic() {
@@ -62,10 +62,11 @@ function readQueueAutomatic() {
       });
   return queueAutomaticAsk || Promise.resolve(null);
 }
-onKlipperReady(() => {
+function forgetQueueAutomatic() {
   queueAutomaticAsk = null;
   queueAutomaticFailedAt = 0;
-});
+}
+onKlipperReady(forgetQueueAutomatic);
 
 const jobQueueStore = polledStore({ available: null, jobs: [], state: "", automatic: null, error: null }, QUEUE_POLL_MS, async (state, set) => {
   try {
@@ -76,7 +77,7 @@ const jobQueueStore = polledStore({ available: null, jobs: [], state: "", automa
   } catch (error) {
     set({ ...state, error: error.message || tx("Error") });
   }
-});
+}, undefined, forgetQueueAutomatic);
 
 function useJobQueue() {
   useEffect(() => jobQueueStore.use(), []);

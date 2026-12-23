@@ -14,6 +14,7 @@ If KlippEye is on port 80 (the address without `:8085`), run `klippeye web main`
 - The HTTPS certificate now lasts 800 days and is made again before it runs out, so iPhones and Macs can accept it. If HTTPS is on, you get a new certificate at this update. Each browser warns once, and the Android app says the certificate changed: open **Addresses** and save.
 - A damaged HTTPS settings file no longer stops KlippEye from starting.
 - A second printer's KlippEye no longer sends you to port 8085 when you switch HTTPS off.
+- After you change `automatic_transition` in `moonraker.conf`, the print queue follows without reloading the page. If it is already on screen, go to another page and back.
 
 ## 1.201.10
 

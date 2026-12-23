@@ -183,7 +183,26 @@ with sync_playwright() as p:
     P.pg.locator("[data-home-queue]").screenshot(path=out + "/home320.png")
     P.close()
 
-    # ---- 1.201.8: Moonraker restarts with automatic_transition switched on, the page stays open
+    # ---- 1.201.11: no websocket, no outage seen (port 8085): the setting changes, the person leaves the page and comes back
+    for w, h in ((390, 844), (1440, 900)):
+        mock.reset()
+        mock.set(queue_on=True, queue=[job(1, B)])
+        P = Page(b, mock, w, h)
+        CUR[0] = P
+        P.goto("files", 2400)
+        card = P.pg.locator(".queue-card")
+        wait_until(lambda: "Ogni lavoro ti aspetta" in card.inner_text())
+        P.take_reqs()
+        P.pg.wait_for_timeout(9000)
+        ok("1.201.11: %d px: the queue's setting is not read again while the page stays" % w, not any(r["u"].startswith("/server/config") for r in P.take_reqs()))
+        mock.set(queue_automatic=True)
+        P.pg.locator('[data-tab="config"]').click()
+        P.pg.wait_for_timeout(600)
+        P.pg.locator('[data-tab="files"]').click()
+        ok("... another page and back: the card follows", wait_until(lambda: "Ogni lavoro ti aspetta" not in card.inner_text() and card.count() == 1), card.inner_text() if card.count() else "no card")
+        P.close()
+
+    # ---- 1.201.11: Moonraker restarts with automatic_transition switched on, the page stays open
     mock.reset()
     mock.set(queue_on=True, queue=[job(1, B)])
     P = Page(b, mock, 390, 844)
@@ -197,7 +216,7 @@ with sync_playwright() as p:
     sockets[-1].close()
     P.pg.wait_for_timeout(1200)
     mock.set(moonraker_down=False)
-    ok("1.201.8: after a restart of Moonraker the open page reads the queue's setting again", wait_until(lambda: "Ogni lavoro ti aspetta" not in card.inner_text(), 20), card.inner_text())
+    ok("1.201.11: after a restart of Moonraker the open page reads the queue's setting again", wait_until(lambda: "Ogni lavoro ti aspetta" not in card.inner_text(), 20), card.inner_text())
     P.close()
 
     # ---- 1.201.8: «Down» while another row is leaving moves the row that was tapped
