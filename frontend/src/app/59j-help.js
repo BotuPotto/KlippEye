@@ -453,8 +453,8 @@ function HelpLayer() {
         h(
           "div",
           { className: "help-sheet", "data-help-open": state.page },
-          h("div", { className: "help-sheet__head" }, h("span", { className: "help-sheet__mark", "aria-hidden": "true" }, "?"), h("div", { className: "help-sheet__title" }, guide.title), h("button", { type: "button", className: "header-btn drawer__btn", "aria-label": tx("Close"), onClick: closeHelp }, h(Icons.Close))),
-          h("div", { className: "help-sheet__body" }, guide.sections.map((section) => h(HelpSection, { key: section.id, section, highlight: state.section === section.id }))),
+          h("div", { className: "help-sheet__head" }, h("span", { className: "help-sheet__mark", "aria-hidden": "true" }, "?"), h("h2", { className: "help-sheet__title" }, guide.title), h("button", { type: "button", className: "header-btn drawer__btn", "aria-label": tx("Close"), onClick: closeHelp }, h(Icons.Close))),
+          h("div", { className: "help-sheet__body", tabIndex: 0 }, guide.sections.map((section) => h(HelpSection, { key: section.id, section, highlight: state.section === section.id }))),
         ),
       ),
   );

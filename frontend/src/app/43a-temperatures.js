@@ -436,6 +436,7 @@ function TempTargetDialog({ name, value, max, onClose }) {
 
 function TemperatureRow({ name, reading, color, hidden, onToggle, onEdit }) {
   const fmt = (value) => (value === null || value === undefined ? "--" : formatNumber(value, 1) + "°");
+  const targetText = reading.target > 0 ? Math.round(reading.target) + "°" : tx("off");
   return h(
     "div",
     { className: cx("temp-row", hidden && "is-hidden"), "data-temp": name },
@@ -448,7 +449,7 @@ function TemperatureRow({ name, reading, color, hidden, onToggle, onEdit }) {
     h("span", { className: "temp-row__power" }, hasPower(name) && reading.power !== null && reading.power !== undefined ? Math.round(reading.power * 100) + "%" : ""),
     h("span", { className: "temp-row__value" }, fmt(reading.temp)),
     hasTarget(name)
-      ? h("button", { type: "button", className: "temp-row__target", "aria-label": tx("Change the target of {name}", { name: tempLabel(name) }), onClick: onEdit }, reading.target > 0 ? Math.round(reading.target) + "°" : tx("off"))
+      ? h("button", { type: "button", className: "temp-row__target", "aria-label": targetText + ", " + tx("Change the target of {name}", { name: tempLabel(name) }), onClick: onEdit }, targetText)
       : h("span", { className: "temp-row__target temp-row__target--none" }),
   );
 }

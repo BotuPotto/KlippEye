@@ -245,6 +245,21 @@ with sync_playwright() as p:
         frame = [x, y, 0.0] if t["kind"] == "nozzle" else [t["x"], t["y"], t["height"] - z]
         u, v = truth(frame)
         img = pg.locator(".cal-pick .cal-frame__img")
+        if n == 0:   # 1.201.17: the magnifier with the keyboard alone
+            frame_box = pg.locator(".cal-pick .cal-frame")
+            line = pg.locator(".cal-pick .cal-frame .cal-cross--tap line").first
+            focused = "e => e === document.activeElement"
+            frame_box.focus()
+            pg.keyboard.press("Enter")
+            wait(pg, lambda: pg.locator(".cal-loupe").count() == 1)
+            ok("1.201.17: Enter on the picture opens the magnifier, which takes the focus", pg.locator(".cal-loupe").count() == 1 and pg.locator(".cal-loupe").evaluate(focused))
+            was = float(line.get_attribute("x1"))
+            pg.keyboard.press("ArrowRight")
+            wait(pg, lambda: float(line.get_attribute("x1")) != was, 3)
+            ok("... an arrow moves the point", float(line.get_attribute("x1")) != was, was)
+            pg.keyboard.press("Escape")
+            wait(pg, lambda: pg.locator(".cal-loupe").count() == 0)
+            ok("... Escape closes it, not the page, and the picture has the focus again", pg.locator(".cal-loupe").count() == 0 and pg.locator(".drawer .cal-pick").count() == 1 and frame_box.evaluate(focused) and t["id"] not in (b.camera_cal.draft.get("points") or {}))
         click_fraction(pg, img, u + 0.01, v - 0.012)   # a first, rough tap
         wait(pg, lambda: pg.locator(".cal-loupe").count() == 1)
         loupe = pg.locator(".cal-loupe")

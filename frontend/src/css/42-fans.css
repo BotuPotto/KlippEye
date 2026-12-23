@@ -109,7 +109,12 @@
   display: flex;
   align-items: center;
   gap: 14px;
+  width: 100%;
   padding: 12px 16px;
+  border: 0;
+  font: inherit;
+  color: inherit;
+  text-align: left;
   background: var(--oui-surface-2);
   border-radius: var(--oui-r-tile);
   transition: background var(--oui-dur-base) var(--oui-ease);

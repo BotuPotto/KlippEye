@@ -209,7 +209,7 @@ function MaintenanceRow({ item, totals, onDone, onEdit }) {
       "button",
       { type: "button", className: "maintenance-row__main", onClick: () => onEdit(item), title: tx("Change") },
       h("span", { className: "maintenance-row__head" }, h("span", { className: "maintenance-row__name" }, item.name), h("span", { className: cx("oui-badge", badge[0]) }, badge[1])),
-      h("span", { className: "maintenance-row__bar", role: "progressbar", "aria-valuemin": 0, "aria-valuemax": 100, "aria-valuenow": Math.round(Math.min(1, progress.share) * 100) }, h("span", { style: { width: Math.min(100, progress.share * 100) + "%" } })),
+      h("span", { className: "maintenance-row__bar", ...progressAria(progress.share * 100, item.name) }, h("span", { style: { width: Math.min(100, progress.share * 100) + "%" } })),
       h("span", { className: "maintenance-row__meta" }, progress.parts.map(maintenancePartText).join(" · ")),
       item.note && h("span", { className: "maintenance-row__note" }, item.note),
     ),

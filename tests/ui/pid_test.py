@@ -76,6 +76,7 @@ with sync_playwright() as p:
     open_heater(P, 0)
     pg.click("[data-pid-open]"); pg.wait_for_selector("[data-pid-dialog]"); pg.wait_for_timeout(500)
     ok("1.169.0: the target starts at the first material's temperature (210)", pg.input_value("[data-pid-target]") == "210", pg.input_value("[data-pid-target]"))
+    ok("1.201.17: ... the box is named by its caption", pg.evaluate("() => document.querySelector('[data-pid-target]').labels.length === 1"))
     ok("1.169.0: the hotend's dialog tells to set the part fan first", pg.locator("[data-pid-fan]").count() == 1)
     ok("1.169.0: opening the dialog sent nothing", pid_log() == [], pid_log())
     pg.click("[data-pid-start]"); pg.wait_for_selector(".confirm-card"); pg.wait_for_timeout(400)

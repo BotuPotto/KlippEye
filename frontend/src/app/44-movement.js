@@ -186,28 +186,62 @@ function JogPad({ onJog, onHomeAll, onPark, steps = MOTION_BASE_STEPS }) {
       pressTimer.current = null;
     }
   };
+  const keyHeld = useRef(false); // 1.201.17: Enter and Space press the home button as a finger does, hold included
+  const pointerHomed = useRef(false); // the click that follows a finger's release is not a second press
+  const press = () => {
+    wasLongPress.current = false;
+    pointerHomed.current = false;
+    stopTimer();
+    if (onPark) pressTimer.current = window.setTimeout(() => {
+      wasLongPress.current = true;
+      onPark();
+      try {
+        navigator.vibrate && navigator.vibrate(VIBRATE_MS);
+      } catch (err) {}
+    }, LONG_PRESS_MS);
+  };
+  const release = () => {
+    stopTimer();
+    if (!wasLongPress.current) onHomeAll();
+    wasLongPress.current = false;
+  };
+  const isKey = (e) => e.key === "Enter" || e.key === " ";
   const gestures = {
-    onPointerDown: (e) => {
-      wasLongPress.current = false;
+    onKeyDown: (e) => {
+      if (!isKey(e)) return;
+      e.preventDefault();
+      if (e.repeat) return;
+      keyHeld.current = true;
+      press();
+    },
+    onKeyUp: (e) => {
+      if (!isKey(e)) return;
+      e.preventDefault();
+      if (!keyHeld.current) return; // pressed somewhere else (a dialog that closed on this key)
+      keyHeld.current = false;
+      release();
+    },
+    onBlur: () => {
+      keyHeld.current = false;
       stopTimer();
-      if (onPark) pressTimer.current = window.setTimeout(() => {
-        wasLongPress.current = true;
-        onPark();
-        try {
-          navigator.vibrate && navigator.vibrate(VIBRATE_MS);
-        } catch (err) {}
-      }, LONG_PRESS_MS);
+    },
+    // a screen reader's activate comes as a click with no pointer and no key
+    onClick: (e) => {
+      if (e.detail === 0 && !pointerHomed.current) onHomeAll();
+      pointerHomed.current = false;
+    },
+    onPointerDown: (e) => {
+      press();
       try {
         e.currentTarget.setPointerCapture?.(e.pointerId);
       } catch (err) {}
     },
     onPointerUp: (e) => {
-      stopTimer();
       try {
         e.currentTarget.releasePointerCapture?.(e.pointerId);
       } catch (err) {}
-      if (!wasLongPress.current) onHomeAll();
-      wasLongPress.current = false;
+      pointerHomed.current = true;
+      release();
     },
     onPointerCancel: () => {
       stopTimer();
@@ -227,7 +261,15 @@ function JogPad({ onJog, onHomeAll, onPark, steps = MOTION_BASE_STEPS }) {
         d: ringSegmentPath(ring.from, ring.to, q.a0, q.a1, PAD_CUT * Math.max(1, 0.85 / scale)),
         className: ring.className,
         "data-jog": q.axis + (q.sign > 0 ? "+" : "-") + ring.step,
+        role: "button",
+        tabIndex: 0,
+        "aria-label": q.axis + " " + (q.sign > 0 ? "+" : "\u2212") + formatNumber(ring.step),
         onClick: () => onJog(q.axis, q.sign * ring.step),
+        onKeyDown: (e) => {
+          if (e.key !== "Enter" && e.key !== " ") return;
+          e.preventDefault();
+          if (!e.repeat) onJog(q.axis, q.sign * ring.step);
+        },
       }),
     );
 
@@ -296,7 +338,7 @@ function ZControls({ onJog, steps = MOTION_BASE_STEPS, zMoves = null }) {
   const { up, down } = zButtons(steps, zMoves);
   const compact = steps.length > 2;
   const button = (spec) =>
-    h("button", { key: spec.label, disabled: !zMoves, onClick: () => onJog("Z", spec.delta), title: "Z" + signed(spec.delta), "data-z": signed(spec.delta), className: cx("z-btn", spec.big && "z-btn--big", compact && "z-btn--compact") }, spec.label);
+    h("button", { key: spec.label, disabled: !zMoves, onClick: () => onJog("Z", spec.delta), onKeyDown: noKeyRepeat, title: "Z" + signed(spec.delta), "data-z": signed(spec.delta), className: cx("z-btn", spec.big && "z-btn--big", compact && "z-btn--compact") }, spec.label);
   return h(
     "div",
     { className: "flex flex-col items-center gap-2 z-controls", "data-z-moves": zMoves || "" },
@@ -371,7 +413,7 @@ function MovementCard({ position, homedAxes, motion, bedTools, lockReason }) {
       "div",
       { className: "grid grid-cols-4" },
       HOME_BUTTONS.map((spec) =>
-        h("button", { key: spec.axes, onClick: () => motion.homeAxes(spec.axes), className: "home-btn" }, h(Icons.House, { size: 18 }), h("span", null, tx("Home {axes}", { axes: spec.axes }))),
+        h("button", { key: spec.axes, onClick: () => motion.homeAxes(spec.axes), onKeyDown: noKeyRepeat, className: "home-btn" }, h(Icons.House, { size: 18 }), h("span", null, tx("Home {axes}", { axes: spec.axes }))),
       ),
     ),
     h(MovementActions, { motion, bedTools, lockReason }),

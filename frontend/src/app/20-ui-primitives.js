@@ -9,6 +9,11 @@ const cx = (...parts) => parts.filter(Boolean).join(" ");
 /** 1.198.17: the style of a progress bar's fill: a scale of its full width, so a new value moves a transform and relayouts nothing. */
 const progressStyle = (percent) => ({ transform: "scaleX(" + Math.max(0, Math.min(100, Number(percent) || 0)) / 100 + ")" });
 
+/** 1.201.17: what a screen reader says of a progress bar. */
+const progressAria = (percent, name) => ({ role: "progressbar", "aria-label": name, "aria-valuemin": 0, "aria-valuemax": 100, "aria-valuenow": Math.round(Math.max(0, Math.min(100, Number(percent) || 0))) });
+/** 1.201.17: on a button that moves the printer, a key held down counts once, as a finger does. */
+const noKeyRepeat = (event) => event.repeat && event.preventDefault();
+
 /* ---------------------------------------------------------------------------
    Layout primitives (look: css/15-surfaces.css and css/16-controls.css)
    ------------------------------------------------------------------------- */
@@ -57,7 +62,7 @@ function PageTitle({ children }) {
 
 /** Card heading: sentence-case title, optionally with actions on the right. */
 function SectionTitle({ children, className }) {
-  return h("span", { className: cx("oui-card-title", className) }, children);
+  return h("h2", { className: cx("oui-card-title", className) }, children);
 }
 
 /** The chevron's tap: the card's height now, for the motion (Card), then fold or open it. */

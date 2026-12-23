@@ -79,6 +79,10 @@ keeps it readable).
   common few and the rest behind «More» (AI keys: `AI_COMMON_SERVICES` + services with a key or in use). Left alone, and why: the
   schedule dialog (already starts in an hour with quick choices), materials (new one starts at 200/60), the macro picker (has search),
   fine adjustments of the monitor (already folded), page-wide status lines in settings.
+- **Keyboard and screen readers** (1.201.17, `tests/ui/a11y_test.py`): what reacts to a click reacts to Enter and Space
+  with the same hold time and lock as the finger, and a held key moves the printer once (`noKeyRepeat`); a field drawn
+  inside a box shows its focus on the box; a progress bar takes `progressAria(percent, name)`; an `aria-label` holds the
+  words the button shows; card titles are `h2`. High contrast is one block, `95-forced-colors.css`.
 - **Inline styles** only for values that come from data (a bar's width, a level's colour); everything else is a class.
   The compiled Tailwind in `vendor/` keeps only classes in use: a new class with no rule does nothing, so write it in
   `src/css/` (the browser tests fail on a class with no rule).

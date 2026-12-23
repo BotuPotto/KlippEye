@@ -72,7 +72,7 @@ function DesktopPrintCard({ status, controls, monitor }) {
       h(
         "div",
         { className: "desk-print__bar" },
-        h("div", { className: "oui-progress" }, h("div", { className: "oui-progress__bar", style: progressStyle(status.pct) })),
+        h("div", { className: "oui-progress", ...progressAria(status.pct, tx("Progress")) }, h("div", { className: "oui-progress__bar", style: progressStyle(status.pct) })),
         h("span", { className: "oui-badge oui-badge--info print-pct" }, status.pct + "%"),
       ),
       h(

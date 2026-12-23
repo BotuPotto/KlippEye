@@ -8,6 +8,8 @@
 .mt-5 { margin-top: 20px; }
 .my-3 { margin-top: 12px; margin-bottom: 12px; }
 .text-center { text-align: center; }
+/* 1.201.17: read aloud, not shown */
+.sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 
 /* 1.107.1: in a column that scrolls, the lines keep their height (a flex column with a maximum height would otherwise
    squeeze them, and their texts run into each other — seen in the console's list of commands) */

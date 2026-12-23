@@ -232,6 +232,7 @@ function App() {
           "main",
           { className: "desk-main" },
           h(KlipperStateBanner, { state: klipper, compact: tab === "config" && Boolean(editorSession) }),
+          h("h1", { className: "sr-only" }, TAB_TITLES[tab]),
           h("div", { className: "desk-page" }, pages[tab]),
           h(ConsoleDock, { entries: consoleFeed.entries }),
         )

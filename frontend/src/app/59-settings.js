@@ -410,7 +410,7 @@ function SettingsDrawer({ menu, updates, printing, lockReason, homedAxes, busy, 
   else if (page && page.startsWith(WEBCAM_PAGE_PREFIX)) body = h(WebcamPage, { key: page, uid: page.slice(WEBCAM_PAGE_PREFIX.length), menu });
   else if (page === "network") body = h(NetworkPage);
   else if (page === "zoffset") body = h(ZOffsetPage);
-  else if (page === "motion") body = h(React.Fragment, null, h(MotionPage, { lockReason, homedAxes, busy }), h("h3", { className: "fn-section", "data-section": "zoffset" }, h(Icons.Layers, { size: 18 }), "Z-offset"), h(ZOffsetPage));
+  else if (page === "motion") body = h(React.Fragment, null, h(MotionPage, { lockReason, homedAxes, busy }), h("h2", { className: "fn-section", "data-section": "zoffset" }, h(Icons.Layers, { size: 18 }), "Z-offset"), h(ZOffsetPage));
   else if (page === "macros") body = h(MacrosPage);
   else if (page === "materials") body = h(MaterialsPage);
   else if (page === "notifications") body = h(NotificationsPage, { active: true });
@@ -421,7 +421,7 @@ function SettingsDrawer({ menu, updates, printing, lockReason, homedAxes, busy, 
   else if (page === "access") body = h(AccessPage, { active: true });
   else if (page === "homeauto") body = h(HomeAutomationPage);
   else if (page === "language") body = h(LanguagePage);
-  else if (page === "appearance") body = h(React.Fragment, null, h("h3", { className: "fn-section", "data-section": "printer" }, h(Icons.Cube, { size: 18 }), tx("The printer, on every device")), h(PrinterPage), h("h3", { className: "fn-section", "data-section": "device" }, h(Icons.Sliders, { size: 18 }), tx("On this device")), h(AppearancePage));
+  else if (page === "appearance") body = h(React.Fragment, null, h("h2", { className: "fn-section", "data-section": "printer" }, h(Icons.Cube, { size: 18 }), tx("The printer, on every device")), h(PrinterPage), h("h2", { className: "fn-section", "data-section": "device" }, h(Icons.Sliders, { size: 18 }), tx("On this device")), h(AppearancePage));
   else if (page === "functions") body = h(PrinterFunctionsPage, { printing });
   else if (page === "software") body = h(SoftwarePage, { active: true, menu, updates, printing, actions });
   else body = h(SettingsHome, { menu });

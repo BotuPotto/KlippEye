@@ -1,5 +1,17 @@
 # Changelog (Cosa cambia in ogni release)
 
+## 1.201.17
+
+The dashboard works from the keyboard and with a screen reader.
+
+- You can unlock the fans with Space or Enter and set their speed with the arrow keys. While they are locked, their − and + buttons no longer answer the keyboard.
+- The movement pad works with Tab and Enter. The home button in the middle homes on Enter and parks when you hold the key, as with a finger. A key held on a movement button moves the printer once.
+- The colour wheel follows the arrow keys. In the camera calibration, Enter opens the magnifier, the arrows move the point, Enter keeps it and Escape closes it.
+- You can see where the focus is in the file search and on the movement pad.
+- Progress bars, the fan sliders, the 3D bed mesh, the number boxes and the fields of a macro have names. Card titles are headings, and the computer view has a main heading.
+- Voice control finds the buttons by the words on them, and the help can be scrolled with the keyboard.
+- In the high-contrast mode of Windows you can see switches, sliders, button edges and what is selected.
+
 ## 1.201.16
 
 Easier to read, and tidier on every screen.

@@ -589,6 +589,7 @@ details[open] > summary::after { transform: translateY(2px) rotate(-135deg); }
   letter-spacing: -0.02em;
 }
 .oui-card-title {
+  margin: 0;
   font-size: 17px;
   font-weight: 600;
   line-height: 24px;
@@ -1031,6 +1032,8 @@ select.oui-field option { background: var(--oui-glass-solid); color: var(--oui-t
 .mt-5 { margin-top: 20px; }
 .my-3 { margin-top: 12px; margin-bottom: 12px; }
 .text-center { text-align: center; }
+/* 1.201.17: read aloud, not shown */
+.sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 
 /* 1.107.1: in a column that scrolls, the lines keep their height (a flex column with a maximum height would otherwise
    squeeze them, and their texts run into each other — seen in the console's list of commands) */
@@ -2169,7 +2172,12 @@ body.is-pulling { overscroll-behavior-y: none; }
   display: flex;
   align-items: center;
   gap: 14px;
+  width: 100%;
   padding: 12px 16px;
+  border: 0;
+  font: inherit;
+  color: inherit;
+  text-align: left;
   background: var(--oui-surface-2);
   border-radius: var(--oui-r-tile);
   transition: background var(--oui-dur-base) var(--oui-ease);
@@ -2379,6 +2387,7 @@ body.is-pulling { overscroll-behavior-y: none; }
 /* 1.191.2: a phone keeps :hover on the last segment tapped, which then looks like the next ring: only with a mouse */
 @media (hover: hover) { .jog-ring-outer:hover { fill: rgba(var(--oui-ink-rgb), 0.12); } .jog-ring-inner:hover { fill: rgba(var(--oui-ink-rgb), 0.17); } }
 .jog-ring-inner:active { fill: rgba(var(--oui-accent-rgb), 0.45); }
+.jog-pad path:focus-visible { outline: none; stroke: var(--oui-accent); stroke-width: 3px; }
 /* 1.115: the steps are written in the gaps between the quadrants, over the card itself: the text colour of the page */
 .jog-ring-num { font-weight: 650; fill: var(--oui-text-2); pointer-events: none; user-select: none; font-variant-numeric: tabular-nums; }
 .pad-axis { font-size: 17px; font-weight: 600; line-height: 1; color: var(--oui-text); }
@@ -2899,6 +2908,7 @@ body.is-pulling { overscroll-behavior-y: none; }
 .files-search { display: flex; align-items: center; gap: 10px; margin-bottom: 10px; padding: 0 14px; border-radius: var(--oui-r-field); background: var(--oui-inset); color: var(--oui-text-3); }
 .files-search__input { flex: 1; min-width: 0; min-height: 44px; padding: 0; border: 0; background: transparent; box-shadow: none; }
 .files-search__input:focus { box-shadow: none; }
+.files-search:focus-within { box-shadow: inset 0 0 0 2px var(--oui-accent); }
 .files-sort__btn { display: flex; flex: 1; align-items: center; gap: 10px; min-width: 0; min-height: 40px; padding: 0; border: 0; background: transparent; color: inherit; text-align: left; cursor: pointer; }
 .sheet-overlay--details { --sheet-width: 480px; --sheet-max-height: 90vh; }
 .file-details__title { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
@@ -3402,6 +3412,7 @@ body.is-pulling { overscroll-behavior-y: none; }
 .mmu-fact { padding: 10px 12px; min-width: 0; }
 .mmu-fact__value { margin-top: 2px; font-size: 17px; font-weight: 600; font-variant-numeric: tabular-nums; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .mmu-gates { display: grid; grid-template-columns: repeat(auto-fill, minmax(96px, 1fr)); gap: 8px; }
+.mmu-gates > [role="listitem"] { display: grid; min-width: 0; }
 .mmu-gate {
   display: flex; flex-direction: column; align-items: flex-start; gap: 2px; min-width: 0; padding: 10px; border: 2px solid transparent;
   border-radius: var(--oui-r-tile); background: var(--oui-surface-2); color: var(--oui-text); font: inherit; text-align: left; cursor: pointer;
@@ -5591,7 +5602,7 @@ body:has(.modal, .confirm-overlay, .sheet-overlay, .screen, .drawer) .nt-invite 
 }
 .help-sheet__head { display: flex; align-items: center; gap: 12px; padding: 16px 16px 8px; }
 .help-sheet__mark { display: grid; place-items: center; width: 32px; height: 32px; border-radius: 50%; background: var(--oui-accent); color: var(--oui-on-accent); font-weight: 800; }
-.help-sheet__title { flex: 1; min-width: 0; font-size: 20px; font-weight: 700; }
+.help-sheet__title { flex: 1; min-width: 0; margin: 0; font-size: 20px; font-weight: 700; }
 .help-sheet__body { overflow-y: auto; overscroll-behavior: contain; padding: 4px 18px calc(22px + env(safe-area-inset-bottom, 0)); }
 .help-section { padding: 10px 12px; margin: 0 -12px; border-radius: 12px; }
 .help-section.is-highlight { background: var(--oui-surface-3); }
@@ -6581,6 +6592,18 @@ html[data-look="dusk"] .oui-progress__bar:not(.oui-progress__bar--ok, .oui-progr
 :is(html[data-look="block"], html[data-look="visor"], html[data-look="phosphor"]) .light-group.is-split > * { box-shadow: none; } /* the group has the outline, not its halves */
 html[data-look="block"] .header-btn--danger { box-shadow: var(--oui-look-ring); }
 html[data-look="block"] :where(button:disabled) { box-shadow: inset 0 0 0 2px var(--oui-block-ink); } /* a button that cannot be pressed does not stand up */
+
+/* ============================================================================
+   95 · THE SYSTEM'S HIGH-CONTRAST MODE (1.201.17)
+   With forced colours the browser drops every background: switches, sliders and bars keep their own, buttons get an edge
+   and what is selected an outline. The names are the system's colours, not ours.
+   ========================================================================== */
+
+@media (forced-colors: active) {
+  .oui-switch, .oui-switch__knob, .slider, .slider__fill, .slider__handle, .oui-progress, .oui-progress__bar, input[type="range"] { forced-color-adjust: none; }
+  button, [role="button"]:not(path) { border: 1px solid ButtonText !important; } /* the components say border: 0 */
+  :is([aria-pressed="true"], [aria-checked="true"], [aria-selected="true"], [aria-current], .is-selected) { outline: 2px solid Highlight; outline-offset: -2px; }
+}
 
   </style>
 </head>
@@ -11460,7 +11483,7 @@ function usePrinterFunctions() {
    ========================================================================== */
 
 /** Written by build.py from the VERSION file of the release; stays as it is when the page is built by hand. */
-const DASHBOARD_RELEASE = "1.201.16";
+const DASHBOARD_RELEASE = "1.201.17";
 const dashboardRelease = () => (DASHBOARD_RELEASE.startsWith("__") ? "sviluppo" : DASHBOARD_RELEASE);
 
 /** The interface level this page needs from the backend (the backend says its own in /api/version). */
@@ -12226,6 +12249,11 @@ const cx = (...parts) => parts.filter(Boolean).join(" ");
 /** 1.198.17: the style of a progress bar's fill: a scale of its full width, so a new value moves a transform and relayouts nothing. */
 const progressStyle = (percent) => ({ transform: "scaleX(" + Math.max(0, Math.min(100, Number(percent) || 0)) / 100 + ")" });
 
+/** 1.201.17: what a screen reader says of a progress bar. */
+const progressAria = (percent, name) => ({ role: "progressbar", "aria-label": name, "aria-valuemin": 0, "aria-valuemax": 100, "aria-valuenow": Math.round(Math.max(0, Math.min(100, Number(percent) || 0))) });
+/** 1.201.17: on a button that moves the printer, a key held down counts once, as a finger does. */
+const noKeyRepeat = (event) => event.repeat && event.preventDefault();
+
 /* ---------------------------------------------------------------------------
    Layout primitives (look: css/15-surfaces.css and css/16-controls.css)
    ------------------------------------------------------------------------- */
@@ -12274,7 +12302,7 @@ function PageTitle({ children }) {
 
 /** Card heading: sentence-case title, optionally with actions on the right. */
 function SectionTitle({ children, className }) {
-  return h("span", { className: cx("oui-card-title", className) }, children);
+  return h("h2", { className: cx("oui-card-title", className) }, children);
 }
 
 /** The chevron's tap: the card's height now, for the motion (Card), then fold or open it. */
@@ -12875,7 +12903,7 @@ function UploadRows({ uploads }) {
           "div",
           { className: "upl-row__text" },
           h("span", { className: "upl-row__name" }, row.name),
-          row.state !== "done" && h("div", { className: "oui-progress upl-row__bar", role: "progressbar", "aria-valuemin": 0, "aria-valuemax": 100, "aria-valuenow": percent }, h("div", { className: cx("oui-progress__bar", row.state === "failed" && "oui-progress__bar--danger"), style: progressStyle(percent) })),
+          row.state !== "done" && h("div", { className: "oui-progress upl-row__bar", ...progressAria(percent, row.name) }, h("div", { className: cx("oui-progress__bar", row.state === "failed" && "oui-progress__bar--danger"), style: progressStyle(percent) })),
           h("span", { className: "upl-row__detail", "data-detail": "" }, detail),
         ),
         row.state === "failed" && h("button", { type: "button", className: "oui-btn oui-btn--sm oui-btn--danger-soft", "data-upload-retry": "", onClick: () => uploads.retry(row.id) }, tx("Retry")),
@@ -13961,7 +13989,7 @@ function HeaderTabs({ tabs, active, onSelect }) {
     "nav",
     { className: "header-tabs", "aria-label": tx("Pages"), ref: navRef, "data-dir": dir },
     marker && h("span", { className: "header-tabs__pill", "aria-hidden": "true", style: { "--x": marker.x + "px", "--w": marker.w + "px" } }),
-    tabs.map((tab) => h("button", { key: tab.id, className: cx("header-tabs__tab", active === tab.id && "is-active"), "data-tab": tab.id, onClick: () => onSelect(tab.id) }, tab.label, tab.id === "sistema" && h(UpdateTabBadge, { className: "header-tabs__badge" }), tab.id === "sistema" && h(AnnouncementTabDot, { className: "header-tabs__dot" }), tab.id === "config" && h(ConfigTabBadge, { className: "header-tabs__badge" }))),
+    tabs.map((tab) => h("button", { key: tab.id, className: cx("header-tabs__tab", active === tab.id && "is-active"), "data-tab": tab.id, "aria-current": active === tab.id ? "page" : undefined, onClick: () => onSelect(tab.id) }, tab.label, tab.id === "sistema" && h(UpdateTabBadge, { className: "header-tabs__badge" }), tab.id === "sistema" && h(AnnouncementTabDot, { className: "header-tabs__dot" }), tab.id === "config" && h(ConfigTabBadge, { className: "header-tabs__badge" }))),
   );
 }
 
@@ -14546,7 +14574,7 @@ function BottomNav({ active, onSelect }) {
     NAV_TABS.map((tab) =>
       h(
         "button",
-        { key: tab.id, className: cx("bottom-nav__tab", active === tab.id && "is-active"), "data-tab": tab.id, onClick: () => onSelect(tab.id) },
+        { key: tab.id, className: cx("bottom-nav__tab", active === tab.id && "is-active"), "data-tab": tab.id, "aria-current": active === tab.id ? "page" : undefined, onClick: () => onSelect(tab.id) },
         h("svg", { viewBox: "0 0 24 24", fill: "none", stroke: "currentColor", strokeLinecap: "round", strokeLinejoin: "round" }, NAV_ICONS[tab.id]),
         h("span", { className: "bottom-nav__label" }, tab.label),
         tab.id === "sistema" && h(UpdateTabBadge, { className: "bottom-nav__badge" }),
@@ -16363,8 +16391,28 @@ const FAN_BUTTON_CLASS = "fan-step";
 const FAN_NAME_CLASS = "fan-name";
 
 /** Horizontal slider driven by pointer events (works for touch and mouse). */
-function FanSlider({ name, pct, onDrag, onCommit, onCancel }) {
+function FanSlider({ label, pct, disabled, onDrag, onCommit, onCancel }) {
   const ref = useRef(null);
+  // 1.201.17: the keys drag as a finger does: the value follows while the key is down, one command when it is let go
+  const keyed = useRef(null);
+  const release = () => {
+    const value = keyed.current;
+    if (value === null) return;
+    keyed.current = null;
+    if (disabled) onCancel();
+    else onCommit(value);
+  };
+  useEffect(() => {
+    if (disabled) release();
+  }, [disabled]);
+  const onKeyDown = (event) => {
+    const step = { ArrowLeft: -1, ArrowDown: -1, ArrowRight: 1, ArrowUp: 1, PageDown: -10, PageUp: 10, Home: -100, End: 100 }[event.key];
+    if (!step) return;
+    event.preventDefault();
+    if (disabled) return;
+    keyed.current = clamp((keyed.current === null ? pct : keyed.current) + step, 0, 100);
+    onDrag(keyed.current);
+  };
   const percentAt = (clientX) => {
     const rect = ref.current.getBoundingClientRect();
     return clamp(Math.round(((clientX - rect.left) / rect.width) * 100), 0, 100);
@@ -16401,7 +16449,7 @@ function FanSlider({ name, pct, onDrag, onCommit, onCancel }) {
 
   return h(
     "div",
-    { ref, className: "slider flex-1", "data-no-swipe": "", style: { "--p": pct / 100 }, onPointerDown },
+    { ref, className: "slider flex-1", "data-no-swipe": "", style: { "--p": pct / 100 }, onPointerDown, role: "slider", tabIndex: disabled ? -1 : 0, "aria-label": label, "aria-disabled": disabled, "aria-valuemin": 0, "aria-valuemax": 100, "aria-valuenow": pct, "aria-valuetext": pct + "%", onKeyDown, onKeyUp: release, onBlur: release },
     h("div", { className: "slider__fill" }),
     h("div", { className: "slider__handle" }),
   );
@@ -16439,16 +16487,17 @@ function FanControl({ fan, locked, onSet, onInteract }) {
       h(
         "div",
         { className: "flex items-center gap-2" },
-        h("button", { className: FAN_BUTTON_CLASS, onClick: () => nudge(-1), "aria-label": tx("Less") }, "−"),
-        h("button", { className: FAN_BUTTON_CLASS, onClick: () => nudge(1), "aria-label": tx("More") }, "+"),
+        h("button", { className: FAN_BUTTON_CLASS, disabled: locked, onClick: () => nudge(-1), "aria-label": tx("Less") }, "−"),
+        h("button", { className: FAN_BUTTON_CLASS, disabled: locked, onClick: () => nudge(1), "aria-label": tx("More") }, "+"),
       ),
     ),
     h(
       "div",
       { className: "flex items-center gap-3" },
       h(FanSlider, {
-        name: fan.name,
+        label: fanTitle(fan.label),
         pct,
+        disabled: locked,
         onDrag: (value) => {
           onInteract(true);
           setDraft(value);
@@ -16470,6 +16519,7 @@ function FanControl({ fan, locked, onSet, onInteract }) {
           value: typed !== null ? typed : pct,
           disabled: locked,
           className: "fan-value__input",
+          "aria-label": fanTitle(fan.label),
           onFocus: (e) => {
             onInteract(true);
             e.target.select();
@@ -16501,7 +16551,7 @@ function FanReadout({ fan }) {
     h(
       "div",
       { className: "flex items-center gap-3" },
-      h("div", { className: "oui-progress fan-level" }, h("div", { className: "oui-progress__bar", style: progressStyle(fan.pct) })),
+      h("div", { className: "oui-progress fan-level", ...progressAria(fan.pct, fanTitle(fan.label)) }, h("div", { className: "oui-progress__bar", style: progressStyle(fan.pct) })),
       h("span", { className: "oui-badge fan-pct" }, fan.pct + "%"),
     ),
   );
@@ -16511,8 +16561,9 @@ function FanReadout({ fan }) {
 function FanLockBar({ locked, onToggle }) {
   const lockPath = locked ? "M7 11V7a5 5 0 0 1 10 0v4" : "M7 11V7a5 5 0 0 1 9.9-1";
   return h(
-    "div",
+    "button",
     {
+      type: "button",
       className: cx("fan-lock", !locked && "is-unlocked"),
       role: "switch",
       "aria-checked": !locked,
@@ -17457,6 +17508,7 @@ function TempTargetDialog({ name, value, max, onClose }) {
 
 function TemperatureRow({ name, reading, color, hidden, onToggle, onEdit }) {
   const fmt = (value) => (value === null || value === undefined ? "--" : formatNumber(value, 1) + "°");
+  const targetText = reading.target > 0 ? Math.round(reading.target) + "°" : tx("off");
   return h(
     "div",
     { className: cx("temp-row", hidden && "is-hidden"), "data-temp": name },
@@ -17469,7 +17521,7 @@ function TemperatureRow({ name, reading, color, hidden, onToggle, onEdit }) {
     h("span", { className: "temp-row__power" }, hasPower(name) && reading.power !== null && reading.power !== undefined ? Math.round(reading.power * 100) + "%" : ""),
     h("span", { className: "temp-row__value" }, fmt(reading.temp)),
     hasTarget(name)
-      ? h("button", { type: "button", className: "temp-row__target", "aria-label": tx("Change the target of {name}", { name: tempLabel(name) }), onClick: onEdit }, reading.target > 0 ? Math.round(reading.target) + "°" : tx("off"))
+      ? h("button", { type: "button", className: "temp-row__target", "aria-label": targetText + ", " + tx("Change the target of {name}", { name: tempLabel(name) }), onClick: onEdit }, targetText)
       : h("span", { className: "temp-row__target temp-row__target--none" }),
   );
 }
@@ -17709,11 +17761,11 @@ function PidDialogs({ pid, heater }) {
                 h(
                   "div",
                   { className: "mb-6" },
-                  h("label", { className: "oui-label mb-2 block" }, tx("Target temperature")),
+                  h("label", { className: "oui-label mb-2 block", htmlFor: "pid-target" }, tx("Target temperature")),
                   h(
                     "div",
                     { className: "flex items-center gap-3" },
-                    h("input", { type: "number", inputMode: "numeric", "data-pid-target": "", value: pid.target, onChange: (e) => pid.setTarget(e.target.value), className: "oui-field oui-field--num modal-input" }),
+                    h("input", { id: "pid-target", type: "number", inputMode: "numeric", "data-pid-target": "", value: pid.target, onChange: (e) => pid.setTarget(e.target.value), className: "oui-field oui-field--num modal-input" }),
                     h("span", { className: "dialog-unit" }, "°C"),
                   ),
                 ),
@@ -17973,28 +18025,62 @@ function JogPad({ onJog, onHomeAll, onPark, steps = MOTION_BASE_STEPS }) {
       pressTimer.current = null;
     }
   };
+  const keyHeld = useRef(false); // 1.201.17: Enter and Space press the home button as a finger does, hold included
+  const pointerHomed = useRef(false); // the click that follows a finger's release is not a second press
+  const press = () => {
+    wasLongPress.current = false;
+    pointerHomed.current = false;
+    stopTimer();
+    if (onPark) pressTimer.current = window.setTimeout(() => {
+      wasLongPress.current = true;
+      onPark();
+      try {
+        navigator.vibrate && navigator.vibrate(VIBRATE_MS);
+      } catch (err) {}
+    }, LONG_PRESS_MS);
+  };
+  const release = () => {
+    stopTimer();
+    if (!wasLongPress.current) onHomeAll();
+    wasLongPress.current = false;
+  };
+  const isKey = (e) => e.key === "Enter" || e.key === " ";
   const gestures = {
-    onPointerDown: (e) => {
-      wasLongPress.current = false;
+    onKeyDown: (e) => {
+      if (!isKey(e)) return;
+      e.preventDefault();
+      if (e.repeat) return;
+      keyHeld.current = true;
+      press();
+    },
+    onKeyUp: (e) => {
+      if (!isKey(e)) return;
+      e.preventDefault();
+      if (!keyHeld.current) return; // pressed somewhere else (a dialog that closed on this key)
+      keyHeld.current = false;
+      release();
+    },
+    onBlur: () => {
+      keyHeld.current = false;
       stopTimer();
-      if (onPark) pressTimer.current = window.setTimeout(() => {
-        wasLongPress.current = true;
-        onPark();
-        try {
-          navigator.vibrate && navigator.vibrate(VIBRATE_MS);
-        } catch (err) {}
-      }, LONG_PRESS_MS);
+    },
+    // a screen reader's activate comes as a click with no pointer and no key
+    onClick: (e) => {
+      if (e.detail === 0 && !pointerHomed.current) onHomeAll();
+      pointerHomed.current = false;
+    },
+    onPointerDown: (e) => {
+      press();
       try {
         e.currentTarget.setPointerCapture?.(e.pointerId);
       } catch (err) {}
     },
     onPointerUp: (e) => {
-      stopTimer();
       try {
         e.currentTarget.releasePointerCapture?.(e.pointerId);
       } catch (err) {}
-      if (!wasLongPress.current) onHomeAll();
-      wasLongPress.current = false;
+      pointerHomed.current = true;
+      release();
     },
     onPointerCancel: () => {
       stopTimer();
@@ -18014,7 +18100,15 @@ function JogPad({ onJog, onHomeAll, onPark, steps = MOTION_BASE_STEPS }) {
         d: ringSegmentPath(ring.from, ring.to, q.a0, q.a1, PAD_CUT * Math.max(1, 0.85 / scale)),
         className: ring.className,
         "data-jog": q.axis + (q.sign > 0 ? "+" : "-") + ring.step,
+        role: "button",
+        tabIndex: 0,
+        "aria-label": q.axis + " " + (q.sign > 0 ? "+" : "\u2212") + formatNumber(ring.step),
         onClick: () => onJog(q.axis, q.sign * ring.step),
+        onKeyDown: (e) => {
+          if (e.key !== "Enter" && e.key !== " ") return;
+          e.preventDefault();
+          if (!e.repeat) onJog(q.axis, q.sign * ring.step);
+        },
       }),
     );
 
@@ -18083,7 +18177,7 @@ function ZControls({ onJog, steps = MOTION_BASE_STEPS, zMoves = null }) {
   const { up, down } = zButtons(steps, zMoves);
   const compact = steps.length > 2;
   const button = (spec) =>
-    h("button", { key: spec.label, disabled: !zMoves, onClick: () => onJog("Z", spec.delta), title: "Z" + signed(spec.delta), "data-z": signed(spec.delta), className: cx("z-btn", spec.big && "z-btn--big", compact && "z-btn--compact") }, spec.label);
+    h("button", { key: spec.label, disabled: !zMoves, onClick: () => onJog("Z", spec.delta), onKeyDown: noKeyRepeat, title: "Z" + signed(spec.delta), "data-z": signed(spec.delta), className: cx("z-btn", spec.big && "z-btn--big", compact && "z-btn--compact") }, spec.label);
   return h(
     "div",
     { className: "flex flex-col items-center gap-2 z-controls", "data-z-moves": zMoves || "" },
@@ -18158,7 +18252,7 @@ function MovementCard({ position, homedAxes, motion, bedTools, lockReason }) {
       "div",
       { className: "grid grid-cols-4" },
       HOME_BUTTONS.map((spec) =>
-        h("button", { key: spec.axes, onClick: () => motion.homeAxes(spec.axes), className: "home-btn" }, h(Icons.House, { size: 18 }), h("span", null, tx("Home {axes}", { axes: spec.axes }))),
+        h("button", { key: spec.axes, onClick: () => motion.homeAxes(spec.axes), onKeyDown: noKeyRepeat, className: "home-btn" }, h(Icons.House, { size: 18 }), h("span", null, tx("Home {axes}", { axes: spec.axes }))),
       ),
     ),
     h(MovementActions, { motion, bedTools, lockReason }),
@@ -20132,7 +20226,7 @@ function PrintProgressCard({ status, controls, monitor }) {
         "div",
         { className: "flex-1 min-w-0" },
         h("div", { className: "print-file" }, status.filename),
-        h("div", { className: cx("oui-progress", status.state === "printing" && "oui-progress--live") }, h("div", { className: "oui-progress__bar", style: progressStyle(status.pct) })),
+        h("div", { className: cx("oui-progress", status.state === "printing" && "oui-progress--live"), ...progressAria(status.pct, tx("Progress")) }, h("div", { className: "oui-progress__bar", style: progressStyle(status.pct) })),
       ),
     ),
     h(PrintBigFigures, { status }),
@@ -21831,7 +21925,7 @@ function GcodeSortButton({ view }) {
     null,
     h(
       "button",
-      { type: "button", ref: menu.anchorRef, className: "files-sort__btn", "aria-haspopup": "menu", "aria-expanded": menu.open, "aria-label": tx("Order"), onClick: menu.toggle },
+      { type: "button", ref: menu.anchorRef, className: "files-sort__btn", "aria-haspopup": "menu", "aria-expanded": menu.open, "aria-label": current.label + ", " + tx("Order"), onClick: menu.toggle },
       h("span", { className: "files-sort__icon" }, h(Icons.Sort)),
       h("span", { className: "files-sort__label" }, current.label),
       h("span", { className: cx("menu-chevron", menu.open && "is-open") }, h(Icons.Chevron, { size: 14 })),
@@ -23505,7 +23599,7 @@ function MaintenanceRow({ item, totals, onDone, onEdit }) {
       "button",
       { type: "button", className: "maintenance-row__main", onClick: () => onEdit(item), title: tx("Change") },
       h("span", { className: "maintenance-row__head" }, h("span", { className: "maintenance-row__name" }, item.name), h("span", { className: cx("oui-badge", badge[0]) }, badge[1])),
-      h("span", { className: "maintenance-row__bar", role: "progressbar", "aria-valuemin": 0, "aria-valuemax": 100, "aria-valuenow": Math.round(Math.min(1, progress.share) * 100) }, h("span", { style: { width: Math.min(100, progress.share * 100) + "%" } })),
+      h("span", { className: "maintenance-row__bar", ...progressAria(progress.share * 100, item.name) }, h("span", { style: { width: Math.min(100, progress.share * 100) + "%" } })),
       h("span", { className: "maintenance-row__meta" }, progress.parts.map(maintenancePartText).join(" · ")),
       item.note && h("span", { className: "maintenance-row__note" }, item.note),
     ),
@@ -23729,10 +23823,11 @@ const EXTRUDE_SPEED_PRESETS_MM_S = [10, 5, 2, 1];
 
 /** Number input with unit and a row of preset chips. */
 function PresetField({ title, unit, value, onChange, presets }) {
+  const captionId = React.useId();
   return h(
     "div",
     { className: "oui-tile preset-field" },
-    h("div", { className: "oui-label mb-2" }, title),
+    h("div", { className: "oui-label mb-2", id: captionId }, title),
     h(
       "div",
       { className: "flex items-center gap-2 min-w-0" },
@@ -23741,6 +23836,7 @@ function PresetField({ title, unit, value, onChange, presets }) {
         value,
         onChange: (e) => onChange(parseFloat(e.target.value) || 0),
         className: "oui-field oui-field--num preset-field__input",
+        "aria-labelledby": captionId,
       }),
       h("span", { className: "oui-label shrink-0" }, unit),
     ),
@@ -24922,12 +25018,10 @@ function MmuCard({ onGcode }) {
       "div",
       { className: "mmu-gates", role: "list" },
       gates.map((one) =>
-        h(
+        h("div", { key: one.gate, role: "listitem" }, h(
           "button",
           {
-            key: one.gate,
             type: "button",
-            role: "listitem",
             className: cx("mmu-gate", one.gate === mmu.gate && "is-current", chosen === one.gate && "is-chosen", one.status === 0 && "is-empty"),
             "data-mmu-gate-tile": one.gate,
             onClick: () => setChosen((was) => (was === one.gate ? null : one.gate)),
@@ -24936,7 +25030,7 @@ function MmuCard({ onGcode }) {
           h("span", { className: "mmu-gate__name" }, "#" + one.gate + (one.tools.length ? " · " + one.tools.map((t) => "T" + t).join(" ") : "")),
           h("span", { className: "mmu-gate__material" }, one.material || "—"),
           h("span", { className: "mmu-gate__status" }, mmuGateStatus(one.status)),
-        ),
+        )),
       ),
     ),
     chosenGate &&
@@ -25030,12 +25124,10 @@ function AfcCard({ afc, printing, onGcode }) {
           { className: "mmu-gates", role: "list" },
           unit.lanes.map((one) => {
             const laneState = afcLaneState(one, current);
-            return h(
+            return h("div", { key: one.name, role: "listitem" }, h(
               "button",
               {
-                key: one.name,
                 type: "button",
-                role: "listitem",
                 className: cx("mmu-gate", laneState.key === "tool" && "is-current", chosen === one.name && "is-chosen", laneState.key === "empty" && "is-empty"),
                 "data-afc-lane": one.name,
                 "data-afc-lane-state": laneState.key,
@@ -25045,7 +25137,7 @@ function AfcCard({ afc, printing, onGcode }) {
               h("span", { className: "mmu-gate__name" }, one.name + (one.map ? " · " + one.map : "")),
               h("span", { className: "mmu-gate__material" }, one.material || "—", one.weight ? " · " + Math.round(one.weight) + " g" : ""),
               h("span", { className: "mmu-gate__status" }, laneState.text),
-            );
+            ));
           }),
         ),
       ),
@@ -26025,7 +26117,7 @@ function GcodeViewer({ path, onClose }) {
     h(
       "div",
       { className: "gcode-stage" },
-      !model && !error && h("div", { className: "gcode-loading" }, h("div", { className: "oui-caption" }, tx("Reading the file… {percent}%", { percent: Math.round(progress * 100) })), h("div", { className: "gcode-loading__bar" }, h("span", { style: progressStyle(progress * 100) }))),
+      !model && !error && h("div", { className: "gcode-loading" }, h("div", { className: "oui-caption" }, tx("Reading the file… {percent}%", { percent: Math.round(progress * 100) })), h("div", { className: "gcode-loading__bar", ...progressAria(progress * 100, name) }, h("span", { style: progressStyle(progress * 100) }))),
       error && h("div", { className: "oui-tile oui-tile--danger gcode-error" }, error),
       model && count === 0 && h("div", { className: "oui-caption gcode-error" }, tx("No extrusion in this file: nothing to draw.")),
       model && count > 0 && h("canvas", { ref: canvasRef, className: "gcode-canvas", "data-no-swipe": "", "data-layer": current, "data-layers": count, onPointerDown, onPointerMove, onPointerUp, onPointerCancel: onPointerUp, onDoubleClick: () => setMode(is3d) }),
@@ -29498,12 +29590,15 @@ function closeAiPanel() {
   aiPanelListeners.forEach((listener) => listener(false));
 }
 
+/** 1.201.17: the badge shows «AI», so its spoken name holds it in every language. */
+const aiBadgeName = (title) => (/\bAI\b/.test(tx("AI monitoring")) ? "" : "AI" + " · ") + tx("AI monitoring") + ": " + title;
+
 function AiHeaderBadge({ badge }) {
   const shown = badge || AI_BADGES.idle;
   const tone = { "--ai-hex": shown.hex, "--ai-rgb": shown.rgb, "--ai-glow": shown.glow };
   return h(
     "button",
-    { type: "button", className: cx("ai-header-badge", shown.idle && "ai-header-badge--idle", (shown === AI_BADGES.pause || shown === AI_BADGES.critical) && "ai-header-badge--alarm"), title: shown.title + " • " + tx("tap for the details"), "aria-label": tx("AI monitoring") + ": " + shown.title, style: tone, "data-ai-badge": shown.idle ? "idle" : "on", onClick: openAiPanel },
+    { type: "button", className: cx("ai-header-badge", shown.idle && "ai-header-badge--idle", (shown === AI_BADGES.pause || shown === AI_BADGES.critical) && "ai-header-badge--alarm"), title: shown.title + " • " + tx("tap for the details"), "aria-label": aiBadgeName(shown.title), style: tone, "data-ai-badge": shown.idle ? "idle" : "on", onClick: openAiPanel },
     h("span", { className: "ai-header-badge__dot" }),
     h("span", { className: "ai-header-badge__label" }, "AI"),
   );
@@ -29729,7 +29824,7 @@ function AiPanelLayer({ monitor, onSettings }) {
             h("button", { type: "button", className: "header-btn drawer__btn", "aria-label": tx("AI monitor settings"), title: tx("AI monitor settings"), "data-ai-settings": "1", onClick: () => (closeAiPanel(), onSettings()) }, h(Icons.Sliders)),
             h("button", { type: "button", className: "header-btn drawer__btn", "aria-label": tx("Close"), onClick: closeAiPanel }, h(Icons.Close)),
           ),
-          h("div", { className: "help-sheet__body" }, h(AiMonitorCard, { monitor, bare: true })),
+          h("div", { className: "help-sheet__body", tabIndex: 0 }, h(AiMonitorCard, { monitor, bare: true })),
         ),
       ),
   );
@@ -29761,7 +29856,8 @@ function AiStrip({ monitor }) {
   const detail = detector.kind === "blind" ? detectorStatusText(detector.realReason || "") : text.detail;
   return h(
     "button",
-    { type: "button", className: "oui-tile home-ai home-ai--" + text.tone, "data-ai-strip": detector.kind, "aria-label": tx("AI monitoring") + ": " + text.label, onClick: openAiPanel },
+    { type: "button", className: "oui-tile home-ai home-ai--" + text.tone, "data-ai-strip": detector.kind, onClick: openAiPanel },
+    h("span", { className: "sr-only" }, tx("AI monitoring") + ": "),
     h(
       "span",
       { className: "home-ai__top" },
@@ -29778,7 +29874,7 @@ function AiStrip({ monitor }) {
         h("span", { className: "oui-caption home-ai__caption" }, tx("Local model") + " " + (score === null ? "—" : decimalText(score) + "%")),
         h(
           "span",
-          { className: "home-ai__bar", role: "img", "aria-label": tx("Local model") + " " + (score === null ? "—" : decimalText(score) + "%") },
+          { className: "home-ai__bar", "aria-hidden": "true" },
           score !== null && h("span", { className: "home-ai__fill home-ai__fill--" + level, style: progressStyle(score) }),
           h("i", { className: "home-ai__mark", "data-mark": "doubt", style: { left: doubt + "%" } }),
           h("i", { className: "home-ai__mark", "data-mark": "sure", style: { left: sure + "%" } }),
@@ -30436,7 +30532,7 @@ function UpdateDialog({ controller }) {
         { className: "sheet-header" },
         h("div", { className: "dialog-title" }, dialog.title),
         h("div", { className: "dialog-sub" }, dialog.sub),
-        dialog.progress !== null && h("div", { className: "oui-progress dialog-progress" }, h("div", { className: "oui-progress__bar", style: progressStyle(dialog.progress) })),
+        dialog.progress !== null && h("div", { className: "oui-progress dialog-progress", ...progressAria(dialog.progress, dialog.title) }, h("div", { className: "oui-progress__bar", style: progressStyle(dialog.progress) })),
       ),
       h(
         "div",
@@ -30488,7 +30584,7 @@ function StatBox({ label, value, percent, tone, footnote }) {
     { className: "oui-tile stat-box" },
     h("div", { className: "oui-label" }, label),
     h("div", { className: "stat-box-value" }, value),
-    h("div", { className: "oui-progress stat-bar" }, h("div", { className: cx("oui-progress__bar", tone !== "ok" && "oui-progress__bar--" + tone), style: progressStyle(percent) })),
+    h("div", { className: "oui-progress stat-bar", ...progressAria(percent, label) }, h("div", { className: cx("oui-progress__bar", tone !== "ok" && "oui-progress__bar--" + tone), style: progressStyle(percent) })),
     footnote && h("div", { className: "oui-caption stat-box-footnote" }, footnote),
   );
 }
@@ -31077,9 +31173,10 @@ function ParamDialog({ macro, onRun, onClose }) {
           h(
             "div",
             { key: param.name, className: "param-field" },
-            h("div", { className: "param-field-head" }, h("label", { className: "param-name" }, param.name), param.default && h("span", { className: "oui-badge" }, tx("default: {value}", { value: param.default }))),
+            h("div", { className: "param-field-head" }, h("label", { className: "param-name", htmlFor: "param-" + param.name }, param.name), param.default && h("span", { className: "oui-badge" }, tx("default: {value}", { value: param.default }))),
             h("input", {
               ref: index === 0 ? firstInput : undefined,
+              id: "param-" + param.name,
               className: "oui-field oui-mono",
               type: param.type === "text" || !param.type ? "text" : "number",
               placeholder: param.default || param.name,
@@ -33145,7 +33242,7 @@ function MeshSurface({ stats }) {
   return h(
     "div",
     { className: "mesh-well oui-well mesh-surface" },
-    h("canvas", { ref: canvasRef, className: "mesh-canvas", "data-no-swipe": "" }),
+    h("canvas", { ref: canvasRef, className: "mesh-canvas", "data-no-swipe": "", role: "img", "aria-label": tx("Height map / mesh") + " (3D)" }),
     h("button", { type: "button", className: "icon-btn mesh-surface__reset", "aria-label": tx("Reset the view"), title: tx("Reset the view"), onClick: reset }, h(Icons.Refresh, { size: 16 })),
     h(MeshLegend, { stats }),
   );
@@ -33741,7 +33838,7 @@ function SettingsDrawer({ menu, updates, printing, lockReason, homedAxes, busy, 
   else if (page && page.startsWith(WEBCAM_PAGE_PREFIX)) body = h(WebcamPage, { key: page, uid: page.slice(WEBCAM_PAGE_PREFIX.length), menu });
   else if (page === "network") body = h(NetworkPage);
   else if (page === "zoffset") body = h(ZOffsetPage);
-  else if (page === "motion") body = h(React.Fragment, null, h(MotionPage, { lockReason, homedAxes, busy }), h("h3", { className: "fn-section", "data-section": "zoffset" }, h(Icons.Layers, { size: 18 }), "Z-offset"), h(ZOffsetPage));
+  else if (page === "motion") body = h(React.Fragment, null, h(MotionPage, { lockReason, homedAxes, busy }), h("h2", { className: "fn-section", "data-section": "zoffset" }, h(Icons.Layers, { size: 18 }), "Z-offset"), h(ZOffsetPage));
   else if (page === "macros") body = h(MacrosPage);
   else if (page === "materials") body = h(MaterialsPage);
   else if (page === "notifications") body = h(NotificationsPage, { active: true });
@@ -33752,7 +33849,7 @@ function SettingsDrawer({ menu, updates, printing, lockReason, homedAxes, busy, 
   else if (page === "access") body = h(AccessPage, { active: true });
   else if (page === "homeauto") body = h(HomeAutomationPage);
   else if (page === "language") body = h(LanguagePage);
-  else if (page === "appearance") body = h(React.Fragment, null, h("h3", { className: "fn-section", "data-section": "printer" }, h(Icons.Cube, { size: 18 }), tx("The printer, on every device")), h(PrinterPage), h("h3", { className: "fn-section", "data-section": "device" }, h(Icons.Sliders, { size: 18 }), tx("On this device")), h(AppearancePage));
+  else if (page === "appearance") body = h(React.Fragment, null, h("h2", { className: "fn-section", "data-section": "printer" }, h(Icons.Cube, { size: 18 }), tx("The printer, on every device")), h(PrinterPage), h("h2", { className: "fn-section", "data-section": "device" }, h(Icons.Sliders, { size: 18 }), tx("On this device")), h(AppearancePage));
   else if (page === "functions") body = h(PrinterFunctionsPage, { printing });
   else if (page === "software") body = h(SoftwarePage, { active: true, menu, updates, printing, actions });
   else body = h(SettingsHome, { menu });
@@ -34855,7 +34952,7 @@ function AppUpdateProgress({ progress, offer, onRetry }) {
         React.Fragment,
         null,
         h(AppStatus, { tone: "update" }, tx("Downloading the app {version}… {percent} %", { version: offer.version, percent })),
-        h("div", { className: "oui-progress set-progress", role: "progressbar", "aria-valuemin": 0, "aria-valuemax": 100, "aria-valuenow": percent }, h("div", { className: "oui-progress__bar", style: progressStyle(percent) })),
+        h("div", { className: "oui-progress set-progress", ...progressAria(percent, tx("Downloading the app {version}… {percent} %", { version: offer.version, percent })) }, h("div", { className: "oui-progress__bar", style: progressStyle(percent) })),
       );
     }
     case "permission":
@@ -36404,10 +36501,21 @@ function tapFraction(event, element, camera) {
 const pointsAttr = (list) => list.map(([u, v]) => u + "," + v).join(" ");
 
 /** The camera picture (raw, flipped like the camera card) with what is drawn over it in the camera's own fractions. */
-function CameraFrame({ src, camera, onTap, children, label, onAspect, layer, frameRef }) {
+function CameraFrame({ src, camera, onTap, start, children, label, onAspect, layer, frameRef }) {
+  // 1.201.17: a picture that is tapped is a button too: Enter opens the magnifier at `start` (the middle without one)
+  const button = onTap && {
+    role: "button",
+    tabIndex: 0,
+    "aria-label": tx("Tap the picture where the point is."),
+    onKeyDown: (event) => {
+      if (event.key !== "Enter" && event.key !== " ") return;
+      event.preventDefault();
+      if (!event.repeat) onTap(start || { u: 0.5, v: 0.5 });
+    },
+  };
   return h(
     "div",
-    { ref: frameRef, className: cx("cal-frame", onTap && "cal-frame--tap"), style: flipStyle(camera) },
+    { ref: frameRef, className: cx("cal-frame", onTap && "cal-frame--tap"), style: flipStyle(camera), ...button },
     h("img", {
       className: "cal-frame__img",
       src,
@@ -36425,8 +36533,21 @@ const Cross = ({ u, v, tone = "tap" }) =>
   h("g", { className: "cal-cross cal-cross--" + tone }, h("line", { x1: u - 0.03, y1: v, x2: u + 0.03, y2: v }), h("line", { x1: u, y1: v - 0.045, x2: u, y2: v + 0.045 }));
 
 /** The magnified view around the first tap: a second tap there sets the point precisely. */
-function Loupe({ src, camera, tap, onTap, aspect }) {
+function Loupe({ src, camera, tap, onTap, aspect, onKeep, onClose }) {
+  const ref = useRef(null);
+  useBackHandler(() => (onClose(), true)); // Escape and the phone's back close the magnifier, not the page
+  useEffect(() => {
+    if (document.activeElement && document.activeElement.classList.contains("cal-frame--tap")) ref.current.focus();
+  }, []);
   const size = 1 / LOUPE_ZOOM;
+  const onKeyDown = (event) => {
+    const move = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] }[event.key];
+    if (!move && event.key !== "Enter") return;
+    event.preventDefault();
+    if (!move) return void (event.repeat || onKeep());
+    const nudge = (at, by) => Math.min(1, Math.max(0, at + (by * size) / 50));
+    onTap({ u: nudge(tap.u, camera.flipH ? -move[0] : move[0]), v: nudge(tap.v, camera.flipV ? -move[1] : move[1]) });
+  };
   const left = Math.min(1 - size, Math.max(0, tap.u - size / 2));
   const top = Math.min(1 - size, Math.max(0, tap.v - size / 2));
   const style = { ...(flipStyle(camera) || {}), aspectRatio: String(aspect || 16 / 9), backgroundImage: "url('" + src + "')", backgroundSize: LOUPE_ZOOM * 100 + "% " + LOUPE_ZOOM * 100 + "%", backgroundPosition: (left / (1 - size)) * 100 + "% " + (top / (1 - size)) * 100 + "%" };
@@ -36435,6 +36556,9 @@ function Loupe({ src, camera, tap, onTap, aspect }) {
     {
       className: "cal-loupe",
       style,
+      ref,
+      onKeyDown,
+      tabIndex: 0,
       role: "button",
       "aria-label": tx("Magnified picture: tap the exact point"),
       onClick: (event) => {
@@ -36738,10 +36862,10 @@ function ShapeEditor({ shape, onSaved }) {
   return h(
     "div",
     { className: "cal-shape" },
-    h("h3", { className: "cal-shape__title" }, tx("Toolhead")),
+    h("h2", { className: "cal-shape__title" }, tx("Toolhead")),
     h("p", { className: "set-group__note" }, tx("A box around the nozzle tip, with fan ducts and cables: make the purple outline cover the toolhead, with a little room (drag its dots on the picture, or use − and +; «Above the nozzle tip» is its height). Move the toolhead to a few places to check it.")),
     SHAPE_FIELDS.toolhead.map((field) => row("toolhead", field)),
-    h("h3", { className: "cal-shape__title" }, tx("Gantry")),
+    h("h2", { className: "cal-shape__title" }, tx("Gantry")),
     h(SwitchRow, { title: tx("Leave out the gantry too"), detail: tx("The bar that carries the toolhead across the whole printer (VzBot, Voron, most CoreXY)."), checked: local.gantry.on, onChange: (on) => send("gantry", { on }) }),
     local.gantry.on && h("p", { className: "set-group__note" }, tx("The orange bar goes from side to side and moves with the toolhead: make it cover the bar, with a little room.")),
     local.gantry.on && SHAPE_FIELDS.gantry.map((field) => row("gantry", field)),
@@ -36952,6 +37076,7 @@ function PointsStep({ state, camera, run, busy }) {
   const targets = state.targets || [];
   const [current, setCurrent] = useState(null);
   const [tap, setTap] = useState(null);
+  const pickRef = useRef(null);
   const [stamp, setStamp] = useState(() => Date.now());
   const [aspect, setAspect] = useState(16 / 9);
   const fit = draft.fit;
@@ -37055,7 +37180,7 @@ function PointsStep({ state, camera, run, busy }) {
             { className: "cal-pick" },
             h(
               CameraFrame,
-              { src, camera, onTap: setTap, onAspect: setAspect },
+              { src, camera, onTap: setTap, onAspect: setAspect, frameRef: pickRef, start: tap || points[target.id] || (proposal && proposal.found ? { u: proposal.u, v: proposal.v } : null) },
               proposal && proposal.found && !tap && !points[target.id] && h(Cross, { u: proposal.u, v: proposal.v, tone: "proposal" }),
               tap && h(Cross, tap),
               points[target.id] && h(Cross, { u: points[target.id].u, v: points[target.id].v, tone: "saved" }),
@@ -37067,7 +37192,7 @@ function PointsStep({ state, camera, run, busy }) {
                   React.Fragment,
                   null,
                   h("p", { className: "set-group__note" }, tx("Magnified: tap again exactly on the point, then keep it.")),
-                  h(Loupe, { src, camera, tap, onTap: setTap, aspect }),
+                  h(Loupe, { src, camera, tap, onTap: setTap, aspect, onKeep: () => busy || keep(), onClose: () => (setTap(null), pickRef.current && pickRef.current.focus()) }),
                   h("button", { type: "button", className: "oui-btn oui-btn--primary oui-btn--block", "data-keep": target.id, disabled: busy, onClick: keep }, h(Icons.Check, { size: 18 }), tx("Keep this point")),
                 )
               : h("p", { className: "set-group__note" }, tx("Tap the picture where the point is.")),
@@ -37863,11 +37988,11 @@ function PrinterFunctionsPage({ printing }) {
           !printing && h("button", { type: "button", className: "oui-btn oui-btn--sm", "data-restart": "1", onClick: restartKlipper }, tx("Restart Klipper now")),
         ),
       ),
-    h("h3", { className: "fn-section", "data-section": "lights" }, h(Icons.Bulb, { size: 18 }), tx("Lights"), h(HelpButton, { page: "functions", section: "lights", className: "help-btn--small" })),
+    h("h2", { className: "fn-section", "data-section": "lights" }, h(Icons.Bulb, { size: 18 }), tx("Lights"), h(HelpButton, { page: "functions", section: "lights", className: "help-btn--small" })),
     h(LightsSettings, { settings, resolved, capabilities, update, editor, createMacro }),
-    h("h3", { className: "fn-section", "data-section": "buttons" }, h(Icons.Play, { size: 18 }), tx("Buttons")),
+    h("h2", { className: "fn-section", "data-section": "buttons" }, h(Icons.Play, { size: 18 }), tx("Buttons")),
     h("div", { className: "fn-folds" }, ACTION_FUNCTIONS.map((id) => h(ActionFunction, { key: id, id, settings, resolved, macros: capabilities.macros || [], update, editor, createMacro }))),
-    h("h3", { className: "fn-section", "data-section": "filament" }, h(Icons.Spool, { size: 18 }), tx("Filament")),
+    h("h2", { className: "fn-section", "data-section": "filament" }, h(Icons.Spool, { size: 18 }), tx("Filament")),
     h("div", { className: "fn-folds" }, h(FilamentFunction, { settings, capabilities, update, wraps: store.wraps || [], onWraps, busy })),
     editor.editor,
   );
@@ -39277,8 +39402,8 @@ function HelpLayer() {
         h(
           "div",
           { className: "help-sheet", "data-help-open": state.page },
-          h("div", { className: "help-sheet__head" }, h("span", { className: "help-sheet__mark", "aria-hidden": "true" }, "?"), h("div", { className: "help-sheet__title" }, guide.title), h("button", { type: "button", className: "header-btn drawer__btn", "aria-label": tx("Close"), onClick: closeHelp }, h(Icons.Close))),
-          h("div", { className: "help-sheet__body" }, guide.sections.map((section) => h(HelpSection, { key: section.id, section, highlight: state.section === section.id }))),
+          h("div", { className: "help-sheet__head" }, h("span", { className: "help-sheet__mark", "aria-hidden": "true" }, "?"), h("h2", { className: "help-sheet__title" }, guide.title), h("button", { type: "button", className: "header-btn drawer__btn", "aria-label": tx("Close"), onClick: closeHelp }, h(Icons.Close))),
+          h("div", { className: "help-sheet__body", tabIndex: 0 }, guide.sections.map((section) => h(HelpSection, { key: section.id, section, highlight: state.section === section.id }))),
         ),
       ),
   );
@@ -40045,6 +40170,18 @@ function ColorWheel({ value, onChange, brightness = true }) {
         role: "slider",
         "aria-label": tx("Colour wheel"),
         "aria-valuetext": hex,
+        "aria-valuemin": 0,
+        "aria-valuemax": 360,
+        "aria-valuenow": Math.round(hsv.h),
+        tabIndex: 0,
+        // 1.201.17: left and right turn the hue, up and down move the colour out of and into the middle
+        onKeyDown: (event) => {
+          const turn = { ArrowLeft: -5, ArrowRight: 5 }[event.key];
+          const out = { ArrowDown: -0.05, ArrowUp: 0.05 }[event.key];
+          if (!turn && !out) return;
+          event.preventDefault();
+          set(turn ? { ...hsv, h: (hsv.h + turn + 360) % 360 } : { ...hsv, s: Math.min(1, Math.max(0, hsv.s + out)) });
+        },
         onPointerDown: (event) => {
           event.currentTarget.setPointerCapture(event.pointerId);
           pick(event);
@@ -42565,7 +42702,7 @@ function DesktopPrintCard({ status, controls, monitor }) {
       h(
         "div",
         { className: "desk-print__bar" },
-        h("div", { className: "oui-progress" }, h("div", { className: "oui-progress__bar", style: progressStyle(status.pct) })),
+        h("div", { className: "oui-progress", ...progressAria(status.pct, tx("Progress")) }, h("div", { className: "oui-progress__bar", style: progressStyle(status.pct) })),
         h("span", { className: "oui-badge oui-badge--info print-pct" }, status.pct + "%"),
       ),
       h(
@@ -43147,6 +43284,7 @@ function App() {
           "main",
           { className: "desk-main" },
           h(KlipperStateBanner, { state: klipper, compact: tab === "config" && Boolean(editorSession) }),
+          h("h1", { className: "sr-only" }, TAB_TITLES[tab]),
           h("div", { className: "desk-page" }, pages[tab]),
           h(ConsoleDock, { entries: consoleFeed.entries }),
         )
