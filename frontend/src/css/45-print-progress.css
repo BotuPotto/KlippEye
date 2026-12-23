@@ -58,7 +58,12 @@
 /* 1.201.6: never cut: a long one («tomorrow 02:10») wraps at a space, never inside a number or a unit */
 .print-big__value { margin-top: 2px; font-size: 28px; font-weight: 600; font-variant-numeric: tabular-nums; letter-spacing: -0.02em; line-height: 1.15; word-break: keep-all; }
 .print-big__value small { font-size: 15px; letter-spacing: 0; }
+/* 1.201.6: narrow phones: «02:00 PM» stays whole in CI's wider font too */
+@media (max-width: 389px) {
+  .print-big__item { padding: 10px 8px; }
+}
 @media (max-width: 359px) {
+  .print-big__item { padding: 10px 6px; }
   .print-big__value { font-size: 24px; }
   .print-big__value small { font-size: 13px; }
 }

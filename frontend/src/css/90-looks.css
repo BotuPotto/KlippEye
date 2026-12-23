@@ -364,6 +364,8 @@ html[data-look="visor"] .oui-card {
 html[data-look="visor"] :is(.oui-page-title, .oui-card-title, .dialog-title, .drawer__title, .help-sheet__title) { font-family: var(--oui-font-mono); text-transform: uppercase; letter-spacing: 0.12em; }
 html[data-look="visor"] .oui-card-title { font-size: 15px; }
 html[data-look="visor"] :is(.oui-value, .print-big__value, .zoffset-readout__value) { font-family: var(--oui-font-mono); font-weight: 500; text-shadow: 0 0 14px rgba(var(--oui-accent-rgb), 0.5); }
+/* 1.201.6: fixed-width figures are wider: closer together, so the heater's target stays beside its reading */
+html:is([data-look="visor"], [data-look="phosphor"]) .heater-tile .oui-value { letter-spacing: -0.05em; }
 html[data-look="visor"] :is(.oui-btn--primary:not(:disabled), .oui-segmented > button.is-selected, .bottom-nav__pill, .header-tabs__pill) {
   background: rgba(var(--oui-accent-rgb), 0.18);
   color: var(--oui-accent-text);

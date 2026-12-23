@@ -130,7 +130,7 @@ def norm_req(method, url, body, base):
     return {"m": method, "u": path, "b": body}
 
 class Page:
-    def __init__(self, browser, mock, vw=390, vh=844, tall=2600, locale="it-IT", offer_setup=False, auto_updates=False):
+    def __init__(self, browser, mock, vw=390, vh=844, tall=2600, locale="it-IT", offer_setup=False, auto_updates=False, wide_font=False):
         self.mock = mock; self.vw = vw; self.vh = vh; self.tall = tall
         self.ctx = browser.new_context(viewport={"width": vw, "height": vh}, device_scale_factor=1, timezone_id="Europe/Rome", locale=locale,
                                        permissions=[], accept_downloads=True)
@@ -142,6 +142,10 @@ class Page:
         # do not expect it; update_notice_test.py switches it on
         if not auto_updates:
             self.ctx.add_init_script("try { if (localStorage.getItem('klippeye.updates.auto') === null) localStorage.setItem('klippeye.updates.auto', '0'); } catch (e) {}")
+        # CI's Chromium draws the page in DejaVu Sans, the widest a Linux browser falls back on: a check that something fits uses it
+        if wide_font:
+            self.ctx.add_init_script("""const wide = () => { const s = document.createElement('style'); s.textContent = '*{font-family:"DejaVu Sans" !important;hyphens:none !important}'; document.documentElement.appendChild(s); };
+                if (document.documentElement) wide(); else new MutationObserver((m, o) => { if (document.documentElement) { o.disconnect(); wide(); } }).observe(document, { childList: true });""")
         self.pg = self.ctx.new_page()
         self.errors = []; self.reqs = []; self.dialogs = []; self.inflight = {}; self.last_request = 0.0
         pg = self.pg

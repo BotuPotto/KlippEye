@@ -189,7 +189,7 @@ with sync_playwright() as p:
     bad, seen = [], set()
     for locale in ("it-IT", "en-US", "de-DE", "ru-RU", "ja-JP"):
         mock.reset(); mock.set(printing=True, meta_extra=META, print_duration=400000 - 45)
-        P = Page(b, mock, 390, 844, locale=locale); P.pg.clock.set_fixed_time(NOON); P.goto("home", 2600)
+        P = Page(b, mock, 390, 844, locale=locale, wide_font=True); P.pg.clock.set_fixed_time(NOON); P.goto("home", 2600)
         for left in (45, 1260, 13620, 43800, 183600):
             mock.set(print_duration=400000 - left); P.pg.wait_for_timeout(2300)
             for width in (320, 360, 390, 430):

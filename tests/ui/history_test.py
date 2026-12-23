@@ -156,9 +156,9 @@ with sync_playwright() as p:
     totals = {"total_jobs": 1234, "total_time": 4000000.0, "total_print_time": 3600000.0, "total_filament_used": 12345678.0, "longest_job": 200000.0, "longest_print": 183600.0}
     bad, small = [], 0
     for locale in ("it-IT", "en-US", "de-DE", "ru-RU", "ja-JP"):
-        for width in (320, 360, 390, 430):
+        for width in (320, 360, 380, 390, 430):
             mock.reset(); mock.set(history_totals=totals)
-            P = Page(b, mock, width, 844, locale=locale)
+            P = Page(b, mock, width, 844, locale=locale, wide_font=True)
             CUR[0] = P
             P.goto("files", 800)
             P.pg.locator('[data-files-section="history"]').click()

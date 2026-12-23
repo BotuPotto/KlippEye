@@ -32,7 +32,7 @@
   -webkit-mask: var(--glyph) center / contain no-repeat;
   mask: var(--glyph) center / contain no-repeat;
 }
-.heater-tile__reading { display: flex; align-items: baseline; flex-wrap: wrap; gap: 4px 6px; }
+.heater-tile__reading { display: flex; align-items: baseline; gap: 4px 6px; white-space: nowrap; } /* 1.201.6: one row */
 .heater-tile__target { font-size: 14px; color: var(--oui-text-3); font-variant-numeric: tabular-nums; }
 
 /* hot: the tile warms up */
@@ -41,6 +41,10 @@
 
 /* gap between the two tiles and the fan list below them */
 .heater-tiles { margin-bottom: 20px; }
+
+/* 1.201.6: the computer's side column leaves a tile 149 px from 1600 px up: a smaller number keeps the target beside it */
+.is-wide .heater-tile .oui-value { font-size: 32px; }
+.is-wide .heater-tile__reading { column-gap: 4px; }
 
 /* 1.201.6: on a phone the target stays beside the reading, from 100° too (less padding, smaller figures); on the
  * narrowest ones it goes under it in both tiles */
