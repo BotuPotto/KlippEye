@@ -228,7 +228,8 @@ with sync_playwright() as p:
 
     # 1.201.14: more prints than one page of Moonraker's: all of them are read
     mock.reset()
-    mock.set(history_added=[{"job_id": "B%05d" % i, "filename": "Old_%03d.gcode" % i, "status": "completed", "exists": True, "start_time": time.time() - 100000 - i, "end_time": time.time() - 90000 - i, "print_duration": 60, "total_duration": 70, "filament_used": 10, "metadata": {}} for i in range(444)])
+    older = [{"job_id": "B%05d" % i, "filename": "Old_%03d.gcode" % i, "status": "completed", "exists": True, "start_time": time.time() - 100000 - i, "end_time": time.time() - 90000 - i, "print_duration": 60, "total_duration": 70, "filament_used": 10, "metadata": {}} for i in range(444)]
+    mock.set(history_added=older[:200] + [older[199]] + older[200:])   # one job at the end of a page and at the start of the next: a print started between the two reads
     one = json.loads(urllib.request.urlopen(mock.base + "/server/history/list?limit=1").read())["result"]
     ok("1.201.14: the mock's count is the length of the answer, as Moonraker's", one["count"] == 1, one["count"])
     P = Page(b, mock, 390, 844)

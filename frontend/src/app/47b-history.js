@@ -39,7 +39,7 @@ const historyApi = {
       all = all.concat(jobs);
       if (jobs.length < HISTORY_PAGE) break; // Moonraker's count is the length of this answer, not a total
     }
-    return all;
+    return [...new Map(all.map((job) => [job.job_id, job])).values()]; // a print that starts between two pages shifts one into both
   },
   /** The newest job alone: what an open page asks every HISTORY_POLL_MS (null: an empty history). */
   async newest() {

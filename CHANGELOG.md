@@ -10,6 +10,7 @@ Pages that tell the truth, and a lighter page.
 - The page no longer reloads by itself while a file is uploading, and says a file is still being sent.
 - In the settings menu, «Home Assistant / MQTT» now shows its own state (off, connected or disconnected) once you have opened its page. Before, it showed the AI monitor's line.
 - The print history now shows every print, up to 2000. It stopped at the newest 200, so the list, the search and the statistics missed the older ones.
+- A file that Moonraker was still reading when the Files page first listed it now gets its time, weight and picture without reloading the page.
 - Messages at the bottom of the screen are now read out by screen readers.
 - iPhones older than iOS 16.4 no longer get a blank page.
 - When the print file has been read to the end and the end macro is still running, the time left reads «--:--». It used to jump to the slicer's figure, for example from 20 seconds to 1 hour. Notifications and MQTT follow.

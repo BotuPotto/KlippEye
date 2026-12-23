@@ -138,7 +138,9 @@ function useFileList(active, metadataLimit = FILES_METADATA_LIMIT, pollMs = POLL
             if (cancelled) break;
             if (fetchedVersion.current[file.path] === file.modified) continue;
             try {
-              const result = (await fetchJson("/server/files/metadata?filename=" + encodeURIComponent(file.path))).result || {};
+              const response = await fetchFresh("/server/files/metadata?filename=" + encodeURIComponent(file.path));
+              if (!response.ok) continue; // Moonraker has not read the file yet (404): asked again at the next look
+              const result = (await response.json()).result || {};
               if (cancelled) break;
               show([keep(file.path, file.modified, result)]);
             } catch (e) {}

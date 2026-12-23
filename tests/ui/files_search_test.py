@@ -136,6 +136,19 @@ with sync_playwright() as p:
     P.pg.locator(".desk-detail").get_by_role("button", name="Dettagli").click()
     ok("... and has 'Dettagli'", wait_until(lambda: P.pg.locator(".file-details").count() == 1))
     P.close()
+    # 1.201.14: a file Moonraker has not read yet (404) is asked again, not kept as having nothing
+    mock.reset()
+    mock.set(unscanned=["Benchy_0.2mm_PLA.gcode"])
+    P = Page(b, mock, 390, 844)
+    CUR[0] = P
+    P.page_errors_expected = True
+    P.goto("files", 2500)
+    benchy = P.pg.locator('.file-card[title="Benchy_0.2mm_PLA.gcode"]')
+    before = benchy.inner_text()
+    mock.set(unscanned=[])
+    ok("1.201.14: a file read after its first look gets its time without a reload", "2 h" not in before and wait_until(lambda: "2 h" in benchy.inner_text(), 14), (before, benchy.inner_text()))
+    P.close()
+
     b.close()
 
 print("\n%d failure(s)" % len(FAILS) + (": " + ", ".join(FAILS) if FAILS else ""))

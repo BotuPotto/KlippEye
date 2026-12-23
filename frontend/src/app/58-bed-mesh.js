@@ -36,7 +36,7 @@ function useBedMesh() {
           if (!cancelled && status.bed_mesh) {
             seen = signature;
             setMesh(status.bed_mesh);
-          }
+          } else seen = ""; // no mesh in the answer (a 503 while Klipper restarts reads as {}): read it whole again
         }
       } catch (error) {
         seen = ""; // Klipper or Moonraker went away: the profiles may differ when it is back

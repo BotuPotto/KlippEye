@@ -21623,7 +21623,9 @@ function useFileList(active, metadataLimit = FILES_METADATA_LIMIT, pollMs = POLL
             if (cancelled) break;
             if (fetchedVersion.current[file.path] === file.modified) continue;
             try {
-              const result = (await fetchJson("/server/files/metadata?filename=" + encodeURIComponent(file.path))).result || {};
+              const response = await fetchFresh("/server/files/metadata?filename=" + encodeURIComponent(file.path));
+              if (!response.ok) continue; // Moonraker has not read the file yet (404): asked again at the next look
+              const result = (await response.json()).result || {};
               if (cancelled) break;
               show([keep(file.path, file.modified, result)]);
             } catch (e) {}
@@ -21973,7 +21975,7 @@ const historyApi = {
       all = all.concat(jobs);
       if (jobs.length < HISTORY_PAGE) break; // Moonraker's count is the length of this answer, not a total
     }
-    return all;
+    return [...new Map(all.map((job) => [job.job_id, job])).values()]; // a print that starts between two pages shifts one into both
   },
   /** The newest job alone: what an open page asks every HISTORY_POLL_MS (null: an empty history). */
   async newest() {
@@ -32574,7 +32576,7 @@ function useBedMesh() {
           if (!cancelled && status.bed_mesh) {
             seen = signature;
             setMesh(status.bed_mesh);
-          }
+          } else seen = ""; // no mesh in the answer (a 503 while Klipper restarts reads as {}): read it whole again
         }
       } catch (error) {
         seen = ""; // Klipper or Moonraker went away: the profiles may differ when it is back
