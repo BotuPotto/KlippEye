@@ -176,8 +176,6 @@
 "picker-row-file"
 "print-file"
 "px) scale("
-"s limit is used up, back at (.+)$/, (m) => tx(\"AI: the service"
-"s namespace of Moonraker"
 "shaper-file"
 "sistema"
 "skipped: no AI key"

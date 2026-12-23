@@ -37,6 +37,10 @@ ITALIAN = re.compile(r"[àèéìòùÀÈÌÒÙ]|\b(il|lo|la|gli|le|di|da|del|del
                      r"soglie|aggiornamenti|sistema|controllo|calibrazioni|calibrazione|indirizzi|notifiche|accesso|lingua|si|sì|no)\b"
                      r"|(?<![-\w.])(avviso|avvisi|nota|note|voce|voci|precedente|predefinito|foto/s|esito)(?![-\w])", re.I)   # 1.201.15: not inside a class name
 
+# 1.201.15: forms that were there once: the other form of address, European Portuguese, two broken Turkish words
+NEVER = {"cs": r"\b(zkuste|jste|vaš\w*)\b", "tr": r"\b(tutun|başlatın|çalıştırın)\b|kafasıa|kafası başı",
+         "pt": r"\b(consola|definições|ecrã|ficheiro\w*|guardad\w*|est(á|ão) a \w+r)\b"}
+
 
 def strip_comments(src):
     src = re.sub(r"/\*.*?\*/", lambda m: "\n" * m.group(0).count("\n"), src, flags=re.S)
@@ -232,7 +236,10 @@ def check():
             print("  extra    %s: %r" % (lang, key))
         for key in wrong:
             print("  PLACEHOLDERS  %s: %r -> %r" % (lang, key, other[key]))
-        others += len(lacking) + len(wrong) + len(glued)
+        banned = [key for key in other if lang in NEVER and re.search(NEVER[lang], other[key], re.I)]
+        for key in banned:
+            print("  WORDING  %s: %r -> %r" % (lang, key, other[key]))
+        others += len(lacking) + len(wrong) + len(glued) + len(banned)
     return 1 if missing or others or fresh else 0
 
 

@@ -1864,6 +1864,7 @@ LEVELS_MD = """## Meldungen
 - ERROR: Der TMC-Treiber meldet einen Reset.
 - **WARNING:** Die Kamera nutzt den Ersatzweg.
 - INFO: Moonraker ist gestartet.
+- **ERROR: Timer too close**: die MCU stoppt.
 """
 @app.route("/api/logs/analyze", methods=["POST"])
 def logs_analyze():

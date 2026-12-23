@@ -210,13 +210,15 @@ function severityOf(cell) {
 
 /* 1.201.15: the log report is asked to write these three words as they are; the page says them in the person's language. */
 const LOG_LEVELS = { ERROR: tx("Error"), WARNING: tx("Warning"), INFO: tx("Info") };
-const LOG_POINT = /^\**(ERROR|WARNING|INFO)\**:\**\s*/; // the word, a colon, also bold
+const LOG_POINT = /^(\**)(ERROR|WARNING|INFO)(\**):(\**)\s*/; // the word, a colon, also bold
 
 /** Like renderInline, with the level word at the start of a point as a badge. */
 function renderPoint(text, key) {
   const match = String(text || "").match(LOG_POINT);
   if (!match) return renderInline(text, key);
-  return [h("span", { key: key + "lv", className: "oui-badge ai-sev ai-sev--" + severityOf(match[1]) }, LOG_LEVELS[match[1]]), " "].concat(renderInline(text.slice(match[0].length), key));
+  // bold that closes after the whole point, not after the word: the opening stays with the rest
+  const rest = (match[3] || match[4] ? "" : match[1]) + text.slice(match[0].length);
+  return [h("span", { key: key + "lv", className: "oui-badge ai-sev ai-sev--" + severityOf(match[2]) }, LOG_LEVELS[match[2]]), " "].concat(renderInline(rest, key));
 }
 
 /** The severity of every finding of a block: the rows of a table, the points of a list or a paragraph that open with a level. */
@@ -226,7 +228,7 @@ function blockSeverities(block) {
     return severity >= 0 ? block.rows.map((row) => severityOf(row[severity])) : [];
   }
   const texts = block.type === "list" ? block.items.flatMap((item) => [item].concat(item.children)).map((item) => item.text) : block.type === "paragraph" ? [block.text] : [];
-  return texts.map((text) => String(text).match(LOG_POINT)).map((match) => match && severityOf(match[1]));
+  return texts.map((text) => String(text).match(LOG_POINT)).map((match) => match && severityOf(match[2]));
 }
 
 /** Which column is the title, which the severity and which are shown as fields. */

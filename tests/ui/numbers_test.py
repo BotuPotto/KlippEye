@@ -83,9 +83,9 @@ with sync_playwright() as p:
     P.pg.locator(".logs-toolbar__main").click()
     P.until("() => document.querySelector('.ai-report')")
     report = P.pg.locator(".ai-report").inner_text()
-    ok("... the log report's chips and counts are there, in German", P.pg.locator(".ai-sum__stats .oui-badge").all_inner_texts() == ["1 Fehler", "1 Warnung", "1 Hinweis"], P.pg.locator(".ai-sum__stats").all_inner_texts())
+    ok("... the log report's chips and counts are there, in German", P.pg.locator(".ai-sum__stats .oui-badge").all_inner_texts() == ["2 Fehler", "1 Warnung", "1 Hinweis"], P.pg.locator(".ai-sum__stats").all_inner_texts())
     badges = P.pg.locator(".ai-list .ai-sev")
-    ok("... each point has its level as a coloured word", [t.lower() for t in badges.all_inner_texts()] == ["fehler", "warnung", "info"] and "ERROR" not in report and "WARNING" not in report, (badges.all_inner_texts(), report))
+    ok("... each point has its level as a coloured word", [t.lower() for t in badges.all_inner_texts()] == ["fehler", "warnung", "info", "fehler"] and "*" not in report and "ERROR" not in report and "WARNING" not in report, (badges.all_inner_texts(), report))
     P.close()
 
     mock.reset()

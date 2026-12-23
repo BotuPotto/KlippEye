@@ -15,7 +15,7 @@ const HISTORY_MAX_JOBS = 2000; // the statistics of the page are worked out from
 const HISTORY_POLL_MS = 30000;
 const HISTORY_SHOWN_STEP = 30; // rows shown at first, and added by "Show more"
 const HISTORY_DAYS = 14;
-const HISTORY_NOTES_KEY = "history_notes"; // { job_id: text } in the dashboard's namespace of Moonraker's database
+const HISTORY_NOTES_KEY = "history_notes"; // { job_id: text } in the dashboard namespace of the Moonraker database
 const HISTORY_NOTE_MAX = 500;
 
 /* ---------------------------------------------------------------------------
