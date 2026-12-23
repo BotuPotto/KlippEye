@@ -13,7 +13,8 @@ below).
   `X-KlippEye-Login: 1`.
 * **Guests** (since 1.82): a token from the guest password only reads (printer, camera, G-code files, history); other
   requests answer `403 {"error": "guest"}`. Since 1.198.11 a guest's query string is read strictly: a repeated key, a key
-  with `:` (`root:str=`), `configfile` alone or with `config` in `/printer/objects/*` (named fields are allowed) and `url` in `/api/camera/snapshot` are refused.
+  with `:` (`root:str=`), `configfile` alone or with `config` in `/printer/objects/*` (named fields are allowed) and `url` in `/api/camera/snapshot` are refused
+  (since 1.201.11 nobody sends `url` by `GET`: `POST /api/camera/snapshot {"url": …}`).
 * **Size**: a request body over 8 MB answers `413 {"error": "too_large"}` before the route reads it (1.198.11). Only the
   uploads are exempt: `/server/files/upload`, `/api/files` and the personal-layer import. The web server itself keeps its
   1 GiB default, so a huge body may reach a temporary file first (see SECURITY.md).

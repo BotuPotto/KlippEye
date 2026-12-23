@@ -474,6 +474,121 @@ for bad in ("[]", '"x"', "5", "null"):
     check("1.201.11: https.json holding %s: HTTPS off" % bad, got == {"enabled": False, "port": kb.HTTPS_DEFAULT_PORT}, got)
 os.remove(kb.HTTPS_FILE)
 
+# --- 1.201.11, round 2: the same mistake elsewhere, and what a failed renewal does -----------------------------------------------
+kb.ACCESS.save(access.clear_password(kb.ACCESS.load()))
+asked = []
+_real = (kb.requests.get, kb.requests.request)
+kb.requests.get = lambda url, **kw: (asked.append(kb.requests.Request("GET", url).prepare().url), Answer())[1]
+kb.requests.request = lambda method, url, **kw: (asked.append(url), Answer())[1]
+c = kb.app.test_client()
+c.get("/webcam/%252e%252e/printer/emergency_stop", headers=H).close()
+c.get("/webcam2/%252E%252E/printer/gcode/script?script=G28", headers=H).close()
+check("1.201.11: a doubly encoded «..» stays encoded on the way to the camera's nginx",
+      asked == [kb.CAMERA_NGINX_URL + "/%252e%252e/printer/emergency_stop", kb.CAMERA_NGINX_URL + "2/%252E%252E/printer/gcode/script?script=G28"], asked)
+
+photos = []
+_fetch = kb.monitor.fetch_picture
+kb.monitor.fetch_picture = lambda url, timeout=4: (photos.append(url), type("P", (), {"ok": True, "status_code": 200, "headers": {"Content-Type": "image/jpeg"}, "content": b"x" * 600})())[1]
+evil_url = "http://127.0.0.1:7125/printer/emergency_stop"
+r = c.get("/api/camera/snapshot?url=" + evil_url, headers=H)
+check("1.201.11: a GET never chooses the address the camera's photo is taken from (a picture tag on any website could)", r.status_code == 405 and not photos, (r.status_code, photos))
+r = c.post("/api/camera/snapshot", json={"url": "http://192.168.1.30/snap.jpg"}, headers=H)
+cross = c.post("/api/camera/snapshot", data='{"url": "%s"}' % evil_url, content_type="text/plain", headers=dict(H, Origin="http://evil.example"))
+check("1.201.11: «Try» sends it by POST; a POST from another website is refused", r.status_code == 200 and cross.status_code == 403 and photos == ["http://192.168.1.30/snap.jpg"], (r.status_code, cross.status_code, photos))
+check("1.201.11: ... and a guest may not send it", not access.guest_may("POST", "/api/camera/snapshot", {}, ""))
+kb.monitor.fetch_picture = _fetch
+
+asked.clear()
+Answer.raise_for_status = lambda self: None
+refused_read = []
+for name in ("../../../printer/emergency_stop", "a/./b.gcode"):
+    try:
+        kb._read_gcode(name)
+    except ValueError:
+        refused_read.append(name)
+kb.requests.get = lambda url, **kw: (asked.append(url), type("G", (), {"status_code": 200, "raise_for_status": lambda s: None, "iter_content": lambda s, n: iter([b"G1"])})())[1]
+check("1.201.11: the calibration's markers file cannot be an address outside the G-code files",
+      len(refused_read) == 2 and not asked and kb._read_gcode("sub/..m.gcode") == "G1" and asked[0].endswith("/server/files/gcodes/sub/..m.gcode"), (refused_read, asked))
+kb.requests.get, kb.requests.request = _real
+
+plain = "".join("    location %s {\n        proxy_pass http://apiserver;\n    }\n" % path for path in
+                ("/printer", "/printer/", "= /server", "^~ /machine/", "/access", "/api/", "~ ^/(printer|server)/", "~* ^/PRINTER/",
+                 "/webcam/", "^~ /server/phase-correction/", "~ ^/webcam[0-9]+/"))
+kept = [b.split("{")[0].split()[-1] for b in web_front.kept_locations("server {\n%s}\n" % plain)]
+check("1.201.11: a location of the old page that goes to Moonraker is not copied onto port 80 (it would skip the GET rule)",
+      kept == ["/webcam/", "/server/phase-correction/", "^/webcam[0-9]+/"], kept)
+
+for how in ('proxy_set_header Cookie "$http_cookie";', "proxy_set_header Cookie '$http_cookie';", "proxy_http_version 1.1; proxy_set_header Cookie $http_cookie; proxy_buffering off;"):
+    out = web_front._cleaned("    location /x/ {\n        %s\n        proxy_pass http://m/;\n    }" % how)
+    check("1.201.11: the browser's cookie goes however it was written: %s" % how, "$http_cookie" not in out and out.count("Cookie $klippeye_cookie;") == 1
+          and ("proxy_buffering off;" in out) == ("buffering" in how), out)
+
+# «web main» run again on KlippEye's own site: a failure leaves it on port 80, as before the run
+_ng4 = tempfile.mkdtemp(prefix="nginx_again_")
+os.makedirs(os.path.join(_ng4, "conf.d"))
+web_front.NGINX, web_front.TEST, web_front.RELOAD = _ng4, "true", "true"
+_page = os.path.join(_ng4, "conf.d", "page.conf")
+open(_page, "w").write("server {\n    listen 80;\n}\n")
+web_front.main()
+_ours, _moved = os.path.join(_ng4, "conf.d", "klippeye.conf"), open(_page).read()
+_late = os.path.join(_ng4, "conf.d", "late.conf")
+for what in ("TEST", "RELOAD"):
+    open(_late, "w").write("server {\n    listen 80;\n}\n")   # a page installed since: this run moves it
+    web_front.TEST, web_front.RELOAD = "true", "true"
+    if not os.path.exists(_ours):
+        web_front.main()
+    before = open(_ours).read()
+    web_front.TEST, web_front.RELOAD = "true", "true"
+    setattr(web_front, what, "false")
+    ok_, message = web_front.main(("c.pem", "k.pem"))
+    check("1.201.11: «web main» again that fails at %s: our site and the other files as they were, KlippEye stays on port 80" % what,
+          not ok_ and os.path.exists(_ours) and open(_ours).read() == before and open(_late).read() == "server {\n    listen 80;\n}\n" and open(_page).read() == _moved
+          and not os.path.exists(os.path.join(web_front.backup_dir(), "late.conf")), message)
+web_front.NGINX, web_front.TEST, web_front.RELOAD = _saved
+check("1.201.11: the reload starts an nginx that a bad certificate had left down", "reload-or-restart nginx" in open(web_front.__file__).read())
+
+folder = tempfile.mkdtemp()
+cert, key = https_relay.ensure_certificate(folder, names=["p"], addresses=[])
+other_key = open(https_relay.ensure_certificate(tempfile.mkdtemp(), names=["p"], addresses=[])[1]).read()
+for what, text in (("damaged", "junk"), ("another certificate's", other_key)):
+    open(key, "w").write(text)
+    https_relay.ensure_certificate(folder, names=["p"], addresses=[])
+    context = ssl.SSLContext(ssl.PROTOCOL_TLS_SERVER)
+    try:
+        context.load_cert_chain(cert, key)
+        loads = True
+    except OSError:
+        loads = False
+    check("1.201.11: a key that is %s: the pair is made again" % what, loads and (os.stat(key).st_mode & 0o077) == 0)
+
+cert, key = https_relay.ensure_certificate(tempfile.mkdtemp(), names=["p"], addresses=[])
+with socket.socket() as probe:
+    probe.bind(("127.0.0.1", 0))
+    port = probe.getsockname()[1]
+relay = https_relay.HttpsRelay(port, 1, cert, key, log=lambda *a: None)
+relay.start()
+served = getattr(https_relay, "served_fingerprint", lambda p: "missing")(port)
+relay.stop()
+check("1.201.11: the certificate being served is read from the port; nobody there: None", served == https_relay.fingerprint(cert) and getattr(https_relay, "served_fingerprint", lambda p: "missing")(port) is None, served)
+
+kb.web_status = lambda: {"main": True}
+runs = []
+kb.web_run = lambda arguments: (runs.append(arguments), (True, ""))[1]
+_served = getattr(https_relay, "served_fingerprint", None)
+https_cert = os.path.join(kb.DATA_DIR, "https", "https-cert.pem")
+https_relay.served_fingerprint = lambda *a, **k: https_relay.fingerprint(https_cert)
+kb._https_apply({"enabled": True, "port": 8443})
+runs.clear()
+open(https_cert, "w").close()   # a power cut: the file is there and empty
+kb._https_apply({"enabled": True, "port": 8443})
+check("1.201.11: an empty certificate behind nginx is made again and «web main» runs", len(runs) == 1 and os.path.getsize(https_cert) > 0, (runs, kb._HTTPS["error"]))
+for served, wanted, what in (("AA", 1, "nginx still serves the old one (the last «web main» failed)"), (None, 0, "nobody answers on 443")):
+    runs.clear()
+    https_relay.served_fingerprint = lambda *a, served=served, **k: served
+    kb._https_apply({"enabled": True, "port": 8443})
+    check("1.201.11: nothing new made, %s: «web main» runs %d time(s)" % (what, wanted), len(runs) == wanted, runs)
+https_relay.served_fingerprint = _served
+
 # --- 42: passwords sent at the same moment ---------------------------------------------------------------------------------
 kb.ACCESS.save(access.set_password(kb.ACCESS.load(), "segreta123"))
 kb.ACCESS_THROTTLE.failures["127.0.0.1"] = (6, 0)   # the wait has just run out

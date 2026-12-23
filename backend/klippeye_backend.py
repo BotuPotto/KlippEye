@@ -1097,7 +1097,8 @@ def webcam_proxy(path="", number=None):
     # 1.147.0: on port 80 an address nginx has no camera for comes back to KlippEye: the mark says it came from here
     if request.headers.get(CAMERA_HOP):
         return jsonify({"error": "no camera at this address"}), 502
-    url = "%s%s/%s" % (CAMERA_NGINX_URL, "" if number is None else number, path)
+    # 1.201.11: quoted as for Moonraker: requests would turn a «%2e%2e» left in the path into «..» and fold it away
+    url = "%s%s/%s" % (CAMERA_NGINX_URL, "" if number is None else number, urllib.parse.quote(path, safe="/"))
     if request.query_string:
         url += "?" + request.query_string.decode()
     if not CAMERA_STREAMS.acquire(blocking=False):
@@ -1991,6 +1992,8 @@ def _gcode_files():
 
 
 def _read_gcode(path):
+    if any(part in (".", "..") for part in path.split("/")):   # 1.201.11: requests would fold it into another address
+        raise ValueError("choose the file that printed the markers")
     r = requests.get(f"{MOONRAKER_URL}/server/files/gcodes/" + urllib.parse.quote(path), timeout=60, stream=True)
     if r.status_code == 404:
         raise ValueError("choose the file that printed the markers")
@@ -2170,13 +2173,22 @@ def _https_settings():
     return {"enabled": bool(data.get("enabled")), "port": port if isinstance(port, int) and 1024 <= port <= 65535 and port != PORT else HTTPS_DEFAULT_PORT}
 
 
+def _certificate_on_disk(cert):
+    try:
+        return https_relay.fingerprint(cert)
+    except (OSError, ValueError):   # none yet, or a damaged one: ensure_certificate makes it again
+        return None
+
+
 def _https_renew_for_nginx(settings):
-    """1.201.11: nginx serves the certificate it was started with: a new one (the old one was out of its dates) runs «web main» again."""
+    """1.201.11: nginx serves the certificate it was started with: «web main» runs again when a new one was just made, or when
+    the one it serves is not the file's (the last «web main» did not get through)."""
     cert = os.path.join(DATA_DIR, "https", "https-cert.pem")
     try:
-        before = https_relay.fingerprint(cert) if os.path.exists(cert) else None
+        before = _certificate_on_disk(cert)
         https_relay.ensure_certificate(os.path.join(DATA_DIR, "https"))
-        if https_relay.fingerprint(cert) == before:
+        now = _certificate_on_disk(cert)
+        if now == before and https_relay.served_fingerprint() in (None, now):   # nobody on 443: nginx may still be starting
             return
         done, text = web_run(["main"] + web_https_arguments(settings))
         if not done:

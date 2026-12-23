@@ -53,20 +53,39 @@ def local_addresses():
     return out
 
 
-def fingerprint(cert_path):
-    """The certificate's SHA-256 fingerprint as browsers show it (AB:CD:...)."""
-    with open(cert_path, "r", encoding="ascii") as handle:
-        der = ssl.PEM_cert_to_DER_cert(handle.read())
+def _as_shown(der):
+    """A certificate's SHA-256 fingerprint as browsers show it (AB:CD:...)."""
     digest = hashlib.sha256(der).hexdigest().upper()
     return ":".join(digest[i:i + 2] for i in range(0, len(digest), 2))
+
+
+def fingerprint(cert_path):
+    with open(cert_path, "r", encoding="ascii") as handle:
+        return _as_shown(ssl.PEM_cert_to_DER_cert(handle.read()))
+
+
+def served_fingerprint(port=443, timeout=3):
+    """1.201.11: the fingerprint of the certificate answering on this Raspberry's `port`; None when nothing does."""
+    context = ssl.SSLContext(ssl.PROTOCOL_TLS_CLIENT)
+    context.check_hostname, context.verify_mode = False, ssl.CERT_NONE   # only to see which one it is; nothing is sent
+    try:
+        with socket.create_connection(("127.0.0.1", port), timeout=timeout) as raw, context.wrap_socket(raw) as tls:
+            return _as_shown(tls.getpeercert(binary_form=True))
+    except (OSError, ValueError):
+        return None
 
 
 def _ends_within(cert, days):
     return subprocess.run(["openssl", "x509", "-in", cert, "-noout", "-checkend", str(days * 86400)], capture_output=True, timeout=30).returncode != 0
 
 
-def _still_good(cert):
-    """1.201.11: more than 60 days left and at most 825 (the ten-year ones of before are made again)."""
+def _still_good(cert, key):
+    """1.201.11: certificate and key load together, with more than 60 days left and at most 825 (the ten-year ones of before
+    are made again)."""
+    try:
+        ssl.SSLContext(ssl.PROTOCOL_TLS_SERVER).load_cert_chain(cert, key)
+    except (OSError, ValueError):   # damaged, or not a pair (ssl.SSLError is an OSError)
+        return False
     try:
         return not _ends_within(cert, CERT_RENEW_DAYS) and _ends_within(cert, 825)
     except (OSError, subprocess.SubprocessError):
@@ -74,12 +93,12 @@ def _still_good(cert):
 
 
 def ensure_certificate(folder, names=None, addresses=None):
-    """(cert, key) in `folder`, made now when missing or out of its dates (the key is then kept): self-signed, for the
+    """(cert, key) in `folder`, made now when missing, damaged or out of its dates (a sound key is kept): self-signed, for the
     Raspberry's names and addresses."""
     os.makedirs(folder, exist_ok=True)
     cert, key = os.path.join(folder, "https-cert.pem"), os.path.join(folder, "https-key.pem")
     have_key = os.path.exists(key)
-    if os.path.exists(cert) and have_key and _still_good(cert):
+    if os.path.exists(cert) and have_key and _still_good(cert, key):
         return cert, key
     host = socket.gethostname() or "klippeye"
     names = names or [host, host + ".local", "localhost"]

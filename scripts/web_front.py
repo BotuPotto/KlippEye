@@ -27,7 +27,7 @@ import sys
 
 NGINX = os.environ.get("KLIPPEYE_NGINX_DIR", "/etc/nginx")
 TEST = os.environ.get("KLIPPEYE_NGINX_TEST", "nginx -t")
-RELOAD = os.environ.get("KLIPPEYE_NGINX_RELOAD", "systemctl reload nginx")
+RELOAD = os.environ.get("KLIPPEYE_NGINX_RELOAD", "systemctl reload-or-restart nginx")   # 1.201.11: also starts one a bad certificate left down
 SITE = "klippeye"
 MARK = "# KlippEye (scripts/web_front.py):"
 BACKEND = "127.0.0.1:8085"
@@ -106,6 +106,17 @@ def _block_end(text, brace):
     return None
 
 
+def _to_moonraker(modifier, path):
+    """The old page's way to Moonraker: copied, it would take port 80's requests past KlippEye, and a GET there commands."""
+    if modifier in ("~", "~*"):
+        try:
+            found = re.search(path.strip("\"'"), "/printer/emergency_stop", re.IGNORECASE if modifier == "~*" else 0)
+        except re.error:   # nginx's own syntax that Python does not read
+            found = None
+        return bool(found) or ("printer" in path and "api" in path)
+    return path.rstrip("/") in ("/printer", "/server", "/machine", "/access", "/api")
+
+
 def kept_locations(text):
     """What a site serves besides the page and Moonraker, as it is: the camera and the pages plugins add (their
     `location` blocks, and `include` lines with the comments around them, 1.175.1). A location without its own source
@@ -121,7 +132,7 @@ def kept_locations(text):
         end = close
         args = match.group(1).split() or [""]
         path, body = args[-1], text[match.end():close]
-        if path in OURS or (args[0] in ("~", "~*") and "printer" in path and "api" in path) or not SOURCE_RE.search(body):
+        if path in OURS or _to_moonraker(args[0], path) or not SOURCE_RE.search(body):
             continue
         blocks.append(text[match.start():close].rstrip())
     for match in INCLUDES_RE.finditer(text):
@@ -153,7 +164,9 @@ def _cleaned(block):
     """A copied location with the lines of CLEAN, once; its own `Cookie $http_cookie` goes."""
     if not (LOCATION_RE.match(block) and "proxy_pass" in block):
         return block
-    block = re.sub(r"\n[ \t]*proxy_set_header\s+Cookie\s+\$http_cookie\s*;", "", block)
+    own = r"proxy_set_header\s+Cookie\s+([\"']?)\$http_cookie\1\s*;"
+    block = re.sub(r"\n[ \t]*" + own + r"[ \t]*(?=\n)", "", block)   # on a line of its own: the line goes
+    block = re.sub(own, "", block)
     missing = [line for line, name in zip(CLEAN, ("X-KlippEye-Token", "Cookie $klippeye_cookie")) if name not in block]
     if "Cookie $klippeye_cookie" not in block and re.search(r"proxy_set_header\s+Cookie\s", block):
         missing = [line for line in missing if "Cookie" not in line]   # a cookie of the plugin's own: not the browser's
@@ -330,10 +343,13 @@ def main(https=None):
     used |= {80, 443, 8085, 7125}
     changed, report = [], []
     available, enabled = paths()
+    # 1.201.11: what was here before this run, for a «main» run again on KlippEye's own site
+    ours = read(available) if os.path.exists(available) and MARK in read(available) else None
+    linked, previous, copied = bool(enabled) and os.path.lexists(enabled), {}, []
     # 1.175.1: our own site (a plugin may have added to it), then the page that had port 80, even when it moved before:
     # a plugin installed later adds its page to that site file (shortcut: a block stays after its plugin is removed
     # until `klippeye web restore`)
-    sites = [read(available)] if os.path.exists(available) and MARK in read(available) else []
+    sites = [ours] if ours else []
     folder = backup_dir()
     moved = {read(os.path.join(folder, name)).strip() for name in os.listdir(folder) if name.endswith(".path")}
     for path in files:
@@ -352,19 +368,34 @@ def main(https=None):
                 shutil.copy2(path, saved)
                 with open(saved + ".path", "w", encoding="utf-8") as handle:
                     handle.write(path)
+                copied += [saved, saved + ".path"]
+            previous[path] = text
             write(path, new)
             changed.append(path)
             report.append("%s: %s" % (os.path.basename(path), ", ".join(done)))
     write(available, site_text(merged(*sites), https))
     if enabled and not os.path.lexists(enabled):
         os.symlink(available, enabled)
+    def undo():
+        for path, text in previous.items():
+            write(path, text)
+        for path in copied:
+            os.remove(path)
+        write(available, ours)
+        if enabled and not linked and os.path.lexists(enabled):
+            os.remove(enabled)
+
     ok, message = run(TEST)
     if not ok:
-        restore(reload=False)
+        undo() if ours else restore(reload=False)
         return False, "nginx refused the new configuration, everything was put back: " + message[-400:]
     ok, message = run(RELOAD)
     if not ok:  # the files on disk would otherwise disagree with what nginx serves: put the previous ones back
-        restore()
+        if ours:
+            undo()
+            run(RELOAD)
+        else:
+            restore()
         return False, "nginx did not reload, everything was put back: " + message[-300:]
     return True, "KlippEye is at the Raspberry's own address" + ("; moved: " + "; ".join(report) if report else "")
 

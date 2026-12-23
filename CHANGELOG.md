@@ -6,9 +6,11 @@ Port 80 and HTTPS, and a page on another website can no longer command the print
 
 If KlippEye is on port 80 (the address without `:8085`), run `klippeye web main` once after this update.
 
-- With no password set, an image or a link on any website could make your printer run a command or stop it. Now only a `POST` commands. A script of yours that sends commands with a `GET` gets «405 Method Not Allowed» and has to use `POST`.
+- With no password set, an image or a link on any website could make your printer run a command or stop it through KlippEye. Now only a `POST` commands through KlippEye. A script of yours that sends commands with a `GET` gets «405 Method Not Allowed» and has to use `POST`.
+- The page that was on port 80 before KlippEye (now on 81, if you ran `klippeye web main`) still runs a command sent with a `GET`. So does Moonraker's port 7125. `SECURITY.md` says how to close both.
 - On port 80 a phone on the VPN is no longer refused.
 - On port 80 your login cookie no longer reaches the camera or Moonraker.
+- If `klippeye web main` fails while KlippEye already has port 80, it stays there.
 - `klippeye web main` works on a Raspberry without IPv6.
 - `klippeye web restore` keeps what a plugin added to the previous page.
 - The HTTPS certificate now lasts 800 days and is made again before it runs out, so iPhones and Macs can accept it. If HTTPS is on, you get a new certificate at this update. Each browser warns once, and the Android app says the certificate changed: open **Addresses** and save.

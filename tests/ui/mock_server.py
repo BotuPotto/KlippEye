@@ -524,9 +524,11 @@ def _channels():
                    firebase={"on": S["firebase_on"], "topic_set": S["firebase_on"], "key_found": S["firebase_on"]}, install_command="bash /home/x/klippeye/scripts/install.sh")
 # --- the camera's photo as the Raspberry gets it (backend /api/camera/snapshot, 1.23): a tiny PNG for "snapshot" addresses
 _PNG = bytes.fromhex("89504e470d0a1a0a0000000d49484452000000010000000108060000001f15c4890000000d4944415478da63f8cfc0f01f0005000201a5a9d5e70000000049454e44ae426082")
-@app.route("/api/camera/snapshot", methods=["GET"])
+@app.route("/api/camera/snapshot", methods=["GET", "POST"])
 def camera_snapshot():
-    url = request.args.get("url") or "/webcam/?action=snapshot"
+    if request.method == "GET" and "url" in request.args:
+        return jsonify(ok=False, error="Method Not Allowed"), 405
+    url = (request.get_json(silent=True) or {}).get("url") or "/webcam/?action=snapshot"
     S.setdefault("snapshot_tries", []).append(url)
     if "snapshot" not in url and not url.endswith(".jpg"):
         return jsonify(ok=False, error="la camera non ha mandato una foto (HTTP 404, text/html, 12 bytes)"), 502

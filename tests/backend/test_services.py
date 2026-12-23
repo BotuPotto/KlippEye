@@ -295,9 +295,9 @@ _bs = load_brain(NEW_BRAIN, _ds, fake, brain_json={"values": {"enabled": False}}
 _csc = _bs.app.test_client()
 r = _csc.get("/api/camera/snapshot")
 check("«Try»: the photo exactly as the Raspberry gets it, from the default crowsnest address", r.status_code == 200 and r.mimetype == "image/jpeg" and len(r.data) > 1000 and r.headers["X-Snapshot-Url"].endswith("/webcam/?action=snapshot"), (r.status_code, r.headers.get("X-Snapshot-Url")))
-r = _csc.get("/api/camera/snapshot?url=" + urllib.parse.quote("/webcam/nothing-here"))
+r = _csc.post("/api/camera/snapshot", json={"url": "/webcam/nothing-here"})
 check("... an address that gives no photo: why, in plain words", r.status_code == 502 and "did not send a photo" in r.get_json()["error"] and "404" in r.get_json()["error"], r.get_json())
-check("... an address that is not one is refused", _csc.get("/api/camera/snapshot?url=javascript:x").status_code == 400)
+check("... an address that is not one is refused", _csc.post("/api/camera/snapshot", json={"url": "javascript:x"}).status_code == 400)
 check("the monitor takes its photos from the chosen address", _bs.snapshot_url().endswith("/webcam/?action=snapshot") and _bs.snapshot_url().startswith(fake.url))
 _calls = []
 def _old_flask(path, **options):
