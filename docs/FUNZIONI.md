@@ -330,9 +330,19 @@ configurazione usano le stesse righe.
 
 ### Coda di stampa
 
-Se `moonraker.conf` ha `[job_queue]`, il menu di un file offre **Aggiungi alla coda**, con il numero di copie: le stampe
-partono una dopo l'altra. Mentre ci sono lavori in attesa, la card **Coda di stampa** in cima a File li mostra in ordine con i
-loro tempi: spostali, toglili, **Avvia la coda**, **Metti in pausa la coda**, **Svuota**.
+Se `moonraker.conf` ha `[job_queue]`, il menu di un file offre **Aggiungi alla coda**, con il numero di copie. Mentre ci sono
+lavori in attesa, la card **Coda di stampa** in cima a File li mostra in ordine con i loro tempi: spostali, toglili,
+**Avvia la coda**, **Metti in pausa la coda**, **Svuota**.
+
+Moonraker non avvia da solo il lavoro successivo, a meno che non lo dica `moonraker.conf`:
+
+```
+[job_queue]
+automatic_transition: True
+```
+
+Senza quella riga ogni lavoro ti aspetta. Aggiungere un file non avvia niente e la card ha **Stampa il prossimo**, che avvia un
+lavoro quando la stampante è libera. Dopo aver cambiato il file riavvia Moonraker.
 
 ### Stampe programmate
 

@@ -327,9 +327,8 @@ function useKlipperState() {
   }, []);
 
   const actions = watch.current;
-  /** Emergency stop: brief pause, M112 + emergency_stop, then Klipper's own message is looked for. */
+  /** Emergency stop, at once: M112 + emergency_stop, then Klipper's own message is looked for. */
   const emergencyStop = async () => {
-    await sleep(100);
     // 1.138.0: two requests, one is enough; when none comes back ok in a few seconds the person is told
     const worked = new Promise((resolve) => {
       let waiting = 2;

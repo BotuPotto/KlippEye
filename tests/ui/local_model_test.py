@@ -116,6 +116,7 @@ with sync_playwright() as p:
        and status.count() == 1 and status.get_attribute("data-personal") == "waiting" and "2 di 5" in status.inner_text() and "8 di 20" in status.inner_text(),
        status.inner_text() if status.count() else state()["brain_cfg_log"])
     P.pg.locator("[data-personal-train]").click()
+    ok("1.201.8: «Learn now» says what came of it", wait_until(lambda: "imparato" in " ".join(P.pg.locator(".toast").all_inner_texts()).lower()), P.pg.locator(".toast").all_inner_texts())
     P.settle(1800)
     status = P.pg.locator("[data-personal]")
     ok("... «Learn now»: asked, then what it learned and how often it was right", {"train": True} in state()["personal_posts"]
@@ -128,6 +129,7 @@ with sync_playwright() as p:
     with zipfile.ZipFile(zip_path, "w") as archive:
         archive.writestr("labels.json", json.dumps({"format": 1, "pictures": {}}))
     P.pg.locator("[data-personal-import] ~ input[type=file]").set_input_files(zip_path)
+    ok("1.201.8: «Import» says how many", wait_until(lambda: "esempi importati" in " ".join(P.pg.locator(".toast").all_inner_texts())), P.pg.locator(".toast").all_inner_texts())
     P.settle(1800)
     posts = state()["personal_posts"]
     listed = P.pg.locator("[data-personal-imported]")

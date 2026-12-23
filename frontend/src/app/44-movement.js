@@ -41,36 +41,31 @@ function useMotion(echo, capabilities) {
   const commanded = commandedByPage || centrePosition(limits);
 
   const jog = (axis, delta) => {
-    toast.action(`${axis}${signed(delta)}mm`);
-    fireGcode(jogGcode(axis, delta));
+    runGcode(jogGcode(axis, delta), `${axis}${signed(delta)}mm`);
   };
 
   const homeAxes = (axes) => {
     const gcode = axes === "XY" ? "G28 X Y" : `G28 ${axes}`;
-    toast.action(`⌖ ${gcode}`);
     echo([{ msg: `${gcode} - Homing ${axes}`, color: GREEN }]);
     const axis = axes.toLowerCase();
     const centre = centrePosition(limits);
     setCommanded(axes === "XY" ? centre : (position) => ({ ...(position || centre), [axis]: centre[axis] }));
-    fireGcode(gcode);
+    runGcode(gcode, `⌖ ${gcode}`);
   };
   const homeAll = () => {
     setCommanded(centrePosition(limits));
-    toast.action("⌖ G28");
     echo([{ msg: tx("G28 - Homing all axes"), color: GREEN }]);
-    fireGcode("G28");
+    runGcode("G28", "⌖ G28");
   };
   const park = parkCommand
     ? () => {
-        toast.action(tx("Park"));
         echo([{ msg: parkCommand.split("\n")[0] + " - " + tx("Park"), color: GREEN }]);
-        fireGcode(parkCommand);
+        runGcode(parkCommand, tx("Park"));
       }
     : null;
   const motorsOff = () => {
-    toast.action(tx("M84 - Motors disabled"));
     echo([{ msg: tx("M84 - Motors off"), color: GREEN }]);
-    fireGcode("M84");
+    runGcode("M84", tx("M84 - Motors disabled"));
   };
 
   const openPositionDialog = (axis) => setPositionDialog({ open: true, axis, value: String(commanded[axis.toLowerCase()]) });
@@ -84,13 +79,9 @@ function useMotion(echo, capabilities) {
     const target = clamp(requested, limits[axis][0], limits[axis][1]);
     const gcode = goToGcode(axis, target);
     setCommanded((position) => ({ ...position, [axis.toLowerCase()]: target }));
-    echo([
-      { msg: `> ${gcode.replace("\n", " ")}`, color: "log--input" },
-      { msg: "ok", color: "log--dim" },
-    ]);
+    echo([{ msg: `> ${gcode.replace("\n", " ")}`, color: "log--input" }]);
     closePositionDialog();
-    toast.action(`${axis} → ${target}mm`);
-    fireGcode(gcode);
+    runGcode(gcode, `${axis} → ${target}mm`);
   };
 
   return { jog, homeAxes, homeAll, park, motorsOff, positionDialog, openPositionDialog, closePositionDialog, setPositionValue, goToPosition, zMoves, xySteps, zSteps };

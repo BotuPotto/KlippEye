@@ -98,7 +98,7 @@ with sync_playwright() as p:
     P.close()
 
     # ---------------------------------------------------------------- new cards by moment: idle
-    P = start(b, queue_on=True, queue=QUEUE, wait=3200)
+    P = start(b, queue_on=True, queue_automatic=True, queue=QUEUE, wait=3200)
     idle = P.pg.evaluate(SLOTS)
     ok("1.163.0: idle: the next prints card is there, speed and filament are not", "next" in idle and "speed" not in idle and "filament" not in idle, idle)
     ok("... next in the queue is named", "Vase_0.2mm_PLA.gcode" in P.pg.locator("[data-home-queue]").inner_text())
@@ -110,7 +110,7 @@ with sync_playwright() as p:
     P.pg.locator(".confirm-card .oui-btn--primary").click(); P.settle(700)
     ok("... confirmed: the print starts with that file", any(r["u"].endswith("/printer/print/start") and path in (r["b"] or "") for r in P.reqs), [r for r in P.reqs if "print/start" in r["u"]])
     P.close()
-    P = start(b, queue_on=True, queue=QUEUE, wait=3200)
+    P = start(b, queue_on=True, queue_automatic=True, queue=QUEUE, wait=3200)
     P.pg.locator("[data-home-queue-start]").click(); P.settle(700)
     ok("... starting the queue asks first", P.pg.locator(".confirm-card").count() == 1 and "START" not in mock_log() if False else P.pg.locator(".confirm-card").count() == 1)
     P.pg.locator(".confirm-card .oui-btn--primary").click(); P.settle(900)
@@ -175,7 +175,7 @@ with sync_playwright() as p:
     ov = P.pg.evaluate("() => ({sw: document.documentElement.scrollWidth, cw: document.documentElement.clientWidth})")
     ok("... no sideways scroll", ov["sw"] <= ov["cw"], ov)
     P.close()
-    P = start(b, 1440, 900, queue_on=True, queue=QUEUE, wait=3200)
+    P = start(b, 1440, 900, queue_on=True, queue_automatic=True, queue=QUEUE, wait=3200)
     ok("1.163.0 computer: idle: nothing is set aside, the next prints card is in the side column", P.pg.locator("[data-desk-aside]").count() == 0 and P.pg.locator(".desk-side .desk-slot--next").count() == 1)
     P.close()
     P = start(b, 1440, 900, printing=True, paused=True, extra_commands=PRINTER_MACROS, wait=3200)

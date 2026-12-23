@@ -298,32 +298,55 @@ function usePrintStatus(capabilities) {
  */
 const printLockReason = (printStatus) => (printStatus.printing ? tx("Not available during a print") : !printStatus.loaded ? tx("Waiting for the printer status") : null);
 
-/** PAUSA/RIPRENDI and CANCELLA STAMPA (with confirmation); each locks for 1.5 s. */
+/**
+ * PAUSA/RIPRENDI and CANCELLA STAMPA (with confirmation); each ignores taps for 1.5 s after. 1.201.8: from the tap to Klipper's answer
+ * or the print's new state the button says `pausing` / `cancelling` and is disabled (Klipper busy heating answers late).
+ */
 function usePrintControls(state) {
   const [confirmingCancel, setConfirmingCancel] = useState(false);
-  const pauseLocked = useRef(false);
+  const [pauseSent, setPauseSent] = useState(""); // the word the Pause / Resume button shows while its command is out
+  const [cancelSent, setCancelSent] = useState(false);
+  const printing = state === "printing" || state === "paused";
+  useEffect(() => {
+    if (!printing) setCancelSent(false);
+  }, [printing]);
+  const pauseQuiet = useRef(0); // taps before this moment are ignored
+  const pauseAsk = useRef(0); // which command the button waits for
   const cancelLocked = useRef(false);
   const lockFor = (ref) => {
     ref.current = true;
     setTimeout(() => (ref.current = false), CONTROL_LOCK_MS);
   };
+  const pauseDone = () => {
+    pauseAsk.current += 1;
+    pauseQuiet.current = Date.now() + CONTROL_LOCK_MS;
+    setPauseSent("");
+  };
+  useEffect(() => {
+    if (pauseSent) pauseDone(); // the new state: the command arrived, whether or not Klipper has answered
+  }, [state]);
 
   const togglePause = async () => {
-    if (pauseLocked.current) return;
-    pauseLocked.current = true;
-    await sendOrTell(() => sendGcode(state === "paused" ? "RESUME" : "PAUSE"));
-    lockFor(pauseLocked);
+    if (pauseSent || Date.now() < pauseQuiet.current) return;
+    const mine = ++pauseAsk.current;
+    setPauseSent(state === "paused" ? tx("Resuming…") : tx("Pausing…"));
+    const sent = await sendOrTell(() => sendGcode(state === "paused" ? "RESUME" : "PAUSE"));
+    // null: the proxy stopped waiting, Klipper has not: the button waits for the new state
+    if (mine === pauseAsk.current && sent !== null) pauseDone();
   };
 
   const cancelPrint = async () => {
     setConfirmingCancel(false);
-    if (cancelLocked.current) return;
+    if (cancelSent || cancelLocked.current) return;
     cancelLocked.current = true;
-    if (await sendOrTell(() => sendGcode("CANCEL_PRINT"))) toast.notice(tx("CANCEL_PRINT sent"), CANCEL_TOAST_MS);
+    setCancelSent(true);
+    const sent = await sendOrTell(() => sendGcode("CANCEL_PRINT"));
+    if (sent) toast.notice(tx("CANCEL_PRINT sent"), CANCEL_TOAST_MS);
+    if (sent !== null) setCancelSent(false);
     lockFor(cancelLocked);
   };
 
-  return { confirmingCancel, askCancel: () => setConfirmingCancel(true), dismissCancel: () => setConfirmingCancel(false), togglePause, cancelPrint };
+  return { pausing: pauseSent, cancelling: cancelSent ? tx("Cancelling…") : "", confirmingCancel, askCancel: () => setConfirmingCancel(true), dismissCancel: () => setConfirmingCancel(false), togglePause, cancelPrint };
 }
 
 /* ---------------------------------------------------------------------------
@@ -530,8 +553,8 @@ function PrintProgressCard({ status, controls, monitor }) {
     h(
       "div",
       { className: "oui-btn-row" },
-      h("button", { onClick: controls.togglePause, className: "oui-btn" }, status.state === "paused" ? tx("Resume") : tx("Pause")),
-      h(HoldButton, { holdMs: HOLD_CANCEL_MS, onHold: controls.cancelPrint, onPress: controls.askCancel, hint: tx("Hold to cancel the print"), className: "oui-btn oui-btn--danger-soft" }, tx("Cancel print")),
+      h("button", { onClick: controls.togglePause, disabled: Boolean(controls.pausing), className: "oui-btn" }, controls.pausing || (status.state === "paused" ? tx("Resume") : tx("Pause"))),
+      h(HoldButton, { holdMs: HOLD_CANCEL_MS, onHold: controls.cancelPrint, onPress: controls.askCancel, hint: tx("Hold to cancel the print"), disabled: Boolean(controls.cancelling), className: "oui-btn oui-btn--danger-soft" }, controls.cancelling || tx("Cancel print")),
     ),
     h("div", { className: "print-links" }, h(GcodeViewButton, { status }), h(MoreDetailsButton, { more, setMore })),
     more && h(PrintDetails, { status }),

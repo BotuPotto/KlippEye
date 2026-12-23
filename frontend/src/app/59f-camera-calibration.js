@@ -205,11 +205,14 @@ function handleLabel(key) {
 function ShapeHandles({ overlay, camera, frameRef, onDrag, onSaved }) {
   const [held, setHeld] = useState(null); // { key, start, value, at, per, startX, startY }
   const lastSent = useRef(0);
-  const send = async (key, value) => {
+  const pending = useRef(Promise.resolve()); // the sends one after another: the release's always lands last
+  const send = (key, value) => {
     const [part, field] = key.split(".");
     lastSent.current = Date.now();
-    const reply = await camcalPost("shape", { [part]: { [field]: value } });
-    if (reply.ok) onSaved();
+    pending.current = pending.current.then(async () => {
+      const reply = await camcalPost("shape", { [part]: { [field]: value } });
+      if (reply.ok) onSaved();
+    });
   };
   const valueOf = (key) => {
     const [part, field] = key.split(".");

@@ -195,7 +195,8 @@ Sul telefono la Home mostra quello che serve in quel momento. Le card si nascond
 Aspetto → Card**.
 
 - **Nessuna stampa in corso**: la telecamera, poi una card con il prossimo lavoro della coda e i tre file più recenti, ognuno con
-  un pulsante **Stampa**. Chiede conferma prima di partire.
+  un pulsante **Stampa**. Chiede conferma prima di partire. Moonraker avvia da solo il lavoro successivo della coda soltanto con
+  `automatic_transition: True` sotto `[job_queue]` in `moonraker.conf`; senza, lo avvii tu ogni volta.
 - **In stampa**: per prima la card della stampa, con l'ora di fine e il tempo che resta in cifre grandi. Le temperature dei
   riscaldatori si piegano in una riga (toccala per aprirli). Compare una card con i fattori di velocità e flusso.
 - **Una stampa è appena finita**: per 30 minuti una card mostra il file e il tempo di stampa. **Com'è andata?** apre la

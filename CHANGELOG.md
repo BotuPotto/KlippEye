@@ -1,5 +1,19 @@
 # Changelog (Cosa cambia in ogni release)
 
+## 1.201.8
+
+Buttons that send a command now say what became of it.
+
+- A command Klipper refuses shows «Failed: » with Klipper's words. You no longer see a success message for it, and the console no longer writes an «ok» of its own.
+- The success message comes with Klipper's answer, or after less than a second while the printer is still working.
+- **Pause**, **Resume** and **Cancel print** show that they are waiting and cannot be tapped twice.
+- The fan number box sends on Enter or when you leave it, not at each key. A drag your browser interrupts changes nothing.
+- The temperature window keeps **Set** off for an empty box or a value over the heater's maximum.
+- The print queue reads Moonraker's `automatic_transition` setting. When it is off, which is Moonraker's default, each job waits for you: tap **Print the next one**.
+- A scheduled print that answers late is no longer marked as missed.
+- The emergency stop is sent at once. **Cool down** asks first when KlippEye cannot tell whether a print is running.
+- Fixed: «Learn now», «Import» and «Forget» in the AI settings ended with a script error and no message. «Restart Klipper now» and removing a maintenance reminder now say when they fail. A pin's slider and the size dots of the camera calibration keep the last value you gave them. Moving a job in the queue while another one leaves moves the job you tapped.
+
 ## 1.201.7
 
 A shaper you save stays saved, names with spaces work, and the macros KlippEye writes no longer need extra settings in `printer.cfg`.

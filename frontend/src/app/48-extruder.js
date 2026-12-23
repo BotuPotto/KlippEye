@@ -47,8 +47,7 @@ function ExtruderCard({ hotend, onGcode, onEditTemperature }) {
 
   /** direction: 1 = extrude, -1 = retract */
   const moveFilament = (direction) => {
-    onGcode(`G91\nG1 E${direction * lengthMm} F${speedMmS * 60}\nG90`);
-    toast.action(direction === 1 ? tx("Extrude {length}mm @ {speed}mm/s", { length: lengthMm, speed: speedMmS }) : tx("Retract {length}mm", { length: lengthMm }));
+    onGcode(`G91\nG1 E${direction * lengthMm} F${speedMmS * 60}\nG90`, direction === 1 ? tx("Extrude {length}mm @ {speed}mm/s", { length: lengthMm, speed: speedMmS }) : tx("Retract {length}mm", { length: lengthMm }));
   };
 
   return h(
@@ -69,8 +68,7 @@ function ExtruderCard({ hotend, onGcode, onEditTemperature }) {
               key: macro.id,
               "data-function": macro.id,
               onClick: () => {
-                onGcode(functions[macro.id].command);
-                toast.action(macro.label);
+                onGcode(functions[macro.id].command, macro.label);
               },
               className: "oui-btn oui-btn--sm extruder-macro",
             },

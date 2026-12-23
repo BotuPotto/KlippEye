@@ -43,12 +43,31 @@ const jobQueueApi = {
 };
 
 /** One store for the page: { available (null: not asked yet), jobs, state }, read while a part of the page needs it. */
-const jobQueueStore = polledStore({ available: null, jobs: [], state: "", error: null }, QUEUE_POLL_MS, async (state, set) => {
+/**
+ * [job_queue] automatic_transition, read once. false (Moonraker's default): each job waits for the person, «start» prints one
+ * and only when the printer is free, adding never prints. null: not known (a failed read, a guest), and nothing changes.
+ */
+// shortcut: read once per page load (a changed moonraker.conf needs a reload); a failed read is asked again like the components
+let queueAutomaticAsk = null;
+let queueAutomaticFailedAt = 0;
+function readQueueAutomatic() {
+  if (!queueAutomaticAsk && Date.now() - queueAutomaticFailedAt > MOONRAKER_INFO_RETRY_MS)
+    queueAutomaticAsk = fetchJson("/server/config")
+      .then((json) => Boolean(json.result.config.job_queue.automatic_transition))
+      .catch(() => {
+        queueAutomaticFailedAt = Date.now();
+        queueAutomaticAsk = null;
+        return null;
+      });
+  return queueAutomaticAsk || Promise.resolve(null);
+}
+
+const jobQueueStore = polledStore({ available: null, jobs: [], state: "", automatic: null, error: null }, QUEUE_POLL_MS, async (state, set) => {
   try {
     if (!(await moonrakerComponents()).has("job_queue")) return set({ available: false, jobs: [], state: "", error: null });
     const result = await jobQueueApi.status();
     if (result === null) set({ available: false, jobs: [], state: "", error: null });
-    else set({ available: true, jobs: Array.isArray(result.queued_jobs) ? result.queued_jobs : [], state: result.queue_state || "", error: null });
+    else set({ available: true, jobs: Array.isArray(result.queued_jobs) ? result.queued_jobs : [], state: result.queue_state || "", automatic: await readQueueAutomatic(), error: null });
   } catch (error) {
     set({ ...state, error: error.message || tx("Error") });
   }
@@ -87,7 +106,8 @@ function QueueAddDialog({ item, onClose }) {
       cancelled = true;
     };
   }, []);
-  const startsNow = idle && queue.state === "ready" && queue.jobs.length === 0;
+  const waits = queue.automatic === false;
+  const startsNow = !waits && idle && queue.state === "ready" && queue.jobs.length === 0;
   const add = () => {
     onClose();
     queueAction(() => jobQueueApi.add(item.file.path, count), count === 1 ? tx("Added to the queue") : tx("{count} copies added to the queue", { count }));
@@ -115,7 +135,9 @@ function QueueAddDialog({ item, onClose }) {
       h(
         "div",
         { className: "dialog-text" },
-        startsNow
+        waits
+          ? tx("Each job waits for you: start it with «Print the next one».")
+          : startsNow
           ? tx("The printer is free and the queue is running: the first copy starts printing at once.")
           : queue.jobs.length > 0
             ? tx("It goes after the {count} already waiting.", { count: queue.jobs.length })
@@ -162,8 +184,8 @@ function QueueRow({ job, index, total, meta, leaving, onMove, onFront, onRemove 
     h(
       "span",
       { className: "queue-row__actions" },
-      h("button", { type: "button", className: "queue-row__btn", "aria-label": tx("Up"), title: tx("Up"), disabled: index === 0, onClick: () => onMove(index, -1) }, h(Icons.ArrowUp, { size: 16 })),
-      h("button", { type: "button", className: "queue-row__btn", "aria-label": tx("Down"), title: tx("Down"), disabled: index === total - 1, onClick: () => onMove(index, 1) }, h(Icons.ArrowDown, { size: 16 })),
+      h("button", { type: "button", className: "queue-row__btn", "aria-label": tx("Up"), title: tx("Up"), disabled: index === 0, onClick: () => onMove(job, -1) }, h(Icons.ArrowUp, { size: 16 })),
+      h("button", { type: "button", className: "queue-row__btn", "aria-label": tx("Down"), title: tx("Down"), disabled: index === total - 1, onClick: () => onMove(job, 1) }, h(Icons.ArrowDown, { size: 16 })),
       index > 0 && h("button", { type: "button", className: "queue-row__btn", "aria-label": tx("First"), title: tx("Print it next"), onClick: () => onFront(job) }, h(Icons.Rocket, { size: 16 })),
       h("button", { type: "button", className: "queue-row__btn queue-row__btn--danger", "aria-label": tx("Remove from the queue"), title: tx("Remove from the queue"), onClick: () => onRemove(job) }, h(Icons.Trash, { size: 16 })),
     ),
@@ -171,16 +193,20 @@ function QueueRow({ job, index, total, meta, leaving, onMove, onFront, onRemove 
 }
 
 /** Shown on the Files page while jobs wait (nothing without [job_queue], nothing with an empty queue). */
-function QueueCard() {
+function QueueCard({ printing }) {
   const queue = useJobQueue();
   const [confirmingClear, setConfirmingClear] = useState(false);
   const meta = useQueuedMeta(queue.jobs.map((job) => job.filename));
   const queueRows = useRowExit(queue.jobs, (job) => job.job_id, "queue:");
   if (!queue.available || queue.jobs.length === 0) return null;
-  const paused = queue.state === "paused";
+  const waits = queue.automatic === false;
+  const starting = queue.state === "loading" || queue.state === "starting";
+  const paused = waits ? !starting : queue.state === "paused";
   const total = queue.jobs.reduce((sum, job) => sum + ((meta[job.filename] || {}).estimated_time || 0), 0);
-  const move = (index, step) => {
-    const names = queue.jobs.map((job) => job.filename);
+  const move = (job, step) => {
+    const names = queue.jobs.map((one) => one.filename);
+    const index = queue.jobs.findIndex((one) => one.job_id === job.job_id); // not the row's place: one above may be leaving
+    if (index < 0) return;
     const [moved] = names.splice(index, 1);
     names.splice(index + step, 0, moved);
     queueAction(() => jobQueueApi.replace(names));
@@ -196,7 +222,7 @@ function QueueCard() {
         "div",
         { className: cx("queue-state", paused ? "is-paused" : "is-ready") },
         h("span", { className: "queue-state__dot" }),
-        h("span", { className: "queue-state__text" }, paused ? tx("Paused: the jobs wait") : queue.state === "loading" || queue.state === "starting" ? tx("Starting the next print…") : tx("Running: the next one starts when the printer is free")),
+        h("span", { className: "queue-state__text" }, starting ? tx("Starting the next print…") : waits ? tx("Each job waits for you") : paused ? tx("Paused: the jobs wait") : tx("Running: the next one starts when the printer is free")),
         total > 0 && h("span", { className: "queue-state__total" }, tx("about {time}", { time: formatDuration(total) })),
       ),
       h(
@@ -219,7 +245,9 @@ function QueueCard() {
       h(
         "div",
         { className: "queue-actions" },
-        paused
+        waits
+          ? h("button", { type: "button", className: "oui-btn oui-btn--primary queue-start", disabled: printing || starting, onClick: () => queueAction(() => jobQueueApi.start()) }, h(Icons.Play, { size: 16 }), tx("Print the next one"))
+          : paused
           ? h("button", { type: "button", className: "oui-btn oui-btn--primary queue-start", onClick: () => queueAction(() => jobQueueApi.start(), tx("Queue started")) }, h(Icons.Play, { size: 16 }), tx("Start the queue"))
           : h("button", { type: "button", className: "oui-btn queue-pause", onClick: () => queueAction(() => jobQueueApi.pause(), tx("Queue paused")) }, h(Icons.Pause, { size: 16 }), tx("Pause the queue")),
         h("button", { type: "button", className: "oui-btn oui-btn--danger-soft queue-clear", onClick: () => setConfirmingClear(true) }, h(Icons.Trash, { size: 16 }), tx("Empty")),

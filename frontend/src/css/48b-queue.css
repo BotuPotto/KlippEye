@@ -28,8 +28,8 @@
   .queue-row__actions { justify-content: flex-end; width: 100%; margin-top: -4px; }
 }
 
-.queue-actions { display: flex; gap: 8px; margin-top: 12px; }
-.queue-actions > .oui-btn { flex: 1; min-width: 0; }
+.queue-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; } /* 1.201.8: a long button takes its own row */
+.queue-actions > .oui-btn { flex: 1; }
 .queue-start,
 .queue-pause,
 .queue-clear { white-space: nowrap; }

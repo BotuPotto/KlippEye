@@ -34,6 +34,7 @@ function NextPrintsCard({ onPrint }) {
   const list = useFileList(true, 3, HOME_FILES_POLL_MS);
   const [starting, setStarting] = useState(false);
   const next = queue.available ? queue.jobs[0] : null;
+  const startLabel = queue.automatic === false ? tx("Print the next one") : tx("Start the queue");
   const recent = list.files.slice(0, 3);
   if (list.loading || (queue.available === null && !queue.error)) return h(NextPrintsLoading); // 1.201.6: its place, while the two are read
   if (!next && !recent.length) return null;
@@ -50,7 +51,7 @@ function NextPrintsCard({ onPrint }) {
           "div",
           { className: "home-next__row" },
           h("span", { className: "home-next__name" }, baseName(next.filename)),
-          h("button", { type: "button", className: "oui-btn oui-btn--primary oui-btn--sm", "data-home-queue-start": "", "aria-label": tx("Start the queue"), onClick: () => setStarting(true) }, h(Icons.Play, { size: 16 }), h("span", { className: "home-next__btn-label" }, tx("Start the queue"))),
+          h("button", { type: "button", className: "oui-btn oui-btn--primary oui-btn--sm", "data-home-queue-start": "", "aria-label": startLabel, onClick: () => setStarting(true) }, h(Icons.Play, { size: 16 }), h("span", { className: "home-next__btn-label" }, startLabel)),
         ),
       ),
     recent.length > 0 &&
@@ -76,13 +77,13 @@ function NextPrintsCard({ onPrint }) {
     h(ConfirmDialog, {
       open: starting && Boolean(next),
       icon: h(Icons.Play),
-      title: tx("Start the queue"),
+      title: startLabel,
       subtitle: next ? baseName(next.filename) : "",
       message: tx("The next job of the queue prints now."),
-      confirmLabel: tx("Start the queue"),
+      confirmLabel: startLabel,
       onConfirm: () => {
         setStarting(false);
-        queueAction(() => jobQueueApi.start(), tx("Queue started"));
+        queueAction(() => jobQueueApi.start(), queue.automatic === false ? "" : tx("Queue started"));
       },
       onCancel: () => setStarting(false),
     }),
@@ -120,8 +121,7 @@ function FilamentPauseCard({ onGcode }) {
       onConfirm: () => {
         const one = asked;
         setAsked(null);
-        onGcode(functions[one.id].command);
-        toast.action(one.label);
+        onGcode(functions[one.id].command, one.label);
       },
       onCancel: () => setAsked(null),
     }),
@@ -245,8 +245,7 @@ function DoneCard({ job, state, review, thumbnail, onPrint, onGcode, onDismiss }
       confirmLabel: tx("Cool down"),
       onConfirm: () => {
         setCooling(false);
-        onGcode(tempTargetGcode("extruder", 0) + "\n" + tempTargetGcode("heater_bed", 0));
-        toast.action(tx("Cool down"));
+        onGcode(tempTargetGcode("extruder", 0) + "\n" + tempTargetGcode("heater_bed", 0), tx("Cool down"));
       },
       onCancel: () => setCooling(false),
     }),

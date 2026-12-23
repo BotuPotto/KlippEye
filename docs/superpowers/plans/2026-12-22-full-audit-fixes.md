@@ -25,7 +25,7 @@ to 91 and 93 are task 20.
 | 4. Progress and weights | dashboard, notifier, backend | 31, 32 | done (1.201.5, branch claude/optimistic-cannon-4arvod) |
 | 5. Print card and Home | dashboard | 5, 33, 34, 35, 53, 54, 73, 94 | done (1.201.6, branch claude/optimistic-cannon-4arvod) |
 | 6. Shaper, calibration, macros, names with spaces | dashboard, backend | 4, 25, 26, 27, 28 | done (1.201.7, branch claude/optimistic-cannon-4arvod) |
-| 7. Commands say what happened | dashboard, backend | 21, 22, 23, 24, 29, 30, 39, 68 | todo |
+| 7. Commands say what happened | dashboard, backend | 21, 22, 23, 24, 29, 30, 39, 68 | done (1.201.8, branch claude/optimistic-cannon-4arvod) |
 | 8. MQTT and notifier | backend, notifier, dictionaries | 20, 46, 64, 65, 96 | todo |
 | 9. What the monitor learns | backend, recordings page | 10, 11, 12, 13, rest of 63 | todo |
 | 10. Port 80 and HTTPS | `scripts/web_front.py`, backend | 18, 19, 58, 60, 66, 83 | todo |

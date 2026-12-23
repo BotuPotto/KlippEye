@@ -327,9 +327,18 @@ for pictures, and the rows go away a few seconds after the last one. The configu
 
 ### Print queue
 
-If `moonraker.conf` has `[job_queue]`, a file's menu offers **Add to the queue**, with the number of copies: the prints start
-one after the other. While jobs wait, the **Print queue** card at the top of Files shows them in order with their times:
+If `moonraker.conf` has `[job_queue]`, a file's menu offers **Add to the queue**, with the number of copies. While jobs wait, the **Print queue** card at the top of Files shows them in order with their times:
 move them, remove them, **Start the queue**, **Pause the queue**, **Empty**.
+
+Moonraker does not start the next job by itself unless `moonraker.conf` says so:
+
+```
+[job_queue]
+automatic_transition: True
+```
+
+Without that line each job waits for you. Adding a file starts nothing, and the card has **Print the next one**, which
+starts one job when the printer is free. Restart Moonraker after changing the file.
 
 ### Scheduled prints
 

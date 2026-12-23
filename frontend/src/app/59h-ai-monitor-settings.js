@@ -221,7 +221,7 @@ function FalseAlarmsPart({ learned, reload }) {
     const reply = await backendPost("/api/local_model", { forget_false_alarms: true });
     setBusy(false);
     setAsk(false);
-    if (!reply.ok) toast.error(reply.message || tx("the KlippEye service does not answer"));
+    if (!reply.ok) toast.notice(reply.message || tx("the KlippEye service does not answer"), 5000);
     reload();
   };
   return h(
@@ -289,14 +289,14 @@ function PersonalLayerPart({ personal, reload, control, on }) {
   const train = () =>
     run("train", async () => {
       const reply = await backendPost("/api/local_model/personal", { train: true });
-      if (!reply.ok) toast.error(tx("Learning failed: {reason}", { reason: reply.message }));
+      if (!reply.ok) toast.notice(tx("Learning failed: {reason}", { reason: reply.message }), 5000);
       else if (reply.data && reply.data.personal && !reply.data.personal.trained) toast.action(tx("Not enough examples yet: answer «How did the print go?» after a few more prints"));
-      else toast.success(tx("The local model learned from this printer's examples"));
+      else toast.action(tx("The local model learned from this printer's examples"));
     });
   const forget = () =>
     run("forget", async () => {
       const reply = await backendPost("/api/local_model/personal", { forget_imported: true });
-      if (!reply.ok) toast.error(reply.message);
+      if (!reply.ok) toast.notice(reply.message, 5000);
     });
   const upload = (event) => {
     const file = event.target.files && event.target.files[0];
@@ -308,10 +308,10 @@ function PersonalLayerPart({ personal, reload, control, on }) {
       try {
         const response = await fetch("/api/local_model/personal/import", { method: "POST", body: form });
         const data = await response.json().catch(() => null);
-        if (response.ok && data && data.ok) toast.success(tx("{count} examples imported", { count: data.imported }));
-        else toast.error(tx("Import failed: {reason}", { reason: (data && data.error) || "HTTP " + response.status }));
+        if (response.ok && data && data.ok) toast.action(tx("{count} examples imported", { count: data.imported }));
+        else toast.notice(tx("Import failed: {reason}", { reason: (data && data.error) || "HTTP " + response.status }), 5000);
       } catch (error) {
-        toast.error(tx("the KlippEye service does not answer"));
+        toast.notice(tx("the KlippEye service does not answer"), 5000);
       }
     });
   };

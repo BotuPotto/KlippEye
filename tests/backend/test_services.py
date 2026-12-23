@@ -793,6 +793,22 @@ for _call in (lambda: _rv._klipper_gcode("G1 E5", 5), lambda: _rv._schedule_star
     except Exception as _e:
         _why.append(str(getattr(_e, "values", None) or _e))
 check("... the calibration and a scheduled print say them too", len(_why) == 2 and all("min_extrude_temp" in w for w in _why), _why)
+# 1.201.8: a start Moonraker answers late (Klipper heating, homing) is a print that started, not a missed one
+_sched = _rv.print_schedule.PrintSchedule(tmp(), lambda path, data: open(path, "w").write(json.dumps(data)), lambda: 1000)
+_sched.add("a.gcode", 1000)
+_post = _rv.requests.post
+
+
+def _late(*a, **k):
+    raise _rv.requests.ReadTimeout("read timeout=15")
+
+
+_rv.requests.post = _late
+try:
+    _done = _sched.tick(lambda: {"klippy": "ready", "print": "standby"}, _rv._schedule_start_print)
+finally:
+    _rv.requests.post = _post
+check("1.201.8: a scheduled print whose start answers late is «started»", [e["status"] for e in _done] == ["started"], _done)
 fake.state["gcode_fail"] = None
 _ok = _rc.post("/printer/gcode/script", json={"script": "M115"})
 check("... a 200 passes unchanged", _ok.status_code == 200 and _ok.data == b'{"result":"ok"}', _ok.data)

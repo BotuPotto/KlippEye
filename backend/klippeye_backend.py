@@ -1859,7 +1859,11 @@ def _schedule_printer_state():
 
 
 def _schedule_start_print(filename):
-    r = requests.post(f"{MOONRAKER_URL}/printer/print/start", params={"filename": filename}, timeout=15)
+    try:
+        r = requests.post(f"{MOONRAKER_URL}/printer/print/start", params={"filename": filename}, timeout=15)
+    except requests.ReadTimeout:  # 1.201.8: Moonraker has the request and Klipper is busy with it (heating, homing): it starts
+        print("[SCHEDULE] started %s (no answer yet)" % filename)
+        return
     if not r.ok:
         raise RuntimeError(_refusal(r))
     print("[SCHEDULE] started %s" % filename)

@@ -117,21 +117,21 @@ function useTemperatureDialog() {
   };
   const close = () => setDialog((d) => ({ ...d, open: false }));
   const setValue = (value) => setDialog((d) => ({ ...d, value }));
-  const confirm = () => {
-    rememberTemp(dialog.kind, dialog.value);
-    sendBackendGcode(HEATERS[dialog.kind].gcode + (parseInt(dialog.value) || 0)).catch(noop);
+  const confirm = (target) => {
+    rememberTemp(dialog.kind, target);
+    runGcode(HEATERS[dialog.kind].gcode + Math.round(target));
     close();
   };
   /** 1.112: a material: the nozzle and the bed at once. */
   const material = (preset) => {
     rememberTemp("hotend", preset.hotend);
     rememberTemp("bed", preset.bed);
-    sendBackendGcode(HEATERS.hotend.gcode + preset.hotend + "\n" + HEATERS.bed.gcode + preset.bed).catch(noop);
+    runGcode(HEATERS.hotend.gcode + preset.hotend + "\n" + HEATERS.bed.gcode + preset.bed);
     close();
   };
   /** 1.112: this heater off. */
   const off = () => {
-    sendBackendGcode(HEATERS[dialog.kind].gcode + "0").catch(noop);
+    runGcode(HEATERS[dialog.kind].gcode + "0");
     close();
   };
   return { dialog, edit, close, setValue, confirm, material, off };
@@ -151,6 +151,9 @@ function TemperatureDialog({ dialog, onChange, onClose, onConfirm, onMaterial, o
 
   if (!dialog.open) return null;
   const spec = HEATERS[dialog.kind];
+  const max = (maxTemp || DEFAULT_MAX_TEMP)[dialog.kind];
+  const target = tempTargetNumber(dialog.value, max); // the chart's window has the same check
+  const set = () => target !== null && onConfirm(target);
   return h(
     Layer,
     { className: "modal", label: spec.label, onClose: onClose },
@@ -174,15 +177,17 @@ function TemperatureDialog({ dialog, onChange, onClose, onConfirm, onMaterial, o
             ref: inputRef,
             type: "number",
             inputMode: "numeric",
-            max: (maxTemp || DEFAULT_MAX_TEMP)[dialog.kind],
+            min: 0,
+            max,
             placeholder: "0",
             value: dialog.value,
             onChange: (e) => onChange(e.target.value),
-            onKeyDown: (e) => e.key === "Enter" && onConfirm(),
+            onKeyDown: (e) => e.key === "Enter" && set(),
             className: "oui-field oui-field--num modal-input",
           }),
           h("span", { className: "dialog-unit" }, "°C"),
         ),
+        target === null && dialog.value !== "" && h("div", { className: "oui-caption temp-target__error" }, tx("From {min} to {max}", { min: 0, max })),
       ),
       onMaterial &&
         h(
@@ -226,7 +231,7 @@ function TemperatureDialog({ dialog, onChange, onClose, onConfirm, onMaterial, o
         "div",
         { className: "oui-btn-row" },
         h("button", { className: "oui-btn", onClick: onClose }, tx("Cancel")),
-        h("button", { className: "oui-btn oui-btn--primary", onClick: onConfirm }, tx("Set")),
+        h("button", { className: "oui-btn oui-btn--primary", disabled: target === null, onClick: set }, tx("Set")),
       ),
     ),
   );

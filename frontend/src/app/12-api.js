@@ -9,8 +9,7 @@ const JSON_HEADERS = { "Content-Type": "application/json" };
 /* ---------------------------------------------------------------------------
    G-code sending with duplicate suppression
    Two identical scripts sent less than 500 ms apart (a double tap, a touch +
-   click pair, ...) are collapsed into one. The check is shared by the Moonraker
-   endpoint and the backend endpoint.
+   click pair, ...) are collapsed into one.
    ------------------------------------------------------------------------- */
 const GCODE_DUPLICATE_WINDOW_MS = 500;
 /** A jog: "G91", the move, "G90" in one script. */
@@ -53,14 +52,12 @@ function postGcodeTo(endpoint, script) {
 
 /** Sends G-code through Moonraker. Rejects on network failure. */
 const sendGcode = (script) => postGcodeTo("/printer/gcode/script", script);
-/** Same, but ignores failures (fire-and-forget buttons). */
+/** Same, but ignores failures: only for what must say nothing (closing a macro's window). Everything else is runGcode. */
 const fireGcode = (script) => {
   try {
     sendGcode(script).catch(noop);
   } catch (e) {}
 };
-/** Sends G-code through the backend (/api/gcode). */
-const sendBackendGcode = (script) => postGcodeTo("/api/gcode", script);
 
 /**
  * The words of a refused request: Moonraker's { error: { message } } or a plain { error: "text" }; "" when there are none.
@@ -108,26 +105,53 @@ async function sendLongGcode(script) {
 /** True when Klipper or the proxy gave up waiting for a slow answer (the backend's «in time», or the library's own words). */
 const isTimeoutText = (text) => /timed? ?out|in time/i.test(text);
 
+/** Says why a command did not go through: Klipper's own words, or plain ones for a printer that cannot be reached. */
+function tellFailure(message) {
+  if (isTimeoutText(message)) toast.notice(tx("The printer is still working on it. Look at the print card."), 5000);
+  else if (/HTTPConnectionPool|Max retries|ConnectionError|Connection refused|not reachable|Failed to fetch|NetworkError/i.test(message)) toast.notice(tx("Failed: ") + tx("printer not reachable"), 5000);
+  else toast.notice(tx("Failed: ") + message, 5000);
+}
+
+/** A command still running after this long: what it is doing is said now. A refusal is normally there well before. */
+const GCODE_SAID_MS = 700;
+/**
+ * 1.201.8: sends `script` once and says what became of it. `done` (a message, or a function that shows one) is shown when
+ * Klipper answers, or after GCODE_SAID_MS while it is still working; never for a command refused at once. A refusal shows
+ * Klipper's words, also after `done`. A proxy timeout is not a refusal (sendLongGcode). Resolves true or false.
+ */
+async function runGcode(script, done = "") {
+  let said = false;
+  const say = () => {
+    if (said || !done) return;
+    said = true;
+    if (typeof done === "function") done();
+    else toast.action(done);
+  };
+  const timer = setTimeout(say, GCODE_SAID_MS);
+  const sent = await sendLongGcode(script);
+  clearTimeout(timer);
+  if (sent.ok) say();
+  else tellFailure(sent.message);
+  return sent.ok;
+}
+
 /**
  * Runs `request()` (resolves a Response) and, when Klipper refuses it or it does not arrive, shows Klipper's own words in a
- * toast. Resolves true when it went through. For the actions that move or stop the printer (1.138.0).
+ * toast. Resolves true when it went through, null when the wait ran out (it may still be running). For the actions that move or stop the printer (1.138.0).
  * 1.155.1: Pause, Resume and Cancel are answered only when the macro is over. When the wait runs out the action is not
  * lost: the toast says the printer is still working (never «Failed»), and no raw library text (HTTPConnectionPool…) is shown.
  */
 async function sendOrTell(request) {
-  const tell = (message) => {
-    if (isTimeoutText(message)) toast.notice(tx("The printer is still working on it. Look at the print card."), 5000);
-    else if (/HTTPConnectionPool|Max retries|ConnectionError|Connection refused|not reachable/i.test(message)) toast.notice(tx("Failed: ") + tx("printer not reachable"), 5000);
-    else toast.notice(tx("Failed: ") + message, 5000);
-  };
+  let message;
   try {
     const response = await request();
     if (response.ok) return true;
-    tell(await errorMessageOf(response));
+    message = await errorMessageOf(response);
   } catch (error) {
-    tell(error.message || tx("printer not reachable"));
+    message = error.message || tx("printer not reachable");
   }
-  return false;
+  tellFailure(message);
+  return isTimeoutText(message) ? null : false;
 }
 
 /* ---------------------------------------------------------------------------

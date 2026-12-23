@@ -139,6 +139,10 @@ with sync_playwright() as p:
     P.pg.locator(".editor-save").first.click(); P.settle(1200)
     ok("... saved by the backend into klippeye_macros.cfg, and the function now uses it", wait_until(lambda: "KLIPPEYE_UNLOAD_FILAMENT" in state()["pm_macros"]) and wait_until(lambda: stored().get("functions", {}).get("unload", {}).get("macro") == "KLIPPEYE_UNLOAD_FILAMENT"), (state()["pm_macros"].keys(), stored().get("functions", {}).get("unload")))
     ok("... the page says Klipper must restart, with the button", wait_until(lambda: P.pg.locator('[data-restart="1"]').count() == 1), body(P)[:400])
+    mock.set(restart_refuse=500)
+    P.pg.locator('[data-restart="1"]').click()
+    ok("1.201.8: «Restart Klipper now» refused: it says so and the button stays", wait_until(lambda: "Non riuscito: refused (mock)" in P.pg.evaluate("() => document.body.innerText")) and wait_until(lambda: P.pg.locator('[data-restart="1"]').count() == 1), body(P)[-400:])
+    mock.set(restart_refuse=0)
     P.pg.locator('[data-restart="1"]').click(); P.settle(500)
     ok("... 'Riavvia Klipper adesso' restarts Klipper", wait_until(lambda: any("firmware_restart" in str(a) for a in state()["actions"])), state()["actions"][-3:])
 

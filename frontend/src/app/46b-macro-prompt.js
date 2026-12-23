@@ -98,7 +98,7 @@ function MacroPromptDialog({ entries }) {
     setClosed(prompt.id);
     fireGcode('RESPOND TYPE=command MSG="action:prompt_end"');
   };
-  const send = (command) => command && fireGcode(command);
+  const send = (command) => command && runGcode(command);
   useBackHandler(() => (open ? (close(), true) : false), open);
   return h(
     Presence,

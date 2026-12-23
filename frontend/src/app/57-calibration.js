@@ -315,8 +315,7 @@ function MacroCards({ printState, onGcode, onSettings }) {
   const [editing, setEditing] = useState(null); // macro whose parameters are being filled in
   const [asking, setAsking] = useState(null); // 1.138.0: the script waiting for a «yes» during a print
   const send = (script) => {
-    onGcode(script);
-    toast.action(script);
+    onGcode(script, script);
   };
   // the simple card is one tap per macro: during a print it asks first (a group is shown in a state on purpose)
   const run = (script) => (settings.macros.mode === "simple" && macroPrintState(printState) !== "standby" ? setAsking(script) : send(script));

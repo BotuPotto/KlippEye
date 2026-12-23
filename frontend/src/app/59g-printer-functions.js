@@ -462,8 +462,8 @@ function PrinterFunctionsPage({ printing }) {
   };
   const restartKlipper = async () => {
     setRestart(false);
-    await moonraker.firmwareRestart();
-    toast.action(tx("Klipper restarts: the new macros are read"));
+    if (await sendOrTell(() => moonraker.firmwareRestart())) toast.action(tx("Klipper restarts: the new macros are read"));
+    else setRestart(true); // refused: the button stays
   };
   const reviewed = settings.functions.reviewed;
   return h(
