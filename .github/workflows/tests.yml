@@ -50,20 +50,27 @@ jobs:
           echo "model=$model" >> "$GITHUB_OUTPUT"
 
   backend:
-    name: Backend, notifier, app CI, frontend build
+    name: Backend, notifier, app CI, frontend build (${{ matrix.system }})
     runs-on: ubuntu-24.04   # pinned: Playwright 1.56 installs its system libraries on 24.04 (ubuntu-latest moves to 26)
     timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        include:   # 1.201.12: the Python and the packages of each Raspberry Pi OS the guide supports
+          - {system: Debian 11, python: "3.9", requirements: ci/requirements-debian11.txt}
+          - {system: Debian 12, python: "3.11", requirements: ci/requirements-pi.txt}
+          - {system: Debian 13, python: "3.13", requirements: ci/requirements-debian13.txt}
     steps:
       - uses: actions/checkout@v5
         with:
           persist-credentials: false   # nothing here pushes; the token stays out of .git/config
       - uses: actions/setup-python@v5
         with:
-          python-version: "3.11"
+          python-version: ${{ matrix.python }}
           cache: pip
-          cache-dependency-path: ci/requirements-pi.txt
+          cache-dependency-path: ${{ matrix.requirements }}
       - name: Install the Python packages
-        run: pip install -r ci/requirements-pi.txt playwright==1.56.0
+        run: pip install -r ${{ matrix.requirements }} playwright==1.56.0
       - name: Cache Chromium
         uses: actions/cache@v4
         with:
@@ -75,6 +82,7 @@ jobs:
         run: |
           python -m playwright install --with-deps chromium || { echo "::warning::Ubuntu's archive not reachable, Chromium without --with-deps"; python -m playwright install chromium; }
       - name: Lint the Python code (settings in pyproject.toml)
+        if: matrix.system == 'Debian 12'
         run: |
           pip install ruff==0.16.9
           ruff check .

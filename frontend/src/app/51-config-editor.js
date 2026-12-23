@@ -440,6 +440,7 @@ function EditorScreen({ session, onClose, inline, onDirtyChange }) {
   const { path } = session;
   const root = session.root || CONFIG_ROOT;
   const isGcode = root === GCODES_ROOT;
+  const gone = Boolean(session.gone); // 1.201.13: deleted from the list: never written again
   const readOnly = Boolean(session.readOnly); // a long G-code file opens as its first lines only: never saved back
   const [text, setText] = useState(session.content);
   const [saved, setSaved] = useState(session.content);
@@ -669,8 +670,10 @@ function EditorScreen({ session, onClose, inline, onDirtyChange }) {
     flashStatus(tx("Version put back: Save to keep it"));
   };
 
-  const saveDisabled = (!dirty && !session.onSave) || busy || readOnly; // a proposed macro can be saved as it is
-  actions.current = { save: (also) => !saveDisabled && save(also), comment: markComments };
+  const saveDisabled = (!dirty && !session.onSave) || busy || readOnly || gone; // a proposed macro can be saved as it is
+  // Ctrl+S in the same instant as the first keystroke: the button is not enabled yet, the text itself says
+  const canSaveNow = () => !saveDisabled || (!busy && !readOnly && !gone && viewRef.current && viewRef.current.state.doc.toString() !== saved);
+  actions.current = { save: (also) => canSaveNow() && save(also), comment: markComments };
 
   return h(
     "div",
@@ -683,7 +686,7 @@ function EditorScreen({ session, onClose, inline, onDirtyChange }) {
         "div",
         { className: "editor-heading" },
         h("div", { className: "editor-title-row" }, h("span", { className: "editor-title" }, isGcode ? root + "/" + path : path), readOnly && h("span", { className: "oui-badge" }, tx("Read-only")), dirty && h("span", { className: "oui-badge oui-badge--warn" }, tx("Changed"))),
-        h("span", { className: "editor-status" }, dirty && savedStatuses.includes(status) ? "" : status), // typing again after a save: "Saved ✓" no longer applies
+        h("span", { className: "editor-status" }, gone ? tx("Deleted: it is not saved") : dirty && savedStatuses.includes(status) ? "" : status), // typing again after a save: "Saved ✓" no longer applies
       ),
       h(
         "div",

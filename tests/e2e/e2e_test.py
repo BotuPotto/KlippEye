@@ -1259,6 +1259,61 @@ if scenario("blackout"):
     r = w.run(["bash", os.path.join(broken, "scripts", "repair.sh")], env_extra={"KLIPPEYE_DATA": os.path.join(broken, "data")})
     ok("[blackout] git damaged: exits with 0, logs the error with the remedy (Recover), invents nothing", r.returncode == 0 and "Recover" in open(os.path.join(broken, "data", "repair.log")).read()
        and os.path.getsize(os.path.join(broken, "frontend", "klippeye_frontend.html")) == 0, r.stdout + r.stderr)
+    # 1.201.12: git's own files emptied by the power cut: «klippeye update --force» brings a new .git and updates
+    cut = os.path.join(w.root, "git_cut")
+    shutil.copytree(w.repo, cut, symlinks=True)
+    for folder, _dirs, files in os.walk(os.path.join(cut, ".git", "objects")):
+        for name in files:
+            os.chmod(os.path.join(folder, name), 0o644)
+            open(os.path.join(folder, name), "wb").close()
+    cut_cli = os.path.join(cut, "scripts", "klippeye")
+    origin = w.git("config", "remote.origin.url", cwd=cut)
+    r = w.run(["bash", cut_cli, "update"])
+    ok("1.201.12: [blackout] update on a damaged git: names the damage and «klippeye update --force»", r.returncode == 1 and "damaged" in r.stdout and "klippeye update --force" in r.stdout and "internet" not in r.stdout, r.stdout + r.stderr)
+    w.git("config", "remote.origin.url", origin + ".gone", cwd=cut)
+    r = w.run(["bash", cut_cli, "update", "--force"])
+    ok("1.201.12: ... without internet it says so, and the damaged .git stays as it was", r.returncode == 1 and "internet" in r.stdout
+       and os.path.isdir(os.path.join(cut, ".git")) and not [n for n in os.listdir(w.root) if n.startswith("git_cut.new")], r.stdout + r.stderr + str(os.listdir(w.root)))
+    w.git("config", "remote.origin.url", origin, cwd=cut)
+
+    def healed(label, r):
+        ok(label, r.returncode == 0 and "Updated to release 1.0.0" in r.stdout and tree_clean_at(cut) == ["frontend/mine.txt"]   # README.md: a hand change, --force throws it away
+            and not [n for n in os.listdir(w.root) if n.startswith("git_cut.new")]
+           and w.git("rev-parse", "--abbrev-ref", "HEAD", cwd=cut) == "main" and w.git("config", "core.fileMode", cwd=cut) == "false"
+           and open(os.path.join(cut, "frontend", "mine.txt")).read() == "my notes" and open(os.path.join(w.data, "ai.json")).read() == ai_before, r.stdout + r.stderr)
+
+    def tree_clean_at(folder):
+        return sorted(line.split()[-1] for line in w.git("status", "--porcelain", cwd=folder).splitlines())
+
+    os.makedirs(os.path.join(cut + ".new-git", "new", "half"))   # what a power cut during an earlier try's clone leaves
+    healed("1.201.12: ... --force: a working checkout on the channel's version, the person's things untouched", w.run(["bash", cut_cli, "update", "--force"]))
+    open(os.path.join(cut, ".git", "HEAD"), "w").close()
+    healed("1.201.12: ... an empty .git/HEAD (git sees no repository there) is healed too", w.run(["bash", cut_cli, "update", "--force"]))
+    # 1.201.12: stopped between the two renames (here a stand-in for mv kills the script): the old .git is not thrown away
+    open(os.path.join(cut, ".git", "HEAD"), "w").close()
+    fake = os.path.join(w.root, "fake_mv")
+    os.makedirs(fake, exist_ok=True)
+    open(os.path.join(fake, "mv"), "w").write('#!/bin/sh\ncase "$1" in */new/.git) kill -TERM $PPID; exit 1;; esac\nexec /bin/mv "$@"\n')
+    os.chmod(os.path.join(fake, "mv"), 0o755)
+    r = w.run(["bash", "-c", 'PATH="%s:$PATH" exec bash "%s" update --force' % (fake, cut_cli)])
+    ok("1.201.12: ... stopped between the two renames: the old .git is still there", r.returncode != 0 and os.path.isfile(os.path.join(cut + ".new-git", "damaged", "config")), r.stdout + r.stderr)
+    os.rename(os.path.join(cut + ".new-git", "damaged"), os.path.join(cut, ".git"))
+    shutil.rmtree(cut + ".new-git")
+    # 1.201.12: another user's folder (a root shell, root's cron): git refuses to read it, which is not damage
+    open(os.path.join(cut, ".git", "HEAD"), "w").write("ref: refs/heads/main\n")
+    open(os.path.join(cut, ".git", "mine"), "w").write("a stash, a branch")
+
+    def give(folder, uid):
+        return subprocess.run(([] if os.geteuid() == 0 else ["sudo", "-n"]) + ["chown", "-R", str(uid), folder], capture_output=True).returncode == 0
+
+    if give(cut, 1000 if os.geteuid() == 0 else 0):
+        for extra in ([], ["--force"]):
+            r = w.run(["bash", cut_cli, "update"] + extra)
+            ok("1.201.12: ... update %s as another user than the owner: refused, the .git stays" % " ".join(extra), r.returncode == 1 and "without sudo" in r.stdout and "damaged" not in r.stdout
+               and os.path.isfile(os.path.join(cut, ".git", "mine")), r.stdout + r.stderr)
+        give(cut, os.geteuid())
+    else:
+        print("SKIP 1.201.12: update as another user: no sudo to hand the folder to someone else")
     nogit = os.path.join(w.root, "no_git")
     shutil.copytree(w.repo, nogit, symlinks=True, ignore=shutil.ignore_patterns(".git"))
     r = w.run(["bash", os.path.join(nogit, "scripts", "repair.sh")], env_extra={"KLIPPEYE_DATA": os.path.join(nogit, "data")})

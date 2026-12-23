@@ -1,0 +1,14 @@
+# What Debian 11 (Bullseye) gives the Raspberry, on Python 3.9 (1.201.12). The backend and notifier tests run with these too.
+# opencv: Bullseye's python3-opencv is 4.5.1. Jinja2, MarkupSafe, itsdangerous and click are pinned for Flask 1.1.2.
+flask==1.1.2
+werkzeug==1.0.1
+jinja2==2.11.3
+markupsafe==1.1.1
+itsdangerous==1.1.0
+click==7.1.2
+waitress==1.4.4
+requests==2.25.1
+numpy==1.19.5
+opencv-python-headless==4.5.1.48
+pillow==8.1.2
+cryptography==3.3.2

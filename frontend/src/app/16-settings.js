@@ -124,7 +124,7 @@ const MATERIAL_NAME_MAX = 16;
 const MATERIAL_HOTEND_MAX = 350;
 const MATERIAL_BED_MAX = 150;
 
-/** The materials as saved: up to MATERIALS_MAX, each with a name and two whole temperatures (not an array: the usual ones). */
+/** The materials as saved: up to MATERIALS_MAX, each with a name and two temperatures (not an array: the usual ones). */
 function cleanMaterials(given) {
   if (!Array.isArray(given)) return MATERIAL_PRESETS.map((one) => ({ ...one }));
   return given
@@ -132,8 +132,8 @@ function cleanMaterials(given) {
     .slice(0, MATERIALS_MAX)
     .map((one) => ({
       name: one.name.trim().slice(0, MATERIAL_NAME_MAX),
-      hotend: Math.round(asNumber(one.hotend, 0, MATERIAL_HOTEND_MAX, 0)),
-      bed: Math.round(asNumber(one.bed, 0, MATERIAL_BED_MAX, 0)),
+      hotend: asNumber(one.hotend, 0, MATERIAL_HOTEND_MAX, 0),
+      bed: asNumber(one.bed, 0, MATERIAL_BED_MAX, 0),
     }));
 }
 

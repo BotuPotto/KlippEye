@@ -433,6 +433,7 @@ function GcodeViewer({ path, onClose }) {
   const [is3d, set3d] = useState(false);
   // 1.174.0: zoom, pan and the 3D angle live here, drawn at most once a frame (requestAnimationFrame), not by a render per event
   const look = useRef({ zoom: 1, panX: 0, panY: 0, rotation: null });
+  const layerCount = useRef(0); // for the arrow keys, set up once
   const drawn = useRef({ frame: 0, key: null, view: null, quietTimer: 0 });
   const canvasRef = useRef(null);
   const pointers = useRef(new Map());
@@ -443,7 +444,7 @@ function GcodeViewer({ path, onClose }) {
     const onKey = (event) => {
       if (event.target && event.target.type === "range" && event.key !== "Escape") return; // the slider moves by itself
       if (event.key === "Escape") onClose();
-      else if (event.key === "ArrowUp" || event.key === "ArrowRight") setLayer((value) => value + 1);
+      else if (event.key === "ArrowUp" || event.key === "ArrowRight") setLayer((value) => Math.min(Math.max(0, layerCount.current - 1), value + 1));
       else if (event.key === "ArrowDown" || event.key === "ArrowLeft") setLayer((value) => Math.max(0, value - 1));
     };
     document.addEventListener("keydown", onKey);
@@ -477,6 +478,7 @@ function GcodeViewer({ path, onClose }) {
   }, [model]);
 
   const count = model ? model.layers.length : 0;
+  layerCount.current = count;
   const shownLayer = Math.min(layer, Math.max(0, count - 1));
   const at = model && follow && printing ? gcodeAtOffset(model, printing.offset) : null;
   const current = at ? at.layer : shownLayer;

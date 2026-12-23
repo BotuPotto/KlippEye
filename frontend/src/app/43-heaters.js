@@ -101,7 +101,7 @@ function HeatersFansCard({ hotend, bed, onEditTemperature, printing }) {
 /** 1.162.0: the last temperature set for a heater here, kept on this device. */
 const lastTempKey = (kind) => "ke_last_temp_" + kind;
 const rememberTemp = (kind, value) => {
-  if (Number(value) > 0) storage.set(lastTempKey(kind), String(Math.round(Number(value))));
+  if (Number(value) > 0) storage.set(lastTempKey(kind), String(Number(value)));
 };
 
 function useTemperatureDialog() {
@@ -112,14 +112,14 @@ function useTemperatureDialog() {
   const edit = (kind, currentTarget) => {
     const first = (settings.materials || [])[0];
     const known = Number(storage.get(lastTempKey(kind))) || (first && first[kind]) || 0;
-    const prefill = Number.isInteger(currentTarget) && currentTarget > 0 ? String(currentTarget) : known > 0 ? String(known) : "";
+    const prefill = currentTarget > 0 ? String(currentTarget) : known > 0 ? String(known) : ""; // a number input takes «.» only
     setDialog({ open: true, kind, value: prefill });
   };
   const close = () => setDialog((d) => ({ ...d, open: false }));
   const setValue = (value) => setDialog((d) => ({ ...d, value }));
   const confirm = (target) => {
     rememberTemp(dialog.kind, target);
-    runGcode(HEATERS[dialog.kind].gcode + Math.round(target));
+    runGcode(HEATERS[dialog.kind].gcode + target);
     close();
   };
   /** 1.112: a material: the nozzle and the bed at once. */
@@ -176,7 +176,7 @@ function TemperatureDialog({ dialog, onChange, onClose, onConfirm, onMaterial, o
           h("input", {
             ref: inputRef,
             type: "number",
-            inputMode: "numeric",
+            inputMode: "decimal",
             min: 0,
             max,
             placeholder: "0",
@@ -214,7 +214,7 @@ function TemperatureDialog({ dialog, onChange, onClose, onConfirm, onMaterial, o
                 "button",
                 { key: preset.name + preset.hotend + preset.bed, type: "button", className: "oui-chip temp-preset", "data-temp-preset": preset.name, onClick: () => onMaterial(preset) },
                 h("span", { className: "temp-preset__name" }, preset.name),
-                h("span", { className: "temp-preset__values" }, preset.hotend + "° / " + preset.bed + "°"),
+                h("span", { className: "temp-preset__values" }, formatNumber(preset.hotend) + "° / " + formatNumber(preset.bed) + "°"),
               ),
             ),
             onOff && h("button", { type: "button", className: "oui-chip temp-preset temp-preset--off", "data-temp-preset": "off", onClick: onOff }, h(Icons.Power, { size: 14 }), txc("heater", "Off")),

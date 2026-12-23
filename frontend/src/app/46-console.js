@@ -263,20 +263,27 @@ function ConsoleFiltersDialog({ onClose }) {
   const view = useConsoleView();
   const [text, setText] = useState("");
   const filters = view.filters || [];
-  const regex = text.trim().match(/^\/(.+)\/([imsu]*)$/);
-  let broken = false;
-  if (regex) {
+  const isBroken = (value) => {
+    const regex = value.match(/^\/(.+)\/([imsu]*)$/);
+    if (!regex) return false;
     try {
       new RegExp(regex[1], regex[2]);
+      return false;
     } catch (e) {
-      broken = true;
+      return true;
     }
-  }
-  const add = () => {
-    const value = text.trim();
-    if (!value || broken || filters.includes(value) || filters.length >= CONSOLE_FILTERS_MAX) return;
+  };
+  const broken = isBroken(text.trim());
+  const field = useCommitOnLeave((typed) => {
+    const value = typed.trim();
+    if (!value || isBroken(value) || filters.includes(value) || filters.length >= CONSOLE_FILTERS_MAX) return;
     consoleViewStore.set({ filters: filters.concat(value) });
     setText("");
+  });
+  // no save on blur: a half-typed rule would hide lines. «Add», Enter or closing the window
+  const add = () => {
+    field.type(text);
+    field.save();
   };
   return h(
     Layer,
@@ -289,7 +296,7 @@ function ConsoleFiltersDialog({ onClose }) {
       h(
         "div",
         { className: "console-filters__add" },
-        h("input", { className: "oui-field oui-mono", "data-console-filter-input": "1", value: text, placeholder: tx("e.g. Unknown command"), onChange: (event) => setText(event.target.value), onKeyDown: (event) => event.key === "Enter" && add() }),
+        h("input", { className: "oui-field oui-mono", "data-console-filter-input": "1", value: text, placeholder: tx("e.g. Unknown command"), onChange: (event) => (setText(event.target.value), field.type(event.target.value)), onKeyDown: (event) => event.key === "Enter" && add() }),
         h("button", { type: "button", className: "oui-btn oui-btn--primary", disabled: !text.trim() || broken, onClick: add }, tx("Add")),
       ),
       broken && h("div", { className: "set-field__hint set-field__hint--warn" }, tx("This regular expression is not valid.")),

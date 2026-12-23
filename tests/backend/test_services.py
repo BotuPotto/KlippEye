@@ -1057,4 +1057,12 @@ _ms = {"print_stats": {"state": "printing", "print_duration": 600, "filament_use
        "metadata": {"filament_total": 3000, "estimated_time": 1800}}
 check("1.201.9: MQTT's time left is the page's: the average of file, filament and slicer", _mb.build_state(_ms)["remaining"] == 1418, _mb.build_state(_ms))
 
+# 1.201.12: red with Flask 1.1.2 only (Debian 11, CI runs it there): a plugin's page sent with send_from_directory(max_age=...)
+_pb = load_brain(NEW_BRAIN, tmp(), fake=fake)
+_pd = tmp()
+open(os.path.join(_pd, "index.html"), "w").write("panel")
+_pb._PLUGIN_PAGES.update(pages=[{"id": "phase_correction", "dir": _pd}], at=time.monotonic())
+_pr = _pb.app.test_client().get("/server/phase-correction/")
+check("1.201.12: a plugin's page comes with 200, with Flask 1.1.2 too", _pr.status_code == 200 and _pr.data == b"panel", _pr.status_code)
+
 finish()

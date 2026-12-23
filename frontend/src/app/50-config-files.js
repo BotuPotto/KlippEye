@@ -61,6 +61,10 @@ async function ensureOk(response) {
 
 const postJson = async (url, body) => ensureOk(await fetch(url, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) }));
 
+/** 1.201.13: a file or folder was renamed, moved (`to`) or deleted (null): an open editor must not write the old name again. */
+const CONFIG_MOVED_EVENT = "klippeye:config-moved";
+const tellMoved = (from, to) => window.dispatchEvent(new CustomEvent(CONFIG_MOVED_EVENT, { detail: { from, to } }));
+
 const configFilesApi = {
   /** What is directly inside `folder`, hidden backups included: { folders, files } of { type, name, path, size, modified }. */
   async listDirectory(folder) {
@@ -117,15 +121,20 @@ const configFilesApi = {
   createFolder: async (path) => void (await postJson("/server/files/directory", { path: configPath(path) })),
 
   /** Renames and moves are the same call: the new path says both the folder and the name. Works for folders too. */
-  move: async (from, to) => void (await postJson("/server/files/move", { source: configPath(from), dest: configPath(to) })),
+  async move(from, to) {
+    await postJson("/server/files/move", { source: configPath(from), dest: configPath(to) });
+    tellMoved(from, to);
+  },
 
   async removeFile(path) {
     await ensureOk(await fetch(configFileUrl(path), { method: "DELETE" }));
+    tellMoved(path, null);
   },
 
   /** The folder with everything inside it (without `force` Moonraker refuses a folder that is not empty). */
   async removeFolder(path) {
     await ensureOk(await fetch("/server/files/directory?path=" + encodeURIComponent(configPath(path)) + "&force=true", { method: "DELETE" }));
+    tellMoved(path, null);
   },
 };
 

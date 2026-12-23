@@ -531,6 +531,72 @@ with sync_playwright() as p:
     ok("1.198.14: the second log tapped is the one open", P.pg.locator(".editor-title").inner_text() == "moonraker.log", P.pg.locator(".editor-title").all_inner_texts())
     P.close()
 
+    # 1.201.13: Ctrl+S in the same instant as the first keystroke saves
+    P = open_cfg(b, "printer.cfg")
+    P.pg.evaluate("""() => { const v = %s; v.dispatch({ changes: { from: v.state.doc.length, insert: '# first key' }, userEvent: 'input.type' });
+        v.contentDOM.dispatchEvent(new KeyboardEvent('keydown', { key: 's', code: 'KeyS', keyCode: 83, ctrlKey: true, bubbles: true, cancelable: true })); }""" % VIEW)
+    ok("1.201.13: Ctrl+S right after the first keystroke saves", wait_until(lambda: "# first key" in on_pi()), on_pi()[:80])
+    P.close()
+
+    # 1.201.13: on a computer, a file renamed or deleted in the list takes the open editor with it
+    def act(P, name, title):
+        P.pg.locator(".cfg-row", has=P.pg.locator(".cfg-row__name", has_text=re.compile("^" + re.escape(name) + "$"))).first.locator(".cfg-row__more").click()
+        P.pg.wait_for_selector(".sheet-overlay--actions"); P.pg.wait_for_timeout(700)
+        P.pg.locator(".sheet-overlay--actions .file-action", has_text=title).click(); P.pg.wait_for_timeout(500)
+
+    def exists(name):
+        try:
+            on_pi(name)
+            return True
+        except Exception:
+            return False
+
+    mock.reset()
+    P = Page(b, mock, 1440, 900)
+    CUR[0] = P
+    P.goto("config", 2000)
+    upload_cfg(P, "notes.txt", "one")
+    P.pg.reload(); P.pg.wait_for_timeout(2000)
+    P.pg.locator(".cfg-row", has=P.pg.locator(".cfg-row__name", has_text=re.compile("^notes.txt$"))).first.locator(".cfg-row__main").click()
+    P.pg.wait_for_selector(".desk-editor .cm-editor"); P.pg.wait_for_timeout(500)
+    act(P, "notes.txt", "Rinomina")
+    P.pg.locator(".confirm-card input, .modal-card input").last.fill("moved.txt")
+    P.pg.keyboard.press("Enter")
+    ok("1.201.13: renamed from the list: the editor follows the new name", wait_until(lambda: P.pg.locator(".editor-title").inner_text() == "moved.txt"), P.pg.locator(".editor-title").all_inner_texts())
+    type_at_end(P, " two")
+    P.pg.locator(".editor-save").first.click()
+    ok("... Save writes the new name, not the old one", wait_until(lambda: exists("moved.txt") and on_pi("moved.txt") == "one two") and not exists("notes.txt"), exists("notes.txt"))
+    act(P, "moved.txt", "Elimina dal Raspberry")
+    P.pg.locator(".confirm-card .oui-btn--danger").click()
+    ok("... deleted from the list: the editor says so", wait_until(lambda: "eliminato" in P.pg.locator(".editor-status").inner_text().lower()), status(P))
+    type_at_end(P, " three")
+    ok("... and does not write it again", P.pg.locator(".editor-save").first.is_disabled())
+    P.pg.locator(".cm-content").click(); P.pg.keyboard.press("Control+s"); P.pg.wait_for_timeout(800)
+    ok("... not even with Ctrl+S", not exists("moved.txt"))
+    ok("1.201.13: no page errors", not errs(P), errs(P)[:2])
+    # 1.201.13: the folder that holds the open file renamed, then deleted
+    P.close()
+    mock.reset()
+    P = Page(b, mock, 1440, 900)
+    CUR[0] = P
+    P.goto("config", 2000)
+    def enter(name):
+        P.pg.locator(".cfg-row", has=P.pg.locator(".cfg-row__name", has_text=re.compile("^" + re.escape(name) + "$"))).first.locator(".cfg-row__main").click()
+        P.pg.wait_for_timeout(700)
+
+    enter("macros"); enter("park.cfg")
+    P.pg.wait_for_selector(".desk-editor .cm-editor")
+    P.pg.locator(".oui-chip[title='Cartella superiore']").click(); P.pg.wait_for_timeout(700)
+    act(P, "macros", "Rinomina")
+    P.pg.locator(".confirm-card input, .modal-card input").last.fill("extra")
+    P.pg.keyboard.press("Enter")
+    ok("1.201.13: its folder renamed: the editor follows", wait_until(lambda: P.pg.locator(".editor-title").inner_text() == "extra/park.cfg"), P.pg.locator(".editor-title").all_inner_texts())
+    act(P, "extra", "Elimina dal Raspberry")
+    P.pg.locator(".confirm-card .oui-btn--danger").click()
+    ok("... its folder deleted: the editor says so", wait_until(lambda: "eliminato" in P.pg.locator(".editor-status").inner_text().lower()), status(P))
+    ok("1.201.13: no page errors", not errs(P), errs(P)[:2])
+    P.close()
+
     b.close()
 
 print("\n%d failure(s)" % len(FAILS) + (": " + ", ".join(FAILS) if FAILS else ""))

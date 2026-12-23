@@ -29,8 +29,8 @@ to 91 and 93 are task 20.
 | 8. MQTT and notifier | backend, notifier, dictionaries | 20, 46, 64, 65, 96, 103 | done (1.201.9, branch claude/optimistic-cannon-4arvod) |
 | 9. What the monitor learns | backend, recordings page | 10, 11, 12, 13, rest of 63 | done (1.201.10, branch claude/optimistic-cannon-4arvod) |
 | 10. Port 80 and HTTPS | `scripts/web_front.py`, backend | 18, 19, 58, 60, 66, 83 | done (1.201.11, branch claude/optimistic-cannon-4arvod) |
-| 11. Debian 11 and 13, recovery | backend, `ml/`, scripts, CI | 57, 59, 78 | todo |
-| 12. Forms keep what is typed | dashboard | 40, 41, 69, 92 | todo |
+| 11. Debian 11 and 13, recovery | backend, `ml/`, scripts, CI | 57, 59, 78 | done (1.201.12, branch claude/optimistic-cannon-4arvod) |
+| 12. Forms keep what is typed | dashboard | 40, 41, 69, 92 | done (1.201.13, branch claude/optimistic-cannon-4arvod) |
 | 13. Pages that tell the truth, lightness | dashboard | 36, 37, 38, 42, 43, 44, 45, 70, 98 | todo |
 | 14. Languages | dashboard, backend, `i18n.py` | 47, 48, 49, 50, 71, 81, 97, 101 | todo |
 | 15. The look | dashboard CSS | 51, 52, 55, 56, 72, 74, 95, 99, 100, 102 | todo |

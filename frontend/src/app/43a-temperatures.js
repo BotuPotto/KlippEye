@@ -391,8 +391,8 @@ function TemperatureChart({ history, view, colors }) {
    ------------------------------------------------------------------------- */
 /** The number typed in a temperature window («215», «60,5»); null for an empty box, letters, below 0 or over the heater's max. */
 function tempTargetNumber(text, max) {
-  const number = Number(String(text).trim().replace(",", "."));
-  return String(text).trim() !== "" && isFinite(number) && number >= 0 && (!max || number <= max) ? number : null;
+  const number = parseDecimal(text);
+  return isFinite(number) && number >= 0 && (!max || number <= max) ? number : null;
 }
 
 function TempTargetDialog({ name, value, max, onClose }) {
@@ -483,8 +483,8 @@ function TemperatureCard({ onEditTemperature }) {
   };
   const edit = (name) => {
     // the nozzle and the bed keep the dialog of the heater tiles (with its presets)
-    if (name === "extruder" && onEditTemperature) return onEditTemperature("hotend", Math.round(latest(name).target || 0));
-    if (name === "heater_bed" && onEditTemperature) return onEditTemperature("bed", Math.round(latest(name).target || 0));
+    if (name === "extruder" && onEditTemperature) return onEditTemperature("hotend", latest(name).target || 0);
+    if (name === "heater_bed" && onEditTemperature) return onEditTemperature("bed", latest(name).target || 0);
     setEditing(name);
   };
   // the dialog sits next to the card, not in it: a card's glass (backdrop-filter) would hold a fixed overlay inside it

@@ -17,7 +17,11 @@ const placeholderCodes = () => NOTIFY_PLACEHOLDERS.map((name, index) => h(React.
 /** A text of a notification: empty shows (and sends) the service's own one, in the language of the notifications. */
 function NotifyTextField({ value, fallback, onCommit, testId }) {
   const [text, setText] = useState(value);
-  useEffect(() => setText(value), [value]);
+  const field = useCommitOnLeave((typed) => typed.trim() !== value && onCommit(typed.trim()));
+  useEffect(() => {
+    setText(value);
+    field.type(null);
+  }, [value]);
   return h(
     "label",
     { className: "set-field notify-text" },
@@ -29,8 +33,8 @@ function NotifyTextField({ value, fallback, onCommit, testId }) {
       maxLength: NOTIFY_TEXT_MAX,
       placeholder: fallback,
       "data-notify-text": testId,
-      onChange: (event) => setText(event.target.value),
-      onBlur: () => text !== value && onCommit(text.trim()),
+      onChange: (event) => (setText(event.target.value), field.type(event.target.value)),
+      onBlur: field.save,
     }),
     h("span", { className: "set-field__hint" }, value ? tx("Empty: the usual text.") : tx("Empty: the usual text (the one in grey).")),
   );

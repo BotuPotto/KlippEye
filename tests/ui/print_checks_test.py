@@ -86,6 +86,21 @@ with sync_playwright() as p:
             P.pg.screenshot(path=out + "/checks_phone.png")
         ok("%d: no horizontal overflow, no page errors" % w, P.pg.evaluate("document.documentElement.scrollWidth <= document.documentElement.clientWidth") and not errs(P), errs(P)[:2])
         P.close()
+    # 1.201.13: the question with six warnings fits a small or sideways phone and can be answered
+    for w, hh in ((320, 568), (844, 390)):
+        P = open_confirm(b, w, hh, meta_extra=bad, pending={"bed_mesh default": {"version": "1"}})
+        wait_until(lambda: P.pg.locator(".confirm-card .print-checks").count() == 1, 8)
+        P.pg.wait_for_timeout(900)
+        r = P.pg.locator(".confirm-card").bounding_box()
+        ok("1.201.13: %dx%d: the card stays inside the screen" % (w, hh), r["y"] >= 0 and r["y"] + r["height"] <= hh, r)
+        last = P.pg.locator(".confirm-card button").last
+        last.scroll_into_view_if_needed()
+        b_ = last.bounding_box()
+        ok("... its last button can be scrolled into view and pressed", b_["y"] >= 0 and b_["y"] + b_["height"] <= hh, b_)
+        last.click()
+        ok("... and it answers", wait_until(lambda: P.pg.locator(".confirm-card").count() == 0))
+        P.close()
+
     b.close()
 
 print("\n%d failure(s)" % len(FAILS) + (": " + ", ".join(FAILS) if FAILS else ""))

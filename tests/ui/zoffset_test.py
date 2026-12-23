@@ -103,6 +103,14 @@ with sync_playwright() as p:
     P = fresh(**PRINT)
     ok("no page errors", not [e for e in P.errors if "pageerror" in e], P.errors[:3])
     P.close()
+    # 1.201.13: two steps a moment apart, each sent on its own, both reach Klipper
+    P = fresh(**PRINT)
+    z = zcard(P)
+    z.locator("button:has-text('Alza')").click(); P.pg.wait_for_timeout(330); z.locator("button:has-text('Alza')").click()
+    P.pg.wait_for_timeout(1500)
+    sent = [g for g in mock.gcode() if g.startswith("SET_GCODE_OFFSET")]
+    ok("1.201.13: two quick steps send their sum", sent == ["SET_GCODE_OFFSET Z_ADJUST=+0.01 MOVE=1"] * 2 and readout(P) == "+0,020", (sent, readout(P)))
+    P.close()
     b.close()
 print("FAILS: %s" % (_FAILED or "none"))
 sys.exit(1 if _FAILED else 0)

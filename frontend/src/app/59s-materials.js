@@ -12,22 +12,31 @@ function materialsSummary(materials) {
 
 /** One material: its name and two temperatures, saved when a field is left; the bin removes it. */
 function MaterialRow({ material, index, onChange, onRemove }) {
-  const [draft, setDraft] = useState(material);
-  useEffect(() => setDraft(material), [material.name, material.hotend, material.bed]);
-  const commit = () => {
-    const name = String(draft.name || "").trim().slice(0, MATERIAL_NAME_MAX);
-    const hotend = Math.round(clamp(Number(draft.hotend) || 0, 0, MATERIAL_HOTEND_MAX));
-    const bed = Math.round(clamp(Number(draft.bed) || 0, 0, MATERIAL_BED_MAX));
-    if (!name) return setDraft(material); // a name is needed: the old one comes back
+  // the temperatures as the person writes them («210,5»)
+  const shown = () => ({ name: material.name, hotend: formatNumber(material.hotend), bed: formatNumber(material.bed) });
+  const [draft, setDraft] = useState(shown);
+  const row = useCommitOnLeave((typed) => {
+    const name = String(typed.name || "").trim().slice(0, MATERIAL_NAME_MAX);
+    const hotend = clamp(parseDecimal(typed.hotend) || 0, 0, MATERIAL_HOTEND_MAX);
+    const bed = clamp(parseDecimal(typed.bed) || 0, 0, MATERIAL_BED_MAX);
+    if (!name) return setDraft(shown()); // a name is needed: the old one comes back
     if (name !== material.name || hotend !== material.hotend || bed !== material.bed) onChange({ name, hotend, bed });
-    else setDraft(material);
-  };
+    else setDraft(shown());
+  });
+  useEffect(() => {
+    setDraft(shown());
+    row.type(null);
+  }, [material.name, material.hotend, material.bed]);
   const field = (key, extra) =>
     h("input", {
       className: "oui-field material-row__" + key,
       value: draft[key],
-      onChange: (event) => setDraft({ ...draft, [key]: event.target.value }),
-      onBlur: commit,
+      onChange: (event) => {
+        const next = { ...draft, [key]: event.target.value };
+        setDraft(next);
+        row.type(next);
+      },
+      onBlur: row.save,
       onKeyDown: (event) => event.key === "Enter" && event.target.blur(),
       "data-material-field": key,
       ...extra,
@@ -36,8 +45,8 @@ function MaterialRow({ material, index, onChange, onRemove }) {
     "div",
     { className: "material-row", "data-material": index },
     field("name", { maxLength: MATERIAL_NAME_MAX, "aria-label": tx("Name") }),
-    h("label", { className: "material-row__temp" }, field("hotend", { inputMode: "numeric", "aria-label": tx("Nozzle") }), h("span", null, "°")),
-    h("label", { className: "material-row__temp" }, field("bed", { inputMode: "numeric", "aria-label": tx("Bed") }), h("span", null, "°")),
+    h("label", { className: "material-row__temp" }, field("hotend", { inputMode: "decimal", "aria-label": tx("Nozzle") }), h("span", null, "°")),
+    h("label", { className: "material-row__temp" }, field("bed", { inputMode: "decimal", "aria-label": tx("Bed") }), h("span", null, "°")),
     h("button", { type: "button", className: "oui-btn oui-btn--quiet oui-btn--sm oui-btn--icon", "aria-label": tx("Remove"), "data-material-remove": index, onClick: onRemove }, h(Icons.Trash, { size: 16 })),
   );
 }
@@ -62,7 +71,7 @@ function MaterialsPage() {
         h("div", { className: "material-row material-row--head", "aria-hidden": "true" }, h("span", null, tx("Name")), h("span", null, tx("Nozzle")), h("span", null, tx("Bed")), h("span")),
         materials.map((material, index) =>
           h(MaterialRow, {
-            key: index + ":" + material.name,
+            key: index, // 1.201.13: not the name: a renamed row stays, and keeps the focus
             material,
             index,
             onChange: (value) => set((list) => (list[index] = value)),

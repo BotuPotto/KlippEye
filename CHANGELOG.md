@@ -1,5 +1,28 @@
 # Changelog (Cosa cambia in ogni release)
 
+## 1.201.13
+
+Forms keep what you type.
+
+- A history note, a notification text, a console filter, a macro name or a material typed and then closed with Escape or the phone's back button is now saved. Before, it was lost.
+- Renaming a material and tapping its temperature keeps the keyboard open. A temperature typed as «210,5» is now 210.5 instead of 0, and is shown with your decimal comma.
+- Enter in a password field now presses the button.
+- Two quick taps on «Raise» or «Lower» in the Z-offset card now both reach the printer. The second one could be dropped.
+- In the guided set-up, Escape while you type no longer leaves the step or closes the guide.
+- On a computer, renaming or moving the file open in the editor now moves the editor with it. If you delete it, the editor says so and does not write it again. Ctrl+S right after the first letter now saves.
+- The arrow keys in the G-code viewer stop at the last layer.
+- On small screens and on a phone held sideways, «Confirm print» and the maintenance window now scroll, so you can reach their buttons.
+
+## 1.201.12
+
+Debian 11 and 13, and updating after a power cut.
+
+- On Debian 11 the local model now loads, so you have the local monitor there too. It gives the same scores as before.
+- On Debian 11 the icons of the page added to a home screen and the plugins' pages open instead of showing an error.
+- On Debian 11 a slow Wobblescope now reads «did not answer in time» instead of «not reachable».
+- If a power cut damaged git, `klippeye update --force` now downloads git's data again and updates. It used to fail and blame the internet connection. Your settings and recordings are not touched. `klippeye update` on its own tells you about the damage and names that command.
+- The tests now also run with the Python and package versions of Debian 11 and 13.
+
 ## 1.201.11
 
 Port 80 and HTTPS, and a page on another website can no longer command the printer.

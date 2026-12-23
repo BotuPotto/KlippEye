@@ -517,6 +517,7 @@
  "Delete {name}": "{name} を削除",
  "Deleted": "削除しました",
  "Deleted: ": "削除しました: ",
+ "Deleted: it is not saved": "削除されました：保存されません",
  "Deletes the file for good": "ファイルを完全に削除します",
  "Depth (Y)": "奥行き(Y)",
  "Deselect all": "すべての選択を解除",

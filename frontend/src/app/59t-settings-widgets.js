@@ -46,6 +46,29 @@ function ChipChoice({ options, value, onChange, label }) {
 }
 
 /**
+ * 1.201.13: what is typed in a field is saved when the field is left, or leaves the page before that (Escape, the phone's
+ * back), once. `type(value)` at every change (null: nothing to save), `save()` on blur; `commit(value)` compares it with
+ * the saved one. `again(value)` after a save that failed: the next leave writes it once more, unless newer text was typed.
+ */
+function useCommitOnLeave(commit) {
+  const latest = useRef(commit);
+  latest.current = commit;
+  const typed = useRef(null); // typed and not saved yet
+  const last = useRef(null);
+  const [field] = useState(() => ({
+    type: (value) => (typed.current = last.current = value),
+    again: (value) => last.current === value && (typed.current = value),
+    save: () => {
+      const value = typed.current;
+      typed.current = null;
+      if (value !== null) latest.current(value);
+    },
+  }));
+  useEffect(() => field.save, []); // the menu closed while typing
+  return field;
+}
+
+/**
  * A text field that takes what is typed once it is a valid value and the typing has stopped (not at every key: the
  * camera would reload at each step of "192.168.1.17"). `validate(text)` returns the cleaned value or null.
  * A value that is wrong when the field is left goes back to the last good one.
@@ -53,35 +76,23 @@ function ChipChoice({ options, value, onChange, label }) {
 function TextSetting({ label, value, validate, onCommit, hint, error, placeholder, inputMode, id }) {
   const [draft, setDraft] = useState(value);
   const [focused, setFocused] = useState(false);
-  const pending = useRef(null); // the value waiting for the typing to stop
   const timer = useRef(0);
-  const commitRef = useRef(null);
-  commitRef.current = (text) => {
+  const field = useCommitOnLeave((text) => {
     const clean = validate(text);
     if (clean !== null && clean !== value) onCommit(clean);
-  };
+  });
 
   useEffect(() => {
     if (!focused) setDraft(value);
   }, [value, focused]);
-  useEffect(
-    () => () => {
-      if (pending.current !== null) commitRef.current(pending.current); // the menu closed while typing
-    },
-    [],
-  );
 
   const flush = () => {
     clearTimeout(timer.current);
-    if (pending.current !== null) {
-      const text = pending.current;
-      pending.current = null;
-      commitRef.current(text);
-    }
+    field.save();
   };
   const change = (text) => {
     setDraft(text);
-    pending.current = text;
+    field.type(text);
     clearTimeout(timer.current);
     timer.current = setTimeout(flush, SETTINGS_TYPING_MS);
   };

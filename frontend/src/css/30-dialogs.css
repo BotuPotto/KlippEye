@@ -44,7 +44,7 @@
   border-radius: var(--oui-r-card);
 }
 .modal-card { max-width: 360px; max-height: 90dvh; overflow: auto; }
-.confirm-card { max-width: 380px; }
+.confirm-card { max-width: 380px; max-height: calc(100dvh - 32px); overflow: auto; } /* 1.201.13: the overlay's 16px margins */
 .confirm-card--danger { border-color: rgba(var(--oui-danger-rgb), 0.35); }
 
 /* dialog parts */

@@ -772,7 +772,7 @@ Type them on the Raspberry. You won't need them often: everyday things happen in
 | `klippeye version` | the installed release |
 | `klippeye log` · `klippeye log notifier` | the last lines of the log of the dashboard or of the notifications |
 | `klippeye restart` · `restart notifier` · `restart all` | restarts the services |
-| `klippeye update` · `update --force` | updates by hand; `--force` throws away changes made by hand |
+| `klippeye update` · `update --force` | updates by hand; `--force` throws away changes made by hand, and downloads git's data again when a power cut damaged it |
 | `klippeye repair` · `repair log` | checks the program files now · tells what was restored |
 | `klippeye notify test` · `notify check` | sends a test notification · lists what is missing |
 | `klippeye password` · `password remove` | sets · removes the dashboard password (also `status`, `logout-all`, `guest-set`, `guest-remove`) |

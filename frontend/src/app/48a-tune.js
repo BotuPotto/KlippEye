@@ -147,7 +147,7 @@ function TuneRow({ row, value, onSend }) {
   const step = (direction) => change((shown === null || shown === undefined ? row.fallback || 0 : shown) + direction * row.step);
   const commitText = () => {
     if (!draft || draft.text === null) return;
-    const parsed = parseFloat(String(draft.text).replace(",", "."));
+    const parsed = parseDecimal(draft.text);
     if (!Number.isFinite(parsed)) return setDraft(null);
     change(parsed);
   };
