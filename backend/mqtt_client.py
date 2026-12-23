@@ -4,7 +4,8 @@ add-on of Home Assistant, or any other) without installing anything on the Raspb
 What it does: connects (user and password, TLS if asked), keeps the connection alive (PINGREQ), leaves a "last will"
 (the broker publishes it when KlippEye disappears), publishes with QoS 0 (retained or not), subscribes with QoS 0 and
 hands the messages that arrive to a function. When the connection drops it tries again, waiting a little longer each time
-(2, 4, 8... up to 60 seconds). What is published while it is not connected is dropped: the bridge publishes the whole
+(2, 4, 8... up to 60 seconds). A broker that says nothing for one and a half keep-alives, not even the
+answer to a PINGREQ, counts as dropped (1.201.9). What is published while it is not connected is dropped: the bridge publishes the whole
 state again on every connection.
 """
 
@@ -199,24 +200,29 @@ class MqttClient:
                 self.sock.sendall(data)
 
     def serve(self):
-        """Reads until the connection breaks (or stop): PINGREQ every half keepalive, messages to on_message."""
+        """Reads until the connection breaks (or stop): PINGREQ every half keepalive, messages to on_message
+        (topic, payload, retained)."""
         reader = _Reader(self.sock)
-        last_ping = time.time()
+        last_ping = last_heard = time.time()
         while not self._stop.is_set() and self.sock:
             ready, _, _ = select.select([self.sock], [], [], 1.0)
             if not ready and not (hasattr(self.sock, "pending") and self.sock.pending()):
+                # 1.201.9: judged only with nothing left to read, so a slow handler never counts against the broker
+                if time.time() - last_heard >= self.keepalive * 1.5:
+                    raise MqttError("the broker stopped answering")
                 if time.time() - last_ping >= self.keepalive / 2:
                     self._send(packet(0xC0))
                     last_ping = time.time()
                 continue
             kind, body = read_packet(reader)
+            last_heard = time.time()  # a PINGRESP or anything else: the broker is there
             if kind >> 4 == 3:
                 topic, payload, packet_id = parse_publish(kind, body)
                 if packet_id is not None:
                     self._send(packet(0x40, struct.pack("!H", packet_id)))
                 if self.on_message:
                     try:
-                        self.on_message(topic, payload)
+                        self.on_message(topic, payload, bool(kind & 0x01))
                     except Exception as error:  # noqa: BLE001 - one bad message must not drop the connection
                         print("[MQTT] message on %s not handled: %s" % (topic, error))
             if time.time() - last_ping >= self.keepalive / 2:

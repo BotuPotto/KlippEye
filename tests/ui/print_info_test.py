@@ -87,6 +87,19 @@ with sync_playwright() as p:
     ok("... speed now / requested (100 mm/s × 110%) and the two factors", "87 / 110 mm/s" in text and "Fattore di velocità\n110%" in text and "Fattore di flusso\n95%" in text, text)
     pg.screenshot(path=os.path.join(out, "01_card.png"), full_page=True)
 
+    # --- 1.201.9: the time left, the same cases as remaining_seconds in tests/backend/test_printers_peek.py
+    left = [[600, 0.25, 0, None, 1800], [600, 0.25, 1000, {"filament_total": 3000, "estimated_time": 1800}, 1400], [20, 0.5, 0, None, 20],
+            [600, 0.01, 0, {"estimated_time": 900}, 300], [600, 0.25, 4000, {"filament_total": 3000}, 1800], [2000, 0.5, 0, {"estimated_time": 1800}, 2000],
+            [0, 0, 0, {"estimated_time": 900}, 900], [600, 0, 0, None, None], [600, 1, 0, None, None], [None, None, None, {}, None]]
+    # the page's functions are inside its closure: the same source, run on its own
+    src = open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", "frontend", "src", "app", "45-print-progress.js"), encoding="utf-8").read()
+    fns = "const tx = (s) => s;\n" + src[src.index("function formatDuration("):src.index("/** 1.201.6: a figure")] \
+          + src[src.index("const usableEstimate"):src.index('/** "12/340"')]
+    got = pg.evaluate("(rows) => {" + fns + "return rows.map((r) => estimateRemainingSeconds(r[0], r[1], r[2], r[3]));}", left)
+    ok("1.201.9: estimateRemainingSeconds gives what the notifier and MQTT give", got == [row[4] for row in left], got)
+    said = pg.evaluate("() => {" + fns + "return formatDuration(599);}")
+    ok("... and 599 s reads «9 min», as duration_text does", said == "9 min", said)
+
     # --- 1.201.5: the header and the pictures of the file are not print (the same cases as print_fraction in test_printers_peek.py)
     P.close()
     pct = lambda: P.pg.locator(".print-pct").first.inner_text()

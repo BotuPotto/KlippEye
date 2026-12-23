@@ -79,11 +79,13 @@ import urllib.parse
 import urllib.request
 from dataclasses import dataclass, field
 from email.message import EmailMessage
+from email.utils import formatdate, make_msgid
 from typing import Any, Callable, Dict, List, Optional, Tuple
 
-# 1.201.5: the progress rule is the backend's (standard library only). At the END of the path: nothing here is shadowed.
+# 1.201.5: the progress rule (1.201.9: the time left and the texts too) is the backend's (standard library only). At the END of the path: nothing here is shadowed.
 sys.path.append(os.path.join(os.path.dirname(os.path.realpath(__file__)), "..", "backend"))
-from printers_peek import print_fraction  # noqa: E402
+from printers_peek import print_fraction, remaining_seconds  # noqa: E402
+from texts import LANGUAGES, bt, btn  # noqa: E402
 
 __version__ = "1.7"
 
@@ -93,348 +95,49 @@ LOG = logging.getLogger("klippeye-notifier")
 # Configuration
 # ---------------------------------------------------------------------------------------------------------------------
 
-# The texts of the notifications, in each language the dashboard offers. The language is the one chosen in the dashboard
-# (Settings -> Notifications, shared by every phone), else "language" in notifier.json, else English. A text written in
-# notifier.json ("messages") always wins.
+# The texts of the notifications, in English. The other languages are in the dashboard's dictionaries (1.201.9), one
+# translation for both. The language is the one chosen in the dashboard (Settings -> Notifications, shared by every
+# phone), else "language" in notifier.json, else English. A text written in notifier.json ("messages") always wins.
 MESSAGES = {
-    "en": {
-        "error": "Printer error! Restart it.",
-        "complete": "Print completed!",
-        "cancelled": "Print cancelled!",
-        "paused": "Printer paused!",
-        "runout": "Filament run out, change the spool!",
-        "ai_pause": "Print defects found, check and pause the print!",
-        "ai_cancel": "Serious print defects found, check and cancel the print",
-        # when the service paused / cancelled the print by itself (dashboard: AI monitor)
-        "ai_pause_auto": "Print defects found: print paused automatically.",
-        "ai_cancel_auto": "Serious print defects found: print cancelled automatically.",
-        "test": "Test notification: everything works!",
-        "monitor_blind": "The AI monitor cannot see the print (no picture from the camera). Check the camera.",
-        "monitor_back": "The AI monitor sees the print again.",
-        # 1.180.0: the phase correction plugin
-        "phase_done": "Phase correction: calibration finished",
-        "phase_done_change": "Phase correction: calibration finished, motor vibration {message}",
-        "phase_failed": "Phase correction: calibration failed: {message}",
-        "phase_stopped": "Phase correction: calibration stopped",
-        "phase_off": "Phase correction switched off for {message}",
-        "phase_broken": "Phase correction switched off: {message}",
-        "phase_verify_done": "Phase correction: verification finished",
-        "phase_verify_change": "Phase correction: verification finished, motor vibration {message}",
-        "phase_verify_failed": "Phase correction: verification failed: {message}",
-        "phase_verify_stopped": "Phase correction: verification stopped",
-        # 1.7: the error with Klipper's own message; the defaults of the notifications of your own
-        "error_detail": "Printer error: {message}",
-        "rule_started": "Print started: {file}",
-        "rule_progress": "{file}: {progress}% done",
-        "rule_remaining": "{file}: about {remaining} left",
-        "rule_layer": "{file}: layer {layer} of {total_layers}",
-        "rule_line": "{line}",
-        "rule_temp": "{heater} at temperature: {temp}°C",
-    },
-    "it": {
-        "error": "Stampante in errore! Riavviala.",
-        "complete": "Stampa completata!",
-        "cancelled": "Stampa annullata!",
-        "paused": "Stampante in pausa!",
-        "runout": "Filamento esaurito: cambia la bobina!",
-        "ai_pause": "Difetti di stampa rilevati: controlla e metti in pausa la stampa!",
-        "ai_cancel": "Difetti gravi rilevati: controlla e annulla la stampa",
-        "ai_pause_auto": "Difetti di stampa rilevati: stampa messa in pausa automaticamente.",
-        "ai_cancel_auto": "Difetti gravi di stampa rilevati: stampa annullata automaticamente.",
-        "test": "Notifica di prova: tutto funziona!",
-        "monitor_blind": "Il monitor IA non vede la stampa (nessuna immagine dalla telecamera). Controlla la telecamera.",
-        "monitor_back": "Il monitor IA vede di nuovo la stampa.",
-        # 1.180.0: the phase correction plugin
-        "phase_done": "Correzione di fase: calibrazione finita",
-        "phase_done_change": "Correzione di fase: calibrazione finita, vibrazione del motore {message}",
-        "phase_failed": "Correzione di fase: calibrazione fallita: {message}",
-        "phase_stopped": "Correzione di fase: calibrazione fermata",
-        "phase_off": "Correzione di fase spenta per {message}",
-        "phase_broken": "Correzione di fase spenta: {message}",
-        "phase_verify_done": "Correzione di fase: verifica finita",
-        "phase_verify_change": "Correzione di fase: verifica finita, vibrazione del motore {message}",
-        "phase_verify_failed": "Correzione di fase: verifica fallita: {message}",
-        "phase_verify_stopped": "Correzione di fase: verifica fermata",
-        "error_detail": "Stampante in errore: {message}",
-        "rule_started": "Stampa avviata: {file}",
-        "rule_progress": "{file}: {progress}% completato",
-        "rule_remaining": "{file}: mancano circa {remaining}",
-        "rule_layer": "{file}: layer {layer} di {total_layers}",
-        "rule_line": "{line}",
-        "rule_temp": "{heater} in temperatura: {temp}°C",
-    },
-    "es": {
-        "error": "¡Impresora en error! Reiníciala.",
-        "complete": "¡Impresión completada!",
-        "cancelled": "¡Impresión cancelada!",
-        "paused": "¡Impresora en pausa!",
-        "runout": "¡Filamento agotado, cambia la bobina!",
-        "ai_pause": "¡Defectos de impresión encontrados, comprueba y pausa la impresión!",
-        "ai_cancel": "Defectos graves de impresión encontrados, comprueba y cancela la impresión",
-        "ai_pause_auto": "Defectos de impresión encontrados: impresión pausada automáticamente.",
-        "ai_cancel_auto": "Defectos graves de impresión encontrados: impresión cancelada automáticamente.",
-        "test": "Notificación de prueba: ¡todo funciona!",
-        "monitor_blind": "El monitor de IA no ve la impresión (sin imagen de la cámara). Revisa la cámara.",
-        "monitor_back": "El monitor de IA vuelve a ver la impresión.",
-        # 1.180.0: the phase correction plugin
-        "phase_done": "Corrección de fase: calibración terminada",
-        "phase_done_change": "Corrección de fase: calibración terminada, vibración del motor {message}",
-        "phase_failed": "Corrección de fase: la calibración falló: {message}",
-        "phase_stopped": "Corrección de fase: calibración detenida",
-        "phase_off": "Corrección de fase desactivada para {message}",
-        "phase_broken": "Corrección de fase desactivada: {message}",
-        "phase_verify_done": "Corrección de fase: verificación terminada",
-        "phase_verify_change": "Corrección de fase: verificación terminada, vibración del motor {message}",
-        "phase_verify_failed": "Corrección de fase: la verificación falló: {message}",
-        "phase_verify_stopped": "Corrección de fase: verificación detenida",
-        "error_detail": "Impresora en error: {message}",
-        "rule_started": "Impresión iniciada: {file}",
-        "rule_progress": "{file}: {progress}% hecho",
-        "rule_remaining": "{file}: quedan unos {remaining}",
-        "rule_layer": "{file}: capa {layer} de {total_layers}",
-        "rule_line": "{line}",
-        "rule_temp": "{heater} a temperatura: {temp}°C",
-    },
-    "de": {
-        "error": "Druckerfehler! Starte ihn neu.",
-        "complete": "Druck abgeschlossen!",
-        "cancelled": "Druck abgebrochen!",
-        "paused": "Drucker pausiert!",
-        "runout": "Filament zu Ende, Spule wechseln!",
-        "ai_pause": "Druckfehler gefunden, prüfen und den Druck pausieren!",
-        "ai_cancel": "Schwere Druckfehler gefunden, prüfen und den Druck abbrechen",
-        "ai_pause_auto": "Druckfehler gefunden: Druck automatisch pausiert.",
-        "ai_cancel_auto": "Schwere Druckfehler gefunden: Druck automatisch abgebrochen.",
-        "test": "Testbenachrichtigung: alles funktioniert!",
-        "monitor_blind": "Der KI-Monitor sieht den Druck nicht (kein Bild von der Kamera). Prüfe die Kamera.",
-        "monitor_back": "Der KI-Monitor sieht den Druck wieder.",
-        # 1.180.0: the phase correction plugin
-        "phase_done": "Phasenkorrektur: Kalibrierung beendet",
-        "phase_done_change": "Phasenkorrektur: Kalibrierung beendet, Motorvibration {message}",
-        "phase_failed": "Phasenkorrektur: Kalibrierung fehlgeschlagen: {message}",
-        "phase_stopped": "Phasenkorrektur: Kalibrierung gestoppt",
-        "phase_off": "Phasenkorrektur ausgeschaltet für {message}",
-        "phase_broken": "Phasenkorrektur ausgeschaltet: {message}",
-        "phase_verify_done": "Phasenkorrektur: Überprüfung beendet",
-        "phase_verify_change": "Phasenkorrektur: Überprüfung beendet, Motorvibration {message}",
-        "phase_verify_failed": "Phasenkorrektur: Überprüfung fehlgeschlagen: {message}",
-        "phase_verify_stopped": "Phasenkorrektur: Überprüfung gestoppt",
-        "error_detail": "Druckerfehler: {message}",
-        "rule_started": "Druck gestartet: {file}",
-        "rule_progress": "{file}: {progress}% fertig",
-        "rule_remaining": "{file}: noch etwa {remaining}",
-        "rule_layer": "{file}: Schicht {layer} von {total_layers}",
-        "rule_line": "{line}",
-        "rule_temp": "{heater} auf Temperatur: {temp}°C",
-    },
-    "fr": {
-        "error": "Imprimante en erreur ! Redémarrez-la.",
-        "complete": "Impression terminée !",
-        "cancelled": "Impression annulée !",
-        "paused": "Imprimante en pause !",
-        "runout": "Fin de filament, changez la bobine !",
-        "ai_pause": "Défauts d'impression détectés, vérifiez et mettez l'impression en pause !",
-        "ai_cancel": "Défauts d'impression graves détectés, vérifiez et annulez l'impression",
-        "ai_pause_auto": "Défauts d'impression détectés : impression mise en pause automatiquement.",
-        "ai_cancel_auto": "Défauts d'impression graves détectés : impression annulée automatiquement.",
-        "test": "Notification de test : tout fonctionne !",
-        "monitor_blind": "Le moniteur IA ne voit plus l'impression (pas d'image de la caméra). Vérifie la caméra.",
-        "monitor_back": "Le moniteur IA voit de nouveau l'impression.",
-        # 1.180.0: the phase correction plugin
-        "phase_done": "Correction de phase : calibration terminée",
-        "phase_done_change": "Correction de phase : calibration terminée, vibration du moteur {message}",
-        "phase_failed": "Correction de phase : échec de la calibration : {message}",
-        "phase_stopped": "Correction de phase : calibration arrêtée",
-        "phase_off": "Correction de phase désactivée pour {message}",
-        "phase_broken": "Correction de phase désactivée : {message}",
-        "phase_verify_done": "Correction de phase : vérification terminée",
-        "phase_verify_change": "Correction de phase : vérification terminée, vibration du moteur {message}",
-        "phase_verify_failed": "Correction de phase : échec de la vérification : {message}",
-        "phase_verify_stopped": "Correction de phase : vérification arrêtée",
-        "error_detail": "Imprimante en erreur : {message}",
-        "rule_started": "Impression lancée : {file}",
-        "rule_progress": "{file} : {progress}% fait",
-        "rule_remaining": "{file} : environ {remaining} restant",
-        "rule_layer": "{file} : couche {layer} sur {total_layers}",
-        "rule_line": "{line}",
-        "rule_temp": "{heater} à température : {temp}°C",
-    },
-    "pt": {
-        "error": "Erro da impressora! Reinicie-a.",
-        "complete": "Impressão concluída!",
-        "cancelled": "Impressão cancelada!",
-        "paused": "Impressora pausada!",
-        "runout": "O filamento acabou, troque o carretel!",
-        "ai_pause": "Defeitos de impressão encontrados, confira e pause a impressão!",
-        "ai_cancel": "Defeitos graves de impressão encontrados, confira e cancele a impressão",
-        "ai_pause_auto": "Defeitos de impressão encontrados: impressão pausada automaticamente.",
-        "ai_cancel_auto": "Defeitos graves de impressão encontrados: impressão cancelada automaticamente.",
-        "test": "Notificação de teste: tudo funciona!",
-        "monitor_blind": "O monitor de IA não vê a impressão (sem imagem da câmera). Verifique a câmera.",
-        "monitor_back": "O monitor de IA voltou a ver a impressão.",
-        # 1.180.0: the phase correction plugin
-        "phase_done": "Correção de fase: calibração concluída",
-        "phase_done_change": "Correção de fase: calibração concluída, vibração do motor {message}",
-        "phase_failed": "Correção de fase: a calibração falhou: {message}",
-        "phase_stopped": "Correção de fase: calibração interrompida",
-        "phase_off": "Correção de fase desligada para {message}",
-        "phase_broken": "Correção de fase desligada: {message}",
-        "phase_verify_done": "Correção de fase: verificação concluída",
-        "phase_verify_change": "Correção de fase: verificação concluída, vibração do motor {message}",
-        "phase_verify_failed": "Correção de fase: a verificação falhou: {message}",
-        "phase_verify_stopped": "Correção de fase: verificação interrompida",
-        "error_detail": "Erro da impressora: {message}",
-        "rule_started": "Impressão iniciada: {file}",
-        "rule_progress": "{file}: {progress}% concluído",
-        "rule_remaining": "{file}: faltam cerca de {remaining}",
-        "rule_layer": "{file}: camada {layer} de {total_layers}",
-        "rule_line": "{line}",
-        "rule_temp": "{heater} na temperatura: {temp}°C",
-    },
-    "pl": {
-        "error": "Błąd drukarki! Uruchom ją ponownie.",
-        "complete": "Wydruk zakończony!",
-        "cancelled": "Wydruk anulowany!",
-        "paused": "Drukarka wstrzymana!",
-        "runout": "Koniec filamentu, wymień szpulę!",
-        "ai_pause": "Wykryto wady wydruku, sprawdź i wstrzymaj wydruk!",
-        "ai_cancel": "Wykryto poważne wady wydruku, sprawdź i anuluj wydruk",
-        "ai_pause_auto": "Wykryto wady wydruku: wydruk wstrzymany automatycznie.",
-        "ai_cancel_auto": "Wykryto poważne wady wydruku: wydruk anulowany automatycznie.",
-        "test": "Powiadomienie testowe: wszystko działa!",
-        "monitor_blind": "Monitor AI nie widzi wydruku (brak obrazu z kamery). Sprawdź kamerę.",
-        "monitor_back": "Monitor AI znów widzi wydruk.",
-        # 1.180.0: the phase correction plugin
-        "phase_done": "Korekcja fazy: kalibracja zakończona",
-        "phase_done_change": "Korekcja fazy: kalibracja zakończona, wibracje silnika {message}",
-        "phase_failed": "Korekcja fazy: kalibracja nie powiodła się: {message}",
-        "phase_stopped": "Korekcja fazy: kalibracja zatrzymana",
-        "phase_off": "Korekcja fazy wyłączona dla {message}",
-        "phase_broken": "Korekcja fazy wyłączona: {message}",
-        "phase_verify_done": "Korekcja fazy: weryfikacja zakończona",
-        "phase_verify_change": "Korekcja fazy: weryfikacja zakończona, wibracje silnika {message}",
-        "phase_verify_failed": "Korekcja fazy: weryfikacja nie powiodła się: {message}",
-        "phase_verify_stopped": "Korekcja fazy: weryfikacja zatrzymana",
-        "error_detail": "Błąd drukarki: {message}",
-        "rule_started": "Wydruk rozpoczęty: {file}",
-        "rule_progress": "{file}: ukończono {progress}%",
-        "rule_remaining": "{file}: zostało około {remaining}",
-        "rule_layer": "{file}: warstwa {layer} z {total_layers}",
-        "rule_line": "{line}",
-        "rule_temp": "{heater}: osiągnięto temperaturę {temp}°C",
-    },
-    "zh": {
-        "error": "打印机错误！请重启它。",
-        "complete": "打印完成！",
-        "cancelled": "打印已取消！",
-        "paused": "打印机已暂停！",
-        "runout": "耗材用完，请更换料盘！",
-        "ai_pause": "发现打印缺陷，请检查并暂停打印！",
-        "ai_cancel": "发现严重的打印缺陷，请检查并取消打印",
-        "ai_pause_auto": "发现打印缺陷：打印已自动暂停。",
-        "ai_cancel_auto": "发现严重的打印缺陷：打印已自动取消。",
-        "test": "测试通知：一切正常！",
-        "monitor_blind": "AI 监控看不到打印（摄像头没有画面）。请检查摄像头。",
-        "monitor_back": "AI 监控又能看到打印了。",
-        # 1.180.0: the phase correction plugin
-        "phase_done": "相位校正：校准完成",
-        "phase_done_change": "相位校正：校准完成，电机振动 {message}",
-        "phase_failed": "相位校正：校准失败：{message}",
-        "phase_stopped": "相位校正：校准已停止",
-        "phase_off": "相位校正已关闭：{message}",
-        "phase_broken": "相位校正已关闭：{message}",
-        "phase_verify_done": "相位校正：验证完成",
-        "phase_verify_change": "相位校正：验证完成，电机振动 {message}",
-        "phase_verify_failed": "相位校正：验证失败：{message}",
-        "phase_verify_stopped": "相位校正：验证已停止",
-        "error_detail": "打印机错误：{message}",
-        "rule_started": "打印已开始：{file}",
-        "rule_progress": "{file}：已完成 {progress}%",
-        "rule_remaining": "{file}：剩余约 {remaining}",
-        "rule_layer": "{file}：第 {layer} / {total_layers} 层",
-        "rule_line": "{line}",
-        "rule_temp": "{heater} 已达到温度：{temp}°C",
-    },
-    "ru": {
-        "error": "Ошибка принтера! Перезапустите его.",
-        "complete": "Печать завершена!",
-        "cancelled": "Печать отменена!",
-        "paused": "Принтер на паузе!",
-        "runout": "Филамент закончился, смените катушку!",
-        "ai_pause": "Найдены дефекты печати, проверьте и поставьте печать на паузу!",
-        "ai_cancel": "Найдены серьёзные дефекты печати, проверьте и отмените печать",
-        "ai_pause_auto": "Найдены дефекты печати: печать автоматически поставлена на паузу.",
-        "ai_cancel_auto": "Найдены серьёзные дефекты печати: печать автоматически отменена.",
-        "test": "Тестовое уведомление: всё работает!",
-        "monitor_blind": "ИИ-монитор не видит печать (нет изображения с камеры). Проверьте камеру.",
-        "monitor_back": "ИИ-монитор снова видит печать.",
-        # 1.180.0: the phase correction plugin
-        "phase_done": "Коррекция фазы: калибровка завершена",
-        "phase_done_change": "Коррекция фазы: калибровка завершена, вибрация мотора {message}",
-        "phase_failed": "Коррекция фазы: калибровка не удалась: {message}",
-        "phase_stopped": "Коррекция фазы: калибровка остановлена",
-        "phase_off": "Коррекция фазы отключена для {message}",
-        "phase_broken": "Коррекция фазы отключена: {message}",
-        "phase_verify_done": "Коррекция фазы: проверка завершена",
-        "phase_verify_change": "Коррекция фазы: проверка завершена, вибрация мотора {message}",
-        "phase_verify_failed": "Коррекция фазы: проверка не удалась: {message}",
-        "phase_verify_stopped": "Коррекция фазы: проверка остановлена",
-        "error_detail": "Ошибка принтера: {message}",
-        "rule_started": "Печать начата: {file}",
-        "rule_progress": "{file}: выполнено {progress}%",
-        "rule_remaining": "{file}: осталось около {remaining}",
-        "rule_layer": "{file}: слой {layer} из {total_layers}",
-        "rule_line": "{line}",
-        "rule_temp": "{heater}: температура достигнута, {temp}°C",
-    },
-    "uk": {
-        "error": "Помилка принтера! Перезапустіть його.",
-        "complete": "Друк завершено!",
-        "cancelled": "Друк скасовано!",
-        "paused": "Принтер на паузі!",
-        "runout": "Філамент закінчився, замініть котушку!",
-        "ai_pause": "Знайдено дефекти друку, перевірте й поставте друк на паузу!",
-        "ai_cancel": "Знайдено серйозні дефекти друку, перевірте й скасуйте друк",
-        "ai_pause_auto": "Знайдено дефекти друку: друк автоматично поставлено на паузу.",
-        "ai_cancel_auto": "Знайдено серйозні дефекти друку: друк автоматично скасовано.",
-        "test": "Тестове сповіщення: усе працює!",
-        "monitor_blind": "ШІ-монітор не бачить друк (немає зображення з камери). Перевірте камеру.",
-        "monitor_back": "ШІ-монітор знову бачить друк.",
-        # 1.180.0: the phase correction plugin
-        "phase_done": "Корекція фази: калібрування завершено",
-        "phase_done_change": "Корекція фази: калібрування завершено, вібрація мотора {message}",
-        "phase_failed": "Корекція фази: калібрування не вдалося: {message}",
-        "phase_stopped": "Корекція фази: калібрування зупинено",
-        "phase_off": "Корекція фази вимкнена для {message}",
-        "phase_broken": "Корекція фази вимкнена: {message}",
-        "phase_verify_done": "Корекція фази: перевірку завершено",
-        "phase_verify_change": "Корекція фази: перевірку завершено, вібрація мотора {message}",
-        "phase_verify_failed": "Корекція фази: перевірка не вдалася: {message}",
-        "phase_verify_stopped": "Корекція фази: перевірку зупинено",
-        "error_detail": "Помилка принтера: {message}",
-        "rule_started": "Друк розпочато: {file}",
-        "rule_progress": "{file}: виконано {progress}%",
-        "rule_remaining": "{file}: залишилося близько {remaining}",
-        "rule_layer": "{file}: шар {layer} з {total_layers}",
-        "rule_line": "{line}",
-        "rule_temp": "{heater}: температуру досягнуто, {temp}°C",
-    },
+    "error": btn("Printer error! Restart it."),
+    "complete": btn("Print completed!"),
+    "cancelled": btn("Print cancelled!"),
+    "paused": btn("Printer paused!"),
+    "runout": btn("Filament run out, change the spool!"),
+    "ai_pause": btn("Print defects found, check and pause the print!"),
+    "ai_cancel": btn("Serious print defects found, check and cancel the print"),
+    # when the service paused / cancelled the print by itself (dashboard: AI monitor)
+    "ai_pause_auto": btn("Print defects found: print paused automatically."),
+    "ai_cancel_auto": btn("Serious print defects found: print cancelled automatically."),
+    "test": btn("Test notification: everything works!"),
+    "monitor_blind": btn("The AI monitor cannot see the print (no picture from the camera). Check the camera."),
+    "monitor_back": btn("The AI monitor sees the print again."),
+    # 1.180.0: the phase correction plugin
+    "phase_done": btn("Phase correction: calibration finished"),
+    "phase_done_change": btn("Phase correction: calibration finished, motor vibration {message}"),
+    "phase_failed": btn("Phase correction: calibration failed: {message}"),
+    "phase_stopped": btn("Phase correction: calibration stopped"),
+    "phase_off": btn("Phase correction switched off for {message}"),
+    "phase_broken": btn("Phase correction switched off: {message}"),
+    "phase_verify_done": btn("Phase correction: verification finished"),
+    "phase_verify_change": btn("Phase correction: verification finished, motor vibration {message}"),
+    "phase_verify_failed": btn("Phase correction: verification failed: {message}"),
+    "phase_verify_stopped": btn("Phase correction: verification stopped"),
+    # 1.7: the error with Klipper's own message; the defaults of the notifications of your own
+    "error_detail": btn("Printer error: {message}"),
+    "rule_started": btn("Print started: {file}"),
+    "rule_progress": btn("{file}: {progress}% done"),
+    "rule_remaining": btn("{file}: about {remaining} left"),
+    "rule_layer": btn("{file}: layer {layer} of {total_layers}"),
+    "rule_line": btn("{line}"),
+    "rule_temp": btn("{heater} at temperature: {temp}°C"),
 }
-LANGUAGES = tuple(MESSAGES)
-DEFAULT_MESSAGES = MESSAGES["en"]
 
 
 # the words that fill a notification's text when it goes out ({name}); an unknown one is left as it is
 PLACEHOLDERS = ("file", "progress", "layer", "total_layers", "elapsed", "remaining", "message", "line", "heater", "temp", "target", "printer")
 PLACEHOLDER = re.compile(r"\{(\w+)\}")
-HEATER_NAMES = {"en": {"extruder": "Nozzle", "heater_bed": "Bed"}, "it": {"extruder": "Ugello", "heater_bed": "Piatto"},
-                "es": {"extruder": "Boquilla", "heater_bed": "Cama"}, "de": {"extruder": "Düse", "heater_bed": "Bett"},
-                "fr": {"extruder": "Buse", "heater_bed": "Plateau"},
-                "pt": {"extruder": "Bico", "heater_bed": "Mesa"},
-                "pl": {"extruder": "Dysza", "heater_bed": "Stół"},
-                "zh": {"extruder": "喷嘴", "heater_bed": "热床"},
-                "ru": {"extruder": "Сопло", "heater_bed": "Стол"},
-                "uk": {"extruder": "Сопло", "heater_bed": "Стіл"}}
+HEATER_NAMES = {"extruder": btn("Nozzle"), "heater_bed": btn("Bed")}
 
 
 def fill(text: str, values: Dict[str, Any]) -> str:
@@ -445,14 +148,14 @@ def fill(text: str, values: Dict[str, Any]) -> str:
             return match.group(0)
         value = values.get(name)
         return "" if value is None else str(value)
-    return re.sub(r"\s{2,}", " ", PLACEHOLDER.sub(one, text)).strip(" :-·") or text
+    return re.sub(r"\s{2,}", " ", PLACEHOLDER.sub(one, text)).strip(" :-·：") or text
 
 
 def duration_text(seconds: Optional[float]) -> Optional[str]:
-    """3725 -> "1h 02m"; 300 -> "5 min"."""
+    """3725 -> "1h 02m"; 300 -> "5 min". Whole minutes gone by, as the page counts them."""
     if seconds is None or seconds < 0:
         return None
-    minutes = int(round(seconds / 60.0))
+    minutes = max(1, int(seconds + 0.5) // 60) if seconds else 0
     return "%dh %02dm" % (minutes // 60, minutes % 60) if minutes >= 60 else "%d min" % minutes
 
 
@@ -461,10 +164,8 @@ def message_text(config: Dict[str, Any], language: Optional[str], key: str) -> s
     custom = (config.get("messages") or {}).get(key)
     if isinstance(custom, str) and custom.strip():
         return custom
-    for lang in (language, config.get("language"), "en"):
-        if lang in MESSAGES:
-            return MESSAGES[lang][key]
-    return DEFAULT_MESSAGES[key]
+    lang = next((one for one in (language, config.get("language")) if one in LANGUAGES), "en")
+    return bt(MESSAGES[key], lang)
 
 
 DEFAULT_CONFIG: Dict[str, Any] = {
@@ -815,12 +516,16 @@ class Watcher:
         chosen = self.dash["events"].get(kind)  # the dashboard's switch, when it has one
         return chosen if chosen is not None else bool(self.config["events"].get(kind, True))
 
+    def _remaining(self) -> Optional[float]:
+        """The seconds left, as Home shows them (1.201.9)."""
+        info = self.info
+        return remaining_seconds(info.get("print_duration"), info.get("progress"), info.get("filament_used"), info.get("metadata"))
+
     def _values(self, extra: Optional[Dict[str, Any]] = None) -> Dict[str, Any]:
         """What the placeholders of the texts become now."""
         info = self.info
         progress = info.get("progress")
         elapsed = info.get("print_duration")
-        remaining = elapsed / progress * (1 - progress) if progress and progress > 0.01 and elapsed else None
         name = info.get("file") or ""
         values = {
             "file": os.path.splitext(os.path.basename(name))[0] if name else "",
@@ -828,7 +533,7 @@ class Watcher:
             "layer": info.get("layer"),
             "total_layers": info.get("total_layers"),
             "elapsed": duration_text(elapsed),
-            "remaining": duration_text(remaining),
+            "remaining": duration_text(self._remaining()),
             "message": "",
             "printer": self.dash["notify"].get("printer") or self.config.get("title") or "KlippEye",
         }
@@ -1073,7 +778,8 @@ class Watcher:
                 if rule["kind"] == "progress":
                     hit = isinstance(progress, (int, float)) and progress * 100 >= rule["value"]
                 elif rule["kind"] == "remaining":
-                    hit = isinstance(progress, (int, float)) and progress > 0.02 and bool(elapsed) and elapsed / progress * (1 - progress) <= rule["value"] * 60
+                    left = self._remaining()
+                    hit = isinstance(progress, (int, float)) and progress > 0.02 and bool(elapsed) and left is not None and left <= rule["value"] * 60
                 else:
                     hit = isinstance(info.get("layer"), int) and info["layer"] >= rule["value"]
                 if hit:
@@ -1089,8 +795,9 @@ class Watcher:
                 continue  # the first reading is not news; already there for this target
             for rule in self._active_rules("temp"):
                 if rule["value"] == name:
-                    names = HEATER_NAMES.get(self.dash["language"] or self.config.get("language") or "en", HEATER_NAMES["en"])
-                    self._rule_notice(rule, now, out, {"heater": names.get(name, name), "temp": int(round(temp)), "target": int(round(target))})
+                    lang = self.dash["language"] or self.config.get("language") or "en"
+                    heater = bt(HEATER_NAMES[name], lang) if name in HEATER_NAMES else name
+                    self._rule_notice(rule, now, out, {"heater": heater, "temp": int(round(temp)), "target": int(round(target))})
 
     # -- the AI monitor
     def _blind(self, snap: Snapshot, now: float, out: List[Notice]) -> None:
@@ -1289,6 +996,8 @@ def printer_info(found: Dict[str, Any], metadata: Optional[Dict[str, Any]] = Non
         "layer": layers.get("current_layer") if isinstance(layers.get("current_layer"), int) else None,
         "total_layers": layers.get("total_layer") if isinstance(layers.get("total_layer"), int) else None,
         "print_message": stats.get("message") if isinstance(stats.get("message"), str) else "",
+        "filament_used": number(stats.get("filament_used")),
+        "metadata": metadata or {},
         "heaters": {},
     }
     for name in RULE_HEATERS:
@@ -1600,9 +1309,10 @@ class GoogleToken:
 # ---------------------------------------------------------------------------------------------------------------------
 
 class SendError(Exception):
-    def __init__(self, message: str, retry: bool = True) -> None:
+    def __init__(self, message: str, retry: bool = True, status: Optional[int] = None) -> None:
         super().__init__(message)
         self.retry = retry
+        self.status = status  # the service's HTTP answer, when there was one
 
 
 def build_message(config: Dict[str, Any], notice: Notice) -> Dict[str, Any]:
@@ -1776,7 +1486,20 @@ def service_post(name: str, url: str, body: Any, headers: Optional[Dict[str, str
     if isinstance(answer, dict):  # Telegram, Discord, Pushover, Gotify: each says it under its own key
         found = answer.get("description") or answer.get("message") or answer.get("errors") or answer.get("errorDescription") or answer.get("error")
         detail = ", ".join(found) if isinstance(found, list) else str(found or detail)
-    raise SendError("%s answered %s: %s" % (name, status, detail), retry=status in (429, 500, 502, 503, 504))
+    raise SendError("%s answered %s: %s" % (name, status, detail), retry=status in (429, 500, 502, 503, 504), status=status)
+
+
+def refused_picture(name: str, url: str, body: bytes, headers: Dict[str, str]) -> bool:
+    """1.201.9: POSTs a notice with its photo. True when the service will not take it (400: too long a caption, a photo
+    it cannot read; 413: too large): the caller then sends the text alone, so the notice is not lost."""
+    try:
+        service_post(name, url, body, headers)
+    except SendError as error:
+        if error.status not in (400, 413):
+            raise
+        LOG.warning("%s: the photo was refused (%s): the text goes alone", name, error)
+        return True
+    return False
 
 
 def priority(notice: Notice) -> int:
@@ -1794,10 +1517,7 @@ class TelegramSender:
 
     def send(self, notice: Notice) -> None:
         text = "%s\n%s" % (self.config["title"], notice.text)
-        if notice.picture:
-            body, headers = multipart({"chat_id": self.chat, "caption": text}, ("photo", notice.picture))
-            service_post("Telegram", self.url + "sendPhoto", body, headers)
-        else:
+        if not notice.picture or refused_picture("Telegram", self.url + "sendPhoto", *multipart({"chat_id": self.chat, "caption": text}, ("photo", notice.picture))):
             service_post("Telegram", self.url + "sendMessage", {"chat_id": self.chat, "text": text})
 
 
@@ -1810,10 +1530,7 @@ class DiscordSender:
 
     def send(self, notice: Notice) -> None:
         content = {"content": "**%s**\n%s" % (self.config["title"], notice.text)}
-        if notice.picture:
-            body, headers = multipart({"payload_json": json.dumps(content)}, ("files[0]", notice.picture))
-            service_post("Discord", self.url, body, headers)
-        else:
+        if not notice.picture or refused_picture("Discord", self.url, *multipart({"payload_json": json.dumps(content)}, ("files[0]", notice.picture))):
             service_post("Discord", self.url, content)
 
 
@@ -1827,8 +1544,8 @@ class PushoverSender:
     def send(self, notice: Notice) -> None:
         fields = {"token": str(self.one["app_token"]).strip(), "user": str(self.one["user_key"]).strip(), "title": self.config["title"],
                   "message": notice.text, "priority": "1" if priority(notice) == 5 else "0"}
-        body, headers = multipart(fields, ("attachment", notice.picture) if notice.picture else None)
-        service_post("Pushover", PUSHOVER_API, body, headers)
+        if not notice.picture or refused_picture("Pushover", PUSHOVER_API, *multipart(fields, ("attachment", notice.picture))):
+            service_post("Pushover", PUSHOVER_API, *multipart(fields))
 
 
 class GotifySender:
@@ -1860,6 +1577,8 @@ class EmailSender:
         message["Subject"] = "%s: %s" % (self.config["title"], " ".join(notice.text.split()))  # a header may not hold a line break
         message["From"] = user if "@" in user else to[0]
         message["To"] = ", ".join(to)
+        message["Date"] = formatdate(localtime=True)
+        message["Message-ID"] = make_msgid(domain="klippeye")  # not this computer's name
         if priority(notice) == 5:
             message["X-Priority"] = "1"
         message.set_content(notice.text)

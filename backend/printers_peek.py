@@ -5,6 +5,7 @@ by asking its own KlippEye service, which asks the other one (/api/printers/self
 (a page may not read another address), and only addresses of the home network are reached, never the internet.
 """
 import ipaddress
+import math
 import re
 import socket
 
@@ -64,6 +65,32 @@ def print_fraction(virtual_sdcard, metadata, shown=None):
     else:
         value = sd.get("progress") or 0
     return max(0.0, min(1.0, float(value)))
+
+
+def remaining_seconds(print_duration, fraction, filament_used, metadata):
+    """The seconds left (1.201.9), one figure for the page, the notifications and MQTT: the average of the estimates
+    that apply (file progress, filament, slicer), else the plain division; None when nothing says.
+    Written twice: estimateRemainingSeconds in frontend/src/app/45-print-progress.js."""
+    meta = metadata or {}
+    duration, fraction, used = print_duration or 0, fraction or 0, filament_used or 0
+    total, estimated = meta.get("filament_total"), meta.get("estimated_time")
+
+    def usable(value):
+        return value > 0 and math.isfinite(value)
+
+    found = []
+    if fraction > 0.02 and duration > 30:
+        found.append(duration / fraction * (1 - fraction))
+    if total and used > 0 and total > used:
+        found.append(duration / used * (total - used))
+    if estimated:
+        found.append(estimated - duration)
+    found = [value for value in found if usable(value)]
+    if found:
+        return sum(found) / len(found)
+    if fraction > 0 and duration > 0 and usable(duration / fraction * (1 - fraction)):
+        return duration / fraction * (1 - fraction)
+    return None
 
 
 def summary(status, settings, release):

@@ -3264,5 +3264,19 @@
  "Restart Klipper now?": "Reiniciar o Klipper agora?",
  "Klipper still holds the old values: its next SAVE_CONFIG (a bed mesh, a Z-offset) would write them back. A restart reads the new ones. It turns the heaters off, the axes must be homed again and anything not yet saved with SAVE_CONFIG is lost.": "O Klipper ainda tem os valores antigos: o próximo SAVE_CONFIG (uma malha da mesa, um Z-offset) voltaria a gravá-los. Ao reiniciar lê os novos. O reinício desliga os aquecedores, é preciso fazer o homing de novo e perde-se tudo o que ainda não foi salvo com SAVE_CONFIG.",
  "Restart Klipper before saving anything else: until then SAVE_CONFIG writes the old values back.": "Reinicie o Klipper antes de salvar outra coisa: até lá o SAVE_CONFIG volta a gravar os valores antigos.",
- "{shaper} at {freq} for {axis} saved in {file}. Restart Klipper after the print, before saving anything else: until then SAVE_CONFIG writes the old values back.": "{shaper} a {freq} para {axis} guardado em {file}. Reinicie o Klipper depois da impressão, antes de guardar outra coisa: até lá o SAVE_CONFIG volta a escrever os valores anteriores."
+ "{shaper} at {freq} for {axis} saved in {file}. Restart Klipper after the print, before saving anything else: until then SAVE_CONFIG writes the old values back.": "{shaper} a {freq} para {axis} guardado em {file}. Reinicie o Klipper depois da impressão, antes de guardar outra coisa: até lá o SAVE_CONFIG volta a escrever os valores anteriores.",
+ "Print defects found: print paused automatically.": "Defeitos de impressão encontrados: impressão pausada automaticamente.",
+ "Serious print defects found: print cancelled automatically.": "Defeitos graves de impressão encontrados: impressão cancelada automaticamente.",
+ "Test notification: everything works!": "Notificação de teste: tudo funciona!",
+ "The AI monitor cannot see the print (no picture from the camera). Check the camera.": "O monitor de IA não vê a impressão (sem imagem da câmera). Verifique a câmera.",
+ "The AI monitor sees the print again.": "O monitor de IA voltou a ver a impressão.",
+ "Phase correction: calibration finished, motor vibration {message}": "Correção de fase: calibração concluída, vibração do motor {message}",
+ "Phase correction: calibration failed: {message}": "Correção de fase: a calibração falhou: {message}",
+ "Phase correction: calibration stopped": "Correção de fase: calibração interrompida",
+ "Phase correction switched off: {message}": "Correção de fase desligada: {message}",
+ "Phase correction: verification finished": "Correção de fase: verificação concluída",
+ "Phase correction: verification finished, motor vibration {message}": "Correção de fase: verificação concluída, vibração do motor {message}",
+ "Phase correction: verification failed: {message}": "Correção de fase: a verificação falhou: {message}",
+ "Phase correction: verification stopped": "Correção de fase: verificação interrompida",
+ "Printer error: {message}": "Erro da impressora: {message}"
 }

@@ -3264,5 +3264,19 @@
  "Restart Klipper now?": "今すぐ Klipper を再起動しますか？",
  "Klipper still holds the old values: its next SAVE_CONFIG (a bed mesh, a Z-offset) would write them back. A restart reads the new ones. It turns the heaters off, the axes must be homed again and anything not yet saved with SAVE_CONFIG is lost.": "Klipper にはまだ古い値が残っています。次の SAVE_CONFIG（ベッドメッシュ、Zオフセット）で古い値が書き戻されます。再起動すると新しい値が読み込まれます。再起動するとヒーターが切れ、各軸の原点出しが必要になり、SAVE_CONFIG でまだ保存していないものは失われます。",
  "Restart Klipper before saving anything else: until then SAVE_CONFIG writes the old values back.": "他のものを保存する前に Klipper を再起動してください。それまでは SAVE_CONFIG が古い値を書き戻します。",
- "{shaper} at {freq} for {axis} saved in {file}. Restart Klipper after the print, before saving anything else: until then SAVE_CONFIG writes the old values back.": "{axis} の {shaper}（{freq}）を {file} に保存しました。ほかの保存をする前に、印刷の後で Klipper を再起動してください。それまで SAVE_CONFIG は以前の値を書き戻します。"
+ "{shaper} at {freq} for {axis} saved in {file}. Restart Klipper after the print, before saving anything else: until then SAVE_CONFIG writes the old values back.": "{axis} の {shaper}（{freq}）を {file} に保存しました。ほかの保存をする前に、印刷の後で Klipper を再起動してください。それまで SAVE_CONFIG は以前の値を書き戻します。",
+ "Print defects found: print paused automatically.": "印刷の不良を検出しました：印刷を自動で一時停止しました。",
+ "Serious print defects found: print cancelled automatically.": "重大な印刷不良を検出しました：印刷を自動でキャンセルしました。",
+ "Test notification: everything works!": "テスト通知：すべて正常に動作しています！",
+ "The AI monitor cannot see the print (no picture from the camera). Check the camera.": "AIモニターが印刷を確認できません（カメラの映像がありません）。カメラを確認してください。",
+ "The AI monitor sees the print again.": "AIモニターが再び印刷を確認できるようになりました。",
+ "Phase correction: calibration finished, motor vibration {message}": "位相補正：キャリブレーション完了、モーターの振動 {message}",
+ "Phase correction: calibration failed: {message}": "位相補正：キャリブレーションに失敗しました：{message}",
+ "Phase correction: calibration stopped": "位相補正：キャリブレーションを停止しました",
+ "Phase correction switched off: {message}": "位相補正をオフにしました：{message}",
+ "Phase correction: verification finished": "位相補正：検証完了",
+ "Phase correction: verification finished, motor vibration {message}": "位相補正：検証完了、モーターの振動 {message}",
+ "Phase correction: verification failed: {message}": "位相補正：検証に失敗しました：{message}",
+ "Phase correction: verification stopped": "位相補正：検証を停止しました",
+ "Printer error: {message}": "プリンターエラー：{message}"
 }

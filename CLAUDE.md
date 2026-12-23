@@ -75,7 +75,7 @@ Home Assistant / MQTT, updates, guided set-up. A help button (`HelpButton`) next
 | `mqtt_bridge.py`, `mqtt_client.py` | Home Assistant / MQTT (standard-library client) |
 | `https_relay.py` | the optional HTTPS entrance |
 | `atomic.py` | the one safe way to write a file (1.133.1) |
-| `texts.py` | the backend's texts in 13 languages, from the dashboard's dictionaries (`bt`, `btn`; 1.196.3) |
+| `texts.py` | the texts of the backend and the notifier in 13 languages, from the dashboard's dictionaries (`bt`, `btn`; 1.196.3) |
 | `ai_verdict.py` | the AI monitor's pure rules: the prompt, the verdict's reading and downgrades, the boxes of the views (1.196.3) |
 
 **Rules written twice (change both)**:
@@ -85,6 +85,7 @@ Home Assistant / MQTT, updates, guided set-up. A help button (`HelpButton`) next
 - `backend/camera_snapshot.py` ↔ `frontend/src/app/16-settings.js` (the default snapshot);
 - `--oui-dur-exit` in `00-tokens.css` ↔ `LAYER_EXIT_MS` in `app/22-motion.js`;
 - `print_fraction` in `backend/printers_peek.py` ↔ `printFraction` in `app/45-print-progress.js`;
+- `remaining_seconds` in `backend/printers_peek.py` ↔ `estimateRemainingSeconds` in `app/45-print-progress.js`;
 - `guess_z_moves` in `backend/camera_calibration.py` ↔ `guessZMoves` in `frontend/src/app/13-capabilities.js`;
 - `PRINTER_TEMP_OBJECT` (backend) ↔ `TEMP_OBJECT` in `frontend/src/app/43a-temperatures.js`;
 - `moonraker_error` (`klippeye_backend.py`) ↔ `moonrakerError` in `app/12-api.js` (Moonraker's own words in a refusal);

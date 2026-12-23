@@ -116,7 +116,7 @@ On the broker (`<base>` is `klippeye/<host name>` unless set): `<base>/availabil
 (everything in one JSON), `<base>/status/<name>` (state, progress, elapsed, remaining, eta, file, layer, total_layers,
 nozzle, nozzle_target, bed, bed_target, ai, ai_alarm, ai_summary), `<base>/light/<id>/state`; commands on
 `<base>/command` (`pause`, `resume`, `cancel` when allowed) and `<base>/light/<id>/set` (`ON` / `OFF`). Every value is
-retained; a value not known now is `None`.
+retained; a value not known now is `None`. A command sent as retained is ignored.
 
 ## Moonraker
 

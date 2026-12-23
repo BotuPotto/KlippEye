@@ -3264,5 +3264,19 @@
  "Restart Klipper now?": "Riavviare Klipper ora?",
  "Klipper still holds the old values: its next SAVE_CONFIG (a bed mesh, a Z-offset) would write them back. A restart reads the new ones. It turns the heaters off, the axes must be homed again and anything not yet saved with SAVE_CONFIG is lost.": "Klipper ha ancora i valori di prima: il suo prossimo SAVE_CONFIG (una mesh del piatto, uno Z-offset) li riscriverebbe. Con un riavvio legge quelli nuovi. Il riavvio spegne i riscaldatori, va rifatto l'homing e ciò che non è ancora salvato con SAVE_CONFIG va perso.",
  "Restart Klipper before saving anything else: until then SAVE_CONFIG writes the old values back.": "Riavvia Klipper prima di salvare altro: fino ad allora SAVE_CONFIG riscrive i valori di prima.",
- "{shaper} at {freq} for {axis} saved in {file}. Restart Klipper after the print, before saving anything else: until then SAVE_CONFIG writes the old values back.": "{shaper} a {freq} per {axis} salvato in {file}. Riavvia Klipper dopo la stampa, prima di salvare altro: fino ad allora SAVE_CONFIG riscrive i valori di prima."
+ "{shaper} at {freq} for {axis} saved in {file}. Restart Klipper after the print, before saving anything else: until then SAVE_CONFIG writes the old values back.": "{shaper} a {freq} per {axis} salvato in {file}. Riavvia Klipper dopo la stampa, prima di salvare altro: fino ad allora SAVE_CONFIG riscrive i valori di prima.",
+ "Print defects found: print paused automatically.": "Difetti di stampa rilevati: stampa messa in pausa automaticamente.",
+ "Serious print defects found: print cancelled automatically.": "Difetti gravi di stampa rilevati: stampa annullata automaticamente.",
+ "Test notification: everything works!": "Notifica di prova: tutto funziona!",
+ "The AI monitor cannot see the print (no picture from the camera). Check the camera.": "Il monitor IA non vede la stampa (nessuna immagine dalla telecamera). Controlla la telecamera.",
+ "The AI monitor sees the print again.": "Il monitor IA vede di nuovo la stampa.",
+ "Phase correction: calibration finished, motor vibration {message}": "Correzione di fase: calibrazione finita, vibrazione del motore {message}",
+ "Phase correction: calibration failed: {message}": "Correzione di fase: calibrazione fallita: {message}",
+ "Phase correction: calibration stopped": "Correzione di fase: calibrazione fermata",
+ "Phase correction switched off: {message}": "Correzione di fase spenta: {message}",
+ "Phase correction: verification finished": "Correzione di fase: verifica finita",
+ "Phase correction: verification finished, motor vibration {message}": "Correzione di fase: verifica finita, vibrazione del motore {message}",
+ "Phase correction: verification failed: {message}": "Correzione di fase: verifica fallita: {message}",
+ "Phase correction: verification stopped": "Correzione di fase: verifica fermata",
+ "Printer error: {message}": "Stampante in errore: {message}"
 }

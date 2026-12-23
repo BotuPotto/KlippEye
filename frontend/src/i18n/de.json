@@ -3264,5 +3264,19 @@
  "Restart Klipper now?": "Klipper jetzt neu starten?",
  "Klipper still holds the old values: its next SAVE_CONFIG (a bed mesh, a Z-offset) would write them back. A restart reads the new ones. It turns the heaters off, the axes must be homed again and anything not yet saved with SAVE_CONFIG is lost.": "Klipper hat noch die alten Werte: Sein nächstes SAVE_CONFIG (ein Bettnetz, ein Z-Offset) würde sie zurückschreiben. Ein Neustart liest die neuen. Er schaltet die Heizungen aus, die Achsen müssen neu referenziert werden, und was noch nicht mit SAVE_CONFIG gespeichert ist, geht verloren.",
  "Restart Klipper before saving anything else: until then SAVE_CONFIG writes the old values back.": "Starte Klipper neu, bevor du etwas anderes speicherst: bis dahin schreibt SAVE_CONFIG die alten Werte zurück.",
- "{shaper} at {freq} for {axis} saved in {file}. Restart Klipper after the print, before saving anything else: until then SAVE_CONFIG writes the old values back.": "{shaper} bei {freq} für {axis} in {file} gespeichert. Starte Klipper nach dem Druck neu, bevor du etwas anderes speicherst: bis dahin schreibt SAVE_CONFIG die alten Werte zurück."
+ "{shaper} at {freq} for {axis} saved in {file}. Restart Klipper after the print, before saving anything else: until then SAVE_CONFIG writes the old values back.": "{shaper} bei {freq} für {axis} in {file} gespeichert. Starte Klipper nach dem Druck neu, bevor du etwas anderes speicherst: bis dahin schreibt SAVE_CONFIG die alten Werte zurück.",
+ "Print defects found: print paused automatically.": "Druckfehler gefunden: Druck automatisch pausiert.",
+ "Serious print defects found: print cancelled automatically.": "Schwere Druckfehler gefunden: Druck automatisch abgebrochen.",
+ "Test notification: everything works!": "Testbenachrichtigung: alles funktioniert!",
+ "The AI monitor cannot see the print (no picture from the camera). Check the camera.": "Der KI-Monitor sieht den Druck nicht (kein Bild von der Kamera). Prüfe die Kamera.",
+ "The AI monitor sees the print again.": "Der KI-Monitor sieht den Druck wieder.",
+ "Phase correction: calibration finished, motor vibration {message}": "Phasenkorrektur: Kalibrierung beendet, Motorvibration {message}",
+ "Phase correction: calibration failed: {message}": "Phasenkorrektur: Kalibrierung fehlgeschlagen: {message}",
+ "Phase correction: calibration stopped": "Phasenkorrektur: Kalibrierung gestoppt",
+ "Phase correction switched off: {message}": "Phasenkorrektur ausgeschaltet: {message}",
+ "Phase correction: verification finished": "Phasenkorrektur: Überprüfung beendet",
+ "Phase correction: verification finished, motor vibration {message}": "Phasenkorrektur: Überprüfung beendet, Motorvibration {message}",
+ "Phase correction: verification failed: {message}": "Phasenkorrektur: Überprüfung fehlgeschlagen: {message}",
+ "Phase correction: verification stopped": "Phasenkorrektur: Überprüfung gestoppt",
+ "Printer error: {message}": "Druckerfehler: {message}"
 }

@@ -3264,5 +3264,19 @@
  "Restart Klipper now?": "Перезапустить Klipper сейчас?",
  "Klipper still holds the old values: its next SAVE_CONFIG (a bed mesh, a Z-offset) would write them back. A restart reads the new ones. It turns the heaters off, the axes must be homed again and anything not yet saved with SAVE_CONFIG is lost.": "Klipper всё ещё хранит старые значения: следующий SAVE_CONFIG (сетка стола, Z-offset) запишет их обратно. Перезапуск прочитает новые. Он выключит нагреватели, оси нужно будет заново выставить в ноль, а всё, что ещё не сохранено через SAVE_CONFIG, пропадёт.",
  "Restart Klipper before saving anything else: until then SAVE_CONFIG writes the old values back.": "Перезапустите Klipper, прежде чем сохранять что-либо ещё: до тех пор SAVE_CONFIG записывает старые значения обратно.",
- "{shaper} at {freq} for {axis} saved in {file}. Restart Klipper after the print, before saving anything else: until then SAVE_CONFIG writes the old values back.": "{shaper} на {freq} для {axis} сохранён в {file}. Перезапустите Klipper после печати, прежде чем сохранять что-то ещё: до этого SAVE_CONFIG возвращает старые значения."
+ "{shaper} at {freq} for {axis} saved in {file}. Restart Klipper after the print, before saving anything else: until then SAVE_CONFIG writes the old values back.": "{shaper} на {freq} для {axis} сохранён в {file}. Перезапустите Klipper после печати, прежде чем сохранять что-то ещё: до этого SAVE_CONFIG возвращает старые значения.",
+ "Print defects found: print paused automatically.": "Найдены дефекты печати: печать автоматически поставлена на паузу.",
+ "Serious print defects found: print cancelled automatically.": "Найдены серьёзные дефекты печати: печать автоматически отменена.",
+ "Test notification: everything works!": "Тестовое уведомление: всё работает!",
+ "The AI monitor cannot see the print (no picture from the camera). Check the camera.": "ИИ-монитор не видит печать (нет изображения с камеры). Проверьте камеру.",
+ "The AI monitor sees the print again.": "ИИ-монитор снова видит печать.",
+ "Phase correction: calibration finished, motor vibration {message}": "Коррекция фазы: калибровка завершена, вибрация мотора {message}",
+ "Phase correction: calibration failed: {message}": "Коррекция фазы: калибровка не удалась: {message}",
+ "Phase correction: calibration stopped": "Коррекция фазы: калибровка остановлена",
+ "Phase correction switched off: {message}": "Коррекция фазы отключена: {message}",
+ "Phase correction: verification finished": "Коррекция фазы: проверка завершена",
+ "Phase correction: verification finished, motor vibration {message}": "Коррекция фазы: проверка завершена, вибрация мотора {message}",
+ "Phase correction: verification failed: {message}": "Коррекция фазы: проверка не удалась: {message}",
+ "Phase correction: verification stopped": "Коррекция фазы: проверка остановлена",
+ "Printer error: {message}": "Ошибка принтера: {message}"
 }
