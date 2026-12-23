@@ -5,6 +5,7 @@ not the nozzle or the bed changes with SET_HEATER_TEMPERATURE (SET_TEMPERATURE_F
 Usage: temps_test.py <html> <outdir> <port>"""
 import json
 import os
+import re
 import sys
 import time
 import urllib.request
@@ -140,6 +141,43 @@ with sync_playwright() as p:
     ok("[320] a printer with just a nozzle and a bed", wait_until(lambda: names(P) == ["extruder", "heater_bed"]), names(P))
     ok("[320] nothing sticks out", P.pg.evaluate("document.documentElement.scrollWidth <= document.documentElement.clientWidth"))
     P.close()
+
+    # 1.201.6: a 12-hour clock: no two times of the axis touch; the zeros Moonraker starts with are left out
+    mock.reset()
+    mock.set(store_zeros=300)
+    P = Page(b, mock, 390, 844, locale="en-US")
+    CUR[0] = P
+    P.goto("home", 2600)
+    for minutes in ("5", "10", "20"):
+        P.pg.locator('.temp-ranges [data-range="%s"]' % minutes).click()
+        P.pg.wait_for_timeout(300)
+        boxes = P.pg.evaluate("() => [...document.querySelectorAll('.temp-chart__tick[data-time]')].map(t => { const r = t.getBoundingClientRect(); return [r.left, r.right, t.textContent]; })")
+        ok("1.201.6: %s minutes, en-US: the clock times of the axis do not overlap" % minutes, len(boxes) >= 2 and all(a[1] + 2 <= c[0] for a, c in zip(boxes, boxes[1:])), boxes)
+    samples = int(P.pg.locator(".temp-chart").get_attribute("data-samples"))
+    ok("... the store's 300 leading zeros are not drawn", 890 <= samples <= 910, samples)
+    P.close()
+
+    # 1.201.6: a target of 205° stays beside the reading, nozzle and bed, in every look: phone and computer, the page's own
+    # font and CI's wider one
+    layout = open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "../../frontend/src/app/19-layout.js"), encoding="utf-8").read()
+    looks = json.loads(re.search(r"const LOOKS = (\[[^\]]*\]);", layout).group(1))
+    ROWS = """(look) => { document.documentElement.setAttribute('data-look', look); return [...document.querySelectorAll('.heater-tile__reading')].map(r => {
+        const v = r.querySelector('.oui-value').getBoundingClientRect(), t = r.querySelector('.heater-tile__target').getBoundingClientRect(), tile = r.closest('.heater-tile').getBoundingClientRect();
+        return {same: t.top < v.bottom && t.left >= v.right - 0.5, left: Math.round((tile.right - t.right) * 10) / 10}; }); }"""
+    for wide in (False, True):
+        for width in (360, 390, 430, 1100, 1280, 1600, 1920):
+            mock.reset()
+            mock.set(ext_t=215.0, ext_target=205, bed_t=105.0, bed_target=205)
+            P = Page(b, mock, width, 844, wide_font=wide)
+            CUR[0] = P
+            P.goto("home", 2000)
+            bad = []
+            for look in looks:   # "oneui" has no rules of its own: setting it is the plain page
+                rows = P.pg.evaluate(ROWS, look)
+                if len(rows) < 2 or not all(r["same"] and r["left"] >= 2 for r in rows):
+                    bad.append((look, rows[:2]))
+            ok("1.201.6: %d px%s: the target stays on the reading's row, both tiles, every look" % (width, ", CI's font" if wide else ""), len(looks) >= 14 and not bad, bad)
+            P.close()
 
     # computer
     P = fresh(b, 1440, 900)

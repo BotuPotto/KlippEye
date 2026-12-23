@@ -99,6 +99,11 @@ const tempHistory = (() => {
       };
       data[name] = { temp: pad(entry.temperatures), target: pad(entry.targets), power: pad(entry.powers) };
     }
+    // 1.201.6: after a restart Moonraker's store starts with zeros: not readings, not drawn
+    let empty = 0;
+    while (empty < length && names.every((name) => !data[name].temp[empty])) empty++;
+    times.splice(0, empty);
+    for (const name of names) for (const list of Object.values(data[name])) list.splice(0, empty);
     let maxTemp = state.maxTemp;
     try {
       const settings = (await moonraker.configfile("settings")).settings || {};
@@ -251,6 +256,8 @@ function indexAt(times, time) {
   return low;
 }
 
+const tickTime = (time) => new Date(time).toLocaleTimeString(LOCALE, { hour: "2-digit", minute: "2-digit" });
+
 function TemperatureChart({ history, view, colors }) {
   const [boxRef, width] = useWidth();
   const [pointer, setPointer] = useState(null); // the time under the pointer, or null
@@ -295,11 +302,13 @@ function TemperatureChart({ history, view, colors }) {
   // 1.75: the marks sit on round clock times (every 1, 2 or 4 minutes) and slide to the left with the lines; on a narrow
   // chart one mark in two. A time too close to an edge to be read whole is left out.
   let tickStep = (view.range / 5) * 60000;
-  if ((plotW / (end - start)) * tickStep < TEMP_TICK_MIN_PX) tickStep *= 2;
+  // 1.201.6: further apart when the clock's words are wider («12:00 PM»): about 7 px a character at 12 px, and a gap
+  const tickPx = Math.max(TEMP_TICK_MIN_PX, tickTime(end).length * 7 + 8);
+  while (plotW > 0 && (plotW / (end - start)) * tickStep < tickPx) tickStep *= 2;
   const tickTimes = [];
   for (let time = Math.ceil(start / tickStep) * tickStep; time <= end; time += tickStep) {
     const px = x(time);
-    if (px - TEMP_PAD.left >= TEMP_TICK_MIN_PX / 2 - 4 && width - TEMP_PAD.right - px >= TEMP_TICK_MIN_PX / 2 - 4) tickTimes.push(time);
+    if (px - TEMP_PAD.left >= tickPx / 2 - 4 && width - TEMP_PAD.right - px >= tickPx / 2 - 4) tickTimes.push(time);
   }
   const at = pointer !== null ? indexAt(times, pointer) : -1;
   const move = (event) => {
@@ -339,7 +348,7 @@ function TemperatureChart({ history, view, colors }) {
             "g",
             { key: "x" + time },
             h("line", { className: "temp-chart__grid temp-chart__grid--time", x1: x(time), x2: x(time), y1: TEMP_PAD.top, y2: TEMP_PAD.top + plotH }),
-            h("text", { className: "temp-chart__tick", "data-time": time, x: x(time), y: TEMP_CHART_HEIGHT - 6, textAnchor: "middle" }, new Date(time).toLocaleTimeString(LOCALE, { hour: "2-digit", minute: "2-digit" })),
+            h("text", { className: "temp-chart__tick", "data-time": time, x: x(time), y: TEMP_CHART_HEIGHT - 6, textAnchor: "middle" }, tickTime(time)),
           ),
         ),
         shown.map((name) =>

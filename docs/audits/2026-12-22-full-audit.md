@@ -33,7 +33,7 @@ sometimes reached through a VPN, with the optional password and guest link.
 
 «Seen» means reproduced on the simulated printer, in the browser or with a script; «read» means found in the code.
 
-Numbers 81 to 95 were found later, while the fixes were being made: the same checks went on with an accessibility checker,
+Numbers 81 to 98 were found later, while the fixes were being made: the same checks went on with an accessibility checker,
 wrong data sent to every route, the dictionaries compared with themselves, and the simulated printer set up as other
 printers (a minimal one, a delta, two extruders, no camera).
 
@@ -191,6 +191,10 @@ still heating, and the notifier sent «56 % done» one second after the start. T
 its «minimum progress», so with such a file it starts watching during the bed mesh, when the bed is still empty. Fix:
 Moonraker's own formula with `gcode_start_byte` and `gcode_end_byte`, in every place that shows or uses the number.
 
+**96. The time left differs between the page and the phone** (seen). Home averages three estimates (file, filament, slicer), the
+notifications and Home Assistant use the file alone. At 9 % of an 8 minute print Home said 9 minutes and the notification
+«10 minutes left» still waited. Fix: one rule for all of them.
+
 **32. Filament weight** (seen): 1.24 g per metre is wrong (it is about 3), so a 4 g print reads «2g». Moonraker already
 gives the slicer's weight.
 
@@ -221,6 +225,13 @@ phone's back button lose it. The same pattern is in the notification texts, the 
 
 **43. The history** (read) is read whole, up to 2000 jobs, every 30 s while its page is open.
 
+**98. A printer with many files** (measured, processor slowed 4 times). The Files page draws every file at once: with 1000 files it
+does not answer for 1.4 to 2.8 s. Sorting by print time reads each file's data one by one and draws the whole list again
+each time: with 300 files 83 s, 647 requests. Long lists also cost while nobody touches the page: every row builds a new date
+formatter at each redraw, about once a second, and 300 configuration files or 400 timelapse videos keep half of the slowed
+processor busy (4 to 7 % on the other pages). Fix: 60 rows and «Show more»; the data folder by folder, in one request each; one
+date formatter kept in memory.
+
 **44. iPhones before iOS 16.4** (read) get a blank page: two expressions use a syntax their Safari cannot read.
 
 **45. Messages at the bottom** (read) are not announced by screen readers.
@@ -244,6 +255,10 @@ central.zerotier.com.
 **81. Dictionaries that disagree with themselves** (measured), about 180 texts: 19 Dutch ones lost the space at their start,
 so two words stick together; six languages mix «tu» and «vous»; the Portuguese is Brazilian with some European words;
 Polish and Chinese mix two kinds of quotes.
+
+**97. «One» written with the plural** (read), in nine places: the second file of the queue goes «after the 1 already
+waiting», one package to update is «1 packages», deleting one recording says «the pictures of 1 prints». The other counts
+have a text of their own for one.
 
 ### Should fix: the look
 

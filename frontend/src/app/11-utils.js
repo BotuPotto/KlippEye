@@ -63,6 +63,7 @@ const DECIMAL_SEPARATOR = (() => {
 const decimalText = (value) => String(value).replace(".", DECIMAL_SEPARATOR);
 /** A number shown as text, in the dashboard's language ("12,5" in Italian). No digits: the number as it is. Values in inputs and G-code keep ".". */
 const formatNumber = (value, digits) =>
+  value === null || value === undefined ? "–" : // 1.201.6: not read yet, not 0
   digits === undefined ? decimalText(value) : Number(value).toLocaleString(LOCALE, { minimumFractionDigits: digits, maximumFractionDigits: digits, useGrouping: false });
 const localTimeString = () => new Date().toLocaleTimeString(LOCALE);
 

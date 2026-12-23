@@ -9,6 +9,25 @@
 /** 1.163.0: Home reads the newest files once a minute, not every 8 s (the traffic budget of an idle Home). */
 const HOME_FILES_POLL_MS = 60000;
 
+/** 1.201.6: the card with its title and three empty rows, as tall as with three files. */
+function NextPrintsLoading() {
+  return h(
+    Card,
+    { cardId: "next" },
+    h(CardHeader, { title: tx("Next prints") }),
+    h(
+      "div",
+      { className: "home-next", "data-home-next-loading": "", "aria-busy": "true" },
+      h("div", { className: "oui-caption" }, tx("Loading...")),
+      h(
+        "div",
+        { className: "home-recent" },
+        [0, 1, 2].map((i) => h("div", { key: i, className: "home-recent__row", "aria-hidden": "true" }, h("span", { className: "home-recent__thumb home-ghost" }), h("span", { className: "home-ghost home-ghost--name" }))),
+      ),
+    ),
+  );
+}
+
 /** Next in the queue, then the newest files. A print always goes through the confirmation window (`onPrint`). */
 function NextPrintsCard({ onPrint }) {
   const queue = useJobQueue();
@@ -16,6 +35,7 @@ function NextPrintsCard({ onPrint }) {
   const [starting, setStarting] = useState(false);
   const next = queue.available ? queue.jobs[0] : null;
   const recent = list.files.slice(0, 3);
+  if (list.loading || (queue.available === null && !queue.error)) return h(NextPrintsLoading); // 1.201.6: its place, while the two are read
   if (!next && !recent.length) return null;
   return h(
     Card,
@@ -187,32 +207,29 @@ function useLastJob(printStatus, status) {
     tick();
     return () => clearInterval(timer);
   }, [job, dismissed]);
-  return { lastJob: dismissed ? null : job, now, dismiss: () => (storage.set(DONE_DISMISSED_KEY, String(job.id)), redraw((n) => n + 1)) };
+  const pending = Boolean(key) && !(lastJobRead && lastJobRead.key === key); // 1.201.6: Home waits for it
+  return { pending, lastJob: dismissed ? null : job, now, dismiss: () => (storage.set(DONE_DISMISSED_KEY, String(job.id)), redraw((n) => n + 1)) };
 }
 
 const DONE_TITLES = { complete: () => tx("Finished"), cancelled: () => tx("Cancelled"), error: () => tx("Stopped by an error") };
 
 /** After a print: the file and how long it took, then «How did it go?», print it again and cool down (each print or heater action asks first). */
-function DoneCard({ job, state, thumbnail, onPrint, onGcode, onDismiss }) {
+function DoneCard({ job, state, review, thumbnail, onPrint, onGcode, onDismiss }) {
   const [cooling, setCooling] = useState(false);
   if (!job) return null;
   const finished = state === "complete";
-  const review = () => {
-    const card = document.querySelector("[data-print-review]:not([data-print-review=done])");
-    if (card) card.scrollIntoView({ behavior: "smooth", block: "center" });
-    else toast.notice(tx("Nothing to answer for this print"));
-  };
+  const toReview = () => document.querySelector("[data-print-review]:not([data-print-review=done])")?.scrollIntoView({ behavior: "smooth", block: "center" });
   return h(
     Card,
     { cardId: "done", "data-home-done": state },
     h(CardHeader, { title: DONE_TITLES[state] ? DONE_TITLES[state]() : tx("Finished") }),
     h(
       "div",
-      { className: "home-next" },
+      { className: "home-next home-done__what" },
       h("span", { className: "home-next__name", "data-done-file": "" }, baseName(job.file)),
       h("div", { className: "oui-caption" }, tx("Printed in") + " " + formatDuration(job.duration)),
     ),
-    finished && h("button", { type: "button", className: "oui-btn oui-btn--primary oui-btn--block mb-4", "data-done-review": "", onClick: review }, tx("How did it go?")),
+    finished && review && h("button", { type: "button", className: "oui-btn oui-btn--primary oui-btn--block mb-4", "data-done-review": "", onClick: toReview }, tx("How did it go?")),
     h(
       "div",
       { className: "oui-btn-row home-done__row" },

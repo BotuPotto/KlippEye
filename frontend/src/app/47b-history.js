@@ -269,7 +269,7 @@ function useHasTimelapse() {
    Statistics
    ------------------------------------------------------------------------- */
 function HistoryStatTile({ label, value, id }) {
-  return h("div", { className: "history-stat", "data-stat": id }, h("div", { className: "history-stat__value" }, value), h("div", { className: "history-stat__label" }, label));
+  return h("div", { className: "history-stat", "data-stat": id }, h("div", { className: "history-stat__value" }, figureParts(value)), h("div", { className: "history-stat__label" }, label));
 }
 
 /** How the prints ended: one bar in parts (2 px apart), each part with its words and count under it. */

@@ -11,7 +11,7 @@ const isHot = (heater) => heater.cur >= HOT_THRESHOLD_C || heater.target >= HOT_
 
 const heaterFromSnapshot = (data) => {
   const source = data || {};
-  return { cur: source.temperature ?? source.cur ?? 0, target: source.target ?? 0 };
+  return { cur: source.temperature ?? source.cur ?? null, target: source.target ?? null }; // 1.201.6: null until read: «–», never 0.0°
 };
 
 /** Toolhead position [x, y, z] from a snapshot, or null when unavailable. */
@@ -37,17 +37,19 @@ function printerRead(good) {
   const strip = document.getElementById("live-banner");
   if (!good && printerReadFailures >= 2 && !strip) liveBanner("unreachable");
   else if (good && strip && strip.dataset.state === "unreachable") liveBanner(null);
+  return printerReadFailures >= 2;
 }
 
 function usePrinterStatus() {
   const [status, setStatus] = useState({
-    hotend: { cur: 0, target: 0 },
-    bed: { cur: 0, target: 0 },
+    hotend: { cur: null, target: null },
+    bed: { cur: null, target: null },
     position: null, // { x, y, z } once the printer has reported one
     homedAxes: undefined, // e.g. "xyz" or "xy" once known
     zOffset: 0, // the live G-code Z offset (baby stepping), mm
     phaseLive: null, // 1.185.0: the phase correction plugin's progress and state from the same read, null without the plugin
     busy: undefined, // 1.185.0: true while Klipper's idle_timeout says Printing; undefined while unknown
+    silent: false, // 1.201.6: true while the printer does not answer (the strip is up): the computer's pill says so
   });
   const pollRef = useRef(noop);
 
@@ -69,10 +71,12 @@ function usePrinterStatus() {
           zOffset: zOffsetFromSnapshot(snapshot, previous.zOffset),
           phaseLive: (snapshot.raw && snapshot.raw.phase_correction) || null, // 1.185.0: the phase card follows it
           busy: snapshot.raw && snapshot.raw.idle_timeout ? snapshot.raw.idle_timeout.state === "Printing" : previous.busy, // Klipper runs a command: a measurement, a print
+          silent: false,
         }));
         printerRead(true);
       } catch (e) {
-        if (!cancelled) printerRead(false);
+        // the same object while it stays silent: no redraw
+        if (!cancelled && printerRead(false)) setStatus((previous) => (previous.silent ? previous : { ...previous, silent: true }));
       }
     };
     pollRef.current = poll;

@@ -324,8 +324,7 @@ function ZControls({ onJog, steps = MOTION_BASE_STEPS, zMoves = null }) {
 const AXES = ["X", "Y", "Z"];
 
 function PositionReadout({ position, homedAxes, onPickAxis }) {
-  const shown = position || centrePosition(DEFAULT_AXIS_LIMITS);
-  const value = (axis) => shown[axis.toLowerCase()];
+  const value = (axis) => (position ? position[axis.toLowerCase()] : null); // 1.201.6: «–» until read
   const isHomed = (axis) => (homedAxes || "").includes(axis.toLowerCase());
   const axisState = (axis) => (homedAxes === undefined ? "" : isHomed(axis) ? "is-homed" : "is-unhomed");
 

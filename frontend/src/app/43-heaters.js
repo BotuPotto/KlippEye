@@ -35,6 +35,9 @@ function useActiveSpoolTemps() {
   return spool;
 }
 
+/** «215,0°», or «–» for a temperature that is not known. */
+const tempText = (value, digits) => (value === null ? "–" : formatNumber(value, digits) + "°");
+
 function HeaterTile({ kind, heater, onEdit, className }) {
   const spec = HEATERS[kind];
   const tone = isHot(heater) ? "hot" : "cold";
@@ -50,8 +53,8 @@ function HeaterTile({ kind, heater, onEdit, className }) {
     h(
       "div",
       { className: "heater-tile__reading" },
-      h("span", { className: "oui-value" }, formatNumber(heater.cur, 1), "°"),
-      h("span", { className: "heater-tile__target" }, "/ ", heater.target, "°"),
+      h("span", { className: "oui-value" }, tempText(heater.cur, 1)),
+      h("span", { className: "heater-tile__target" }, "/ ", tempText(heater.target)),
     ),
     h("div", { className: "oui-caption ui-hint" }, tx("Tap to change")),
   );
@@ -69,21 +72,24 @@ function useHeatersFold(printing) {
   return printing ? { collapsed: !opened, toggle: () => setOpened((now) => !now) } : undefined;
 }
 
-/** «Nozzle 215° / 220° · Bed 60° / 60°»: what the folded heaters card says in its header. */
-const heatersSummary = (hotend, bed) =>
-  HEATERS.hotend.label + " " + Math.round(hotend.cur) + "°/" + hotend.target + "° · " + HEATERS.bed.label + " " + Math.round(bed.cur) + "°/" + bed.target + "°";
+/** «Nozzle 215° / 220° · Bed 60° / 60°»: what the folded heaters card says in its header. Without `bed`: the nozzle alone. */
+const heatersSummary = (hotend, bed) => {
+  const one = (kind, heater) => HEATERS[kind].label + " " + tempText(heater.cur === null ? null : Math.round(heater.cur)) + "/" + tempText(heater.target);
+  return one("hotend", hotend) + (bed ? " · " + one("bed", bed) : "");
+};
 
 function HeatersFansCard({ hotend, bed, onEditTemperature, printing }) {
   const foldState = useHeatersFold(printing);
+  const { heaterBed } = usePrinterCapabilities();
   return h(
     Card,
     { cardId: "heaters", foldState },
-    h(CardHeader, { title: tx("Heaters and fans"), summary: heatersSummary(hotend, bed) }),
+    h(CardHeader, { title: tx("Heaters and fans"), summary: heatersSummary(hotend, heaterBed && bed) }),
     h(
       "div",
       { className: "grid grid-cols-2 heater-tiles" },
       h(HeaterTile, { kind: "hotend", heater: hotend, onEdit: () => onEditTemperature("hotend", hotend.target) }),
-      h(HeaterTile, { kind: "bed", heater: bed, onEdit: () => onEditTemperature("bed", bed.target) }),
+      heaterBed && h(HeaterTile, { kind: "bed", heater: bed, onEdit: () => onEditTemperature("bed", bed.target) }),
     ),
     h(FanList),
   );

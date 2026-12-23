@@ -298,7 +298,7 @@ Status only. The history of every change is in `CHANGELOG.md` and in the plans; 
 
 ### Plans
 - **Full audit of 22 Dec** (`docs/audits/2026-12-22-full-audit.md`, plan `docs/superpowers/plans/2026-12-22-full-audit-fixes.md`):
-  95 findings (81 to 95 came while fixing), most of them seen on a simulated printer with the real Klipper and Moonraker (5 Must: the cameras page never
+  98 findings (81 to 98 came while fixing), most of them seen on a simulated printer with the real Klipper and Moonraker (5 Must: the cameras page never
   saves on a real Moonraker, the local model never judges alone while the picture moves, five AI services with retired
   models, a saved input shaper undone by SAVE_CONFIG, «Time left» cut on every phone). 20 tasks and one optional (O1, hide
   the command buttons from guests); the owner asked on 22 Dec for all of them to be applied. The plan's table says which are done.
@@ -412,9 +412,9 @@ Status only. The history of every change is in `CHANGELOG.md` and in the plans; 
 ### Lessons (things that went wrong once)
 - A test that measures a layer or panel waits for its animation (`getAnimations()`, finite ones only: the progress sweep
   and the AI badge loop forever).
-- CI's Chromium has no hyphenation dictionaries and draws text in DejaVu Sans, wider than local fonts. To reproduce,
-  add an init script to `tests/ui/lib.py`'s `Page` with `*{font-family:"DejaVu Sans" !important;hyphens:none !important}`
-  (it breaks the Outfit brand check; ignore that one). Never clamp a name that must stay whole.
+- CI's Chromium has no hyphenation dictionaries and draws text in DejaVu Sans, wider than local fonts. A check that
+  something fits opens its `Page` (`tests/ui/lib.py`) with `wide_font=True`, which draws the page that way (it breaks the
+  Outfit brand check; ignore that one). Never clamp a name that must stay whole.
 - A JS name used only through a spread (`...NAME`) looks unused to a search: build and load the page before calling
   dashboard code dead.
 - `tests/ui/traffic_test.py` sits near its 5.0 req/s idle limit: a new card must not poll; read once or on a WebSocket event.

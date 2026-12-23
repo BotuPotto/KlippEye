@@ -34,9 +34,25 @@ const homeCardFits = (id, moment, loaded = true) => !HOME_ONLY[id] || (loaded &&
 /** The same ids on the computer's page, where «motion» is the movement card and «fans» belong to the heaters. */
 const HOME_KEEP_ALIAS = { motion: "movement", fans: "heaters" };
 
+/** 1.201.6: how long Home waits for the printer's first answers before it draws its cards anyway. */
+const HOME_WAIT_MS = 800;
+/** Home draws no card until the print's state (and the ended job) is known, so that it opens already arranged; once drawn, they stay. */
+function useHomeReady(known) {
+  const [late, setLate] = useState(false);
+  useEffect(() => {
+    const timer = setTimeout(() => setLate(true), HOME_WAIT_MS);
+    return () => clearTimeout(timer);
+  }, []);
+  const ready = useRef(false);
+  ready.current = ready.current || known || late;
+  return ready.current;
+}
+
 /** The Z-offset card takes the Movement card's place while a job prints, and sits above it once the job is over while an offset is left to save. */
 function HomePage({ printStatus, printControls, status, capabilities, motion, bedTools, zOffset, lockReason, onEditTemperature, onGcode, onPrint, aiMonitor }) {
   const done = useLastJob(printStatus, status);
+  const review = usePrintReview(printStatus.printing); // 1.103: «how did it go?» when a print ends
+  const ready = useHomeReady(printStatus.loaded && !done.pending);
   const placement = zOffsetPlacement(printStatus, status.zOffset);
   const zOffsetCard = placement && h("div", null, h(ZOffsetCard, { zOffset, printing: placement === "instead" }));
   useLayout(); // 1.50: the order and the hidden cards of Settings → Appearance
@@ -49,7 +65,7 @@ function HomePage({ printStatus, printControls, status, capabilities, motion, be
     camera: !cameraMini && h(CameraCard),
     ai: h(AiStrip, { monitor: aiMonitor }),
     heaters: h(HeatersFansCard, { hotend: status.hotend, bed: status.bed, onEditTemperature, printing: printStatus.printing }),
-    done: moment === "done" && h(DoneCard, { job: done.lastJob, state: printStatus.state, thumbnail: printStatus.thumbnail, onPrint, onGcode, onDismiss: done.dismiss }),
+    done: moment === "done" && h(DoneCard, { job: done.lastJob, state: printStatus.state, review: review.review, thumbnail: printStatus.thumbnail, onPrint, onGcode, onDismiss: done.dismiss }),
     next: h(NextPrintsCard, { onPrint }),
     filament: h(FilamentPauseCard, { onGcode }),
     speed: h(SpeedFlowCard, { capabilities, onGcode }),
@@ -59,12 +75,12 @@ function HomePage({ printStatus, printControls, status, capabilities, motion, be
     movement: h(React.Fragment, null, zOffsetCard, placement !== "instead" && h(MovementCard, { position: status.position, homedAxes: status.homedAxes, motion, bedTools, lockReason })),
   };
   const keep = HOME_MOMENTS[moment];
-  const ids = ["print"].concat(layoutStore.shown("home")).filter((id) => cards[id] && homeCardFits(id, moment, printStatus.loaded) && (!keep || keep.includes(id)));
+  const ids = (ready ? ["print"].concat(layoutStore.shown("home")) : []).filter((id) => cards[id] && homeCardFits(id, moment, printStatus.loaded) && (!keep || keep.includes(id)));
   if (moment === "alarm") ids.sort((a, b) => (b === "camera") - (a === "camera")); // the camera on top, to see what the monitor saw
   return h(
     "div",
     { className: "grid grid-cols-1", ref: listRef },
-    h(PrintReviewCard, { printing: printStatus.printing }), // 1.103: «how did it go?» when a print ends
+    ready && h(PrintReviewCard, { waiting: review }),
     ids.map((id) => h("div", { key: id, "data-slot": id, className: cx(moment === "alarm" && id !== "camera" && id !== "print" && id !== "ai" && "home-dim") }, cards[id])),
   );
 }
@@ -81,7 +97,7 @@ function ControlPage({ entries, status, capabilities, lockReason, printState, on
       macros: h(MacroCards, { printState, onGcode, onSettings: onMacroSettings }),
       tune: h(TuneCard, { capabilities, onGcode }),
       endstops: h(EndstopsCard, { capabilities, lockReason }),
-      bedmesh: h(BedMeshCard, { onGcode, lockReason, homedAxes: status.homedAxes }),
+      bedmesh: capabilities.bedMesh && h(BedMeshCard, { onGcode, lockReason, homedAxes: status.homedAxes }),
       shaper: h(ShaperCard, { capabilities, lockReason, homedAxes: status.homedAxes, onGcode, busy: status.busy }),
       phase: h(PhaseCorrectionCard, { capabilities, lockReason, homedAxes: status.homedAxes, phaseLive: status.phaseLive, busy: status.busy }),
     }),
@@ -199,7 +215,7 @@ function App() {
       onEmergencyStop: klipper.emergencyStop,
       saveBusy: saveConfig.busy,
       aiBadge: aiMonitor.badge,
-      wide: desktop ? { tabs: DESKTOP_TABS, active: tab, onSelect: selectTab, state: printerStatePill(printStatus) } : undefined,
+      wide: desktop ? { tabs: DESKTOP_TABS, active: tab, onSelect: selectTab, state: printerStatePill(printStatus, klipper.view, status.silent) } : undefined,
     }),
     desktop
       ? h(

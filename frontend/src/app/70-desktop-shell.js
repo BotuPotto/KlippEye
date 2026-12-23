@@ -48,8 +48,17 @@ const DESKTOP_TABS = [
   { id: "sistema", label: tx("System") },
 ];
 
-/** The pill next to the save and emergency buttons: { text, tone } or null until Klipper has answered. */
-function printerStatePill(printStatus) {
+/** The pill next to the save and emergency buttons: { text, tone } or null until Klipper has answered. 1.201.6: Klipper's
+ * own state first (the watch of 30-klipper-state.js): a shutdown is not «Ready». */
+function printerStatePill(printStatus, klipperState, silent) {
+  if (klipperState) {
+    if (klipperState.hostOff) return { text: tx("Shutting down"), tone: "info" };
+    if (klipperState.restart) return { text: tx("Restarting"), tone: "info" };
+    if (klipperState.phase === "error") return { text: tx("Error"), tone: "danger" };
+    if (klipperState.phase === "shutdown") return { text: tx("Shutdown"), tone: "danger" };
+    return { text: klipperState.phase === "startup" ? tx("Starting") : tx("Disconnected"), tone: "info" };
+  }
+  if (silent) return { text: tx("Disconnected"), tone: "info" };
   if (!printStatus.loaded) return null;
   if (printStatus.state === "printing") return { text: tx("Printing"), tone: "info" };
   if (printStatus.state === "paused") return { text: tx("Paused"), tone: "warn" };

@@ -24,6 +24,14 @@ function formatDuration(seconds) {
   return Math.floor(total / 3600) + " " + tx("h") + " " + String(minutes % 60).padStart(2, "0") + " " + tx("min");
 }
 
+/** 1.201.6: a figure's text with its numbers big and the rest (units, «tomorrow», AM) in <small>. A unit stays on its
+ * number's line, so a long figure wraps between its parts instead of being cut. */
+function figureParts(text) {
+  const parts = String(text).replace(/(\d) (?=\D)/g, "$1\u00a0").split(/(\d+(?:[.,:/]\d+)*)/);
+  if (parts.length < 2) return text; // «--:--», «–»
+  return parts.map((part, i) => (i % 2 || !part ? part : h("small", { key: i }, part)));
+}
+
 /** How much of the print is done, 0-1 (1.201.5, Moonraker's own formula): the file position between the first and the last
  * byte of G-code, so the slicer's header and pictures do not count; without those bytes Klipper's own progress.
  * `shown` (display_status) is only for when virtual_sdcard gives nothing.
@@ -329,7 +337,7 @@ const fmt1 = (value) => formatNumber(Math.round(value * 10) / 10);
 
 /** 1.163.0: the two figures to read from a distance: when the print ends (clock time) and how long is left. */
 function PrintBigFigures({ status, className }) {
-  const big = (label, value, name) => h("div", { className: "print-big__item", "data-big": name }, h("div", { className: "oui-caption" }, label), h("div", { className: "print-big__value" }, value));
+  const big = (label, value, name) => h("div", { className: "print-big__item", "data-big": name }, h("div", { className: "oui-caption" }, label), h("div", { className: "print-big__value" }, figureParts(value)));
   return h("div", { className: cx("print-big", className), "data-print-big": "1" }, big(tx("Ends at"), status.eta || "--:--", "eta"), big(tx("Time left"), status.remaining, "left"));
 }
 
@@ -487,7 +495,7 @@ function PrintProgressCard({ status, controls, monitor }) {
   return h(
     Card,
     { className: "md:col-span-2" },
-    h(CardHeader, { title: tx("Printing") }, h("span", { className: "oui-badge oui-badge--info print-pct" }, status.pct + "%")),
+    h(CardHeader, { title: status.state === "paused" ? tx("Paused") : tx("Printing") }, h("span", { className: "oui-badge oui-badge--info print-pct" }, status.pct + "%")),
     h(
       "div",
       { className: "flex items-center gap-4 mb-4" },
