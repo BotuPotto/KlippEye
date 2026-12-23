@@ -142,6 +142,19 @@ with sync_playwright() as p:
     ok("a finished one removed from the list", wait_until(lambda: [e["id"] for e in entries()] == ["a1"]))
     P.close()
 
+    # 1.201.15: the shortcuts write the time the person's way (at 12:00, so that «tonight» is still ahead)
+    mock.reset()
+    P = Page(b, mock, 390, 844, locale="en-US")
+    CUR[0] = P
+    P.pg.clock.set_system_time("2026-10-20T12:00:00")
+    P.goto("files", 2200)
+    long_press(P, "Benchy")
+    P.pg.locator(".file-action", has_text="Schedule the print").click()
+    P.pg.wait_for_selector(".schedule-add [data-schedule-quick]")
+    chips = [t.replace("\u202f", " ") for t in P.pg.locator(".schedule-add [data-schedule-quick]").all_inner_texts()]
+    ok("1.201.15: in US English the shortcuts say «Tonight 11:00 PM» and «Tomorrow 7:00 AM»", chips[1:] == ["Tonight 11:00 PM", "Tomorrow 7:00 AM"], chips)
+    P.close()
+
     # computer: the button on the file panel, the next one on the idle print card
     mock.reset()
     P = Page(b, mock, 1440, 900)

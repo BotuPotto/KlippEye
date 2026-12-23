@@ -6,7 +6,10 @@
 .files-section-switch > button { min-width: 132px; }
 .files-section-switch.has-three > button { min-width: 0; padding: 0 14px; white-space: nowrap; }
 @media (max-width: 380px) {
-  .files-section-switch.has-three > button { padding: 0 10px; font-size: 13px; }
+  .files-section-switch.has-three > button { padding: 0 8px; font-size: 13px; flex: 1 1 auto; white-space: normal; line-height: 1.2; } /* 1.201.15: «Файлы для печати» on two lines */
+}
+@media (max-width: 340px) {
+  .files-section-switch.has-three > button { padding: 0 1px; font-size: 11px; } /* «Geschiedenis» at 320 px */
 }
 .is-wide .files-section-bar { justify-content: flex-start; margin-bottom: 16px; }
 

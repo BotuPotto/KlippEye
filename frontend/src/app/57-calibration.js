@@ -185,7 +185,7 @@ function ParamDialog({ macro, onRun, onClose }) {
           h(
             "div",
             { key: param.name, className: "param-field" },
-            h("div", { className: "param-field-head" }, h("label", { className: "param-name" }, param.name), param.default && h("span", { className: "oui-badge" }, "default: " + param.default)),
+            h("div", { className: "param-field-head" }, h("label", { className: "param-name" }, param.name), param.default && h("span", { className: "oui-badge" }, tx("default: {value}", { value: param.default }))),
             h("input", {
               ref: index === 0 ? firstInput : undefined,
               className: "oui-field oui-mono",
@@ -222,7 +222,7 @@ function MacroPickerRow({ macro, checked, onToggle }) {
         "div",
         { className: "picker-row-name" },
         macro.name,
-        hasParams && h("span", { className: "oui-badge oui-badge--ok" }, macro.params.length + " PARAM"),
+        hasParams && h("span", { className: "oui-badge oui-badge--ok" }, parametersText(macro.params.length)),
         showSource && h("span", { className: "oui-badge oui-badge--warn" }, source),
       ),
       macro.description && macro.description.toLowerCase() !== "dummy" && h("div", { className: "picker-row-description" }, macro.description),
@@ -232,9 +232,11 @@ function MacroPickerRow({ macro, checked, onToggle }) {
   );
 }
 
+const parametersText = (count) => (count === 1 ? tx("1 parameter") : tx("{count} parameters", { count }));
+
 /** Text a search must find in a row: everything the row shows. */
 const pickerSearchText = (macro) =>
-  [macro.name, macro.has_params ? macro.params.length + " PARAM" : "", macro.source || "", macro.description || "", (macro.params || []).map((param) => param.name + (param.default ? "=" + param.default : "")).join(", "), macro.file || ""]
+  [macro.name, macro.has_params ? parametersText(macro.params.length) : "", macro.source || "", macro.description || "", (macro.params || []).map((param) => param.name + (param.default ? "=" + param.default : "")).join(", "), macro.file || ""]
     .join(" ")
     .toLowerCase();
 
@@ -251,7 +253,7 @@ function MacroPicker({ state, onClose, title }) {
     ? tx("Loading macros (all of them)...")
     : lastChange === "cleared"
       ? tx("Selected 0")
-      : (lastChange === "toggled" ? found : found + " macro") + tx(" - Selected ") + selected.length;
+      : (lastChange === "toggled" ? found : tx("Found ") + (macros.length === 1 ? tx("1 macro") : tx("{count} macros", { count: macros.length }))) + tx(" - Selected ") + selected.length;
   const toggleMacro = (name) => {
     setLastChange("toggled");
     toggle(name);

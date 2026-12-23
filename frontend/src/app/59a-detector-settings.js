@@ -118,7 +118,7 @@ function TextValueSetting({ spec, value, defaultValue, error, onChange }) {
       },
       error: tx("Only letters, digits and . _ : / @ + - (no spaces), at most {max} characters.", { max: spec.maxlen || 80 }),
       hint: spec.help,
-      placeholder: "predefinito",
+      placeholder: tx("default"),
       onCommit: onChange,
     }),
     error && h("p", { className: "set-field__error", role: "alert" }, error),

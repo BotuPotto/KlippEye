@@ -300,7 +300,7 @@ function ConsoleFiltersDialog({ onClose }) {
     h(
       "div",
       { className: "confirm-card console-filters" },
-      h("div", { className: "dialog-head" }, h("div", { className: "dialog-head__icon" }, h(Icons.Sliders, { size: 22 })), h("div", null, h("div", { className: "dialog-title" }, tx("Hidden lines")), h("div", { className: "dialog-sub" }, "Console"))),
+      h("div", { className: "dialog-head" }, h("div", { className: "dialog-head__icon" }, h(Icons.Sliders, { size: 22 })), h("div", null, h("div", { className: "dialog-title" }, tx("Hidden lines")), h("div", { className: "dialog-sub" }, tx("Console")))),
       h("div", { className: "dialog-text" }, tx("Lines with this text are not shown (Klipper still gets and keeps them). Between slashes, a regular expression: /^B:.*T0:/")),
       h(
         "div",
@@ -354,7 +354,7 @@ function ConsoleTools({ entries, fullscreen, onFullscreen }) {
         "button",
         { key: "filters", type: "button", className: "oui-menu__item console-option", "data-option": "filters", onClick: () => (menu.close(), setFiltering(true)) },
         h("span", { className: "oui-menu__icon" }, h(Icons.Sliders, { size: 18 })),
-        h("span", { className: "oui-menu__text" }, h("span", { className: "oui-menu__title" }, tx("Hidden lines")), h("span", { className: "oui-menu__sub" }, (view.filters || []).length ? tx("{count} rules", { count: view.filters.length }) : tx("Hide lines by their text"))),
+        h("span", { className: "oui-menu__text" }, h("span", { className: "oui-menu__title" }, tx("Hidden lines")), h("span", { className: "oui-menu__sub" }, (view.filters || []).length ? view.filters.length === 1 ? tx("1 rule") : tx("{count} rules", { count: view.filters.length }) : tx("Hide lines by their text"))),
       ),
     ),
     createPortal(h(Presence, null, filtering && h(ConsoleFiltersDialog, { onClose: () => setFiltering(false) })), document.body),

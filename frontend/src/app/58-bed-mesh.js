@@ -545,7 +545,7 @@ function MeshProfiles({ mesh, locked, run }) {
                 h("span", { className: "oui-row__name" }, name, name === active && h("span", { className: "oui-badge oui-badge--ok mesh-profile-row__badge" }, tx("In use"))),
                 h("span", { className: "oui-row__meta" }, range !== null ? tx("Range {value} mm", { value: formatNumber(range, 3) }) : ""),
               ),
-              name !== active && h("button", { type: "button", className: "oui-btn oui-btn--sm", disabled: Boolean(locked), onClick: () => run("BED_MESH_PROFILE LOAD=" + name, tx("Profile {name} loaded", { name })) }, tx("Load")),
+              name !== active && h("button", { type: "button", className: "oui-btn oui-btn--sm", disabled: Boolean(locked), onClick: () => run("BED_MESH_PROFILE LOAD=" + name, tx("Profile {name} loaded", { name })) }, txc("mesh", "Load")),
               h("button", { type: "button", className: "macro-edit-btn", "aria-label": tx("Rename") + " " + name, title: tx("Rename"), disabled: Boolean(locked), onClick: () => setRenaming(name) }, h(Icons.Pencil, { size: 16 })),
               h("button", { type: "button", className: "macro-edit-btn macro-edit-btn--danger", "aria-label": tx("Remove") + " " + name, title: tx("Remove"), onClick: () => setRemoving(name) }, h(Icons.Trash, { size: 16 })),
             );

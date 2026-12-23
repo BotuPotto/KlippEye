@@ -547,7 +547,7 @@ function PrintProgressCard({ status, controls, monitor }) {
       "div",
       { className: "grid grid-cols-2 mb-4" },
       h(PrintStat, { label: tx("Time"), value: status.time }),
-      h(PrintStat, { label: "Layer", value: status.layer }),
+      h(PrintStat, { label: tx("Layer"), value: status.layer }),
     ),
     h(PrintLiveStats, { status, className: "grid grid-cols-2 mb-4" }),
     h(AiAlarmQuestion, { monitor }),

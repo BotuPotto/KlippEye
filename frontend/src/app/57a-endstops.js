@@ -51,7 +51,7 @@ function EndstopRow({ icon, name, detail, triggered }) {
     { className: "oui-row" },
     h("span", { className: "oui-row__icon" }, icon),
     h("span", { className: "oui-row__text" }, h("span", { className: "oui-row__name" }, name), h("span", { className: "oui-row__meta" }, detail)),
-    h("span", { className: cx("oui-badge", triggered ? "oui-badge--danger" : "oui-badge--ok") }, h("span", { className: "oui-dot" }), triggered ? tx("Triggered") : tx("Open")),
+    h("span", { className: cx("oui-badge", triggered ? "oui-badge--danger" : "oui-badge--ok") }, h("span", { className: "oui-dot" }), triggered ? tx("Triggered") : txc("endstop", "Open")),
   );
 }
 

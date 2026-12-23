@@ -28,12 +28,18 @@ NOTIFIER = os.path.join(ROOT, "..", "notifier", "klippeye_notifier.py")
 BACKEND_PARTS = [os.path.join(os.path.dirname(ROOT), "backend", name + ".py") for name in ("monitor", "routes_monitor", "routes_camera", "routes_updates")]   # 1.198.23: and here
 MONITOR_CONFIG = os.path.join(os.path.dirname(ROOT), "backend", "monitor_config.py")   # 1.198.23: the thresholds' names and notes
 
-LITERAL = re.compile(r'"((?:[^"\\\n]|\\.)*)"()')   # the sources use double quotes for text (Prettier)
+# 1.201.15: the three kinds of quotes, in one pass so a quote inside another string opens nothing
+LITERAL = re.compile(r'"((?:[^"\\\n]|\\.)*)"|\'((?:[^\'\\\n]|\\.)*)\'|`((?:[^`\\\n]|\\.)*)`')
 CALL = re.compile(r'\btx[n]?\(\s*"((?:[^"\\\n]|\\.)*)"|\btxc\(\s*"((?:[^"\\\n]|\\.)*)"\s*,\s*"((?:[^"\\\n]|\\.)*)"')
 ITALIAN = re.compile(r"[àèéìòùÀÈÌÒÙ]|\b(il|lo|la|gli|le|di|da|del|della|delle|dei|per|con|non|che|una|uno|sono|questo|questa|alla|al|nel|nella|dal|dalla|più|stampa|stampante|"
                      r"attiva|attivo|salva|annulla|chiudi|apri|riavvia|aggiorna|impostazioni|file|cartella|errore|spegni|accendi|tutto|nessun|nessuno|ancora|"
                      r"scegli|scrivi|tocca|premi|leggo|riprova|pronto|riavvio|velocità|ventola|ventole|temperatura|piatto|ugello|asse|assi|camera|monitor|"
-                     r"soglie|aggiornamenti|sistema|controllo|calibrazioni|calibrazione|indirizzi|notifiche|accesso|lingua|si|sì|no)\b", re.I)
+                     r"soglie|aggiornamenti|sistema|controllo|calibrazioni|calibrazione|indirizzi|notifiche|accesso|lingua|si|sì|no)\b"
+                     r"|(?<![-\w.])(avviso|avvisi|nota|note|voce|voci|precedente|predefinito|foto/s|esito)(?![-\w])", re.I)   # 1.201.15: not inside a class name
+
+# 1.201.15: forms that were there once: the other form of address, European Portuguese, two broken Turkish words
+NEVER = {"cs": r"\b(zkuste|jste|vaš\w*)\b", "tr": r"\b(tutun|başlatın|çalıştırın)\b|kafasıa|kafası başı|başlatca",
+         "pt": r"\b(consola|definições|ecrã|ficheiro\w*|guardad\w*|est(á|ão) a (?!(cor|par|melhor|maior|menor)\b)\w+(ar|er|ir))\b"}
 
 
 def strip_comments(src):
@@ -98,7 +104,7 @@ def extract(path):
         before = src[max(0, m.start() - 3):m.start()]
         if re.search(r"\btx[n]?\($|txc\($", before):
             continue
-        text = unescape(m.group(1) if m.group(1) is not None else m.group(2))
+        text = unescape(next(g for g in m.groups() if g is not None))
         if visible(text):
             seen.setdefault(text, "")
     print(json.dumps(seen, ensure_ascii=False, indent=1))
@@ -162,6 +168,11 @@ def strip_python_comments(src):
     return re.sub(r"(?m)^\s*#.*$", "", src)
 
 
+def lost_space(key, text):
+    """A space at one end of the English text that the translation no longer has (more space is fine: French « : »)."""
+    return (key[:1].isspace() and not text[:1].isspace()) or (key[-1:].isspace() and not text[-1:].isspace())
+
+
 def check():
     table = load_it()
     used, missing, left = set(), [], []
@@ -180,7 +191,7 @@ def check():
             before = src[max(0, m.start() - 3):m.start()]
             if re.search(r"\btx[n]?\($|txc\($|, $", before) and re.search(r"\btx[cn]?\(", src[max(0, m.start() - 40):m.start()]):
                 continue
-            text = unescape(m.group(1) if m.group(1) is not None else m.group(2))
+            text = unescape(next(g for g in m.groups() if g is not None))
             if visible(text) and text not in used:
                 left.append((os.path.basename(path), text))
     try:
@@ -201,6 +212,10 @@ def check():
             print("  left     %s: %r" % (name, text))
     # 1.86: every other language has the same texts as Italian, with the same {placeholders}
     others = 0
+    for key in table:
+        if lost_space(key, table[key]):
+            others += 1
+            print("  SPACE    it: %r -> %r" % (key, table[key]))
     for path in sorted(glob.glob(os.path.join(ROOT, "src", "i18n", "*.json"))):
         lang = os.path.basename(path)[:-5]
         if lang == "it":
@@ -210,6 +225,10 @@ def check():
         lacking = [key for key in table if key not in other]
         extra = [key for key in other if key not in table]
         wrong = [key for key in table if key in other and sorted(re.findall(r"\{\w+\}", key)) != sorted(re.findall(r"\{\w+\}", other[key]))]
+        # 1.201.15: a text glued to another keeps its space (Japanese and Chinese write none)
+        glued = [] if lang in ("ja", "zh") else [key for key in table if key in other and lost_space(key, other[key])]
+        for key in glued:
+            print("  SPACE    %s: %r -> %r" % (lang, key, other[key]))
         print("%s: %d translations, %d missing, %d extra, %d with other {placeholders}" % (lang, len(other), len(lacking), len(extra), len(wrong)))
         for key in lacking:
             print("  MISSING  %s: %r" % (lang, key))
@@ -217,7 +236,10 @@ def check():
             print("  extra    %s: %r" % (lang, key))
         for key in wrong:
             print("  PLACEHOLDERS  %s: %r -> %r" % (lang, key, other[key]))
-        others += len(lacking) + len(wrong)
+        banned = [key for key in other if lang in NEVER and re.search(NEVER[lang], other[key], re.I)]
+        for key in banned:
+            print("  WORDING  %s: %r -> %r" % (lang, key, other[key]))
+        others += len(lacking) + len(wrong) + len(glued) + len(banned)
     return 1 if missing or others or fresh else 0
 
 

@@ -242,8 +242,8 @@ function ZOffsetPage() {
     h(
       SettingsGroup,
       { title: tx("How they look in the card") },
-      h("div", { className: "set-preview" }, steps.map((value) => h("span", { key: value, className: "oui-chip" }, value))),
-      !isDefault && h("button", { type: "button", className: "oui-btn oui-btn--quiet oui-btn--sm set-inline-btn", onClick: () => update((draft) => (draft.zOffset.steps = SETTINGS_DEFAULTS.zOffset.steps.slice())) }, h(Icons.RotateCcw, { size: 16 }), tx("Restore 0.01 · 0.025 · 0.05 · 0.1")),
+      h("div", { className: "set-preview" }, steps.map((value) => h("span", { key: value, className: "oui-chip" }, formatNumber(value)))),
+      !isDefault && h("button", { type: "button", className: "oui-btn oui-btn--quiet oui-btn--sm set-inline-btn", onClick: () => update((draft) => (draft.zOffset.steps = SETTINGS_DEFAULTS.zOffset.steps.slice())) }, h(Icons.RotateCcw, { size: 16 }), tx("Restore {steps}", { steps: SETTINGS_DEFAULTS.zOffset.steps.map((value) => formatNumber(value)).join(" · ") })),
     ),
   );
 }

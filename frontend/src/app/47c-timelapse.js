@@ -517,7 +517,7 @@ function TimelapseStep({ number, title, children }) {
 }
 
 function TimelapseMissingCard() {
-  return h(Card, { className: "timelapse-missing" }, h(CardHeader, { title: "Timelapse" }), h(TimelapseMissingContent));
+  return h(Card, { className: "timelapse-missing" }, h(CardHeader, { title: tx("Timelapse") }), h(TimelapseMissingContent));
 }
 
 /** What moonraker-timelapse is and how to install it: on the Files page and in Settings → Camera → Timelapse (1.59). */

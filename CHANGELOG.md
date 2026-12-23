@@ -1,5 +1,18 @@
 # Changelog (Cosa cambia in ogni release)
 
+## 1.201.15
+
+The words are in your language.
+
+- The log report's chips, colours and counts now work in every language. The AI marks each point with a level, and the page writes it as «Error», «Warning» or «Info» in yours. Error messages from the AI service are translated too, and a missing or refused key opens the instructions.
+- English and Italian words left on the screen in other languages are translated: «Layer», «Console», «Download», «Password», «Timelapse», the units, the endstops' «Open», the heaters' «Power» and others.
+- Dates and times follow your language. In US English the log list starts with the month, and the schedule shortcuts say «Tonight 11:00 PM».
+- One job, one file or one alarm is now written in the singular.
+- Translations are more consistent: one form of address per language, the same word for the camera and the toolhead, and Dutch spaces that were missing. Dutch, Czech, Japanese and Turkish are machine-made, so tell us if a sentence reads wrong.
+- The ZeroTier guide follows today's site, central.zerotier.com, with «Member Devices» and «Authorize».
+- The help says that commands from Home Assistant work only when you switch them on.
+- At 320 px, the temperature chart's ranges and the tabs of the Files page fit in longer languages.
+
 ## 1.201.14
 
 Pages that tell the truth, and a lighter page.

@@ -248,6 +248,13 @@ check("the logs are analysed by their own service and model (Gemini), the monito
 requests.post = fake_post([Resp(429, {"error": {"message": "quota exceeded"}})])
 a = client.post("/api/logs/analyze")
 check("... an error of the service comes back with its words", a.status_code == 500 and "quota exceeded" in a.get_json()["error"] and "Google Gemini" in a.get_json()["error"], a.get_json())
+requests.post = fake_post([Resp(400, {"error": {"message": "API key not valid. Please pass a valid API key."}})])
+a = client.post("/api/logs/analyze", headers={"Accept-Language": "de"})
+check("1.201.15: a refused key is flagged, and the error is in the person's language", a.get_json()["key_refused"] is True and a.get_json()["error"].startswith("API-Fehler 400 von Google Gemini"), a.get_json())
+requests.post = fake_post([Resp(200, {"choices": [{"message": {"content": "ERROR: x"}}]})])
+client.post("/api/logs/analyze", headers={"Accept-Language": "de"})
+prompt = CALLS[-1]["json"]["messages"][1]["content"]
+check("... the AI is asked to write ERROR, WARNING, INFO as they are and the rest in German", "with ERROR:, WARNING: or INFO:" in prompt and "Write everything else in German" in prompt, prompt[-500:])
 client.post("/api/ai/config", json={"key": {"provider": "gemini", "delete": True}})
 client.post("/api/ai/config", json={"key": {"provider": "groq", "delete": True}})
 a = client.post("/api/logs/analyze")

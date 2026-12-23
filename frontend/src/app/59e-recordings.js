@@ -34,10 +34,10 @@ function formatSpace(bytes) {
 /** "2 h 05 min", "12 min", "45 s" */
 function formatRecordingTime(seconds) {
   const s = Math.max(0, Math.round(Number(seconds) || 0));
-  if (s < 90) return s + " s";
+  if (s < 90) return s + " " + tx("s");
   const minutes = Math.round(s / 60);
-  if (minutes < 60) return minutes + " min";
-  return Math.floor(minutes / 60) + " h " + String(minutes % 60).padStart(2, "0") + " min";
+  if (minutes < 60) return minutes + " " + tx("min");
+  return Math.floor(minutes / 60) + " " + tx("h") + " " + String(minutes % 60).padStart(2, "0") + " " + tx("min");
 }
 
 /** "1:23:45" from the start of the print */
@@ -473,7 +473,7 @@ function MeasureResult({ result }) {
           h(
             "div",
             { className: "rec-measure__meta" },
-            formatNumber(s.hours) + " h • " + alarmCount(s.alarms) + " • " + (s.false === null ? tx("false: ?") : tx("false: {count}", { count: s.false })) + (s.outcome === "failed" ? " • " + caught(s) : ""),
+            formatNumber(s.hours) + " " + tx("h") + " • " + alarmCount(s.alarms) + " • " + (s.false === null ? tx("false: ?") : tx("false: {count}", { count: s.false })) + (s.outcome === "failed" ? " • " + caught(s) : ""),
           ),
         ),
       ),
@@ -577,7 +577,7 @@ function AiPrecisionGroup({ active }) {
             h(InfoLine, { label: tx("False stops"), value: String(p.stop_wrong), warn: p.stop_wrong > 0 }),
             h(InfoLine, { label: tx("Problems missed («continue»)"), value: String(p.continue_wrong), warn: p.continue_wrong > 0 }),
           ),
-          !p.enough && h("p", { className: "set-group__note", "data-precision-few": "1" }, tx("Only {count} alarms judged: a first idea. With at least 10 the numbers start to mean something.", { count: p.judged })),
+          !p.enough && h("p", { className: "set-group__note", "data-precision-few": "1" }, p.judged === 1 ? tx("Only 1 alarm judged: a first idea. With at least 10 the numbers start to mean something.") : tx("Only {count} alarms judged: a first idea. With at least 10 the numbers start to mean something.", { count: p.judged })),
           p.thresholds && p.thresholds.length > 0 && p.thresholds[0].judged > 0 &&
             h(
               React.Fragment,
@@ -772,7 +772,7 @@ function RecordedPrints({ sessions, enabled, onOpen, onDeleted }) {
             h(
               "div",
               { className: "set-confirm", role: "alertdialog", "aria-label": tx("Delete the chosen recordings?") },
-              h("span", null, tx("The pictures of {count} prints are deleted for good. What the local model learned from them stays. Confirm?", { count: picked.length })),
+              h("span", null, picked.length === 1 ? tx("The pictures of 1 print are deleted for good. What the local model learned from them stays. Confirm?") : tx("The pictures of {count} prints are deleted for good. What the local model learned from them stays. Confirm?", { count: picked.length })),
               h("div", { className: "set-confirm__buttons" }, h("button", { type: "button", className: "oui-btn", onClick: () => setAsk(false) }, tx("No")), h("button", { type: "button", className: "oui-btn oui-btn--danger", disabled: busy, "data-rec-confirm": "", onClick: remove }, tx("Yes, delete"))),
             ),
           problem && h("p", { className: "set-field__error", role: "alert" }, problem),

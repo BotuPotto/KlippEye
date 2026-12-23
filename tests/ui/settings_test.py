@@ -155,7 +155,7 @@ with sync_playwright() as p:
     titles = pg.locator(".set-entry .oui-row__name").all_inner_texts()
     ok("the guided set-up first, then the pages in five groups (1.60: printer / camera and AI / notifications and appearance / go to / system)", titles == ["Configurazione guidata", "Le tue stampanti", "Funzioni della stampante", "Macro", "Movimento e Z-offset", "Materiali", "Telecamera", "Monitor IA", "Notifiche", "Aspetto", "Lingua", "Indirizzi", "Accesso", "Home Assistant / MQTT", "Aggiornamenti"], titles)
     summaries = pg.locator(".set-entry__meta").all_inner_texts()
-    ok("each page says what it is set to now (addresses not set: the address of this page)", summaries[1] == "Solo questa" and summaries[2] in ("Tutte le macro", "1 gruppo") and summaries[3] == "Z: automatico • XY 1·10 • Z 1·10 mm • Z-offset 0.01 · 0.025 · 0.05 · 0.1" and summaries[4] == "PLA · PETG · ABS · ASA · TPU" and summaries[5] == "WebRTC" and "Pausa automatica: no" in summaries[6] and summaries[7] == "7 su 7 attive" and summaries[8] == "KlippEye • Ordine predefinito" and summaries[10] == "Automatico (l'indirizzo di questa pagina)", summaries)
+    ok("each page says what it is set to now (addresses not set: the address of this page)", summaries[1] == "Solo questa" and summaries[2] in ("Tutte le macro", "1 gruppo") and summaries[3] == "Z: automatico • XY 1·10 • Z 1·10 mm • Z-offset 0,01 · 0,025 · 0,05 · 0,1" and summaries[4] == "PLA · PETG · ABS · ASA · TPU" and summaries[5] == "WebRTC" and "Pausa automatica: no" in summaries[6] and summaries[7] == "7 su 7 attive" and summaries[8] == "KlippEye • Ordine predefinito" and summaries[10] == "Automatico (l'indirizzo di questa pagina)", summaries)
     ok("the page behind cannot scroll while it is open", pg.evaluate("() => document.body.style.overflow") == "hidden")
     ok("the state line says the Raspberry keeps the settings", wait_until(lambda: "Salvate sul Raspberry" in pg.locator(".set-status").first.inner_text()), pg.locator(".set-status").first.inner_text())
     P.shot_vp(f"{out}/menu_home_390.png")
@@ -442,7 +442,7 @@ with sync_playwright() as p:
     ok("... three chips share the width of the row", max(ws) - min(ws) <= 1 and sum(ws) > 200, ws)
     ok("... saved on the Raspberry", wait_until(lambda: stored()["zOffset"]["steps"] == [0.02, 0.2, 1]), stored()["zOffset"])
     leave()
-    ok("the 'così appaiono nella card' preview shows them", pg.locator(".set-preview .oui-chip").all_inner_texts() == ["0.02", "0.2", "1"])
+    ok("the 'così appaiono nella card' preview shows them", pg.locator(".set-preview .oui-chip").all_inner_texts() == ["0,02", "0,2", "1"])
     BAD = "Ogni valore va da 0,001 a 1 mm."
     for text, problem in (("abc", BAD), ("0", BAD), ("2", BAD), ("0.0004", BAD), ("0.2", "Due valori sono uguali.")):
         type_into(slots.nth(0), text); P.settle(1100)

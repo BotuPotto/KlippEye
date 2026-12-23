@@ -503,7 +503,7 @@ function TemperatureCard({ onEditTemperature }) {
         h(
           "div",
           { className: "oui-segmented oui-segmented--sm temp-ranges", role: "group", "aria-label": tx("Minutes shown") },
-          TEMP_RANGES.map((minutes) => h("button", { key: minutes, type: "button", className: cx(view.range === minutes && "is-selected"), "aria-pressed": view.range === minutes, "data-range": minutes, onClick: () => view.setRange(minutes) }, minutes + " min")),
+          TEMP_RANGES.map((minutes) => h("button", { key: minutes, type: "button", className: cx(view.range === minutes && "is-selected"), "aria-pressed": view.range === minutes, "data-range": minutes, onClick: () => view.setRange(minutes) }, minutes + " " + tx("min"))),
         ),
         h("button", { type: "button", className: "oui-btn oui-btn--icon oui-btn--sm temp-cool", "aria-label": tx("Turn every heater off"), title: tx("Turn every heater off"), "data-cool-down": "1", onClick: () => coolDown(setAskingCool) }, h(Icons.Snowflake, { size: 18 })),
       ),

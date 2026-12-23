@@ -495,7 +495,7 @@ with sync_playwright() as p:
         panel.locator('[data-shaper-param="FREQ_END"]').fill("abc")
         card.locator('[data-shaper-measure="x"]').click()
         dialog = pg.locator(".confirm-card")
-        ok("1.182.0: %d: «Measure X» asks first and says what moves, the chips and the mode" % w, wait_until(lambda: dialog.count() == 1 and "Wobblescope porta la testa" in dialog.inner_text() and "adxl345, adxl345 bed" in dialog.inner_text() and "FREQ_START=10" in dialog.inner_text()), dialog.inner_text() if dialog.count() else "")
+        ok("1.182.0: %d: «Measure X» asks first and says what moves, the chips and the mode" % w, wait_until(lambda: dialog.count() == 1 and "Wobblescope porta la testina" in dialog.inner_text() and "adxl345, adxl345 bed" in dialog.inner_text() and "FREQ_START=10" in dialog.inner_text()), dialog.inner_text() if dialog.count() else "")
         dialog.locator(".oui-btn--primary").click()
         ok("1.182.0: %d: it posts the chips, the axis, the mode and only the valid overrides" % w, wait_until(lambda: state()["wobble_posts"] == [{"chips": ["adxl345", "adxl345 bed"], "kind": "axes", "axes": ["x"], "mode": "sweep", "overrides": {"freq_start": 10}}]), state()["wobble_posts"])
         running = card.locator("[data-wobblescope-running]")

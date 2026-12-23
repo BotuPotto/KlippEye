@@ -90,7 +90,7 @@ function ZeroTierGuide() {
       h(
         "ol",
         { className: "zt-steps" },
-        step(1, tx("Create the network"), p(tx("On my.zerotier.com make a free account, confirm the e-mail, then tap «Create A Network». Copy its «Network ID» (16 letters and digits): it is needed below."))),
+        step(1, tx("Create the network"), p(tx("On central.zerotier.com make a free account, name an organization and choose the free plan (10 devices, one network). The network is already there: open «Networks», open it and copy its «Network ID» (16 letters and digits), needed below. An older account can go on at my.zerotier.com."))),
         step(
           2,
           tx("Install ZeroTier on the Raspberry"),
@@ -106,10 +106,10 @@ function ZeroTierGuide() {
         step(
           4,
           tx("Let the Raspberry in"),
-          p(tx("On my.zerotier.com open the network: under «Members» tick «Auth» on the Raspberry's line and give it a name. After a few seconds «Managed IPs» shows its address (for example 172.25.10.20). To check it from the Raspberry:")),
+          p(tx("On central.zerotier.com open the network. Under «Member Devices», tap the three dots on the Raspberry's line and choose «Authorize». Its address is the «ZT IP» on the same page (for example 172.25.10.20). To check it from the Raspberry:")),
           h(CodeBlock, { code: "sudo zerotier-cli listnetworks", lang: "bash" }),
         ),
-        step(5, tx("Add the phone and the computer"), p(tx("Install the «ZeroTier One» app (Android, iPhone, Windows, macOS), join the same Network ID, then tick «Auth» on their lines too, as in step 4."))),
+        step(5, tx("Add the phone and the computer"), p(tx("Install the «ZeroTier One» app (Android, iPhone, Windows, macOS), join the same Network ID, then authorize them too, as in step 4."))),
         step(6, tx("Tell KlippEye"), p(tx("Write the Raspberry's ZeroTier address in «External IP (ZeroTier, VPN)» above. With «Camera address: Automatic» the camera picks the right one by itself, at home and outside."))),
       ),
       h(

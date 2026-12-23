@@ -97,9 +97,10 @@ function scheduleQuickChoices() {
   const morning = new Date(now);
   morning.setDate(morning.getDate() + 1);
   morning.setHours(7, 0, 0, 0);
+  const clock = (date) => date.toLocaleTimeString(LOCALE, { hour: "numeric", minute: "2-digit" }); // 23:00 or 11:00 PM
   const choices = [{ id: "hour", label: tx("In an hour"), date: inHour }];
-  if (tonight > inHour) choices.push({ id: "tonight", label: tx("Tonight 23:00"), date: tonight });
-  choices.push({ id: "morning", label: tx("Tomorrow 07:00"), date: morning });
+  if (tonight > inHour) choices.push({ id: "tonight", label: tx("Tonight {time}", { time: clock(tonight) }), date: tonight });
+  choices.push({ id: "morning", label: tx("Tomorrow {time}", { time: clock(morning) }), date: morning });
   return choices;
 }
 

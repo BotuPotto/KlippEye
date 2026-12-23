@@ -224,7 +224,7 @@ function AccessPage({ active }) {
   if (status.phase !== "ok") {
     return h(
       SettingsGroup,
-      { title: "Password" },
+      { title: tx("Password") },
       h("div", { className: "set-status set-status--warn" }, h("span", { className: "set-status__dot" }), tx("The KlippEye service does not answer: try again shortly.")),
     );
   }
@@ -245,7 +245,7 @@ function AccessPage({ active }) {
     h(
       SettingsGroup,
       {
-        title: "Password",
+        title: tx("Password"),
         note: info.enabled
           ? tx("Forgot the password? On the Raspberry: klippeye password remove")
           : tx("Optional. Without a password anyone who reaches the dashboard from your network (or the VPN) can control the printer. With a password every device asks for it once, then remembers it for 6 months."),

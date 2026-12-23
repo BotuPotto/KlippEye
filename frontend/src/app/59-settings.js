@@ -147,11 +147,11 @@ function settingsSummary(page, settings, backendState) {
     case "network":
       return network.localIp || network.externalIp ? [network.localIp, network.externalIp].filter(Boolean).join(" • ") : tx("Automatic (the address of this page)");
     case "zoffset":
-      return zOffset.steps.join(" · ") + " mm";
+      return zOffset.steps.map((value) => formatNumber(value)).join(" · ") + " mm";
     case "printers":
       return printersSummary(settings);
     case "motion":
-      return motionSummary(settings.motion) + " • Z-offset " + zOffset.steps.join(" · ");
+      return motionSummary(settings.motion) + " • Z-offset " + zOffset.steps.map((value) => formatNumber(value)).join(" · ");
     case "macros":
       return macroSettingsSummary(settings.macros);
     case "materials":
@@ -213,7 +213,7 @@ const AI_SUBPAGES = [
 /** 1.59: the pages inside "Camera" (and one page for each webcam of Moonraker, "webcam:<uid>"). */
 const CAMERA_SUBPAGES = [
   { id: "camera-main", title: tx("Main camera"), icon: Icons.Camera },
-  { id: "camera-timelapse", title: "Timelapse", icon: Icons.Play },
+  { id: "camera-timelapse", title: tx("Timelapse"), icon: Icons.Play },
 ];
 const PAGE_PARENT = Object.fromEntries([...AI_SUBPAGES.map((entry) => [entry.id, "ai"]), ...CAMERA_SUBPAGES.map((entry) => [entry.id, "camera"]), ...PAGES_INSIDE.map((entry) => [entry.id, entry.parent])]);
 const PAGE_TITLES = Object.fromEntries([...SETTINGS_ENTRIES, ...AI_SUBPAGES, ...CAMERA_SUBPAGES, ...PAGES_INSIDE].map((entry) => [entry.id, entry.title]));

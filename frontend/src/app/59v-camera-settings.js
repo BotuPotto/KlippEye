@@ -146,7 +146,7 @@ function CameraPage() {
           "div",
           { className: "set-stepper" },
           h("button", { type: "button", className: "oui-btn", "aria-label": tx("Fewer frames"), disabled: camera.fps <= CAMERA_FPS_MIN, onClick: () => update((draft) => (draft.camera.fps -= 1)) }, "−"),
-          h("div", { className: "set-stepper__value" }, camera.fps, h("span", null, " foto/s")),
+          h("div", { className: "set-stepper__value" }, camera.fps, h("span", null, " " + tx("photos/s"))),
           h("button", { type: "button", className: "oui-btn", "aria-label": tx("More frames"), disabled: camera.fps >= CAMERA_FPS_MAX, onClick: () => update((draft) => (draft.camera.fps += 1)) }, "+"),
         ),
       ),

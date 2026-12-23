@@ -1753,9 +1753,9 @@ def macros_list():
         + [{"name": name, "file": "", "description": "", "params": [], "has_params": False, "source": "klipper"} for name in ("LUCI_OFF", "LUCI_ON", "VAR_LUCI")])
 @app.route("/api/logs/list")
 def logs_list():
-    files = [{"name": "klippy.log", "size": 2048000, "size_h": "2.0 MB", "modified": NOW, "modified_str": "20/10 14:00"},
-             {"name": "moonraker.log", "size": 51200, "size_h": "50.0 KB", "modified": NOW-10, "modified_str": "20/10 13:59"},
-             {"name": "crowsnest.log", "size": 900, "size_h": "0.9 KB", "modified": NOW-20, "modified_str": "20/10 13:58"}]
+    files = [{"name": "klippy.log", "size": 2048000, "modified": 1759665600},
+             {"name": "moonraker.log", "size": 51200, "modified": NOW-10},
+             {"name": "crowsnest.log", "size": 900, "modified": NOW-20}]
     return jsonify(dir="/home/pi/printer_data/logs", files=files, count=len(files))
 @app.route("/api/logs/content")
 def logs_content():
@@ -1859,10 +1859,19 @@ Nessun errore critico in questo file.
 **5) Conclusione**
 Tutto a posto, solo manutenzione consigliata.
 """
+LEVELS_MD = """## Meldungen
+
+- ERROR: Der TMC-Treiber meldet einen Reset.
+- **WARNING:** Die Kamera nutzt den Ersatzweg.
+- INFO: Moonraker ist gestartet.
+- **ERROR: Timer too close**: die MCU stoppt.
+"""
 @app.route("/api/logs/analyze", methods=["POST"])
 def logs_analyze():
     if not S["ai_key_ok"]:
-        return jsonify(error="Chiave API non configurata", howto="Imposta la key"), 401
+        return jsonify(error="Kein KI-Dienst eingerichtet", howto="Imposta la key", configured=False), 400   # as the backend answers: in the person's language
+    if S.get("ai_levels"):   # 1.201.15: the fixed words the prompt asks for, the rest in the person's language
+        return jsonify(analysis=LEVELS_MD, used_files=["klippy.log"], model="openai/gpt-oss-20b", provider="groq")
     if request.args.get("simple") or S.get("ai_simple"):
         return jsonify(analysis="Conclusione rapida: tutto ok, nessun errore critico.\n- klippy.log: avvio normale\n- Warning: fallback camera\n- Error: TMC error su driver", used_files=["klippy.log", "moonraker.log"], model="qwen/qwen3.8-27b", provider="groq")
     if request.args.get("file"):
