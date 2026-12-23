@@ -61,7 +61,7 @@ const reviewClock = (seconds) => new Date(seconds * 1000).toLocaleTimeString(LOC
 /** The card. `waiting`: usePrintReview, read once by the page (the finished card asks it too). */
 function PrintReviewCard({ waiting }) {
   const { review, problems, clear } = waiting;
-  const [step, setStep] = useState("ask"); // ask | problem | done
+  const [step, setStep] = useState("ask"); // ask | problem
   const [chosen, setChosen] = useState([]);
   const [picture, setPicture] = useState(null); // index of the picture where the problem shows; null: not known
   const [busy, setBusy] = useState(false);
@@ -75,13 +75,10 @@ function PrintReviewCard({ waiting }) {
     setProblem("");
   }, [id]);
   useEffect(() => {
-    if (step !== "done") return undefined;
-    const timer = setTimeout(() => {
-      setDone(null);
-      clear();
-    }, 4000);
+    if (!done) return undefined;
+    const timer = setTimeout(() => setDone(null), 4000);
     return () => clearTimeout(timer);
-  }, [step]);
+  }, [done]);
   if (!review && !done) return null;
   if (done) {
     return h(Card, { className: "print-review", "data-print-review": "done" }, h("div", { className: "set-status set-status--ok" }, h("span", { className: "set-status__dot" }), done));
@@ -97,7 +94,7 @@ function PrintReviewCard({ waiting }) {
     if (outcome === "skipped") return clear();
     const marked = reply.data && reply.data.alarms_marked;
     setDone(tx("Thank you: saved.") + (marked ? " " + tx("Alarms judged with it: {count}", { count: marked }) : ""));
-    setStep("done");
+    clear(); // 1.201.6: answered now, so «How did it go?» leaves the finished card; «Thank you» stays on `done`
   };
   const stopAsking = async () => {
     setBusy(true);

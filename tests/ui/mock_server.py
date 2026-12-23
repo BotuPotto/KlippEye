@@ -68,7 +68,7 @@ def default_state():
                                "variable_fps_max": 60, "rotation": 0, "flip_x": False, "flip_y": False, "duplicatelastframe": 0, "previewimage": True, "saveframes": False,
                                "wait_for_snapshot": False, "stream_delay_compensation": 0.05, "park_time": 0.1, "fw_retract": False, "blockedsettings": ["snapshoturl"]},
         "timelapse_files": {"timelapse_Benchy_20261103_2210.mp4": NOW - 3600, "timelapse_Benchy_20261103_2210.jpg": NOW - 3600, "timelapse_Vase_20261101_1010.mp4": NOW - 200000},
-        "queue_on": False, "queue": [], "queue_state": "ready", "queue_log": [], "queue_ids": 0,   # 1.44: Moonraker's [job_queue] (queue_on False: 404)
+        "queue_on": False, "queue_fail": False, "queue": [], "queue_state": "ready", "queue_log": [], "queue_ids": 0,   # 1.44: Moonraker's [job_queue] (queue_on False: 404)
         "extra_temps": False, "extra_temp_values": default_extra_temps(),
         "history": history, "history_totals": default_history_totals(history), "history_log": [], "history_mode": "ok",  # ok | missing (no [history]: 404)
         "printing": False, "paused": False,
@@ -1908,6 +1908,7 @@ def queue_status():
     return {"queued_jobs": [{"filename": j["filename"], "job_id": j["job_id"], "time_added": j["time_added"], "time_in_queue": now - j["time_added"]} for j in S["queue"]], "queue_state": S["queue_state"]}
 @app.route("/server/job_queue/status")
 def job_queue_status():
+    if S["queue_fail"]: return jsonify(error={"code": 500, "message": "Internal Server Error"}), 500
     if not S["queue_on"]: return jsonify(error={"code": 404, "message": "Not Found"}), 404
     return jsonify(result=queue_status())
 @app.route("/server/job_queue/job", methods=["POST", "DELETE"])

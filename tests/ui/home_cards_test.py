@@ -225,6 +225,22 @@ with sync_playwright() as p:
     ok("... with room above it, once, and above the row under it", 12 <= gap["review"] <= 20 and 12 <= gap["row"] <= 20, gap)
     P.close()
 
+    P = start(b, done_print=True, review=review, wait=3200)
+    P.pg.locator('[data-print-review] [data-review="ok"]').click()
+    P.pg.wait_for_selector("[data-print-review=done]", timeout=4000)
+    P.pg.wait_for_timeout(300)
+    ok("1.201.6: the review answered: «How did it go?» leaves the finished card at once", P.pg.locator("[data-done-review]").count() == 0 and P.pg.locator("[data-home-done]").count() == 1, P.pg.locator("[data-done-review]").count())
+    P.pg.wait_for_timeout(2000)
+    ok("... the «Thank you» card stays", P.pg.locator("[data-print-review=done]").count() == 1)
+    P.pg.wait_for_timeout(3000)
+    ok("... and goes after its 4 seconds", P.pg.locator("[data-print-review]").count() == 0, P.pg.locator("[data-print-review]").count())
+    P.close()
+
+    P = start(b, queue_on=True, queue_fail=True, wait=3200)
+    ok("1.201.6: the queue's status failing does not hide the recent files", P.pg.locator("[data-home-next-loading]").count() == 0 and P.pg.locator("[data-slot=next] .home-recent__row").count() == 3,
+       (P.pg.locator("[data-home-next-loading]").count(), P.pg.locator("[data-slot=next] .home-recent__row").count()))
+    P.close()
+
     # ---------------------------------------------------------------- 1.201.6: Home opens already arranged
     SHIFT = "window.__shift = 0; new PerformanceObserver(l => { for (const e of l.getEntries()) window.__shift += e.value; }).observe({type: 'layout-shift', buffered: true});"
     for name, state, limit in (("while printing", {"printing": True}, 0.05), ("at rest", {"queue_on": True, "queue": QUEUE}, 0.1)):

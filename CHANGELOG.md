@@ -6,7 +6,7 @@ The print card and Home read better on a phone, and they no longer invent values
 
 - «Ends at» and «Time left» are whole on every phone, with smaller units. The tiles of Statistics too.
 - A paused print says «Paused» instead of «Printing».
-- When Klipper is stopped, starting, in error or not connected, the computer's top bar says so. It no longer says «Ready».
+- When Klipper is stopped, starting, in error or not connected, the computer's top bar says so. It no longer says «Ready». The same when the printer stops answering while the page is open.
 - Before the first reading, temperatures and positions show a dash, not 0. A printer without a heated bed has no bed tile, and the Bed mesh card needs a `[bed_mesh]` section.
 - «How did it go?» shows only when there is something to answer, and the buttons of the finished card have room above them.
 - A target of 100° or more stays beside the reading on phones of 360 px and more. On narrower ones it sits under it.

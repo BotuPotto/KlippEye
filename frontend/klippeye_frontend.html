@@ -3224,7 +3224,7 @@ body.is-pulling { overscroll-behavior-y: none; }
 .home-recent { display: flex; flex-direction: column; gap: 8px; }
 .home-recent__thumb { flex: none; width: 48px; height: 48px; border-radius: 12px; }
 .home-ghost { background: var(--oui-surface-2); }
-.home-ghost--name { flex: 1; height: 12px; border-radius: 3px; }
+.home-ghost--name { flex: 1; height: 12px; border-radius: var(--oui-r-pill); }
 .home-done__what { margin-bottom: var(--oui-gutter); } /* 1.201.6: room above the buttons, with or without «How did it go?» */
 .home-done__row { flex-wrap: wrap; }
 .home-done__row > .oui-btn { flex: 1 1 auto; white-space: nowrap; }
@@ -14760,6 +14760,7 @@ function printerRead(good) {
   const strip = document.getElementById("live-banner");
   if (!good && printerReadFailures >= 2 && !strip) liveBanner("unreachable");
   else if (good && strip && strip.dataset.state === "unreachable") liveBanner(null);
+  return printerReadFailures >= 2;
 }
 
 function usePrinterStatus() {
@@ -14771,6 +14772,7 @@ function usePrinterStatus() {
     zOffset: 0, // the live G-code Z offset (baby stepping), mm
     phaseLive: null, // 1.185.0: the phase correction plugin's progress and state from the same read, null without the plugin
     busy: undefined, // 1.185.0: true while Klipper's idle_timeout says Printing; undefined while unknown
+    silent: false, // 1.201.6: true while the printer does not answer (the strip is up): the computer's pill says so
   });
   const pollRef = useRef(noop);
 
@@ -14792,10 +14794,12 @@ function usePrinterStatus() {
           zOffset: zOffsetFromSnapshot(snapshot, previous.zOffset),
           phaseLive: (snapshot.raw && snapshot.raw.phase_correction) || null, // 1.185.0: the phase card follows it
           busy: snapshot.raw && snapshot.raw.idle_timeout ? snapshot.raw.idle_timeout.state === "Printing" : previous.busy, // Klipper runs a command: a measurement, a print
+          silent: false,
         }));
         printerRead(true);
       } catch (e) {
-        if (!cancelled) printerRead(false);
+        // the same object while it stays silent: no redraw
+        if (!cancelled && printerRead(false)) setStatus((previous) => (previous.silent ? previous : { ...previous, silent: true }));
       }
     };
     pollRef.current = poll;
@@ -19965,7 +19969,7 @@ const reviewClock = (seconds) => new Date(seconds * 1000).toLocaleTimeString(LOC
 /** The card. `waiting`: usePrintReview, read once by the page (the finished card asks it too). */
 function PrintReviewCard({ waiting }) {
   const { review, problems, clear } = waiting;
-  const [step, setStep] = useState("ask"); // ask | problem | done
+  const [step, setStep] = useState("ask"); // ask | problem
   const [chosen, setChosen] = useState([]);
   const [picture, setPicture] = useState(null); // index of the picture where the problem shows; null: not known
   const [busy, setBusy] = useState(false);
@@ -19979,13 +19983,10 @@ function PrintReviewCard({ waiting }) {
     setProblem("");
   }, [id]);
   useEffect(() => {
-    if (step !== "done") return undefined;
-    const timer = setTimeout(() => {
-      setDone(null);
-      clear();
-    }, 4000);
+    if (!done) return undefined;
+    const timer = setTimeout(() => setDone(null), 4000);
     return () => clearTimeout(timer);
-  }, [step]);
+  }, [done]);
   if (!review && !done) return null;
   if (done) {
     return h(Card, { className: "print-review", "data-print-review": "done" }, h("div", { className: "set-status set-status--ok" }, h("span", { className: "set-status__dot" }), done));
@@ -20001,7 +20002,7 @@ function PrintReviewCard({ waiting }) {
     if (outcome === "skipped") return clear();
     const marked = reply.data && reply.data.alarms_marked;
     setDone(tx("Thank you: saved.") + (marked ? " " + tx("Alarms judged with it: {count}", { count: marked }) : ""));
-    setStep("done");
+    clear(); // 1.201.6: answered now, so «How did it go?» leaves the finished card; «Thank you» stays on `done`
   };
   const stopAsking = async () => {
     setBusy(true);
@@ -20161,7 +20162,7 @@ function NextPrintsCard({ onPrint }) {
   const [starting, setStarting] = useState(false);
   const next = queue.available ? queue.jobs[0] : null;
   const recent = list.files.slice(0, 3);
-  if (list.loading || queue.available === null) return h(NextPrintsLoading); // 1.201.6: its place, while the two are read
+  if (list.loading || (queue.available === null && !queue.error)) return h(NextPrintsLoading); // 1.201.6: its place, while the two are read
   if (!next && !recent.length) return null;
   return h(
     Card,
@@ -41838,7 +41839,7 @@ const DESKTOP_TABS = [
 
 /** The pill next to the save and emergency buttons: { text, tone } or null until Klipper has answered. 1.201.6: Klipper's
  * own state first (the watch of 30-klipper-state.js): a shutdown is not «Ready». */
-function printerStatePill(printStatus, klipperState) {
+function printerStatePill(printStatus, klipperState, silent) {
   if (klipperState) {
     if (klipperState.hostOff) return { text: tx("Shutting down"), tone: "info" };
     if (klipperState.restart) return { text: tx("Restarting"), tone: "info" };
@@ -41846,6 +41847,7 @@ function printerStatePill(printStatus, klipperState) {
     if (klipperState.phase === "shutdown") return { text: tx("Shutdown"), tone: "danger" };
     return { text: klipperState.phase === "startup" ? tx("Starting") : tx("Disconnected"), tone: "info" };
   }
+  if (silent) return { text: tx("Disconnected"), tone: "info" };
   if (!printStatus.loaded) return null;
   if (printStatus.state === "printing") return { text: tx("Printing"), tone: "info" };
   if (printStatus.state === "paused") return { text: tx("Paused"), tone: "warn" };
@@ -42561,7 +42563,7 @@ function App() {
       onEmergencyStop: klipper.emergencyStop,
       saveBusy: saveConfig.busy,
       aiBadge: aiMonitor.badge,
-      wide: desktop ? { tabs: DESKTOP_TABS, active: tab, onSelect: selectTab, state: printerStatePill(printStatus, klipper.view) } : undefined,
+      wide: desktop ? { tabs: DESKTOP_TABS, active: tab, onSelect: selectTab, state: printerStatePill(printStatus, klipper.view, status.silent) } : undefined,
     }),
     desktop
       ? h(

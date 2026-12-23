@@ -215,7 +215,7 @@ function App() {
       onEmergencyStop: klipper.emergencyStop,
       saveBusy: saveConfig.busy,
       aiBadge: aiMonitor.badge,
-      wide: desktop ? { tabs: DESKTOP_TABS, active: tab, onSelect: selectTab, state: printerStatePill(printStatus, klipper.view) } : undefined,
+      wide: desktop ? { tabs: DESKTOP_TABS, active: tab, onSelect: selectTab, state: printerStatePill(printStatus, klipper.view, status.silent) } : undefined,
     }),
     desktop
       ? h(

@@ -37,6 +37,7 @@ function printerRead(good) {
   const strip = document.getElementById("live-banner");
   if (!good && printerReadFailures >= 2 && !strip) liveBanner("unreachable");
   else if (good && strip && strip.dataset.state === "unreachable") liveBanner(null);
+  return printerReadFailures >= 2;
 }
 
 function usePrinterStatus() {
@@ -48,6 +49,7 @@ function usePrinterStatus() {
     zOffset: 0, // the live G-code Z offset (baby stepping), mm
     phaseLive: null, // 1.185.0: the phase correction plugin's progress and state from the same read, null without the plugin
     busy: undefined, // 1.185.0: true while Klipper's idle_timeout says Printing; undefined while unknown
+    silent: false, // 1.201.6: true while the printer does not answer (the strip is up): the computer's pill says so
   });
   const pollRef = useRef(noop);
 
@@ -69,10 +71,12 @@ function usePrinterStatus() {
           zOffset: zOffsetFromSnapshot(snapshot, previous.zOffset),
           phaseLive: (snapshot.raw && snapshot.raw.phase_correction) || null, // 1.185.0: the phase card follows it
           busy: snapshot.raw && snapshot.raw.idle_timeout ? snapshot.raw.idle_timeout.state === "Printing" : previous.busy, // Klipper runs a command: a measurement, a print
+          silent: false,
         }));
         printerRead(true);
       } catch (e) {
-        if (!cancelled) printerRead(false);
+        // the same object while it stays silent: no redraw
+        if (!cancelled && printerRead(false)) setStatus((previous) => (previous.silent ? previous : { ...previous, silent: true }));
       }
     };
     pollRef.current = poll;

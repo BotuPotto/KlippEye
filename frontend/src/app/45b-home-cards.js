@@ -35,7 +35,7 @@ function NextPrintsCard({ onPrint }) {
   const [starting, setStarting] = useState(false);
   const next = queue.available ? queue.jobs[0] : null;
   const recent = list.files.slice(0, 3);
-  if (list.loading || queue.available === null) return h(NextPrintsLoading); // 1.201.6: its place, while the two are read
+  if (list.loading || (queue.available === null && !queue.error)) return h(NextPrintsLoading); // 1.201.6: its place, while the two are read
   if (!next && !recent.length) return null;
   return h(
     Card,
