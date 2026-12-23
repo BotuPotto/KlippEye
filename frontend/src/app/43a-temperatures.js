@@ -531,8 +531,8 @@ function TemperatureCard({ onEditTemperature }) {
       tone: "danger",
       icon: h(Icons.Snowflake),
       title: tx("Turn every heater off?"),
-      subtitle: tx("A print is running"),
-      message: askingCool === "unknown" ? tx("The hotend and the bed are set to 0 °C now.") : tx("The nozzle and the bed cool down while the print goes on: it will most likely fail."),
+      subtitle: askingCool === "unknown" ? undefined : tx("A print is running"),
+      message: askingCool === "unknown" ? tx("A print may be running. Every heater goes off.") : tx("The nozzle and the bed cool down while the print goes on: it will most likely fail."),
       confirmLabel: tx("Turn off"),
       onConfirm: () => {
         setAskingCool(false);

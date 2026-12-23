@@ -91,6 +91,16 @@ def cool(P):
     P.pg.locator("[data-cool-down]").click()
 
 
+def vibrations(P):
+    if not P.pg.locator("[data-speeds-make]").count():
+        P.pg.locator(".header-btn--menu").click()
+        P.pg.wait_for_selector(".drawer")
+        P.pg.wait_for_timeout(450)
+        P.pg.locator('.set-entry[data-page="motion"]').click()
+    P.pg.locator("[data-speeds-make]").click()
+    P.pg.locator(".confirm-card .oui-btn--primary").click()
+
+
 # name, the tab, the command Klipper gets, the tap, what a success says, extra mock state
 COMMANDS = [
     ("extrude", "controllo", "G91", extrude, "Estrudi 5 mm", {}),
@@ -100,6 +110,7 @@ COMMANDS = [
     ("park", "home", "PARK", park, "Parcheggia", {"extra_commands": MACROS}),
     ("home", "home", "G28", home, "G28", {}),
     ("turn off the heaters", "home", "TURN_OFF_HEATERS", cool, "Riscaldatori spenti", {"extra_temps": True}),
+    ("the vibration profile", "home", "CREATE_VIBRATIONS_PROFILE", vibrations, "Creo il profil", {"shaketune": True}),
 ]
 
 with sync_playwright() as p:
@@ -148,7 +159,6 @@ with sync_playwright() as p:
     for w, wide_w in ((320, 700), (1440, 900)):
         P = fresh(b, "home", w, wide_w, wide=True, printing=True, gcode_delay={"PAUSE": 3, "RESUME": 3, "CANCEL_PRINT": 3})
         pg = P.pg
-        pause = pg.locator(".desk-print__pause") if w > 1100 else pg.locator("button.oui-btn", has_text="Pausa").first
         pause = pg.locator("button.oui-btn", has_text="Pausa").first.element_handle()
         cancel = pg.locator("button.oui-hold", has_text="Annulla stampa").first.element_handle()
         pause.click()
@@ -243,6 +253,41 @@ with sync_playwright() as p:
     pg.locator("[data-cool-down]").click()
     pg.wait_for_timeout(800)
     ok("1.201.8: the print's state unknown: «Cool down» asks first", pg.locator(".confirm-card").count() == 1 and mock.gcode()[before:] == [], mock.gcode()[before:])
+    said = pg.locator(".confirm-card").inner_text()
+    ok("... and does not claim that one is running", "Una stampa è in corso" not in said and "forse" in said.lower(), said)
+    P.close()
+
+    # ------------------------------------------------------------------ a print button after a proxy that gave up, or never reached Moonraker
+    late = lambda r: r.fulfill(status=502, content_type="application/json", body='{"error": "Moonraker did not answer in time"}')
+    P = fresh(b, "home", printing=True)
+    pg = P.pg
+    pg.route("**/printer/gcode/script", late)
+    pause = pg.locator("button.oui-btn", has_text="Pausa").first.element_handle()
+    cancel = pg.locator("button.oui-hold", has_text="Annulla stampa").first.element_handle()
+    pause.click()
+    ok("1.201.8: Pause frees itself when the answer is «no answer in time»", P.until("e => !e.disabled && e.textContent.trim() === 'Pausa'", pause, 3000), pause.inner_text())
+    cancel.focus()
+    pg.keyboard.press("Enter")
+    pg.locator(".confirm-card .oui-btn--danger").click()
+    pg.wait_for_timeout(600)
+    ok("... Cancel too", not cancel.is_disabled() and "Annulla stampa" in cancel.inner_text(), cancel.inner_text())
+    P.close()
+
+    # ------------------------------------------------------------------ a refused bed tool, a light Moonraker cannot be reached for
+    P = fresh(b, "home")
+    pg = P.pg
+    mock.set(gcode_fail={"SCREWS_TILT_CALCULATE": NO}, gcode_delay={"SCREWS_TILT_CALCULATE": 0.4})
+    pg.locator(".oui-card:has(.oui-card-title:text-is('Movimento')) button:has-text('Calibra')").first.click()
+    pg.locator(".oui-menu__item:has-text('Screws tilt')").click()
+    shown = seen(P, 1500)
+    ok("1.201.8: a bed tool refused: no «started»", NO in shown and "avviato" not in shown, shown)
+    P.close()
+    P = fresh(b, "home", extra_lights=True)
+    pg = P.pg
+    pg.route("**/printer/gcode/script", lambda r: r.fulfill(status=502, content_type="application/json", body='{"error": "Moonraker is not reachable"}'))
+    pg.locator(".light-btn").first.click()
+    shown = seen(P, 1500)
+    ok("1.201.8: a light Moonraker cannot be reached for: in the person's language", "Non riuscito: stampante non raggiungibile" in shown, shown)
     P.close()
 
     # ------------------------------------------------------------------ a pin's slider dragged twice

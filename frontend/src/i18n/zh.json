@@ -3015,6 +3015,7 @@
  "How did it go?": "结果如何？",
  "Cool down": "降温",
  "Printed in": "用时",
+ "A print may be running. Every heater goes off.": "可能正在打印。所有加热器将关闭。",
  "The hotend and the bed are set to 0 °C now.": "热端和热床现在设为 0 °C。",
  "Calibrate PID": "校准 PID",
  "Klipper heats to the target and holds it for a few minutes while it measures. Stay near the printer.": "Klipper 会加热到目标温度并保持几分钟来测量。请留在打印机旁。",

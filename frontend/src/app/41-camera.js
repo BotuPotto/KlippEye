@@ -45,7 +45,7 @@ async function sendLightCommand(turnOn, light) {
   try {
     const timeout = new Promise((_, reject) => (timer = setTimeout(() => reject(new Error("timeout")), LIGHT_SEND_TIMEOUT_MS)));
     const sent = await Promise.race([sendLongGcode(turnOn ? light.on : light.off), timeout]);
-    return sent.ok ? "" : tx("Failed: ") + sent.message;
+    return sent.ok ? "" : failureText(sent.message);
   } catch (e) {
     return tx("Cannot switch the light");
   } finally {

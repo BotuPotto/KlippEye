@@ -3015,6 +3015,7 @@
  "How did it go?": "Jak poszło?",
  "Cool down": "Schłodź",
  "Printed in": "Wydrukowano w",
+ "A print may be running. Every heater goes off.": "Być może trwa wydruk. Wszystkie grzałki zostaną wyłączone.",
  "The hotend and the bed are set to 0 °C now.": "Dysza i stół są teraz ustawiane na 0 °C.",
  "Calibrate PID": "Kalibruj PID",
  "Klipper heats to the target and holds it for a few minutes while it measures. Stay near the printer.": "Klipper nagrzewa do wybranej temperatury i trzyma ją kilka minut podczas pomiaru. Zostań przy drukarce.",

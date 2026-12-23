@@ -47,7 +47,7 @@ const jobQueueApi = {
  * [job_queue] automatic_transition, read once. false (Moonraker's default): each job waits for the person, «start» prints one
  * and only when the printer is free, adding never prints. null: not known (a failed read, a guest), and nothing changes.
  */
-// shortcut: read once per page load (a changed moonraker.conf needs a reload); a failed read is asked again like the components
+// Read with the components: once, again when Klipper is back (moonraker.conf may have changed), a failed read after a pause.
 let queueAutomaticAsk = null;
 let queueAutomaticFailedAt = 0;
 function readQueueAutomatic() {
@@ -61,6 +61,10 @@ function readQueueAutomatic() {
       });
   return queueAutomaticAsk || Promise.resolve(null);
 }
+onKlipperReady(() => {
+  queueAutomaticAsk = null;
+  queueAutomaticFailedAt = 0;
+});
 
 const jobQueueStore = polledStore({ available: null, jobs: [], state: "", automatic: null, error: null }, QUEUE_POLL_MS, async (state, set) => {
   try {

@@ -88,6 +88,7 @@ with sync_playwright() as p:
     ctx = b.new_context(viewport={"width": 390, "height": 844}, has_touch=True, is_mobile=True, locale="it-IT")
     ctx.add_init_script("try { localStorage.setItem('ke_setup_offered', '1'); } catch (e) {}")
     pg = ctx.new_page(); CUR[0] = type("X", (), {"pg": pg})()
+    watch_errors(pg)
     mock.reset()
     pg.goto(mock.base + "/"); pg.wait_for_timeout(2300)
     pg.click('button[aria-label="Impostazioni"]'); pg.wait_for_selector(".drawer"); pg.wait_for_timeout(450)

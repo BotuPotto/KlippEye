@@ -330,9 +330,8 @@ function usePrintControls(state) {
     if (pauseSent || Date.now() < pauseQuiet.current) return;
     const mine = ++pauseAsk.current;
     setPauseSent(state === "paused" ? tx("Resuming…") : tx("Pausing…"));
-    const sent = await sendOrTell(() => sendGcode(state === "paused" ? "RESUME" : "PAUSE"));
-    // null: the proxy stopped waiting, Klipper has not: the button waits for the new state
-    if (mine === pauseAsk.current && sent !== null) pauseDone();
+    await sendOrTell(() => sendGcode(state === "paused" ? "RESUME" : "PAUSE"));
+    if (mine === pauseAsk.current) pauseDone(); // any answer frees it, a «still working» one too
   };
 
   const cancelPrint = async () => {
@@ -340,9 +339,8 @@ function usePrintControls(state) {
     if (cancelSent || cancelLocked.current) return;
     cancelLocked.current = true;
     setCancelSent(true);
-    const sent = await sendOrTell(() => sendGcode("CANCEL_PRINT"));
-    if (sent) toast.notice(tx("CANCEL_PRINT sent"), CANCEL_TOAST_MS);
-    if (sent !== null) setCancelSent(false);
+    if (await sendOrTell(() => sendGcode("CANCEL_PRINT"))) toast.notice(tx("CANCEL_PRINT sent"), CANCEL_TOAST_MS);
+    setCancelSent(false);
     lockFor(cancelLocked);
   };
 

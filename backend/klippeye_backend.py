@@ -878,7 +878,7 @@ def proxy_moonraker(path):
             except (ValueError, KeyError, TypeError):  # not an error of Moonraker's shape: on as it came
                 return Response(upstream.content, status=upstream.status_code, content_type=upstream.headers.get("content-type"))
         return relay(upstream)
-    except requests.Timeout:  # 1.155.1: plain words, never the library's "HTTPConnectionPool(...): Read timed out"; the dashboard looks for "in time"
+    except requests.ReadTimeout:  # 1.201.8: a connect timeout never sent it, so it is «not reachable». 1.155.1: plain words, never the library's "HTTPConnectionPool(...): Read timed out"; the dashboard looks for "in time"
         return jsonify({"error": "Moonraker did not answer in time"}), 502
     except requests.RequestException:
         return jsonify({"error": "Moonraker is not reachable"}), 502

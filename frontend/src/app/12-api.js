@@ -108,18 +108,20 @@ const isTimeoutText = (text) => /timed? ?out|in time/i.test(text);
 /** Says why a command did not go through: Klipper's own words, or plain ones for a printer that cannot be reached. */
 function tellFailure(message) {
   if (isTimeoutText(message)) toast.notice(tx("The printer is still working on it. Look at the print card."), 5000);
-  else if (/HTTPConnectionPool|Max retries|ConnectionError|Connection refused|not reachable|Failed to fetch|NetworkError/i.test(message)) toast.notice(tx("Failed: ") + tx("printer not reachable"), 5000);
-  else toast.notice(tx("Failed: ") + message, 5000);
+  else toast.notice(failureText(message), 5000);
+}
+function failureText(message) {
+  const unreachable = /HTTPConnectionPool|Max retries|ConnectionError|Connection refused|not reachable|Failed to fetch|NetworkError/i.test(message);
+  return tx("Failed: ") + (unreachable ? tx("printer not reachable") : message);
 }
 
 /** A command still running after this long: what it is doing is said now. A refusal is normally there well before. */
 const GCODE_SAID_MS = 700;
 /**
- * 1.201.8: sends `script` once and says what became of it. `done` (a message, or a function that shows one) is shown when
- * Klipper answers, or after GCODE_SAID_MS while it is still working; never for a command refused at once. A refusal shows
- * Klipper's words, also after `done`. A proxy timeout is not a refusal (sendLongGcode). Resolves true or false.
+ * 1.201.8: sends `script` once. `done` (a message, or a function that shows one) is shown when Klipper answers, or after
+ * GCODE_SAID_MS while it is still working; never for a command refused at once. A proxy timeout is not a refusal.
  */
-async function runGcode(script, done = "") {
+async function sendSaying(script, done) {
   let said = false;
   const say = () => {
     if (said || !done) return;
@@ -131,13 +133,18 @@ async function runGcode(script, done = "") {
   const sent = await sendLongGcode(script);
   clearTimeout(timer);
   if (sent.ok) say();
-  else tellFailure(sent.message);
+  return sent;
+}
+/** sendSaying, with a refusal shown in Klipper's words (also after `done`). Resolves true or false. */
+async function runGcode(script, done = "") {
+  const sent = await sendSaying(script, done);
+  if (!sent.ok) tellFailure(sent.message);
   return sent.ok;
 }
 
 /**
  * Runs `request()` (resolves a Response) and, when Klipper refuses it or it does not arrive, shows Klipper's own words in a
- * toast. Resolves true when it went through, null when the wait ran out (it may still be running). For the actions that move or stop the printer (1.138.0).
+ * toast. Resolves true when it went through. For the actions that move or stop the printer (1.138.0).
  * 1.155.1: Pause, Resume and Cancel are answered only when the macro is over. When the wait runs out the action is not
  * lost: the toast says the printer is still working (never «Failed»), and no raw library text (HTTPConnectionPool…) is shown.
  */
@@ -151,7 +158,7 @@ async function sendOrTell(request) {
     message = error.message || tx("printer not reachable");
   }
   tellFailure(message);
-  return isTimeoutText(message) ? null : false;
+  return false;
 }
 
 /* ---------------------------------------------------------------------------
