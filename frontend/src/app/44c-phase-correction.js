@@ -328,7 +328,7 @@ function PhaseCorrectionCard({ capabilities, lockReason, homedAxes, phaseLive, b
   const send = () => {
     setAsking(false);
     if (reason) return toast.notice(reason);
-    fireGcode(turnOn ? "PHASE_CORRECTION_ENABLE" : "PHASE_CORRECTION_DISABLE");
+    runGcode(turnOn ? "PHASE_CORRECTION_ENABLE" : "PHASE_CORRECTION_DISABLE");
   };
   const open = async (kind) => {
     if (!(await refusedBusy())) setRun(kind);
@@ -337,8 +337,8 @@ function PhaseCorrectionCard({ capabilities, lockReason, homedAxes, phaseLive, b
     setRun(null);
     if (reason) return toast.notice(reason);
     if (await refusedBusy()) return;
-    fireGcode(script); // the answer can time out while Klipper keeps going: the card follows `progress`
-    setWaiting(true);
+    setWaiting(true); // the answer can time out while Klipper keeps going: the card follows `progress`
+    runGcode(script).then((ok) => ok || setWaiting(false));
   };
   const stop = () => {
     setStopping(false);

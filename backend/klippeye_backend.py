@@ -878,7 +878,7 @@ def proxy_moonraker(path):
             except (ValueError, KeyError, TypeError):  # not an error of Moonraker's shape: on as it came
                 return Response(upstream.content, status=upstream.status_code, content_type=upstream.headers.get("content-type"))
         return relay(upstream)
-    except requests.Timeout:  # 1.155.1: plain words, never the library's "HTTPConnectionPool(...): Read timed out"; the dashboard looks for "in time"
+    except requests.ReadTimeout:  # 1.201.8: a connect timeout never sent it, so it is «not reachable». 1.155.1: plain words, never the library's "HTTPConnectionPool(...): Read timed out"; the dashboard looks for "in time"
         return jsonify({"error": "Moonraker did not answer in time"}), 502
     except requests.RequestException:
         return jsonify({"error": "Moonraker is not reachable"}), 502
@@ -1859,7 +1859,11 @@ def _schedule_printer_state():
 
 
 def _schedule_start_print(filename):
-    r = requests.post(f"{MOONRAKER_URL}/printer/print/start", params={"filename": filename}, timeout=15)
+    try:
+        r = requests.post(f"{MOONRAKER_URL}/printer/print/start", params={"filename": filename}, timeout=15)
+    except requests.ReadTimeout:  # 1.201.8: Moonraker has the request and Klipper is busy with it (heating, homing): it starts
+        print("[SCHEDULE] started %s (no answer yet)" % filename)
+        return
     if not r.ok:
         raise RuntimeError(_refusal(r))
     print("[SCHEDULE] started %s" % filename)

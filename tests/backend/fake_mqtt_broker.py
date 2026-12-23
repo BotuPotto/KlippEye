@@ -35,6 +35,7 @@ class FakeBroker:
         self.clients = []      # [(sock, [patterns], lock)]
         self.connects = []     # (client id, user, accepted)
         self.lock = threading.Lock()
+        self.mute = False      # True: pings go unanswered
         threading.Thread(target=self._accept, daemon=True).start()
 
     def _accept(self):
@@ -116,7 +117,7 @@ class FakeBroker:
                         old = [(t, p) for t, p in self.retained.items() if any(matches(x, t) for x in entry[1])]
                     for t, p in old:
                         self._send(entry, mc.publish_packet(t, p, retain=True))
-                elif top == 12:
+                elif top == 12 and not self.mute:
                     self._send(entry, mc.packet(0xD0))
                 elif top == 14:
                     clean_exit = True

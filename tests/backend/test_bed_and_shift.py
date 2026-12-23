@@ -227,5 +227,13 @@ except ValueError as error:
     unknown = str(error) == "unknown point"
 check("... an unknown corner: refused", unknown)
 
+# 1.201.10: a part with straight walls: each wall is one long move, and only its end used to count
+_walls = ["G90", "M83"]
+for _k in range(1, 6):
+    _walls += ["G1 Z%.1f" % (0.2 * _k * 3), "G0 X50 Y50"] + ["G1 X%d Y%d E4" % p for p in ((150, 50), (150, 150), (50, 150), (50, 50))]
+_objs = print_zone.objects_from_gcode("\n".join(_walls))
+_wide = [(max(p[0] for p in o["polygon"]) - min(p[0] for p in o["polygon"]), max(p[1] for p in o["polygon"]) - min(p[1] for p in o["polygon"])) for o in _objs]
+check("1.201.10: a hollow 100 mm square drawn with four moves is one object of 100 mm", len(_objs) == 1 and _wide[0][0] >= 98 and _wide[0][1] >= 98, _wide)
+
 print("\n%d FAIL" % len(FAILS) if FAILS else "\nall passed")
 sys.exit(1 if FAILS else 0)

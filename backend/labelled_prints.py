@@ -19,8 +19,14 @@ def _json(path):
 
 
 def _json_lines(path):
+    rows = []
     with open(path, encoding="utf-8") as handle:
-        return [json.loads(line) for line in handle if line.strip()]
+        for line in handle:
+            try:
+                rows.append(json.loads(line))
+            except ValueError:
+                pass   # an empty line, or one torn by a power cut: the other pictures still count
+    return rows
 
 
 def _print(kind, folder, document, label, entries, name_format):

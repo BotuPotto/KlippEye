@@ -11,6 +11,7 @@ ROOT = os.path.dirname(os.path.dirname(HERE))   # the repository
 sys.path.insert(0, os.path.join(ROOT, "tests", "backend"))
 sys.path.insert(0, os.path.join(ROOT, "tests", "backend", "stubs"))
 import fakes  # noqa: E402
+from lib import watch_errors  # noqa: E402
 
 FAILS = []
 
@@ -66,7 +67,7 @@ def wait(pg, fn, timeout=12.0):   # the CI machine can be slow: the steps that g
 
 with sync_playwright() as p:
     browser = p.chromium.launch()
-    A = browser.new_context(viewport={"width": 390, "height": 844}, locale="it-IT").new_page()
+    A = browser.new_context(viewport={"width": 390, "height": 844}, locale="it-IT").new_page(); watch_errors(A)
     errors = []
     A.on("pageerror", lambda e: errors.append(str(e)))
     A.goto(BASE + "/"); A.wait_for_selector('.app-header button[aria-label="Impostazioni"]', timeout=15000); A.wait_for_timeout(800)
@@ -106,7 +107,7 @@ with sync_playwright() as p:
     A.reload(); A.wait_for_timeout(1500)
     ok("ospiti: chi ha la principale non e' un ospite (pulsanti in alto ci sono)", A.locator("[data-guest]").count() == 0 and A.locator('.app-header button[aria-label="Arresto di emergenza"]').count() == 1)
 
-    G = browser.new_context(viewport={"width": 390, "height": 844}, locale="it-IT").new_page()
+    G = browser.new_context(viewport={"width": 390, "height": 844}, locale="it-IT").new_page(); watch_errors(G)
     G_errors = []
     G.on("pageerror", lambda e: G_errors.append(str(e)))
     G.goto(BASE + "/")
@@ -136,7 +137,7 @@ with sync_playwright() as p:
     A.keyboard.press("Escape"); A.wait_for_timeout(300)
     A.reload(); A.wait_for_timeout(1200)
 
-    B = browser.new_context(viewport={"width": 390, "height": 844}, locale="it-IT").new_page()
+    B = browser.new_context(viewport={"width": 390, "height": 844}, locale="it-IT").new_page(); watch_errors(B)
     B.goto(BASE + "/")
     ok("un altro dispositivo finisce sulla pagina di accesso", B.url.endswith("/login") and B.locator("input[name=password]").count() == 1, B.url)
     B.screenshot(path=os.path.join(out, "login.png"))
@@ -167,7 +168,7 @@ with sync_playwright() as p:
     A.fill("#access-current", "segreta123")
     A.click("button:has-text('Rimuovi la password')")
     ok("tolta: 'Password non attiva'", wait(A, lambda: "Password rimossa" in text(A.locator(".drawer"))), text(A.locator(".drawer"))[:300])
-    C = browser.new_context(locale="it-IT").new_page(); C.goto(BASE + "/")
+    C = browser.new_context(locale="it-IT").new_page(); watch_errors(C); C.goto(BASE + "/")
     ok("... e un dispositivo nuovo entra senza accesso", C.url.endswith("/"), C.url)
     ok("nessun errore JavaScript", not errors, errors[:3])
 
@@ -187,7 +188,7 @@ with sync_playwright() as p:
     ok("HTTPS: switched on: running, its addresses, the certificate's fingerprint", wait(A, lambda: A.locator('[data-https-status="on"]').count() == 1 and A.locator("[data-https-links] a").count() >= 1
        and len(text(A.locator("[data-https-fingerprint]")).split(":")) == 32, 15), text(A.locator(".set-group").last) if A.locator(".set-group").count() else "")
     A.screenshot(path=out + "/https_on.png", full_page=True)
-    S = browser.new_context(locale="it-IT", ignore_https_errors=True).new_page()
+    S = browser.new_context(locale="it-IT", ignore_https_errors=True).new_page(); watch_errors(S)
     S.goto("https://127.0.0.1:%d/" % hport)
     ok("HTTPS: the dashboard opens on https://…:%d" % hport, wait(S, lambda: S.locator('.app-header button[aria-label="Impostazioni"]').count() == 1, 15), S.url)
     S.click('.app-header button[aria-label="Impostazioni"]'); S.wait_for_timeout(500)

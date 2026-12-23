@@ -18,12 +18,15 @@ With Home Assistant's discovery on, it also publishes the configuration of each 
 <discovery>/<component>/<node>/<name>/config (retained), so a device with all of them appears in Home Assistant by
 itself. An entity that goes away (a light removed, cancel no longer allowed, discovery switched off) is removed there too.
 
+A retained command is ignored: the broker hands it over again at every connection (1.201.9).
+
 Only Python's standard library (mqtt_client.py). The commands come from whoever may publish on the broker: the broker's
 own user and password protect them, and «Allow commands» switches them all off.
 """
 
 import datetime
 import json
+import queue
 import re
 import socket
 import threading
@@ -31,7 +34,7 @@ import time
 
 import mqtt_client
 import printer_lights
-from printers_peek import print_fraction
+from printers_peek import print_fraction, remaining_seconds
 
 DEFAULTS = {
     "enabled": False, "host": "", "port": 1883, "tls": False, "username": "", "password": "",
@@ -117,9 +120,8 @@ def build_state(status, ai=None, now=None):
     progress = print_fraction(status.get("virtual_sdcard"), status.get("metadata"), (status.get("display_status") or {}).get("progress"))
     active = state in ("printing", "paused")
     elapsed = float(stats.get("print_duration") or 0) if active else 0.0
-    remaining = None
-    if active and progress > 0.01 and elapsed > 0:
-        remaining = max(0, int(round(elapsed / progress - elapsed)))
+    left = remaining_seconds(elapsed, progress, stats.get("filament_used"), status.get("metadata")) if active else None
+    remaining = None if left is None else int(round(left))
     info = stats.get("info") or {}
     ai = ai or {}
     return {
@@ -212,6 +214,8 @@ class Bridge:
         self.last_command = None
         self._stop = threading.Event()
         self._thread = None
+        # 1.201.9: pause, resume and cancel wait for their macro, so they run one at a time away from the reading thread
+        self._actions = queue.Queue()
         self._fresh = threading.Event()
         self._busy = threading.Lock()  # held while publishing: stop() waits for it, so nothing is published after the removal
         self.client = mqtt_client.MqttClient(
@@ -225,9 +229,11 @@ class Bridge:
         self.client.start()
         self._thread = threading.Thread(target=self._loop, name="mqtt-bridge", daemon=True)
         self._thread.start()
+        threading.Thread(target=self._act, name="mqtt-commands", daemon=True).start()
 
     def stop(self, remove_discovery=False):
         self._stop.set()
+        self._actions.put(None)
         self._fresh.set()
         got = self._busy.acquire(timeout=10)  # a round already publishing (the discovery after a reconnection) ends first
         try:
@@ -266,6 +272,31 @@ class Bridge:
                 print("[MQTT] publishing failed: %s" % error)
             self._fresh.wait(self.INTERVAL)
             self._fresh.clear()
+
+    @staticmethod
+    def _fits(word, state):
+        """A pause only while printing, a resume only while paused, a cancel in either."""
+        return state in {"pause": ("printing",), "resume": ("paused",), "cancel": ("printing", "paused")}[word]
+
+    def _act(self):
+        while True:
+            word = self._actions.get()
+            if word is None or self._stop.is_set():
+                return
+            try:
+                # asked again now: a second «pause» that waited must not stop a print the person has resumed since
+                status = self.read_status({"print_stats": None})
+                state = build_state(status)["state"] if status else None
+                if not self._fits(word, state):
+                    self.last_command = {"command": word, "ok": False, "at": time.time(), "why": "state %s" % state}
+                    continue
+                ok = self.print_action(word)
+            except Exception as error:  # noqa: BLE001 - one failed command must not end the thread
+                print("[MQTT] command %s failed: %s" % (word, error))
+                ok = False
+            self.last_command = {"command": word, "ok": bool(ok), "at": time.time()}
+            print("[MQTT] command %s: %s" % (word, "sent" if ok else "refused"))
+            self._fresh.set()
 
     # --- what is published -----------------------------------------------------------------------------------------
     def refresh_lights(self, force=False):
@@ -323,21 +354,18 @@ class Bridge:
             self.client.publish(self.base + "/state", json.dumps(dict(state, lights=lights), ensure_ascii=False), retain=True)
 
     # --- what comes in ---------------------------------------------------------------------------------------------
-    def on_message(self, topic, payload):
-        if not self.settings.get("commands"):
+    def on_message(self, topic, payload, retained=False):
+        if retained or not self.settings.get("commands"):
             return
         text = payload.decode("utf-8", "replace").strip()
         if topic == self.base + "/command":
             word = text.lower()
             if word in ("pause", "resume") or (word == "cancel" and self.settings.get("allow_cancel")):
                 state = self.last.get("state")
-                if (word == "pause" and state != "printing") or (word == "resume" and state != "paused") or (word == "cancel" and state not in ("printing", "paused")):
+                if not self._fits(word, state):
                     self.last_command = {"command": word, "ok": False, "at": time.time(), "why": "state %s" % state}
                     return
-                ok = self.print_action(word)
-                self.last_command = {"command": word, "ok": bool(ok), "at": time.time()}
-                print("[MQTT] command %s: %s" % (word, "sent" if ok else "refused"))
-                self._fresh.set()
+                self._actions.put(word)
             return
         match = re.match(re.escape(self.base) + r"/light/([a-z0-9-]{1,40})/set$", topic)
         if match:

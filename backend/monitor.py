@@ -284,8 +284,9 @@ class LightDetector(FrameJudge):
             recorder.observe("standby", name, time.time())
             reviews.observe("standby", name, time.time())
         self._follow_print(state)
-        recorder.observe(state, name, time.time(), host.backend_config.snapshot())
-        reviews.observe(state, name, time.time())  # 1.103: «how did it go?» at the end
+        now = time.time()   # one moment: a print's recording and its review get the same id
+        recorder.observe(state, name, now, host.backend_config.snapshot())
+        reviews.observe(state, name, now)  # 1.103: «how did it go?» at the end
 
     def _record_during_cooldown(self):
         """After an alarm the monitor rests, but the recording goes on (a replay with a shorter pause needs those pictures)."""
@@ -1223,7 +1224,7 @@ detector = LightDetector()
 detector.apply_config(host.backend_config.snapshot())  # the saved thresholds (or the defaults) apply from the first check
 recorder.configure(host.backend_config.snapshot()["record"], host.backend_config.snapshot()["record_max_mb"])
 from print_review import PrintReviews  # noqa: E402  (1.103: how each print went)
-from personal_layer import PersonalLayer, keep_examples  # noqa: E402  (1.107: the local model's layer of each printer)
+from personal_layer import PersonalLayer, forget_kept, keep_examples  # noqa: E402  (1.107: the local model's layer of each printer)
 import local_model  # noqa: E402  (1.106: the local model)
 
 LOCAL_MODEL_OWN_DIR = os.path.join(host.DATA_DIR, "model")             # a model trained by the person (ml/), if any
@@ -1325,6 +1326,17 @@ def keep_examples_now():
             return 0
 
 
+def forget_examples(prefix):
+    """1.201.10: drops the kept copies of a print whose judgement changes (keep_examples makes them again from the new
+    one). -> how many."""
+    with _keep_lock:
+        try:
+            return forget_kept(host.DATA_DIR, prefix)
+        except OSError as error:  # a help only
+            print("[PERSONAL] copies not forgotten: %s" % error)
+            return 0
+
+
 def keep_examples_later():
     threading.Thread(target=keep_examples_now, name="keep-examples", daemon=True).start()
 
@@ -1354,17 +1366,34 @@ def personal_stale():
     return layer.get("version") != model.version or tuple(layer.get("view") or ()) != tuple(view or ())
 
 
+_train_lock = threading.Lock()
+_training = {"busy": False, "again": None}
+
+
 def train_personal_later(why=""):
     """Trains the personal layer again in the background (after an answer, an import, a new base model): only when it
-    is on and there is a model; one training at a time."""
-    if not (personal.enabled and local_ai.model is not None) or personal.training:
+    is on and there is a model; one training at a time. 1.201.10: asked while one runs (a label taken back), it trains
+    once more when that one ends. -> whether it starts now."""
+    if not (personal.enabled and local_ai.model is not None):
         return False
+    with _train_lock:
+        if _training["busy"]:
+            _training["again"] = why
+            return False
+        _training["busy"] = True
 
-    def run():
-        personal.view = personal_view()   # 1.130: the examples looked at as the monitor looks: the bed
-        info = personal.train(local_ai.model)
-        print("[PERSONAL] trained%s: %s" % (" (" + why + ")" if why else "", {k: info.get(k) for k in ("trained", "examples", "failed", "fine", "error")}))
-    threading.Thread(target=run, daemon=True).start()
+    def run(why):
+        while why is not None:
+            try:
+                personal.view = personal_view()   # 1.130: the examples looked at as the monitor looks: the bed
+                info = personal.train(local_ai.model)
+                print("[PERSONAL] trained%s: %s" % (" (" + why + ")" if why else "", {k: info.get(k) for k in ("trained", "examples", "failed", "fine", "error")}))
+            except Exception as error:  # a help only
+                print("[PERSONAL] not trained: %s" % error)
+            with _train_lock:
+                why, _training["again"] = _training["again"], None
+                _training["busy"] = why is not None
+    threading.Thread(target=run, args=(why,), daemon=True).start()
     return True
 
 

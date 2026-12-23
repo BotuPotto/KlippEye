@@ -33,7 +33,7 @@ sometimes reached through a VPN, with the optional password and guest link.
 
 «Seen» means reproduced on the simulated printer, in the browser or with a script; «read» means found in the code.
 
-Numbers 81 to 102 were found later, while the fixes were being made: the same checks went on with an accessibility checker,
+Numbers 81 to 103 were found later, while the fixes were being made: the same checks went on with an accessibility checker,
 wrong data sent to every route, the dictionaries compared with themselves, and the simulated printer set up as other
 printers (a minimal one, a delta, two extruders, no camera).
 
@@ -307,6 +307,11 @@ printer, says «start page» in German, French and Spanish. The heaters' «Power
 **102. The PID result is stuck to its names** (seen in a test's picture). After «Calibrate PID» the window writes «Kp22.865»,
 «Ki1.292», «Kd101.178»: the row (`43b-pid.js`) has no space between the name and the number. Fix: the name on the left,
 the value on the right, as in the other lists.
+
+**103. «Time left» stays high at the end of a print** (measured on simulated prints). Home averages three estimates: the
+file's progress, the filament and the slicer's total. When the slicer expects 4 hours and the print takes 3, the first two
+fall to zero and the third stays at one hour, so Home says «21 min» with 2 minutes left. A notification rule «10 minutes
+left» that reads the same figure would never fire. Fix: the slicer's estimate counts less as the print goes on.
 
 ### Should fix: systems, install, documents
 

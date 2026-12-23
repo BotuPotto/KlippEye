@@ -39,15 +39,15 @@ async function fetchLightState(signal, light) {
   return lightIsOn(status, light.object);
 }
 
-/** Sends the light's "on" or "off" G-code; true when Klipper answered (the backend waits for a macro to finish). */
+/** Sends the light's "on" or "off" G-code; "" when Klipper took it (or is still at it), else what to tell the person. */
 async function sendLightCommand(turnOn, light) {
   let timer = 0;
   try {
     const timeout = new Promise((_, reject) => (timer = setTimeout(() => reject(new Error("timeout")), LIGHT_SEND_TIMEOUT_MS)));
-    const response = await Promise.race([sendBackendGcode(turnOn ? light.on : light.off), timeout]);
-    return Boolean(response && response.ok);
+    const sent = await Promise.race([sendLongGcode(turnOn ? light.on : light.off), timeout]);
+    return sent.ok ? "" : failureText(sent.message);
   } catch (e) {
-    return false;
+    return tx("Cannot switch the light");
   } finally {
     clearTimeout(timer);
   }
@@ -140,9 +140,10 @@ function createLightEngine(publish, getLight) {
       while (alive && wish !== null) {
         const target = wish;
         if ((commanded !== null ? commanded : real) === target) break;
-        if (!(await sendLightCommand(target, getLight()))) {
+        const problem = await sendLightCommand(target, getLight());
+        if (problem) {
           sending = false;
-          return giveUp(tx("Cannot switch the light"));
+          return giveUp(problem);
         }
         commanded = target;
         if (!getLight().confirmable) real = target; // nothing to read: what was asked is what the switch shows
@@ -243,11 +244,10 @@ function useCaseLight() {
     set: (id, on) => engines.current.get(id) && engines.current.get(id).set(on),
     /** Brightness 0-100 and colour of a light switched on its output; true when Klipper took it. */
     async sendLevel(light, level, color) {
-      const response = await sendBackendGcode(lightLevelCommand(light, level, color, capabilities.commands)).catch(() => null);
+      const ok = await runGcode(lightLevelCommand(light, level, color, capabilities.commands));
       const engine = engines.current.get(light.id);
       if (engine) engine.refresh();
-      if (!response || !response.ok) toast.notice(tx("Cannot switch the light"), 2600);
-      return Boolean(response && response.ok);
+      return ok;
     },
   };
 }

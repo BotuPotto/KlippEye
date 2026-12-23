@@ -610,6 +610,6 @@ function FilesPage({ desktop, files, belts }) {
   let content;
   if (section === "history") content = h(HistoryPage, { desktop, onPrint: files.onPrint, belts });
   else if (section === "timelapse") content = timelapse === null ? h("div", { className: "oui-caption files-notice" }, tx("Loading...")) : timelapse ? h(TimelapsePage, { desktop }) : h(TimelapseMissingCard);
-  else content = h(React.Fragment, null, h(ScheduleCard), h(QueueCard), files.content);
+  else content = h(React.Fragment, null, h(ScheduleCard), h(QueueCard, { printing: files.printing }), files.content);
   return h(React.Fragment, null, h("div", { className: "files-section-bar" }, h(FilesSectionSwitch, { section })), content);
 }

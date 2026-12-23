@@ -68,7 +68,7 @@ def default_state():
                                "variable_fps_max": 60, "rotation": 0, "flip_x": False, "flip_y": False, "duplicatelastframe": 0, "previewimage": True, "saveframes": False,
                                "wait_for_snapshot": False, "stream_delay_compensation": 0.05, "park_time": 0.1, "fw_retract": False, "blockedsettings": ["snapshoturl"]},
         "timelapse_files": {"timelapse_Benchy_20261103_2210.mp4": NOW - 3600, "timelapse_Benchy_20261103_2210.jpg": NOW - 3600, "timelapse_Vase_20261101_1010.mp4": NOW - 200000},
-        "queue_on": False, "queue_fail": False, "queue": [], "queue_state": "ready", "queue_log": [], "queue_ids": 0,   # 1.44: Moonraker's [job_queue] (queue_on False: 404)
+        "queue_on": False, "queue_fail": False, "queue": [], "queue_state": "ready", "queue_log": [], "queue_ids": 0, "queue_automatic": False,   # 1.44: Moonraker's [job_queue] (queue_on False: 404)
         "extra_temps": False, "extra_temp_values": default_extra_temps(),
         "history": history, "history_totals": default_history_totals(history), "history_log": [], "history_mode": "ok",  # ok | missing (no [history]: 404)
         "printing": False, "paused": False,
@@ -144,7 +144,7 @@ def default_state():
         "cfg_delay": 0.0,           # seconds every change takes
         # --- case light (macros luci_on / luci_off, variable VAR_LUCI.stato_luci)
         "light_exec_delay": 0.0,    # seconds the macro needs before the variable changes
-        "gcode_fail": {},
+        "gcode_fail": {}, "gcode_delay": {},
         "light_block": True,        # /api/gcode answers only when Klipper is done (Moonraker's script endpoint does)
         "light_read_delay": 0.0,    # seconds a VAR_LUCI read takes; the value is taken when the request ARRIVES (stale if slow)
         "light_fail": False,        # the macro runs but the variable never changes
@@ -696,12 +696,14 @@ def gcode_script():
     S["gcode_log"].append(script)
     words = script.strip().split()
     cmd = words[0].upper() if words else ""
+    time.sleep(S["gcode_delay"].get(cmd, 0))   # 1.201.8: {COMMAND: seconds Klipper takes to answer}
     failing = S["gcode_fail"].get(cmd)   # 1.201.2: {COMMAND: Klipper's words, or a bare status}
     if isinstance(failing, int):
         return jsonify(error={"code": failing, "message": "Bad Gateway (mock)"}), failing
     if failing:   # as Moonraker with Tornado 6.5.3: a message with a line break is «Unknown», the words stay in the traceback
         trace = "Traceback (most recent call last):\nmoonraker.utils.exceptions.ServerError: %s\n\n\nThe above exception was the direct cause of the following exception:\n..." % failing
         return jsonify(error={"code": 400, "message": "Unknown" if "\n" in failing else failing, "traceback": trace}), 400
+    light_macro(script)
     if cmd == "M84":
         S["homed"] = ""
     elif cmd in ("PHASE_CORRECTION_ENABLE", "PHASE_CORRECTION_DISABLE") and S["phase_correction"] is not None:   # 1.177.0
@@ -894,6 +896,10 @@ def api_gcode():
     script = body.get("script", "")
     S["gcode_log"].append(script)
     apply_led_lines(script)
+    light_macro(script)
+    return jsonify(result="ok", sent=script)
+def light_macro(script):
+    """The camera light's own macros: they move S["light"] after light_exec_delay."""
     if script.lower() in ("luci_on", "luci_off"):
         script = script.lower()
         S["light_cmds"].append((script, time.time()))
@@ -907,7 +913,6 @@ def api_gcode():
             if S["light_exec_delay"] > 0:
                 time.sleep(S["light_exec_delay"])
             apply()
-    return jsonify(result="ok", sent=script)
 @app.route("/printer/<path:p>", methods=["POST"])
 def printer_post(p):
     if p in ("restart", "firmware_restart"):
@@ -1910,7 +1915,11 @@ def server_info():
     return jsonify(result={"klippy_connected": True, "klippy_state": S["webhooks"], "components": components, "failed_components": S["failed_components"], "warnings": S["moonraker_warnings"], "moonraker_version": "v0.9.3-0-g000000", "api_version": [1, 5, 0]})
 def queue_status():
     now = time.time()
+    if not S["queue_automatic"]: S["queue_state"] = "paused"   # job_queue.py: never «ready» without automatic_transition
     return {"queued_jobs": [{"filename": j["filename"], "job_id": j["job_id"], "time_added": j["time_added"], "time_in_queue": now - j["time_added"]} for j in S["queue"]], "queue_state": S["queue_state"]}
+@app.route("/server/config")
+def server_config():
+    return jsonify(result={"config": {"job_queue": {"load_on_startup": False, "automatic_transition": S["queue_automatic"]}} if S["queue_on"] else {}})
 @app.route("/server/job_queue/status")
 def job_queue_status():
     if S["queue_fail"]: return jsonify(error={"code": 500, "message": "Internal Server Error"}), 500
@@ -1927,7 +1936,7 @@ def job_queue_job():
             S["queue"] = [j for j in S["queue"] if j["job_id"] not in ids]; S["queue_log"].append("DELETE:" + ",".join(ids))
         return jsonify(result=queue_status())
     body = request.get_json(force=True, silent=True) or {}
-    if body.get("reset"): S["queue"] = []
+    if body.get("reset"): S["queue"] = []   # adding never starts a print while the printer is free
     for name in body.get("filenames", []):
         S["queue_ids"] += 1
         S["queue"].append({"filename": name, "job_id": "%010X" % S["queue_ids"], "time_added": time.time()})
@@ -1937,7 +1946,10 @@ def job_queue_job():
 def job_queue_action(action):
     if not S["queue_on"]: return jsonify(error={"code": 404, "message": "Not Found"}), 404
     if action == "pause": S["queue_state"] = "paused"
-    elif action == "start": S["queue_state"] = "ready"
+    elif action == "start":
+        S["queue_state"] = "ready"
+        if not S["queue_automatic"] and S["queue"] and not S["printing"]:   # one job, only when the printer is free
+            S["queue"].pop(0); S["printing"] = True
     elif action == "jump":
         uid = request.args.get("job_id", "")
         S["queue"] = [j for j in S["queue"] if j["job_id"] == uid] + [j for j in S["queue"] if j["job_id"] != uid]

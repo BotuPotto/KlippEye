@@ -170,7 +170,7 @@ function App() {
       setTab(id);
     });
   useTabSwipe({ enabled: !desktop, tab, tabs: TAB_IDS, onSelect: selectTab });
-  const runFromConsole = (script) => sendFromConsole(script, consoleFeed.echo);
+  const runFromConsole = (script, done) => sendFromConsole(script, consoleFeed.echo, done);
   const openMacroSettings = () => settingsMenu.openPage("macros");
   lightSettingsLink.open = settingsMenu.openPage;
   const restartService = (name) => {
@@ -191,7 +191,7 @@ function App() {
     files: h(FilesPage, {
       desktop,
       belts: { lockReason, homedAxes: status.homedAxes, busy: status.busy },
-      files: { onPrint: setPrintJob, content: desktop ? h(DesktopFilesPage, { list: files, onPrint: setPrintJob, fileActions }) : h(FilesCard, { list: files, onPrint: setPrintJob, onMenu: fileActions.openMenu, onQueue: fileActions.openQueueItem, printing: printStatus.printing }) },
+      files: { onPrint: setPrintJob, printing: printStatus.printing || !printStatus.loaded, content: desktop ? h(DesktopFilesPage, { list: files, onPrint: setPrintJob, fileActions }) : h(FilesCard, { list: files, onPrint: setPrintJob, onMenu: fileActions.openMenu, onQueue: fileActions.openQueueItem, printing: printStatus.printing }) },
     }),
     config: desktop
       ? h(DesktopConfigPage, {

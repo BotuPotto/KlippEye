@@ -563,8 +563,8 @@ function ShaperKlipperBody({ capabilities, lockReason, homedAxes, onGcode, guest
     setOpenParams(null);
     if (lockReason) return toast.notice(lockReason); // 1.138.0: a print may have started since the dialog opened
     if (await refusedBusy()) return;
-    onGcode((homed ? "" : "G28\n") + shaperMeasureCommand(which, params[which], defaults));
-    toast.notice(tx("Measuring the {axis} axis: the printer shakes for a minute or two, then the graph appears here.", { axis: which.toUpperCase() }), 8000);
+    const started = () => toast.notice(tx("Measuring the {axis} axis: the printer shakes for a minute or two, then the graph appears here.", { axis: which.toUpperCase() }), 8000);
+    onGcode((homed ? "" : "G28\n") + shaperMeasureCommand(which, params[which], defaults), started);
   };
   const save = async () => {
     setAsking(false);
@@ -828,9 +828,9 @@ function ShakeTuneBody({ lockReason, homedAxes, onGcode, guest, onSave, wait, se
     setOpenParams(null);
     if (reason) return toast.notice(reason);
     if (await refusedBusy()) return;
-    onGcode((homed ? "" : "G28\n") + shaperMeasureCommand(which, params[which], {}, "AXES_SHAPER_CALIBRATION", SHAKETUNE_FIELDS));
     setWait({ since: Date.now(), known: state && !state.failed ? newestTuneTime(state.results) : undefined });
-    toast.notice(tx("Measuring the {axis} axis: the printer shakes for a minute or two, then the graph appears here.", { axis: which.toUpperCase() }), 8000);
+    const started = () => toast.notice(tx("Measuring the {axis} axis: the printer shakes for a minute or two, then the graph appears here.", { axis: which.toUpperCase() }), 8000);
+    if (!(await onGcode((homed ? "" : "G28\n") + shaperMeasureCommand(which, params[which], {}, "AXES_SHAPER_CALIBRATION", SHAKETUNE_FIELDS), started))) setWait(null);
   };
   const save = async () => {
     setAsking(false);

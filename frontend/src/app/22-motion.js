@@ -121,7 +121,7 @@ function MorphButton({ busy, done, icon, doneIcon, label, doneLabel, className, 
  */
 const HOLD_HINT_MS = 3000;
 const HOLD_SLOP_PX = 10;
-function HoldButton({ holdMs, onHold, onPress, hint, className, children }) {
+function HoldButton({ holdMs, onHold, onPress, hint, className, disabled, children }) {
   const [holding, setHolding] = useState(false);
   const [showHint, setShowHint] = useState(false);
   const hold = useRef(0);
@@ -153,6 +153,7 @@ function HoldButton({ holdMs, onHold, onPress, hint, className, children }) {
     "button",
     {
       type: "button",
+      disabled,
       className: cx("oui-hold", holding && "is-holding", className),
       style: { "--oui-hold-ms": holdMs + "ms" },
       "aria-label": children, // the name stays while the label says «Hold…»

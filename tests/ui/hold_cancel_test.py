@@ -106,6 +106,7 @@ def finger_slides_off(b):
     ctx = b.new_context(viewport={"width": 390, "height": 844}, has_touch=True, is_mobile=True, locale="it-IT")
     ctx.add_init_script("try { localStorage.setItem('ke_setup_offered', '1'); localStorage.setItem('klippeye.updates.auto','0'); } catch (e) {}")
     pg = ctx.new_page()
+    watch_errors(pg)
     pg.route_web_socket("**/websocket", lambda ws: None)
     pg.goto(mock.base + "/")
     pg.wait_for_timeout(2500)

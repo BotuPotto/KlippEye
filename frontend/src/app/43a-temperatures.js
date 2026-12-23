@@ -389,12 +389,18 @@ function TemperatureChart({ history, view, colors }) {
 /* ---------------------------------------------------------------------------
    The list and the target editor
    ------------------------------------------------------------------------- */
+/** The number typed in a temperature window («215», «60,5»); null for an empty box, letters, below 0 or over the heater's max. */
+function tempTargetNumber(text, max) {
+  const number = Number(String(text).trim().replace(",", "."));
+  return String(text).trim() !== "" && isFinite(number) && number >= 0 && (!max || number <= max) ? number : null;
+}
+
 function TempTargetDialog({ name, value, max, onClose }) {
   const [text, setText] = useState(value > 0 ? String(Math.round(value)) : "");
-  const number = Number(String(text).replace(",", "."));
-  const valid = text !== "" && isFinite(number) && number >= 0 && (!max || number <= max);
+  const number = tempTargetNumber(text, max);
+  const valid = number !== null;
   const send = (target) => {
-    fireGcode(tempTargetGcode(name, target));
+    runGcode(tempTargetGcode(name, target));
     onClose();
   };
   return h(
@@ -454,12 +460,12 @@ function TemperatureRow({ name, reading, color, hidden, onToggle, onEdit }) {
 async function coolDown(ask) {
   const status = await moonraker.queryObjects("print_stats").catch(() => ({}));
   const state = (status.print_stats || {}).state;
-  if (state === "printing" || state === "paused") return ask();
+  if (!state) return ask("unknown"); // it might be printing
+  if (state === "printing" || state === "paused") return ask("printing");
   sendCoolDown();
 }
 function sendCoolDown() {
-  fireGcode("TURN_OFF_HEATERS");
-  toast.action(tx("Heaters off"));
+  runGcode("TURN_OFF_HEATERS", tx("Heaters off"));
 }
 
 function TemperatureCard({ onEditTemperature }) {
@@ -499,7 +505,7 @@ function TemperatureCard({ onEditTemperature }) {
           { className: "oui-segmented oui-segmented--sm temp-ranges", role: "group", "aria-label": tx("Minutes shown") },
           TEMP_RANGES.map((minutes) => h("button", { key: minutes, type: "button", className: cx(view.range === minutes && "is-selected"), "aria-pressed": view.range === minutes, "data-range": minutes, onClick: () => view.setRange(minutes) }, minutes + " min")),
         ),
-        h("button", { type: "button", className: "oui-btn oui-btn--icon oui-btn--sm temp-cool", "aria-label": tx("Turn every heater off"), title: tx("Turn every heater off"), "data-cool-down": "1", onClick: () => coolDown(() => setAskingCool(true)) }, h(Icons.Snowflake, { size: 18 })),
+        h("button", { type: "button", className: "oui-btn oui-btn--icon oui-btn--sm temp-cool", "aria-label": tx("Turn every heater off"), title: tx("Turn every heater off"), "data-cool-down": "1", onClick: () => coolDown(setAskingCool) }, h(Icons.Snowflake, { size: 18 })),
       ),
     ),
     history.error && !history.ready
@@ -525,8 +531,8 @@ function TemperatureCard({ onEditTemperature }) {
       tone: "danger",
       icon: h(Icons.Snowflake),
       title: tx("Turn every heater off?"),
-      subtitle: tx("A print is running"),
-      message: tx("The nozzle and the bed cool down while the print goes on: it will most likely fail."),
+      subtitle: askingCool === "unknown" ? undefined : tx("A print is running"),
+      message: askingCool === "unknown" ? tx("A print may be running. Every heater goes off.") : tx("The nozzle and the bed cool down while the print goes on: it will most likely fail."),
       confirmLabel: tx("Turn off"),
       onConfirm: () => {
         setAskingCool(false);

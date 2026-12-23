@@ -161,6 +161,14 @@ function MaintenanceDialog({ item, onSave, onRemove, onClose }) {
       setBusy(false);
     }
   };
+  const remove = async () => {
+    try {
+      await onRemove(item.id);
+      onClose();
+    } catch (error) {
+      toast.action(tx("Error: ") + (error.message || error));
+    }
+  };
   const field = (key, label, unit) =>
     h(
       "label",
@@ -183,7 +191,7 @@ function MaintenanceDialog({ item, onSave, onRemove, onClose }) {
       h(
         "div",
         { className: "oui-btn-row" },
-        item && h("button", { type: "button", className: "oui-btn oui-btn--danger", onClick: async () => (await onRemove(item.id), onClose()) }, tx("Remove")),
+        item && h("button", { type: "button", className: "oui-btn oui-btn--danger", onClick: remove }, tx("Remove")),
         h("button", { type: "button", className: "oui-btn", onClick: onClose }, tx("Cancel")),
         h("button", { type: "button", className: "oui-btn oui-btn--primary maintenance-dialog__save", disabled: !valid || busy, onClick: save }, tx("Save")),
       ),
@@ -259,9 +267,9 @@ function BeltsLine({ maintenance, belts }) {
   const measure = async () => {
     setAsking(false);
     if (reason || (await refusedBusy())) return;
-    fireGcode((homed ? "" : "G28\n") + "COMPARE_BELTS_RESPONSES");
     setWait({ since: Date.now(), beltsKnown: time });
-    toast.notice(tx("Measuring the belts: the printer shakes for a minute or two, then the result appears here."), 8000);
+    const started = () => toast.notice(tx("Measuring the belts: the printer shakes for a minute or two, then the result appears here."), 8000);
+    if (!(await runGcode((homed ? "" : "G28\n") + "COMPARE_BELTS_RESPONSES", started))) setWait(null);
   };
   const remind = async () => {
     setBusy(true);

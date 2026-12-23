@@ -352,6 +352,15 @@ kb.requests.request = refused
 r = c.get("/printer/info", headers=H)
 check("1.155.1: ... and a connection that fails says so in the same plain way", r.status_code == 502 and r.get_json() == {"error": "Moonraker is not reachable"}, r.get_data())
 
+
+def never_sent(method, url, **kw):
+    raise kb.requests.ConnectTimeout("HTTPConnectionPool(host='192.0.2.1', port=7125): connect timeout=10")
+
+
+kb.requests.request = never_sent
+r = c.post("/printer/gcode/script", json={"script": "CANCEL_PRINT"}, headers=H)
+check("1.201.8: a connection that never opens is «not reachable», not «no answer in time»", r.status_code == 502 and r.get_json() == {"error": "Moonraker is not reachable"}, r.get_data())
+
 # --- 42: passwords sent at the same moment ---------------------------------------------------------------------------------
 kb.ACCESS.save(access.set_password(kb.ACCESS.load(), "segreta123"))
 kb.ACCESS_THROTTLE.failures["127.0.0.1"] = (6, 0)   # the wait has just run out

@@ -793,6 +793,22 @@ for _call in (lambda: _rv._klipper_gcode("G1 E5", 5), lambda: _rv._schedule_star
     except Exception as _e:
         _why.append(str(getattr(_e, "values", None) or _e))
 check("... the calibration and a scheduled print say them too", len(_why) == 2 and all("min_extrude_temp" in w for w in _why), _why)
+# 1.201.8: a start Moonraker answers late (Klipper heating, homing) is a print that started, not a missed one
+_sched = _rv.print_schedule.PrintSchedule(tmp(), lambda path, data: open(path, "w").write(json.dumps(data)), lambda: 1000)
+_sched.add("a.gcode", 1000)
+_post = _rv.requests.post
+
+
+def _late(*a, **k):
+    raise _rv.requests.ReadTimeout("read timeout=15")
+
+
+_rv.requests.post = _late
+try:
+    _done = _sched.tick(lambda: {"klippy": "ready", "print": "standby"}, _rv._schedule_start_print)
+finally:
+    _rv.requests.post = _post
+check("1.201.8: a scheduled print whose start answers late is «started»", [e["status"] for e in _done] == ["started"], _done)
 fake.state["gcode_fail"] = None
 _ok = _rc.post("/printer/gcode/script", json={"script": "M115"})
 check("... a 200 passes unchanged", _ok.status_code == 200 and _ok.data == b'{"result":"ok"}', _ok.data)
@@ -872,7 +888,7 @@ _broker.publish("klippeye/voron/command", "cancel")
 _broker.publish("klippeye/voron/command", "pause")
 _broker.publish("klippeye/voron/light/m-luci-on/set", "OFF")
 wait_for(lambda: len(_sent) >= 2, 5)
-check("1.100: commands: pause while printing, the light's off macro; resume (not paused) and cancel (not allowed) ignored", _sent == ["pause", "LUCI_OFF"], _sent)
+check("1.100: commands: pause while printing, the light's off macro; resume (not paused) and cancel (not allowed) ignored", sorted(_sent) == ["LUCI_OFF", "pause"], _sent)
 _broker.drop_clients()
 wait_for(lambda: _broker.retained.get("klippeye/voron/availability") == b"offline", 5)
 _was_offline = _broker.retained.get("klippeye/voron/availability") == b"offline"
@@ -898,5 +914,106 @@ check("1.100: the service's bridge connected to the broker", (_mc.get("/api/mqtt
 _mc.post("/api/mqtt", json={"enabled": False})
 check("1.100: switched off from the page: stopped", _mc.get("/api/mqtt").get_json()["running"] is None)
 _broker.close()
+
+import types  # noqa: E402
+
+# 1.201.9: retained commands, a broker that goes silent, a pause that takes its time
+_broker = FakeBroker()
+_broker.publish("klippeye/voron/command", "pause", retain=True)
+_got = []
+_cl = _mq.MqttClient("127.0.0.1", _broker.port, subscriptions=["klippeye/voron/command"], on_message=lambda *a: _got.append(a))
+_cl.start()
+wait_for(lambda: _got, 5)
+_broker.publish("klippeye/voron/command", "pause")
+wait_for(lambda: len(_got) == 2, 5)
+_cl.stop()
+_sent = []
+_br = _mb.Bridge(_mb.clean({"host": "127.0.0.1"}), None, None, None, lambda word: _sent.append(word) or True, None, None, node="voron")
+_br.last["state"] = "printing"
+for _topic, _payload, _retain in _got:
+    _br.on_message(_topic, _payload, _retain)
+check("1.201.9: the client says which message is retained, and a retained «pause» does nothing: only the other one pauses",
+      [a[2] for a in _got] == [True, False] and _br._actions.qsize() == 1, (_got, _br._actions.qsize()))
+_broker.close()
+
+_broker = FakeBroker()
+_broker.mute = True  # it takes the connection, then never answers a ping
+_cl = _mq.MqttClient("127.0.0.1", _broker.port, keepalive=2)
+_t0 = time.time()
+_cl.start()
+wait_for(lambda: _cl.error, 12)
+_took, _why = time.time() - _t0, _cl.error
+_again = wait_for(lambda: len(_broker.connects) >= 2, 12)
+check("1.201.9: a broker that stops answering: closed after one and a half keep-alives, connected again",
+      _again and _took >= 3 and _why == "the broker stopped answering", (_again, _took, _why))
+_cl.stop()
+_broker.mute = False
+_cl = _mq.MqttClient("127.0.0.1", _broker.port, keepalive=2)
+_n = len(_broker.connects)
+_cl.start()
+time.sleep(5)
+check("... one that answers its pings stays connected", len(_broker.connects) == _n + 1 and _cl.connected, (_broker.connects, _cl.error))
+_cl.stop()
+_broker.close()
+
+_broker = FakeBroker()
+_go, _started, _sent = _th.Event(), [], []
+
+
+def _slow_action(word):
+    _started.append(word)
+    _go.wait(10)
+    _sent.append(word)
+    return True
+
+
+_br = _mb.Bridge(_mb.clean({"enabled": True, "host": "127.0.0.1", "port": _broker.port}), lambda objects: _status, lambda: {}, lambda: _found, _slow_action,
+                 lambda script: _sent.append(script) or True, lambda: {"identifiers": ["x"]}, node="voron")
+_br.INTERVAL = 0.2
+_br.start()
+wait_for(lambda: _br.last.get("state") == "printing" and _br.lights, 10)
+_broker.publish("klippeye/voron/command", "pause")
+_broker.publish("klippeye/voron/command", "pause")
+_broker.publish("klippeye/voron/light/m-luci-on/set", "OFF")
+wait_for(lambda: _sent, 5)
+check("1.201.9: while a pause waits for its macro a light command goes through; the second pause waits its turn",
+      _sent == ["LUCI_OFF"] and _started == ["pause"], (_sent, _started))
+_go.set()
+wait_for(lambda: len(_sent) == 3, 5)
+check("... and runs after it", _sent == ["LUCI_OFF", "pause", "pause"], _sent)
+_br.stop()
+_broker.close()
+
+_go, _started, _now = _th.Event(), [], {"print_stats": {"state": "printing"}}
+_br = _mb.Bridge(_mb.clean({"host": "127.0.0.1"}), lambda objects: _now, None, None, _slow_action, None, None, node="voron")
+_br.last["state"] = "printing"
+_acting = _th.Thread(target=_br._act, daemon=True)
+_acting.start()
+_br.on_message(_br.base + "/command", b"pause")
+_br.on_message(_br.base + "/command", b"pause")
+wait_for(lambda: _started, 5)
+_now = {"print_stats": {"state": "paused"}}  # the first pause took; the person has not resumed yet
+_go.set()
+wait_for(lambda: (_br.last_command or {}).get("ok") is False, 5)
+check("1.201.9: a command that waited looks at the print again: the second «pause» is not sent",
+      _started == ["pause"] and (_br.last_command or {}).get("why") == "state paused", (_started, _br.last_command))
+_br._actions.put(None)
+
+_broker = FakeBroker()
+_jump = [0]
+_mq.time = types.SimpleNamespace(time=lambda: time.time() + _jump[0], monotonic=time.monotonic)
+_cl = _mq.MqttClient("127.0.0.1", _broker.port, keepalive=2)
+_cl.start()
+wait_for(lambda: _cl.connected, 5)
+_jump[0] = 3600  # the network sets the clock of a Raspberry without a clock battery
+time.sleep(3)
+check("1.201.9: a jump of the wall clock does not drop a healthy connection", len(_broker.connects) == 1 and _cl.connected, (_broker.connects, _cl.error))
+_cl.stop()
+_mq.time = time
+_broker.close()
+
+_ms = {"print_stats": {"state": "printing", "print_duration": 600, "filament_used": 1000}, "virtual_sdcard": {"progress": 0.25},
+       "metadata": {"filament_total": 3000, "estimated_time": 1800}}
+check("1.201.9: MQTT's time left is the page's: the average of file, filament and slicer", _mb.build_state(_ms)["remaining"] == 1418, _mb.build_state(_ms))
 
 finish()

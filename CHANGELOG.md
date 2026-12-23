@@ -1,5 +1,46 @@
 # Changelog (Cosa cambia in ogni release)
 
+## 1.201.10
+
+The monitor learns only from what you said, and finds the walls of a part without object labels.
+
+- When you clear a print's label, or change it, the personal layer forgets what the old answer had taught it.
+- «It failed» without a moment now teaches nothing. Before, every picture of that print went in as a fine one. A moment you had already marked on the recording stays.
+- A power cut while recording no longer hides the whole recording from the personal layer.
+- A part with straight walls gets its expected zone, so its own walls no longer raise false alarms.
+- The «right N% of the times» figure is now measured on whole prints the layer did not learn from. When there are too few prints for that, the page says «not measured».
+- «Measure now» leaves a failed print with no moment out of «Failures caught», since it cannot tell whether an alarm caught it.
+- The page of a finished recording reads it once instead of every 30 seconds.
+
+## 1.201.9
+
+Notifications and Home Assistant show the same time left as Home, and a few ways of losing a message are gone.
+
+- The time left in a notification and in Home Assistant is now the one Home shows, and «Little time left» goes by it. Before, both counted from the file's progress alone.
+- On Home, the slicer's estimate counts less as the print goes on. Near the end, a print that runs faster than the slicer expected no longer shows much more time than it needs.
+- Notifications are written in Dutch, Czech, Japanese and Turkish. Until now they came in English.
+- A «pause» left retained on the MQTT broker no longer runs again each time KlippEye connects.
+- When the broker stops answering, KlippEye notices and connects again.
+- While a pause from Home Assistant waits for its macro, KlippEye keeps answering the broker. A light pressed meanwhile changes once the pause is done.
+- A «pause», «resume» or «cancel» that waited its turn is dropped if the print's state has changed in the meantime.
+- When Telegram, Discord or Pushover will not take the photo, the text arrives by itself.
+- E-mails have a date and a message ID.
+- A Chinese notification no longer ends with a colon when there is nothing after it.
+
+## 1.201.8
+
+Buttons that send a command now say what became of it.
+
+- A command Klipper refuses shows «Failed: » with Klipper's words. You no longer see a success message for it, and the console no longer writes an «ok» of its own.
+- The success message comes with Klipper's answer, or after less than a second while the printer is still working.
+- **Pause**, **Resume** and **Cancel print** show that they are waiting and cannot be tapped twice.
+- The fan number box sends on Enter or when you leave it, not at each key. A drag your browser interrupts changes nothing.
+- The temperature window keeps **Set** off for an empty box or a value over the heater's maximum.
+- The print queue reads Moonraker's `automatic_transition` setting. When it is off, which is Moonraker's default, each job waits for you: tap **Print the next one**.
+- A scheduled print that answers late is no longer marked as missed.
+- The emergency stop is sent at once. **Cool down** asks first when KlippEye cannot tell whether a print is running.
+- Fixed: «Learn now», «Import» and «Forget» in the AI settings ended with a script error and no message. «Restart Klipper now» and removing a maintenance reminder now say when they fail. A pin's slider and the size dots of the camera calibration keep the last value you gave them. Moving a job in the queue while another one leaves moves the job you tapped.
+
 ## 1.201.7
 
 A shaper you save stays saved, names with spaces work, and the macros KlippEye writes no longer need extra settings in `printer.cfg`.

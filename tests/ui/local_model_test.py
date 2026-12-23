@@ -116,6 +116,7 @@ with sync_playwright() as p:
        and status.count() == 1 and status.get_attribute("data-personal") == "waiting" and "2 di 5" in status.inner_text() and "8 di 20" in status.inner_text(),
        status.inner_text() if status.count() else state()["brain_cfg_log"])
     P.pg.locator("[data-personal-train]").click()
+    ok("1.201.8: «Learn now» says what came of it", wait_until(lambda: "imparato" in " ".join(P.pg.locator(".toast").all_inner_texts()).lower()), P.pg.locator(".toast").all_inner_texts())
     P.settle(1800)
     status = P.pg.locator("[data-personal]")
     ok("... «Learn now»: asked, then what it learned and how often it was right", {"train": True} in state()["personal_posts"]
@@ -128,6 +129,7 @@ with sync_playwright() as p:
     with zipfile.ZipFile(zip_path, "w") as archive:
         archive.writestr("labels.json", json.dumps({"format": 1, "pictures": {}}))
     P.pg.locator("[data-personal-import] ~ input[type=file]").set_input_files(zip_path)
+    ok("1.201.8: «Import» says how many", wait_until(lambda: "esempi importati" in " ".join(P.pg.locator(".toast").all_inner_texts())), P.pg.locator(".toast").all_inner_texts())
     P.settle(1800)
     posts = state()["personal_posts"]
     listed = P.pg.locator("[data-personal-imported]")
@@ -159,6 +161,12 @@ with sync_playwright() as p:
     judge = P.pg.locator("[data-judge]")
     ok("... with no local model: a warning that nothing can judge", judge.get_attribute("data-judge") == "nobody"
        and "set-group__note--warn" in judge.get_attribute("class") and "non può giudicare nulla" in judge.inner_text(), judge.inner_text())
+    P.close()
+
+    P = open_page(b, "ai", local_model=dict(model, personal=dict(personal, enabled=True, trained=True, examples=31, failed=9, fine=22, measured=None)))
+    P.pg.locator('.set-switch:has-text("Impara dalle stampe di questa stampante")').click()
+    P.settle(1200)
+    ok("1.201.10: learned from too few prints to measure: it says so instead of a number", "non misurato" in P.pg.locator("[data-personal]").inner_text(), P.pg.locator("[data-personal]").inner_text())
     P.close()
 
     P = open_page(b, "ai", 320, 700, local_model=dict(model, personal=dict(personal, enabled=True, trained=True, examples=31, failed=9, fine=22,

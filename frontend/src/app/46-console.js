@@ -160,10 +160,10 @@ function useConsoleFeed(onStore) {
   return { entries, echo };
 }
 
-/** Sends a command typed by the user (or a multi-line script) and echoes it. */
-function sendFromConsole(script, echo) {
-  echo([...script.split("\n").map((line) => ({ msg: `> ${line}`, color: "log--input" })), { msg: "ok", color: "log--dim" }]);
-  fireGcode(script);
+/** Sends a command of a page (or a multi-line script) and echoes it; `done`: see runGcode. Klipper's answers come by themselves. */
+function sendFromConsole(script, echo, done) {
+  echo(script.split("\n").map((line) => ({ msg: `> ${line}`, color: "log--input" })));
+  return runGcode(script, done);
 }
 
 /* ---------------------------------------------------------------------------
@@ -588,7 +588,7 @@ function useConsoleInput(inputRef, afterSend) {
   const send = () => {
     const script = command.trim();
     if (!script) return;
-    fireGcode(script);
+    runGcode(script);
     rememberConsoleCommand(script);
     browse.current = { index: -1, draft: "" };
     setSuggestions([]);

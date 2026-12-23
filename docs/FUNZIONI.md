@@ -52,7 +52,9 @@ pulsante giusto, con il messaggio di Klipper se c'è stato un errore.
 Il nome del file con la sua anteprima e l'avanzamento. Due cifre grandi dicono l'ora in cui finisce la stampa e il tempo che
 manca. Sotto: il tempo di stampa, il layer, la velocità e il flusso volumetrico del momento. **Più dettagli** mostra le
 stime una per una (dal file, dal filamento e dallo
-slicer), il tempo totale con le pause, il filamento usato, l'altezza, e i fattori di velocità e flusso.
+slicer), il tempo totale con le pause, il filamento usato, l'altezza, e i fattori di velocità e flusso. Il tempo rimanente in alto è la media di
+queste tre stime, e quella dello slicer pesa meno man mano che la stampa avanza. Le notifiche e Home Assistant danno lo
+stesso valore.
 
 Qui ci sono **Pausa**, **Riprendi** e **Annulla stampa**. **Annulla stampa** si tiene premuto per circa un secondo: un
 riempimento rosso cresce sul pulsante e la stampa si annulla quando è pieno. Un tocco più breve mostra solo il
@@ -330,9 +332,19 @@ configurazione usano le stesse righe.
 
 ### Coda di stampa
 
-Se `moonraker.conf` ha `[job_queue]`, il menu di un file offre **Aggiungi alla coda**, con il numero di copie: le stampe
-partono una dopo l'altra. Mentre ci sono lavori in attesa, la card **Coda di stampa** in cima a File li mostra in ordine con i
-loro tempi: spostali, toglili, **Avvia la coda**, **Metti in pausa la coda**, **Svuota**.
+Se `moonraker.conf` ha `[job_queue]`, il menu di un file offre **Aggiungi alla coda**, con il numero di copie. Mentre ci sono
+lavori in attesa, la card **Coda di stampa** in cima a File li mostra in ordine con i loro tempi: spostali, toglili,
+**Avvia la coda**, **Metti in pausa la coda**, **Svuota**.
+
+Moonraker non avvia da solo il lavoro successivo, a meno che non lo dica `moonraker.conf`:
+
+```
+[job_queue]
+automatic_transition: True
+```
+
+Senza quella riga ogni lavoro ti aspetta. Aggiungere un file non avvia niente e la card ha **Stampa il prossimo**, che avvia un
+lavoro quando la stampante è libera. Dopo aver cambiato il file riavvia Moonraker.
 
 ### Stampe programmate
 

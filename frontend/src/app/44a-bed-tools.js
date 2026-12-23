@@ -234,8 +234,7 @@ function useBedTools({ capabilities, homedAxes, lockReason, onSaveConfig }) {
     runRef.current = current;
     setRun(current);
     setScrews(null);
-    toast.action(tx("{tool} started", { tool: tool.title }));
-    const sent = await sendLongGcode(tool.script);
+    const sent = await sendSaying(tool.script, tx("{tool} started", { tool: tool.title }));
     if (!sent.ok) fail(current, sent.message);
     // BED_SCREWS_ADJUST and Klipper's twist calibration answer once the nozzle waits at the first point: the rest is the sheet's
     else if (tool.kind === "bedscrews" || tool.kind === "twistManual") complete(current, null);

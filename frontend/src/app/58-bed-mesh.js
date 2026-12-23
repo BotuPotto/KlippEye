@@ -585,8 +585,7 @@ function BedMeshCard({ onGcode, lockReason, homedAxes }) {
   const stats = useMemo(() => analyzeMesh(mesh, which), [mesh, which]);
   const homed = ["x", "y", "z"].every((axis) => (homedAxes || "").includes(axis));
   const run = (script, message) => {
-    onGcode(script);
-    toast.action(message);
+    onGcode(script, message);
   };
   const hasMesh = Boolean(stats);
 

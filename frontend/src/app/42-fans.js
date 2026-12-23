@@ -208,7 +208,7 @@ function useFans() {
     const value = clamp(pct, 0, 100);
     userValue.current[name] = { pct: value, time: Date.now() };
     publish(fansRef.current.map((fan) => (fan.name === name ? { ...fan, speed: value / 100 } : fan)));
-    fireGcode(fanGcode(name, value / 100));
+    runGcode(fanGcode(name, value / 100));
   };
   const setInteracting = (name, active) => {
     interacting.current[name] = active;
@@ -255,7 +255,7 @@ const FAN_BUTTON_CLASS = "fan-step";
 const FAN_NAME_CLASS = "fan-name";
 
 /** Horizontal slider driven by pointer events (works for touch and mouse). */
-function FanSlider({ name, pct, onDrag, onCommit }) {
+function FanSlider({ name, pct, onDrag, onCommit, onCancel }) {
   const ref = useRef(null);
   const percentAt = (clientX) => {
     const rect = ref.current.getBoundingClientRect();
@@ -269,16 +269,26 @@ function FanSlider({ name, pct, onDrag, onCommit }) {
     } catch (e) {}
     onDrag(percentAt(event.clientX));
     const onMove = (e) => onDrag(percentAt(e.clientX));
-    const onUp = (e) => {
+    const stop = (e) => {
       document.removeEventListener("pointermove", onMove);
       document.removeEventListener("pointerup", onUp);
+      document.removeEventListener("pointercancel", onBroken);
       try {
         slider.releasePointerCapture(e.pointerId);
       } catch (err) {}
+    };
+    const onUp = (e) => {
+      stop(e);
       onCommit(percentAt(e.clientX));
+    };
+    // the browser took the drag over: nothing is sent, and no listener stays behind for the next tap
+    const onBroken = (e) => {
+      stop(e);
+      onCancel();
     };
     document.addEventListener("pointermove", onMove);
     document.addEventListener("pointerup", onUp);
+    document.addEventListener("pointercancel", onBroken);
   };
 
   return h(
@@ -330,6 +340,10 @@ function FanControl({ fan, locked, onSet, onInteract }) {
           setTyped(null);
         },
         onCommit: commit,
+        onCancel: () => {
+          setDraft(null);
+          onInteract(false);
+        },
       }),
       h(
         "div",
@@ -344,22 +358,17 @@ function FanControl({ fan, locked, onSet, onInteract }) {
             onInteract(true);
             e.target.select();
           },
-          // Like the original, every change in the box is sent at once (typing "42" sends 4, then 42).
+          // sent on Enter or on leaving the box, never at each key (typing 80 is not 8 first); an empty box sends nothing
           onChange: (e) => {
             setTyped(e.target.value); // keep exactly what is typed, even an empty box
             setDraft(null);
-            onInteract(false);
-            onSet(parse(e.target.value));
           },
           onBlur: () => {
+            if (typed !== null && typed.trim() !== "") return commit(parse(typed));
             setTyped(null);
             onInteract(false);
           },
-          onKeyDown: (e) => {
-            if (e.key !== "Enter") return;
-            commit(parse(e.target.value));
-            e.target.blur();
-          },
+          onKeyDown: (e) => e.key === "Enter" && e.target.blur(),
         }),
         h("span", { className: "fan-value__unit" }, "%"),
       ),

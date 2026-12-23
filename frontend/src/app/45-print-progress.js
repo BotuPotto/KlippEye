@@ -61,12 +61,15 @@ function remainingEstimates(printDuration, progress, filamentUsed, meta) {
 
 /**
  * Remaining time in seconds, as the average of the available estimates
- * (progress-based, filament-based, slicer estimate); null when none applies.
+ * (progress-based, filament-based, slicer estimate); null when none applies. The slicer's counts less as the print goes
+ * on (weight 1 - progress, 1.201.9): near the end it keeps all the slicer's error, the other two go to zero with the print.
+ * Written twice: remaining_seconds in backend/printers_peek.py.
  */
 function estimateRemainingSeconds(printDuration, progress, filamentUsed, meta) {
   const parts = remainingEstimates(printDuration, progress, filamentUsed, meta);
-  const estimates = [parts.file, parts.filament, parts.slicer].filter((value) => value !== null);
-  if (estimates.length > 0) return estimates.reduce((sum, value) => sum + value, 0) / estimates.length;
+  // never 0: alone, the slicer's estimate is its own figure
+  const estimates = [[parts.file, 1], [parts.filament, 1], [parts.slicer, Math.max(0.01, 1 - (progress || 0))]].filter(([value]) => value !== null);
+  if (estimates.length > 0) return estimates.reduce((sum, [value, weight]) => sum + value * weight, 0) / estimates.reduce((sum, [, weight]) => sum + weight, 0);
   if (progress > 0 && printDuration > 0) {
     const fallback = (printDuration / progress) * (1 - progress);
     // 1.33.1: this called a helper that only exists inside remainingEstimates: after a finished print (progress 100 %, a
@@ -298,32 +301,53 @@ function usePrintStatus(capabilities) {
  */
 const printLockReason = (printStatus) => (printStatus.printing ? tx("Not available during a print") : !printStatus.loaded ? tx("Waiting for the printer status") : null);
 
-/** PAUSA/RIPRENDI and CANCELLA STAMPA (with confirmation); each locks for 1.5 s. */
+/**
+ * PAUSA/RIPRENDI and CANCELLA STAMPA (with confirmation); each ignores taps for 1.5 s after. 1.201.8: from the tap to Klipper's answer
+ * or the print's new state the button says `pausing` / `cancelling` and is disabled (Klipper busy heating answers late).
+ */
 function usePrintControls(state) {
   const [confirmingCancel, setConfirmingCancel] = useState(false);
-  const pauseLocked = useRef(false);
+  const [pauseSent, setPauseSent] = useState(""); // the word the Pause / Resume button shows while its command is out
+  const [cancelSent, setCancelSent] = useState(false);
+  const printing = state === "printing" || state === "paused";
+  useEffect(() => {
+    if (!printing) setCancelSent(false);
+  }, [printing]);
+  const pauseQuiet = useRef(0); // taps before this moment are ignored
+  const pauseAsk = useRef(0); // which command the button waits for
   const cancelLocked = useRef(false);
   const lockFor = (ref) => {
     ref.current = true;
     setTimeout(() => (ref.current = false), CONTROL_LOCK_MS);
   };
+  const pauseDone = () => {
+    pauseAsk.current += 1;
+    pauseQuiet.current = Date.now() + CONTROL_LOCK_MS;
+    setPauseSent("");
+  };
+  useEffect(() => {
+    if (pauseSent) pauseDone(); // the new state: the command arrived, whether or not Klipper has answered
+  }, [state]);
 
   const togglePause = async () => {
-    if (pauseLocked.current) return;
-    pauseLocked.current = true;
+    if (pauseSent || Date.now() < pauseQuiet.current) return;
+    const mine = ++pauseAsk.current;
+    setPauseSent(state === "paused" ? tx("Resuming…") : tx("Pausing…"));
     await sendOrTell(() => sendGcode(state === "paused" ? "RESUME" : "PAUSE"));
-    lockFor(pauseLocked);
+    if (mine === pauseAsk.current) pauseDone(); // any answer frees it, a «still working» one too
   };
 
   const cancelPrint = async () => {
     setConfirmingCancel(false);
-    if (cancelLocked.current) return;
+    if (cancelSent || cancelLocked.current) return;
     cancelLocked.current = true;
+    setCancelSent(true);
     if (await sendOrTell(() => sendGcode("CANCEL_PRINT"))) toast.notice(tx("CANCEL_PRINT sent"), CANCEL_TOAST_MS);
+    setCancelSent(false);
     lockFor(cancelLocked);
   };
 
-  return { confirmingCancel, askCancel: () => setConfirmingCancel(true), dismissCancel: () => setConfirmingCancel(false), togglePause, cancelPrint };
+  return { pausing: pauseSent, cancelling: cancelSent ? tx("Cancelling…") : "", confirmingCancel, askCancel: () => setConfirmingCancel(true), dismissCancel: () => setConfirmingCancel(false), togglePause, cancelPrint };
 }
 
 /* ---------------------------------------------------------------------------
@@ -530,8 +554,8 @@ function PrintProgressCard({ status, controls, monitor }) {
     h(
       "div",
       { className: "oui-btn-row" },
-      h("button", { onClick: controls.togglePause, className: "oui-btn" }, status.state === "paused" ? tx("Resume") : tx("Pause")),
-      h(HoldButton, { holdMs: HOLD_CANCEL_MS, onHold: controls.cancelPrint, onPress: controls.askCancel, hint: tx("Hold to cancel the print"), className: "oui-btn oui-btn--danger-soft" }, tx("Cancel print")),
+      h("button", { onClick: controls.togglePause, disabled: Boolean(controls.pausing), className: "oui-btn" }, controls.pausing || (status.state === "paused" ? tx("Resume") : tx("Pause"))),
+      h(HoldButton, { holdMs: HOLD_CANCEL_MS, onHold: controls.cancelPrint, onPress: controls.askCancel, hint: tx("Hold to cancel the print"), disabled: Boolean(controls.cancelling), className: "oui-btn oui-btn--danger-soft" }, controls.cancelling || tx("Cancel print")),
     ),
     h("div", { className: "print-links" }, h(GcodeViewButton, { status }), h(MoreDetailsButton, { more, setMore })),
     more && h(PrintDetails, { status }),

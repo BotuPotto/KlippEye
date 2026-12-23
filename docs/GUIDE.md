@@ -190,7 +190,8 @@ Each step can be skipped. You can run it again from **Settings → Guided set-up
 On a phone, Home shows what helps at that moment. You can hide and reorder the cards in **Settings → Appearance → Cards**.
 
 - **Nothing printing**: the camera, then a card with the next job of the print queue and your three newest files, each with a
-  **Print** button. It asks before it starts.
+  **Print** button. It asks before it starts. Moonraker starts the queue's next job by itself only with
+  `automatic_transition: True` under `[job_queue]` in `moonraker.conf`; without it you start each one.
 - **Printing**: the print card comes first. It shows when the print ends and how much time is left in large figures. The
   heaters fold into one line with their temperatures (tap it to open). A card with the speed and flow factors appears.
 - **A print just ended**: for 30 minutes a card shows the file and the print time. **How did it go?** opens the question

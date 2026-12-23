@@ -70,9 +70,10 @@ class NotSix(ValueError):
 _WORD = re.compile(r"([A-Za-z])\s*(-?\d*\.?\d+)")
 
 
-def iter_extrusions(lines):
+def iter_extrusions(lines, starts=False):
     """The extruding moves of G-code lines (any iterable of str): (x, y, z) at the end of each, one by one (a long file is
-    never held in memory). Understands G90/G91, M82/M83, G92 and G2/G3 (their end point)."""
+    never held in memory). Understands G90/G91, M82/M83, G92 and G2/G3 (their end point).
+    With `starts`: (x, y, z, x0, y0), where the straight move began (an arc's start is given as its end)."""
     pos = {"X": 0.0, "Y": 0.0, "Z": 0.0, "E": 0.0}
     absolute, absolute_e = True, True
     for raw in lines:
@@ -97,6 +98,7 @@ def iter_extrusions(lines):
                     pos[letter.upper()] = float(value)
         elif cmd in ("G0", "G1", "G2", "G3"):
             extruded = 0.0
+            x0, y0 = pos["X"], pos["Y"]
             for letter, value in words[1:]:
                 letter = letter.upper()
                 if letter in ("X", "Y", "Z"):
@@ -108,7 +110,12 @@ def iter_extrusions(lines):
                     else:
                         extruded = float(value)
             if extruded > 1e-6:
-                yield (pos["X"], pos["Y"], pos["Z"])
+                if not starts:
+                    yield (pos["X"], pos["Y"], pos["Z"])
+                elif cmd in ("G2", "G3"):
+                    yield (pos["X"], pos["Y"], pos["Z"], pos["X"], pos["Y"])
+                else:
+                    yield (pos["X"], pos["Y"], pos["Z"], x0, y0)
 
 
 def extrusions(text):

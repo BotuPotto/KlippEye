@@ -71,13 +71,15 @@ function recorderStatusText(status) {
 
 const END_STATE_TEXTS = { complete: txc("print", "completed"), cancelled: txc("print", "cancelled"), error: txc("print", "error"), standby: txc("print", "stopped") };
 
-/** { phase: "loading" | "ok" | "gone" | "down", data, reload } of GET url, read every `ms` while `active`. */
-function useBackendJson(url, active, ms = RECORDINGS_POLL_MS) {
+/** { phase: "loading" | "ok" | "gone" | "down", data, reload } of GET url, read every `ms` while `active`, until `over(data)` says
+ *  it will not change any more. */
+function useBackendJson(url, active, ms = RECORDINGS_POLL_MS, over = null) {
   const [state, setState] = useState({ phase: "loading", data: null });
   const reloadRef = useRef(noop);
   useEffect(() => {
     if (!active || !url) return undefined;
     let cancelled = false;
+    let stop = noop;
     const read = async () => {
       try {
         const response = await fetchFresh(url, { timeout: BACKEND_READ_TIMEOUT_MS });
@@ -85,12 +87,13 @@ function useBackendJson(url, active, ms = RECORDINGS_POLL_MS) {
         if (response.status === 404 && url.startsWith("/api/recordings/")) return setState({ phase: "gone", data: null });
         const data = await response.json();
         if (!cancelled) setState(response.ok && isPlainObject(data) ? { phase: "ok", data } : (previous) => ({ ...previous, phase: previous.phase === "ok" ? "ok" : "down" }));
+        if (over && response.ok && isPlainObject(data) && over(data)) stop();
       } catch (error) {
         if (!cancelled) setState((previous) => ({ ...previous, phase: previous.phase === "ok" ? "ok" : "down" }));
       }
     };
     reloadRef.current = read;
-    const stop = startPolling(read, ms);
+    stop = startPolling(read, ms);
     return () => {
       cancelled = true;
       stop();
@@ -263,8 +266,10 @@ function AlertsGroup({ active, recorded, open }) {
 /* ---------------------------------------------------------------------------
    One recording: pictures, label, alarms, delete
    ------------------------------------------------------------------------- */
+const recordingEnded = (detail) => !!(detail.session && detail.session.ended);
+
 function RecordingDetail({ id, onClose }) {
-  const detail = useBackendJson(RECORDING_ID.test(id) ? "/api/recordings/" + id : null, true, RECORDINGS_POLL_MS * 3);
+  const detail = useBackendJson(RECORDING_ID.test(id) ? "/api/recordings/" + id : null, true, RECORDINGS_POLL_MS * 3, recordingEnded);
   const [index, setIndex] = useState(null);
   const [busy, setBusy] = useState(false);
   const [problem, setProblem] = useState("");
@@ -443,7 +448,7 @@ function MeasureResult({ result }) {
       h(InfoLine, { label: tx("Prints measured"), value: tx("{count} • {hours} h", { count: total.recordings, hours: formatNumber(total.hours) }) }),
       h(InfoLine, { label: tx("Alarms"), value: tx("{count} • {rate} per hour", { count: total.alarms, rate: total.per_hour === null ? "–" : formatNumber(total.per_hour) }) }),
       h(InfoLine, { label: tx("False alarms"), value: total.known_hours > 0 ? tx("{count} • {rate} per hour", { count: total.false, rate: formatNumber(total.false_per_hour) }) : tx("mark the prints to know"), warn: total.false > 0 }),
-      h(InfoLine, { label: tx("Failures caught"), value: total.failures ? tx("{seen} of {count}", { seen: total.seen, count: total.failures }) + (total.average_delay_s !== null ? " • " + tx("after {time}", { time: formatRecordingTime(total.average_delay_s) }) : "") : tx("no failed print marked"), warn: total.failures > total.seen }),
+      h(InfoLine, { label: tx("Failures caught"), value: total.failures ? tx("{seen} of {count}", { seen: total.seen, count: total.failures }) + (total.average_delay_s !== null ? " • " + tx("after {time}", { time: formatRecordingTime(total.average_delay_s) }) : "") : tx("no failed print with a known moment"), warn: total.failures > total.seen }),
       total.ms_per_check !== null && h(InfoLine, { label: tx("Time of one check"), value: formatNumber(total.ms_per_check) + " ms" }),
       total.unreadable_frames > 0 && h(InfoLine, { label: tx("Pictures skipped"), value: tx("{count} empty or broken (a power cut while recording)", { count: total.unreadable_frames }), warn: true }),
       total.masks &&

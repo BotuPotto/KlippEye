@@ -194,6 +194,19 @@ def fit(np, x, y, l2=1e-3, steps=400, lr=0.5):
     return w, b
 
 
+def held_prints(keys):
+    """1.201.10: which examples are kept aside to measure the layer: whole prints, one in five and at least one, the
+    newest first (the pictures of a print are much alike: one in five of the pictures measured the layer on the
+    neighbours of its own training). A print is told by the time its id starts with: a recording and its answer cut a
+    long file name at different lengths. Imported pictures are never kept aside. -> a list of True/False, or None with fewer than three prints."""
+    prints = [None if key.startswith("imp/") else key.split("/")[1][:15] for key in keys]
+    names = sorted({name for name in prints if name})
+    if len(names) < 3:
+        return None
+    aside = set(names[::-5])
+    return [name in aside for name in prints]
+
+
 class PersonalLayer:
     def __init__(self, data_dir, np, cv2=None):
         self.data_dir, self.np, self.cv2 = data_dir, np, cv2
@@ -287,7 +300,7 @@ class PersonalLayer:
                 vector = np.asarray(vector, dtype=np.float32)
                 cache[safe] = vector
                 fresh += 1
-            out.append((vector, label))
+            out.append((vector, label, key))
         gone = len(set(cache) - used)
         cache = {k: v for k, v in cache.items() if k in used}   # 1.132.2: the examples that are gone leave the cache too
         if fresh or gone:
@@ -315,7 +328,7 @@ class PersonalLayer:
                     room = MAX_EXAMPLES - len(failed_ones)
                     examples = failed_ones + fine_ones[:: max(1, -(-len(fine_ones) // room))][:room]
                 pairs = self._embeddings(model, examples)
-                failed = sum(1 for _, label in pairs if label == 1)
+                failed = sum(1 for _, label, _ in pairs if label == 1)
                 fine = len(pairs) - failed
                 if failed < MIN_FAILED or fine < MIN_FINE:
                     self.layer = None
@@ -325,17 +338,21 @@ class PersonalLayer:
                         pass
                     self.last_error = "too few examples: %d failed (at least %d), %d fine (at least %d)" % (failed, MIN_FAILED, fine, MIN_FINE)
                     return dict(self.info(), failed=failed, fine=fine)
-                x = np.stack([v for v, _ in pairs]).astype(np.float64)
+                x = np.stack([v for v, _, _ in pairs]).astype(np.float64)
                 x = x / (np.linalg.norm(x, axis=1, keepdims=True) + 1e-9)
-                y = np.array([label for _, label in pairs], dtype=np.float64)
-                # measured on one example in five kept aside (every fifth), then trained on all
-                held = np.arange(len(y)) % 5 == 0
-                w, b = fit(np, x[~held], y[~held])
-                predicted = _sigmoid(np, x[held] @ w + b) >= 0.5
-                truth = y[held] == 1
-                measured = {"right": round(float((predicted == truth).mean()), 3) if held.any() else None,
-                            "failed_caught": round(float(predicted[truth].mean()), 3) if truth.any() else None,
-                            "false_alarms": round(float(predicted[~truth].mean()), 3) if (~truth).any() else None}
+                y = np.array([label for _, label, _ in pairs], dtype=np.float64)
+                # measured on whole prints kept aside (None: too few to say), then trained on all
+                held = held_prints([key for _, _, key in pairs])
+                measured = None
+                if held is not None:
+                    held = np.array(held)
+                    if len(set(y[~held])) == 2:   # the rest still has both kinds to learn from
+                        w, b = fit(np, x[~held], y[~held])
+                        predicted = _sigmoid(np, x[held] @ w + b) >= 0.5
+                        truth = y[held] == 1
+                        measured = {"right": round(float((predicted == truth).mean()), 3),
+                                    "failed_caught": round(float(predicted[truth].mean()), 3) if truth.any() else None,
+                                    "false_alarms": round(float(predicted[~truth].mean()), 3) if (~truth).any() else None}
                 w, b = fit(np, x, y)
                 layer = {"version": model.version, "view": list(self.view) if self.view else None, "w": w.tolist(), "b": float(b), "examples": len(y), "failed": failed, "fine": fine,
                          "weight": weight_for(failed), "trained_at": round(time.time()), "measured": measured}

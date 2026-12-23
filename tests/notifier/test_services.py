@@ -34,6 +34,7 @@ def parts(content_type, body):
 class Fake(BaseHTTPRequestHandler):
     """Telegram, Discord, Pushover and Gotify, told apart by the path; a "bad" credential gets each service's own error."""
     got = []
+    refuse_photo = 0  # the status answered to a request that carries the photo
 
     def log_message(self, *a):
         pass
@@ -54,6 +55,8 @@ class Fake(BaseHTTPRequestHandler):
     def do_POST(self):
         raw = self.rfile.read(int(self.headers.get("Content-Length") or 0))
         Fake.got.append({"path": self.path, "type": self.headers.get("Content-Type", ""), "headers": dict(self.headers), "body": raw})
+        if Fake.refuse_photo and PICTURE in raw:
+            return self.answer(Fake.refuse_photo, {"description": "no photo"})
         bad = "bad" in self.path or b"bad" in raw or self.headers.get("X-Gotify-Key") == "bad"
         if self.path.startswith("/bot"):
             return self.answer(401, {"ok": False, "error_code": 401, "description": "Unauthorized"}) if bad else self.answer(200, {"ok": True})
@@ -218,6 +221,26 @@ try:
     ok("... e-mail server not reachable: a SendError", False)
 except vn.SendError as e:
     ok("... e-mail server not reachable: a SendError that is retried", e.retry, e)
+
+# ---- 1.201.9: a service that will not take the photo still gets the text
+for path, status, text_alone in (("telegram", 400, True), ("telegram", 413, True), ("discord", 400, True), ("discord", 413, True),
+                                 ("pushover", 400, True), ("pushover", 413, True), ("telegram", 401, False), ("discord", 401, False), ("pushover", 401, False)):
+    Fake.refuse_photo = status
+    before = len(Fake.got)
+    try:
+        {"telegram": vn.TelegramSender, "discord": vn.DiscordSender, "pushover": vn.PushoverSender}[path](config).send(error)
+        sent = True
+    except vn.SendError:
+        sent = False
+    second = Fake.got[-1]["body"]
+    ok("1.201.9: %s answering %d to a photo: %s" % (path, status, "the text goes alone" if text_alone else "a SendError, nothing more"),
+       sent == text_alone and len(Fake.got) - before == (2 if text_alone else 1) and (not text_alone or (b"Printer error" in second and PICTURE not in second)), (sent, len(Fake.got) - before))
+Fake.refuse_photo = 0
+
+vn.EmailSender(config).send(plain)
+message = email.message_from_bytes(FakeSmtp.mails[-1]["data"][:-5], policy=email.policy.default)
+ok("1.201.9: an e-mail has a Date and a Message-ID of its own, without this computer's name", bool(message["Date"] and message["Date"].datetime)
+   and str(message["Message-ID"]).endswith("@klippeye>"), (message["Date"], message["Message-ID"]))
 
 # ---- the picture is fetched once from the backend, only when a channel takes one
 ok("... the camera's photo is read from the backend", vn.fetch_picture(config) == PICTURE)

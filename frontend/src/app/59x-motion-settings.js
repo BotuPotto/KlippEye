@@ -67,9 +67,10 @@ function SpeedsToAvoid({ lockReason, homedAxes, busy }) {
   const make = async () => {
     setAsking(false);
     if (reason || invalid || (await refusedBusy())) return;
-    fireGcode((homed ? "" : "G28\n") + "CREATE_VIBRATIONS_PROFILE" + values.filter(([, value]) => typeof value === "number").map(([key, value]) => " " + key + "=" + value).join(""));
     setWait({ since: Date.now(), vibrationsKnown: time });
-    toast.notice(tx("Making the profile: the printer moves for several minutes, then the result appears here."), 8000);
+    const started = () => toast.notice(tx("Making the profile: the printer moves for several minutes, then the result appears here."), 8000);
+    const script = (homed ? "" : "G28\n") + "CREATE_VIBRATIONS_PROFILE" + values.filter(([, value]) => typeof value === "number").map(([key, value]) => " " + key + "=" + value).join("");
+    if (!(await runGcode(script, started))) setWait(null);
   };
   const number = (value) => value.toLocaleString(LOCALE, { maximumFractionDigits: 1 });
   const ranges = result ? result.good_speeds.map(([from, to]) => number(from) + "–" + number(to) + " mm/s") : [];

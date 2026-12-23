@@ -118,6 +118,16 @@ with sync_playwright() as p:
     dialog.locator(".maintenance-dialog__save").click()
     ok("changed: 500 m of filament too, the count kept", wait_until(lambda: items()[0]["every"]["metres"] == 500) and items()[0]["last"]["printTime"] == t["total_print_time"], items())
     ok("... the row says the metres too", wait_until(lambda: "di 500 m di filamento" in row.inner_text()), row.inner_text())
+    # 1.201.8: «Remove» that Moonraker refuses says so (before: nothing, and a script error)
+    row.locator(".maintenance-row__main").click()
+    wait_until(lambda: dialog.count() == 1)
+    refused = lambda r: r.fulfill(status=400, body='{"error": {"code": 400, "message": "no (mock)"}}', content_type="application/json") if r.request.method != "GET" else r.continue_()
+    pg.route("**/server/database/item*", refused)
+    dialog.get_by_role("button", name="Rimuovi").click()
+    ok("1.201.8: «Remove» refused: a message, the dialog stays", wait_until(lambda: "Errore: " in pg.evaluate("() => document.body.innerText")) and dialog.count() == 1 and len(items()) == 1, items())
+    pg.unroute("**/server/database/item*")
+    dialog.get_by_role("button", name="Annulla").click()
+    P.errors[:] = [e for e in P.errors if "status of 400" not in e]   # the refusal above is logged by the browser
     # another device sees it
     Q = Page(b, mock, 1440, 900)
     Q.goto("files", 2200)

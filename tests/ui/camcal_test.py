@@ -302,6 +302,12 @@ with sync_playwright() as p:
     hb = handle.bounding_box()
     frame_box = pg.locator(".cal-frame").first.bounding_box()
     cx_, cy_ = hb["x"] + hb["width"] / 2, hb["y"] + hb["height"] / 2
+    # 1.201.8: a slow service: the sizes are still sent one after another, so the last one sent is the one kept
+    pg.evaluate("""() => { window.__out = 0; window.__most = 0; window.__real = window.fetch; window.fetch = async (u, o) => {
+        if (!String(u).endsWith('/camera/shape')) return window.__real(u, o);
+        window.__most = Math.max(window.__most, ++window.__out);
+        await new Promise((r) => setTimeout(r, 500));
+        try { return await window.__real(u, o); } finally { window.__out--; } }; }""")
     pg.mouse.move(cx_, cy_)
     pg.mouse.down()
     for k in range(1, 11):   # drag 20 mm higher, along the dot's own direction
@@ -309,10 +315,12 @@ with sync_playwright() as p:
         pg.wait_for_timeout(60)
     ok("... dragging the top dot shows the size while dragging", "Sopra la punta dell'ugello" in pg.locator("[data-handle-line]").inner_text(), pg.locator("[data-handle-line]").inner_text())
     pg.mouse.up()
-    ok("... and on release the height of the toolhead is 20 mm more (saved)", wait(pg, lambda: abs(b.camera_cal.get_shape()["toolhead"]["top"] - (top0 + 20)) <= 1, 4)
+    ok("... and on release the height of the toolhead is 20 mm more (saved)", wait(pg, lambda: pg.evaluate("window.__out") == 0 and abs(b.camera_cal.get_shape()["toolhead"]["top"] - (top0 + 20)) <= 1, 8)
        and wait(pg, lambda: pg.locator('[data-value="toolhead.top"]').inner_text().startswith(str(int(b.camera_cal.get_shape()["toolhead"]["top"])))), (top0, b.camera_cal.get_shape()["toolhead"]))
     pg.locator(".cal-frame").first.screenshot(path=os.path.join(out, "05b_handles.png"))
     pg.locator(".set-switch", has_text="Escludi anche il gantry").click()
+    ok("1.201.8: the dots' values are sent one at a time", pg.evaluate("window.__most") == 1, pg.evaluate("window.__most"))
+    pg.evaluate("() => { window.fetch = window.__real; }")
     ok("gantry switched off: the orange bar goes away (and its dots)", wait(pg, lambda: pg.locator(".cal-gantry").count() == 0) and b.camera_cal.get_shape()["gantry"]["on"] is False and wait(pg, lambda: pg.locator("[data-handle^=\"gantry\"]").count() == 0))
     pg.locator(".set-switch", has_text="Escludi anche il gantry").click()
     wait(pg, lambda: pg.locator(".cal-gantry").count() == 10)

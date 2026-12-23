@@ -14,7 +14,7 @@ by risk. Documents and leftover code come last and change no behaviour.
 
 **Spec:** `docs/audits/2026-12-22-full-audit.md`. The finding numbers below are its numbers: read each finding there
 before its task.
-Findings 81 to 102 came later, while the tasks were being done: 81 to 84, 92 and 94 to 102 joined the task of their area, 85
+Findings 81 to 103 came later, while the tasks were being done: 81 to 84, 92 and 94 to 103 joined the task of their area, 85
 to 91 and 93 are task 20.
 
 | Task | What | Findings | Status |
@@ -25,9 +25,9 @@ to 91 and 93 are task 20.
 | 4. Progress and weights | dashboard, notifier, backend | 31, 32 | done (1.201.5, branch claude/optimistic-cannon-4arvod) |
 | 5. Print card and Home | dashboard | 5, 33, 34, 35, 53, 54, 73, 94 | done (1.201.6, branch claude/optimistic-cannon-4arvod) |
 | 6. Shaper, calibration, macros, names with spaces | dashboard, backend | 4, 25, 26, 27, 28 | done (1.201.7, branch claude/optimistic-cannon-4arvod) |
-| 7. Commands say what happened | dashboard, backend | 21, 22, 23, 24, 29, 30, 39, 68 | todo |
-| 8. MQTT and notifier | backend, notifier, dictionaries | 20, 46, 64, 65, 96 | todo |
-| 9. What the monitor learns | backend, recordings page | 10, 11, 12, 13, rest of 63 | todo |
+| 7. Commands say what happened | dashboard, backend | 21, 22, 23, 24, 29, 30, 39, 68 | done (1.201.8, branch claude/optimistic-cannon-4arvod) |
+| 8. MQTT and notifier | backend, notifier, dictionaries | 20, 46, 64, 65, 96, 103 | done (1.201.9, branch claude/optimistic-cannon-4arvod) |
+| 9. What the monitor learns | backend, recordings page | 10, 11, 12, 13, rest of 63 | done (1.201.10, branch claude/optimistic-cannon-4arvod) |
 | 10. Port 80 and HTTPS | `scripts/web_front.py`, backend | 18, 19, 58, 60, 66, 83 | todo |
 | 11. Debian 11 and 13, recovery | backend, `ml/`, scripts, CI | 57, 59, 78 | todo |
 | 12. Forms keep what is typed | dashboard | 40, 41, 69, 92 | todo |

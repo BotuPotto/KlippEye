@@ -48,6 +48,14 @@ check("summary: name, logo, state, file, progress, temperatures", s == {"ok": Tr
 s = pp.summary({"virtual_sdcard": {"progress": 1.7}}, None, "1.61.0")
 check("summary with little known: standby, the logo of KlippEye, progress from the SD card, at most 1, no temperatures", s["state"] == "standby" and s["brand"] == "klippeye" and s["progress"] == 1.0 and s["extruder"] is None and s["name"] == "", s)
 
+# 1.201.9: the time left, the same cases as estimateRemainingSeconds in tests/ui/print_info_test.py
+LEFT = [(600, 0.25, 0, None, 1800), (600, 0.25, 1000, {"filament_total": 3000, "estimated_time": 1800}, 1418), (20, 0.5, 0, None, 20),
+        (600, 0.01, 0, {"estimated_time": 900}, 300), (600, 0.25, 4000, {"filament_total": 3000}, 1800), (2000, 0.5, 0, {"estimated_time": 1800}, 2000),
+        (0, 0, 0, {"estimated_time": 900}, 900), (600, 0, 0, None, None), (600, 1, 0, None, None), (None, None, None, {}, None),
+        (10692, 0.99, 0, {"estimated_time": 14400}, 144)]  # the slicer said 4 h, the print takes 3: at 99 % under 3 minutes
+got = [None if v is None else round(v) for v in (pp.remaining_seconds(*row[:4]) for row in LEFT)]
+check("1.201.9: remaining_seconds: the average of the estimates that apply, else the plain division, else nothing", got == [row[4] for row in LEFT], got)
+
 # 1.201.5: the figure every place shows: the slicer's header and pictures are not print
 META = {"gcode_start_byte": 1000, "gcode_end_byte": 11000}
 

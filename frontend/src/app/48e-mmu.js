@@ -121,9 +121,7 @@ function MmuCard({ onGcode }) {
   const busy = action.toLowerCase() !== "idle";
   const locked = printing || busy || mmu.enabled === false;
   const send = (script, message) => {
-    if (onGcode) onGcode(script);
-    else sendGcode(script).catch((error) => toast.notice(tx("Error: ") + (error.message || error), 5000));
-    toast.action(message || script);
+    (onGcode || runGcode)(script, message || script);
   };
   const loaded = String(mmu.filament || "");
   const chosenGate = chosen !== null ? gates.find((one) => one.gate === chosen) : null;
@@ -222,9 +220,7 @@ function AfcCard({ afc, printing, onGcode }) {
   const locked = printing || busy;
   const message = afc.message && typeof afc.message === "object" ? afc.message : null;
   const send = (script, text) => {
-    if (onGcode) onGcode(script);
-    else sendGcode(script).catch((problem) => toast.notice(tx("Error: ") + (problem.message || problem), 5000));
-    toast.action(text || script);
+    (onGcode || runGcode)(script, text || script);
   };
   const lane = chosen ? units.flatMap((unit) => unit.lanes).find((one) => one.name === chosen) : null;
   return h(

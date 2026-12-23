@@ -8,6 +8,15 @@ POLL_PATHS = ("/printer/objects/query", "/api/printer", "/server/gcode_store", "
               "/api/logs/list", "/server/files/gcodes/", "/api/status", "/server/files/directory",
               "/api/version", "/api/backend/config", "/api/print/snapshot", "/api/app/version", "/api/logos", "/logos/", "/api/auth/status", "/api/recordings", "/api/print/alerts/history", "/api/camera/calibration", "/server/history/", "/server/temperature_store", "/server/job_queue/status", "/server/info", "/machine/device_power/devices", "/machine/timelapse/", "/server/spoolman/")
 
+def print_page_error(e):
+    print("FAIL a script error on the page: " + str(e)[:300], flush=True)
+
+
+def watch_errors(pg):
+    """For a page opened without Page(): a script error fails its test too."""
+    pg.on("pageerror", print_page_error)
+
+
 class Mock:
     def __init__(self, html, port):
         self.port = port
@@ -149,7 +158,13 @@ class Page:
         self.pg = self.ctx.new_page()
         self.errors = []; self.reqs = []; self.dialogs = []; self.inflight = {}; self.last_request = 0.0
         pg = self.pg
-        pg.on("pageerror", lambda e: self.errors.append("pageerror: " + str(e)[:300]))
+        # 1.201.8: a script error on a page fails its test (run_all.sh reads «FAIL » lines); a test that provokes one says so
+        self.page_errors_expected = False
+        def page_error(e):
+            self.errors.append("pageerror: " + str(e)[:300])
+            if not self.page_errors_expected:
+                print_page_error(e)
+        pg.on("pageerror", page_error)
         # the answer "nothing stored yet" of Moonraker's database is a 404 the browser logs by itself: an expected answer, not an error
         expected = lambda m: "/server/database/item" in (m.location or {}).get("url", "") and "404" in m.text
         pg.on("console", lambda m: self.errors.append("console." + m.type + ": " + m.text[:200]) if m.type in ("error", "warning") and not expected(m) else None)

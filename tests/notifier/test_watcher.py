@@ -18,7 +18,11 @@ ITALIAN_TEXTS = {
     "ai_pause": "Difetti di stampa rilevati: controlla e metti in pausa la stampa!",
     "ai_cancel": "Difetti gravi rilevati: controlla e annulla la stampa",
 }
-USER_TEXTS = vn.MESSAGES["en"]  # with no language chosen the notifications are in English
+def text(lang, key):
+    return vn.message_text({}, lang, key)
+
+
+USER_TEXTS = vn.MESSAGES  # with no language chosen the notifications are in English
 RUNOUT = "echo: O2S: Printer paused due to filament runout!"
 
 def cfg(**over):
@@ -44,42 +48,44 @@ class Sim:
 def ai(key, action): return vn.AiVerdict(key=key, action=action)
 
 # --------------------------------------------------------------------------------------------------- the texts
-ok("the Italian texts are exactly the ones asked for", all(vn.MESSAGES["it"][k] == v for k, v in ITALIAN_TEXTS.items()), {k: vn.MESSAGES["it"][k] for k in ITALIAN_TEXTS if vn.MESSAGES["it"][k] != ITALIAN_TEXTS[k]})
+ok("the Italian texts are exactly the ones asked for", all(text("it", k) == v for k, v in ITALIAN_TEXTS.items()), {k: text("it", k) for k in ITALIAN_TEXTS if text("it", k) != ITALIAN_TEXTS[k]})
 # the dashboard lists the same texts (Settings -> Notifications) in the same languages
 import re as _re
 _root = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..")
 _dash = dict(_re.findall(r'id: "(\w+)", title: [^}]*?text: txn\("([^"]+)"\)', open(os.path.join(_root, "frontend", "src", "app", "16-settings.js"), encoding="utf-8").read()))
 _it = json.load(open(os.path.join(_root, "frontend", "src", "i18n", "it.json"), encoding="utf-8"))
-ok("the dashboard shows the same English texts the service sends", len(_dash) == 9 and all(vn.MESSAGES["en"][k] == v for k, v in _dash.items()), _dash)
-ok("... and the same Italian ones", all(_it.get(v) == vn.MESSAGES["it"][k] for k, v in _dash.items()), {k: _it.get(v) for k, v in _dash.items()})
+ok("the dashboard shows the same English texts the service sends", len(_dash) == 9 and all(vn.MESSAGES[k] == v for k, v in _dash.items()), _dash)
+ok("... and the same Italian ones", all(_it.get(v) == text("it", k) for k, v in _dash.items()), {k: _it.get(v) for k, v in _dash.items()})
 _rules = dict(_re.findall(r'id: "(\w+)", title: [^}]*?defaultText: txn\("([^"]+)"\)', open(os.path.join(_root, "frontend", "src", "app", "16-settings.js"), encoding="utf-8").read()))
-ok("1.7: the dashboard's defaults of your own notifications are the service's (English)", sorted(_rules) == sorted(vn.RULE_KINDS) and all(vn.MESSAGES["en"]["rule_" + k] == v for k, v in _rules.items()), _rules)
-ok("... and Italian", all(_it.get(v) == vn.MESSAGES["it"]["rule_" + k] for k, v in _rules.items()), {k: _it.get(v) for k, v in _rules.items()})
+ok("1.7: the dashboard's defaults of your own notifications are the service's (English)", sorted(_rules) == sorted(vn.RULE_KINDS) and all(vn.MESSAGES["rule_" + k] == v for k, v in _rules.items()), _rules)
+ok("... and Italian", all(_it.get(v) == text("it", "rule_" + k) for k, v in _rules.items()), {k: _it.get(v) for k, v in _rules.items()})
 _es = json.load(open(os.path.join(_root, "frontend", "src", "i18n", "es.json"), encoding="utf-8"))
-ok("1.86: ... and Spanish", all(_es.get(v) == vn.MESSAGES["es"][k] for k, v in _dash.items()) and all(_es.get(v) == vn.MESSAGES["es"]["rule_" + k] for k, v in _rules.items()),
-   {k: (_es.get(v), vn.MESSAGES["es"][k]) for k, v in _dash.items() if _es.get(v) != vn.MESSAGES["es"][k]})
+ok("1.86: ... and Spanish", all(_es.get(v) == text("es", k) for k, v in _dash.items()) and all(_es.get(v) == text("es", "rule_" + k) for k, v in _rules.items()),
+   {k: (_es.get(v), text("es", k)) for k, v in _dash.items() if _es.get(v) != text("es", k)})
 _de = json.load(open(os.path.join(_root, "frontend", "src", "i18n", "de.json"), encoding="utf-8"))
-ok("1.87: ... and German", all(_de.get(v) == vn.MESSAGES["de"][k] for k, v in _dash.items()) and all(_de.get(v) == vn.MESSAGES["de"]["rule_" + k] for k, v in _rules.items()),
-   {k: (_de.get(v), vn.MESSAGES["de"][k]) for k, v in _dash.items() if _de.get(v) != vn.MESSAGES["de"][k]})
+ok("1.87: ... and German", all(_de.get(v) == text("de", k) for k, v in _dash.items()) and all(_de.get(v) == text("de", "rule_" + k) for k, v in _rules.items()),
+   {k: (_de.get(v), text("de", k)) for k, v in _dash.items() if _de.get(v) != text("de", k)})
 _fr = json.load(open(os.path.join(_root, "frontend", "src", "i18n", "fr.json"), encoding="utf-8"))
-ok("1.88: ... and French", all(_fr.get(v) == vn.MESSAGES["fr"][k] for k, v in _dash.items()) and all(_fr.get(v) == vn.MESSAGES["fr"]["rule_" + k] for k, v in _rules.items()),
-   {k: (_fr.get(v), vn.MESSAGES["fr"][k]) for k, v in _dash.items() if _fr.get(v) != vn.MESSAGES["fr"][k]})
+ok("1.88: ... and French", all(_fr.get(v) == text("fr", k) for k, v in _dash.items()) and all(_fr.get(v) == text("fr", "rule_" + k) for k, v in _rules.items()),
+   {k: (_fr.get(v), text("fr", k)) for k, v in _dash.items() if _fr.get(v) != text("fr", k)})
 _pt = json.load(open(os.path.join(_root, "frontend", "src", "i18n", "pt.json"), encoding="utf-8"))
-ok("1.95: ... and Portuguese (Brazil)", all(_pt.get(v) == vn.MESSAGES["pt"][k] for k, v in _dash.items()) and all(_pt.get(v) == vn.MESSAGES["pt"]["rule_" + k] for k, v in _rules.items()),
-   {k: (_pt.get(v), vn.MESSAGES["pt"][k]) for k, v in _dash.items() if _pt.get(v) != vn.MESSAGES["pt"][k]})
+ok("1.95: ... and Portuguese (Brazil)", all(_pt.get(v) == text("pt", k) for k, v in _dash.items()) and all(_pt.get(v) == text("pt", "rule_" + k) for k, v in _rules.items()),
+   {k: (_pt.get(v), text("pt", k)) for k, v in _dash.items() if _pt.get(v) != text("pt", k)})
 _pl = json.load(open(os.path.join(_root, "frontend", "src", "i18n", "pl.json"), encoding="utf-8"))
-ok("1.96: ... and Polish", all(_pl.get(v) == vn.MESSAGES["pl"][k] for k, v in _dash.items()) and all(_pl.get(v) == vn.MESSAGES["pl"]["rule_" + k] for k, v in _rules.items()),
-   {k: (_pl.get(v), vn.MESSAGES["pl"][k]) for k, v in _dash.items() if _pl.get(v) != vn.MESSAGES["pl"][k]})
+ok("1.96: ... and Polish", all(_pl.get(v) == text("pl", k) for k, v in _dash.items()) and all(_pl.get(v) == text("pl", "rule_" + k) for k, v in _rules.items()),
+   {k: (_pl.get(v), text("pl", k)) for k, v in _dash.items() if _pl.get(v) != text("pl", k)})
 _zh = json.load(open(os.path.join(_root, "frontend", "src", "i18n", "zh.json"), encoding="utf-8"))
-ok("1.97: ... and Simplified Chinese", all(_zh.get(v) == vn.MESSAGES["zh"][k] for k, v in _dash.items()) and all(_zh.get(v) == vn.MESSAGES["zh"]["rule_" + k] for k, v in _rules.items()),
-   {k: (_zh.get(v), vn.MESSAGES["zh"][k]) for k, v in _dash.items() if _zh.get(v) != vn.MESSAGES["zh"][k]})
+ok("1.97: ... and Simplified Chinese", all(_zh.get(v) == text("zh", k) for k, v in _dash.items()) and all(_zh.get(v) == text("zh", "rule_" + k) for k, v in _rules.items()),
+   {k: (_zh.get(v), text("zh", k)) for k, v in _dash.items() if _zh.get(v) != text("zh", k)})
 _ru = json.load(open(os.path.join(_root, "frontend", "src", "i18n", "ru.json"), encoding="utf-8"))
-ok("1.98: ... and Russian", all(_ru.get(v) == vn.MESSAGES["ru"][k] for k, v in _dash.items()) and all(_ru.get(v) == vn.MESSAGES["ru"]["rule_" + k] for k, v in _rules.items()),
-   {k: (_ru.get(v), vn.MESSAGES["ru"][k]) for k, v in _dash.items() if _ru.get(v) != vn.MESSAGES["ru"][k]})
+ok("1.98: ... and Russian", all(_ru.get(v) == text("ru", k) for k, v in _dash.items()) and all(_ru.get(v) == text("ru", "rule_" + k) for k, v in _rules.items()),
+   {k: (_ru.get(v), text("ru", k)) for k, v in _dash.items() if _ru.get(v) != text("ru", k)})
 _uk = json.load(open(os.path.join(_root, "frontend", "src", "i18n", "uk.json"), encoding="utf-8"))
-ok("1.99: ... and Ukrainian", all(_uk.get(v) == vn.MESSAGES["uk"][k] for k, v in _dash.items()) and all(_uk.get(v) == vn.MESSAGES["uk"]["rule_" + k] for k, v in _rules.items()),
-   {k: (_uk.get(v), vn.MESSAGES["uk"][k]) for k, v in _dash.items() if _uk.get(v) != vn.MESSAGES["uk"][k]})
-ok("every language has every text", all(set(texts) == set(vn.MESSAGES["en"]) and all(texts.values()) for texts in vn.MESSAGES.values()), {k: set(vn.MESSAGES["en"]) ^ set(t) for k, t in vn.MESSAGES.items()})
+ok("1.99: ... and Ukrainian", all(_uk.get(v) == text("uk", k) for k, v in _dash.items()) and all(_uk.get(v) == text("uk", "rule_" + k) for k, v in _rules.items()),
+   {k: (_uk.get(v), text("uk", k)) for k, v in _dash.items() if _uk.get(v) != text("uk", k)})
+_same = {(lang, k) for lang in ("nl", "cs", "ja", "tr") for k in vn.MESSAGES if k != "rule_line" and text(lang, k) == vn.MESSAGES[k]}
+ok("1.201.9: every message is written in Dutch, Czech, Japanese and Turkish", not _same, sorted(_same))
+ok("... and the dashboard's choice of one of them is kept", [vn.dash_settings({"language": l})["language"] for l in ("nl", "cs", "ja", "tr", "xx")] == ["nl", "cs", "ja", "tr", None])
 
 # --------------------------------------------------------------------------------------------------- starting up says nothing
 s = Sim(); s.lines = [(1.0, RUNOUT)]; s.state = "complete"; s.ai = ai("old", "CANCEL")
@@ -213,7 +219,7 @@ ok("message: topic, title and body", msg["topic"] == "klippeye-abc" and msg["not
 ok("message: high priority, channel 'allarmi', tag and collapse key = kind, ttl 6 h", msg["android"]["priority"] == "HIGH" and msg["android"]["notification"]["channel_id"] == "allarmi" and msg["android"]["notification"]["tag"] == "runout" and msg["android"]["collapse_key"] == "runout" and msg["android"]["ttl"] == "21600s", msg["android"])
 ok("message: channels by kind", {k: vn.build_message(cfg(topic="t"), vn.Notice(k, "x"))["message"]["android"]["notification"]["channel_id"] for k in vn.KIND_CHANNEL} == vn.KIND_CHANNEL)
 AUTO_ONLY = {"ai_pause_auto", "ai_cancel_auto", "error_detail", "phase_done_change", "phase_failed", "phase_stopped", "phase_broken", "phase_verify_done", "phase_verify_change", "phase_verify_failed", "phase_verify_stopped"} | {"rule_" + k for k in vn.RULE_KINDS}
-ok("every kind has a channel (the 'automatically' texts belong to the AI kinds, the 1.7 texts to error and to your own)", set(vn.DEFAULT_MESSAGES) - AUTO_ONLY == set(vn.KIND_CHANNEL) - {"custom", "custom_high"} and AUTO_ONLY <= set(vn.DEFAULT_MESSAGES))
+ok("every kind has a channel (the 'automatically' texts belong to the AI kinds, the 1.7 texts to error and to your own)", set(vn.MESSAGES) - AUTO_ONLY == set(vn.KIND_CHANNEL) - {"custom", "custom_high"} and AUTO_ONLY <= set(vn.MESSAGES))
 
 # --------------------------------------------------------------------------------------------------- config
 c = vn.merge(vn.DEFAULT_CONFIG, {"messages": {"complete": "Ok"}, "events": {"paused": False}, "topic": "t"})
@@ -344,25 +350,25 @@ s = printing2(); s.settings = doc(autoPause=True)
 k = s.step(ai=verdict("a", "PAUSE"))
 ok("auto pause ON: a PAUSE verdict asks for a pause, and no notice goes out yet", k == [] and s.actions == ["pause"], (k, s.actions))
 s.w.report_action("pause", True); s.step(state="paused", dt=0.1); k = s.step(dt=0.1)
-ok("... when it is done the notice says it was done automatically (the ai_pause kind, the 'automatically' text)", [x for x in s.log if x[1] == "ai_pause"] and s.log[-1][2] == vn.DEFAULT_MESSAGES["ai_pause_auto"] and s.log[-1][1] == "ai_pause", s.log)
+ok("... when it is done the notice says it was done automatically (the ai_pause kind, the 'automatically' text)", [x for x in s.log if x[1] == "ai_pause"] and s.log[-1][2] == vn.MESSAGES["ai_pause_auto"] and s.log[-1][1] == "ai_pause", s.log)
 s.step(dt=10); s.step(dt=10)
 ok("... and the plain 'Printer paused' is NOT sent on top (the pause was ours)", [x[1] for x in s.log] == ["ai_pause"], s.log)
 ok("... and the dashboard is told what happened", s.w.last_action and s.w.last_action["kind"] == "pause" and s.w.last_action["ok"] is True, s.w.last_action)
 s.step(state="printing"); n = len(s.actions)
 s.step(ai=verdict("b", "PAUSE"), dt=200)
-ok("... once per print: after the person resumed, a new PAUSE verdict only notifies", s.actions == ["pause"] and [x[1] for x in s.log][-1] == "ai_pause" and s.log[-1][2] == vn.DEFAULT_MESSAGES["ai_pause"], (s.actions, s.log[-1]))
+ok("... once per print: after the person resumed, a new PAUSE verdict only notifies", s.actions == ["pause"] and [x[1] for x in s.log][-1] == "ai_pause" and s.log[-1][2] == vn.MESSAGES["ai_pause"], (s.actions, s.log[-1]))
 s.step(state="complete"); s.step(state="printing"); s.step(ai=vn.AiVerdict(key="z", action="CONTINUE")); k = s.step(ai=verdict("c", "PAUSE"), dt=200)
 ok("... and in the next print it is available again", s.actions == ["pause", "pause"], s.actions)
 
 s = printing2(); s.settings = doc(autoPause=True)
 s.step(ai=verdict("a", "PAUSE")); s.w.report_action("pause", False); k = s.step(dt=0.1)
-ok("auto pause that FAILS (print still going): the ordinary notice goes out, so the person acts", k == ["ai_pause"] and s.log[-1][2] == vn.DEFAULT_MESSAGES["ai_pause"], s.log)
+ok("auto pause that FAILS (print still going): the ordinary notice goes out, so the person acts", k == ["ai_pause"] and s.log[-1][2] == vn.MESSAGES["ai_pause"], s.log)
 k = s.step(ai=verdict("b", "PAUSE"), dt=200)
 ok("... and the next verdict may try again", s.actions == ["pause", "pause"], s.actions)
 
 s = printing2(); s.settings = doc(autoPause=True)
 s.step(ai=verdict("a", "PAUSE")); s.step(state="paused", dt=0.1); s.w.report_action("pause", False); s.step(dt=0.1)
-ok("auto pause: Klipper answered with an error but the print IS paused -> counts as done", s.log[-1][2] == vn.DEFAULT_MESSAGES["ai_pause_auto"], s.log)
+ok("auto pause: Klipper answered with an error but the print IS paused -> counts as done", s.log[-1][2] == vn.MESSAGES["ai_pause_auto"], s.log)
 
 s = printing2(); s.settings = doc()
 s.step(ai=verdict("a", "PAUSE")); s.step(ai=verdict("b", "CANCEL"), dt=200)
@@ -374,7 +380,7 @@ ok("auto cancel only: a PAUSE verdict is NOT cancelled (just notified)", s.actio
 k = s.step(ai=verdict("b", "CANCEL"), dt=200)
 ok("auto cancel ON: a CANCEL verdict asks for the cancel, no notice yet", s.actions == ["cancel"] and k == [], (s.actions, k))
 s.step(state="cancelled", dt=0.1); s.w.report_action("cancel", True); s.step(dt=0.1)
-ok("... then: the 'automatically' text, and no plain 'Print cancelled!' on top", [x[1] for x in s.log] == ["ai_pause", "ai_cancel"] and s.log[-1][2] == vn.DEFAULT_MESSAGES["ai_cancel_auto"], s.log)
+ok("... then: the 'automatically' text, and no plain 'Print cancelled!' on top", [x[1] for x in s.log] == ["ai_pause", "ai_cancel"] and s.log[-1][2] == vn.MESSAGES["ai_cancel_auto"], s.log)
 s.step(dt=10)
 
 s = printing2(); s.settings = doc(autoPause=True)
@@ -382,7 +388,7 @@ s.step(ai=verdict("a", "CANCEL"))
 ok("auto pause only: a CANCEL verdict pauses (the careful half) instead of cancelling", s.actions == ["pause"], s.actions)
 s.step(state="paused", dt=0.1); s.w.report_action("pause", True); s.step(dt=0.1)
 k = s.step(ai=verdict("b", "CANCEL"), dt=200)
-ok("... and when it still says CANCEL the person is told, nothing is cancelled", s.actions == ["pause"] and k == ["ai_cancel"] and s.log[-1][2] == vn.DEFAULT_MESSAGES["ai_cancel"], (s.actions, s.log[-1]))
+ok("... and when it still says CANCEL the person is told, nothing is cancelled", s.actions == ["pause"] and k == ["ai_cancel"] and s.log[-1][2] == vn.MESSAGES["ai_cancel"], (s.actions, s.log[-1]))
 
 s = printing2(); s.settings = doc(autoPause=True, autoCancel=True)
 s.step(ai=verdict("a", "CANCEL"))
@@ -546,7 +552,7 @@ ok("a print ending in error: the last !! line of the console", s.step(state="err
 s = Sim(language="it"); s.step(); s.info = {"klippy_message": "Lost communication with MCU 'mcu'"}
 ok("... in Italian", s.step(klippy="error") == ["error"] and s.log[-1][2] == "Stampante in errore: Lost communication with MCU 'mcu'", s.log[-1:])
 s = Sim(); s.step(); s.info = {}
-ok("... no message known: the usual text", s.step(klippy="shutdown") == ["error"] and s.log[-1][2] == vn.MESSAGES["en"]["error"])
+ok("... no message known: the usual text", s.step(klippy="shutdown") == ["error"] and s.log[-1][2] == vn.MESSAGES["error"])
 s = Sim(); s.settings = {"notify": {"texts": {"complete": "{file} pronto in {elapsed}!", "error": "Guasto: {message}"}}}
 s.info = {"file": "parts/Benchy_0.2mm.gcode", "print_duration": 3725, "progress": 1.0}
 s.step(); s.step(state="printing")
@@ -588,10 +594,31 @@ ok("a new print: the rules go out again (half, layer, little time left)", sorted
 msg = vn.build_message(cfg(topic="t"), vn.Notice("custom_high", "x"))
 ok("your own notifications: channel 'avvisi', the important ones 'allarmi'; ntfy priority 4 / 5", vn.KIND_CHANNEL["custom"] == "avvisi" and msg["message"]["android"]["notification"]["channel_id"] == "allarmi" and vn.KIND_NTFY["custom"][0] == 4 and vn.KIND_NTFY["custom_high"][0] == 5)
 ok("printer_info reads Moonraker's objects", vn.printer_info({"print_stats": {"filename": "a.gcode", "print_duration": 10.5, "info": {"current_layer": 4, "total_layer": 9}, "message": "x"}, "virtual_sdcard": {"progress": 0.25}, "extruder": {"temperature": 200.1, "target": 210}, "heater_bed": {"temperature": 60, "target": 60}})
-   == {"file": "a.gcode", "print_duration": 10.5, "progress": 0.25, "layer": 4, "total_layers": 9, "print_message": "x", "heaters": {"extruder": (200.1, 210.0), "heater_bed": (60.0, 60.0)}})
+   == {"file": "a.gcode", "print_duration": 10.5, "progress": 0.25, "layer": 4, "total_layers": 9, "print_message": "x", "filament_used": None, "metadata": {}, "heaters": {"extruder": (200.1, 210.0), "heater_bed": (60.0, 60.0)}})
 _found = {"print_stats": {"filename": "a.gcode"}, "virtual_sdcard": {"progress": 0.56, "file_position": 5600}, "display_status": {"progress": 0.56}}
 ok("1.201.5: the notifier's progress counts from the first byte of G-code", vn.printer_info(_found, {"gcode_start_byte": 5600, "gcode_end_byte": 10000})["progress"] == 0, vn.printer_info(_found, {"gcode_start_byte": 5600, "gcode_end_byte": 10000}))
 ok("... without metadata, Klipper's", vn.printer_info(_found)["progress"] == 0.56)
+
+# 1.201.9: the time left is the page's (the average of file, filament and slicer), in the notices and in the rule
+_left = {"file": "a.gcode", "print_duration": 599, "progress": 0.25, "filament_used": 1000, "metadata": {"filament_total": 2000, "estimated_time": 1198}}
+s = Sim(); s.info = {}; s.settings = {"notify": {"rules": [{"id": "r", "kind": "remaining", "value": 20, "on": True}]}}
+s.step(); s.step(state="printing"); s.info = dict(_left)
+s.step()  # file 1797 s, filament 599 s, slicer 599 s (weighs 0.75): 1035 s, where the file alone says 30 minutes
+ok("1.201.9: «20 minutes left» goes out when Home shows it, not when the file's progress alone does", s.log and s.log[-1][2] == "a: about 17 min left", s.log)
+ok("... seconds read as on the page: 599 s is «9 min», never «0 min»", vn.duration_text(599) == "9 min" and vn.duration_text(20) == "1 min" and vn.duration_text(3725) == "1h 02m", (vn.duration_text(599), vn.duration_text(20)))
+_pi = vn.printer_info({"print_stats": {"filament_used": 12.5}}, {"estimated_time": 60})
+ok("... printer_info carries the filament used and the metadata", _pi["filament_used"] == 12.5 and _pi["metadata"] == {"estimated_time": 60}, _pi)
+
+# 1.201.9: the slicer said 4 h, the print takes 3: the rule still goes out near the end
+s = Sim(); s.info = {}; s.settings = {"notify": {"rules": [{"id": "r", "kind": "remaining", "value": 10, "on": True}]}}
+s.step(); s.step(state="printing"); s.info = {"file": "a.gcode", "print_duration": 5400, "progress": 0.5, "metadata": {"estimated_time": 14400}}
+s.step(); _early = list(s.log)
+s.info.update(print_duration=10368, progress=0.96)  # 7 minutes from the end; the plain average said 37
+s.step()
+ok("1.201.9: «10 minutes left» goes out near the end of a print the slicer expected to be longer", _early == [] and s.log and s.log[-1][2] == "a: about 9 min left", (_early, s.log))
+
+# 1.201.9: a Chinese colon with nothing after it goes
+ok("1.201.9: «打印已开始：» with no file loses the colon; with one it keeps it", vn.fill("打印已开始：{file}", {}) == "打印已开始" and vn.fill("打印已开始：{file}", {"file": "a"}) == "打印已开始：a", vn.fill("打印已开始：{file}", {}))
 
 # ---- 1.141.0: queue prints, announced automatic pauses, the local model's verdict alone
 def step_file(s, file, ai=None, state="printing", dt=2.0):
@@ -656,7 +683,7 @@ def blind_for(s, seconds, blind=True, **kw):
 s = Sim2(); blind_step(s, False, state="standby"); blind_step(s, False)
 ok("1.157.0: blind for less than the wait: no notice", blind_for(s, vn.BLIND_AFTER_S - 10) == [], s.log)
 ok("... a short blindness that ends is not told, and its timer starts again", blind_for(s, 5, blind=False) == [] and blind_for(s, vn.BLIND_AFTER_S - 10) == [])
-ok("... blind for the whole wait: one notice, in English", blind_for(s, 20) == ["monitor_blind"] and s.log[-1][2] == vn.MESSAGES["en"]["monitor_blind"], s.log)
+ok("... blind for the whole wait: one notice, in English", blind_for(s, 20) == ["monitor_blind"] and s.log[-1][2] == vn.MESSAGES["monitor_blind"], s.log)
 ok("... no repeat while it stays blind", blind_for(s, 600) == [])
 ok("... and one 'sees again' notice when it recovers, once", blind_step(s, False) == ["monitor_back"] and blind_for(s, 60, blind=False) == [])
 s = Sim2(); blind_step(s, False, state="standby"); blind_step(s, False); blind_for(s, vn.BLIND_AFTER_S + 10)
@@ -668,7 +695,7 @@ ok("... a backend that cannot be read (None) neither tells nor resets", blind_st
 ok("... it never asks the printer to do anything", s.w.take_actions() == [])
 s = Sim2(events={"monitor_blind": False}); blind_step(s, False, state="standby"); blind_step(s, False)
 ok("... it can be switched off in notifier.json (events)", blind_for(s, vn.BLIND_AFTER_S + 20) == [], s.log)
-ok("... both texts exist in every language, with no placeholder", all(vn.MESSAGES[l].get(k) and "{" not in vn.MESSAGES[l][k] for l in vn.MESSAGES for k in ("monitor_blind", "monitor_back")))
+ok("... both texts exist in every language, with no placeholder", all(text(l, k) and "{" not in text(l, k) for l in vn.LANGUAGES for k in ("monitor_blind", "monitor_back")))
 _real = vn.http_json
 try:
     for _text, _want in (("no picture from the camera", True), ("Moonraker does not answer", True), ("scanning", False)):
@@ -696,9 +723,9 @@ ok("1.180.0: the first reading, with a run already finished, sends nothing", pha
 run = {"mode": "calibrate", "finished": 200.0, "ok": True, "report": "verify-1.json"}
 ok("... a new 'finished' sends one phase_done with the figure", phase_step(s, phase(last_run=run), "\u221284 %") == ["phase_done"] and s.log[-1][2] == "Phase correction: calibration finished, motor vibration \u221284 %", s.log)
 ok("... the same run again sends nothing", phase_step(s, phase(last_run=run), "\u221284 %") == [])
-ok("... a calibration with no verify report: the plain text", phase_step(s, phase(last_run={"mode": "calibrate", "finished": 300.0, "ok": True})) == ["phase_done"] and s.log[-1][2] == vn.MESSAGES["en"]["phase_done"], s.log)
+ok("... a calibration with no verify report: the plain text", phase_step(s, phase(last_run={"mode": "calibrate", "finished": 300.0, "ok": True})) == ["phase_done"] and s.log[-1][2] == vn.MESSAGES["phase_done"], s.log)
 ok("... a failed run says why", phase_step(s, phase(last_run={"finished": 400.0, "ok": False, "error": "no accelerometer"})) == ["phase_done"] and s.log[-1][2] == "Phase correction: calibration failed: no accelerometer", s.log)
-ok("... a stopped run says so", phase_step(s, phase(last_run={"finished": 500.0, "ok": False, "stopped": True})) == ["phase_done"] and s.log[-1][2] == vn.MESSAGES["en"]["phase_stopped"], s.log)
+ok("... a stopped run says so", phase_step(s, phase(last_run={"finished": 500.0, "ok": False, "stopped": True})) == ["phase_done"] and s.log[-1][2] == vn.MESSAGES["phase_stopped"], s.log)
 ok("... profile_ok true to false: one phase_off with the motor and the problem", phase_step(s, phase(last_run={"finished": 500.0, "stopped": True}, profile_ok=False, profile_problems={"stepper_y": ["mres 2->3"]})) == ["phase_off"] and s.log[-1][2] == "Phase correction switched off for stepper_y: mres 2->3", s.log)
 ok("... and only once", phase_step(s, phase(last_run={"finished": 500.0, "stopped": True}, profile_ok=False, profile_problems={"stepper_y": ["mres 2->3"]})) == [])
 ok("... broken from null to a text: one phase_off", phase_step(s, phase(last_run={"finished": 500.0, "stopped": True}, profile_ok=False, broken="stepper table missing")) == ["phase_off"] and s.log[-1][2] == "Phase correction switched off: stepper table missing", s.log)
@@ -736,7 +763,7 @@ s = Sim(events={"phase_done": False})
 phase_step(s, phase(1.0))
 ok("... both events have a switch, on by default: phase_done off says nothing, phase_off still goes", phase_step(s, phase(2.0, profile_ok=False)) == ["phase_off"] and vn.DEFAULT_CONFIG["events"]["phase_done"] is True and vn.DEFAULT_CONFIG["events"]["phase_off"] is True)
 ok("... the figure is read from the verify report, each motor named when there are several", vn.phase_change_text(_report).startswith("stepper_x \u221286 %, stepper_y") and vn.phase_change_text({"by_arm": {"on": {"stepper_x": {"disp_harm": {"total": {"change": -0.84}}}}}}) == "\u221284 %" and vn.phase_change_text({}) is None)
-ok("... the texts exist in every language", all(vn.MESSAGES[l].get(k) for l in vn.MESSAGES for k in ("phase_done", "phase_done_change", "phase_failed", "phase_stopped", "phase_off", "phase_broken", "phase_verify_done", "phase_verify_change", "phase_verify_failed", "phase_verify_stopped")))
+ok("... the texts exist in every language", all(l == "en" or text(l, k) != vn.MESSAGES[k] for l in vn.LANGUAGES for k in ("phase_done", "phase_done_change", "phase_failed", "phase_stopped", "phase_off", "phase_broken", "phase_verify_done", "phase_verify_change", "phase_verify_failed", "phase_verify_stopped")))
 
 # 1.175.0: server.json next to notifier.json (install.sh --moonraker / --instance --port) gives the default addresses
 import tempfile as _tf

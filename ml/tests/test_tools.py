@@ -395,5 +395,8 @@ check("1.198.22: a manifest's old pasted rows (in their piece's group) are found
 check("1.198.19: paste() gives each new row the group of its target picture",
       pasted and all(r[2] in {b[2] for b in base} for r in pasted), [r[2] for r in pasted])
 
+_unknown = {"outcome": "failed", "failed_at": None, "scored": [(0, .9), (3600, .1)]}
+check("1.201.10: a failed print without the moment is left out of the count: caught or not cannot be said",
+      evaluate.count([_unknown], lambda scored: [5]) == (0.0, 0, 0.0, 0, 0, None), evaluate.count([_unknown], lambda scored: [5]))
 print("%d FAIL" % len(FAILS))
 sys.exit(1 if FAILS else 0)

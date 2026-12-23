@@ -85,7 +85,7 @@ with sync_playwright() as p:
     P.close()
 
     mock.reset()
-    mock.set(queue_on=True, queue_state="paused")
+    mock.set(queue_on=True, queue_state="paused", queue_automatic=True)
     P = Page(b, mock, 390, 844)
     CUR[0] = P
     P.goto("files", 2200)
@@ -128,7 +128,7 @@ with sync_playwright() as p:
 
     # a free printer and a running queue: it says the first one starts at once
     mock.reset()
-    mock.set(queue_on=True, queue_state="ready")
+    mock.set(queue_on=True, queue_state="ready", queue_automatic=True)
     P = Page(b, mock, 390, 844)
     CUR[0] = P
     P.goto("files", 2200)
@@ -140,7 +140,7 @@ with sync_playwright() as p:
 
     # computer
     mock.reset()
-    mock.set(queue_on=True, queue_state="paused", queue=[{"filename": C, "job_id": "0000000001", "time_added": time.time() - 600}])
+    mock.set(queue_on=True, queue_state="paused", queue_automatic=True, queue=[{"filename": C, "job_id": "0000000001", "time_added": time.time() - 600}])
     P = Page(b, mock, 1440, 900)
     CUR[0] = P
     P.goto("files", 2400)
@@ -151,6 +151,62 @@ with sync_playwright() as p:
     P.pg.screenshot(path=out + "/desktop.png")
     ok("desktop: no page errors", not errs(P), errs(P)[:2])
     P.close()
+    # ---- 1.201.8: automatic_transition off (Moonraker's default): each job waits for the person, nothing starts by itself
+    job = lambda uid, name: {"filename": name, "job_id": "%010d" % uid, "time_added": time.time() - 600}
+    mock.reset()
+    mock.set(queue_on=True, printing=True, queue=[job(1, B), job(2, V)])
+    P = Page(b, mock, 320, 700, wide_font=True)
+    CUR[0] = P
+    P.goto("files", 2400)
+    start = P.pg.locator(".queue-start")
+    card = P.pg.locator(".queue-card")
+    ok("1.201.8: off: no «Running», no «Paused», the jobs wait for the person", wait_until(lambda: "Ogni lavoro ti aspetta" in card.inner_text()) and "esecuzione" not in card.inner_text() and P.pg.locator(".queue-pause").count() == 0, card.inner_text())
+    mock.set(queue_automatic=True, webhooks="shutdown")   # switched on in moonraker.conf, then the restart
+    P.pg.wait_for_timeout(6000)
+    mock.set(webhooks="ready")
+    ok("1.201.8: the setting is read again when Klipper is back", wait_until(lambda: "Ogni lavoro ti aspetta" not in card.inner_text(), 20), card.inner_text())
+    mock.set(queue_automatic=False, webhooks="shutdown")
+    P.pg.wait_for_timeout(6000)
+    mock.set(webhooks="ready")
+    wait_until(lambda: "Ogni lavoro ti aspetta" in card.inner_text(), 20)
+    ok("... «Print the next one» waits while a job prints", start.inner_text().strip() == "Stampa il prossimo" and wait_until(start.is_disabled) and start.evaluate("e => e.scrollWidth <= e.clientWidth + 1"), start.inner_text())
+    mock.set(printing=False)
+    ok("... and can be tapped when the printer is idle", wait_until(lambda: not start.is_disabled(), 12))
+    start.click()
+    ok("... it starts one job", wait_until(lambda: queued() == [V]) and state()["queue_log"].count("START") == 1, (queued(), state()["queue_log"]))
+    mock.set(printing=False)
+    long_press(P, "Benchy")
+    P.pg.locator(".file-action", has_text="Aggiungi alla coda").click()
+    dialog = P.pg.locator(".queue-add")
+    ok("... adding: no «Add and print»", wait_until(lambda: "Stampa il prossimo" in dialog.inner_text()) and dialog.locator(".queue-add__confirm").inner_text() == "Aggiungi", dialog.inner_text())
+    P.close()
+
+    mock.reset()
+    mock.set(queue_on=True, queue=[job(1, B)])
+    P = Page(b, mock, 320, 700, wide_font=True)
+    CUR[0] = P
+    P.goto("home", 3000)
+    home = P.pg.locator("[data-home-queue-start]")
+    ok("... Home at 320 px: «Print the next one», inside the card", wait_until(lambda: home.get_attribute("aria-label") == "Stampa il prossimo") and P.pg.evaluate("() => document.documentElement.scrollWidth <= document.documentElement.clientWidth") and home.evaluate("e => e.scrollWidth <= e.clientWidth + 1"))
+    P.pg.locator("[data-home-queue]").screenshot(path=out + "/home320.png")
+    P.close()
+
+    # ---- 1.201.8: «Down» while another row is leaving moves the row that was tapped
+    mock.reset()
+    mock.set(queue_on=True, queue_automatic=True, queue_state="paused", queue=[job(1, B), job(2, V), job(3, C)])
+    P = Page(b, mock, 390, 844)
+    CUR[0] = P
+    P.goto("files", 2400)
+    wait_until(lambda: len(names(P)) == 3)
+    P.pg.evaluate("""() => new Promise((done) => {
+        const rows = () => [...document.querySelectorAll('.queue-row')];
+        rows()[0].querySelector('[aria-label="Rimuovi dalla coda"]').click();
+        const tap = () => document.querySelector('.queue-row.is-leaving') ? (rows()[1].querySelector('[aria-label="Giù"]').click(), done()) : requestAnimationFrame(tap);
+        tap();
+    })""")
+    ok("1.201.8: «Down» while a row above leaves moves the row that was tapped", wait_until(lambda: queued() == [C, V]), queued())
+    P.close()
+
     # 1.79: «Rileggi il file» in the file's menu: Moonraker reads its metadata again
     mock.reset()
     P = Page(b, mock, 390, 844)
