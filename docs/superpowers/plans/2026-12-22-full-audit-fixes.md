@@ -14,7 +14,7 @@ by risk. Documents and leftover code come last and change no behaviour.
 
 **Spec:** `docs/audits/2026-12-22-full-audit.md`. The finding numbers below are its numbers: read each finding there
 before its task.
-Findings 81 to 101 came later, while the tasks were being done: 81 to 84, 92 and 94 to 101 joined the task of their area, 85
+Findings 81 to 102 came later, while the tasks were being done: 81 to 84, 92 and 94 to 102 joined the task of their area, 85
 to 91 and 93 are task 20.
 
 | Task | What | Findings | Status |
@@ -33,7 +33,7 @@ to 91 and 93 are task 20.
 | 12. Forms keep what is typed | dashboard | 40, 41, 69, 92 | todo |
 | 13. Pages that tell the truth, lightness | dashboard | 36, 37, 38, 42, 43, 44, 45, 70, 98 | todo |
 | 14. Languages | dashboard, backend, `i18n.py` | 47, 48, 49, 50, 71, 81, 97, 101 | todo |
-| 15. The look | dashboard CSS | 51, 52, 55, 56, 72, 74, 95, 99, 100 | todo |
+| 15. The look | dashboard CSS | 51, 52, 55, 56, 72, 74, 95, 99, 100, 102 | todo |
 | 16. Keyboard and screen readers | dashboard | 75, 84 | todo |
 | 17. Android app 1.10.5 | app, dashboard | 76, «zoom» of 71 | todo |
 | 18. Documents and `ml/` runbooks | docs | 61, 62, 77, 80 | todo |
