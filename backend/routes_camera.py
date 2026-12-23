@@ -19,10 +19,13 @@ bp = Blueprint("camera", __name__)
 SNAPSHOT_MESSAGES = (btn("the camera did not send a photo ({detail})"), btn("not a camera address"))
 
 
-@bp.route("/api/camera/snapshot", methods=["GET"])
+@bp.route("/api/camera/snapshot", methods=["GET", "POST"])
 def api_camera_snapshot():
-    """The photo the AI monitor would take now (?url= tries an address before saving it): the "Try" of Settings -> Camera."""
-    given = request.args.get("url")
+    """The photo the AI monitor would take now; POST {url} tries an address before saving it: the "Try" of Settings -> Camera."""
+    # 1.201.11: never by GET: a picture tag on any website would make the Raspberry ask any address, Moonraker's included
+    if request.method != "POST" and "url" in request.args:
+        return jsonify({"ok": False, "error": "Method Not Allowed"}), 405
+    given = (request.get_json(silent=True) or {}).get("url") if request.method == "POST" else None
     if given is not None and not camera_snapshot.clean(given):
         return jsonify({"ok": False, "error": bt("not a camera address", host._lang())}), 400
     url = camera_snapshot.absolute(camera_snapshot.clean(given), host._camera_origin()) if given else host.snapshot_url(fresh=True)

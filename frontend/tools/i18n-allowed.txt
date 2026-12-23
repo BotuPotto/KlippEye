@@ -23,7 +23,7 @@
 "/api/camera/gcode-files"
 "/api/camera/markers.stl"
 "/api/camera/overlay"
-"/api/camera/snapshot?url="
+"/api/camera/snapshot"
 "/api/logs/content?file="
 "/api/logs/download?file="
 "500 10px system-ui, sans-serif"

@@ -161,14 +161,6 @@ with sync_playwright() as p:
     start = P.pg.locator(".queue-start")
     card = P.pg.locator(".queue-card")
     ok("1.201.8: off: no «Running», no «Paused», the jobs wait for the person", wait_until(lambda: "Ogni lavoro ti aspetta" in card.inner_text()) and "esecuzione" not in card.inner_text() and P.pg.locator(".queue-pause").count() == 0, card.inner_text())
-    mock.set(queue_automatic=True, webhooks="shutdown")   # switched on in moonraker.conf, then the restart
-    P.pg.wait_for_timeout(6000)
-    mock.set(webhooks="ready")
-    ok("1.201.8: the setting is read again when Klipper is back", wait_until(lambda: "Ogni lavoro ti aspetta" not in card.inner_text(), 20), card.inner_text())
-    mock.set(queue_automatic=False, webhooks="shutdown")
-    P.pg.wait_for_timeout(6000)
-    mock.set(webhooks="ready")
-    wait_until(lambda: "Ogni lavoro ti aspetta" in card.inner_text(), 20)
     ok("... «Print the next one» waits while a job prints", start.inner_text().strip() == "Stampa il prossimo" and wait_until(start.is_disabled) and start.evaluate("e => e.scrollWidth <= e.clientWidth + 1"), start.inner_text())
     mock.set(printing=False)
     ok("... and can be tapped when the printer is idle", wait_until(lambda: not start.is_disabled(), 12))
@@ -189,6 +181,42 @@ with sync_playwright() as p:
     home = P.pg.locator("[data-home-queue-start]")
     ok("... Home at 320 px: «Print the next one», inside the card", wait_until(lambda: home.get_attribute("aria-label") == "Stampa il prossimo") and P.pg.evaluate("() => document.documentElement.scrollWidth <= document.documentElement.clientWidth") and home.evaluate("e => e.scrollWidth <= e.clientWidth + 1"))
     P.pg.locator("[data-home-queue]").screenshot(path=out + "/home320.png")
+    P.close()
+
+    # ---- 1.201.11: no websocket, no outage seen (port 8085): the setting changes, the person leaves the page and comes back
+    for w, h in ((390, 844), (1440, 900)):
+        mock.reset()
+        mock.set(queue_on=True, queue=[job(1, B)])
+        P = Page(b, mock, w, h)
+        CUR[0] = P
+        P.goto("files", 2400)
+        card = P.pg.locator(".queue-card")
+        wait_until(lambda: "Ogni lavoro ti aspetta" in card.inner_text())
+        P.take_reqs()
+        P.pg.wait_for_timeout(9000)
+        ok("1.201.11: %d px: the queue's setting is not read again while the page stays" % w, not any(r["u"].startswith("/server/config") for r in P.take_reqs()))
+        mock.set(queue_automatic=True)
+        P.pg.locator('[data-tab="config"]').click()
+        P.pg.wait_for_timeout(600)
+        P.pg.locator('[data-tab="files"]').click()
+        ok("... another page and back: the card follows", wait_until(lambda: "Ogni lavoro ti aspetta" not in card.inner_text() and card.count() == 1), card.inner_text() if card.count() else "no card")
+        P.close()
+
+    # ---- 1.201.11: Moonraker restarts with automatic_transition switched on, the page stays open
+    mock.reset()
+    mock.set(queue_on=True, queue=[job(1, B)])
+    P = Page(b, mock, 390, 844)
+    CUR[0] = P
+    sockets = []
+    P.pg.route_web_socket("**/websocket", lambda ws: sockets.append(ws))
+    P.goto("files", 2400)
+    card = P.pg.locator(".queue-card")
+    wait_until(lambda: "Ogni lavoro ti aspetta" in card.inner_text())
+    mock.set(moonraker_down=True, queue_automatic=True)
+    sockets[-1].close()
+    P.pg.wait_for_timeout(1200)
+    mock.set(moonraker_down=False)
+    ok("1.201.11: after a restart of Moonraker the open page reads the queue's setting again", wait_until(lambda: "Ogni lavoro ti aspetta" not in card.inner_text(), 20), card.inner_text())
     P.close()
 
     # ---- 1.201.8: «Down» while another row is leaving moves the row that was tapped

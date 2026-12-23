@@ -133,8 +133,8 @@ MONITOR_CONFIG_PATH = os.path.join(DATA_DIR, "monitor.json")   # the AI monitor 
 # Always on (also without a password), can be turned off with `klippeye access network-checks off`:
 #   * host name: answer only when the Raspberry is called by an IP address, a home-network name or a name added by hand
 #     (an internet domain that "points" at the Raspberry cannot drive it: protection against DNS rebinding);
-#   * origin: a command (POST, PUT, DELETE) sent by a page of another site is refused; so are other-site requests that
-#     are not a plain page navigation (Sec-Fetch-Site: cross-site).
+#   * origin: a command (POST, PUT, DELETE) sent by a page of another site is refused. A browser says nothing about where a
+#     plain-http GET comes from (Sec-Fetch-Site only exists on HTTPS), so a GET never commands: see moonraker_proxy.
 # With the password on, a request also needs the session cookie or the internal token of the services on the Raspberry.
 sys.path.insert(0, BACKEND_DIR)
 import access  # noqa: E402
@@ -345,6 +345,10 @@ def _access_guard():
     settings = _access_settings()
     internal = _is_internal()
     method, path, args, raw_query = _asked()
+    # 1.201.11: requests folds «.» and «..» away, so /server/..%2Fprinter/x would reach Moonraker (or the camera's nginx) as
+    # /printer/x, past every check on the address. No file or page has such a name.
+    if any(part in (".", "..") for part in request.path.split("/")):
+        return jsonify({"error": {"code": 404, "message": "Not Found"}}), 404
     # 1.198.11: nobody, logged in or not, makes the Pi read a huge body into memory (waitress takes up to 1 GiB)
     if (request.content_length or 0) > MAX_BODY and not any(request.path == p or request.path.startswith(p + "/") for p in UPLOAD_PATHS):
         return _refuse(413, "too_large", bt("The request is too large.", _lang()))
@@ -797,7 +801,8 @@ PRINT_ACTION_WAIT = (5, 300)
 SMALL_SCRIPT = 65536  # a G-code script up to this size is read whole to see what it is; every other body goes on as a stream
 # Headers that describe one connection, not the content: never copied from one side of a proxy to the other (RFC 9110).
 HOP_BY_HOP = {"connection", "keep-alive", "proxy-authenticate", "proxy-authorization", "te", "trailer", "transfer-encoding", "upgrade"}
-PROXY_REQUEST_SKIP = HOP_BY_HOP | {"host", "content-length", "x-api-key", "cookie", access.HEADER_INTERNAL.lower()}
+PROXY_REQUEST_SKIP = HOP_BY_HOP | {"host", "content-length", "x-api-key", "cookie", access.HEADER_INTERNAL.lower(),
+                                     "x-forwarded-for", "x-real-ip", "x-forwarded-proto"}   # 1.201.11: Moonraker would check that address against its trusted_clients
 
 
 def relay(upstream):
@@ -1054,6 +1059,11 @@ def slicer_upload_api(path=""):
     return proxy_moonraker(request.path.lstrip("/"))
 
 
+# 1.201.11: Moonraker runs Klipper's endpoints with a GET too, and over plain http a browser does not say which page a GET
+# comes from (an image with /printer/emergency_stop in it). Only these read; every command is a POST.
+PRINTER_READS = ("printer/info", "printer/objects/list", "printer/objects/query", "printer/gcode/help", "printer/query_endstops/status")
+
+
 # Moonraker's own API, through KlippEye (one address for the dashboard, also from outside the home network).
 @app.route("/printer/<path:path>", methods=["GET", "POST", "PUT", "DELETE"])
 @app.route("/server/<path:path>", methods=["GET", "POST", "PUT", "DELETE"])
@@ -1062,6 +1072,8 @@ def slicer_upload_api(path=""):
 @app.route("/server", methods=["GET", "POST"])
 def moonraker_proxy(path=""):
     full = request.path.lstrip("/")
+    if request.method in ("GET", "HEAD") and full.startswith("printer/") and full not in PRINTER_READS:
+        return jsonify({"error": {"code": 405, "message": "Method Not Allowed"}}), 405
     if request.method == "GET" and full == "printer/objects/query" and request.args:
         answer = live_query(moonraker_live.parse_query(request.args))
         if answer is not None:  # 1.92: answered from the live copy, Moonraker not asked
@@ -1085,7 +1097,8 @@ def webcam_proxy(path="", number=None):
     # 1.147.0: on port 80 an address nginx has no camera for comes back to KlippEye: the mark says it came from here
     if request.headers.get(CAMERA_HOP):
         return jsonify({"error": "no camera at this address"}), 502
-    url = "%s%s/%s" % (CAMERA_NGINX_URL, "" if number is None else number, path)
+    # 1.201.11: quoted as for Moonraker: requests would turn a «%2e%2e» left in the path into «..» and fold it away
+    url = "%s%s/%s" % (CAMERA_NGINX_URL, "" if number is None else number, urllib.parse.quote(path, safe="/"))
     if request.query_string:
         url += "?" + request.query_string.decode()
     if not CAMERA_STREAMS.acquire(blocking=False):
@@ -1979,6 +1992,8 @@ def _gcode_files():
 
 
 def _read_gcode(path):
+    if any(part in (".", "..") for part in path.split("/")):   # 1.201.11: requests would fold it into another address
+        raise ValueError("choose the file that printed the markers")
     r = requests.get(f"{MOONRAKER_URL}/server/files/gcodes/" + urllib.parse.quote(path), timeout=60, stream=True)
     if r.status_code == 404:
         raise ValueError("choose the file that printed the markers")
@@ -2152,8 +2167,35 @@ def _https_settings():
             data = json.load(handle)
     except (OSError, ValueError):
         data = {}
+    if not isinstance(data, dict):  # 1.201.11: a damaged file stopped the service at start
+        data = {}
     port = data.get("port")
     return {"enabled": bool(data.get("enabled")), "port": port if isinstance(port, int) and 1024 <= port <= 65535 and port != PORT else HTTPS_DEFAULT_PORT}
+
+
+def _certificate_on_disk(cert):
+    try:
+        return https_relay.fingerprint(cert)
+    except (OSError, ValueError):   # none yet, or a damaged one: ensure_certificate makes it again
+        return None
+
+
+def _https_renew_for_nginx(settings):
+    """1.201.11: nginx serves the certificate it was started with: «web main» runs again when a new one was just made, or when
+    the one it serves is not the file's (the last «web main» did not get through)."""
+    cert = os.path.join(DATA_DIR, "https", "https-cert.pem")
+    try:
+        before = _certificate_on_disk(cert)
+        https_relay.ensure_certificate(os.path.join(DATA_DIR, "https"))
+        now = _certificate_on_disk(cert)
+        if now == before and https_relay.served_fingerprint() in (None, now):   # nobody on 443: nginx may still be starting
+            return
+        done, text = web_run(["main"] + web_https_arguments(settings))
+        if not done:
+            _HTTPS["error"] = bt("This needs the administrator's rights: on the Raspberry run  {command}", _lang(), command="klippeye web main") if text == "sudo" else text
+    except Exception as error:  # noqa: BLE001 - said on the page
+        _HTTPS["error"] = str(error)[:300]
+        print(f"[HTTPS] certificate not renewed: {error}")
 
 
 def _https_apply(settings):
@@ -2163,6 +2205,8 @@ def _https_apply(settings):
         if _HTTPS["relay"]:
             _HTTPS["relay"].stop()
             _HTTPS["relay"] = None
+        if PORT == 8085:  # nginx's site points at the first printer's service: a second one must not rewrite it
+            _https_renew_for_nginx(settings)
         return
     relay = _HTTPS["relay"]
     if relay and (not settings["enabled"] or relay.port != settings["port"]):

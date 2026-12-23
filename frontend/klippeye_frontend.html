@@ -10114,7 +10114,7 @@ function watchAnswers(resumed) {
  * asks for the data and calls `set(next)`; `onSet(before, next)` sees every change first. `refresh()` reads at once; `patch(fn)`
  * shows a change before the next reading confirms it. Read it with useSyncExternalStore(store.subscribe, store.snapshot).
  */
-function polledStore(initial, ms, read, onSet) {
+function polledStore(initial, ms, read, onSet, onStart) {
   const listeners = new Set();
   let state = initial;
   let users = 0;
@@ -10132,7 +10132,10 @@ function polledStore(initial, ms, read, onSet) {
     patch: (fn) => set(fn(state)),
     use() {
       users++;
-      if (users === 1) stop = startPolling(() => read(state, set), ms);
+      if (users === 1) {
+        if (onStart) onStart(); // 1.201.11: what `read` keeps outside the state is forgotten like the rest of it
+        stop = startPolling(() => read(state, set), ms);
+      }
       return () => {
         users--;
         if (users === 0 && stop) {
@@ -11349,7 +11352,7 @@ function usePrinterFunctions() {
    ========================================================================== */
 
 /** Written by build.py from the VERSION file of the release; stays as it is when the page is built by hand. */
-const DASHBOARD_RELEASE = "1.201.10";
+const DASHBOARD_RELEASE = "1.201.11";
 const dashboardRelease = () => (DASHBOARD_RELEASE.startsWith("__") ? "sviluppo" : DASHBOARD_RELEASE);
 
 /** The interface level this page needs from the backend (the backend says its own in /api/version). */
@@ -13365,7 +13368,7 @@ const CUTS_CONNECTION = ["moonraker", "klippeye"];
 const isShutdownMessage = (msg) => msg.includes("klipper state: shutdown") || msg.includes("shutdown due to") || msg.includes("printer is shutdown");
 
 const klipperReadyListeners = new Set();
-/** `listener()` runs when Klipper is ready again after having been away or in a fault (the config may have changed). Returns the unsubscribe. */
+/** `listener()` runs when Klipper is ready again after a fault, or after nobody answered (the config may have changed). Returns the unsubscribe. */
 function onKlipperReady(listener) {
   klipperReadyListeners.add(listener);
   return () => klipperReadyListeners.delete(listener);
@@ -13464,9 +13467,11 @@ function createKlipperWatch(publish) {
     }
   };
 
+  let lost = false; // nobody answered the last looks: the next «ready» is a return (Moonraker may have restarted)
   const apply = (result) => {
     const now = Date.now();
     if (result.phase === "unreachable") {
+      lost = true;
       if (restart) {
         restart.sawDown = true;
         restart.seen = "unreachable";
@@ -13475,6 +13480,8 @@ function createKlipperWatch(publish) {
       if (hostOff) hostWentDown = true;
     } else {
       const before = phase;
+      const returned = lost;
+      lost = false;
       phase = result.phase;
       message = result.message;
       if (phase === "disconnected" && before !== "disconnected") disconnectedSince = now;
@@ -13484,7 +13491,7 @@ function createKlipperWatch(publish) {
         if (phase === "startup" || phase === "disconnected") restart.sawDown = true;
         const settled = phase === "ready" || phase === "shutdown" || phase === "error" || (restart.anyAnswer && phase === "disconnected" && (restart.gone || now - restart.startedAt >= restart.grace));
         if (settled && (restart.sawDown || now - restart.startedAt >= restart.grace)) endRestart();
-      } else if (before !== "ready" && phase === "ready" && !finishing) announceReady();
+      } else if ((returned || before !== "ready") && phase === "ready" && !finishing) announceReady();
     }
     if (restart && now - restart.startedAt > restart.limit) restart = null; // nobody came back: show what is known
     emit();
@@ -13652,7 +13659,7 @@ function useKlipperState() {
     actions.watchClosely();
     if (!(await worked)) toast.notice(tx("The emergency stop did not go through. If the printer is still moving, cut its power."), 10000);
   };
-  return { view, emergencyStop, evaluateConsoleStore: actions.noteConsole, restartKlipper: actions.restartKlipper, serviceAction: actions.serviceAction, rebootHost: actions.rebootHost, shutdownHost: actions.shutdownHost, expectRestart: actions.expectRestart };
+  return { view, emergencyStop, evaluateConsoleStore: actions.noteConsole, restartKlipper: actions.restartKlipper, serviceAction: actions.serviceAction, rebootHost: actions.rebootHost, shutdownHost: actions.shutdownHost, expectRestart: actions.expectRestart, watchClosely: actions.watchClosely };
 }
 
 /* ---------------------------------------------------------------------------
@@ -20519,9 +20526,9 @@ const onConsoleStore = (listener) => {
 
 /**
  * Console entries plus `echo(lines)` to append local lines ({ msg, color }).
- * `onStore(items)` receives every batch of raw store items.
+ * `onStore(items)` receives every batch of raw store items; `onDrop()` runs when an open websocket closes by itself.
  */
-function useConsoleFeed(onStore) {
+function useConsoleFeed(onStore, onDrop) {
   const [entries, setEntries] = useState([]);
   const onStoreRef = useRef(onStore);
   const echoPending = useRef(false); // local lines are replaced by the server's own record on the next poll
@@ -20559,7 +20566,8 @@ function useConsoleFeed(onStore) {
       try {
         const protocol = location.protocol === "https:" ? "wss:" : "ws:";
         socket = new WebSocket(protocol + "//" + location.host + "/websocket");
-        socket.onopen = () => (socketLive = true); // 1.201.2: nothing to subscribe to, notify_gcode_response just comes
+        let opened = false;
+        socket.onopen = () => (opened = socketLive = true); // 1.201.2: nothing to subscribe to, notify_gcode_response just comes
         socket.onmessage = (event) => {
           try {
             const data = JSON.parse(event.data);
@@ -20576,6 +20584,7 @@ function useConsoleFeed(onStore) {
         };
         socket.onclose = () => {
           socketLive = false;
+          if (!closed && opened) onDrop(); // 1.201.11: a quick restart of Moonraker falls between two looks at Klipper
           if (!closed) retryTimer = setTimeout(connect, WEBSOCKET_RETRY_MS);
         };
         socket.onerror = () => {
@@ -23864,7 +23873,8 @@ const jobQueueApi = {
  * [job_queue] automatic_transition, read once. false (Moonraker's default): each job waits for the person, «start» prints one
  * and only when the printer is free, adding never prints. null: not known (a failed read, a guest), and nothing changes.
  */
-// Read with the components: once, again when Klipper is back (moonraker.conf may have changed), a failed read after a pause.
+// Read once each time the queue comes on screen; again after a failed read (with a pause) and when Klipper's watch announces «ready».
+// shortcut: a page that stays on the queue on port 8085 (no websocket) misses a quick restart made elsewhere; leaving it reads again
 let queueAutomaticAsk = null;
 let queueAutomaticFailedAt = 0;
 function readQueueAutomatic() {
@@ -23878,10 +23888,11 @@ function readQueueAutomatic() {
       });
   return queueAutomaticAsk || Promise.resolve(null);
 }
-onKlipperReady(() => {
+function forgetQueueAutomatic() {
   queueAutomaticAsk = null;
   queueAutomaticFailedAt = 0;
-});
+}
+onKlipperReady(forgetQueueAutomatic);
 
 const jobQueueStore = polledStore({ available: null, jobs: [], state: "", automatic: null, error: null }, QUEUE_POLL_MS, async (state, set) => {
   try {
@@ -23892,7 +23903,7 @@ const jobQueueStore = polledStore({ available: null, jobs: [], state: "", automa
   } catch (error) {
     set({ ...state, error: error.message || tx("Error") });
   }
-});
+}, undefined, forgetQueueAutomatic);
 
 function useJobQueue() {
   useEffect(() => jobQueueStore.use(), []);
@@ -34968,6 +34979,8 @@ function HttpsGroup({ refresh }) {
     setBusy(true);
     setResult(null);
     try {
+      // 1.201.11: the port this KlippEye answers on (a second printer's is not 8085), asked while HTTPS is still there
+      const back = info.secure && body.enabled === false ? await fetchFresh("/api/web", { timeout: BACKEND_READ_TIMEOUT_MS }).then((r) => r.json()).catch(() => ({})) : {};
       const response = await fetch("/api/https", { method: "POST", headers: JSON_HEADERS, body: JSON.stringify(body) });
       const json = await response.json().catch(() => ({}));
       if (!response.ok || json.ok === false) setResult({ ok: false, message: json.error || tx("Error {status}", { status: response.status }) });
@@ -34976,7 +34989,7 @@ function HttpsGroup({ refresh }) {
         setPort(String(json.port));
         setResult(json.error ? { ok: false, message: tx("HTTPS could not start: {error}", { error: json.error }) } : { ok: true, message: okMessage });
         // switched off from the encrypted page: this page goes away with it, back to the usual address
-        if (info.secure && json.enabled === false) window.location.replace("http://" + window.location.hostname + ":" + KLIPPEYE_PORT + "/");
+        if (info.secure && json.enabled === false) window.location.replace("http://" + window.location.hostname + ":" + (back.port || KLIPPEYE_PORT) + "/");
       }
     } catch (error) {
       setResult({ ok: false, message: tx("The KlippEye service does not answer") });
@@ -35072,7 +35085,7 @@ function WebAddressGroup({ onChanged }) {
         if (onChanged) onChanged();
         setResult({ ok: true, message: main ? tx("Done: KlippEye opens at {address}.", { address: plain }) : tx("Done: the previous page is back at {address}.", { address: plain }) });
         // given back from the address without a port: this page goes to KlippEye's own port
-        if (!main && !window.location.port) window.location.replace("http://" + host + ":" + KLIPPEYE_PORT + "/");
+        if (!main && !window.location.port) window.location.replace("http://" + host + ":" + (json.port || KLIPPEYE_PORT) + "/");
       }
     } catch (error) {
       setResult({ ok: false, message: tx("The KlippEye service does not answer") });
@@ -41241,7 +41254,7 @@ function SnapshotSetting({ camera, update }) {
     const address = snapshotAddress(camera);
     setTrial({ phase: "loading" });
     try {
-      const response = await fetchFresh("/api/camera/snapshot?url=" + encodeURIComponent(address), { timeout: 12000 });
+      const response = await fetchFresh("/api/camera/snapshot", { method: "POST", headers: JSON_HEADERS, body: JSON.stringify({ url: address }), timeout: 12000 });
       if (!response.ok) {
         const data = await response.json().catch(() => ({}));
         return setTrial({ phase: "error", text: data.error || "HTTP " + response.status });
@@ -42620,7 +42633,7 @@ function App() {
 
   const status = usePrinterStatus();
   const klipper = useKlipperState();
-  const consoleFeed = useConsoleFeed(klipper.evaluateConsoleStore);
+  const consoleFeed = useConsoleFeed(klipper.evaluateConsoleStore, klipper.watchClosely);
   const capabilities = usePrinterCapabilities();
   const printStatus = usePrintStatus(capabilities);
   const printControls = usePrintControls(printStatus.state);

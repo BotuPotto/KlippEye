@@ -10,9 +10,11 @@ interface installed with Klipper usually sits there. `main` puts KlippEye there 
   KlippEye service (127.0.0.1:8085), except what goes straight to Moonraker (its WebSocket, the uploads of files, the
   slicers' upload through Moonraker's compatible API), the camera and the pages plugins add (a panel under /server/…), whose
   locations are copied from the site that had port 80;
+- the dashboard's cookie (klippeye_session) is taken out of what goes to Moonraker and the cameras, and Moonraker is told
+  nothing about who came in: KlippEye has already decided (1.201.11);
 - nginx checks the new configuration (nginx -t) before reloading; on an error everything goes back as it was.
 
-`restore` puts the copies back and removes the site. `status` says what is in place (JSON).
+`restore` puts the old `listen` lines back and removes the site. `status` says what is in place (JSON).
 Run as root (sudo): scripts/install.sh, the `klippeye web` command and the dashboard (sudo -n) call it.
 """
 
@@ -25,12 +27,22 @@ import sys
 
 NGINX = os.environ.get("KLIPPEYE_NGINX_DIR", "/etc/nginx")
 TEST = os.environ.get("KLIPPEYE_NGINX_TEST", "nginx -t")
-RELOAD = os.environ.get("KLIPPEYE_NGINX_RELOAD", "systemctl reload nginx")
+RELOAD = os.environ.get("KLIPPEYE_NGINX_RELOAD", "systemctl reload-or-restart nginx")   # 1.201.11: also starts one a bad certificate left down
 SITE = "klippeye"
 MARK = "# KlippEye (scripts/web_front.py):"
 BACKEND = "127.0.0.1:8085"
 MOONRAKER = "127.0.0.1:7125"
 LISTEN_RE = re.compile(r"^(\s*listen\s+)((?:\[::\]:|[\d.]+:)?)(\d+)(\b[^;]*;)", re.MULTILINE)
+IF_INET6 = "/proc/net/if_inet6"   # 1.201.11: empty or missing: the kernel has no IPv6, and nginx refuses a [::] line
+# 1.201.11: the Cookie header without the dashboard's own (access.COOKIE_NAME); the cookies of other pages stay as they are
+# shortcut: one klippeye_session is taken out (KlippEye sets one, path /); chain a second map if a browser ever sends two
+COOKIE_MAP = r"""map $http_cookie $klippeye_cookie {
+    default $http_cookie;
+    "~^klippeye_session=[^;]*(?:;\s*|$)(?<klippeye_rest>.*)$" $klippeye_rest;
+    "~^(?<klippeye_head>.*?);\s*klippeye_session=[^;]*(?<klippeye_tail>.*)$" $klippeye_head$klippeye_tail;
+}"""
+# what goes to Moonraker or a camera never carries the owner's cookie or the Raspberry's internal token
+CLEAN = ('proxy_set_header X-KlippEye-Token "";', "proxy_set_header Cookie $klippeye_cookie;")
 
 
 def paths():
@@ -94,6 +106,17 @@ def _block_end(text, brace):
     return None
 
 
+def _to_moonraker(modifier, path):
+    """The old page's way to Moonraker: copied, it would take port 80's requests past KlippEye, and a GET there commands."""
+    if modifier in ("~", "~*"):
+        try:
+            found = re.search(path.strip("\"'"), "/printer/emergency_stop", re.IGNORECASE if modifier == "~*" else 0)
+        except re.error:   # nginx's own syntax that Python does not read
+            found = None
+        return bool(found) or ("printer" in path and "api" in path)
+    return path.rstrip("/") in ("/printer", "/server", "/machine", "/access", "/api")
+
+
 def kept_locations(text):
     """What a site serves besides the page and Moonraker, as it is: the camera and the pages plugins add (their
     `location` blocks, and `include` lines with the comments around them, 1.175.1). A location without its own source
@@ -109,7 +132,7 @@ def kept_locations(text):
         end = close
         args = match.group(1).split() or [""]
         path, body = args[-1], text[match.end():close]
-        if path in OURS or (args[0] in ("~", "~*") and "printer" in path and "api" in path) or not SOURCE_RE.search(body):
+        if path in OURS or _to_moonraker(args[0], path) or not SOURCE_RE.search(body):
             continue
         blocks.append(text[match.start():close].rstrip())
     for match in INCLUDES_RE.finditer(text):
@@ -130,39 +153,67 @@ def merged(*sites):
     return out
 
 
+def has_ipv6():
+    try:
+        return bool(read(IF_INET6).strip())
+    except OSError:
+        return False
+
+
+def _cleaned(block):
+    """A copied location with the lines of CLEAN, once; its own `Cookie $http_cookie` goes."""
+    if not (LOCATION_RE.match(block) and "proxy_pass" in block):
+        return block
+    own = r"proxy_set_header\s+Cookie\s+([\"']?)\$http_cookie\1\s*;"
+    block = re.sub(r"\n[ \t]*" + own + r"[ \t]*(?=\n)", "", block)   # on a line of its own: the line goes
+    block = re.sub(own, "", block)
+    missing = [line for line, name in zip(CLEAN, ("X-KlippEye-Token", "Cookie $klippeye_cookie")) if name not in block]
+    if "Cookie $klippeye_cookie" not in block and re.search(r"proxy_set_header\s+Cookie\s", block):
+        missing = [line for line in missing if "Cookie" not in line]   # a cookie of the plugin's own: not the browser's
+    if not missing:
+        return block
+    after = re.search(r'proxy_set_header X-KlippEye-Token "";', block) or re.search(r"location\s[^{]*\{", block)
+    return block[:after.end()] + "".join("\n        " + line for line in missing) + block[after.end():]
+
+
 def site_text(cameras, https=None):
     """Our site. https: (cert, key) or None."""
-    tls = ""
+    tls, ipv6 = "", has_ipv6()
     if https:
-        tls = ("    listen 443 ssl default_server;\n    listen [::]:443 ssl default_server;\n"
+        tls = ("    listen 443 ssl default_server;\n" + ("    listen [::]:443 ssl default_server;\n" if ipv6 else "") +
                "    ssl_certificate %s;\n    ssl_certificate_key %s;\n    ssl_protocols TLSv1.2 TLSv1.3;\n"
                "    ssl_session_cache shared:klippeye:1m;\n    ssl_session_timeout 1d;\n") % https
     # 1.147.0: the camera is behind the password too; 1.198.12: the check is once at server level, so it covers every
     # copied block (a plugin's page, an include) without a line of its own
     if not any(LOCATION_RE.match(block) and "/webcam" in block.split("{", 1)[0] for block in cameras):
         cameras = ["    location /webcam/ {\n        proxy_pass http://127.0.0.1:8080/;\n    }"] + cameras
-    # 1.198.22: the internal token KlippEye sends to this port must not reach a copied block's upstream (a camera on another
-    # device); a block's own proxy_set_header hides a server-level one, so every copied location clears it itself
-    # shortcut: an `include` file's locations are not ours to edit, so they are not cleared
-    cameras = [re.sub(r"(location\s[^{]*\{)", lambda m: m.group(1) + '\n        proxy_set_header X-KlippEye-Token "";', block, count=1)
-               if LOCATION_RE.match(block) and "proxy_pass" in block and "X-KlippEye-Token" not in block else block for block in cameras]
+    # 1.198.22, 1.201.11: a block's own proxy_set_header hides the server-level ones, so every copied location clears the
+    # token and the cookie itself; the server-level lines cover the locations of an `include` file, which has none
+    # shortcut: an `include` file's location with its own proxy_set_header lines is not ours to edit
+    cameras = [_cleaned(block) for block in cameras]
     camera = "\n\n".join(cameras)
     # 1.133.1: these go past the KlippEye service, so nginx asks it first (password, guests look only, other sites)
+    # 1.201.11: empty X-Forwarded-* also drop what the client sent: Moonraker would check that address against its
+    # trusted_clients, and a phone on the VPN is not in them although KlippEye has let it in
     to_moonraker = ("        proxy_pass http://%s;\n        proxy_http_version 1.1;\n        proxy_set_header Host $http_host;\n"
-                    "        proxy_set_header X-Real-IP $remote_addr;\n        proxy_set_header X-Forwarded-For $remote_addr;\n"
-                    "        proxy_set_header X-Forwarded-Proto $scheme;\n") % MOONRAKER
+                    '        proxy_set_header X-Real-IP "";\n        proxy_set_header X-Forwarded-For "";\n'
+                    '        proxy_set_header X-Forwarded-Proto "";\n'
+                    "        proxy_set_header Cookie $klippeye_cookie;\n") % MOONRAKER
     return """%s KlippEye at the Raspberry's own address. `klippeye web restore` puts back what was here.
 map $http_upgrade $klippeye_upgrade {
     default upgrade;
     '' close;
 }
 
+%s
+
 server {
     listen 80 default_server;
-    listen [::]:80 default_server;
-%s    server_name _;
+%s%s    server_name _;
     client_max_body_size 0;
     auth_request /_klippeye_auth;
+    proxy_set_header X-KlippEye-Token "";
+    proxy_set_header Cookie $klippeye_cookie;
 
     # the KlippEye service says whether the request may go on to Moonraker (204) or not (401 / 403)
     location = /_klippeye_auth {
@@ -211,7 +262,7 @@ server {
         proxy_read_timeout 600;
     }
 }
-""" % (MARK, tls, BACKEND, to_moonraker, to_moonraker, to_moonraker, camera, BACKEND)
+""" % (MARK, COOKIE_MAP, "    listen [::]:80 default_server;\n" if ipv6 else "", tls, BACKEND, to_moonraker, to_moonraker, to_moonraker, camera, BACKEND)
 
 
 def run(command):
@@ -292,10 +343,13 @@ def main(https=None):
     used |= {80, 443, 8085, 7125}
     changed, report = [], []
     available, enabled = paths()
+    # 1.201.11: what was here before this run, for a «main» run again on KlippEye's own site
+    ours = read(available) if os.path.exists(available) and MARK in read(available) else None
+    linked, previous, copied = bool(enabled) and os.path.lexists(enabled), {}, []
     # 1.175.1: our own site (a plugin may have added to it), then the page that had port 80, even when it moved before:
     # a plugin installed later adds its page to that site file (shortcut: a block stays after its plugin is removed
     # until `klippeye web restore`)
-    sites = [read(available)] if os.path.exists(available) and MARK in read(available) else []
+    sites = [ours] if ours else []
     folder = backup_dir()
     moved = {read(os.path.join(folder, name)).strip() for name in os.listdir(folder) if name.endswith(".path")}
     for path in files:
@@ -314,21 +368,48 @@ def main(https=None):
                 shutil.copy2(path, saved)
                 with open(saved + ".path", "w", encoding="utf-8") as handle:
                     handle.write(path)
+                copied += [saved, saved + ".path"]
+            previous[path] = text
             write(path, new)
             changed.append(path)
             report.append("%s: %s" % (os.path.basename(path), ", ".join(done)))
     write(available, site_text(merged(*sites), https))
     if enabled and not os.path.lexists(enabled):
         os.symlink(available, enabled)
+    def undo():
+        for path, text in previous.items():
+            write(path, text)
+        for path in copied:
+            os.remove(path)
+        write(available, ours)
+        if enabled and not linked and os.path.lexists(enabled):
+            os.remove(enabled)
+
     ok, message = run(TEST)
     if not ok:
-        restore(reload=False)
+        undo() if ours else restore(reload=False)
         return False, "nginx refused the new configuration, everything was put back: " + message[-400:]
     ok, message = run(RELOAD)
     if not ok:  # the files on disk would otherwise disagree with what nginx serves: put the previous ones back
-        restore()
+        if ours:
+            undo()
+            run(RELOAD)
+        else:
+            restore()
         return False, "nginx did not reload, everything was put back: " + message[-300:]
     return True, "KlippEye is at the Raspberry's own address" + ("; moved: " + "; ".join(report) if report else "")
+
+
+def put_listens_back(kept, target):
+    """1.201.11: only the `listen` lines of the kept copy go back into the present file, so what a plugin added to the
+    moved page since stays. The file is gone, or has another number of them: the kept copy as it was."""
+    was = list(LISTEN_RE.finditer(read(kept)))
+    now = read(target) if os.path.exists(target) else None
+    if now is None or len(LISTEN_RE.findall(now)) != len(was):
+        shutil.copy2(kept, target)
+        return
+    old = iter(was)
+    write(target, LISTEN_RE.sub(lambda match: match.group(1) + "".join(next(old).group(2, 3, 4)), now))
 
 
 def restore(reload=True):
@@ -344,7 +425,7 @@ def restore(reload=True):
             target_file = os.path.join(folder, name + ".path")
             target = read(target_file).strip() if os.path.exists(target_file) else None
             if target:
-                shutil.copy2(os.path.join(folder, name), target)
+                put_listens_back(os.path.join(folder, name), target)
         shutil.rmtree(folder, ignore_errors=True)
     if reload:
         ok, message = run(TEST)

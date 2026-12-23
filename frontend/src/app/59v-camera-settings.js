@@ -61,7 +61,7 @@ function SnapshotSetting({ camera, update }) {
     const address = snapshotAddress(camera);
     setTrial({ phase: "loading" });
     try {
-      const response = await fetchFresh("/api/camera/snapshot?url=" + encodeURIComponent(address), { timeout: 12000 });
+      const response = await fetchFresh("/api/camera/snapshot", { method: "POST", headers: JSON_HEADERS, body: JSON.stringify({ url: address }), timeout: 12000 });
       if (!response.ok) {
         const data = await response.json().catch(() => ({}));
         return setTrial({ phase: "error", text: data.error || "HTTP " + response.status });

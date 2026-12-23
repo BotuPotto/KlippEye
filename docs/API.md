@@ -13,14 +13,18 @@ below).
   `X-KlippEye-Login: 1`.
 * **Guests** (since 1.82): a token from the guest password only reads (printer, camera, G-code files, history); other
   requests answer `403 {"error": "guest"}`. Since 1.198.11 a guest's query string is read strictly: a repeated key, a key
-  with `:` (`root:str=`), `configfile` alone or with `config` in `/printer/objects/*` (named fields are allowed) and `url` in `/api/camera/snapshot` are refused.
+  with `:` (`root:str=`), `configfile` alone or with `config` in `/printer/objects/*` (named fields are allowed) and `url` in `/api/camera/snapshot` are refused
+  (since 1.201.11 nobody sends `url` by `GET`: `POST /api/camera/snapshot {"url": …}`).
 * **Size**: a request body over 8 MB answers `413 {"error": "too_large"}` before the route reads it (1.198.11). Only the
   uploads are exempt: `/server/files/upload`, `/api/files` and the personal-layer import. The web server itself keeps its
   1 GiB default, so a huge body may reach a temporary file first (see SECURITY.md).
 * **Network checks** (on by default): the service answers only when called by an IP address, the Raspberry's name or a
   home-network name (`.local`, `.lan`…), and refuses commands (POST, DELETE…) coming from pages of other sites
   (`Origin` header). Scripts that send no `Origin` header are not affected. `klippeye access host-add NAME` allows
-  another name.
+  another name. The `Sec-Fetch-Site` header is checked too, but browsers send it only over HTTPS.
+* **Commands need a POST** (1.201.11): over plain http a browser does not say which page a `GET` comes from. Under
+  `/printer/` a `GET` or `HEAD` answers only for `info`, `objects/list`, `objects/query`, `gcode/help` and
+  `query_endstops/status`; any other answers `405`. An address with a `.` or `..` part answers `404`.
 * Refusals have the form `{"ok": false, "error": "<code>", "message": "<words>"}`.
 
 | Method | Path | What |

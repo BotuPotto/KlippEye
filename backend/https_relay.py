@@ -6,7 +6,7 @@ say who is on the other side (X-Forwarded-For) and that the connection was encry
 the service trusts them only from this relay (waitress' trusted_proxy, 127.0.0.1). Long answers (the camera's
 stream) pass through as they are.
 
-The certificate is made on the Raspberry (openssl, an EC P-256 key, ten years) for its names and addresses: no
+The certificate is made on the Raspberry (openssl, an EC P-256 key, 800 days) for its names and addresses: no
 authority signed it, so a browser warns the first time and has to be told to trust it. Its SHA-256 fingerprint is
 shown in the dashboard, to compare with what the browser shows.
 """
@@ -24,6 +24,8 @@ MAX_CONNECTIONS = 64
 HEAD_LIMIT = 64 * 1024
 HANDSHAKE_TIMEOUT_S = 10
 IDLE_TIMEOUT_S = 300
+CERT_DAYS = 800   # 1.201.11: Apple's devices refuse a server certificate of more than 825 days
+CERT_RENEW_DAYS = 60
 
 
 def local_addresses():
@@ -51,29 +53,64 @@ def local_addresses():
     return out
 
 
-def fingerprint(cert_path):
-    """The certificate's SHA-256 fingerprint as browsers show it (AB:CD:...)."""
-    with open(cert_path, "r", encoding="ascii") as handle:
-        der = ssl.PEM_cert_to_DER_cert(handle.read())
+def _as_shown(der):
+    """A certificate's SHA-256 fingerprint as browsers show it (AB:CD:...)."""
     digest = hashlib.sha256(der).hexdigest().upper()
     return ":".join(digest[i:i + 2] for i in range(0, len(digest), 2))
 
 
+def fingerprint(cert_path):
+    with open(cert_path, "r", encoding="ascii") as handle:
+        return _as_shown(ssl.PEM_cert_to_DER_cert(handle.read()))
+
+
+def served_fingerprint(port=443, timeout=3):
+    """1.201.11: the fingerprint of the certificate answering on this Raspberry's `port`; None when nothing does."""
+    context = ssl.SSLContext(ssl.PROTOCOL_TLS_CLIENT)
+    context.check_hostname, context.verify_mode = False, ssl.CERT_NONE   # only to see which one it is; nothing is sent
+    try:
+        with socket.create_connection(("127.0.0.1", port), timeout=timeout) as raw, context.wrap_socket(raw) as tls:
+            return _as_shown(tls.getpeercert(binary_form=True))
+    except (OSError, ValueError):
+        return None
+
+
+def _ends_within(cert, days):
+    return subprocess.run(["openssl", "x509", "-in", cert, "-noout", "-checkend", str(days * 86400)], capture_output=True, timeout=30).returncode != 0
+
+
+def _still_good(cert, key):
+    """1.201.11: certificate and key load together, with more than 60 days left and at most 825 (the ten-year ones of before
+    are made again)."""
+    try:
+        ssl.SSLContext(ssl.PROTOCOL_TLS_SERVER).load_cert_chain(cert, key)
+    except (OSError, ValueError):   # damaged, or not a pair (ssl.SSLError is an OSError)
+        return False
+    try:
+        return not _ends_within(cert, CERT_RENEW_DAYS) and _ends_within(cert, 825)
+    except (OSError, subprocess.SubprocessError):
+        return True   # openssl cannot say: the one there is still serves
+
+
 def ensure_certificate(folder, names=None, addresses=None):
-    """(cert, key) in `folder`, made now when missing: self-signed, for the Raspberry's names and addresses."""
+    """(cert, key) in `folder`, made now when missing, damaged or out of its dates (a sound key is kept): self-signed, for the
+    Raspberry's names and addresses."""
     os.makedirs(folder, exist_ok=True)
     cert, key = os.path.join(folder, "https-cert.pem"), os.path.join(folder, "https-key.pem")
-    if os.path.exists(cert) and os.path.exists(key):
+    have_key = os.path.exists(key)
+    if os.path.exists(cert) and have_key and _still_good(cert, key):
         return cert, key
     host = socket.gethostname() or "klippeye"
     names = names or [host, host + ".local", "localhost"]
     addresses = (addresses if addresses is not None else local_addresses()) + ["127.0.0.1"]
     san = ",".join(["DNS:" + name for name in dict.fromkeys(names)] + ["IP:" + ip for ip in dict.fromkeys(addresses)])
-    subprocess.run(["openssl", "req", "-x509", "-newkey", "ec", "-pkeyopt", "ec_paramgen_curve:prime256v1", "-nodes",
-                    "-days", "3650", "-subj", "/CN=KlippEye " + host, "-addext", "subjectAltName=" + san,
-                    "-keyout", key + ".new", "-out", cert + ".new"], check=True, capture_output=True, timeout=60)
-    os.chmod(key + ".new", 0o600)
-    os.replace(key + ".new", key)
+    request = ["openssl", "req", "-x509", "-days", str(CERT_DAYS), "-subj", "/CN=KlippEye " + host, "-addext", "subjectAltName=" + san,
+               "-addext", "extendedKeyUsage=serverAuth", "-out", cert + ".new"]
+    if not have_key or subprocess.run(request + ["-key", key], capture_output=True, timeout=60).returncode != 0:   # none, or a damaged one
+        subprocess.run(request + ["-newkey", "ec", "-pkeyopt", "ec_paramgen_curve:prime256v1", "-nodes", "-keyout", key + ".new"],
+                       check=True, capture_output=True, timeout=60)
+        os.chmod(key + ".new", 0o600)
+        os.replace(key + ".new", key)
     os.replace(cert + ".new", cert)
     return cert, key
 

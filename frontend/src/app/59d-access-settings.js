@@ -357,6 +357,8 @@ function HttpsGroup({ refresh }) {
     setBusy(true);
     setResult(null);
     try {
+      // 1.201.11: the port this KlippEye answers on (a second printer's is not 8085), asked while HTTPS is still there
+      const back = info.secure && body.enabled === false ? await fetchFresh("/api/web", { timeout: BACKEND_READ_TIMEOUT_MS }).then((r) => r.json()).catch(() => ({})) : {};
       const response = await fetch("/api/https", { method: "POST", headers: JSON_HEADERS, body: JSON.stringify(body) });
       const json = await response.json().catch(() => ({}));
       if (!response.ok || json.ok === false) setResult({ ok: false, message: json.error || tx("Error {status}", { status: response.status }) });
@@ -365,7 +367,7 @@ function HttpsGroup({ refresh }) {
         setPort(String(json.port));
         setResult(json.error ? { ok: false, message: tx("HTTPS could not start: {error}", { error: json.error }) } : { ok: true, message: okMessage });
         // switched off from the encrypted page: this page goes away with it, back to the usual address
-        if (info.secure && json.enabled === false) window.location.replace("http://" + window.location.hostname + ":" + KLIPPEYE_PORT + "/");
+        if (info.secure && json.enabled === false) window.location.replace("http://" + window.location.hostname + ":" + (back.port || KLIPPEYE_PORT) + "/");
       }
     } catch (error) {
       setResult({ ok: false, message: tx("The KlippEye service does not answer") });
@@ -461,7 +463,7 @@ function WebAddressGroup({ onChanged }) {
         if (onChanged) onChanged();
         setResult({ ok: true, message: main ? tx("Done: KlippEye opens at {address}.", { address: plain }) : tx("Done: the previous page is back at {address}.", { address: plain }) });
         // given back from the address without a port: this page goes to KlippEye's own port
-        if (!main && !window.location.port) window.location.replace("http://" + host + ":" + KLIPPEYE_PORT + "/");
+        if (!main && !window.location.port) window.location.replace("http://" + host + ":" + (json.port || KLIPPEYE_PORT) + "/");
       }
     } catch (error) {
       setResult({ ok: false, message: tx("The KlippEye service does not answer") });

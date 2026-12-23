@@ -524,9 +524,11 @@ def _channels():
                    firebase={"on": S["firebase_on"], "topic_set": S["firebase_on"], "key_found": S["firebase_on"]}, install_command="bash /home/x/klippeye/scripts/install.sh")
 # --- the camera's photo as the Raspberry gets it (backend /api/camera/snapshot, 1.23): a tiny PNG for "snapshot" addresses
 _PNG = bytes.fromhex("89504e470d0a1a0a0000000d49484452000000010000000108060000001f15c4890000000d4944415478da63f8cfc0f01f0005000201a5a9d5e70000000049454e44ae426082")
-@app.route("/api/camera/snapshot", methods=["GET"])
+@app.route("/api/camera/snapshot", methods=["GET", "POST"])
 def camera_snapshot():
-    url = request.args.get("url") or "/webcam/?action=snapshot"
+    if request.method == "GET" and "url" in request.args:
+        return jsonify(ok=False, error="Method Not Allowed"), 405
+    url = (request.get_json(silent=True) or {}).get("url") or "/webcam/?action=snapshot"
     S.setdefault("snapshot_tries", []).append(url)
     if "snapshot" not in url and not url.endswith(".jpg"):
         return jsonify(ok=False, error="la camera non ha mandato una foto (HTTP 404, text/html, 12 bytes)"), 502
@@ -1404,8 +1406,10 @@ def api_version():
 def mock_https():
     """1.93: the encrypted entrance, off (its real behaviour is tested by access_test.py with the real backend)."""
     web = S.get("web") or {}
+    if request.method == "POST" and web:
+        web["https"] = bool((request.get_json(force=True) or {}).get("enabled", web.get("https")))
     return jsonify(ok=True, enabled=bool(web.get("https")), port=8443, running=bool(web.get("https")), fingerprint="AB:" * 31 + "CD" if web.get("https") else None, error=None,
-                   addresses=["192.168.1.50"], secure=False, nginx=bool(web.get("main")))
+                   addresses=["192.168.1.50"], secure=bool(S.get("https_secure")), nginx=bool(web.get("main")))
 
 
 @app.route("/api/mqtt", methods=["GET", "POST"])
@@ -1428,7 +1432,7 @@ def mock_web():
             web.update(main=True, moved=["webui"], sites={"webui": [82], "webui2": [81]})
         else:
             web.update(main=False, moved=[], sites={"webui": [80], "webui2": [81]})
-    return jsonify(ok=True, port=8085, **web)
+    return jsonify(ok=True, port=S.get("web_port", 8085), **web)
 
 
 @app.route("/api/auth/status")
