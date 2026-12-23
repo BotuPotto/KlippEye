@@ -7,8 +7,8 @@ Easier to read, and tidier on every screen.
 - The palest grey and the green, amber and red of the states are easier to read in every look, light and dark.
 - The three greys of the text stay clearly apart, so titles, notes and hints read as three levels.
 - Some of the glows behind Crystal, Aurora and Dusk are weaker, by as much as the small texts on them need, also where Aurora's glow drifts to. Aurora's lower glow and Dusk's pink glow on a light page are as before.
-- The soft red of «Cancel print» and the red labels is a clean dark red again, or a pale red on a light page.
-- On the computer, the camera's full screen button is readable on a light page, and the AI verdict has a single space again.
+- «Cancel print» and the red labels can be read on an amber or red box too.
+- On the computer, the camera's full screen button can be seen on a light page.
 - A fan speed you were still typing when the fans locked is no longer sent to the printer.
 - The warning and danger bars keep their own colour instead of your accent colour.
 - A phone no longer flashes dark before a light page appears, and shows the logo if the page takes a moment to start.
