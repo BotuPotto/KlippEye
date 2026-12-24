@@ -90,7 +90,8 @@ Mentre quel file è in stampa, **Segui la stampa** mostra il layer corrente, cos
 ### Com'è andata la stampa?
 
 A fine stampa una card in cima alla Home chiede com'è andata: *Andata bene*, oppure *C'era un problema* (di che tipo e da
-quale foto si vedeva: la foto è grande, con il cursore e ‹ › subito sotto, e un tocco la ingrandisce a tutto schermo). È
+quale foto si vedeva: la foto è grande, con il cursore e ‹ › subito sotto, e un tocco la ingrandisce a tutto schermo). Un
+problema senza una foto scelta non insegna niente al monitor. È
 facoltativa: *Salta*, oppure *Non chiedere più*. Le tue risposte aiutano il monitor IA
 a imparare e a misurarsi ([guida, capitolo 5](GUIDA.md#insegnargli-comè-la-tua-stampante)).
 
@@ -540,7 +541,8 @@ senza calibrazione. Un numero che con la tua configurazione non fa niente non vi
 
 Dove arrivano (questo telefono con l'app, altri telefoni con ntfy, e Telegram, Discord, e-mail, Pushover o Gotify dietro
 *Altri servizi*), quali, in che lingua, i loro testi e le tue notifiche in
-più. Altre due riguardano il plugin della correzione di fase: una quando finisce una calibrazione o una verifica (con la
+più. Telegram, Discord, Pushover ed e-mail ricevono con ognuna una foto della telecamera
+([cosa esce dal Raspberry](GUIDA.md#cosa-esce-dal-raspberry)). Altre due riguardano il plugin della correzione di fase: una quando finisce una calibrazione o una verifica (con la
 variazione di vibrazione del motore), una quando spegne la correzione di un motore o segnala un guasto. Una notifica non
 ha interruttore qui: quando il monitor IA non vede la stampa per 3 minuti ricevi un messaggio, e un
 altro quando torna a vedere. Vedi la [guida, capitolo 6](GUIDA.md#6-le-notifiche-sul-telefono).

@@ -29,13 +29,13 @@ import java.util.concurrent.ConcurrentHashMap
  * messages missed meanwhile.
  */
 class NtfyListenerService : Service() {
-    // One thread per ntfy server (usually one: ntfy.sh). Each start of the service (settings changed) opens a new
+    // One thread per connection (server and token; usually one: ntfy.sh). Each start of the service (settings changed) opens a new
     // "generation": the threads of the one before close their connection and end, the new ones listen to the current topics.
     @Volatile private var generation = 0
     private val threads = ConcurrentHashMap<String, Thread>()
     private val connections = ConcurrentHashMap<String, HttpURLConnection>()
     private val seen = LinkedHashSet<String>() // the ids of the last messages: guarded by itself
-    @Volatile private var listening: Map<String, Pair<String, String>> = emptyMap() // what the threads were started for
+    @Volatile private var listening: Map<String, PushSettings.Group> = emptyMap() // what the threads were started for
 
     // App 1.10.4: at the longest back-off, with no network at all, a listener sleeps until Android says one is back
     private val networkBack = Object()
@@ -62,18 +62,18 @@ class NtfyListenerService : Service() {
         Notifications.createChannels(this)
         val type = if (Build.VERSION.SDK_INT >= 34) ServiceInfo.FOREGROUND_SERVICE_TYPE_SPECIAL_USE else 0
         ServiceCompat.startForeground(this, ONGOING_NOTIFICATION_ID, ongoingNotification(), type)
-        val servers = PushSettings.byServer(this)
-        if (servers.isEmpty()) {
+        val groups = PushSettings.groups(this)
+        if (groups.isEmpty()) {
             stopSelf()
             return START_NOT_STICKY
         }
         // app 1.10.1: the same topics and their threads alive (an app start, a permission answer): nothing to reopen
-        if (servers == listening && threads.isNotEmpty()) return START_STICKY
-        listening = servers
+        if (groups == listening && threads.isNotEmpty()) return START_STICKY
+        listening = groups
         val mine = ++generation
         closeAll()
-        for (server in servers.keys) {
-            threads[server] = Thread({ listen(server, mine) }, "ntfy-listener").apply {
+        for (address in groups.keys) {
+            threads[address] = Thread({ listen(address, mine) }, "ntfy-listener").apply {
                 isDaemon = true
                 start()
             }
@@ -89,7 +89,7 @@ class NtfyListenerService : Service() {
         } catch (e: Exception) {
             // it was never registered
         }
-        PushSettings.noteConnected(this, false)
+        PushSettings.clearConnected()
         super.onDestroy()
     }
 
@@ -103,6 +103,7 @@ class NtfyListenerService : Service() {
         }
         threads.values.forEach { it.interrupt() }
         threads.clear()
+        PushSettings.clearConnected()
     }
 
     private fun ongoingNotification(): Notification =
@@ -116,21 +117,21 @@ class NtfyListenerService : Service() {
             .setContentIntent(Notifications.openAppIntent(this, 1))
             .build()
 
-    private fun listen(server: String, mine: Int) {
+    private fun listen(address: String, mine: Int) {
         var wait = FIRST_WAIT_MS
         while (generation == mine) {
-            val group = PushSettings.byServer(this)[server] ?: break
+            val group = PushSettings.groups(this)[address] ?: break
             val networkBefore = synchronized(networkBack) { networkCount }
             try {
-                connect(server, group.first, group.second, mine)
+                connect(group, mine)
                 wait = FIRST_WAIT_MS // it was connected: next time it tries again soon
             } catch (e: InterruptedException) {
                 break
             } catch (e: Exception) {
                 Log.w(TAG, "Connection to ntfy lost: ${e.message}")
             }
-            PushSettings.noteConnected(this, false)
-            if (generation != mine) break
+            if (generation != mine) break // the new threads say their own state
+            PushSettings.noteConnected(topicKeys(group), false)
             try {
                 val noNetwork = (getSystemService(Context.CONNECTIVITY_SERVICE) as ConnectivityManager).activeNetwork == null
                 if (waitsForNetwork(wait, MAX_WAIT_MS, noNetwork, callbackRegistered)) {
@@ -144,30 +145,30 @@ class NtfyListenerService : Service() {
                 break
             }
         }
-        threads.remove(server, Thread.currentThread())
+        threads.remove(address, Thread.currentThread())
         if (generation == mine && threads.isEmpty()) stopSelf()
     }
 
-    private fun connect(server: String, topics: String, token: String, mine: Int) {
-        // With one topic it starts again from the last message (its id); with more topics from the time of the last one
-        val since = if (!topics.contains(',')) PushSettings.lastId(this, server) else PushSettings.lastAt(this, server).let { if (it > 0) (it / 1000).toString() else "" }
-        val address = server.trimEnd('/') + "/" + topics + "/json" + (if (since.isNotEmpty()) "?since=" + URLEncoder.encode(since, "UTF-8") else "")
+    private fun connect(group: PushSettings.Group, mine: Int) {
+        PushSettings.shownBefore(this, group).forEach { firstTime(it) }
+        val since = PushSettings.since(this, group)
+        val address = group.address + "/json" + (if (since.isNotEmpty()) "?since=" + URLEncoder.encode(since, "UTF-8") else "")
         val connection = URL(address).openConnection() as HttpURLConnection
-        connections[server] = connection
+        connections[group.address] = connection
         connection.connectTimeout = CONNECT_TIMEOUT_MS
         connection.readTimeout = READ_TIMEOUT_MS
         connection.setRequestProperty("User-Agent", "KlippEyeApp")
-        if (token.isNotEmpty()) connection.setRequestProperty("Authorization", "Bearer $token")
+        if (group.token.isNotEmpty()) connection.setRequestProperty("Authorization", "Bearer ${group.token}")
         try {
             if (connection.responseCode !in 200..299) throw IOException("ntfy answered ${connection.responseCode}")
             BufferedReader(InputStreamReader(connection.inputStream, Charsets.UTF_8)).use { reader ->
                 while (generation == mine) {
                     val line = reader.readLine() ?: break
-                    handle(server, line)
+                    handle(group, line, since.isEmpty())
                 }
             }
         } finally {
-            connections.remove(server, connection)
+            connections.remove(group.address, connection)
             connection.disconnect()
         }
     }
@@ -179,21 +180,27 @@ class NtfyListenerService : Service() {
         true
     }
 
-    private fun handle(server: String, line: String) {
+    private fun topicKeys(group: PushSettings.Group) = group.topics.map { PushSettings.topicKey(group.server, it) }
+
+    private fun handle(group: PushSettings.Group, line: String, noPosition: Boolean) {
         val event = try {
             JSONObject(line)
         } catch (e: Exception) {
             return
         }
         when (event.optString("event")) {
-            "open", "keepalive" -> PushSettings.noteConnected(this, true)
+            "open", "keepalive" -> {
+                if (noPosition && event.optString("event") == "open") PushSettings.noteListening(this, group, event.optLong("time"))
+                PushSettings.noteConnected(topicKeys(group), true)
+            }
             "message" -> {
                 val id = event.optString("id", "")
                 if (id.isNotEmpty() && !firstTime(id)) return
                 val title = event.optString("title", "").ifEmpty { "KlippEye" }
                 val text = event.optString("message", "")
                 Notifications.show(this, Notifications.kindFromPriority(event.optInt("priority", 3)), title, text, id)
-                PushSettings.noteReceived(this, "$title: $text", server, id)
+                val topic = event.optString("topic", "") // ntfy names it in every message
+                PushSettings.noteReceived(this, "$title: $text", if (topic.isEmpty()) "" else PushSettings.topicKey(group.server, topic), id, event.optLong("time"))
             }
         }
     }

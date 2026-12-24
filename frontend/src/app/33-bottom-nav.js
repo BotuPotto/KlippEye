@@ -60,7 +60,7 @@ function BottomNav({ active, onSelect }) {
     NAV_TABS.map((tab) =>
       h(
         "button",
-        { key: tab.id, className: cx("bottom-nav__tab", active === tab.id && "is-active"), "data-tab": tab.id, onClick: () => onSelect(tab.id) },
+        { key: tab.id, className: cx("bottom-nav__tab", active === tab.id && "is-active"), "data-tab": tab.id, "aria-current": active === tab.id ? "page" : undefined, onClick: () => onSelect(tab.id) },
         h("svg", { viewBox: "0 0 24 24", fill: "none", stroke: "currentColor", strokeLinecap: "round", strokeLinejoin: "round" }, NAV_ICONS[tab.id]),
         h("span", { className: "bottom-nav__label" }, tab.label),
         tab.id === "sistema" && h(UpdateTabBadge, { className: "bottom-nav__badge" }),

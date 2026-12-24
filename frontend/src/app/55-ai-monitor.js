@@ -230,12 +230,15 @@ function closeAiPanel() {
   aiPanelListeners.forEach((listener) => listener(false));
 }
 
+/** 1.201.17: the badge shows «AI», so its spoken name holds it in every language. */
+const aiBadgeName = (title) => (/\bAI\b/.test(tx("AI monitoring")) ? "" : "AI" + " · ") + tx("AI monitoring") + ": " + title;
+
 function AiHeaderBadge({ badge }) {
   const shown = badge || AI_BADGES.idle;
   const tone = { "--ai-hex": shown.hex, "--ai-rgb": shown.rgb, "--ai-glow": shown.glow };
   return h(
     "button",
-    { type: "button", className: cx("ai-header-badge", shown.idle && "ai-header-badge--idle", (shown === AI_BADGES.pause || shown === AI_BADGES.critical) && "ai-header-badge--alarm"), title: shown.title + " • " + tx("tap for the details"), "aria-label": tx("AI monitoring") + ": " + shown.title, style: tone, "data-ai-badge": shown.idle ? "idle" : "on", onClick: openAiPanel },
+    { type: "button", className: cx("ai-header-badge", shown.idle && "ai-header-badge--idle", (shown === AI_BADGES.pause || shown === AI_BADGES.critical) && "ai-header-badge--alarm"), title: shown.title + " • " + tx("tap for the details"), "aria-label": aiBadgeName(shown.title), style: tone, "data-ai-badge": shown.idle ? "idle" : "on", onClick: openAiPanel },
     h("span", { className: "ai-header-badge__dot" }),
     h("span", { className: "ai-header-badge__label" }, "AI"),
   );
@@ -300,7 +303,7 @@ function VerdictAlert({ latest }) {
       h("div", { className: "ai-alert__text" }, latest.verdict.summary || ""),
     );
   }
-  if (!action || action === "CONTINUE") return h("div", { className: "ai-alert hidden" });
+  if (!action || action === "CONTINUE") return null;
   return h(
     "div",
     { className: cx("ai-alert", action === "CANCEL" ? "ai-alert--danger" : "ai-alert--warn") },
@@ -366,11 +369,11 @@ function AiMonitorCard({ monitor, bare }) {
       ),
     detector.purge > 0 && h("p", { className: "oui-caption", "data-purge": "" }, tx("Purge recognised on the bed: the local model and OpenCV ignore it.")),
     detector.local && h(LocalTry),
-    latest ? h(VerdictAlert, { latest }) : h("div", { className: "ai-alert hidden" }),
+    latest && h(VerdictAlert, { latest }),
     latest && alarmPhoto(latest) && h(ZoomablePhoto, { src: alarmPhoto(latest), title: tx("What the AI monitor saw") + (latest.timestamp ? " • " + latest.timestamp : ""), className: "ai-panel__photo" }),
     isAlarm(latest) && latest.answer && h("p", { className: "oui-caption", "data-ai-answered": latest.answer }, AI_ANSWER_TEXT[latest.answer]),
     !latest && h("p", { className: "oui-caption ai-panel__empty" }, tx("No alarm in this print.")),
-    h("div", { ref: resultRef, className: cx("ai-result", !latest && "hidden") }, latest && h(PrintAnalysis, { text: verdictText, progress: latest.progress, detector })),
+    latest && h("div", { ref: resultRef, className: "ai-result" }, h(PrintAnalysis, { text: verdictText, progress: latest.progress, detector })),
   );
 }
 
@@ -461,7 +464,7 @@ function AiPanelLayer({ monitor, onSettings }) {
             h("button", { type: "button", className: "header-btn drawer__btn", "aria-label": tx("AI monitor settings"), title: tx("AI monitor settings"), "data-ai-settings": "1", onClick: () => (closeAiPanel(), onSettings()) }, h(Icons.Sliders)),
             h("button", { type: "button", className: "header-btn drawer__btn", "aria-label": tx("Close"), onClick: closeAiPanel }, h(Icons.Close)),
           ),
-          h("div", { className: "help-sheet__body" }, h(AiMonitorCard, { monitor, bare: true })),
+          h("div", { className: "help-sheet__body", tabIndex: 0 }, h(AiMonitorCard, { monitor, bare: true })),
         ),
       ),
   );
@@ -493,7 +496,8 @@ function AiStrip({ monitor }) {
   const detail = detector.kind === "blind" ? detectorStatusText(detector.realReason || "") : text.detail;
   return h(
     "button",
-    { type: "button", className: "oui-tile home-ai home-ai--" + text.tone, "data-ai-strip": detector.kind, "aria-label": tx("AI monitoring") + ": " + text.label, onClick: openAiPanel },
+    { type: "button", className: "oui-tile home-ai home-ai--" + text.tone, "data-ai-strip": detector.kind, onClick: openAiPanel },
+    h("span", { className: "sr-only" }, tx("AI monitoring") + ": "),
     h(
       "span",
       { className: "home-ai__top" },
@@ -510,7 +514,7 @@ function AiStrip({ monitor }) {
         h("span", { className: "oui-caption home-ai__caption" }, tx("Local model") + " " + (score === null ? "—" : decimalText(score) + "%")),
         h(
           "span",
-          { className: "home-ai__bar", role: "img", "aria-label": tx("Local model") + " " + (score === null ? "—" : decimalText(score) + "%") },
+          { className: "home-ai__bar", "aria-hidden": "true" },
           score !== null && h("span", { className: "home-ai__fill home-ai__fill--" + level, style: progressStyle(score) }),
           h("i", { className: "home-ai__mark", "data-mark": "doubt", style: { left: doubt + "%" } }),
           h("i", { className: "home-ai__mark", "data-mark": "sure", style: { left: sure + "%" } }),

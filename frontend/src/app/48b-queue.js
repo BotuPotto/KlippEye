@@ -52,14 +52,19 @@ const jobQueueApi = {
 let queueAutomaticAsk = null;
 let queueAutomaticFailedAt = 0;
 function readQueueAutomatic() {
-  if (!queueAutomaticAsk && Date.now() - queueAutomaticFailedAt > MOONRAKER_INFO_RETRY_MS)
-    queueAutomaticAsk = fetchJson("/server/config")
+  if (!queueAutomaticAsk && Date.now() - queueAutomaticFailedAt > MOONRAKER_INFO_RETRY_MS) {
+    const ask = fetchJson("/server/config")
       .then((json) => Boolean(json.result.config.job_queue.automatic_transition))
       .catch(() => {
-        queueAutomaticFailedAt = Date.now();
-        queueAutomaticAsk = null;
+        // a failure that comes after forgetQueueAutomatic must not clear the newer question
+        if (queueAutomaticAsk === ask) {
+          queueAutomaticFailedAt = Date.now();
+          queueAutomaticAsk = null;
+        }
         return null;
       });
+    queueAutomaticAsk = ask;
+  }
   return queueAutomaticAsk || Promise.resolve(null);
 }
 function forgetQueueAutomatic() {

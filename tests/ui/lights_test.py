@@ -160,13 +160,6 @@ with sync_playwright() as p:
     ok("the panel shows the new name", wait_until(lambda: "Striscia" in pg.locator(".lights-panel").inner_text()))
     P.close()
 
-    # the old single light of an earlier release becomes the list's only light
-    P = fresh(b, db={"klippeye/settings": {"_t": 5, "language": "it", "functions": {"light": {"mode": "object", "object": "neopixel STRIP"}}}})
-    ok("a light chosen before 1.37 (output neopixel STRIP) is kept as the only light", wait_until(lambda: P.pg.locator(".light-btn").count() == 1))
-    P.pg.locator(".light-more").first.click()
-    ok("... the panel has just it", wait_until(lambda: P.pg.locator(".lights-panel .light-row").count() == 1))
-    P.close()
-
     # computer
     P = fresh(b, w=1440, h=900)
     P.pg.locator(".desk-camera .light-more").click()

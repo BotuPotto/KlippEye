@@ -93,6 +93,7 @@ with sync_playwright() as p:
     tiles = pg.locator("[data-printer-tile]")
     ok("the overview: a tile for each, this one first", wait_until(lambda: tiles.count() == 3) and tiles.first.get_attribute("data-printer-tile") == "self")
     voron = pg.locator('[data-printer-tile="192.168.1.60"]')
+    ok("1.201.17: a tile's bar tells how far it is", wait_until(lambda: voron.locator(".printer-tile__bar").count() == 1) and not pg.evaluate(BARS_SAID)[1], pg.evaluate(BARS_SAID))
     ok("... a tile says state, progress, file, temperatures", wait_until(lambda: "30%" in voron.inner_text()) and "Cube.gcode" in voron.inner_text() and "Ugello 240°/240°" in voron.inner_text() and voron.locator(".printer-tile__fill").count() == 1, voron.inner_text())
     P.shot_vp(out + "/overview.png")
     target = []

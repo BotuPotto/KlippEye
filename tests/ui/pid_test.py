@@ -76,6 +76,7 @@ with sync_playwright() as p:
     open_heater(P, 0)
     pg.click("[data-pid-open]"); pg.wait_for_selector("[data-pid-dialog]"); pg.wait_for_timeout(500)
     ok("1.169.0: the target starts at the first material's temperature (210)", pg.input_value("[data-pid-target]") == "210", pg.input_value("[data-pid-target]"))
+    ok("1.201.17: ... the box is named by its caption", pg.evaluate("() => document.querySelector('[data-pid-target]').labels.length === 1"))
     ok("1.169.0: the hotend's dialog tells to set the part fan first", pg.locator("[data-pid-fan]").count() == 1)
     ok("1.169.0: opening the dialog sent nothing", pid_log() == [], pid_log())
     pg.click("[data-pid-start]"); pg.wait_for_selector(".confirm-card"); pg.wait_for_timeout(400)
@@ -99,6 +100,19 @@ with sync_playwright() as p:
     ok("1.169.0: the bed starts at the first material's bed temperature (60), no fan note", pg.input_value("[data-pid-target]") == "60" and pg.locator("[data-pid-fan]").count() == 0)
     pg.click("[data-pid-start]"); pg.wait_for_selector(".confirm-card"); pg.wait_for_timeout(400); pg.locator(".confirm-card .oui-btn--primary").click()
     ok("1.169.0: PID_CALIBRATE HEATER=heater_bed TARGET=60", wait_until(lambda: "PID_CALIBRATE HEATER=heater_bed TARGET=60" in pid_log(), pg), pid_log())
+    P.close()
+
+    # 1.201.20: a target with decimals is sent and shown as typed
+    P = fresh(b, pid_delay=2.0); pg = P.pg
+    open_heater(P, 1)
+    pg.click("[data-pid-open]"); pg.wait_for_selector("[data-pid-dialog]"); pg.wait_for_timeout(500)
+    ok("1.201.20: the PID target's keypad on a phone has the decimal key", pg.get_attribute("[data-pid-target]", "inputmode") == "decimal")
+    pg.fill("[data-pid-target]", "60.5")
+    pg.click("[data-pid-start]"); pg.wait_for_selector(".confirm-card"); pg.wait_for_timeout(400)
+    asked = pg.locator(".confirm-card").inner_text()
+    pg.locator(".confirm-card .oui-btn--primary").click()
+    ok("1.201.20: PID at 60.5: the question says «60,5», the command TARGET=60.5", "60,5°C" in asked and wait_until(lambda: "PID_CALIBRATE HEATER=heater_bed TARGET=60.5" in pid_log(), pg), (asked, pid_log()))
+    ok("... and the live line says it too", wait_until(lambda: "60,5°" in pg.locator("[data-pid-live]").inner_text(), pg), pg.locator("[data-pid-dialog]").inner_text())
     P.close()
 
     # Klipper refuses: its words, no values

@@ -65,6 +65,7 @@ details[open] > summary::after { transform: translateY(2px) rotate(-135deg); }
   letter-spacing: -0.02em;
 }
 .oui-card-title {
+  margin: 0;
   font-size: 17px;
   font-weight: 600;
   line-height: 24px;

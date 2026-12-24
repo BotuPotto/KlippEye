@@ -185,9 +185,10 @@ function ParamDialog({ macro, onRun, onClose }) {
           h(
             "div",
             { key: param.name, className: "param-field" },
-            h("div", { className: "param-field-head" }, h("label", { className: "param-name" }, param.name), param.default && h("span", { className: "oui-badge" }, tx("default: {value}", { value: param.default }))),
+            h("div", { className: "param-field-head" }, h("label", { className: "param-name", htmlFor: "param-" + param.name }, param.name), param.default && h("span", { className: "oui-badge" }, tx("default: {value}", { value: param.default }))),
             h("input", {
               ref: index === 0 ? firstInput : undefined,
+              id: "param-" + param.name,
               className: "oui-field oui-mono",
               type: param.type === "text" || !param.type ? "text" : "number",
               placeholder: param.default || param.name,

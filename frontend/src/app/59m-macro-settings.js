@@ -90,6 +90,18 @@ function ColorWheel({ value, onChange, brightness = true }) {
         role: "slider",
         "aria-label": tx("Colour wheel"),
         "aria-valuetext": hex,
+        "aria-valuemin": 0,
+        "aria-valuemax": 360,
+        "aria-valuenow": Math.round(hsv.h),
+        tabIndex: 0,
+        // 1.201.17: left and right turn the hue, up and down move the colour out of and into the middle
+        onKeyDown: (event) => {
+          const turn = { ArrowLeft: -5, ArrowRight: 5 }[event.key];
+          const out = { ArrowDown: -0.05, ArrowUp: 0.05 }[event.key];
+          if (!turn && !out) return;
+          event.preventDefault();
+          set(turn ? { ...hsv, h: (hsv.h + turn + 360) % 360 } : { ...hsv, s: Math.min(1, Math.max(0, hsv.s + out)) });
+        },
         onPointerDown: (event) => {
           event.currentTarget.setPointerCapture(event.pointerId);
           pick(event);

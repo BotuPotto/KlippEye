@@ -10,7 +10,7 @@ printers. To use KlippEye, the [user guide](docs/GUIDE.md) is the place to start
 | `VERSION` | the release number, one for the backend, the dashboard and the notifier |
 | `backend/` | the KlippEye service (`klippeye_backend.py`, port 8085): serves the dashboard, talks to Moonraker and the camera, runs the AI monitor (`monitor.py` and its settings `monitor_config.py`, `monitor_core.py`, `local_model.py`, the camera calibration in `camera_*.py`; the routes of the monitor, the camera and the updates are in `routes_*.py`), the password and network checks (`access.py`) |
 | `frontend/` | the dashboard: sources in `frontend/src`, built into the single file `frontend/klippeye_frontend.html` ([frontend/README.md](frontend/README.md)) |
-| `notifier/` | the notification service (`klippeye_notifier.py`): ntfy, and Firebase for the maintainer's own app; the automatic pause and cancel |
+| `notifier/` | the notification service (`klippeye_notifier.py`): ntfy, Telegram, Discord, e-mail, Pushover, Gotify and Firebase (for the maintainer's own app); the automatic pause and cancel |
 | `scripts/` | `install.sh` (run once), `repair.sh` (self-repair at every start), the `klippeye` command, `diagnose.py`, `benchmark.py`, `replay.py`, `web_front.py` |
 | `systemd/` | the templates of the `klippeye` and `klippeye-notifier` services |
 | `android/` | the Android app ([android/README.md](android/README.md)); `android/VERSION` is the app's own version |
@@ -26,6 +26,10 @@ On a printer the program lives in `~/klippeye` and the person's data in `~/print
 first one. The service must keep the name `klippeye`: Moonraker restarts it after an update.
 
 ## Making a change
+
+Commit before you start the service from your working copy (`python3 backend/klippeye_backend.py`): at start it runs
+`scripts/repair.sh`, which puts back every program file that differs from the last commit, so uncommitted changes are lost.
+Or give it a data folder of its own (`KLIPPEYE_DATA=/some/folder`) with an empty file `no-repair` in it.
 
 1. Fork the repository and create a branch with a short English name (`fix-camera-timeout`).
 2. If you change the dashboard, edit `frontend/src` and rebuild with `python3 frontend/build.py`. Commit the sources and

@@ -1,6 +1,6 @@
 /* ============================================================================
    59f · CAMERA CALIBRATION
-   The page "Calibra la camera" of the settings menu (roadmap phase 4): the backend learns where every point of the
+   The page "Camera calibration" of the settings menu (roadmap phase 4): the backend learns where every point of the
    printer appears in the camera picture (backend/camera_calibration.py, camera_model.py), so that the AI monitor can
    leave the toolhead out and know where the part is. The person:
      1. says how Z moves (the bed, or the toolhead);
@@ -73,10 +73,26 @@ function tapFraction(event, element, camera) {
 const pointsAttr = (list) => list.map(([u, v]) => u + "," + v).join(" ");
 
 /** The camera picture (raw, flipped like the camera card) with what is drawn over it in the camera's own fractions. */
-function CameraFrame({ src, camera, onTap, children, label, onAspect, layer, frameRef }) {
+function CameraFrame({ src, camera, onTap, start, children, label, onAspect, layer, frameRef }) {
+  // 1.201.17: a picture that is tapped is a button too: Enter opens the magnifier at `start` (the middle without one)
+  const button = onTap && {
+    role: "button",
+    tabIndex: 0,
+    "aria-label": tx("Tap the picture where the point is."),
+    // a click or a tap takes no focus and leaves none on the button pressed before, as when the picture was no button
+    onMouseDown: (event) => {
+      event.preventDefault();
+      document.activeElement.blur();
+    },
+    onKeyDown: (event) => {
+      if (event.key !== "Enter" && event.key !== " ") return;
+      event.preventDefault();
+      if (!event.repeat) onTap(start || { u: 0.5, v: 0.5 });
+    },
+  };
   return h(
     "div",
-    { ref: frameRef, className: cx("cal-frame", onTap && "cal-frame--tap"), style: flipStyle(camera) },
+    { ref: frameRef, className: cx("cal-frame", onTap && "cal-frame--tap"), style: flipStyle(camera), ...button },
     h("img", {
       className: "cal-frame__img",
       src,
@@ -94,8 +110,28 @@ const Cross = ({ u, v, tone = "tap" }) =>
   h("g", { className: "cal-cross cal-cross--" + tone }, h("line", { x1: u - 0.03, y1: v, x2: u + 0.03, y2: v }), h("line", { x1: u, y1: v - 0.045, x2: u, y2: v + 0.045 }));
 
 /** The magnified view around the first tap: a second tap there sets the point precisely. */
-function Loupe({ src, camera, tap, onTap, aspect }) {
+function Loupe({ src, camera, tap, onTap, aspect, pick, onKeep, onClose }) {
+  const ref = useRef(null);
+  useBackHandler(() => (onClose(), true)); // Escape and the phone's back close the magnifier, not the page
+  // opened by a key: the focus comes here, and goes back to the picture when the magnifier closes. A finger or the
+  // mouse moves no focus (and so never scrolls the page)
+  useEffect(() => {
+    if (!document.activeElement || !document.activeElement.matches(".cal-frame--tap:focus-visible")) return undefined;
+    ref.current.focus();
+    return () => {
+      const now = document.activeElement;
+      if ((!now || now === document.body) && pick.current && pick.current.isConnected) pick.current.focus();
+    };
+  }, []);
   const size = 1 / LOUPE_ZOOM;
+  const onKeyDown = (event) => {
+    const move = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] }[event.key];
+    if (!move && event.key !== "Enter" && event.key !== " ") return;
+    event.preventDefault();
+    if (!move) return void (event.repeat || onKeep());
+    const nudge = (at, by) => Math.min(1, Math.max(0, at + (by * size) / 50));
+    onTap({ u: nudge(tap.u, camera.flipH ? -move[0] : move[0]), v: nudge(tap.v, camera.flipV ? -move[1] : move[1]) });
+  };
   const left = Math.min(1 - size, Math.max(0, tap.u - size / 2));
   const top = Math.min(1 - size, Math.max(0, tap.v - size / 2));
   const style = { ...(flipStyle(camera) || {}), aspectRatio: String(aspect || 16 / 9), backgroundImage: "url('" + src + "')", backgroundSize: LOUPE_ZOOM * 100 + "% " + LOUPE_ZOOM * 100 + "%", backgroundPosition: (left / (1 - size)) * 100 + "% " + (top / (1 - size)) * 100 + "%" };
@@ -104,6 +140,9 @@ function Loupe({ src, camera, tap, onTap, aspect }) {
     {
       className: "cal-loupe",
       style,
+      ref,
+      onKeyDown,
+      tabIndex: 0,
       role: "button",
       "aria-label": tx("Magnified picture: tap the exact point"),
       onClick: (event) => {
@@ -407,10 +446,10 @@ function ShapeEditor({ shape, onSaved }) {
   return h(
     "div",
     { className: "cal-shape" },
-    h("h3", { className: "cal-shape__title" }, tx("Toolhead")),
+    h("h2", { className: "cal-shape__title" }, tx("Toolhead")),
     h("p", { className: "set-group__note" }, tx("A box around the nozzle tip, with fan ducts and cables: make the purple outline cover the toolhead, with a little room (drag its dots on the picture, or use − and +; «Above the nozzle tip» is its height). Move the toolhead to a few places to check it.")),
     SHAPE_FIELDS.toolhead.map((field) => row("toolhead", field)),
-    h("h3", { className: "cal-shape__title" }, tx("Gantry")),
+    h("h2", { className: "cal-shape__title" }, tx("Gantry")),
     h(SwitchRow, { title: tx("Leave out the gantry too"), detail: tx("The bar that carries the toolhead across the whole printer (VzBot, Voron, most CoreXY)."), checked: local.gantry.on, onChange: (on) => send("gantry", { on }) }),
     local.gantry.on && h("p", { className: "set-group__note" }, tx("The orange bar goes from side to side and moves with the toolhead: make it cover the bar, with a little room.")),
     local.gantry.on && SHAPE_FIELDS.gantry.map((field) => row("gantry", field)),
@@ -621,6 +660,7 @@ function PointsStep({ state, camera, run, busy }) {
   const targets = state.targets || [];
   const [current, setCurrent] = useState(null);
   const [tap, setTap] = useState(null);
+  const pickRef = useRef(null);
   const [stamp, setStamp] = useState(() => Date.now());
   const [aspect, setAspect] = useState(16 / 9);
   const fit = draft.fit;
@@ -724,7 +764,7 @@ function PointsStep({ state, camera, run, busy }) {
             { className: "cal-pick" },
             h(
               CameraFrame,
-              { src, camera, onTap: setTap, onAspect: setAspect },
+              { src, camera, onTap: setTap, onAspect: setAspect, frameRef: pickRef, start: tap || points[target.id] || (proposal && proposal.found ? { u: proposal.u, v: proposal.v } : null) },
               proposal && proposal.found && !tap && !points[target.id] && h(Cross, { u: proposal.u, v: proposal.v, tone: "proposal" }),
               tap && h(Cross, tap),
               points[target.id] && h(Cross, { u: points[target.id].u, v: points[target.id].v, tone: "saved" }),
@@ -736,7 +776,7 @@ function PointsStep({ state, camera, run, busy }) {
                   React.Fragment,
                   null,
                   h("p", { className: "set-group__note" }, tx("Magnified: tap again exactly on the point, then keep it.")),
-                  h(Loupe, { src, camera, tap, onTap: setTap, aspect }),
+                  h(Loupe, { src, camera, tap, onTap: setTap, aspect, pick: pickRef, onKeep: () => busy || keep(), onClose: () => setTap(null) }),
                   h("button", { type: "button", className: "oui-btn oui-btn--primary oui-btn--block", "data-keep": target.id, disabled: busy, onClick: keep }, h(Icons.Check, { size: 18 }), tx("Keep this point")),
                 )
               : h("p", { className: "set-group__note" }, tx("Tap the picture where the point is.")),

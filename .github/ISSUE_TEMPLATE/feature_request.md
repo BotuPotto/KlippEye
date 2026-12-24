@@ -8,4 +8,4 @@ labels: enhancement
 
 **Why it matters to you (your printer, your workflow)**
 
-**How other tools handle it, if they do**
+**How you manage without it today**

@@ -14,6 +14,7 @@ html[data-look="glass"] {
   --oui-stroke: rgba(255, 255, 255, 0.14);
   --oui-stroke-strong: rgba(255, 255, 255, 0.24);
   --oui-glass: rgba(34, 36, 46, 0.52);
+  --oui-glass-solid: #22242e;
   --oui-r-card: 34px;
   --oui-r-tile: 26px;
   --oui-r-field: 20px;
@@ -45,6 +46,7 @@ html[data-look="material"] {
   --oui-inset: color-mix(in srgb, var(--oui-accent) 5%, #0f0d13);
   --oui-stroke: rgba(255, 255, 255, 0.03);
   --oui-glass: color-mix(in srgb, var(--oui-accent) 10%, #1d1b20);
+  --oui-glass-solid: color-mix(in srgb, var(--oui-accent) 10%, #1d1b20);
   --oui-r-card: 28px;
   --oui-r-tile: 20px;
   --oui-r-field: 14px;
@@ -67,6 +69,7 @@ html[data-look="hyperos"] {
   --oui-stroke: transparent;
   --oui-stroke-strong: rgba(255, 255, 255, 0.1);
   --oui-glass: rgba(22, 23, 26, 0.92);
+  --oui-glass-solid: #16171a;
   --oui-r-card: 24px;
   --oui-r-tile: 18px;
   --oui-r-field: 14px;
@@ -90,6 +93,7 @@ html[data-look="studio"] {
   --oui-stroke: rgba(255, 255, 255, 0.07);
   --oui-stroke-strong: rgba(255, 255, 255, 0.13);
   --oui-glass: rgba(16, 17, 19, 0.9);
+  --oui-glass-solid: #101113;
   --oui-r-card: 14px;
   --oui-r-tile: 10px;
   --oui-r-field: 8px;
@@ -108,6 +112,7 @@ html[data-mode="light"][data-look="studio"] {
   --oui-stroke: rgba(20, 22, 30, 0.09);
   --oui-stroke-strong: rgba(20, 22, 30, 0.16);
   --oui-glass: rgba(255, 255, 255, 0.92);
+  --oui-glass-solid: #ffffff;
 }
 html[data-mode="light"][data-look="studio"] .oui-card { box-shadow: none; }
 
@@ -122,6 +127,7 @@ html[data-look="soft"] {
   --oui-stroke: transparent;
   --oui-stroke-strong: rgba(255, 255, 255, 0.1);
   --oui-glass: rgba(22, 24, 34, 0.9);
+  --oui-glass-solid: #161822;
   --oui-r-card: 26px;
   --oui-r-tile: 18px;
   --oui-r-field: 14px;
@@ -144,6 +150,7 @@ html[data-mode="light"][data-look="soft"] {
   --oui-inset: #eef0f7;
   --oui-stroke-strong: rgba(20, 22, 40, 0.1);
   --oui-glass: rgba(255, 255, 255, 0.94);
+  --oui-glass-solid: #ffffff;
 }
 html[data-mode="light"][data-look="soft"] .oui-card { box-shadow: 0 2px 4px rgba(30, 34, 70, 0.04), 0 16px 36px rgba(30, 34, 70, 0.08); }
 /* 1.119: the settings panel a shade darker than its rows and boxes, which were almost the same white and did not show */
@@ -157,6 +164,7 @@ html[data-look="fluent"] {
   --oui-surface-3: rgba(255, 255, 255, 0.1);
   --oui-stroke: rgba(255, 255, 255, 0.08);
   --oui-glass: rgba(32, 32, 38, 0.82);
+  --oui-glass-solid: #202026;
   --oui-r-card: 10px;
   --oui-r-tile: 8px;
   --oui-r-field: 6px;
@@ -179,6 +187,7 @@ html[data-mode="light"][data-look="fluent"] {
   --oui-surface-3: rgba(20, 22, 30, 0.08);
   --oui-stroke: rgba(20, 22, 30, 0.07);
   --oui-glass: rgba(249, 249, 251, 0.85);
+  --oui-glass-solid: #f9f9fb;
 }
 html[data-mode="light"][data-look="fluent"] .oui-card { box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.9), 0 2px 8px rgba(20, 22, 40, 0.06); }
 
@@ -187,6 +196,7 @@ html[data-look="aurora"] {
   --oui-surface: rgba(255, 255, 255, 0.06);
   --oui-surface-2: rgba(255, 255, 255, 0.085);
   --oui-glass: rgba(24, 20, 40, 0.6);
+  --oui-glass-solid: #181428;
   --oui-r-card: 30px;
   --oui-r-tile: 24px;
 }
@@ -215,6 +225,7 @@ html[data-mode="light"][data-look="aurora"] {
   --oui-surface-2: rgba(40, 20, 80, 0.05);
   --oui-surface-3: rgba(40, 20, 80, 0.09);
   --oui-glass: rgba(255, 255, 255, 0.65);
+  --oui-glass-solid: #ffffff;
 }
 
 /* 1.201.16: where the page glows behind the cards, a lighter grey keeps the small texts readable (4.5:1); the second grey
@@ -240,6 +251,7 @@ html[data-look="night"]:not([data-mode="light"]) {
   --oui-stroke: rgba(var(--oui-accent-rgb), 0.14);
   --oui-stroke-strong: rgba(var(--oui-accent-rgb), 0.26);
   --oui-glass: color-mix(in srgb, rgb(var(--oui-backdrop-rgb)) 14%, rgba(6, 3, 18, 0.66));
+  --oui-glass-solid: color-mix(in srgb, rgb(var(--oui-backdrop-rgb)) 14%, #060312);
 }
 html[data-look="night"]:not([data-mode="light"]) body::before {
   background:
@@ -332,6 +344,7 @@ html[data-look="visor"] {
   --oui-stroke: rgba(var(--oui-accent-rgb), 0.24);
   --oui-stroke-strong: rgba(var(--oui-accent-rgb), 0.5);
   --oui-glass: rgba(10, 8, 20, 0.9);
+  --oui-glass-solid: #0a0814;
   --oui-r-card: 3px;
   --oui-r-tile: 2px;
   --oui-r-field: 2px;
@@ -349,6 +362,7 @@ html[data-mode="light"][data-look="visor"] {
   --oui-stroke: rgba(var(--oui-accent-rgb), 0.3);
   --oui-stroke-strong: rgba(var(--oui-accent-rgb), 0.55);
   --oui-glass: rgba(246, 245, 251, 0.94);
+  --oui-glass-solid: #f6f5fb;
 }
 html[data-look="visor"] body::before {
   background:
@@ -409,6 +423,7 @@ html[data-look="phosphor"]:not([data-mode="light"]) {
   --oui-stroke: rgba(var(--oui-accent-rgb), 0.32);
   --oui-stroke-strong: rgba(var(--oui-accent-rgb), 0.6);
   --oui-glass: rgba(8, 6, 14, 0.95);
+  --oui-glass-solid: #08060e;
   --oui-text: color-mix(in srgb, var(--oui-accent) 30%, #ffffff);
   --oui-text-2: color-mix(in srgb, var(--oui-accent) 45%, #d6d6de);
   --oui-text-3: color-mix(in srgb, var(--oui-accent) 55%, #a8a8b4);
@@ -496,6 +511,7 @@ html[data-look="dusk"] {
   --oui-stroke: rgba(255, 120, 220, 0.22);
   --oui-stroke-strong: rgba(255, 140, 230, 0.42);
   --oui-glass: rgba(24, 10, 44, 0.84);
+  --oui-glass-solid: #180a2c;
   --oui-r-card: 18px;
   --oui-r-tile: 14px;
   --oui-r-field: 12px;
@@ -513,6 +529,7 @@ html[data-mode="light"][data-look="dusk"] {
   --oui-stroke: rgba(200, 60, 160, 0.18);
   --oui-stroke-strong: rgba(200, 60, 160, 0.34);
   --oui-glass: rgba(255, 248, 254, 0.88);
+  --oui-glass-solid: #fff8fe;
   --oui-dusk-pink: #e0409f;
 }
 html[data-look="dusk"] body::before {
@@ -575,4 +592,4 @@ html[data-look="dusk"] .oui-progress__bar:not(.oui-progress__bar--ok, .oui-progr
 }
 :is(html[data-look="block"], html[data-look="visor"], html[data-look="phosphor"]) .light-group.is-split > * { box-shadow: none; } /* the group has the outline, not its halves */
 html[data-look="block"] .header-btn--danger { box-shadow: var(--oui-look-ring); }
-html[data-look="block"] :where(button:disabled) { box-shadow: inset 0 0 0 2px var(--oui-block-ink); } /* a button that cannot be pressed does not stand up */
+html[data-look="block"] :where(button:disabled:not(.fan-step)) { box-shadow: inset 0 0 0 2px var(--oui-block-ink); } /* a button that cannot be pressed does not stand up */

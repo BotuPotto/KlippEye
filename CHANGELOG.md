@@ -1,4 +1,56 @@
-# Changelog (Cosa cambia in ogni release)
+# Changelog
+
+## 1.201.20
+
+Small leftovers, and code that only read what very old releases had saved.
+
+- KlippEye no longer converts layouts and light settings from releases that nobody has installed. The settings you have now stay as they are.
+- A temperature typed with decimals, like 50.5, is sent as it is and shown with them, also from the chart's window and for PID calibration.
+- In the dark themes and in several looks, soft red buttons, badges and the small boxes over charts now have the colour of their own look. Before, many of them sat on the same grey or brown.
+- If Klipper refuses the new input shaper, the question after «Save» no longer says that it is already in use.
+- Home no longer waits before drawing its cards when the print history does not answer.
+- The Home Assistant / MQTT page and the print queue no longer let a late answer undo a newer one.
+- `klippeye web main` no longer copies the old page's rules under `/printer/` onto port 80, also when they are written in quotes.
+- `klippeye update` repairs itself after a power cut in the middle of `update --force`.
+- A request with the wrong kind of content gets a clear refusal instead of an internal error.
+- Builds that are not a release are now labelled «development» instead of an Italian word.
+
+## 1.201.19
+
+The guides say what leaves the Raspberry, all of it.
+
+- The guide's list now has Telegram, Discord, e-mail, Pushover, Gotify, Firebase, MQTT and the app's download. Telegram, Discord, Pushover and e-mail get a picture from the camera with every notification, also with «Local model only».
+- The settings and the help no longer say that no picture leaves the Raspberry with the local model only. They say that none goes to an online AI.
+- In the app, a plugin's page on another port opens in the browser, and a scene the online AI called fine is remembered for ten minutes. The guide said otherwise.
+- `SECURITY.md` says that without a password another page can show the dashboard inside its own.
+- The Colab notebook for training the local model is now in English, with an Italian copy beside it.
+- The help says that with a calibrated camera the local model looks at the bed, and that a scene the online AI called fine counts for ten minutes.
+- The training notebooks and notes no longer paste cut-out spaghetti onto the pictures, because the pieces look fake.
+
+## 1.201.18
+
+Android app 1.10.5.
+
+- A printer you remove from Settings → Your printers stops sending its notifications to the phone, also when you remove it on the computer: the app hears of it the next time you open it. A printer removed before the app is updated keeps notifying: add it again and remove it.
+- Two printers on the same ntfy server with different access tokens both reach the phone. Until now the app read them all with one token.
+- The image viewer in the app no longer has «Open in a new tab», which opened the picture over the dashboard.
+- The guide to the camera calibration no longer asks you to zoom with two fingers, which the app cannot do. It points you to the magnified view.
+- With two printers in the app, the last notifications no longer come a second time when Android closes the app and starts it again.
+- Installing app 1.10.5 does not bring old notifications back. One sent while the app was being installed may not show.
+- On the notifications page, «connected» now means the connection for the printer you are looking at.
+
+## 1.201.17
+
+The dashboard works from the keyboard and with a screen reader.
+
+- You can unlock the fans with Space or Enter and set their speed with the arrow keys. While they are locked, their − and + buttons no longer answer the keyboard.
+- The movement pad works with Tab and Enter. The home button in the middle homes on Enter and parks when you hold the key, as with a finger.
+- A key held down presses any button once: extrusion, Z-offset, moves and macros are not queued again and again.
+- The colour wheel follows the arrow keys. In the camera calibration, Enter opens the magnifier, the arrows move the point, Enter or Space keeps it and Escape closes it.
+- You can see where the focus is in the file search and on the movement pad.
+- Progress bars, the fan sliders, the 3D bed mesh, the number boxes and the fields of a macro have names. Card titles are headings, and the computer view has a main heading.
+- Voice control finds the buttons by the words on them, and the help can be scrolled with the keyboard.
+- In the high-contrast mode of Windows you can see switches, sliders, button edges and what is selected.
 
 ## 1.201.16
 

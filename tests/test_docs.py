@@ -69,6 +69,39 @@ for en, it in PAIRS:
     count = lambda p: len(re.findall(r"\]\(#", read(p)))
     ok("... and the same number of links inside the page", count(en) == count(it), (count(en), count(it)))
 
+# 1.201.19: what leaves the Raspberry (finding 61). Every service that can get something is in the guide's table, and the
+# four that get a picture of the camera say so.
+PICTURES = re.findall(r'"(\w+)"', re.search(r"^PICTURE_CHANNELS = \((.*)\)", read("notifier/klippeye_notifier.py"), re.M).group(1))
+SERVICES = re.findall(r'"(\w+)":', re.search(r"^READY = \{(.*)\}", read("backend/notify_channels.py"), re.M).group(1))
+NAMES = {"telegram": "Telegram", "discord": "Discord", "email": "e-mail", "pushover": "Pushover", "gotify": "Gotify"}
+for doc, title, photo, ai in (("docs/GUIDE.md", "### What leaves the Raspberry", "a picture", "AI service"),
+                              ("docs/GUIDA.md", "### Cosa esce dal Raspberry", "una foto", "servizio di IA")):
+    rows = [line for line in read(doc).split(title, 1)[1].split("\n## ", 1)[0].splitlines() if line.startswith("|")]
+    table = "\n".join(rows)
+    missing = [n for n in list(NAMES.values()) + ["ntfy", "Firebase", "MQTT", "GitHub", ai] if n not in table]
+    ok("1.201.19: %s names everything that gets something from the Raspberry" % doc, not missing and set(SERVICES) <= set(NAMES), (missing, SERVICES))
+    silent = [NAMES[k] for k in PICTURES if not any(NAMES[k] in row and photo in row for row in rows)]
+    ok("... and says which get a picture", len(PICTURES) == 4 and not silent, silent)
+
+# nobody says «no picture leaves» without saying that the notifications may carry one
+ABSOLUTE = re.compile(r"(no picture|nothing)[^.|]{0,30}leaves the Raspberry|sends nothing to the internet|"
+                      r"(nessuna foto|non (esce|va))[^.|]{0,40}(dal Raspberry|su internet)", re.I)
+SAYS = DOCS + ["ml/LEGGIMI.md", "backend/monitor_config.py", "frontend/src/app/59h-ai-monitor-settings.js",
+               "frontend/src/app/59j-help.js", "frontend/src/i18n/it.json"]
+bad = ["%s: %s" % (path, part.strip()[:90]) for path in SAYS
+       for part in re.split(r"\n\s*\n|\n(?=[|\-*])" if path.endswith(".md") else r"\n", read(path))
+       if ABSOLUTE.search(" ".join(part.split())) and "Telegram" not in part]
+ok("1.201.19: nobody says that no picture leaves without the notifications' exception", not bad, bad)
+
+# ml/ (findings 77)
+version = re.search(r'"version": "([\d-]+)"', read("models/base/model.json")).group(1)
+notes = read("ml/TRAINING-NOTES.md")
+ok("1.201.19: the training notes start from the model in use", version in notes and notes.index(version) < notes.index("## Colab"), version)
+for page, book in (("ml/README.md", "ml/KlippEye_local_model.ipynb"), ("ml/LEGGIMI.md", "ml/KlippEye_modello_locale.ipynb")):
+    ok("1.201.19: %s links %s" % (page, book), "blob/main/" + book in read(page) and os.path.exists(os.path.join(ROOT, book)))
+english = read("ml/KlippEye_local_model.ipynb")
+ok("... and the English one is in English", not re.search(r"\b(della|stampa|foto|nessuna|caricato|quando)\b", english))
+
 codes = re.findall(r'\{ code: "(\w+)"', read("frontend/src/app/02-i18n.js"))
 ok("1.173.0: the dashboard offers Dutch, Czech, Japanese and Turkish", all(c in codes for c in ("nl", "cs", "ja", "tr")), codes)
 ok("1.173.0: ... each with a dictionary file and a backend language", all(os.path.exists(os.path.join(ROOT, "frontend/src/i18n", c + ".json")) and '"%s"' % c in re.search(r"LANGUAGES = \(.*\)", read("backend/texts.py")).group(0) for c in ("nl", "cs", "ja", "tr")))

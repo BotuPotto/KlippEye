@@ -1,5 +1,5 @@
 /* ============================================================================
-   48 · EXTRUDER CARD (Controllo tab)
+   48 · EXTRUDER CARD (Control tab)
    Hotend tile, one-tap macros, and manual extrusion / retraction with a
    configurable length and speed.
    ========================================================================== */
@@ -16,10 +16,11 @@ const EXTRUDE_SPEED_PRESETS_MM_S = [10, 5, 2, 1];
 
 /** Number input with unit and a row of preset chips. */
 function PresetField({ title, unit, value, onChange, presets }) {
+  const captionId = React.useId();
   return h(
     "div",
     { className: "oui-tile preset-field" },
-    h("div", { className: "oui-label mb-2" }, title),
+    h("div", { className: "oui-label mb-2", id: captionId }, title),
     h(
       "div",
       { className: "flex items-center gap-2 min-w-0" },
@@ -28,6 +29,7 @@ function PresetField({ title, unit, value, onChange, presets }) {
         value,
         onChange: (e) => onChange(parseFloat(e.target.value) || 0),
         className: "oui-field oui-field--num preset-field__input",
+        "aria-labelledby": captionId,
       }),
       h("span", { className: "oui-label shrink-0" }, unit),
     ),

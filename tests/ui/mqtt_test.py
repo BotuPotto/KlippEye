@@ -98,7 +98,21 @@ with sync_playwright() as p:
     ok("at 320 px nothing goes out of the page", not wide, wide)
     A.set_viewport_size({"width": 390, "height": 844}); A.wait_for_timeout(300)
     A.locator('.set-switch:has-text("Pubblica la stampante su MQTT")').click()
+    held = []   # 1.201.20: the state is asked before «Save» and answered after it: it still says «on»
+
+    def hold(route):
+        if route.request.method == "GET" and not held:
+            held.append((route, route.fetch()))
+        else:
+            route.continue_()
+    A.route("**/api/mqtt", hold)
+    wait(A, lambda: held)
     A.click("[data-mqtt-save]")
+    ok("«Save» while the page's look at the state is on its way", wait(A, lambda: A.locator('[data-mqtt-status="off"]').count() == 1))
+    held[0][0].fulfill(response=held[0][1])
+    A.wait_for_timeout(600)
+    ok("1.201.20: ... its old answer is dropped: the page stays «off»", A.locator('[data-mqtt-status="off"]').count() == 1, drawer.inner_text()[:300])
+    A.unroute("**/api/mqtt")
     ok("switched off: off, and the entities removed from Home Assistant",
        wait(A, lambda: A.locator('[data-mqtt-status="off"]').count() == 1 and not [t for t in broker.retained if t.endswith("/config")]), sorted(broker.retained))
     ok("no errors in the page", not errors, errors)

@@ -7,7 +7,7 @@
      then sees the same settings, and the notification service on the Raspberry (notifier/) reads the very same
      document. Nothing of the backend is touched.
    · This device keeps a copy in localStorage, so the page starts with its settings at once and keeps working when
-     the Raspberry does not store them (then the menu says "solo su questo dispositivo").
+     the Raspberry does not store them (then the menu says «Only on this device»).
    · Whatever comes from either place is cleaned first (sanitizeSettings): a wrong or missing value becomes the
      default, so a damaged document can never break the page.
    ========================================================================== */
@@ -299,17 +299,9 @@ function cleanLightItem(raw, index) {
   };
 }
 
-/**
- * The lights (1.37). Settings saved before have one `light`: chosen by hand it becomes the only item of the list (switched
- * off: an empty list), left on "automatic" the list follows what KlippEye finds.
- */
-function cleanLights(raw, oldLight) {
-  if (!isPlainObject(raw)) {
-    const old = isPlainObject(oldLight) ? oldLight : {};
-    if (!old.mode || old.mode === "auto") return { configured: false, items: [], scenes: [] };
-    if (old.mode === "off") return { configured: true, items: [], scenes: [] };
-    return { configured: true, items: [cleanLightItem({ ...old, id: "light", name: tx("Light") }, 0)], scenes: [] };
-  }
+/** The lights (1.37): the person's list and its scenes. */
+function cleanLights(given) {
+  const raw = isPlainObject(given) ? given : {};
   const ids = new Set();
   const items = (Array.isArray(raw.items) ? raw.items : []).slice(0, LIGHTS_MAX).map(cleanLightItem).filter((item) => !ids.has(item.id) && ids.add(item.id));
   const scenes = (Array.isArray(raw.scenes) ? raw.scenes : [])
@@ -358,7 +350,6 @@ function cleanNotify(raw) {
 
 function cleanFunctions(raw) {
   const given = isPlainObject(raw) ? raw : {};
-  const light = isPlainObject(given.light) ? given.light : {};
   const filament = isPlainObject(given.filament) ? given.filament : {};
   const list = (value, clean, max) => [...new Set((Array.isArray(value) ? value : []).map(clean).filter(Boolean))].slice(0, max);
   return {
@@ -369,7 +360,7 @@ function cleanFunctions(raw) {
         return [id, { mode: pickOne(one.mode, ACTION_MODES, "auto"), macro: cleanMacroName(one.macro), gcode: cleanGcode(one.gcode) }];
       }),
     ),
-    lights: cleanLights(given.lights, light),
+    lights: cleanLights(given.lights),
     filament: {
       sensor: asBool(filament.sensor, true),
       macros: list(filament.macros, cleanMacroName, 10),
@@ -403,7 +394,7 @@ function cleanPrinters(value) {
   return out;
 }
 
-/** 1.188.0: { phone|computer: { home|control: { columns: { name: [card ids] }, hidden: [card ids] } } }; anything else is dropped (a saved "tablet" too). */
+/** 1.188.0: { phone|computer: { home|control: { columns: { name: [card ids] }, hidden: [card ids] } } }; anything else is dropped. */
 function cleanLayout(value) {
   const ids = (list) => (Array.isArray(list) ? list.filter((id) => typeof id === "string" && id.length <= 24).slice(0, 40) : []);
   const out = {};
@@ -708,7 +699,7 @@ function useSettings() {
 /** Keeps this device's settings in step with the Raspberry's: asked when the page opens and whenever it comes back to the front. */
 function useSettingsSync() {
   useEffect(() => {
-    const pull = () => settingsStore.pull().then(layoutStore.migrate);
+    const pull = () => settingsStore.pull();
     settingsStore.announce();
     pull();
     return onResume(pull);

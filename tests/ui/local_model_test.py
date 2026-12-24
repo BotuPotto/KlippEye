@@ -152,7 +152,7 @@ with sync_playwright() as p:
     ok("... «Local model only»: saved (ai_online off), the service and its keys hidden, the switches about the online AI too",
        any(c.get("ai_online") is False for c in state()["brain_cfg_log"]) and P.pg.locator("[data-judge]").get_attribute("data-judge") == "local"
        and P.pg.locator("[data-ai-ready]").count() == 0 and "Chiedi all'IA online solo" not in page and "Ferma col solo modello locale" not in page
-       and "Nessuna foto esce dal Raspberry" in page and "Usa il modello locale" in page, page[-1500:])
+       and "Nessuna foto va a un'IA online" in page and "Usa il modello locale" in page, page[-1500:])
     P.shot(os.path.join(out, "local_only.png"))
     P.close()
     P = open_page(b, "ai")   # no local model installed

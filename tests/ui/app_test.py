@@ -163,6 +163,7 @@ with sync_playwright() as p:
     ok("app: download 0 %", "Download dell'app 1.0.1… 0 %" in block_text(P), block_text(P))
     emit(P, {"stato": "scarico", "fatto": 3633000, "totale": 8650000})
     bar = block(P).locator(".oui-progress__bar")
+    ok("1.201.17: the download's bar has role, name and value", not P.pg.evaluate(BARS_SAID)[1], P.pg.evaluate(BARS_SAID))
     ok("app: download 42 %: text and bar", "42 %" in block_text(P) and abs(bar.evaluate("e => parseFloat(e.style.transform.replace('scaleX(', '')) * 100") - 42) < 1 and block(P).locator("[role=progressbar]").get_attribute("aria-valuenow") == "42", (block_text(P), bar.evaluate("e => e.style.transform")))
     P.shot(out + "/app_downloading.png", tall=False)
     emit(P, {"stato": "scarico", "fatto": 99999999, "totale": 8650000})
@@ -287,6 +288,48 @@ with sync_playwright() as p:
         buttons_ok = pg.evaluate("() => [...document.querySelectorAll('.set-group button, .set-group a')].filter(e => e.offsetParent && e.getBoundingClientRect().height < 34).length")
         ok("[%dpx] buttons are at least 34 px tall" % vw, buttons_ok == 0, buttons_ok)
         P.close()
+    # ====================================================================================== 1.201.18: printers taken out, the guide
+    def printers(t, *hosts):
+        return {"_t": t, "printers": [{"id": "p%d" % i, "name": "", "host": h} for i, h in enumerate(hosts)]}
+    app11 = """(() => {
+      const ua = navigator.userAgent + ' KlippEyeApp/11';
+      Object.defineProperty(navigator, 'userAgent', { get: () => ua });
+      window.__klippeyeSecret = 's3cret';
+      window.__setups = [];
+      window.KlippEyeApp = { notifySetup: (json, secret) => { window.__setups.push([JSON.parse(json), secret]); return '{}'; }, notifyState: () => '{}' };
+    })();"""
+    # this device's copy is older than the Raspberry's: two printers were taken out elsewhere while the app was closed
+    old = printers(1000, "192.168.1.50", "Voron.local", "pi3.local:9000")
+    seed = "try { if (!localStorage.getItem('ke_settings')) localStorage.setItem('ke_settings', %s); } catch (e) {}" % json.dumps(json.dumps({"t": 1000, "dirty": False, "settings": old}))
+    forgot = lambda P: P.pg.evaluate("() => window.__setups.filter(s => s[0].forget)")
+    P = fresh(b, script=app11 + seed, db={"klippeye/settings": printers(2000, "192.168.1.50")})
+    ok("1.201.18: a printer removed elsewhere is told to the app once, with the secret, and only the removed ones",
+       wait_until(lambda: forgot(P)) and forgot(P) == [[{"forget": ["voron.local", "pi3.local:9000"]}, "s3cret"]], forgot(P))
+    P.pg.click('button[aria-label="Impostazioni"]'); P.pg.wait_for_selector(".drawer"); P.settle(450)
+    P.pg.click('.set-entry[data-page="printers"]'); P.settle(600)
+    P.pg.locator('.printer-row[data-printer="192.168.1.50"] button[aria-label^="Rimuovi"]').click(); P.settle(600)
+    ok("... and one removed on this page too", forgot(P)[1:] == [[{"forget": ["192.168.1.50"]}, "s3cret"]], forgot(P))
+    P.pg.fill("[data-printer-address]", "192.168.1.60"); P.pg.click("[data-printer-add]"); P.settle(600)
+    ok("... adding one forgets nothing", len(forgot(P)) == 2, forgot(P))
+    ok("... no console error", P.errors == [], P.errors)
+    P.close()
+
+    P = fresh(b, script=app11, db={"klippeye/settings": printers(2000, "voron.local", "voron.local:8085")})
+    P.pg.click('button[aria-label="Impostazioni"]'); P.pg.wait_for_selector(".drawer"); P.settle(450)
+    P.pg.click('.set-entry[data-page="printers"]'); P.settle(600)
+    P.pg.locator('.printer-row[data-printer="voron.local"] button[aria-label^="Rimuovi"]').click(); P.settle(600)
+    ok("1.201.18: a printer still listed with its port written is not forgotten", P.pg.locator(".printer-row[data-printer]").count() == 1 and forgot(P) == [], (forgot(P), P.pg.locator(".printer-row[data-printer]").count()))
+    P.close()
+
+    P = fresh(b, script=app11)
+    P.pg.click('button[aria-label="Impostazioni"]'); P.pg.wait_for_selector(".drawer"); P.settle(450)
+    P.pg.click('.set-entry[data-page="ai"]'); P.settle(600)
+    P.pg.click('.set-entry[data-page="camcal"]'); P.settle(600)
+    P.pg.click('[data-help^="camcal"]'); P.pg.wait_for_selector(".help-sheet"); P.settle(450)
+    guide = P.pg.locator('.help-sheet [data-help-section="tap"]').inner_text()
+    ok("1.201.18: the guide's camera chapter does not ask to zoom with two fingers, which the app cannot", "due dita" not in guide and "vista ingrandita" in guide, guide)
+    P.close()
+
     b.close()
 
 print("\nFAILS:", FAILS if FAILS else "none")

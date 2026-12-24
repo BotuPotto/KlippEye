@@ -267,6 +267,8 @@ class CameraCalibration:
         with self.lock:
             if method is not None and method not in METHODS:   # before anything changes
                 raise ValueError("the method must be markers")
+            if toolhead is not None and not isinstance(toolhead, dict):
+                raise ValueError("the toolhead size must be 10 to 300 mm")
             if z_moves is not None:
                 if z_moves not in Z_MOVES:
                     raise ValueError("z_moves must be bed or toolhead")

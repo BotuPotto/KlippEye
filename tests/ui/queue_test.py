@@ -202,6 +202,24 @@ with sync_playwright() as p:
         ok("... another page and back: the card follows", wait_until(lambda: "Ogni lavoro ti aspetta" not in card.inner_text() and card.count() == 1), card.inner_text() if card.count() else "no card")
         P.close()
 
+    # ---- 1.201.20: the first question about the queue's setting fails late, after a newer one was answered
+    mock.reset()
+    mock.set(queue_on=True, queue=[job(1, B)])
+    P = Page(b, mock, 390, 844)
+    CUR[0] = P
+    held = []
+    P.pg.route("**/server/config", lambda route: held.append(route) if not held else (held.append(None), route.continue_())[1])
+    P.goto("files", 2400)
+    P.pg.locator('[data-tab="config"]').click()
+    P.pg.wait_for_timeout(600)
+    P.pg.locator('[data-tab="files"]').click()
+    card = P.pg.locator(".queue-card")
+    wait_until(lambda: "Ogni lavoro ti aspetta" in card.inner_text())
+    held[0].abort()
+    P.pg.wait_for_timeout(9500)   # past one poll of the queue
+    ok("1.201.20: a late failure does not forget the newer answer", "Ogni lavoro ti aspetta" in card.inner_text() and len(held) == 2, (len(held), card.inner_text()))
+    P.close()
+
     # ---- 1.201.11: Moonraker restarts with automatic_transition switched on, the page stays open
     mock.reset()
     mock.set(queue_on=True, queue=[job(1, B)])

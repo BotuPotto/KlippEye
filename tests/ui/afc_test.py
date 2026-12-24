@@ -89,6 +89,7 @@ with sync_playwright() as p:
         card.scroll_into_view_if_needed()
         ok("%d: the card: T1, lane2 in the toolhead, PETG, ready" % w, wait_until(lambda: card.locator("[data-afc-tool]").inner_text() == "T1" and card.locator("[data-afc-current]").inner_text() == "lane2" and "PETG" in card.locator(".mmu-now").inner_text() and card.locator("[data-afc-state]").inner_text() == "Pronta", 8), card.inner_text() if card.count() else "")
         tiles = card.locator("[data-afc-lane]")
+        ok("1.201.17 %d: each lane is a button inside a list item" % w, wait_until(lambda: card.locator("[role=listitem] > button[data-afc-lane]").count() == 4) and card.locator("button[role=listitem]").count() == 0, card.inner_html()[:300])
         ok("%d: the unit and its four lanes (also an AFC_lane one), with colour, tool, material, weight and state" % w, wait_until(lambda: tiles.count() == 4) and "Turtle_1" in card.locator("[data-afc-unit]").inner_text() and "Box Turtle" in card.locator("[data-afc-unit]").inner_text()
            and "lane1 · T0" in tiles.nth(0).inner_text() and "PLA · 812 g" in tiles.nth(0).inner_text() and tiles.nth(0).get_attribute("data-afc-lane-state") == "ready"
            and tiles.nth(1).get_attribute("data-afc-lane-state") == "tool" and "is-current" in tiles.nth(1).get_attribute("class")

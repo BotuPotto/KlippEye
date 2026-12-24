@@ -1,6 +1,6 @@
 /* ============================================================================
    59e · RECORDINGS
-   The page "Registrazioni" of the settings menu: the backend keeps the pictures the AI monitor looked at during each
+   The page "Recordings" of the settings menu: the backend keeps the pictures the AI monitor looked at during each
    print (backend/recorder.py), so that the monitor can be measured instead of guessed (roadmap, phase 3):
      · recording on/off and the space it may take (two settings of /api/backend/config, group "recording");
      · the recorded prints first (1.26): open one to look through its pictures, say "it went fine" or "it failed from

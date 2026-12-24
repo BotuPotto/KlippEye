@@ -3,6 +3,7 @@
 .mmu-fact { padding: 10px 12px; min-width: 0; }
 .mmu-fact__value { margin-top: 2px; font-size: 17px; font-weight: 600; font-variant-numeric: tabular-nums; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .mmu-gates { display: grid; grid-template-columns: repeat(auto-fill, minmax(96px, 1fr)); gap: 8px; }
+.mmu-gates > [role="listitem"] { display: grid; min-width: 0; }
 .mmu-gate {
   display: flex; flex-direction: column; align-items: flex-start; gap: 2px; min-width: 0; padding: 10px; border: 2px solid transparent;
   border-radius: var(--oui-r-tile); background: var(--oui-surface-2); color: var(--oui-text); font: inherit; text-align: left; cursor: pointer;

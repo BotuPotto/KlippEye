@@ -4,6 +4,15 @@ Notes for a Claude session that trains or measures the base model in `models/bas
 user-facing guide; this file holds the owner's setup (Colab, Kaggle, his Google Drive) and what was tried.
 `CLAUDE.md` points here.
 
+## Where to start
+
+The model in use is **20261118-2036** (`models/base/model.json`, shipped in 1.135.0): trained on Kaggle without `--paste`,
+with 10 of the owner's judged prints. `models/base/README.md` has its figures; measure a new one against it.
+
+The data on Drive (`prepared.zip`, see the history below) holds pasted pictures from before 1.198.19, so `ml/train.py`
+stops on its list. Its `ml/data` is still good: unzip it, then make the list again with step 5 of the Colab part
+(add `--klippeye` for the owner's prints) before training.
+
 ## Colab (training the base model)
 
 - The free GPU (T4) has a daily limit. When it is used up, the runtime is cut or no GPU is given: wait for the next day.
@@ -16,10 +25,10 @@ user-facing guide; this file holds the owner's setup (Colab, Kaggle, his Google 
   3. `import os; from google.colab import userdata; os.environ["ROBOFLOW_API_KEY"]=userdata.get("ROBOFLOW_API_KEY")`
   4. `!mkdir -p ml/data/bambu-timelapses && cp models/base/bambu-failed.txt ml/data/bambu-timelapses/failed.txt &&
      python ml/download.py --bambu 2>&1 | tail -20`
-  5. `!python ml/datasets.py --auto ml/data --hard-cases 0.3 --paste 0.2 --mine models/base --out ml/work 2>&1 | tail -25`
+  5. `!python ml/datasets.py --auto ml/data --hard-cases 0.3 --mine models/base --out ml/work 2>&1 | tail -25`
   6. `!python ml/train.py --manifest ml/work/manifest.csv --out ml/out/model2 --epochs 15 --workers 2 2>&1 | grep -v Warning | tail -40`
-  7. zip `ml/out/model2` with `ml/data/CREDITS.md` and a contact sheet of 40 pasted pictures (`ml/contact_sheet.py`),
-     then `files.download` → it lands in the Downloads folder (maybe first under a `.tmp` name).
+  7. zip `ml/out/model2` with `ml/data/CREDITS.md` (after a list made with `--paste`, also a contact sheet of 40
+     pasted pictures, `ml/contact_sheet.py`), then `files.download` → it lands in the Downloads folder (maybe first under a `.tmp` name).
 - Bambu timelapses are filtered by hand (`failed.txt`, from `models/base/bambu-failed.txt`); since 1.198.19 `download.py`
   scores nothing with a model unless `--model DIR` is given, so `--model ''` is no longer needed.
 - The data chain: `download.py` (Roboflow datasets of `ml/sources.json` + Bambu timelapses on Hugging Face, licence
@@ -30,12 +39,12 @@ user-facing guide; this file holds the owner's setup (Colab, Kaggle, his Google 
 
 ## History of the training runs (Nov 2026)
 
-- `--paste` (public spaghetti on fine pictures + clean bed pieces as counterweight) comes with #182 (branch
-  `paste-failures`) but the shipped model was trained without it (the patches looked fake). `--paste 0.2` gives ~660 +
+- `--paste` (public spaghetti on fine pictures + clean bed pieces as counterweight) came with #182, but the shipped
+  model was trained without it (the patches looked fake). `--paste 0.2` gives ~660 +
   660 pictures (20% of ~3,300 whole fine pictures).
 - **The data is ready** (17 Nov, CPU run): `MyDrive/klippeye-training/prepared.zip` in the owner's Google Drive (7.3 GB,
   `ml/data` + `ml/work`, manifest paths relative; 47,972 pictures: 28,234 failed / 19,738 fine, 658 pasted failures +
-  658 clean pieces, 4,403 look-alikes). Do **not** redo steps 4–5 of the Colab part. On 17 Nov Colab gave a GPU only in the evening, on 18 Nov none.
+  658 clean pieces, 4,403 look-alikes). Do **not** redo step 4 of the Colab part (step 5, the list, must be redone: see the top). On 17 Nov Colab gave a GPU only in the evening, on 18 Nov none.
 - Resume with a T4: Escape, ctrl+shift+p, «tipo di runtime», T4, «Salva», run a cell. Allocation can take minutes. If
   «Nessun backend con GPU disponibile» / «Impossibile connettere al backend GPU» appears, press «Annulla» / «Chiudi»,
   never «Connetti» / «Connetti senza GPU» (that is a CPU runtime). Retry every ~3 h (`send_later`). With a GPU, one-line
@@ -43,9 +52,9 @@ user-facing guide; this file holds the owner's setup (Colab, Kaggle, his Google 
   1. `from google.colab import drive; drive.mount('/content/drive')`: the owner must click «Connetti a Google Drive».
   2. `!git clone -q https://github.com/BotuPotto/KlippEye -b main && pip install -q -r KlippEye/ml/requirements.txt && nvidia-smi -L`
   3. `%cd /content/KlippEye`
-  4. `!unzip -q /content/drive/MyDrive/klippeye-training/prepared.zip && wc -l ml/work/manifest.csv` (47,973 lines)
+  4. `!unzip -q /content/drive/MyDrive/klippeye-training/prepared.zip`, then step 5 of the Colab part (a new list)
   5. step 6 of the Colab part **without** `| tail -40` (each epoch shows) and with
-     `--checkpoint /content/drive/MyDrive/klippeye-training/ckpt.pt` (on `paste-failures`: saved after every epoch,
+     `--checkpoint /content/drive/MyDrive/klippeye-training/ckpt.pt` (saved after every epoch,
      resumed when it exists). 17 Nov: the free runtime was cut after 1 h 30 min of training with no one touching the
      page, and the run was lost. During training click inside the notebook every ~20 min (`send_later`); if it is cut
      anyway, reconnect and run the same cells again. Then step 7; copy `model2.zip` to the Drive folder too.
@@ -70,9 +79,9 @@ user-facing guide; this file holds the owner's setup (Colab, Kaggle, his Google 
 - **23 Nov: 20261118-2036 shipped in 1.135.0 as a trial** (Kaggle, no `--paste`, `--klippeye` with 10 of the owner's
   prints, failed Bambu last pictures). Ask the owner after some prints how the monitor behaves; if worse (missed
   failures), restore 20261116-1408 from git (`git show <commit>:models/base/model.onnx`) in a patch release.
-- **Next**: train (the Colab part above) → measure against `models/base` on the owner's recordings → look at the contact sheet
-  (pasted pieces must not look fake) → ship only if better (new `models/base/*`, `CREDITS.md`, measurements in
-  `models/base/README.md`, CHANGELOG). With too few pasted pictures, raise `--paste`. Distillation only if not enough.
+- **Next**: train (the Colab part above) → measure against `models/base` on the owner's recordings → ship only if better
+  (new `models/base/*`, `CREDITS.md`, measurements in `models/base/README.md`, CHANGELOG). Try `--paste` again only with
+  pieces that do not look fake: check the contact sheet before training. Distillation only if not enough.
 
 - Known limit (audit 17 Nov): `ml/train.py` picks the epoch, the temperature and the threshold on the same held-out
   pictures, and writes its «measured» from them too, so the figures are optimistic. Only `ml/evaluate.py` on the owner's prints decides.

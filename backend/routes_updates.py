@@ -100,7 +100,7 @@ def new_release_to_run():
     # shortcut: a new release is seen by VERSION only; a dev commit without a bump leaves another printer's KlippEye on the
     # old code until the next bump. Watch the git commit too if the dev channel ever ships commits without a bump.
     found = host._read_release()
-    if found in (host.RELEASE, "sviluppo"):
+    if found in (host.RELEASE, "development"):
         return None
     # only a state Klipper gave says nothing prints: no answer, Klipper not ready, slow or unreadable all wait
     return found if _print_state() not in ("", "printing", "paused", "unknown") else None

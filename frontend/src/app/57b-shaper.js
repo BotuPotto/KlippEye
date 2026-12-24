@@ -250,12 +250,12 @@ async function saveShaperSetting(axis, type, freq, damping) {
   return write(SHAPER_CONFIG_FILE, text, (head.length ? head.concat([""]) : []).concat(section, tail).join("\n"));
 }
 
-/** 1.181.0: writes the choice in the config and applies it at once; resolves to the file written. */
+/** 1.181.0: writes the choice in the config and applies it at once; resolves to the file written and whether Klipper took it. */
 async function saveAndApplyShaper(axis, type, freq, damping, onGcode) {
   const path = await saveShaperSetting(axis, type, freq, damping);
   const name = axis.toUpperCase();
-  onGcode("SET_INPUT_SHAPER SHAPER_TYPE_" + name + "=" + type + " SHAPER_FREQ_" + name + "=" + Number(freq).toFixed(1) + (damping > 0 ? " DAMPING_RATIO_" + name + "=" + Number(damping).toFixed(3) : ""));
-  return path;
+  const applied = await onGcode("SET_INPUT_SHAPER SHAPER_TYPE_" + name + "=" + type + " SHAPER_FREQ_" + name + "=" + Number(freq).toFixed(1) + (damping > 0 ? " DAMPING_RATIO_" + name + "=" + Number(damping).toFixed(3) : ""));
+  return { path, applied };
 }
 
 /* ---- the chart ------------------------------------------------------------------------------------------------- */
@@ -930,11 +930,11 @@ function ShaperCard({ capabilities, lockReason, homedAxes, onGcode, onRestartKli
   }, [lockReason]);
   const saveShaper = async (axis, type, freq, damping) => {
     try {
-      const path = await saveAndApplyShaper(axis, type, freq, damping, onGcode);
+      const { path, applied } = await saveAndApplyShaper(axis, type, freq, damping, onGcode);
       setSaved((was) => ({ ...was, [axis]: { type, freq } }));
       const values = { shaper: shaperName(type), freq: formatHz(freq), axis: axis.toUpperCase(), file: path };
       if (locked.current) return toast.notice(tx("{shaper} at {freq} for {axis} saved in {file}. Restart Klipper after the print, before saving anything else: until then SAVE_CONFIG writes the old values back.", values), 12000);
-      const line = tx("{shaper} at {freq} for {axis} saved in {file}, and in use already.", values);
+      const line = applied ? tx("{shaper} at {freq} for {axis} saved in {file}, and in use already.", values) : tx("{shaper} at {freq} for {axis} saved in {file}.", values);
       // the page was swiped away while the file was written: nothing is left to ask with
       if (!onScreen.current) return toast.notice(line + " " + tx("Restart Klipper before saving anything else: until then SAVE_CONFIG writes the old values back."), 12000);
       savedLine.current = line;

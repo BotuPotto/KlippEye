@@ -1,7 +1,7 @@
 /* ============================================================================
    42 · FANS
    Fan discovery and speed polling (useFans), the anti-touch lock
-   (useFanLock) and the fan controls shown in the "Riscaldatori e ventole" card.
+   (useFanLock) and the fan controls shown in the "Heaters and fans" card.
    ========================================================================== */
 
 const FAN_CONFIG_REFRESH_MS = 30000;
@@ -254,9 +254,31 @@ function useFanLock() {
 const FAN_BUTTON_CLASS = "fan-step";
 const FAN_NAME_CLASS = "fan-name";
 
+const FAN_KEY_STEPS = { ArrowLeft: -1, ArrowDown: -1, ArrowRight: 1, ArrowUp: 1, PageDown: -10, PageUp: 10, Home: -100, End: 100 };
+
 /** Horizontal slider driven by pointer events (works for touch and mouse). */
-function FanSlider({ name, pct, onDrag, onCommit, onCancel }) {
+function FanSlider({ label, pct, disabled, onDrag, onCommit, onCancel }) {
   const ref = useRef(null);
+  // 1.201.17: the keys drag as a finger does: the value follows while the key is down, one command when it is let go
+  const keyed = useRef(null);
+  const release = () => {
+    const value = keyed.current;
+    if (value === null) return;
+    keyed.current = null;
+    if (disabled) onCancel();
+    else onCommit(value);
+  };
+  useEffect(() => {
+    if (disabled) release();
+  }, [disabled]);
+  const onKeyDown = (event) => {
+    const step = FAN_KEY_STEPS[event.key];
+    if (!step) return;
+    event.preventDefault();
+    if (disabled) return;
+    keyed.current = clamp((keyed.current === null ? pct : keyed.current) + step, 0, 100);
+    onDrag(keyed.current);
+  };
   const percentAt = (clientX) => {
     const rect = ref.current.getBoundingClientRect();
     return clamp(Math.round(((clientX - rect.left) / rect.width) * 100), 0, 100);
@@ -293,7 +315,7 @@ function FanSlider({ name, pct, onDrag, onCommit, onCancel }) {
 
   return h(
     "div",
-    { ref, className: "slider flex-1", "data-no-swipe": "", style: { "--p": pct / 100 }, onPointerDown },
+    { ref, className: "slider flex-1", "data-no-swipe": "", style: { "--p": pct / 100 }, onPointerDown, role: "slider", tabIndex: disabled ? -1 : 0, "aria-label": label, "aria-disabled": disabled, "aria-valuemin": 0, "aria-valuemax": 100, "aria-valuenow": pct, "aria-valuetext": pct + "%", onKeyDown, onKeyUp: (event) => FAN_KEY_STEPS[event.key] && release(), onBlur: release },
     h("div", { className: "slider__fill" }),
     h("div", { className: "slider__handle" }),
   );
@@ -331,16 +353,17 @@ function FanControl({ fan, locked, onSet, onInteract }) {
       h(
         "div",
         { className: "flex items-center gap-2" },
-        h("button", { className: FAN_BUTTON_CLASS, onClick: () => nudge(-1), "aria-label": tx("Less") }, "−"),
-        h("button", { className: FAN_BUTTON_CLASS, onClick: () => nudge(1), "aria-label": tx("More") }, "+"),
+        h("button", { className: FAN_BUTTON_CLASS, disabled: locked, onClick: () => nudge(-1), "aria-label": tx("Less") }, "−"),
+        h("button", { className: FAN_BUTTON_CLASS, disabled: locked, onClick: () => nudge(1), "aria-label": tx("More") }, "+"),
       ),
     ),
     h(
       "div",
       { className: "flex items-center gap-3" },
       h(FanSlider, {
-        name: fan.name,
+        label: fanTitle(fan.label),
         pct,
+        disabled: locked,
         onDrag: (value) => {
           onInteract(true);
           setDraft(value);
@@ -362,6 +385,7 @@ function FanControl({ fan, locked, onSet, onInteract }) {
           value: typed !== null ? typed : pct,
           disabled: locked,
           className: "fan-value__input",
+          "aria-label": fanTitle(fan.label),
           onFocus: (e) => {
             onInteract(true);
             e.target.select();
@@ -393,7 +417,7 @@ function FanReadout({ fan }) {
     h(
       "div",
       { className: "flex items-center gap-3" },
-      h("div", { className: "oui-progress fan-level" }, h("div", { className: "oui-progress__bar", style: progressStyle(fan.pct) })),
+      h("div", { className: "oui-progress fan-level", ...progressAria(fan.pct, fanTitle(fan.label)) }, h("div", { className: "oui-progress__bar", style: progressStyle(fan.pct) })),
       h("span", { className: "oui-badge fan-pct" }, fan.pct + "%"),
     ),
   );
@@ -403,8 +427,9 @@ function FanReadout({ fan }) {
 function FanLockBar({ locked, onToggle }) {
   const lockPath = locked ? "M7 11V7a5 5 0 0 1 10 0v4" : "M7 11V7a5 5 0 0 1 9.9-1";
   return h(
-    "div",
+    "button",
     {
+      type: "button",
       className: cx("fan-lock", !locked && "is-unlocked"),
       role: "switch",
       "aria-checked": !locked,

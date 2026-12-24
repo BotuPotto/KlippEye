@@ -5,7 +5,7 @@
    or the toolhead: Settings → Motion, automatic from Klipper's configuration), and
    the pad and the Z buttons may also have 50 and 100 mm steps (at most four). Tapping an axis in the read-out opens a "go to
    position" dialog; the centre button homes everything (long press = PARK).
-   Under the home row: motors off (M84) and the "Calibra" menu (44a).
+   Under the home row: motors off (M84) and the "Calibrate" menu (44a).
    ========================================================================== */
 
 const LONG_PRESS_MS = 600;
@@ -186,28 +186,63 @@ function JogPad({ onJog, onHomeAll, onPark, steps = MOTION_BASE_STEPS }) {
       pressTimer.current = null;
     }
   };
+  const keyHeld = useRef(false); // 1.201.17: Enter and Space press the home button as a finger does, hold included
+  const pointerHomed = useRef(false); // the click that follows a finger's release is not a second press
+  const press = () => {
+    wasLongPress.current = false;
+    pointerHomed.current = false;
+    stopTimer();
+    if (onPark) pressTimer.current = window.setTimeout(() => {
+      wasLongPress.current = true;
+      onPark();
+      try {
+        navigator.vibrate && navigator.vibrate(VIBRATE_MS);
+      } catch (err) {}
+    }, LONG_PRESS_MS);
+  };
+  const release = () => {
+    stopTimer();
+    if (!wasLongPress.current) onHomeAll();
+    wasLongPress.current = false;
+  };
+  const isKey = (e) => e.key === "Enter" || e.key === " ";
   const gestures = {
-    onPointerDown: (e) => {
-      wasLongPress.current = false;
+    onKeyDown: (e) => {
+      if (!isKey(e)) return;
+      e.preventDefault();
+      if (e.repeat) return;
+      keyHeld.current = true;
+      press();
+    },
+    onKeyUp: (e) => {
+      if (!isKey(e)) return;
+      e.preventDefault();
+      if (!keyHeld.current) return; // pressed somewhere else (a dialog that closed on this key)
+      keyHeld.current = false;
+      release();
+    },
+    onBlur: () => {
+      if (!keyHeld.current) return; // a finger's hold goes on: its release must still know it was held
+      keyHeld.current = false;
       stopTimer();
-      if (onPark) pressTimer.current = window.setTimeout(() => {
-        wasLongPress.current = true;
-        onPark();
-        try {
-          navigator.vibrate && navigator.vibrate(VIBRATE_MS);
-        } catch (err) {}
-      }, LONG_PRESS_MS);
+    },
+    // a screen reader's activate comes as a click with no pointer and no key
+    onClick: (e) => {
+      if (e.detail === 0 && !pointerHomed.current) onHomeAll();
+      pointerHomed.current = false;
+    },
+    onPointerDown: (e) => {
+      press();
       try {
         e.currentTarget.setPointerCapture?.(e.pointerId);
       } catch (err) {}
     },
     onPointerUp: (e) => {
-      stopTimer();
       try {
         e.currentTarget.releasePointerCapture?.(e.pointerId);
       } catch (err) {}
-      if (!wasLongPress.current) onHomeAll();
-      wasLongPress.current = false;
+      pointerHomed.current = true;
+      release();
     },
     onPointerCancel: () => {
       stopTimer();
@@ -227,7 +262,15 @@ function JogPad({ onJog, onHomeAll, onPark, steps = MOTION_BASE_STEPS }) {
         d: ringSegmentPath(ring.from, ring.to, q.a0, q.a1, PAD_CUT * Math.max(1, 0.85 / scale)),
         className: ring.className,
         "data-jog": q.axis + (q.sign > 0 ? "+" : "-") + ring.step,
+        role: "button",
+        tabIndex: 0,
+        "aria-label": q.axis + " " + (q.sign > 0 ? "+" : "\u2212") + formatNumber(ring.step),
         onClick: () => onJog(q.axis, q.sign * ring.step),
+        onKeyDown: (e) => {
+          if (e.key !== "Enter" && e.key !== " ") return;
+          e.preventDefault();
+          if (!e.repeat) onJog(q.axis, q.sign * ring.step);
+        },
       }),
     );
 

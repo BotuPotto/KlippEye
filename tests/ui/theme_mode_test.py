@@ -44,6 +44,9 @@ PROBE = """([x, y]) => { const d = document.createElement('div'); d.id = 'probe'
   // the alarm's question: a soft red button on a soft amber box
   const box = document.createElement('div'); box.className = 'oui-tile oui-tile--warn'; box.style.padding = '8px'; d.appendChild(box);
   const b = document.createElement('span'); b.className = 'oui-btn oui-btn--danger-soft'; b.dataset.p = 'danger on amber'; b.textContent = 'i i'; b.style.cssText = 'padding:4px 40px 4px 8px'; box.appendChild(b);
+  // 1.201.17: the line under the chosen row of the settings menu
+  const on = document.createElement('div'); on.className = 'set-entry is-active'; on.style.cssText = 'min-height:0;padding:0'; d.appendChild(on);
+  const m = document.createElement('span'); m.className = 'oui-row__meta set-entry__meta'; m.dataset.p = 'line of a chosen row'; m.textContent = 'i i'; m.style.cssText = 'padding:4px 40px 4px 8px'; on.appendChild(m);
   document.body.appendChild(d); }"""
 BOXES = """() => [...document.querySelectorAll('#probe [data-p]')].map(e => { const r = e.getBoundingClientRect(); const s = getComputedStyle(e);
   const c = document.createElement('canvas').getContext('2d'); c.fillStyle = s.color; c.fillRect(0, 0, 1, 1); return { name: e.dataset.p, x: Math.round(r.right - 14), y: Math.round(r.top + r.height / 2), fg: [...c.getImageData(0, 0, 1, 1).data] }; })"""
@@ -86,6 +89,10 @@ def painted(P, light):
         out[box["name"]] = contrast(box["fg"], img.getpixel((box["x"], box["y"])))
     out["page"] = contrast([b for b in boxes if b["name"] == "card"][0]["fg"], page)
     return out
+
+
+SOFT_RED = """() => { const c = document.createElement('canvas').getContext('2d'); c.fillStyle = getComputedStyle(document.querySelector('[data-p="danger button"]')).backgroundColor;
+  c.fillRect(0, 0, 1, 1); return Array.from(c.getImageData(0, 0, 1, 1).data).slice(0, 3); }"""
 
 
 BG = """() => getComputedStyle(document.documentElement).getPropertyValue('--oui-bg').trim()"""
@@ -172,6 +179,9 @@ with sync_playwright() as p:
             P.ctx.add_init_script("localStorage.setItem('ke_layout', JSON.stringify({ look: '%s', mode: '%s' }))" % (look, mode))
             P.goto("home", 500)
             low += ["%s %s %s %.2f" % (look, mode, name, ratio) for name, ratio in painted(P, mode == "light").items() if ratio < 4.5]
+            if look == "dusk":  # 1.201.20: on the look's own solid ground, not on the default grey
+                red = P.pg.evaluate(SOFT_RED)
+                ok("1.201.20: Dusk %s: the soft red button is a violet red, not a brown one" % mode, red[2] - red[1] >= (8 if mode == "dark" else 4), red)  # on the default grey: 6 and 2
             if look == "aurora":  # its glow drifts: the far end of the drift too
                 P.pg.evaluate("() => document.getElementById('probe').remove()")
                 P.pg.add_style_tag(content="html body::before { transform: translate(-28.57%, -17.14%) !important; }")

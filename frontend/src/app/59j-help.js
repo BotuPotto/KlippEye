@@ -242,7 +242,7 @@ const HELP = {
         id: "service",
         title: tx("Service and model"),
         steps: [
-          tx("«Who judges the pictures»: «Local model only» sends nothing to the internet. Only the local model judges, so it must be installed; the online AI keys stay saved for when you switch back."),
+          tx("«Who judges the pictures»: «Local model only» sends no picture to an online AI. Only the local model judges, so it must be installed; the online AI keys stay saved for when you switch back."),
           tx("«Service for the monitor»: the AI service that looks at the pictures. Every service needs its own key; the keys are one list, also used by the logs."),
           tx("«Model for the monitor»: the list is read from the service with your key. The monitor needs a model that sees pictures: they are listed first. «Default» is a model KlippEye knows works."),
           tx("With a free plan there are limits per minute and per day (the «AI error 429» of the alarms): a lighter model, a longer pause between two analyses or another service helps."),
@@ -261,7 +261,7 @@ const HELP = {
         title: tx("OpenCV and the local model"),
         steps: [
           tx("OpenCV compares each picture with a background made of the last minute: it notices what appears and stays (a string, a part that moves). Once a change stops changing it becomes background, so its score goes back to 0%: «highest» keeps the top of the print."),
-          tx("The local model rates each picture by itself, every few seconds: how likely it shows a failed print. It looks at the whole picture, closer at the part (with a calibrated camera) and closer where OpenCV saw a change, also minutes later."),
+          tx("The local model rates each picture by itself, every few seconds: how likely it shows a failed print. With a calibrated camera it looks at the bed and, closer, at the part; without one, at the whole picture. It also looks closer where OpenCV saw a change, also minutes later."),
           tx("They help each other: a change seen by OpenCV makes the local model look at once; a doubt of the local model makes OpenCV raise an alarm sooner for a minute."),
           tx("«How watchful it is» moves both together. «Try the local model now», with a defect in front of the camera, shows whether it recognises it."),
         ],
@@ -274,7 +274,7 @@ const HELP = {
     title: tx("Camera calibration"),
     sections: [
       { id: "why", title: tx("Why"), text: [tx("KlippEye learns where the bed, the nozzle and the gantry are in the picture. Then the AI monitor watches the whole bed around the parts and leaves out the moving toolhead and gantry, without false alarms.")] },
-      { id: "tap", title: tx("Where to tap"), figure: "tap", text: [tx("The printer moves the nozzle to a few points; at each one tap the very tip of the nozzle on the picture, where it would touch the bed. Not the toolhead, not the green marker. Zoom in with two fingers to be precise.")] },
+      { id: "tap", title: tx("Where to tap"), figure: "tap", text: [tx("The printer moves the nozzle to a few points; at each one tap the very tip of the nozzle on the picture, where it would touch the bed. Not the toolhead, not the green marker. Tap near it first, then tap it again in the magnified view to be precise.")] },
       { id: "before", title: tx("Before starting"), steps: [tx("The bed empty and clean, the light on."), tx("The printer homed (the page does it if needed)."), tx("The camera still: if it moves later, calibrate again.")] },
       { id: "homing", title: tx("Homing with the markers on the bed"), text: [tx("After printing the markers the motors are often switched off, so the page homes again. KlippEye reads where Klipper homes Z and keeps the pyramids of the STL away from there; if a marker could still be under the toolhead or the probe (an older print, a homing macro of yours, no z_hop), «Home the printer» asks first. During the calibration the motors stay on.")] },
       {
@@ -453,8 +453,8 @@ function HelpLayer() {
         h(
           "div",
           { className: "help-sheet", "data-help-open": state.page },
-          h("div", { className: "help-sheet__head" }, h("span", { className: "help-sheet__mark", "aria-hidden": "true" }, "?"), h("div", { className: "help-sheet__title" }, guide.title), h("button", { type: "button", className: "header-btn drawer__btn", "aria-label": tx("Close"), onClick: closeHelp }, h(Icons.Close))),
-          h("div", { className: "help-sheet__body" }, guide.sections.map((section) => h(HelpSection, { key: section.id, section, highlight: state.section === section.id }))),
+          h("div", { className: "help-sheet__head" }, h("span", { className: "help-sheet__mark", "aria-hidden": "true" }, "?"), h("h2", { className: "help-sheet__title" }, guide.title), h("button", { type: "button", className: "header-btn drawer__btn", "aria-label": tx("Close"), onClick: closeHelp }, h(Icons.Close))),
+          h("div", { className: "help-sheet__body", tabIndex: 0 }, guide.sections.map((section) => h(HelpSection, { key: section.id, section, highlight: state.section === section.id }))),
         ),
       ),
   );

@@ -243,7 +243,7 @@ function GcodeSortButton({ view }) {
     null,
     h(
       "button",
-      { type: "button", ref: menu.anchorRef, className: "files-sort__btn", "aria-haspopup": "menu", "aria-expanded": menu.open, "aria-label": tx("Order"), onClick: menu.toggle },
+      { type: "button", ref: menu.anchorRef, className: "files-sort__btn", "aria-haspopup": "menu", "aria-expanded": menu.open, "aria-label": current.label + ", " + tx("Order"), onClick: menu.toggle },
       h("span", { className: "files-sort__icon" }, h(Icons.Sort)),
       h("span", { className: "files-sort__label" }, current.label),
       h("span", { className: cx("menu-chevron", menu.open && "is-open") }, h(Icons.Chevron, { size: 14 })),

@@ -90,7 +90,7 @@ function usePidCalibration({ printing, onSaveConfig, onEmergencyStop }) {
     const run = ++mine.run;
     mine.since = mine.clock;
     patch({ phase: "running" });
-    const target = parseInt(state.target) || 0;
+    const target = parseDecimal(state.target) || 0;
     const sent = await sendLongGcode("PID_CALIBRATE HEATER=" + PID_HEATER[state.kind] + " TARGET=" + target);
     if (run !== mine.run) return; // stopped, or finished by the console already
     if (!sent.ok) fail(sent.message);
@@ -114,7 +114,7 @@ function usePidCalibration({ printing, onSaveConfig, onEmergencyStop }) {
 function PidDialogs({ pid, heater }) {
   const spec = HEATERS[pid.kind];
   const running = pid.phase === "running";
-  const target = parseInt(pid.target) || 0;
+  const target = parseDecimal(pid.target) || 0;
   return h(
     React.Fragment,
     null,
@@ -143,11 +143,11 @@ function PidDialogs({ pid, heater }) {
                 h(
                   "div",
                   { className: "mb-6" },
-                  h("label", { className: "oui-label mb-2 block" }, tx("Target temperature")),
+                  h("label", { className: "oui-label mb-2 block", htmlFor: "pid-target" }, tx("Target temperature")),
                   h(
                     "div",
                     { className: "flex items-center gap-3" },
-                    h("input", { type: "number", inputMode: "numeric", "data-pid-target": "", value: pid.target, onChange: (e) => pid.setTarget(e.target.value), className: "oui-field oui-field--num modal-input" }),
+                    h("input", { id: "pid-target", type: "number", inputMode: "decimal", "data-pid-target": "", value: pid.target, onChange: (e) => pid.setTarget(e.target.value), className: "oui-field oui-field--num modal-input" }),
                     h("span", { className: "dialog-unit" }, "°C"),
                   ),
                 ),
@@ -162,7 +162,7 @@ function PidDialogs({ pid, heater }) {
               h(
                 React.Fragment,
                 null,
-                h("div", { className: "oui-value mb-2", "data-pid-live": "" }, formatNumber(heater.cur, 1), "° / ", target, "°"),
+                h("div", { className: "oui-value mb-2", "data-pid-live": "" }, formatNumber(heater.cur, 1), "° / ", formatNumber(target), "°"),
                 h("p", { className: "dialog-text mb-6" }, tx("Calibrating. It takes a few minutes. Closing this window does not stop it.")),
                 h("div", { className: "oui-btn-row" }, h("button", { className: "oui-btn oui-btn--danger", "data-pid-stop": "", onClick: pid.askToStop }, tx("Stop"))),
               ),
@@ -200,7 +200,7 @@ function PidDialogs({ pid, heater }) {
       icon: h(Icons.Power),
       title: tx("Calibrate PID"),
       subtitle: spec.label,
-      message: tx("The {heater} will heat to {target}°C and stay there for a few minutes. Start?", { heater: spec.label.toLowerCase(), target }),
+      message: tx("The {heater} will heat to {target}°C and stay there for a few minutes. Start?", { heater: spec.label.toLowerCase(), target: formatNumber(target) }),
       confirmLabel: tx("Start"),
       onConfirm: pid.start,
       onCancel: pid.cancelAsk,

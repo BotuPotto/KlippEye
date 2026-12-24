@@ -194,8 +194,9 @@ makes a new one, the app says it changed and «Addresses», saved, accepts it ag
 
 ## Links and the back key
 
-* Only the Raspberry's pages stay in the window: a link to another site, to a store, to `ntfy://` or `intent://` opens in the right
-  Android app (`shouldOverrideUrlLoading`, for the main page only: a camera in a frame stays inside).
+* Only the dashboard's pages (same scheme, address and port) stay in the window: a link to another site, to another port of
+  the Raspberry such as a plugin's page (app 1.10.4), to a store, to `ntfy://` or `intent://` opens in the right Android app
+  (`shouldOverrideUrlLoading`, for the main page only: a camera in a frame stays inside).
 * App 1.10.4: when Android kills the WebView's renderer (low memory after hours of video) the app replaces the WebView and loads the
   dashboard again instead of crashing, so the ntfy listener keeps running. In the background the WebView is paused (`onPause`,
   `pauseTimers`), so the page's pollers and the camera stream stop; they start again when the app comes back.
@@ -221,7 +222,9 @@ Notifications → This phone). In `PushSettings.kt` and `NtfyListenerService.kt`
 
 * **ntfy** (everyone): `NtfyListenerService` is a foreground service (`specialUse`, the ongoing notification «KlippEye is listening» on
   the `ascolto` channel, the least visible) that reads `<server>/<topics>/json` line by line, reconnects by itself (5 s → 60 s, then, with no network at all, it waits for Android to say one is back) and gets
-  the missed messages with `since=<last id>` (one topic) or `since=<time of the last message of that server>` (more topics). It starts again with the phone and after an update (`BootReceiver`). The Android channel
+  the missed messages with `since=<last id>` (one topic) or `since=<time of the latest message among them>` (more topics). With more
+  printers there is one connection per server and access token, and the position is kept per topic (app 1.10.5). A printer taken out of
+  Settings → Your printers is passed to the app with `notifySetup({"forget": [...]})`, and the app drops its topic. It starts again with the phone and after an update (`BootReceiver`). The Android channel
   comes from the ntfy priority (5 alarms, 4 warnings, 3 print: the same table as `KIND_NTFY` in the notifier). A server over plain
   `http://` is used only on a private network (app 1.10.0): elsewhere it must be `https://`, so the access token never crosses the
   internet in clear text.

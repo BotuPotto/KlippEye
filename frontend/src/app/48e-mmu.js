@@ -146,12 +146,10 @@ function MmuCard({ onGcode }) {
       "div",
       { className: "mmu-gates", role: "list" },
       gates.map((one) =>
-        h(
+        h("div", { key: one.gate, role: "listitem" }, h(
           "button",
           {
-            key: one.gate,
             type: "button",
-            role: "listitem",
             className: cx("mmu-gate", one.gate === mmu.gate && "is-current", chosen === one.gate && "is-chosen", one.status === 0 && "is-empty"),
             "data-mmu-gate-tile": one.gate,
             onClick: () => setChosen((was) => (was === one.gate ? null : one.gate)),
@@ -160,7 +158,7 @@ function MmuCard({ onGcode }) {
           h("span", { className: "mmu-gate__name" }, "#" + one.gate + (one.tools.length ? " · " + one.tools.map((t) => "T" + t).join(" ") : "")),
           h("span", { className: "mmu-gate__material" }, one.material || "—"),
           h("span", { className: "mmu-gate__status" }, mmuGateStatus(one.status)),
-        ),
+        )),
       ),
     ),
     chosenGate &&
@@ -254,12 +252,10 @@ function AfcCard({ afc, printing, onGcode }) {
           { className: "mmu-gates", role: "list" },
           unit.lanes.map((one) => {
             const laneState = afcLaneState(one, current);
-            return h(
+            return h("div", { key: one.name, role: "listitem" }, h(
               "button",
               {
-                key: one.name,
                 type: "button",
-                role: "listitem",
                 className: cx("mmu-gate", laneState.key === "tool" && "is-current", chosen === one.name && "is-chosen", laneState.key === "empty" && "is-empty"),
                 "data-afc-lane": one.name,
                 "data-afc-lane-state": laneState.key,
@@ -269,7 +265,7 @@ function AfcCard({ afc, printing, onGcode }) {
               h("span", { className: "mmu-gate__name" }, one.name + (one.map ? " · " + one.map : "")),
               h("span", { className: "mmu-gate__material" }, one.material || "—", one.weight ? " · " + Math.round(one.weight) + " g" : ""),
               h("span", { className: "mmu-gate__status" }, laneState.text),
-            );
+            ));
           }),
         ),
       ),

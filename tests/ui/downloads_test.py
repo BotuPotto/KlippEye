@@ -87,6 +87,7 @@ with sync_playwright() as p:
     # image viewer
     enter(P, "img"); row(P, "bed.png").locator(".cfg-row__main").click(); P.pg.wait_for_selector(".screen--viewer"); P.pg.wait_for_timeout(500)
     with P.pg.expect_download() as dl: P.pg.locator(".viewer-actions button:has-text('Scarica')").click()
+    ok("1.201.18: browser: the image viewer offers «Apri in una nuova scheda»", P.pg.locator(".viewer-actions button:has-text('nuova scheda')").count() == 1, P.pg.locator(".viewer-actions").inner_text())
     ok("browser: image 'Scarica'", dl.value.suggested_filename == "bed.png" and dl.value.url.endswith("/server/files/config/img/bed.png"), (dl.value.suggested_filename, dl.value.url))
     ok("browser: no page errors", not [e for e in P.errors if "pageerror" in e], P.errors[:3])
     P.close()
@@ -109,6 +110,7 @@ with sync_playwright() as p:
     enter(P, "..") if False else None
     card(P).locator("button[title='Cartella principale']").click(); P.pg.wait_for_timeout(500)
     enter(P, "img"); row(P, "bed.png").locator(".cfg-row__main").click(); P.pg.wait_for_selector(".screen--viewer"); P.pg.wait_for_timeout(400)
+    ok("... in the app it does not: it would open over the dashboard", P.pg.locator(".viewer-actions button").all_inner_texts() == ["Scarica"], P.pg.locator(".viewer-actions button").all_inner_texts())
     P.pg.locator(".viewer-actions button:has-text('Scarica')").click(); P.pg.wait_for_timeout(300)
     ok("app: image download goes to the bridge", saved(P)[-1] == ["/server/files/config/img/bed.png", "bed.png"], saved(P))
     P.pg.locator(".viewer-bar button").first.click(); P.pg.wait_for_timeout(300)

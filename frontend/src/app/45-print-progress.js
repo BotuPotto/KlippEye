@@ -539,7 +539,7 @@ function PrintProgressCard({ status, controls, monitor }) {
         "div",
         { className: "flex-1 min-w-0" },
         h("div", { className: "print-file" }, status.filename),
-        h("div", { className: cx("oui-progress", status.state === "printing" && "oui-progress--live") }, h("div", { className: "oui-progress__bar", style: progressStyle(status.pct) })),
+        h("div", { className: cx("oui-progress", status.state === "printing" && "oui-progress--live"), ...progressAria(status.pct, tx("Progress")) }, h("div", { className: "oui-progress__bar", style: progressStyle(status.pct) })),
       ),
     ),
     h(PrintBigFigures, { status }),
@@ -576,7 +576,7 @@ function CancelPrintDialog({ open, onConfirm, onCancel }) {
       tx(". File, progress and heaters will be reset. Confirm?"),
     ],
     confirmLabel: tx("Cancel print"),
-    cancelLabel: tx("Back"), // 1.68: «Annulla stampa» confirms, «Indietro» leaves it printing
+    cancelLabel: tx("Back"), // 1.68: «Cancel print» confirms, «Back» leaves it printing
     onConfirm,
     onCancel,
   });

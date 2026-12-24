@@ -22,7 +22,8 @@ when it sees spaghetti, a part torn off the bed or a layer shift.
   configuration editor, bed mesh, calibrations, history, timelapse and Spoolman. It works on a phone and on a big screen.
 - A print monitor with AI. A small model runs on the Raspberry and needs no internet. If you want, an online AI (Google
   Gemini and Groq have free plans) checks the doubtful pictures. You decide whether it only warns you or also pauses the
-  print. Only the pictures of an alarm are sent, and with the local model alone nothing leaves the Raspberry.
+  print. The online AI gets only the pictures of an alarm, and none with the local model alone. Notifications by Telegram,
+  Discord, Pushover or e-mail, if you set them up, each carry a picture from the camera.
 - Notifications on your phone: print finished, error, pause, filament runout, AI alarms, and a warning when the monitor
   cannot see the print. They arrive through the KlippEye Android app or the free ntfy app (Android and iPhone), with no
   account and no key.

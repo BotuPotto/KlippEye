@@ -30,7 +30,7 @@ CONFIG_GROUPS = [
      "note": "During heating, mesh or purge the real print has not started yet: the monitor waits."},
     {"id": "ia", "title": "AI model", "note": ""},
     {"id": "local", "title": "Local model",
-     "note": "A small image model that runs on the Raspberry itself (no internet, no cost) and rates how likely each picture shows a failed print: the whole picture, and closer the part and the places where OpenCV saw a change. It looks by itself every few seconds and judges the alarms of the motion detection: the online AI is asked when it is sure or in doubt. Without a model installed these settings have no effect."},
+     "note": "A small image model that runs on the Raspberry itself (no internet, no cost) and rates how likely each picture shows a failed print: the whole picture, or the bed and, closer, the part when the camera is calibrated, and closer the places where OpenCV saw a change. It looks by itself every few seconds and judges the alarms of the motion detection: the online AI is asked when it is sure or in doubt. Without a model installed these settings have no effect."},
     {"id": "recording", "title": "Recording",
      "note": "While a print runs the KlippEye service keeps the pictures the monitor looked at (small, about 30 KB each) with layer, position and score, so that the monitor can be measured afterwards. The oldest prints are deleted when the space is full."},
 ]
@@ -77,7 +77,7 @@ CONFIG_SPEC = [
      "label": "Minimum AI confidence to report a problem",
      "help": "The only confidence threshold of KlippEye. If the AI suggests PAUSE or CANCEL but no defect reaches it, the verdict becomes CONTINUE (it stays written in the history, in orange). Higher = fewer false alarms but a real failure may be let through: above 85% the AI rarely stops a print."},
     {"key": "ai_online", "type": "bool", "default": True, "group": "ia", "label": "Use the online AI",
-     "help": "Off: no picture of the camera leaves the Raspberry. The local model judges alone: when it is sure for three looks in a row it proposes a pause (the automatic pause, if on, does it). Without a local model the monitor then cannot judge anything. The analysis of the logs is not affected."},
+     "help": "Off: no picture of the camera goes to an online AI. The local model judges alone: when it is sure for three looks in a row it proposes a pause (the automatic pause, if on, does it). Without a local model the monitor then cannot judge anything. The analysis of the logs is not affected."},
     {"key": "ai_send_reference", "type": "bool", "default": True, "group": "ia", "label": "Also send the earlier picture to the AI",
      "help": "The AI sees «before» and «now» and judges whether something serious changed: it makes fewer mistakes. It uses more data per call; if the service refuses two pictures, it sends one."},
     {"key": "local_enabled", "type": "bool", "default": True, "group": "local", "label": "Use the local model",

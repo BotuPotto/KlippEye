@@ -2,16 +2,11 @@
    59 · SETTINGS MENU
    The side menu behind the menu button of the top bar: it slides in from the left and lists the
    groups of settings, each one a page of its own inside the menu.
-     Stampante        the name and the logo of the top bar and of the browser tab: KlippEye, VzBot, Voron, RatRig (see 18-printer-brand.js)
-     Camera           how the picture is shown and flipped
-     Indirizzi        the addresses of the Raspberry at home and through ZeroTier, and which one the camera uses
-     Z-offset         the step sizes of the Z-offset card
-     Notifiche        which notifications the phone gets (done by the service on the Raspberry, see notifier/)
-     Monitor IA       automatic pause / cancel, and how sure the AI must be before anything happens
-     Soglie monitor   the limits the backend's camera watcher uses (kept by the backend, see 59a-detector-settings.js)
-     Calibra camera   where the printer appears in the camera picture, for the monitor (see 59f-camera-calibration.js)
-     Registrazioni    the recorded prints, the alarms to mark and the measurement of the monitor (see 59e-recordings.js)
-     Aggiornamenti    release installed, update / rollback / restart of KlippEye (see 59b-software-settings.js)
+     The printer      your printers, printer functions, macros, motion and Z-offset, materials
+     Camera, monitor and notifications   the camera, the AI monitor (with its thresholds, camera calibration and
+                      recordings, see 59a, 59f and 59e) and the notifications of the service on the Raspberry (notifier/)
+     Appearance and language   the looks, the name and logo of the top bar (18-printer-brand.js), the language
+     Network and system   addresses, access, Home Assistant / MQTT, updates (59b-software-settings.js)
    What is stored and how is app/16-settings.js. Every change counts at once and is saved a moment later.
    ========================================================================== */
 
@@ -410,7 +405,7 @@ function SettingsDrawer({ menu, updates, printing, lockReason, homedAxes, busy, 
   else if (page && page.startsWith(WEBCAM_PAGE_PREFIX)) body = h(WebcamPage, { key: page, uid: page.slice(WEBCAM_PAGE_PREFIX.length), menu });
   else if (page === "network") body = h(NetworkPage);
   else if (page === "zoffset") body = h(ZOffsetPage);
-  else if (page === "motion") body = h(React.Fragment, null, h(MotionPage, { lockReason, homedAxes, busy }), h("h3", { className: "fn-section", "data-section": "zoffset" }, h(Icons.Layers, { size: 18 }), "Z-offset"), h(ZOffsetPage));
+  else if (page === "motion") body = h(React.Fragment, null, h(MotionPage, { lockReason, homedAxes, busy }), h("h2", { className: "fn-section", "data-section": "zoffset" }, h(Icons.Layers, { size: 18 }), "Z-offset"), h(ZOffsetPage));
   else if (page === "macros") body = h(MacrosPage);
   else if (page === "materials") body = h(MaterialsPage);
   else if (page === "notifications") body = h(NotificationsPage, { active: true });
@@ -421,7 +416,7 @@ function SettingsDrawer({ menu, updates, printing, lockReason, homedAxes, busy, 
   else if (page === "access") body = h(AccessPage, { active: true });
   else if (page === "homeauto") body = h(HomeAutomationPage);
   else if (page === "language") body = h(LanguagePage);
-  else if (page === "appearance") body = h(React.Fragment, null, h("h3", { className: "fn-section", "data-section": "printer" }, h(Icons.Cube, { size: 18 }), tx("The printer, on every device")), h(PrinterPage), h("h3", { className: "fn-section", "data-section": "device" }, h(Icons.Sliders, { size: 18 }), tx("On this device")), h(AppearancePage));
+  else if (page === "appearance") body = h(React.Fragment, null, h("h2", { className: "fn-section", "data-section": "printer" }, h(Icons.Cube, { size: 18 }), tx("The printer, on every device")), h(PrinterPage), h("h2", { className: "fn-section", "data-section": "device" }, h(Icons.Sliders, { size: 18 }), tx("On this device")), h(AppearancePage));
   else if (page === "functions") body = h(PrinterFunctionsPage, { printing });
   else if (page === "software") body = h(SoftwarePage, { active: true, menu, updates, printing, actions });
   else body = h(SettingsHome, { menu });

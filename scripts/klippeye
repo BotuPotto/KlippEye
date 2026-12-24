@@ -86,6 +86,8 @@ PY
   update)
     # By hand, when the dashboard cannot be opened: the newest commit of the branch (dev channel) or the newest release (stable), then a restart.
     export GIT_CEILING_DIRECTORIES="$(dirname "$REPO")"   # with a damaged .git, never fall through to a repository above this folder
+    # 1.201.20: stopped between the two renames of «update --force» below (a power cut): the old .git is still next to the program
+    [ -e "$REPO/.git" ] || [ ! -O "$REPO" ] || [ ! -d "$REPO.new-git/damaged" ] || mv "$REPO.new-git/damaged" "$REPO/.git"
     [ -e "$REPO/.git" ] || { echo "$REPO is not a git repository: nothing to update."; exit 1; }
     # 1.201.12: git refuses another user's folder (which is no damage), and what that user writes the owner cannot change
     [ -O "$REPO" ] || { echo "Run klippeye update as the user who installed KlippEye, without sudo."; exit 1; }

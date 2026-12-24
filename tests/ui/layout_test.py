@@ -127,14 +127,15 @@ with sync_playwright() as p:
     ok("... and stay hidden on this device", not P.pg.locator(".ui-hint").first.is_visible())
     P.close()
 
-    # 1.66: drag and drop, a layout per kind of device, the 1.50 layout carried over
+    # 1.66: drag and drop, a layout per kind of device (the phone's one is kept on the Raspberry)
     mock.reset()
+    value = {"language": "it", "_t": 5, "layout": {"phone": {"home": {"columns": {"main": ["temps", "camera"]}, "hidden": ["spool"]}}}}
+    urllib.request.urlopen(urllib.request.Request(mock.base + "/server/database/item", data=json.dumps({"namespace": "klippeye", "key": "settings", "value": value}).encode(), headers={"content-type": "application/json"}, method="POST")).read()
     P = Page(b, mock, 390, 844)
     CUR[0] = P
-    P.ctx.add_init_script("""try { if (!sessionStorage.getItem('seeded')) { sessionStorage.setItem('seeded', '1'); localStorage.setItem('ke_layout', JSON.stringify({ collapsed: {}, order: { home: ['temps', 'camera'] }, hidden: { home: ['spool'] } })); } } catch (e) {}""")
     P.goto("home", 2400)
     pg = P.pg
-    ok("the order and hidden cards of 1.50 become the phone's layout", wait_until(lambda: order(P) == ["temps", "camera", "heaters", "movement"]), order(P))
+    ok("the order and hidden cards kept on the Raspberry are the phone's", wait_until(lambda: order(P) == ["temps", "camera", "heaters", "movement"]), order(P))
     open_appearance(P)
     ok("the editor starts on this kind of device (the phone), marked", "Telefono · questo" in pg.locator(".layout-board").locator("xpath=..").inner_text() and pg.locator('[data-layout-device="phone"]').count() == 1)
     grip = pg.locator('[data-layout-card="movement"] .layout-row__grip')
@@ -325,28 +326,6 @@ def part_layout_store():
         ok("1.188.0: the Cards note says what Home hides in a print", "Durante una stampa" in pg.locator(".drawer").inner_text())
         P.close()
 
-        # a layout kept only on this device (an older release) is sent up once
-        mock.reset()
-        P = Page(b, mock, 390, 844)
-        CUR[0] = P
-        P.ctx.add_init_script("""try { if (!sessionStorage.getItem('seeded')) { sessionStorage.setItem('seeded', '1'); localStorage.setItem('ke_layout', JSON.stringify({ collapsed: {}, devices: { phone: { home: { columns: { main: ['temps', 'camera'] }, hidden: ['spool'] } }, tablet: { home: { hidden: ['camera'] } } } })); } } catch (e) {}""")
-        P.goto("home", 2400)
-        ok("1.188.0: an older layout kept only here still shows", wait_until(lambda: order(P) == ["temps", "camera", "heaters", "movement"]), order(P))
-        ok("... is sent to the Raspberry once, without the tablet's", wait_until(lambda: bool(stored_layout()) and "tablet" not in stored_layout() and stored_layout()["phone"]["home"]["hidden"] == ["spool"]), stored_layout())
-        ok("... and dropped from this device", wait_until(lambda: not P.pg.evaluate("() => JSON.parse(localStorage.getItem('ke_layout') || '{}').devices || null")))
-        P.close()
-
-        # the Raspberry has the computer's layout, this device only an older tablet one: both are kept
-        mock.reset()
-        value = {"language": "it", "_t": 5, "layout": {"computer": {"home": {"hidden": ["fans"]}}}}
-        urllib.request.urlopen(urllib.request.Request(mock.base + "/server/database/item", data=json.dumps({"namespace": "klippeye", "key": "settings", "value": value}).encode(), headers={"content-type": "application/json"}, method="POST")).read()
-        P = Page(b, mock, 390, 844)
-        CUR[0] = P
-        P.ctx.add_init_script("""try { if (!sessionStorage.getItem('seeded')) { sessionStorage.setItem('seeded', '1'); localStorage.setItem('ke_layout', JSON.stringify({ collapsed: {}, devices: { tablet: { home: { columns: { main: ['temps', 'camera'] } } } } })); } } catch (e) {}""")
-        P.goto("home", 2400)
-        ok("1.188.0: the Raspberry has the computer's layout, the device an older one: the device's still shows (a tablet one becomes the phone's)", wait_until(lambda: order(P) == ["temps", "camera", "heaters", "movement"]), order(P))
-        ok("... and both are kept on the Raspberry", wait_until(lambda: set((stored_layout() or {}).keys()) == {"phone", "computer"}), stored_layout())
-        P.close()
         b.close()
 
 

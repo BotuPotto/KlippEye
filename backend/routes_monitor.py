@@ -67,6 +67,8 @@ def api_backend_config_reset():
     """Back to the defaults: all of them, or only {"keys": [...]}."""
     body = request.get_json(silent=True) or {}
     keys = body.get("keys") if isinstance(body.get("keys"), list) else None
+    if keys and not all(isinstance(key, str) for key in keys):
+        return backend_config_reply(False, 400, errors={"keys": "names only"})
     defaults = config_defaults()
     errors, changed = monitor.set_backend_config({key: defaults[key] for key in (keys or defaults) if key in defaults})
     if errors:

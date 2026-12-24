@@ -59,7 +59,7 @@
 }
 .help-sheet__head { display: flex; align-items: center; gap: 12px; padding: 16px 16px 8px; }
 .help-sheet__mark { display: grid; place-items: center; width: 32px; height: 32px; border-radius: 50%; background: var(--oui-accent); color: var(--oui-on-accent); font-weight: 800; }
-.help-sheet__title { flex: 1; min-width: 0; font-size: 20px; font-weight: 700; }
+.help-sheet__title { flex: 1; min-width: 0; margin: 0; font-size: 20px; font-weight: 700; }
 .help-sheet__body { overflow-y: auto; overscroll-behavior: contain; padding: 4px 18px calc(22px + env(safe-area-inset-bottom, 0)); }
 .help-section { padding: 10px 12px; margin: 0 -12px; border-radius: 12px; }
 .help-section.is-highlight { background: var(--oui-surface-3); }

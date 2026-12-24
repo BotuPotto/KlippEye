@@ -59,7 +59,7 @@ START_TS = time.time()
 
 
 def _read_release():
-    """The release is written in VERSION (next to backend/, frontend/...). Without the file (backend copied alone): 'sviluppo' (development)."""
+    """The release is written in VERSION (next to backend/, frontend/...). Without the file (backend copied alone): 'development'."""
     try:
         with open(os.path.join(REPO_DIR, "VERSION"), encoding="utf-8") as f:
             value = f.read().strip()
@@ -67,7 +67,7 @@ def _read_release():
             return value
     except OSError:
         pass
-    return "sviluppo"
+    return "development"
 
 
 RELEASE = _read_release()
@@ -381,6 +381,17 @@ def _access_guard():
     if request.method == "GET" and request.path == "/":
         return redirect("/login", code=303)
     return _refuse(401, "login", bt("Login required: open the dashboard and enter the password.", _lang()))
+
+
+@app.before_request
+def _json_object():
+    """1.201.20: every route reads its body as an object: «[1]» or «"x"» is a bad request, not a crash (after the guard)."""
+    # these two pass the body on as it comes: read here, the slicer's stream would be empty when it is sent
+    if not request.path.startswith("/api/") or request.endpoint in ("slicer_upload_api", "api_wobblescope"):
+        return None
+    body = request.get_json(silent=True)
+    if body is not None and not isinstance(body, dict):
+        return jsonify({"error": {"code": 400, "message": "Bad Request"}}), 400
 
 
 ACCESS_EDIT = threading.Lock()   # 1.198.11: load, change and save of access.json in one step (not ACCESS.lock: every request reads through it)
@@ -2269,7 +2280,7 @@ def api_https_set():
     if "port" in body:
         try:
             port = int(body["port"])
-        except (TypeError, ValueError):
+        except (TypeError, ValueError, OverflowError):   # Infinity
             port = 0
         if not (1024 <= port <= 65535) or port == PORT:
             return jsonify({"ok": False, "error": bt("Choose a port between 1024 and 65535, not {port}.", _lang(), port=PORT)}), 400

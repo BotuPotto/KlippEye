@@ -44,7 +44,7 @@
   .editor-actions .editor-save { flex: 1 1 0; min-width: 0; padding: 4px 10px; white-space: normal; line-height: 1.15; } /* a long language wraps instead of leaving the screen */
 }
 
-/* the tools bar: Annulla / Ripristina (icons) and the comment buttons, which share what is left of the row on a phone */
+/* the tools bar: Undo / Redo (icons) and the comment buttons, which share what is left of the row on a phone */
 .editor-tools { display: flex; flex-shrink: 0; gap: 8px; margin: 0 12px 8px; }
 .editor-tools .oui-btn { flex: 1; min-width: 0; padding: 0 12px; }
 @media (min-width: 641px) {

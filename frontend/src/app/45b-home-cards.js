@@ -69,7 +69,7 @@ function NextPrintsCard({ onPrint }) {
               { key: file.path, className: "home-recent__row", "data-home-recent": file.path },
               h(PrintThumb, { src: job.thumbnail, className: "home-recent__thumb" }),
               h("span", { className: "home-next__name" }, job.fileName),
-              h("button", { type: "button", className: "oui-btn oui-btn--sm", "aria-label": tx("Print again") + ": " + job.fileName, onClick: () => onPrint(job) }, h(Icons.Play, { size: 16 }), h("span", { className: "home-next__btn-label" }, txc("verb", "Print"))),
+              h("button", { type: "button", className: "oui-btn oui-btn--sm", "aria-label": txc("verb", "Print") + ": " + job.fileName, onClick: () => onPrint(job) }, h(Icons.Play, { size: 16 }), h("span", { className: "home-next__btn-label" }, txc("verb", "Print"))),
             );
           }),
         ),
@@ -164,6 +164,7 @@ function useLastJob(printStatus, status) {
   const [job, setJob] = useState(lastJobRead && lastJobRead.key === key ? lastJobRead.job : null);
   const [now, setNow] = useState(Date.now());
   const [, redraw] = useState(0);
+  const [failed, setFailed] = useState(""); // the key whose history could not be read: Home stops waiting, the next visit asks again
   const targets = useRef([0, 0]);
   targets.current = [status.hotend.target || 0, status.bed.target || 0];
   useEffect(() => {
@@ -189,7 +190,7 @@ function useLastJob(printStatus, status) {
           lastJobRead = { key, job };
           if (!cancelled) setJob(job);
         })
-        .catch(() => {}); // no [history] in Moonraker: no card
+        .catch(() => !cancelled && setFailed(key)); // no [history] in Moonraker: no card
     read(true);
     return () => {
       cancelled = true;
@@ -207,7 +208,7 @@ function useLastJob(printStatus, status) {
     tick();
     return () => clearInterval(timer);
   }, [job, dismissed]);
-  const pending = Boolean(key) && !(lastJobRead && lastJobRead.key === key); // 1.201.6: Home waits for it
+  const pending = Boolean(key) && failed !== key && !(lastJobRead && lastJobRead.key === key); // 1.201.6: Home waits for it
   return { pending, lastJob: dismissed ? null : job, now, dismiss: () => (storage.set(DONE_DISMISSED_KEY, String(job.id)), redraw((n) => n + 1)) };
 }
 

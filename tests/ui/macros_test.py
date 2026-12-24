@@ -94,6 +94,7 @@ with sync_playwright() as p:
     ok("a tap on a macro runs it", wait_until(lambda: "PARK_TEST" in gcodes()))
     pg.locator('[data-macro-card="calib"] .macro-split-gear').click()
     pg.wait_for_selector(".sheet-overlay--params")
+    ok("1.201.17: each field of a macro has its label", pg.evaluate("() => { const f = [...document.querySelectorAll('.sheet-overlay--params input')]; return f.length === 3 && f.every(e => e.labels.length === 1 && e.labels[0].textContent); }"))
     pg.locator(".sheet-overlay--params .params-run").click()
     ok("the ⚙ of a macro with parameters: the form, then PARK_TEST X=100 Y=50", wait_until(lambda: "PARK_TEST X=100 Y=50" in gcodes()), gcodes()[-3:])
     wait_until(lambda: pg.locator(".sheet-overlay--params").count() == 0)

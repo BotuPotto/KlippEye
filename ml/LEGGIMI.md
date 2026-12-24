@@ -10,7 +10,7 @@ Colab, con foto pubbliche e, se vuoi, con le tue; poi lo misuri sulle tue stampe
 La rete è MobileNetV3-Small (licenza BSD): parte da ciò che sa già sulle immagini (ImageNet) e impara solo com'è una
 stampa fallita. Sul Raspberry lo esegue OpenCV, già installato con KlippEye.
 
-Il modo più semplice: apri [il notebook su Colab](https://colab.research.google.com/github/BotuPotto/KlippEye/blob/main/ml/KlippEye_local_model.ipynb)
+Il modo più semplice: apri [il notebook su Colab](https://colab.research.google.com/github/BotuPotto/KlippEye/blob/main/ml/KlippEye_modello_locale.ipynb)
 ed esegui le celle dall'alto in basso (serve solo una chiave Roboflow gratuita).
 Quando Colab non ha più GPU gratis, `ml/KlippEye_kaggle.ipynb` addestra su Kaggle partendo dai dati preparati dal notebook
 di Colab (compressi e condivisi da Google Drive); gira in background, quindi una pagina chiusa non lo ferma.
@@ -63,6 +63,7 @@ di Colab (compressi e condivisi da Google Drive); gira in background, quindi una
    buone che il modello attuale prende per guasti pesano 3 volte di più nell'addestramento: i suoi errori). `--paste 0.2`
    incolla gli spaghetti ritagliati dalle foto pubbliche sul 20% delle foto buone (diventano fallite) e altrettanti pezzi
    di piano pulito allo stesso modo (restano buone): guasti in posti nuovi.
+   I pezzi incollati di oggi sono toppe tonde che si vede che sono finte, quindi il modello distribuito è stato addestrato senza.
    Le raccolte pubbliche sono quasi tutte di guasti: i pezzi delle stesse foto lontani dai riquadri diventano gli esempi
    buoni, la foto intera si tiene solo quando il guasto ne copre almeno un quinto, e ogni raccolta dà al massimo 3000 foto
    (`--max-per-dataset`).

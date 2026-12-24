@@ -1,8 +1,8 @@
 # MANAGED-BY-KLIPPEYE: this file is rewritten by scripts/install.sh; changes made by hand are lost the next time.
-# KlippEye - push notifications to the phone (Firebase). Template: see klippeye.service.
+# KlippEye - notifications and automatic pause. Template: see klippeye.service.
 # It restarts by itself when an update replaces its program (klippeye_notifier.py notices and exits).
 [Unit]
-Description=KlippEye - push notifications to the phone
+Description=KlippEye - notifications and automatic pause
 After=network-online.target moonraker.service
 Wants=network-online.target
 

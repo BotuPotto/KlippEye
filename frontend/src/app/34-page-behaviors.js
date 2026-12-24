@@ -132,6 +132,18 @@ function useTabSwipe({ enabled, tab, tabs, onSelect }) {
   }, [enabled]);
 }
 
+/* ---------------------------------------------------------------------------
+   A key held down counts once on a button (1.201.17), as a finger does: Enter repeats, Space already presses only
+   when it is let go. One rule for every button, so that holding Enter cannot queue moves or extrusions.
+   ------------------------------------------------------------------------- */
+function useNoKeyRepeat() {
+  useEffect(() => {
+    const onKeyDown = (e) => e.repeat && e.key === "Enter" && e.target.closest && e.target.closest("button") && e.preventDefault();
+    document.addEventListener("keydown", onKeyDown, true);
+    return () => document.removeEventListener("keydown", onKeyDown, true);
+  }, []);
+}
+
 /** Scrollable ancestors of `target`, plus the document and the window. */
 function scrollableAncestors(target) {
   const found = [];

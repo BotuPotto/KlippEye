@@ -1,11 +1,11 @@
 /* ============================================================================
    59b · KLIPPEYE SOFTWARE
-   The page "Aggiornamenti" of the settings menu: which release is installed (backend, dashboard), whether a newer one
+   The page "Updates" of the settings menu: which release is installed (backend, dashboard), whether a newer one
    is waiting, the button that installs it, the way back (rollback) and the restart of the backend.
 
    How an update gets here: the files of the new release are uploaded to the GitHub repository KlippEye lives in; Moonraker
    (its "update manager", configured by scripts/install.sh) compares the Raspberry's copy with that repository, and on
-   "Aggiorna" downloads the difference and restarts the `klippeye` service. The settings, the AI key and the notification
+   "Update" downloads the difference and restarts the `klippeye` service. The settings, the AI key and the notification
    key live in another folder and are never touched. The update dialog itself is app/56-system.js.
    ========================================================================== */
 
