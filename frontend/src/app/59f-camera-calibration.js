@@ -79,7 +79,11 @@ function CameraFrame({ src, camera, onTap, start, children, label, onAspect, lay
     role: "button",
     tabIndex: 0,
     "aria-label": tx("Tap the picture where the point is."),
-    onMouseDown: (event) => event.preventDefault(), // a click or a tap takes no focus, as before the picture was a button
+    // a click or a tap takes no focus and leaves none on the button pressed before, as when the picture was no button
+    onMouseDown: (event) => {
+      event.preventDefault();
+      document.activeElement.blur();
+    },
     onKeyDown: (event) => {
       if (event.key !== "Enter" && event.key !== " ") return;
       event.preventDefault();

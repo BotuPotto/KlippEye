@@ -268,10 +268,10 @@ with sync_playwright() as p:
             # a finger and the mouse move no focus and scroll nothing, with the magnifier off screen
             cdp = pg.context.new_cdp_session(pg)
             for how in ("the mouse", "a finger"):
-                pg.evaluate("() => { document.activeElement && document.activeElement.blur(); }")
+                pg.evaluate("() => document.querySelector('.drawer .cal-pick button').focus({ preventScroll: true })")   # the button pressed before
                 img.evaluate("e => e.scrollIntoView({ block: 'end', behavior: 'instant' })")
                 pg.wait_for_timeout(400)
-                state_js = "() => [document.querySelector('.drawer__body').scrollTop, window.scrollY, document.activeElement.className]"
+                state_js = "() => [document.querySelector('.drawer__body').scrollTop, window.scrollY, document.activeElement === document.body]"
                 before = pg.evaluate(state_js)
                 box = img.bounding_box()
                 at = {"x": box["x"] + box["width"] / 2, "y": box["y"] + box["height"] / 2}
@@ -283,10 +283,10 @@ with sync_playwright() as p:
                 wait(pg, lambda: pg.locator(".cal-loupe").count() == 1)
                 pg.wait_for_timeout(700)
                 after = pg.evaluate(state_js)
-                ok("1.201.17: %s opens the magnifier without moving the focus to it or scrolling" % how, pg.locator(".cal-loupe").count() == 1 and after == before, (before, after))
+                ok("1.201.17: %s opens the magnifier without giving it the focus, leaving it on a button or scrolling" % how, pg.locator(".cal-loupe").count() == 1 and after == before[:2] + [True], (before, after))
                 pg.keyboard.press("Escape")
                 wait(pg, lambda: pg.locator(".cal-loupe").count() == 0)
-                ok("... and closing it moves no focus either", "cal-frame" not in pg.evaluate(state_js)[2], pg.evaluate(state_js))
+                ok("... and closing it moves no focus either", pg.evaluate(state_js)[2], pg.evaluate(state_js))
         if n in (7, 8):   # 1.201.17: kept with the keyboard alone (the mouse takes the same point again below)
             key = " " if n == 7 else "Enter"
             frame_box = pg.locator(".cal-pick .cal-frame")
@@ -330,7 +330,7 @@ with sync_playwright() as p:
     pg.click('[data-save="1"]')
     ok("save: 'Calibrata il … con 12 punti'", wait(pg, lambda: "con 12 punti" in body(pg), 10) and os.path.isfile(os.path.join(data, "camera.json")), body(pg)[:300])
     ok("1.29.1 ... Klipper's idle timeout put back (600 s, the default)", any(sc == "SET_IDLE_TIMEOUT TIMEOUT=600" for sc in fake.scripts), [sc for sc in fake.scripts if "IDLE" in sc])
-    ok("1.201.17: the titles of the shapes are headings", set(pg.evaluate("() => [...document.querySelectorAll('.cal-shape__title')].map(e => e.tagName)")) <= {"H2"})
+    ok("1.201.17: the titles of the shapes are headings", set(pg.evaluate("() => [...document.querySelectorAll('.cal-shape__title')].map(e => e.tagName)")) == {"H2"})
     ok("... and the camera is said to be in place", wait(pg, lambda: "ancora al suo posto" in body(pg)), body(pg)[:400])
     pg.locator("button", has_text="X +20").click()
     pg.wait_for_timeout(2200)
