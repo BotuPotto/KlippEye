@@ -86,6 +86,7 @@ function ColorWheel({ value, onChange, brightness = true }) {
       className: "color-wheel",
       style: { "--wheel-hex": hex, "--wheel-dim": 1 - hsv.v },
       onBlur: picked.save, // 1.201.22: saved before a preset tapped next to it, which is then the last word
+      onPointerUp: picked.save, // a finger that drags takes no focus, so it sends no blur
     },
     h(
       "div",

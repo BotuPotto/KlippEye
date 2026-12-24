@@ -666,6 +666,7 @@ the printer by itself or hides a monitor that does not see.
 - An old print deleted from elsewhere leaves an open history at its next change.
 - The editor follows a rename only when it is made from the same page; a file deleted and put back stays «deleted» in its open editor.
 - A browser set in English drops a comma typed in a number box.
+- A number typed in Tune goes out on Enter or when its box loses the focus: a swipe to another page with the box still in focus drops it.
 - Escape with «Delete the key?» open goes back a page instead of closing the question.
 - A negative length in the filament macros does not move, and does not say so.
 - Two arrow keys held together on a fan slider can send a second command. A finger still on the slider when the fans lock sends its value when lifted.
