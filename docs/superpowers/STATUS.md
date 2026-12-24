@@ -7,9 +7,6 @@ Last update: 24 December 2026, release 1.203.0, app 1.10.5. No plan is running.
 
 ## Waiting for the owner
 
-- The work on the UI he asked for on 24 Dec: the same motions everywhere (1.202.0, PR #336), six new looks (1.203.0, built on it;
-  he says which ones stay), three proposals for a new UI on the computer and the phone. He sees the pictures first; nothing of
-  it is merged before his ok.
 - About 10 more judged prints with the new camera («How did the print go?»). Then the choice for the motion layer and the
   per-printer learning below.
 - How the monitor behaves with the current model (a trial since 1.135.0): ask after some prints. If it misses failures,
@@ -25,6 +22,9 @@ Last update: 24 December 2026, release 1.203.0, app 1.10.5. No plan is running.
 
 ## What the owner decided
 
+- The same motions everywhere (1.202.0) and all six new looks (1.203.0) stay (24 Dec). A whole new UI does not: he turned
+  down the three proposals of 24 Dec (the printer in 3D with each value on its part, the print as a video editor's timeline,
+  an instrument panel with checklists), as he had the three demos of 17 Nov.
 - Guests see the command buttons with the notice «Guests can only look»; hiding them is not wanted (24 Dec).
 - The app's signing key stays in the repository, encrypted, with the password it has (24 Dec). Another place for it is
   still possible: `android/README.md`, «Signing».
@@ -80,7 +80,7 @@ The optional tasks of `plans/2026-12-01-missing-features.md`:
 - A phone: the dashboard inside the app (the simulated Android's web view stops at start with any page), the keyboard over
   the console's field, rotation and split screen during an update, the signer check on Android 9, 10 and 14, how «hold to
   cancel» and the shake of a wrong password look, whether a swipe can start on the Home camera (an iframe takes the touch),
-  the 3D view of a large G-code file.
+  the 3D view of a large G-code file, scrolling on a slow phone with the textures of the Layer and Alloy looks.
 - An iPhone; a screen reader (TalkBack included); the disabled main button in the soft look.
 - Services: Home Assistant itself (a real mosquitto broker was used); real answers of the AI services; real Telegram,
   Discord, Pushover, Gotify and encrypted e-mail (only stand-ins).
