@@ -313,6 +313,13 @@ function FanControl({ fan, locked, onSet, onInteract }) {
   };
   const nudge = (step) => commit(clamp(pct + step, 0, 100));
   const parse = (text) => clamp(parseInt(text) || 0, 0, 100);
+  // 1.201.16: the lock disables the box: a number half typed then is dropped, never sent. Here and not only in onBlur, because an
+  // older Chromium (141) says nothing when the box that has the focus is disabled: the number stayed and the fan was read no more
+  useEffect(() => {
+    if (!locked) return;
+    setTyped(null);
+    onInteract(false);
+  }, [locked]);
 
   return h(
     "div",
@@ -353,6 +360,7 @@ function FanControl({ fan, locked, onSet, onInteract }) {
           min: "0",
           max: "100",
           value: typed !== null ? typed : pct,
+          disabled: locked,
           className: "fan-value__input",
           onFocus: (e) => {
             onInteract(true);
@@ -363,8 +371,8 @@ function FanControl({ fan, locked, onSet, onInteract }) {
             setTyped(e.target.value); // keep exactly what is typed, even an empty box
             setDraft(null);
           },
-          onBlur: () => {
-            if (typed !== null && typed.trim() !== "") return commit(parse(typed));
+          onBlur: (e) => {
+            if (!e.target.disabled && typed !== null && typed.trim() !== "") return commit(parse(typed));
             setTyped(null);
             onInteract(false);
           },

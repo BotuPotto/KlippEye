@@ -24,16 +24,17 @@ html[data-mode="light"] {
   --oui-glass-solid: #fafafc;
 
   --oui-text: #15171d;
-  --oui-text-2: #4a505e;
-  --oui-text-3: #5d6373; /* 1.115: 5.5:1 on the white cards (was 4.6) */
+  --oui-text-2: #464c5a;
+  --oui-text-3: #555b69; /* 1.201.16: 4.5:1 also on the darkest spot of the page's glow */
 
   --oui-ok: #0b6e40; /* 1.119: 4.8:1 on its own soft badge in every look (#0e7a47 was 4.1-4.5) */
   --oui-ok-soft: rgba(20, 153, 91, 0.12);
-  --oui-warn: #985a00;
+  --oui-warn: #8f5500;
   --oui-warn-soft: rgba(229, 140, 0, 0.14);
-  --oui-danger: #c42d2d;
+  --oui-danger: #b82a2a;
   --oui-danger-strong: #d62f32;
   --oui-danger-soft: rgba(217, 54, 54, 0.11);
+  --oui-danger-mix: 12%;
   --oui-heat: #e0582a;
   --oui-cool: #1a8ed1;
 
@@ -76,11 +77,12 @@ html[data-mode="light"] .photo-viewer {
   --oui-glass: rgba(26, 28, 34, 0.68);
   --oui-glass-solid: #1a1c22;
   --oui-text: #f3f4f6;
-  --oui-text-2: #aeb3be;
-  --oui-text-3: #959ba8; /* 1.119: 4.6:1 or more on the cards and the chosen rows (was 3.5-4) */
+  --oui-text-2: #b0b5c0;
+  --oui-text-3: #9ba0ad;
   --oui-ok: #3ddc8a;
   --oui-warn: #ffb740;
-  --oui-danger: #ff5d5d;
+  --oui-danger: #ff7a7a;
+  --oui-danger-mix: 16%;
   --oui-accent-text: color-mix(in srgb, var(--oui-accent) 45%, #ffffff); /* the light page's deep accent is unreadable on the dark well */
   color: var(--oui-text);
 }

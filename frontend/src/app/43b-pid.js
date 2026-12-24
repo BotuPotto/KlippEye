@@ -172,7 +172,7 @@ function PidDialogs({ pid, heater }) {
                 null,
                 h(
                   "div",
-                  { className: "oui-list mb-4", "data-pid-result": "" },
+                  { className: "oui-list mb-4 pid-result", "data-pid-result": "" },
                   [["Kp", pid.values.kp], ["Ki", pid.values.ki], ["Kd", pid.values.kd]].map(([name, value]) =>
                     h("div", { key: name, className: "oui-list__row" }, h("span", null, name), h("span", { className: "oui-value" }, value)),
                   ),

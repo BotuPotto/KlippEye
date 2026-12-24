@@ -5,13 +5,13 @@
 .camera-picker { display: inline-flex; align-items: center; gap: 6px; max-width: 160px; min-height: 40px; padding: 0 12px; border: 1px solid var(--oui-stroke); border-radius: var(--oui-r-pill); background: var(--oui-surface-2); color: var(--oui-text); font: inherit; font-size: 13px; font-weight: 600; cursor: pointer; }
 .camera-picker.is-open { border-color: var(--oui-accent); }
 .camera-picker__name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.desk-camera__picker { position: absolute; top: 12px; left: 132px; z-index: 2; background: var(--oui-glass); border-color: var(--oui-stroke-strong); }
+.desk-camera__picker { position: absolute; top: 12px; left: 12px; z-index: 2; background: var(--oui-glass); border-color: var(--oui-stroke-strong); }
 /* a phone: the camera card's title bar holds the menu, the light, full screen and the fold chevron; the menu keeps its
    icon and arrow only (the name is in the menu) */
 @media (max-width: 480px) {
   .oui-card .camera-picker { gap: 2px; padding: 0 8px; }
   .oui-card .camera-picker__name { display: none; }
-  .camera-head-actions { gap: 6px; }
+  .camera-head-actions { gap: 4px; }
 }
 /* the narrowest phones: the buttons go under the title rather than out of the card */
 .oui-card[data-card="camera"] > .oui-card__head:not(.has-fold) { flex-wrap: wrap; row-gap: 8px; }

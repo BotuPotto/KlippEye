@@ -268,6 +268,40 @@ with sync_playwright() as p:
     ok("rotating to phone width keeps the File tab", P.pg.locator(".file-card").count() >= 1 and tab_stored(P) == "files")
     P.close()
 
+    # 1.201.16: while printing, at 1100 px the state and the tabs do not touch, and the name is whole
+    bad = []
+    for loc in ("it-IT", "es-ES", "ru-RU"):
+        mock.reset(); mock.set(printing=True)
+        P = Page(b, mock, 1100, 800, locale=loc, wide_font=True); P.goto("home", 1800)
+        r = P.pg.evaluate("""() => { const box = (e) => e.getBoundingClientRect(), tabs = [...document.querySelectorAll('.header-tabs__tab')];
+            const last = box(tabs[tabs.length - 1]), state = box(document.querySelector('.header-state')), name = document.querySelector('.app-header__name');
+            return [state.left - last.right, name.scrollWidth - name.clientWidth]; }""")
+        if r[0] < 0 or r[1] > 0:
+            bad.append((loc, r))
+        P.close()
+    ok("1.201.16: 1100 px while printing (it, es, ru): the state is clear of the last tab and the name is whole", not bad, bad)
+
+    # 1.201.16: no number field has the browser's arrows; the timelapse's save bar is opaque
+    P = fresh(1440, 900)
+    r = P.pg.evaluate("""() => { document.body.insertAdjacentHTML('beforeend', '<input type="number" id="nf"><div class="drawer"><div class="timelapse-save is-dirty" id="tl">x</div></div>');
+        const bg = getComputedStyle(document.getElementById('tl')).backgroundColor, a = bg.match(/rgba?\(([^)]*)\)/)[1].split(',');
+        return [getComputedStyle(document.getElementById('nf')).appearance, a.length < 4 ? 1 : +a[3]]; }""")
+    ok("1.201.16: a number field has no arrows", r[0] == "textfield", r)
+    ok("1.201.16: the timelapse save bar's background is opaque", r[1] == 1, r)
+    P.close()
+
+    # 1.201.16: the AI badge's words are one piece (the badge's gap doubled the space); «Full screen» on the picture has the light button's ground
+    mock.reset(); mock.set(printing=True)
+    P = Page(b, mock, 1440, 900, wide_font=True)
+    P.ctx.add_init_script("localStorage.setItem('ke_layout', JSON.stringify({ mode: 'light' }))")
+    P.goto("home", 2000)
+    P.pg.wait_for_selector("[data-ai-strip-verdict]", timeout=8000)
+    r = P.pg.evaluate("""() => [document.querySelector('[data-ai-strip-verdict]').childNodes.length,
+        getComputedStyle(document.querySelector('.desk-camera__full')).backgroundColor, getComputedStyle(document.querySelector('.desk-camera__light .light-group.is-split') || document.querySelector('.desk-camera__light .light-btn')).backgroundColor]""")
+    ok("1.201.16: the AI verdict is one piece in its badge", r[0] == 1, r)
+    ok("1.201.16: the camera's full screen button has the ground of the light button beside it", r[1] == r[2], r)
+    P.close()
+
     # a very small desktop (1100x600) still usable
     P = fresh(1100, 600)
     ov = overflow(P); ok("1100x600: no page scroll", ov["sw"] <= ov["cw"] and ov["sh"] <= ov["ch"], ov)

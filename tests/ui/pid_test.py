@@ -145,6 +145,16 @@ with sync_playwright() as p:
     ok("1.169.0: and nothing was sent", pid_log() == [], pid_log())
     P.close()
 
+    # 1.201.16: the three numbers of the result stand apart from their names
+    P = fresh(b, pid_delay=1.0); pg = P.pg
+    open_heater(P, 0)
+    pg.click("[data-pid-open]"); pg.wait_for_selector("[data-pid-dialog]"); pg.wait_for_timeout(500)
+    pg.click("[data-pid-start]"); pg.wait_for_selector(".confirm-card"); pg.wait_for_timeout(400); pg.locator(".confirm-card .oui-btn--primary").click()
+    pg.wait_for_selector("[data-pid-result]", timeout=10000); pg.wait_for_timeout(500)
+    gaps = pg.evaluate("() => [...document.querySelectorAll('[data-pid-result] .oui-list__row')].map((r) => r.lastElementChild.getBoundingClientRect().left - r.firstElementChild.getBoundingClientRect().right)")
+    ok("1.201.16: PID result: in the three rows the number stands 8 px or more from its name", len(gaps) == 3 and min(gaps) >= 8, gaps)
+    P.close()
+
     # a phone and a computer both fit
     for width in (320, 1280):
         P = Page(b, mock, width, 800); mock.reset(); P.goto("home", 2000)

@@ -10,12 +10,22 @@
   <meta name="apple-mobile-web-app-title" content="KlippEye">
   <title>KlippEye</title>
 {{icons}}
+  <script>
+    // 1.201.16: the mode and the look before the first paint (the page's own script comes last, and a light page opened black
+    // until it ran). The same rule as modeIsLight and applyLook (app/19-layout.js): change both.
+    try {
+      const saved = JSON.parse(localStorage.getItem("ke_layout")) || {};
+      if (saved.mode === "light" || (saved.mode === "auto" && matchMedia("(prefers-color-scheme: light)").matches)) document.documentElement.setAttribute("data-mode", "light");
+      if (saved.look && saved.look !== "oneui") document.documentElement.setAttribute("data-look", saved.look);
+    } catch (e) {}
+  </script>
   <style>
 {{styles}}
   </style>
 </head>
 <body>
-  <div id="root"></div>
+  <div id="root"><img class="boot-wait" alt="" aria-hidden="true"></div>
+  <script>document.querySelector(".boot-wait").src = document.querySelector('link[rel="apple-touch-icon"]').href;</script>
   <script type="module">
 {{script}}
   </script>

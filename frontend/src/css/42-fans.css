@@ -95,10 +95,7 @@
   font-size: 15px;
   font-weight: 600;
   text-align: right;
-  -moz-appearance: textfield;
 }
-.fan-value__input::-webkit-outer-spin-button,
-.fan-value__input::-webkit-inner-spin-button { -webkit-appearance: none; margin: 0; }
 .fan-value__unit { color: var(--oui-text-2); font-size: 13px; }
 
 /* locked: the controls stay visible but cannot be used */
@@ -130,7 +127,7 @@
   transition: background var(--oui-dur-base) var(--oui-ease), color var(--oui-dur-base) var(--oui-ease);
 }
 .fan-lock__text { display: flex; flex: 1; flex-direction: column; min-width: 0; }
-.fan-lock__label { font-size: 15px; font-weight: 600; }
+.fan-lock__label { font-size: 15px; font-weight: 600; overflow-wrap: anywhere; }
 .fan-lock__hint { font-size: 12px; color: var(--oui-text-3); }
 .fan-lock.is-unlocked { background: var(--oui-accent-soft); }
 .fan-lock.is-unlocked .fan-lock__icon { background: rgba(var(--oui-accent-rgb), 0.28); color: var(--oui-accent-text); }

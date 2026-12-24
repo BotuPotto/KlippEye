@@ -111,9 +111,9 @@
    fast (power3.out), the other follows slower (power3.inOut), so it stretches on its way. Edges are left/right: one
    small element, so the layout cost is nil. data-dir comes from useMoveDirection (app/33-bottom-nav.js). */
 .bottom-nav__pill {
-  --step: calc((100% - 12px - 2px * (var(--tabs) - 1)) / var(--tabs) + 2px);
-  left: calc(6px + var(--swipe-at, var(--at)) * var(--step));
-  right: calc(6px + (var(--tabs) - 1 - var(--swipe-at, var(--at))) * var(--step));
+  --step: calc((100% - 2 * var(--nav-pad) - var(--nav-gap) * (var(--tabs) - 1)) / var(--tabs) + var(--nav-gap));
+  left: calc(var(--nav-pad) + var(--swipe-at, var(--at)) * var(--step));
+  right: calc(var(--nav-pad) + (var(--tabs) - 1 - var(--swipe-at, var(--at))) * var(--step));
 }
 .header-tabs__pill { left: var(--x); right: calc(100% - var(--x) - var(--w)); }
 :root {

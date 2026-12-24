@@ -9,7 +9,8 @@
   .files-section-switch.has-three > button { padding: 0 8px; font-size: 13px; flex: 1 1 auto; white-space: normal; line-height: 1.2; } /* 1.201.15: «Файлы для печати» on two lines */
 }
 @media (max-width: 340px) {
-  .files-section-switch.has-three > button { padding: 0 1px; font-size: 11px; } /* «Geschiedenis» at 320 px */
+  .files-section-switch.has-three { gap: 0; }
+  .files-section-switch.has-three > button { padding: 0 4px; font-size: 11px; } /* «Geschiedenis» at 320 px; 1.201.16: 4 px inside, two words no longer read as one */
 }
 .is-wide .files-section-bar { justify-content: flex-start; margin-bottom: 16px; }
 

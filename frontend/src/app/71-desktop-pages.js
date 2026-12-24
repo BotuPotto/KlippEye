@@ -90,8 +90,13 @@ function DesktopPrintCard({ status, controls, monitor }) {
         h("span", { className: "desk-print__gap" }),
         h(GcodeViewButton, { status }),
         h(MoreDetailsButton, { more, setMore }),
-        h("button", { onClick: controls.togglePause, disabled: Boolean(controls.pausing), className: "oui-btn oui-btn--sm desk-print__pause" }, controls.pausing || (status.state === "paused" ? tx("Resume") : tx("Pause"))),
-        h(HoldButton, { holdMs: HOLD_CANCEL_MS, onHold: controls.cancelPrint, onPress: controls.askCancel, hint: tx("Hold to cancel the print"), disabled: Boolean(controls.cancelling), className: "oui-btn oui-btn--sm oui-btn--danger-soft desk-print__cancel" }, controls.cancelling || tx("Cancel print")),
+        // 1.201.16: the two go to the next row together: «Cancel print» was left alone there at 1100 px
+        h(
+          "span",
+          { className: "desk-print__run" },
+          h("button", { onClick: controls.togglePause, disabled: Boolean(controls.pausing), className: "oui-btn oui-btn--sm desk-print__pause" }, controls.pausing || (status.state === "paused" ? tx("Resume") : tx("Pause"))),
+          h(HoldButton, { holdMs: HOLD_CANCEL_MS, onHold: controls.cancelPrint, onPress: controls.askCancel, hint: tx("Hold to cancel the print"), disabled: Boolean(controls.cancelling), className: "oui-btn oui-btn--sm oui-btn--danger-soft desk-print__cancel" }, controls.cancelling || tx("Cancel print")),
+        ),
       ),
       more && h(PrintDetails, { status }),
     ),

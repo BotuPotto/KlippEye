@@ -49,6 +49,12 @@
   position: relative; /* above the sliding marker */
   transition: color var(--oui-dur-base) var(--oui-ease);
 }
+/* 1.201.16: the narrowest computers: narrower tabs, so the state does not lie on the last one in the longer languages */
+@media (max-width: 1279px) {
+  .header-tabs__tab { padding: 8px 12px; }
+  .app-header--wide .app-header__bar { grid-template-columns: auto minmax(0, 1fr) auto; padding: 0 16px; }
+  .app-header--wide .header-tabs { justify-self: center; }
+}
 .header-tabs__tab:hover { color: var(--oui-text); }
 .header-tabs__tab.is-active { color: var(--oui-accent-text); font-weight: 600; } /* the violet marker behind it is .header-tabs__pill (22-motion.css) */
 .header-state { min-height: 34px; padding: 0 14px; font-size: 13px; }
@@ -150,14 +156,14 @@
 .desk-print__stats .print-stat { min-width: 0; padding: 7px 12px; background: var(--oui-surface-2); border-radius: 12px; }
 .desk-print__stats .print-stat > * { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 @media (max-width: 1379px) {
-  .desk-print__stats .print-stat { padding: 6px 4px; } /* 1.155.0: 8 px did not hold «6,3 mm³/s» in a wide font */
   .desk-print__stats .print-stat__value { font-size: 15px; letter-spacing: -0.01em; }
 }
 @media (max-width: 1239px) {
   .desk-print__stats { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
 .desk-print__actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
-.desk-print__actions > .oui-btn { width: auto; margin: 0; }
+.desk-print__actions .oui-btn { width: auto; margin: 0; }
+.desk-print__run { display: flex; gap: 8px; margin-left: auto; }
 .desk-print__gap { flex: 1 1 0; }
 .desk-print__pause, .desk-print__cancel { flex: none; min-width: 120px; }
 .desk-print .print-details { margin: 0; }

@@ -61,9 +61,10 @@
 }
 .header-btn--danger:hover { background: var(--oui-danger-strong); filter: brightness(1.12); }
 
-/* phones: brand, AI badge and three round buttons must all fit side by side (down to 360 px wide) */
-@media (max-width: 420px) {
-  .app-header__bar { padding: 0 12px; gap: 6px; } /* 1.154.0: 12 px more for the brand name, which was cut at 360 and 375 px */
+/* phones: brand, AI badge and three round buttons must all fit side by side (down to 360 px wide; 1.201.16: up to 499: the largest
+   phones are 430 and 440 wide and the name was cut there, and to 485 in a wide font) */
+@media (max-width: 499px) {
+  .app-header__bar { padding: 0 10px; gap: 6px; } /* 1.154.0: 12 px more for the brand name, which was cut at 360 and 375 px; 1.201.16: 4 more, 1 px short at 390 */
   .app-header__brand { gap: 8px; }
   .app-header__logo { width: 32px; height: 32px; }
   .app-header__name { font-size: 17px; }
@@ -77,13 +78,19 @@
   left: 50%;
   bottom: calc(14px + env(safe-area-inset-bottom, 0px));
   z-index: var(--oui-z-page); /* above the page and the top bar, below every dialog, sheet and full-screen layer */
-  display: flex;
+  display: grid; /* equal columns, so the marker's arithmetic holds */
+  grid-template-columns: repeat(var(--tabs), minmax(0, 1fr));
   align-items: stretch;
-  gap: 2px;
+  --nav-pad: 6px; /* the marker (22-motion.css) is placed with these two */
+  --nav-gap: 2px;
+  gap: var(--nav-gap);
   box-sizing: border-box;
-  width: min(calc(100% - 2 * var(--oui-gutter)), 520px);
+  /* 1.201.16: as wide as the cards; wider only when a name needs it, never past 4 px from the screen's sides */
+  width: max-content;
+  min-width: min(calc(100% - 2 * var(--oui-gutter)), 520px);
+  max-width: calc(100% - 8px);
   height: var(--oui-nav-h);
-  padding: 6px;
+  padding: 6px var(--nav-pad);
   transform: translateX(-50%);
   background: var(--oui-glass);
   -webkit-backdrop-filter: blur(var(--oui-blur)) saturate(1.6);
@@ -137,9 +144,10 @@ body:has(.modal, .confirm-overlay, .sheet-overlay, .screen) .bottom-nav { opacit
 /* 1.82: a guest's badge in the top bar, instead of the power, save and stop buttons */
 .header-guest { display: inline-flex; align-items: center; gap: 6px; height: 34px; padding: 0 12px; font-weight: 600; white-space: nowrap; }
 
-/* 1.101: the narrowest phones: five tabs in 320 px, the longer names («Sterowanie», «Управление») whole */
-@media (max-width: 359px) {
-  .bottom-nav { width: calc(100% - 16px); gap: 0; padding: 6px 4px; }
-  .bottom-nav__tab { padding: 0 1px; }
-  .bottom-nav__label { font-size: 12px; letter-spacing: 0; }
+/* 1.101: narrow phones: five tabs in 320 px, the longer names («Sterowanie», «Управление») whole and apart from their
+   neighbours (1.201.16): less room around the bar and tighter letters, still 12 px (a11y_test) */
+@media (max-width: 399px) {
+  .bottom-nav { --nav-pad: 4px; --nav-gap: 0px; }
+  .bottom-nav__label { letter-spacing: -0.03em; }
 }
+@media (max-width: 359px) { .bottom-nav__label { letter-spacing: -0.05em; font-weight: 500; } }

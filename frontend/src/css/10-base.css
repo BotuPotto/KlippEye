@@ -8,6 +8,9 @@ body,
 
 html { background: var(--oui-bg); }
 
+/* 1.201.16: while the page's script is on its way (6.8 MB) the logo, if the wait is longer than --oui-wait; React's first drawing takes its place */
+.boot-wait { position: fixed; inset: 0; width: 72px; height: 72px; margin: auto; border-radius: var(--oui-r-tile); animation: oui-fade var(--oui-dur-base) linear var(--oui-wait) both; }
+
 body {
   margin: 0;
   color: var(--oui-text);
@@ -118,4 +121,6 @@ details[open] > summary::after { transform: translateY(2px) rotate(-135deg); }
   text-align: center;
   pointer-events: none;
 }
+/* 1.201.16: on a phone it lay over the page's title: it stands above the tab bar, over the toasts */
+html:not(.is-wide) .live-banner { top: auto; bottom: calc(var(--oui-nav-h) + 86px + env(safe-area-inset-bottom, 0px)); }
 .live-banner[data-state="unreachable"] { border-color: var(--oui-warn); color: var(--oui-warn); }

@@ -6,7 +6,7 @@
 
 /* ---- the button in the top bar ---- */
 .header-btn--menu { flex-shrink: 0; }
-@media (max-width: 420px) {
+@media (max-width: 499px) {
   /* one more round button in the bar: all of them still fit side by side at 360 px */
   .header-btn--menu { width: 36px; height: 36px; }
   .app-header__brand { gap: 6px; }
@@ -15,8 +15,9 @@
 @media (max-width: 389px) { /* 1.154.0: was 374, the name was cut at 375 px */
   .app-header__brand { gap: 5px; }
   .app-header__logo { width: 24px; height: 24px; } /* 360 px phones: logo, name and the AI badge still fit side by side */
+  .app-header__name { font-size: 15px; } /* 1.201.16: «KlippEye» was cut at 360 to 380 in a wide font */
 }
-@media (max-width: 340px) {
+@media (max-width: 359px) { /* 1.201.16: was 340, the name lost its last letters up to 352 */
   .app-header__logo { display: none; } /* the narrowest phones: the menu button takes the logo's place, the name stays whole */
   .app-header__name { font-size: 15px; }
   /* 1.101: the AI badge came after: the round buttons get a little smaller so the name is not cut */
@@ -95,6 +96,8 @@
 .set-entry:hover,
 .set-entry:active { background: var(--oui-surface-3); }
 .set-entry__meta { font-variant-numeric: normal; }
+/* 1.201.16: the guided set-up stands alone above the groups: a tile like the rows below it (it had the browser's square button) */
+.set-entry--guide { flex: none; border-radius: var(--oui-r-tile); background: var(--oui-surface-2); }
 .set-entry__go { display: flex; flex-shrink: 0; color: var(--oui-text-3); }
 .set-reset { margin-top: 2px; }
 
@@ -110,7 +113,7 @@
 .set-personal-actions { flex-wrap: wrap; gap: 8px; }
 .set-personal-actions .oui-btn { flex: 0 0 auto; white-space: nowrap; }
 /* 1.125: the false alarms the local model learned */
-.set-learned { display: grid; gap: 4px; padding: 12px 0 2px; border-top: 1px solid var(--oui-line); }
+.set-learned { display: grid; gap: 4px; padding: 12px 0 2px; border-top: 1px solid var(--oui-stroke); }
 .set-learned__title { font-size: 14px; font-weight: 600; color: var(--oui-text); }
 .set-learned .oui-caption { margin: 0; }
 .set-learned .set-inline-btn { justify-self: start; margin-top: 4px; }
@@ -242,7 +245,7 @@
 
 /* ---- the printer page: the brand of the top bar ---- */
 .app-header__logo.is-brand, .drawer__logo.is-brand { width: auto; max-width: 72px; height: 28px; }
-@media (max-width: 420px) { .app-header__logo.is-brand { max-width: 56px; height: 24px; } }
+@media (max-width: 499px) { .app-header__logo.is-brand { max-width: 56px; height: 24px; } }
 @media (max-width: 374px) { .app-header__logo.is-brand { max-width: 46px; height: 20px; } }
 .app-header__name[data-printer] { font-size: 17px; }
 .set-brand-preview { display: flex; align-items: center; gap: 12px; min-height: 56px; padding: 10px 14px; border: 1px solid var(--oui-stroke); border-radius: var(--oui-r-field); background: var(--oui-surface); overflow: hidden; }
@@ -347,6 +350,37 @@
 .look-choice__preview--dusk { background: radial-gradient(120% 60% at 50% 0%, rgba(255, 95, 200, 0.55), transparent 70%), linear-gradient(#3a1460, #0c0617); }
 .look-choice__preview--dusk > span:first-child { border: 1px solid rgba(255, 140, 230, 0.45); border-radius: 6px; background: rgba(var(--oui-backdrop-rgb), 0.25); }
 .look-choice__preview--dusk > span:last-child { border-radius: 5px; background: linear-gradient(90deg, var(--oui-accent), #ff5fc8) !important; box-shadow: 0 0 8px rgba(255, 95, 200, 0.7); }
+/* 1.201.16: the previews show the page of the mode in use (on the light page they showed the dark one, and Block and Paper the light
+   one in the dark) */
+html[data-mode="light"] .look-choice__preview--oneui { background: radial-gradient(90% 70% at 50% 0%, rgba(var(--oui-backdrop-rgb), 0.4), #eef0f5); }
+html[data-mode="light"] .look-choice__preview--oneui > span:first-child { background: #ffffff; box-shadow: 0 0 0 1px rgba(20, 22, 30, 0.14); }
+html[data-mode="light"] .look-choice__preview--glass { background: radial-gradient(70% 70% at 10% 0%, rgba(var(--oui-backdrop-rgb), 0.55), transparent), radial-gradient(60% 60% at 100% 60%, rgba(var(--oui-accent-rgb), 0.25), #eef0f5); }
+html[data-mode="light"] .look-choice__preview--glass > span:first-child { background: rgba(255, 255, 255, 0.7); box-shadow: 0 0 0 1px rgba(20, 22, 30, 0.1); }
+html[data-mode="light"] .look-choice__preview--material { background: color-mix(in srgb, var(--oui-accent) 4%, #fdf8ff); }
+html[data-mode="light"] .look-choice__preview--material > span:first-child { background: color-mix(in srgb, var(--oui-accent) 18%, #ece6f0); box-shadow: none; }
+html[data-mode="light"] .look-choice__preview--hyperos { background: #f2f3f7; }
+html[data-mode="light"] .look-choice__preview--hyperos > span:first-child { background: #ffffff; box-shadow: none; }
+html[data-mode="light"] .look-choice__preview--studio { background: #fbfbfc; }
+html[data-mode="light"] .look-choice__preview--studio > span:first-child { border-color: rgba(20, 22, 30, 0.14); background: #ffffff; }
+html[data-mode="light"] .look-choice__preview--soft { background: radial-gradient(70% 60% at 100% 0%, rgba(var(--oui-accent-rgb), 0.25), #f5f6fb); }
+html[data-mode="light"] .look-choice__preview--soft > span:first-child { background: #ffffff; box-shadow: none; }
+html[data-mode="light"] .look-choice__preview--fluent { background: radial-gradient(100% 80% at 20% 0%, rgba(var(--oui-backdrop-rgb), 0.3), #f3f3f6); }
+html[data-mode="light"] .look-choice__preview--fluent > span:first-child { background: #ffffff; box-shadow: 0 0 0 1px rgba(20, 22, 30, 0.1); }
+html[data-mode="light"] .look-choice__preview--aurora { background: radial-gradient(70% 70% at 0% 0%, rgba(var(--oui-accent-rgb), 0.4), transparent), radial-gradient(70% 70% at 100% 60%, rgba(255, 110, 180, 0.35), transparent), #eef0f5; }
+html[data-mode="light"] .look-choice__preview--aurora > span:first-child { background: rgba(255, 255, 255, 0.7); box-shadow: none; }
+html[data-mode="light"] .look-choice__preview--night { background: radial-gradient(80% 70% at 10% 0%, rgba(var(--oui-backdrop-rgb), 0.4), #eef0f5); }
+html[data-mode="light"] .look-choice__preview--night > span:first-child { background: #ffffff; box-shadow: 0 0 0 1px rgba(20, 22, 30, 0.1); }
+html[data-mode="light"] .look-choice__preview--visor { background: linear-gradient(rgba(var(--oui-accent-rgb), 0.12) 1px, transparent 1px) 0 0 / 8px 8px, linear-gradient(90deg, rgba(var(--oui-accent-rgb), 0.12) 1px, transparent 1px) 0 0 / 8px 8px, #f1f0f7; }
+html[data-mode="light"] .look-choice__preview--visor > span:first-child { border-color: rgba(var(--oui-accent-rgb), 0.55); background: #ffffff; }
+html[data-mode="light"] .look-choice__preview--phosphor { background: #f6f4ee; }
+html[data-mode="light"] .look-choice__preview--phosphor > span:first-child { border-color: rgba(var(--oui-accent-rgb), 0.7); background: #fbfaf6; }
+html[data-mode="light"] .look-choice__preview--dusk { background: radial-gradient(120% 60% at 50% 0%, rgba(255, 95, 200, 0.3), transparent 70%), #fbf3fb; }
+html[data-mode="light"] .look-choice__preview--dusk > span:first-child { background: #ffffff; box-shadow: 0 0 0 1px rgba(200, 60, 160, 0.34); }
+html:not([data-mode="light"]) .look-choice__preview--block { background: #121016; }
+html:not([data-mode="light"]) .look-choice__preview--block > span:first-child { border-color: #ece6f7; background: #1d1a24; box-shadow: 2px 2px 0 var(--oui-accent); }
+html:not([data-mode="light"]) .look-choice__preview--block > span:last-child { border-color: #ece6f7; }
+html:not([data-mode="light"]) .look-choice__preview--paper { background: #1b1916; }
+html:not([data-mode="light"]) .look-choice__preview--paper > span:first-child { border-color: #3a372f; background: #23211d; }
 .look-choice__text { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
 .look-choice__name { font-size: 15px; font-weight: 600; }
 .look-choice__detail { font-size: 12px; color: var(--oui-text-3); }
@@ -442,8 +476,9 @@
   .drawer__title { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; white-space: normal; font-size: 20px; line-height: 1.15; }
 }
 
-/* 1.188.4: one long word («Benachrichtigungen») fits on a 320 px phone: the title gets its own line under the buttons */
-@media (max-width: 359px) {
+/* 1.188.4: one long word («Benachrichtigungen») fits on a 320 px phone: the title gets its own line under the buttons; 1.201.16: up to
+   399 px, «IMPOSTAZIONI» in the wider looks was cut beside them */
+@media (max-width: 399px) {
   .drawer__head { flex-wrap: wrap; row-gap: 4px; }
   .drawer__head .drawer__help { margin-left: auto; }
   .drawer__head .drawer__title { order: 1; flex-basis: 100%; overflow-wrap: anywhere; }

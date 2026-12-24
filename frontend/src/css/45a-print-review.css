@@ -23,7 +23,7 @@
 .print-review__problem-icon { display: flex; align-items: center; justify-content: center; width: 44px; height: 44px; border-radius: 50%; background: var(--oui-inset); color: var(--oui-text-2); }
 .print-review__problem-label { overflow-wrap: break-word; hyphens: auto; }
 .print-review__problem.is-selected { background: var(--oui-danger-soft); color: var(--oui-danger); box-shadow: inset 0 0 0 1.5px var(--oui-danger); }
-.print-review__problem.is-selected .print-review__problem-icon { background: var(--oui-danger); color: var(--oui-white); }
+.print-review__problem.is-selected .print-review__problem-icon { background: var(--oui-danger-strong); color: var(--oui-white); }
 .print-review__problem-check { position: absolute; top: 6px; right: 6px; display: flex; color: var(--oui-danger); }
 @media (max-width: 359px) { .print-review__problems { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 .print-review__when { display: flex; flex-direction: column; gap: 8px; }

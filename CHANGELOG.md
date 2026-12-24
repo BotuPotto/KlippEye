@@ -1,5 +1,23 @@
 # Changelog (Cosa cambia in ogni release)
 
+## 1.201.16
+
+Easier to read, and tidier on every screen.
+
+- The palest grey and the green, amber and red of the states are easier to read in every look, light and dark.
+- The three greys of the text stay clearly apart, so titles, notes and hints read as three levels.
+- Some of the glows behind Crystal, Aurora and Dusk are weaker, by as much as the small texts on them need, also where Aurora's glow drifts to. Aurora's lower glow and Dusk's pink glow on a light page are as before.
+- «Cancel print» and the red labels can be read on an amber or red box too.
+- On the computer, the camera's full screen button can be seen on a light page.
+- A fan speed you were still typing when the fans locked is no longer sent to the printer.
+- The warning and danger bars keep their own colour instead of your accent colour.
+- A phone no longer flashes dark before a light page appears, and shows the logo if the page takes a moment to start.
+- At 1100 px the state no longer touches the tabs while printing, and the printer's name stays whole, on phones too.
+- On narrow phones, long words no longer cover each other or run past their buttons: the AI line during a print, the queue's buttons, the homing buttons, the tabs of the Files page, the tab bar (Turkish now calls that page «Konfig»), the settings title, the temperature list and the sort button.
+- Number fields no longer show the browser's small arrows.
+- Small fixes: the guided set-up button, the camera picker, the labels of the 3D bed mesh, the icons in the file menu and the configuration folders, the spacing of the exclude question, the offline notice (now above the tabs), and the previews of the looks in light and dark.
+- The result of a PID calibration shows each number apart from its name.
+
 ## 1.201.15
 
 The words are in your language.

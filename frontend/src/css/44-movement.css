@@ -77,7 +77,7 @@
   gap: 6px;
   min-width: 0;
   min-height: 64px;
-  padding: 8px 4px;
+  padding: 8px 0; /* 1.201.16: «Homing XY» was 2 px wider than the inside of its button */
   border: 0;
   border-radius: var(--oui-r-field);
   background: var(--oui-surface-2);
@@ -86,6 +86,7 @@
   font-weight: 600;
   transition: background var(--oui-dur-fast) var(--oui-ease), transform var(--oui-press-dur) var(--oui-press-ease);
 }
+@media (max-width: 359px) { .home-btn { font-size: 12px; } }
 .home-btn:hover { background: var(--oui-surface-3); }
 .home-btn:active { transform: scale(var(--oui-press)); background: var(--oui-accent-soft); color: var(--oui-accent-text); }
 

@@ -71,4 +71,4 @@
 .timelapse-save.is-dirty .timelapse-where { color: var(--oui-text); }
 .timelapse-save__buttons { margin-top: 10px; }
 .desk-split--timelapse .timelapse-save.is-dirty,
-.drawer .timelapse-save.is-dirty { position: sticky; bottom: 0; z-index: 2; padding: 10px 0 4px; background: var(--oui-surface); }
+.drawer .timelapse-save.is-dirty { position: sticky; bottom: 0; z-index: 2; padding: 10px 0 4px; background: var(--oui-glass-solid); } /* 1.201.16: opaque: the fields under it showed through */

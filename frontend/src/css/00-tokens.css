@@ -41,8 +41,8 @@
 
   /* ---- text ---- */
   --oui-text: #f3f4f6;
-  --oui-text-2: #aeb3be;
-  --oui-text-3: #959ba8; /* 1.119: 4.6:1 or more on the cards and the chosen rows (was 3.5-4) */
+  --oui-text-2: #b0b5c0; /* 1.201.16: the three greys stay 1.25 to 1 apart (tests/ui/theme_mode_test.py) */
+  --oui-text-3: #9ba0ad; /* 1.201.16: 4.5:1 or more on the page's own glow, the cards and the chosen rows (tests/ui/theme_mode_test.py) */
 
   /* ---- accent ---- */
   --oui-accent: #b79cff;                        /* the light violet of the logo */
@@ -57,13 +57,14 @@
   --oui-ok-soft: rgba(61, 220, 138, 0.16);
   --oui-warn: #ffb740;
   --oui-warn-soft: rgba(255, 183, 64, 0.16);
-  --oui-danger: #ff5d5d;
+  --oui-danger: #ff7a7a; /* 1.201.16: 4.5 to 1 also on a soft red over a soft amber (#ff5d5d was 3.5) */
   --oui-danger-strong: #e5383b;
   --oui-danger-soft: rgba(255, 93, 93, 0.16);
+  --oui-danger-mix: 16%; /* 1.201.16: the soft red button and badge, --oui-danger-strong over the solid ground */
   --oui-heat: #ff7b4a;
   --oui-cool: #5cc8ff;
   /* the same colours as r, g, b for rgba(), and the few fixed colours the pages use (the same on the light page) */
-  --oui-danger-rgb: 255, 93, 93;
+  --oui-danger-rgb: 255, 122, 122;
   --oui-ok-rgb: 61, 220, 138;
   --oui-warn-rgb: 255, 183, 64;
   --oui-heat-rgb: 255, 123, 74;
@@ -142,6 +143,7 @@
   --oui-dur-slow: 350ms; /* layers and pages coming in, sections unfolding */
   --oui-dur-exit: 150ms; /* layers going away: shorter than they came (keep LAYER_EXIT_MS, app/22-motion.js, equal) */
   --oui-dur-bar: 450ms; /* progress bars */
+  --oui-wait: 400ms; /* 1.201.16: how long a page may take to start before the logo says it is coming */
   --oui-stagger: 45ms; /* delay between the cards of a page as it comes in (35 ms before 1.194) */
   /* 1.199.0: the loops that say «working» or «alive» share two rhythms (they were 0.7 to 0.9 s and 1.4 / 2.4 s) */
   --oui-loop-spin: 0.8s; /* one turn of every spinner */

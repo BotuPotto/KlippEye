@@ -200,6 +200,107 @@ def part_narrow_small():
 
 
 
+
+def part_narrow_look():
+    """1.201.16: at 320 to 700 px the name is whole; during a print nothing of the AI strip or the queue lies on anything; no button's words are wider than their button."""
+    QUEUE = dict(queue_on=True, queue=[{"filename": "Benchy_0.2mm_PLA.gcode", "job_id": "1", "time_added": 1}, {"filename": "Vase_mode.gcode", "job_id": "2", "time_added": 2}])
+    # boxes of a button's words that reach past its inside
+    WIDE = """() => [...document.querySelectorAll('button, .oui-btn')].filter((b) => b.offsetWidth).flatMap((b) => {
+        const q = b.getBoundingClientRect(), walk = document.createTreeWalker(b, NodeFilter.SHOW_TEXT), out = [];
+        while (walk.nextNode()) { const e = walk.currentNode.parentElement; if (!walk.currentNode.data.trim() || getComputedStyle(e).position === 'absolute') continue;
+          const r = document.createRange(); r.selectNodeContents(walk.currentNode); const t = r.getBoundingClientRect();
+          if (t.width && (t.left < q.left - 0.5 || t.right > q.right + 0.5) && !e.closest('.home-next__name, .files-item, [class*=name]')) out.push([String(b.className).slice(0, 40), walk.currentNode.data.trim().slice(0, 30), Math.round(t.width), Math.round(q.width)]); }
+        return out; })"""
+    # the elements of the AI strip and of the queue's buttons that cross one another
+    COVER = """() => { const out = [];
+        for (const box of document.querySelectorAll('.home-ai__top, .queue-actions')) { const kids = [...box.children].filter((c) => c.offsetWidth);
+          const rects = kids.map((c) => { const r = document.createRange(); r.selectNodeContents(c); return c.matches('button, .oui-badge') ? c.getBoundingClientRect() : r.getBoundingClientRect(); });
+          for (let i = 0; i < kids.length; i++) for (let j = i + 1; j < kids.length; j++) { const a = rects[i], b = rects[j];
+            if (Math.min(a.right, b.right) - Math.max(a.left, b.left) > 1 && Math.min(a.bottom, b.bottom) - Math.max(a.top, b.top) > 1) out.push([kids[i].textContent, kids[j].textContent]); }
+          for (const k of kids) if (k.scrollWidth > k.clientWidth + 1 && k.clientWidth) out.push(['wider than its box', k.textContent]); }
+        return out; }"""
+    # the tab bar: the names' glyphs against each other and the bar, and the marker against its tab
+    NAV = """() => { const bar = document.querySelector('.bottom-nav').getBoundingClientRect(), out = [];
+        const t = [...document.querySelectorAll('.bottom-nav__label')].map((e) => { const r = document.createRange(); r.selectNodeContents(e); const q = r.getBoundingClientRect(); return [e.textContent, q.left, q.right]; });
+        t.forEach(([n, l, r], i) => { if (l < bar.left || r > bar.right) out.push(['out of the bar', n]); if (i && l - t[i - 1][2] < 2) out.push(['close', t[i - 1][0], n, Math.round((l - t[i - 1][2]) * 10) / 10]); });
+        const pill = document.querySelector('.bottom-nav__pill').getBoundingClientRect(), tab = document.querySelector('.bottom-nav__tab.is-active').getBoundingClientRect();
+        if (Math.abs(pill.left - tab.left) > 1 || Math.abs(pill.width - tab.width) > 1) out.push(['marker', Math.round(pill.left - tab.left), Math.round(pill.width - tab.width)]);
+        return out; }"""
+    # the words of the temperature list's heading
+    HEAD = """() => { const c = [...document.querySelectorAll('.temp-row--head > span')].filter((e) => e.offsetWidth).map((e) => { const r = document.createRange(); r.selectNodeContents(e); const q = r.getBoundingClientRect(); return [e.textContent, q.left, q.right]; });
+        return c.length ? c.slice(1).map((x, i) => [c[i][0], x[0], Math.round((x[1] - c[i][2]) * 10) / 10]).filter((x) => x[2] < 4) : [['no heading']]; }"""
+    with sync_playwright() as p:
+        b = p.chromium.launch()
+        for light in (False, True):
+            mock.reset()
+            P = Page(b, mock, 320, 700, wide_font=True)
+            if light:
+                P.ctx.add_init_script("localStorage.setItem('ke_layout', JSON.stringify({mode: 'light'}))")
+            P.goto("home", 1500)
+            cut = []
+            for w in range(320, 701, 5):
+                P.pg.set_viewport_size({"width": w, "height": 700})
+                P.settle(60)
+                over = P.pg.evaluate("() => { const e = document.querySelector('.app-header__name'); return e.scrollWidth - e.clientWidth; }")
+                if over > 0:
+                    cut.append((w, over))
+            ok("1.201.16: the name in the top bar is whole at every width from 320 to 700 px (%s)" % ("light" if light else "dark"), not cut, cut)
+            P.close()
+        cut = []
+        for loc, label in (("it-IT", "Impostazioni"), ("de-DE", "Einstellungen")):
+            for look in ("oneui", "dusk", "phosphor", "visor"):
+                mock.reset()
+                P = Page(b, mock, 360, 800, locale=loc, wide_font=True)
+                P.ctx.add_init_script("localStorage.setItem('ke_layout', JSON.stringify({look: '%s'}))" % look)
+                P.goto("home", 900)
+                P.pg.click('.app-header button[aria-label="%s"]' % label)
+                P.pg.wait_for_selector(".drawer__title")
+                P.settle(500)
+                if P.pg.evaluate("() => { const e = document.querySelector('.drawer__title'); return e.scrollWidth - e.clientWidth; }") > 1:
+                    cut.append((loc, look))
+                P.close()
+        ok("1.201.16: at 360 px the settings title is whole, in the wide looks too", not cut, cut)
+        bad, wide, nav, head = [], [], [], []
+        for loc in ("en-US", "it-IT", "de-DE", "fr-FR", "es-ES", "pt-BR", "pl-PL", "ru-RU", "uk-UA", "zh-CN", "nl-NL", "cs-CZ", "ja-JP", "tr-TR"):
+            mock.reset()
+            mock.set(printing=True, **QUEUE)
+            P = Page(b, mock, 320, 800, locale=loc, wide_font=True)
+            P.goto("home", 1800)
+            for w in (320, 360, 390):
+                P.pg.set_viewport_size({"width": w, "height": 800})
+                P.settle(250)
+                bad += [(loc, w) + tuple(x) for x in P.pg.evaluate(COVER)]
+                # the tab bar has its own check below: a long name may use its tab's padding, never come near its neighbour
+                wide += [(loc, w) + tuple(x) for x in P.pg.evaluate(WIDE) if not x[0].startswith('bottom-nav')]
+                nav += [(loc, w) + tuple(x) for x in P.pg.evaluate(NAV)]
+                head += [(loc, w) + tuple(x) for x in P.pg.evaluate(HEAD)]
+            P.close()
+        ok("1.201.16: during a print nothing of the AI strip or the queue covers anything at 320, 360 and 390 px, in the 14 languages", not bad, bad)
+        ok("1.201.16: ... and no button of Home has words wider than itself", not wide, wide)
+        ok("1.201.16: ... the tab bar's names are 2 px or more apart and inside the bar, the marker on its tab, in the 14 languages", not nav, nav)
+        mock.reset()
+        P = Page(b, mock, 390, 800, wide_font=True)
+        P.goto("home", 1800)
+        r = P.pg.evaluate("() => [document.querySelector('.bottom-nav').getBoundingClientRect().width, document.querySelector('.oui-card').getBoundingClientRect().width]")
+        ok("1.201.16: ... in the temperature list's heading no two words are closer than 4 px", not head, head)
+        ok("1.201.16: in Italian at 390 px the tab bar is as wide as the cards", abs(r[0] - r[1]) < 1, r)
+        P.close()
+        wide = []
+        for w, h in ((360, 800), (1100, 900)):
+            mock.reset()
+            mock.set(extra_temps=True, power_on=True, extra_devices=True, spoolman_on=True, timelapse_on=True, printing=True, **QUEUE)
+            P = Page(b, mock, w, h, locale="de-DE", wide_font=True)
+            for tab in ("home", "controllo", "files", "config", "sistema"):
+                P.goto(tab, 1800)
+                wide += [(w, tab) + tuple(x) for x in P.pg.evaluate(WIDE)]
+            P.close()
+        ok("1.201.16: in German at 360 and 1100 px no button has words wider than itself", not wide, wide)
+        b.close()
+
+
+
 part_narrow_small()
+part_narrow_look()
 print("\n%d failure(s)" % len(FAILS) + (": " + ", ".join(FAILS) if FAILS else ""))
 sys.exit(1 if FAILS else 0)
+

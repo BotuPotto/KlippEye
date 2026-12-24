@@ -280,6 +280,7 @@ function accentTokens(accent, light = modeIsLight()) {
 const MODES = ["dark", "light", "auto"];
 const modeLabel = (id) => ({ dark: txc("theme", "Dark"), light: txc("theme", "Light"), auto: tx("As the device") })[id];
 const MODE_QUERY = typeof window.matchMedia === "function" ? window.matchMedia("(prefers-color-scheme: light)") : null;
+/* src/index.html reads the same choice before the first paint (1.201.16): change both */
 function modeIsLight() {
   const mode = MODES.includes(layoutStore.snapshot().mode) ? layoutStore.snapshot().mode : "dark";
   return mode === "light" || (mode === "auto" && Boolean(MODE_QUERY && MODE_QUERY.matches));
