@@ -11,6 +11,8 @@ The motions KlippEye already had now play wherever the same kind of thing is.
 
 At rest the pages look the same as before, and with «reduce motion» everything still changes at once.
 
+One fix besides: switching MQTT off right after a reconnection could leave KlippEye's entities in Home Assistant. The connection closed with an answer of the broker still unread, and the messages that remove them were lost.
+
 ## 1.201.23
 
 - «Print completed!» is no longer lost when KlippEye was updated during the print: with `klippeye update` from the terminal, or from the other printer's dashboard when two share a Raspberry. The notifications service waits for the end of the print to restart, and it stopped before the notification had left. It now sends what it still has first, and waits 10 seconds at most.
