@@ -33,7 +33,7 @@ with sync_playwright() as p:
     P = Page(b, mock, 390, 844)
     P.goto("home", 2600)
     home = text(P)
-    ok("1.188.2: the print card writes 21 min, not 21:00", "21 min" in home and "21:00" not in home, home[:400])
+    ok("1.188.2: the print card writes 21 min, not 21:00", "Tempo\n21 min" in home, home[:400])  # not «no 21:00»: at nine in the evening the chart's clock says it
     ok("1.188.2: the heaters have no decimal point in Italian", re.search(r"\d,\d\s*°", home) is not None and not DOT.search(home), DOT.findall(home))
     P.goto("control", 2000)
     control = text(P)
