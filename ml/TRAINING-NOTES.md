@@ -2,7 +2,7 @@
 
 Notes for a Claude session that trains or measures the base model in `models/base/`. `ml/README.md` is the
 user-facing guide; this file holds the owner's setup (Colab, Kaggle, his Google Drive) and what was tried.
-`CLAUDE.md` points here.
+`CLAUDE.md` points here; what may be trained on and how to measure is in `.claude/rules/local-model.md`.
 
 ## Where to start
 
@@ -59,7 +59,7 @@ stops on its list. Its `ml/data` is still good: unzip it, then make the list aga
      page, and the run was lost. During training click inside the notebook every ~20 min (`send_later`); if it is cut
      anyway, reconnect and run the same cells again. Then step 7; copy `model2.zip` to the Drive folder too.
   Close the Colab tab whenever nothing runs (the owner's request: an idle page wastes the free quota).
-  Measure with `C:\Users\coroz\Downloads\klippeye-data.zip` (`CLAUDE.md` section 6). Afterwards tell the owner he can delete
+  Measure with `klippeye-data.zip` in the PC's Downloads folder (`.claude/rules/local-model.md`). Afterwards tell the owner he can delete
   `klippeye-training` from Drive.
 - **18 Nov: trained on Kaggle, not shipped.** Colab gave no GPU (daily limit) so `ml/KlippEye_kaggle.ipynb` (branch
   `paste-failures`; «Save & Run All» runs in the background up to 12 h, 30 GPU h a week, T4 x2, 55 min for 15 epochs)
