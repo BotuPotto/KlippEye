@@ -467,7 +467,8 @@ oldest answers dropping out (the last 60 prints are kept), does not make it forg
 
 To see whether a change of the settings really helps, **Settings → AI monitor → Recordings → Record the prints** keeps the
 pictures the monitor looked at (about 150 MB for a four-hour print; the oldest are deleted when the space is full). After a
-print, tell it whether it went fine or from which picture it failed. **Measure now** then replays the monitor on those
+print, tell it whether it went fine or failed, and from which picture it failed. A print marked as failed with no picture
+is left out of *Failures caught*. **Measure now** then replays the monitor on those
 prints and tells you how many alarms per hour you'd get, how many were false and whether each failure was caught.
 **Choose several to delete** under *Recorded prints* deletes many recordings at once.
 
@@ -640,7 +641,7 @@ and everything the local model learned stay in `~/printer_data/klippeye`. This i
 | the text of a notification (file name, progress, Klipper's error message), and the dashboard address if you set one for the tap | ntfy.sh, or the ntfy server you set | with every notification, if ntfy is on. Anyone who knows your private address can read them |
 | the text of a notification, no picture | your Gotify server | with every notification, if you set it up |
 | the text of a notification, no picture | Firebase (Google) | only if Firebase is set up for the app (see [Your own build of the Android app](#your-own-build-of-the-android-app)) |
-| the printer's state: print state, file name, progress, times, layers, temperatures, the lights, the AI's alarm and its short summary. No pictures | your MQTT broker | while *Home Assistant / MQTT* is on |
+| the printer's state: print state, file name, progress, times, layers, temperatures, the lights, the AI's alarm and its short summary. With Home Assistant discovery on, also the printer's name, the Raspberry's address and the KlippEye version. No pictures | your MQTT broker | while *Home Assistant / MQTT* is on |
 | requests for new versions, the updates and the Android app | GitHub | once a day (never while printing), when you update, and once when a phone first asks for a new app |
 
 Each question to an AI service carries your key for that service, and so does the list of its models in the settings. The

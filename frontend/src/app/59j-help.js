@@ -261,7 +261,7 @@ const HELP = {
         title: tx("OpenCV and the local model"),
         steps: [
           tx("OpenCV compares each picture with a background made of the last minute: it notices what appears and stays (a string, a part that moves). Once a change stops changing it becomes background, so its score goes back to 0%: «highest» keeps the top of the print."),
-          tx("The local model rates each picture by itself, every few seconds: how likely it shows a failed print. It looks at the whole picture, closer at the part (with a calibrated camera) and closer where OpenCV saw a change, also minutes later."),
+          tx("The local model rates each picture by itself, every few seconds: how likely it shows a failed print. With a calibrated camera it looks at the bed and, closer, at the part; without one, at the whole picture. It also looks closer where OpenCV saw a change, also minutes later."),
           tx("They help each other: a change seen by OpenCV makes the local model look at once; a doubt of the local model makes OpenCV raise an alarm sooner for a minute."),
           tx("«How watchful it is» moves both together. «Try the local model now», with a defect in front of the camera, shows whether it recognises it."),
         ],

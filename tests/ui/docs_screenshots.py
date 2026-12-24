@@ -107,18 +107,21 @@ def run(browser, lang):
     # 4. an alarm of the AI during a print: the print card asks
     def in_language(route):  # the mock's AI writes in Italian: the verdict in the language of the picture (the real AI answers in the dashboard's)
         answer = route.fetch().json()
-        if answer.get("analysis"):
-            answer["analysis"]["summary"] = SUMMARY[lang]
+        analysis = (answer.get("last") or {}).get("analysis")
+        if analysis:
+            analysis["summary"] = SUMMARY[lang]
         route.fulfill(content_type="application/json", body=json.dumps(answer))
     mock.reset()
     mock.set(printing=True, detector_status="scanning", has_analysis=True, analysis_action="PAUSE")
     P = Page(browser, mock, 390, 844, locale=LOCALES[lang])
     P.pg.route("**/webcam/webrtc*", lambda route: route.fulfill(content_type="text/html", body=CAM))
-    P.pg.route("**/api/print/last_analysis", in_language)   # the card reads the verdict from here
+    P.pg.route("**/api/print/detector/status*", in_language)   # the card reads the verdict from here
     P.goto("home", 2600)
     P.pg.wait_for_selector("[data-ai-question]", timeout=10000)
     P.settle(600)
     P.pg.add_style_tag(content=".bottom-nav { display: none }")   # the floating tab bar would cover the card
+    if SUMMARY[lang] not in P.pg.locator("[data-ai-question]").inner_text():   # a rewrite that no longer runs leaves the mock's Italian
+        sys.exit("ai-alarm-%s: the summary was not rewritten, check the address in_language is set on" % lang)
     save(shot(P, P.pg.locator("[data-ai-question]")), "ai-alarm", lang)
     P.close()
 

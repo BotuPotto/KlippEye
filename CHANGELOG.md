@@ -24,6 +24,8 @@ The guides say what leaves the Raspberry, all of it.
 - In the app, a plugin's page on another port opens in the browser, and a scene the online AI called fine is remembered for ten minutes. The guide said otherwise.
 - `SECURITY.md` says that without a password another page can show the dashboard inside its own.
 - The Colab notebook for training the local model is now in English, with an Italian copy beside it.
+- The help says that with a calibrated camera the local model looks at the bed, and that a scene the online AI called fine counts for ten minutes.
+- The training notebooks and notes no longer paste cut-out spaghetti onto the pictures, because the pieces look fake.
 
 ## 1.201.18
 
@@ -33,6 +35,7 @@ Android app 1.10.5.
 - Two printers on the same ntfy server with different access tokens both reach the phone. Until now the app read them all with one token.
 - The image viewer in the app no longer has «Open in a new tab», which opened the picture over the dashboard.
 - The guide to the camera calibration no longer asks you to zoom with two fingers, which the app cannot do. It points you to the magnified view.
+- With two printers in the app, the last notifications no longer come a second time when Android closes the app and starts it again.
 - Installing app 1.10.5 does not bring old notifications back. One sent while the app was being installed may not show.
 - On the notifications page, «connected» now means the connection for the printer you are looking at.
 

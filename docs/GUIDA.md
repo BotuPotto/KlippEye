@@ -482,7 +482,8 @@ o le risposte più vecchie che escono dall'elenco (si tengono le ultime 60 stamp
 
 Per sapere se un cambio delle impostazioni aiuta davvero, **Impostazioni → Monitor IA → Registrazioni → Registra le stampe**
 tiene le foto che il monitor ha guardato (circa 150 MB per una stampa di quattro ore; le più vecchie si cancellano quando lo
-spazio è pieno). Dopo una stampa, digli se è andata bene o da quale foto è fallita. **Misura adesso** fa girare di nuovo il
+spazio è pieno). Dopo una stampa, digli se è andata bene o se è fallita, e da quale foto. Una stampa segnata come fallita senza una
+foto non entra in *Guasti rilevati*. **Misura adesso** fa girare di nuovo il
 monitor su quelle stampe e ti dice quanti allarmi all'ora avresti, quanti erano falsi e se ogni guasto è stato preso.
 **Scegli più registrazioni da eliminare**, sotto *Stampe registrate*, ne elimina tante insieme.
 
@@ -659,7 +660,7 @@ esce:
 | il testo di una notifica (nome del file, avanzamento, messaggio di errore di Klipper) e l'indirizzo della dashboard, se ne hai scritto uno per il tocco | ntfy.sh, o il server ntfy che imposti | con ogni notifica, se ntfy è acceso. Chi conosce il tuo indirizzo privato può leggerle |
 | il testo di una notifica, senza foto | il tuo server Gotify | con ogni notifica, se l'hai impostato |
 | il testo di una notifica, senza foto | Firebase (Google) | solo se Firebase è impostato per l'app (vedi [Una tua versione dell'app Android](#una-tua-versione-dellapp-android)) |
-| lo stato della stampante: stato della stampa, nome del file, avanzamento, tempi, layer, temperature, luci, l'allarme dell'IA e il suo breve riassunto. Nessuna foto | il tuo broker MQTT | finché *Home Assistant / MQTT* è acceso |
+| lo stato della stampante: stato della stampa, nome del file, avanzamento, tempi, layer, temperature, luci, l'allarme dell'IA e il suo breve riassunto. Con la scoperta di Home Assistant attiva, anche il nome della stampante, l'indirizzo del Raspberry e la versione di KlippEye. Nessuna foto | il tuo broker MQTT | finché *Home Assistant / MQTT* è acceso |
 | la richiesta di versioni nuove, gli aggiornamenti e l'app Android | GitHub | una volta al giorno (mai durante una stampa), quando aggiorni, e una volta quando un telefono chiede per la prima volta un'app nuova |
 
 Ogni domanda a un servizio di IA porta con sé la tua chiave per quel servizio, e lo stesso fa l'elenco dei suoi modelli

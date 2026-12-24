@@ -232,7 +232,7 @@ function FalseAlarmsPart({ learned, reload }) {
       "p",
       { className: "oui-caption" },
       person || online
-        ? tx("{person} marked by you, {online} judged fine by the online AI (for a few hours). A picture like one of these, rated not much higher, is not an alarm.", { person, online })
+        ? tx("{person} marked by you, {online} judged fine by the online AI (for ten minutes). A picture like one of these, rated not much higher, is not an alarm.", { person, online })
         : tx("None yet. When you mark an alarm as «False alarm», or the online AI finds nothing where the local model had a doubt, it remembers that scene and stops raising alarms for it."),
     ),
     h("p", { className: "oui-caption" }, tx("They are kept apart: deleting recordings or alarms does not forget them. Marking that alarm «Real problem» afterwards forgets the scene.")),

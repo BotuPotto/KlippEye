@@ -30,7 +30,7 @@ CONFIG_GROUPS = [
      "note": "During heating, mesh or purge the real print has not started yet: the monitor waits."},
     {"id": "ia", "title": "AI model", "note": ""},
     {"id": "local", "title": "Local model",
-     "note": "A small image model that runs on the Raspberry itself (no internet, no cost) and rates how likely each picture shows a failed print: the whole picture, and closer the part and the places where OpenCV saw a change. It looks by itself every few seconds and judges the alarms of the motion detection: the online AI is asked when it is sure or in doubt. Without a model installed these settings have no effect."},
+     "note": "A small image model that runs on the Raspberry itself (no internet, no cost) and rates how likely each picture shows a failed print: the whole picture, or the bed and, closer, the part when the camera is calibrated, and closer the places where OpenCV saw a change. It looks by itself every few seconds and judges the alarms of the motion detection: the online AI is asked when it is sure or in doubt. Without a model installed these settings have no effect."},
     {"id": "recording", "title": "Recording",
      "note": "While a print runs the KlippEye service keeps the pictures the monitor looked at (small, about 30 KB each) with layer, position and score, so that the monitor can be measured afterwards. The oldest prints are deleted when the space is full."},
 ]

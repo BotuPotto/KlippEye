@@ -59,6 +59,7 @@ prepared (zipped and shared from Google Drive); it runs in the background, so a 
    ones too, so that a drawing says nothing by itself) and `--mine models/base` (the fine pictures the current model takes
    for failures weigh 3 times as much in training: its mistakes). `--paste 0.2` pastes the spaghetti cut out of the public
    photos on 20% of the fine pictures (failed) and as many pieces of clean bed the same way (fine): failures in new places.
+   Today's pasted pieces are round patches that look fake, so the shipped model was trained without it.
    Public datasets are nearly all failures: pieces of the same photos away from the boxes become the fine examples, the
    whole photo is kept only when the failure covers at least a fifth of it, and each dataset gives at most 3000 pictures
    (`--max-per-dataset`).

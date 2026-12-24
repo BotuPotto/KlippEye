@@ -11,7 +11,7 @@ with 10 of the owner's judged prints. `models/base/README.md` has its figures; m
 
 The data on Drive (`prepared.zip`, see the history below) holds pasted pictures from before 1.198.19, so `ml/train.py`
 stops on its list. Its `ml/data` is still good: unzip it, then make the list again with step 5 of the Colab part
-(leave out `--paste 0.2` until the pasted pieces look real, and add `--klippeye` for the owner's prints) before training.
+(add `--klippeye` for the owner's prints) before training.
 
 ## Colab (training the base model)
 
@@ -25,10 +25,10 @@ stops on its list. Its `ml/data` is still good: unzip it, then make the list aga
   3. `import os; from google.colab import userdata; os.environ["ROBOFLOW_API_KEY"]=userdata.get("ROBOFLOW_API_KEY")`
   4. `!mkdir -p ml/data/bambu-timelapses && cp models/base/bambu-failed.txt ml/data/bambu-timelapses/failed.txt &&
      python ml/download.py --bambu 2>&1 | tail -20`
-  5. `!python ml/datasets.py --auto ml/data --hard-cases 0.3 --paste 0.2 --mine models/base --out ml/work 2>&1 | tail -25`
+  5. `!python ml/datasets.py --auto ml/data --hard-cases 0.3 --mine models/base --out ml/work 2>&1 | tail -25`
   6. `!python ml/train.py --manifest ml/work/manifest.csv --out ml/out/model2 --epochs 15 --workers 2 2>&1 | grep -v Warning | tail -40`
-  7. zip `ml/out/model2` with `ml/data/CREDITS.md` and a contact sheet of 40 pasted pictures (`ml/contact_sheet.py`),
-     then `files.download` → it lands in the Downloads folder (maybe first under a `.tmp` name).
+  7. zip `ml/out/model2` with `ml/data/CREDITS.md` (after a list made with `--paste`, also a contact sheet of 40
+     pasted pictures, `ml/contact_sheet.py`), then `files.download` → it lands in the Downloads folder (maybe first under a `.tmp` name).
 - Bambu timelapses are filtered by hand (`failed.txt`, from `models/base/bambu-failed.txt`); since 1.198.19 `download.py`
   scores nothing with a model unless `--model DIR` is given, so `--model ''` is no longer needed.
 - The data chain: `download.py` (Roboflow datasets of `ml/sources.json` + Bambu timelapses on Hugging Face, licence

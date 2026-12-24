@@ -63,6 +63,7 @@ di Colab (compressi e condivisi da Google Drive); gira in background, quindi una
    buone che il modello attuale prende per guasti pesano 3 volte di più nell'addestramento: i suoi errori). `--paste 0.2`
    incolla gli spaghetti ritagliati dalle foto pubbliche sul 20% delle foto buone (diventano fallite) e altrettanti pezzi
    di piano pulito allo stesso modo (restano buone): guasti in posti nuovi.
+   I pezzi incollati di oggi sono toppe tonde che si vede che sono finte, quindi il modello distribuito è stato addestrato senza.
    Le raccolte pubbliche sono quasi tutte di guasti: i pezzi delle stesse foto lontani dai riquadri diventano gli esempi
    buoni, la foto intera si tiene solo quando il guasto ne copre almeno un quinto, e ogni raccolta dà al massimo 3000 foto
    (`--max-per-dataset`).
