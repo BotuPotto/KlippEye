@@ -57,7 +57,7 @@ def changelog_section(text, version):
 
 
 # Paths whose commits run no Tests (paths-ignore in .github/workflows/tests.yml; release_test.py keeps the two equal).
-NO_TESTS = ("apk/", "CLAUDE.md", "docs/superpowers/", "docs/audits/")
+NO_TESTS = ("apk/", "CLAUDE.md", ".claude/", "docs/superpowers/", "docs/audits/")
 
 
 def decide(repo, tested_sha, tip="origin/main"):

@@ -73,7 +73,7 @@ ok("their tests passed: tag v1.1.0, with its notes", d["tag"] and d["version"] =
 # --- 1.197.2: a notes-only commit runs no Tests, so it must not stop the code release from being tagged
 w = world()
 t = commit(w, {"VERSION": "1.5.0\n"}, "1.5.0")
-n = commit(w, {"CLAUDE.md": "notes\n", "docs/superpowers/plans/p.md": "x\n", "docs/audits/a.md": "x\n"}, "notes")
+n = commit(w, {"CLAUDE.md": "notes\n", ".claude/rules/r.md": "x\n", "docs/superpowers/plans/p.md": "x\n", "docs/audits/a.md": "x\n"}, "notes")
 d = release.decide(w, t)
 ok("1.197.2: a notes-only commit after the tested one: still tagged", d["tag"] and d["sha"] == n, d)
 yml = open(os.path.join(os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)))), ".github/workflows/tests.yml")).read()

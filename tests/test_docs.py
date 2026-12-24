@@ -1,5 +1,6 @@
 """The documents link only to what exists: files, pictures and #anchors (GitHub's way of naming a heading), and the Italian
 documents follow the English ones (same headings count, same pictures, same links). Usage: python3 tests/test_docs.py"""
+import fnmatch
 import os
 import re
 import sys
@@ -105,5 +106,21 @@ ok("... and the English one is in English", not re.search(r"\b(della|stampa|foto
 codes = re.findall(r'\{ code: "(\w+)"', read("frontend/src/app/02-i18n.js"))
 ok("1.173.0: the dashboard offers Dutch, Czech, Japanese and Turkish", all(c in codes for c in ("nl", "cs", "ja", "tr")), codes)
 ok("1.173.0: ... each with a dictionary file and a backend language", all(os.path.exists(os.path.join(ROOT, "frontend/src/i18n", c + ".json")) and '"%s"' % c in re.search(r"LANGUAGES = \(.*\)", read("backend/texts.py")).group(0) for c in ("nl", "cs", "ja", "tr")))
+
+# The notes for Claude name only files that exist (a data file of the printer is written with its folder or is a .json), and
+# every pattern under `paths:` matches something: a note that matches nothing never loads, and nobody would notice.
+FILES = [os.path.relpath(os.path.join(folder, name), ROOT).replace(os.sep, "/") for folder, _dirs, names in os.walk(ROOT)
+         if not re.search(r"/(\.git|\.work)(/|$)", folder) for name in names]
+RULES = [f for f in FILES if re.fullmatch(r"\.claude/rules/[^/]+\.md", f)]
+for note in ["CLAUDE.md", "docs/superpowers/STATUS.md"] + sorted(RULES):
+    text = read(note)
+    names = set(re.findall(r"`(?:python3 |bash )?([\w./*-]+\.(?:py|js|md|css|kt|sh|yml|txt))\b[^`]*`", prose(text)))
+    bad = sorted(n for n in names if not any(fnmatch.fnmatch("/" + f, "*/" + n) for f in FILES))
+    ok("1.201.22: every file %s names exists" % note, not bad and names, bad)
+    patterns = re.findall(r'^  - "(.+)"$', text.split("\n---\n")[0], re.M) if note in RULES else ["CLAUDE.md"]
+    bad = [p for p in patterns if not any(fnmatch.fnmatch(f, p.replace("**/", "*")) for f in FILES)]
+    ok("... and every path that loads it matches something", patterns and not bad, bad)
+ok("1.201.22: CLAUDE.md, loaded whole in every session, stays within 200 lines", len(read("CLAUDE.md").splitlines()) <= 200)
+ok("... and names every note in .claude/rules/", RULES and all("`%s`" % os.path.basename(r) in read("CLAUDE.md") for r in RULES), RULES)
 
 sys.exit(1 if FAILS else 0)

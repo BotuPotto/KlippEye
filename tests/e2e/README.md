@@ -51,3 +51,27 @@ they are skipped and the summary says so. The Kotlin checks of `app` (`AppDownlo
 
 Every check prints `PASS` or `FAIL`; the end lists the failed ones and the test exits with 1 if there are any. The output
 of the installer and the logs of the fake services stay in `tests/e2e/.work/worlds/<scenario>/` for a look afterwards.
+
+## A simulated printer to try things on
+
+`simprinter.py` is not a test. It starts a printer that stays on, with the real Klipper and Moonraker, a camera and the
+KlippEye of this checkout, to see how a change behaves with them: the stand-ins of the other tests answer only what
+somebody thought of.
+
+```
+python3 tests/e2e/setup.py              # once: Moonraker
+python3 tests/e2e/simprinter.py setup   # once: Klipper, built in about 10 seconds; needs git, gcc and make
+python3 tests/e2e/simprinter.py start   # KlippEye on http://127.0.0.1:8085, Moonraker on 7125, the camera on 8080
+python3 tests/e2e/simprinter.py stop
+```
+
+Start it again after a change to the backend. KlippEye serves the built page, so for the dashboard
+`python3 frontend/build.py` and a reload of the page are enough.
+
+- The board is Klipper's own firmware for Linux with its pins made of software (`simprinter/gpio.c`, `simprinter/analog.c`):
+  it homes, probes a bed that is not flat, heats, prints, pauses and refuses commands with Klipper's own words. The filament
+  runs out while the file `/tmp/simprinter_no_filament` exists.
+- The printer (`printer.cfg`, G-code files, logs, KlippEye's settings) is in `tests/e2e/.work/printer/` and stays between
+  one start and the next. Delete that folder for a new one. To try another printer, change its `printer.cfg`.
+- What it cannot show: real motors, heaters and cameras, the services of the Raspberry (install, updates and restarts are in
+  `e2e_test.py`) and nginx on port 80.
