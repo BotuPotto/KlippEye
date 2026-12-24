@@ -127,7 +127,7 @@ at each connection, is ignored; a client already connected gets it once, as an o
 
 `/printer/…`, `/server/…`, `/machine/…` and `/webcam/…` on the KlippEye address are passed to Moonraker and to the
 camera, with the same access rules as above. Moonraker's own documentation describes them:
-<https://moonraker.readthedocs.io/en/latest/web_api/>. For example:
+<https://moonraker.readthedocs.io/en/latest/external_api/introduction/>. For example:
 
 ```sh
 # the state of the print and the temperatures

@@ -4,6 +4,15 @@ Notes for a Claude session that trains or measures the base model in `models/bas
 user-facing guide; this file holds the owner's setup (Colab, Kaggle, his Google Drive) and what was tried.
 `CLAUDE.md` points here.
 
+## Where to start
+
+The model in use is **20261118-2036** (`models/base/model.json`, shipped in 1.135.0): trained on Kaggle without `--paste`,
+with 10 of the owner's judged prints. `models/base/README.md` has its figures; measure a new one against it.
+
+The data on Drive (`prepared.zip`, see the history below) holds pasted pictures from before 1.198.19, so `ml/train.py`
+stops on its list. Its `ml/data` is still good: unzip it, then make the list again with step 5 of the Colab part
+(leave out `--paste 0.2` until the pasted pieces look real, and add `--klippeye` for the owner's prints) before training.
+
 ## Colab (training the base model)
 
 - The free GPU (T4) has a daily limit. When it is used up, the runtime is cut or no GPU is given: wait for the next day.
@@ -30,12 +39,12 @@ user-facing guide; this file holds the owner's setup (Colab, Kaggle, his Google 
 
 ## History of the training runs (Nov 2026)
 
-- `--paste` (public spaghetti on fine pictures + clean bed pieces as counterweight) comes with #182 (branch
-  `paste-failures`) but the shipped model was trained without it (the patches looked fake). `--paste 0.2` gives ~660 +
+- `--paste` (public spaghetti on fine pictures + clean bed pieces as counterweight) came with #182, but the shipped
+  model was trained without it (the patches looked fake). `--paste 0.2` gives ~660 +
   660 pictures (20% of ~3,300 whole fine pictures).
 - **The data is ready** (17 Nov, CPU run): `MyDrive/klippeye-training/prepared.zip` in the owner's Google Drive (7.3 GB,
   `ml/data` + `ml/work`, manifest paths relative; 47,972 pictures: 28,234 failed / 19,738 fine, 658 pasted failures +
-  658 clean pieces, 4,403 look-alikes). Do **not** redo steps 4–5 of the Colab part. On 17 Nov Colab gave a GPU only in the evening, on 18 Nov none.
+  658 clean pieces, 4,403 look-alikes). Do **not** redo step 4 of the Colab part (step 5, the list, must be redone: see the top). On 17 Nov Colab gave a GPU only in the evening, on 18 Nov none.
 - Resume with a T4: Escape, ctrl+shift+p, «tipo di runtime», T4, «Salva», run a cell. Allocation can take minutes. If
   «Nessun backend con GPU disponibile» / «Impossibile connettere al backend GPU» appears, press «Annulla» / «Chiudi»,
   never «Connetti» / «Connetti senza GPU» (that is a CPU runtime). Retry every ~3 h (`send_later`). With a GPU, one-line
@@ -43,9 +52,9 @@ user-facing guide; this file holds the owner's setup (Colab, Kaggle, his Google 
   1. `from google.colab import drive; drive.mount('/content/drive')`: the owner must click «Connetti a Google Drive».
   2. `!git clone -q https://github.com/BotuPotto/KlippEye -b main && pip install -q -r KlippEye/ml/requirements.txt && nvidia-smi -L`
   3. `%cd /content/KlippEye`
-  4. `!unzip -q /content/drive/MyDrive/klippeye-training/prepared.zip && wc -l ml/work/manifest.csv` (47,973 lines)
+  4. `!unzip -q /content/drive/MyDrive/klippeye-training/prepared.zip`, then step 5 of the Colab part (a new list)
   5. step 6 of the Colab part **without** `| tail -40` (each epoch shows) and with
-     `--checkpoint /content/drive/MyDrive/klippeye-training/ckpt.pt` (on `paste-failures`: saved after every epoch,
+     `--checkpoint /content/drive/MyDrive/klippeye-training/ckpt.pt` (saved after every epoch,
      resumed when it exists). 17 Nov: the free runtime was cut after 1 h 30 min of training with no one touching the
      page, and the run was lost. During training click inside the notebook every ~20 min (`send_later`); if it is cut
      anyway, reconnect and run the same cells again. Then step 7; copy `model2.zip` to the Drive folder too.

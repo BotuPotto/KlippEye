@@ -155,7 +155,7 @@ function AiPage({ active, menu }) {
 
 /**
  * Who judges the pictures (1.119): the online AI (with the local model before it, when there is one) or the local model
- * alone, so that no picture leaves the Raspberry. Saved as the backend's `ai_online`.
+ * alone, so that no picture goes to an online AI. Saved as the backend's `ai_online`.
  */
 function JudgeChoice({ config, localModel }) {
   const online = config.values.ai_online !== false;
@@ -163,8 +163,8 @@ function JudgeChoice({ config, localModel }) {
   const modelReady = Boolean(model && model.available) && config.values.local_enabled !== false;
   let note;
   if (online) note = tx("The pictures of an alarm go to the online AI service chosen below; the local model, when there is one, judges them first.");
-  else if (modelReady) note = tx("No picture leaves the Raspberry. The local model judges alone: when it is sure for three looks in a row it proposes a pause, and «Pause by itself» does it.");
-  else note = tx("No picture leaves the Raspberry, but there is no local model in use: the monitor cannot judge anything. Install the local model or use the online AI.");
+  else if (modelReady) note = tx("No picture goes to an online AI. The local model judges alone: when it is sure for three looks in a row it proposes a pause, and «Pause by itself» does it.");
+  else note = tx("No picture goes to an online AI, but there is no local model in use: the monitor cannot judge anything. Install the local model or use the online AI.");
   return h(
     React.Fragment,
     null,

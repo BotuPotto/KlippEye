@@ -24,7 +24,9 @@ Only the latest release receives security fixes. Update from the dashboard (*Set
   KlippEye asks Moonraker from there; the other page then asks for a Moonraker login, and a slicer that sends files to port
   7125 needs Moonraker's API key.
 - With the online AI on, the AI monitor sends the pictures of an alarm to the service you configured, and only those. With
-  *Local model only*, no picture leaves the Raspberry.
+  *Local model only*, no picture goes to an AI service. Notifications by Telegram, Discord, Pushover and e-mail, if you
+  set them up, carry a picture from the camera either way. Everything that goes out is listed in the
+  [guide, chapter 10](docs/GUIDE.md#what-leaves-the-raspberry).
 - With the password on, a guest can only look: the camera address of the snapshot test, repeated or typed query keys and
   the printer's configuration file (`configfile` alone or its `config` text) through `/printer/objects/` are refused for
   guests. Request bodies over 8 MB are refused (uploads excepted) and no more than four camera views are served at once, so
@@ -32,5 +34,8 @@ Only the latest release receives security fixes. Update from the dashboard (*Set
 - Known limit: the web server (waitress) keeps its default body limit of 1 GiB, so a very large body may be written to a
   temporary file before KlippEye answers 413. Lowering the limit would also cap the G-code files uploaded through port 8085,
   so it is left as it is. Keep KlippEye on a trusted network and behind the password.
+- Known limit: another page can show the dashboard inside a frame (people do that with a web page card of Home
+  Assistant). Without a password, a hostile page opened at home could lay it under its own buttons and get you to press
+  them. With the password on it cannot: the login cookie is `SameSite=Strict` and the sign-in page refuses to be framed.
 - Keys and passwords are kept in `~/printer_data/klippeye`, readable only by the user that runs the service. The password is
   stored only as a hash.

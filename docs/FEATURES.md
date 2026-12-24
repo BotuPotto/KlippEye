@@ -90,7 +90,7 @@ While that file is printing, **Follow the print** shows the current layer, what 
 
 At the end of a print a card at the top of Home asks how it went: *Went fine*, or *There was a problem* (which kind, and
 from which picture it could be seen: the picture is shown big, with the slider and ‹ › under it, and a tap enlarges it
-over the whole screen). It's optional: *Skip*, or *Don't ask again*. Your answers help the
+over the whole screen). A problem with no picture chosen teaches the monitor nothing. It's optional: *Skip*, or *Don't ask again*. Your answers help the
 AI monitor learn and measure itself ([guide, chapter 5](GUIDE.md#teaching-it-about-your-printer)).
 
 ### Windows opened by macros
@@ -528,7 +528,8 @@ calibration. A number that does nothing with your setup is not shown.
 
 Where they arrive (this phone with the app, other phones with ntfy, and Telegram, Discord, e-mail, Pushover or Gotify behind
 *More services*), which ones, in which language, their texts and your own
-extra notifications. Two more are about the phase correction plugin: one when a calibration or verification ends (with
+extra notifications. Telegram, Discord, Pushover and e-mail get a picture from the camera with each one
+([what leaves the Raspberry](GUIDE.md#what-leaves-the-raspberry)). Two more are about the phase correction plugin: one when a calibration or verification ends (with
 the motor vibration change), one when it switches a motor's correction off or reports a fault. One more notification has
 no switch here: when the AI monitor cannot see the print for 3 minutes you
 get one message, and one when it sees again. See the [guide, chapter 6](GUIDE.md#6-notifications-on-your-phone).

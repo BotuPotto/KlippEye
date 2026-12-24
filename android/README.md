@@ -194,8 +194,9 @@ makes a new one, the app says it changed and «Addresses», saved, accepts it ag
 
 ## Links and the back key
 
-* Only the Raspberry's pages stay in the window: a link to another site, to a store, to `ntfy://` or `intent://` opens in the right
-  Android app (`shouldOverrideUrlLoading`, for the main page only: a camera in a frame stays inside).
+* Only the dashboard's pages (same scheme, address and port) stay in the window: a link to another site, to another port of
+  the Raspberry such as a plugin's page (app 1.10.4), to a store, to `ntfy://` or `intent://` opens in the right Android app
+  (`shouldOverrideUrlLoading`, for the main page only: a camera in a frame stays inside).
 * App 1.10.4: when Android kills the WebView's renderer (low memory after hours of video) the app replaces the WebView and loads the
   dashboard again instead of crashing, so the ntfy listener keeps running. In the background the WebView is paused (`onPause`,
   `pauseTimers`), so the page's pollers and the camera stream stop; they start again when the app comes back.

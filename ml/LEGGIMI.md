@@ -10,7 +10,7 @@ Colab, con foto pubbliche e, se vuoi, con le tue; poi lo misuri sulle tue stampe
 La rete è MobileNetV3-Small (licenza BSD): parte da ciò che sa già sulle immagini (ImageNet) e impara solo com'è una
 stampa fallita. Sul Raspberry lo esegue OpenCV, già installato con KlippEye.
 
-Il modo più semplice: apri [il notebook su Colab](https://colab.research.google.com/github/BotuPotto/KlippEye/blob/main/ml/KlippEye_local_model.ipynb)
+Il modo più semplice: apri [il notebook su Colab](https://colab.research.google.com/github/BotuPotto/KlippEye/blob/main/ml/KlippEye_modello_locale.ipynb)
 ed esegui le celle dall'alto in basso (serve solo una chiave Roboflow gratuita).
 Quando Colab non ha più GPU gratis, `ml/KlippEye_kaggle.ipynb` addestra su Kaggle partendo dai dati preparati dal notebook
 di Colab (compressi e condivisi da Google Drive); gira in background, quindi una pagina chiusa non lo ferma.

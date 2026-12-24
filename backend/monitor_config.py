@@ -77,7 +77,7 @@ CONFIG_SPEC = [
      "label": "Minimum AI confidence to report a problem",
      "help": "The only confidence threshold of KlippEye. If the AI suggests PAUSE or CANCEL but no defect reaches it, the verdict becomes CONTINUE (it stays written in the history, in orange). Higher = fewer false alarms but a real failure may be let through: above 85% the AI rarely stops a print."},
     {"key": "ai_online", "type": "bool", "default": True, "group": "ia", "label": "Use the online AI",
-     "help": "Off: no picture of the camera leaves the Raspberry. The local model judges alone: when it is sure for three looks in a row it proposes a pause (the automatic pause, if on, does it). Without a local model the monitor then cannot judge anything. The analysis of the logs is not affected."},
+     "help": "Off: no picture of the camera goes to an online AI. The local model judges alone: when it is sure for three looks in a row it proposes a pause (the automatic pause, if on, does it). Without a local model the monitor then cannot judge anything. The analysis of the logs is not affected."},
     {"key": "ai_send_reference", "type": "bool", "default": True, "group": "ia", "label": "Also send the earlier picture to the AI",
      "help": "The AI sees «before» and «now» and judges whether something serious changed: it makes fewer mistakes. It uses more data per call; if the service refuses two pictures, it sends one."},
     {"key": "local_enabled", "type": "bool", "default": True, "group": "local", "label": "Use the local model",

@@ -35,9 +35,11 @@ keeps it readable).
   use `--oui-*` variables (only the editor's syntax colours are exceptions). Text contrast ≥ 4.5:1 (`--oui-text-3`
   was raised for this).
 - **Type**: system font; the wordmark only in Outfit («Klipp» text colour, «Eye» accent); monospace only for console,
-  logs, code and technical values; numbers `tabular-nums`; no ALL-CAPS labels; text never under 12 px
+  logs, code and technical values; numbers `tabular-nums`; no ALL-CAPS labels (the titles of the looks Visor, Phosphor and
+  Dusk excepted); text never under 12 px
   (`a11y_test.py` checks every page and menu page). Sizes (1.133): 12, 13, 14, 15, 17, 20, 24, 28, 34, 48 px only;
-  form fields stay 16 px (iOS zooms on a smaller one). No `text-transform: uppercase` anywhere (1.158.0).
+  form fields stay 16 px (iOS zooms on a smaller one). No `text-transform: uppercase` (1.158.0), except those
+  titles in `css/90-looks.css`.
 - **Dropdowns (1.159.0, rule R2)**: one component, `useDropdown` + `DropdownMenu` + `MenuItem` in `app/21-dropdown.js`, and
   `DropdownSelect` (a choice field that opens it: `options` [{id, label}], `value`, `onChange`) for a pick from a list. It flips upward
   when there is no room, arrows / Home / End / Enter work, Escape and Tab give the focus back to the trigger, more than 10 items

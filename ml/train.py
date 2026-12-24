@@ -187,10 +187,11 @@ def export(model, size, out, info):
     except ImportError:
         sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
         import onnx_tidy
-    onnx_tidy.without_identities(path)
-    onnx_tidy.portable(path, path)   # 1.201.12: Debian 11's OpenCV 4.5.1 has no HardSigmoid
+    # before the rewrite, which may refuse the model: the threshold and the levels are not lost with it
     with open(os.path.join(out, "model.json"), "w", encoding="utf-8") as handle:
         json.dump(info, handle, indent=1)
+    onnx_tidy.without_identities(path)
+    onnx_tidy.portable(path, path)   # 1.201.12: Debian 11's OpenCV 4.5.1 has no HardSigmoid
     # the same answer from OpenCV as from PyTorch (what the Raspberry will run)
     try:
         import cv2

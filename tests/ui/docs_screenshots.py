@@ -96,10 +96,10 @@ def run(browser, lang):
     P.close()
 
     # 3. Settings → AI monitor → The AI service: who judges the pictures
-    P = page(browser, lang, local_model=MODEL)
+    P = page(browser, lang, h=1000, local_model=MODEL)   # tall enough for the group under the page's large title
     settings(P, "ai")
     group = P.pg.locator(".set-group").filter(has=P.pg.locator("[data-judge]")).first
-    group.scroll_into_view_if_needed()
+    group.evaluate("el => el.scrollIntoView({ block: 'end' })")
     P.settle(400)
     save(shot(P, group), "ai-service", lang)
     P.close()
@@ -174,7 +174,8 @@ def run(browser, lang):
     # 11b. Home after a print: the finished card (the history says the print ended five minutes ago)
     done_job = {"job_id": "0000AB", "user": "_TRUSTED_USER_", "filename": "Benchy_0.2mm_PLA.gcode", "exists": True, "status": "completed", "start_time": 0,
                 "end_time": time.time() - 300, "print_duration": 5400, "total_duration": 5500, "filament_used": 4200.0, "metadata": {}, "auxiliary_data": []}
-    P = page(browser, lang, detector_status="idle (state=standby)", done_print=True, history=[done_job], history_made=time.time())
+    review = {"id": "r1", "file": done_job["filename"], "end_state": "complete", "ended": done_job["end_time"], "thumbs": []}   # not answered yet: «How did it go?»
+    P = page(browser, lang, detector_status="idle (state=standby)", done_print=True, history=[done_job], history_made=time.time(), review=review)
     P.settle(1500)
     save(P.pg.screenshot(), "home-done", lang)
     P.close()

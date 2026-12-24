@@ -303,8 +303,8 @@ Durante una stampa KlippEye guarda la telecamera ogni pochi secondi, sul Raspber
 - un rilevamento del movimento (OpenCV), che si accorge quando qualcosa sul piatto cambia e resta cambiato (senza badare
   alla luce e alla testina che passa);
 - un modello locale, una piccola IA per immagini addestrata su foto di stampe fallite, che arriva con KlippEye e funziona
-  senza internet. Ogni 15 secondi valuta quanto è probabile che la foto mostri una stampa fallita. Guarda la foto intera
-  e, con la telecamera calibrata, più da vicino il pezzo.
+  senza internet. Ogni 15 secondi valuta quanto è probabile che la foto mostri una stampa fallita. Guarda la foto intera;
+  con la telecamera calibrata guarda invece il piatto, e più da vicino il pezzo.
 
 I due si aiutano. Quando OpenCV vede un cambiamento, il modello locale guarda subito, più da vicino quel punto, e continua
 a guardarlo per cinque minuti. Quando il modello locale ha un dubbio, OpenCV dà l'allarme prima per un minuto.
@@ -320,7 +320,7 @@ riconosce.
 Segna un allarme come *Falso allarme* (sulla card della stampa o nell'elenco degli allarmi) e il modello locale si ricorda
 quella scena: una foto simile non conta più come dubbio, quindi niente allarme, niente pausa e niente domanda all'IA
 online. Quando l'IA online non trova
-niente dove il modello locale aveva un dubbio, la scena viene ricordata per qualche ora. Quello che ha imparato è salvato a
+niente dove il modello locale aveva un dubbio, la scena viene ricordata per dieci minuti. Quello che ha imparato è salvato a
 parte dalle registrazioni (cancellarle non fa dimenticare niente) e resta anche con un modello locale nuovo. *Problema
 reale* sullo stesso allarme dimentica la scena; **Impostazioni → Monitor IA → Modello locale → Dimentica i falsi allarmi
 imparati** li dimentica tutti.
@@ -344,8 +344,9 @@ Cosa succede dopo dipende dalla tua scelta in **Impostazioni → Monitor IA → 
 - **IA online e modello locale** (consigliato): quando il modello locale ha un dubbio, o è sicuro che ci sia un
   problema, la foto va a un'IA online (Google Gemini, Groq, OpenAI e altre) che dà l'ultima parola. È più precisa, e con
   una chiave gratuita non costa niente. Partono solo le foto di un allarme, mai tutta la stampa.
-- **Solo il modello locale**: nessuna foto esce dal Raspberry. Decide da solo il modello locale: quando è sicuro per tre
-  sguardi di fila, propone una pausa.
+- **Solo il modello locale**: nessuna foto va a un'IA online. Decide da solo il modello locale: quando è sicuro per tre
+  sguardi di fila, propone una pausa. Le notifiche Telegram, Discord, Pushover ed e-mail, se le hai impostate, portano
+  comunque una foto (vedi [10](#cosa-esce-dal-raspberry)).
 
 <p align="center"><img src="images/ai-service-it.jpg" alt="Impostazioni, Monitor IA, Il servizio IA: chi giudica le foto" width="340"></p>
 
@@ -471,8 +472,9 @@ chiede di ricalibrare, e fino ad allora il monitor non usa la calibrazione.
 
 A fine stampa una card chiede **Com'è andata la stampa?**. Rispondi *Andata bene* oppure *C'era un problema* (con il momento
 in cui è comparso): ci vuole un secondo. Con **Impara dalle stampe di questa stampante** acceso (Impostazioni → Monitor IA →
-Modello locale), il modello locale usa le tue risposte per imparare com'è la tua stampante. Impara sul Raspberry, e le foto
-non escono mai da lì. Comincia a contare quando ha almeno 5 foto di stampe fallite e 20 di stampe riuscite. Una piccola
+Modello locale), il modello locale usa le tue risposte per imparare com'è la tua stampante. Impara sul Raspberry e per questo non
+manda niente da nessuna parte. Se rispondi *C'era un problema* senza indicare il momento, non impara niente da quella
+stampa. Comincia a contare quando ha almeno 5 foto di stampe fallite e 20 di stampe riuscite. Una piccola
 copia di ogni foto da cui impara viene salvata a parte, anche con l'interruttore spento, quindi cancellare le registrazioni,
 o le risposte più vecchie che escono dall'elenco (si tengono le ultime 60 stampe), non gli fa dimenticare niente.
 
@@ -576,8 +578,7 @@ L'app mostra la dashboard a schermo intero, riceve le notifiche, scarica i file 
   confermare.
 - Il tasto **indietro** del telefono chiude la finestra aperta o torna alla pagina precedente. I link ad altri siti si aprono
   nel browser.
-- La pagina di un plugin su un'altra porta dello stesso Raspberry si apre nella finestra dell'app, non nel browser; il
-  tasto indietro riporta alla dashboard.
+- Anche la pagina di un plugin su un'altra porta dello stesso Raspberry si apre nel browser del telefono, non nell'app.
 
 Se Android rifiuta di installare un aggiornamento, permetti *Installa app sconosciute* per KlippEye. Sui telefoni Samsung
 l'*Auto Blocker* deve essere spento (Impostazioni → Sicurezza e privacy → Auto Blocker).
@@ -647,18 +648,26 @@ e il traffico nella rete di casa non è cifrato: un motivo in più per usare una
 ### Cosa esce dal Raspberry
 
 KlippEye non ha account e non manda statistiche. Impostazioni, chiavi API, l'impronta della password, le registrazioni, le
-stampe che hai giudicato e tutto quello che ha imparato il modello locale restano in `~/printer_data/klippeye`. Esce solo
-questo:
+stampe che hai giudicato e tutto quello che ha imparato il modello locale restano in `~/printer_data/klippeye`. Ecco cosa
+esce:
 
 | Cosa | Dove va | Quando |
 |---|---|---|
-| la foto di un allarme (e quella di un minuto prima, se *Manda all'IA anche la foto di prima* è acceso), con il nome del file, l'avanzamento e la temperatura dell'ugello | il servizio di IA online che hai scelto | solo con *IA online e modello locale*, solo per un allarme. Con *Solo il modello locale*, mai |
-| la fine di un log | il servizio di IA scelto per i log | solo quando premi **Analisi errori e suggerimenti** in Sistema |
-| il testo di una notifica (nome del file, avanzamento, messaggio di errore di Klipper) | ntfy.sh, o il server ntfy che imposti | quando parte una notifica. Chi conosce il tuo indirizzo privato può leggerle |
-| la richiesta di versioni nuove | GitHub, tramite il gestore degli aggiornamenti di Moonraker | una volta al giorno, mai durante una stampa, e quando aggiorni |
+| la foto di un allarme (e quella di un minuto prima, se *Manda all'IA anche la foto di prima* è acceso), con il nome del file, l'avanzamento, la temperatura dell'ugello e quello che ha visto il Raspberry | il servizio di IA online che hai scelto | solo con *IA online e modello locale*, per un allarme e per il secondo sguardo prima di mettere in pausa o annullare. Con *Solo il modello locale*, mai |
+| la fine di un log, o di tutti | il servizio di IA scelto per i log | solo quando premi **Analisi errori e suggerimenti** in Sistema |
+| il testo di ogni notifica, con una foto della telecamera | Telegram, Discord, Pushover, o il server della tua e-mail | con ogni notifica, anche quella di prova, se hai impostato il servizio. Anche con *Solo il modello locale* |
+| il testo di una notifica (nome del file, avanzamento, messaggio di errore di Klipper) e l'indirizzo della dashboard, se ne hai scritto uno per il tocco | ntfy.sh, o il server ntfy che imposti | con ogni notifica, se ntfy è acceso. Chi conosce il tuo indirizzo privato può leggerle |
+| il testo di una notifica, senza foto | il tuo server Gotify | con ogni notifica, se l'hai impostato |
+| il testo di una notifica, senza foto | Firebase (Google) | solo se Firebase è impostato per l'app (vedi [Una tua versione dell'app Android](#una-tua-versione-dellapp-android)) |
+| lo stato della stampante: stato della stampa, nome del file, avanzamento, tempi, layer, temperature, luci, l'allarme dell'IA e il suo breve riassunto. Nessuna foto | il tuo broker MQTT | finché *Home Assistant / MQTT* è acceso |
+| la richiesta di versioni nuove, gli aggiornamenti e l'app Android | GitHub | una volta al giorno (mai durante una stampa), quando aggiorni, e una volta quando un telefono chiede per la prima volta un'app nuova |
 
-Le foto della telecamera non vengono salvate da nessuna parte se non sul Raspberry. Le registrazioni restano spente finché
-non le accendi.
+Ogni domanda a un servizio di IA porta con sé la tua chiave per quel servizio, e lo stesso fa l'elenco dei suoi modelli
+nelle impostazioni. La pagina Aggiornamenti, aperta sul telefono o sul computer, chiede a GitHub anche il numero della
+nuova release.
+
+KlippEye tiene le foto della telecamera solo sul Raspberry. Cosa fa un servizio con la foto che gli mandi dipende da quel
+servizio. Le registrazioni restano spente finché non le accendi.
 
 ## 11. Home Assistant e MQTT
 
@@ -722,8 +731,9 @@ copia di sicurezza.
 **Serve internet?** Per installare e aggiornare sì. La dashboard, la telecamera e l'IA locale funzionano anche senza. Le
 notifiche e l'IA online ne hanno bisogno.
 
-**Manda da qualche parte le foto delle mie stampe?** Solo all'IA online che scegli, e solo le foto di un allarme. Con *Solo
-il modello locale* non esce nessuna foto dal Raspberry. L'elenco completo è in [10](#cosa-esce-dal-raspberry).
+**Manda da qualche parte le foto delle mie stampe?** All'IA online che scegli vanno solo le foto di un allarme, e nessuna
+con *Solo il modello locale*. Se imposti le notifiche Telegram, Discord, Pushover o e-mail, ognuna porta una foto della
+telecamera. L'elenco completo è in [10](#cosa-esce-dal-raspberry).
 
 **È gratis?** Sì, KlippEye è software libero. I servizi di IA online hanno piani gratuiti con un limite al giorno; quelli a
 pagamento li scegli tu.

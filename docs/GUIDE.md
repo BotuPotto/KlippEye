@@ -293,8 +293,8 @@ picture:
 - a motion detection (OpenCV) that notices when something on the bed changes and stays changed (ignoring the light and
   the toolhead going by);
 - a local model, a small image AI trained on photos of failed prints, which comes with KlippEye and runs without
-  internet. Every 15 seconds it rates how likely the picture shows a failed print. It looks at the whole picture and,
-  with a calibrated camera, closer at the part.
+  internet. Every 15 seconds it rates how likely the picture shows a failed print. It looks at the whole picture; with
+  a calibrated camera it looks at the bed instead, and closer at the part.
 
 The two help each other. When OpenCV sees a change, the local model looks at once, closer at that spot, and keeps
 looking there for five minutes. When the local model has a doubt, OpenCV raises an alarm sooner for a minute.
@@ -308,7 +308,7 @@ the camera's picture there and then: put something in front of the camera and se
 
 Mark an alarm as *False alarm* (on the print card or in the alarm list) and the local model remembers that scene: a
 similar picture no longer counts as a doubt, so there is no alarm, no pause and no online question. When the online AI
-finds nothing where the local model had a doubt, the scene is remembered for a few hours. What it learned is kept apart
+finds nothing where the local model had a doubt, the scene is remembered for ten minutes. What it learned is kept apart
 from the recordings (deleting them forgets nothing) and
 survives a new local model. *Real problem* on the same alarm forgets the scene; **Settings → AI monitor → Local model →
 Forget the false alarms it learned** forgets them all.
@@ -331,8 +331,9 @@ What happens next depends on your choice in **Settings → AI monitor → The AI
 - **Online AI and local model** (recommended): when the local model has a doubt, or is sure there is a problem, the
   picture goes to an online AI (Google Gemini, Groq, OpenAI and others) that gives the final word. It is more precise,
   and with a free key it costs nothing. Only the pictures of an alarm are sent, never the whole print.
-- **Local model only**: no picture leaves the Raspberry. The local model decides alone: when it is sure for three looks in a
-  row, it proposes a pause.
+- **Local model only**: no picture goes to an online AI. The local model decides alone: when it is sure for three looks in
+  a row, it proposes a pause. Telegram, Discord, Pushover and e-mail notifications, if you set them up, still carry a
+  picture (see [10](#what-leaves-the-raspberry)).
 
 <p align="center"><img src="images/ai-service-en.jpg" alt="Settings, AI monitor, The AI service: who judges the pictures" width="340"></p>
 
@@ -457,8 +458,8 @@ monitor doesn't use the calibration.
 
 At the end of each print a card asks **How did the print go?**. Answer *Went fine* or *There was a problem* (with the
 moment it appeared): it takes a second. With **Learn from this printer's prints** switched on (Settings → AI monitor →
-Local model), the local model uses your answers to learn what your printer looks like. It learns on the Raspberry, and the
-pictures never leave it. It starts counting once it has at least 5 failed and 20 good pictures. A small copy of every
+Local model), the local model uses your answers to learn what your printer looks like. It learns on the Raspberry and
+sends nothing anywhere for it. An answer *There was a problem* with no moment marked teaches it nothing. It starts counting once it has at least 5 failed and 20 good pictures. A small copy of every
 picture it learns from is kept apart, even while this switch is off, so deleting recordings, or the
 oldest answers dropping out (the last 60 prints are kept), does not make it forget.
 
@@ -560,8 +561,7 @@ The app shows the dashboard full screen, receives the notifications, downloads f
 - Updates: when a new app is available, **Settings → Updates → Android app → Update the app**. Android always asks
   you to confirm.
 - The phone's back button closes the open window or goes back one page. Links to other websites open in the browser.
-- A plugin's page on another port of the same Raspberry opens in the app's own window, not in the browser; the back
-  button brings you back to the dashboard.
+- A plugin's page on another port of the same Raspberry opens in the phone's browser too, not in the app.
 
 If Android refuses to install an update, allow *Install unknown apps* for KlippEye. On Samsung phones, *Auto Blocker* must
 be off (Settings → Security and privacy → Auto Blocker).
@@ -630,16 +630,24 @@ settings, and the traffic on your home network is not encrypted, which is one mo
 ### What leaves the Raspberry
 
 KlippEye has no account and sends no statistics. Your settings, API keys, password hash, recordings, the prints you judged
-and everything the local model learned stay in `~/printer_data/klippeye`. These are the only things that go out:
+and everything the local model learned stay in `~/printer_data/klippeye`. This is what goes out:
 
 | What | Where to | When |
 |---|---|---|
-| the picture of an alarm (and the one from a minute earlier, if *Also send the earlier picture* is on), with the file name, the progress and the nozzle temperature | the online AI service you chose | only with *Online AI and local model*, only on an alarm. With *Local model only*, never |
-| the end of a log | the AI service chosen for logs | only when you press **Error analysis and suggestions** in System |
-| the text of a notification (file name, progress, Klipper's error message) | ntfy.sh, or the ntfy server you set | when a notification is sent. Anyone who knows your private address can read them |
-| a request for new versions | GitHub, through Moonraker's update manager | once a day, never while printing, and when you update |
+| the picture of an alarm (and the one from a minute earlier, if *Also send the earlier picture* is on), with the file name, the progress, the nozzle temperature and what the Raspberry saw | the online AI service you chose | only with *Online AI and local model*, on an alarm and on the second look before a pause or a cancel. With *Local model only*, never |
+| the end of a log, or of all of them | the AI service chosen for logs | only when you press **Error analysis and suggestions** in System |
+| each notification's text, with a picture from the camera | Telegram, Discord, Pushover, or the server of your e-mail | with every notification, the test too, if you set the service up. With *Local model only* as well |
+| the text of a notification (file name, progress, Klipper's error message), and the dashboard address if you set one for the tap | ntfy.sh, or the ntfy server you set | with every notification, if ntfy is on. Anyone who knows your private address can read them |
+| the text of a notification, no picture | your Gotify server | with every notification, if you set it up |
+| the text of a notification, no picture | Firebase (Google) | only if Firebase is set up for the app (see [Your own build of the Android app](#your-own-build-of-the-android-app)) |
+| the printer's state: print state, file name, progress, times, layers, temperatures, the lights, the AI's alarm and its short summary. No pictures | your MQTT broker | while *Home Assistant / MQTT* is on |
+| requests for new versions, the updates and the Android app | GitHub | once a day (never while printing), when you update, and once when a phone first asks for a new app |
 
-Pictures of the camera are never stored anywhere but on the Raspberry. Recordings are off until you switch them on.
+Each question to an AI service carries your key for that service, and so does the list of its models in the settings. The
+Updates page, open on your phone or computer, also asks GitHub for the number of the new release.
+
+KlippEye keeps the pictures of the camera only on the Raspberry. What a service does with a picture you send it is up to
+that service. Recordings are off until you switch them on.
 
 ## 11. Home Assistant and MQTT
 
@@ -702,8 +710,9 @@ backup.
 **Does it need internet?** To install and update, yes. The dashboard, the camera and the local AI work without it. The
 notifications and the online AI need it.
 
-**Does it send pictures of my prints somewhere?** Only to the online AI you choose, and only the pictures of an alarm. With
-*Local model only*, no picture leaves the Raspberry. The full list is in [10](#what-leaves-the-raspberry).
+**Does it send pictures of my prints somewhere?** To the online AI you choose, only the pictures of an alarm, and none with
+*Local model only*. If you set up Telegram, Discord, Pushover or e-mail notifications, each one carries a picture from the
+camera. The full list is in [10](#what-leaves-the-raspberry).
 
 **Is it free?** Yes, KlippEye is free software. Online AI services have free plans with daily limits; paid plans are up to
 you.

@@ -1,4 +1,14 @@
-# Changelog (Cosa cambia in ogni release)
+# Changelog
+
+## 1.201.19
+
+The guides say what leaves the Raspberry, all of it.
+
+- The guide's list now has Telegram, Discord, e-mail, Pushover, Gotify, Firebase, MQTT and the app's download. Telegram, Discord, Pushover and e-mail get a picture from the camera with every notification, also with «Local model only».
+- The settings and the help no longer say that no picture leaves the Raspberry with the local model only. They say that none goes to an online AI.
+- In the app, a plugin's page on another port opens in the browser, and a scene the online AI called fine is remembered for ten minutes. The guide said otherwise.
+- `SECURITY.md` says that without a password another page can show the dashboard inside its own.
+- The Colab notebook for training the local model is now in English, with an Italian copy beside it.
 
 ## 1.201.18
 
