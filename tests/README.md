@@ -1,7 +1,7 @@
 # KlippEye tests
 
 ```bash
-bash tests/run_all.sh            # everything (close to two hours on a CI runner, most of it the browser tests)
+bash tests/run_all.sh            # everything (well over two hours, most of it the browser tests)
 bash tests/run_all.sh --no-ui    # without the browser tests
 bash tests/run_all.sh --quick    # skips the two slow detector runs at the real 3-second rhythm
 ```
@@ -18,6 +18,8 @@ bash tests/run_all.sh --quick    # skips the two slow detector runs at the real 
 
 The tests also run on GitHub for every pull request (`.github/workflows/tests.yml`). CI installs `ci/requirements-pi.txt` (the backend job also runs with `requirements-debian11.txt` and `-debian13.txt`, each with its own Python), the
 versions Raspberry Pi OS (Bookworm) gives the printer, so a test that passes on a newer Flask or numpy than the Pi has cannot hide a break.
+On GitHub the browser tests run in eight parts side by side, so a pull request takes about 20 minutes. `ui/run_all.sh` keeps the
+parts even with a list of the slowest tests and their minutes: when a test grows past two minutes, add it there.
 The browser tests wait for what an action starts (`P.idle()`, `P.until()` in `ui/lib.py`) and not for a fixed time.
 A few test names are still in Italian, from the project's first releases.
 `test_settings_detector.py` keeps the results of the detector's first version as constants and checks that the current one

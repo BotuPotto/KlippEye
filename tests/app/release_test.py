@@ -1,6 +1,7 @@
 """Tests of ci/release.py (when a release gets its vX.Y.Z tag) on throw-away git repositories. Usage: python3 release_test.py"""
 import json
 import os
+import re
 import subprocess
 import sys
 import tempfile
@@ -77,7 +78,7 @@ n = commit(w, {"CLAUDE.md": "notes\n", ".claude/rules/r.md": "x\n", "docs/superp
 d = release.decide(w, t)
 ok("1.197.2: a notes-only commit after the tested one: still tagged", d["tag"] and d["sha"] == n, d)
 yml = open(os.path.join(os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)))), ".github/workflows/tests.yml")).read()
-ignored = set(__import__("re").search(r"paths-ignore: \[(.*?)\]", yml).group(1).replace("'", "").replace("**", "").replace(" ", "").split(","))
+ignored = set(re.search(r"paths-ignore: \[(.*?)\]", yml).group(1).replace("'", "").replace("**", "").replace(" ", "").split(","))
 ok("1.197.2: release.NO_TESTS is tests.yml's paths-ignore plus apk/", set(release.NO_TESTS) == ignored | {"apk/"}, (release.NO_TESTS, ignored))
 
 # --- a release with a new Android app: the tag waits for the app workflow's commit
@@ -111,6 +112,23 @@ workflows = os.path.join(ROOT, ".github", "workflows")
 tests_yml = open(os.path.join(workflows, "tests.yml")).read()
 ok("1.155.0: the end-to-end test is a job of Tests (a release waits for it), not a workflow of its own",
    "\n  e2e:\n" in tests_yml and sorted(os.listdir(workflows)) == ["app.yml", "release.yml", "tests.yml"], sorted(os.listdir(workflows)))
+
+# --- 1.201.22: tests/ui/run_all.sh shares the browser tests out by their minutes (run here with a python3 that does nothing)
+UI = os.path.join(ROOT, "tests", "ui")
+browser = sorted(f[:-3] for f in os.listdir(UI) if f.endswith("_test.py"))
+minutes = {name: int(m) for name, m in re.findall(r"(\w+_test):(\d+)", open(os.path.join(UI, "run_all.sh")).read())}
+stand_in = tempfile.mkdtemp(prefix="release-test-")
+with open(os.path.join(stand_in, "python3"), "w") as f:
+    f.write("#!/bin/sh\n")
+os.chmod(os.path.join(stand_in, "python3"), 0o755)
+of = re.search(r"UI_SHARD: \$\{\{ matrix\.shard \}\}(/\d+)", tests_yml).group(1)
+parts = [re.findall(r"^ok +(\w+)", subprocess.run(["bash", os.path.join(UI, "run_all.sh"), stand_in], capture_output=True, text=True,
+                    env=dict(os.environ, PATH=stand_in + os.pathsep + os.environ["PATH"], UI_SHARD=k + of)).stdout, re.M)
+         for k in re.search(r"shard: \[(.+)\]", tests_yml).group(1).split(", ")]
+ok("1.201.22: each browser test runs in one of the parts of tests.yml, and only in one", sorted(sum(parts, [])) == browser, parts)
+load = [sum(minutes.get(name, 1) for name in part) for part in parts]
+ok("... the parts take the same time, a minute more or less, and every test with its minutes written exists",
+   minutes and set(minutes) <= set(browser) and max(load) - min(load) <= 1, (load, sorted(set(minutes) - set(browser))))
 
 print("FAILS:", FAILS if FAILS else "none")
 sys.exit(1 if FAILS else 0)

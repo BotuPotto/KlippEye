@@ -90,14 +90,15 @@ jobs:
         run: bash tests/run_all.sh --no-ui
 
   ui:
-    name: Dashboard in the browser (${{ matrix.shard }}/4)
+    name: Dashboard in the browser (${{ matrix.shard }}/8)
     runs-on: ubuntu-24.04   # pinned: Playwright 1.56 installs its system libraries on 24.04 (ubuntu-latest moves to 26)
-    # 1.179.0: the tests grew to about 90 minutes in one job, so they are split and run side by side; 1.198.20: four parts
+    # over two hours of tests in all, split by their minutes (tests/ui/run_all.sh) into parts that run side by side. GitHub runs 20
+    # jobs at a time for free, and with eight parts this workflow has 15
     strategy:
       fail-fast: false
       matrix:
-        shard: [1, 2, 3, 4]
-    timeout-minutes: 60     # each part should take about 25 minutes (45 with two parts); a slow Ubuntu archive adds several to the installation
+        shard: [1, 2, 3, 4, 5, 6, 7, 8]
+    timeout-minutes: 45     # each part should take about 18 minutes; a slow Ubuntu archive adds several to the installation
     steps:
       - uses: actions/checkout@v5
         with:
@@ -122,7 +123,7 @@ jobs:
       - name: Run the browser tests
         run: bash tests/ui/run_all.sh "$RUNNER_TEMP/ui"
         env:
-          UI_SHARD: ${{ matrix.shard }}/4
+          UI_SHARD: ${{ matrix.shard }}/8
       - name: Keep the screenshots and logs when something fails
         if: failure()
         uses: actions/upload-artifact@v4
