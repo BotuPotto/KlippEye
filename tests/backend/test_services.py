@@ -835,6 +835,20 @@ _rc.post("/api/gcode?script=M114")
 _empty = _rc.post("/api/gcode", json={"other": 1})
 check("1.198.21: /api/gcode takes {script} only: {gcode}, plain text and ?script= send nothing, nothing to send is refused", fake.scripts == ["M115"] and _empty.status_code == 400, fake.scripts)
 
+# 1.201.22: a command longer than 5 s (a G28) is waited for as the proxy waits; past that wait it is not called a failure of the command
+fake.state["gcode_delay"] = 6
+_slow = _rc.post("/api/gcode", json={"script": "G28"})
+check("1.201.22: /api/gcode waits for a command that takes 6 s", _slow.status_code == 200 and _slow.get_json()["result"] == "ok", (_slow.status_code, _slow.get_json()))
+fake.state["gcode_delay"] = 2
+_wait, _rv.moonraker_wait = _rv.moonraker_wait, lambda path, body: 0.5
+_slow = _rc.post("/api/gcode", json={"script": "G28"})
+_rv.moonraker_wait, fake.state["gcode_delay"] = _wait, 0
+check("... past the wait: 502 and the proxy's words", _slow.status_code == 502 and _slow.get_json()["error"] == "Moonraker did not answer in time", (_slow.status_code, _slow.get_json()))
+_url, _rv.MOONRAKER_URL = _rv.MOONRAKER_URL, "http://127.0.0.1:1"
+_gone = _rc.post("/api/gcode", json={"script": "G28"})
+_rv.MOONRAKER_URL = _url
+check("... nobody there: «not reachable», never the library's words", _gone.status_code == 502 and _gone.get_json()["error"] == "Moonraker is not reachable", (_gone.status_code, _gone.get_json()))
+
 # 1.201.2: Moonraker (Tornado 6.5.3 and later) calls a refusal with a line break «Unknown»: the words are in its traceback
 _words = "Extrude below minimum temp\nSee the 'min_extrude_temp' config option for details"
 fake.state["gcode_fail"] = {"code": 400, "message": "Unknown", "traceback": "Traceback (most recent call last):\n  File \"x.py\"\nmoonraker.utils.exceptions.ServerError: "
@@ -952,7 +966,7 @@ _was_offline = _broker.retained.get("klippeye/voron/availability") == b"offline"
 wait_for(lambda: _br.status()["connected"] and _broker.retained.get("klippeye/voron/availability") == b"online", 15)
 check("1.100: the broker drops the connection: the last will says offline, then KlippEye connects again by itself", _was_offline and _broker.retained.get("klippeye/voron/availability") == b"online")
 _br.stop(remove_discovery=True)
-time.sleep(0.3)
+wait_for(lambda: _broker.retained.get("klippeye/voron/availability") == b"offline" and not [t for t in _broker.retained if t.endswith("/config")], 5)   # 1.201.22: not a fixed wait
 check("1.100: switched off: offline, and the entities removed from Home Assistant", _broker.retained.get("klippeye/voron/availability") == b"offline"
       and not [t for t in _broker.retained if t.endswith("/config")], sorted(_broker.retained))
 # the service's routes: the password is never sent back, a test with the saved one, saving applies at once

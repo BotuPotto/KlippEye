@@ -323,6 +323,60 @@ with sync_playwright() as p:
     pg.wait_for_timeout(9200)
     ok("1.201.8: a pin's slider dragged twice keeps the last value", bar.input_value() == "70", bar.input_value())
     P.close()
+    # ------------------------------------------------------------------ 1.201.22: a printer whose Klipper has no PAUSE / RESUME / CANCEL_PRINT
+    MISSING = "manca [pause_resume]"
+    for w, h in ((390, 844), (1440, 900)):
+        P = fresh(b, "home", w, h, printing=True, no_pause_resume=True)
+        pg = P.pg
+        pause = pg.locator("button.oui-btn", has_text="Pausa").first
+        cancel = pg.locator("button.oui-hold", has_text="Annulla stampa").first
+        pause.click()
+        shown = seen(P, 1200)
+        ok("1.201.22: %d: Pause says why at once, sends nothing and does not change" % w, MISSING in shown and "PAUSE" not in mock.gcode() and pause.inner_text().strip() == "Pausa" and not pause.is_disabled(), (shown, mock.gcode()))
+        P.pg.wait_for_timeout(4500)
+        cancel.focus()
+        pg.keyboard.press("Enter")
+        pg.locator(".confirm-card .oui-btn--danger").click()
+        shown = seen(P, 1200)
+        ok("... Cancel too: no «sent»", MISSING in shown and "CANCEL_PRINT inviato" not in shown and "CANCEL_PRINT" not in mock.gcode() and not cancel.is_disabled(), (shown, mock.gcode()))
+        mock.set(print_state="paused", paused=True)
+        resume = pg.locator("button.oui-btn", has_text="Riprendi").first
+        resume.wait_for(timeout=8000)
+        P.pg.wait_for_timeout(3500)
+        resume.click()
+        shown = seen(P, 1200)
+        ok("... Resume too", MISSING in shown and "RESUME" not in mock.gcode() and resume.inner_text().strip() == "Riprendi", (shown, mock.gcode()))
+        P.close()
+    P = fresh(b, "home", printing=True, caps_down=True)
+    P.pg.locator("button.oui-btn", has_text="Pausa").first.click()
+    ok("1.201.22: the list of commands not read yet: PAUSE goes out as before", P.until("() => true") and seen(P, 800) is not None and mock.gcode().count("PAUSE") == 1, mock.gcode())
+    P.close()
+
+    # ------------------------------------------------------------------ 1.201.22: a refused button tapped twice is not said to be done
+    P = fresh(b, "controllo", gcode_fail={"CLEAN_NOZZLE": NO})
+    button = P.pg.locator('[data-macro-card="all"] :is(.macro-run, .macro-split-run)', has_text="Clean nozzle").first
+    button.evaluate("e => { e.click(); e.click(); }")
+    shown = seen(P, 1500)
+    ok("1.201.22: a refused macro tapped twice: only the refusal", REFUSED in shown and "CLEAN_NOZZLE" not in shown.replace(REFUSED, ""), (shown, mock.gcode()))
+    P.close()
+
+    # ------------------------------------------------------------------ 1.201.22: Escape in the fan's number box
+    P = fresh(b, "home")
+    pg = P.pg
+    pg.locator(".fan-lock").first.scroll_into_view_if_needed()
+    pg.locator(".fan-lock").first.click()
+    field = pg.locator(".fan-value__input").first
+    old = field.input_value()
+    before = len(mock.gcode())
+    field.click()
+    pg.keyboard.type("8")
+    pg.keyboard.press("Escape")
+    shown = field.input_value()
+    field.evaluate("e => e.blur()")
+    pg.wait_for_timeout(1000)
+    ok("1.201.22: the fan's box, Escape: the old number back, nothing sent now or on leaving", shown == old and field.input_value() == old and mock.gcode()[before:] == [], (old, shown, mock.gcode()[before:]))
+    P.close()
+
     b.close()
 
 print("\n%d failure(s)" % len(FAILS) + (": " + ", ".join(FAILS) if FAILS else ""))

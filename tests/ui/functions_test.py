@@ -221,6 +221,14 @@ with sync_playwright() as p:
     ok("... with one write to Moonraker", len(writes) == 1, len(writes))
     P.close()
 
+    # 1.201.22: a console line of the filament change typed and the menu closed with Escape is kept
+    P = fresh(b)
+    open_page(P); unfold(P, "filament")
+    P.pg.locator('[data-phrases="1"]').fill("Filamento finito sul serio")
+    P.pg.keyboard.press("Escape")
+    ok("1.201.22: a console line typed, then Escape: saved", wait_until(lambda: (stored().get("functions", {}).get("filament") or {}).get("phrases") == ["Filamento finito sul serio"]), stored().get("functions", {}).get("filament"))
+    P.close()
+
     b.close()
 
 print("\nFAILS:", FAILS if FAILS else "none")

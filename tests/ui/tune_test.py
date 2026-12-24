@@ -226,6 +226,26 @@ with sync_playwright() as p:
     Q.close()
     P.close()
 
+    # ---- 1.201.22: Escape sends nothing of what was half typed; a number typed just before another page is opened goes out once
+    for w, h, tab, away in ((390, 844, "controllo", '.bottom-nav__tab[data-tab="files"]'), (1440, 900, "home", '.app-header button:has-text("File")')):
+        P = fresh(b, tab=tab, w=w, h=h, printing=True)
+        wait_until(lambda: value(P, "speed") == "110")
+        field = row(P, "speed").locator("input")
+        field.click()
+        field.press_sequentially("1")
+        field.press("Escape")
+        shown = value(P, "speed")
+        row(P, "flow").locator("button[aria-label$='+']").click()   # its command leaves after anything the speed had waiting
+        wait_until(lambda: "M221 S96" in gcodes())
+        ok("1.201.22: %d: Escape in the speed: nothing sent, the field shows 110 again" % w, shown == "110" and not any(g.startswith("M220") for g in gcodes()), (shown, gcodes()))
+        field.click()
+        field.fill("120")
+        P.pg.locator(away).first.click()
+        ok("... %d: a number typed, then another page: it goes out" % w, wait_until(lambda: "M220 S120" in gcodes()), gcodes())
+        P.pg.wait_for_timeout(900)
+        ok("... once", gcodes().count("M220 S120") == 1, gcodes())
+        P.close()
+
     b.close()
 
 print("\n%d failure(s)" % len(FAILS) + (": " + ", ".join(FAILS) if FAILS else ""))

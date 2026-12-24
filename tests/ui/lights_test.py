@@ -318,6 +318,33 @@ def part_light():
         P.pg.screenshot(path=f"{out}/wide_on.png", animations="disabled")
         ok("no page errors (wide)", not errs(P), errs(P)[:2]); P.close()
 
+        # ---------------------------------------------------------------- 1.201.22: Klipper still busy: the proxy gives up after its 10 s
+        P = fresh(light_proxy_gives_up=10.5)
+        btn(P).click(); P.pg.wait_for_timeout(12500)
+        said = " ".join(P.pg.locator(".toast, .toast--notice.is-visible").all_inner_texts())
+        ok("1.201.22: answered «still at it» after 10 s: said so, not «cannot switch the light»", "ci sta ancora lavorando" in said and "Impossibile" not in said, said)
+        mock.set(light=1); P.pg.wait_for_timeout(3000)
+        ok("... and the switch ends on once the light has changed", flag(P, "is-on") and not flag(P, "is-waiting"), seq(P))
+        P.close()
+        plain = {"klippeye/settings": {"_t": 5, "language": "it", "functions": {"lights": {"configured": True, "items": [{"id": "m-luci", "name": "Luci", "mode": "macro", "onMacro": "LUCI_ON", "offMacro": "LUCI_OFF", "stateFrom": "", "main": True}]}}}}
+        P = fresh(light_proxy_gives_up=10.5, db=plain)
+        btn(P).click(); P.pg.wait_for_timeout(12500)
+        said = " ".join(P.pg.locator(".toast, .toast--notice.is-visible").all_inner_texts())
+        ok("... a light with nothing to read: the same words, and the switch stays on", "ci sta ancora lavorando" in said and flag(P, "is-on"), (said, seq(P)))
+        P.close()
+        P = fresh(light_proxy_gives_up=10.5)
+        btn(P).click(); P.pg.wait_for_timeout(1000)
+        btn(P).click()   # off, while «on» is still out
+        for _ in range(100):
+            if "LUCI_OFF" in gcodes():
+                break
+            P.pg.wait_for_timeout(200)
+        ok("... off tapped while «on» is still out: sent when the answer comes back", "LUCI_OFF" in gcodes(), gcodes())
+        P.pg.wait_for_timeout(1500)
+        said = " ".join(P.pg.locator(".toast, .toast--notice.is-visible").all_inner_texts())
+        ok("... the switch ends off, with no «still working» for the first", not flag(P, "is-on") and not flag(P, "is-waiting") and "lavorando" not in said, (said, seq(P)))
+        P.close()
+
         b.close()
 
 

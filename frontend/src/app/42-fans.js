@@ -403,7 +403,10 @@ function FanControl({ fan, locked, onSet, onInteract }) {
             setTyped(null);
             onInteract(false);
           },
-          onKeyDown: (e) => e.key === "Enter" && e.target.blur(),
+          onKeyDown: (e) => {
+            if (e.key === "Escape") flushSync(() => setTyped(null)); // before the blur, which sends what is typed
+            if (e.key === "Enter" || e.key === "Escape") e.target.blur();
+          },
         }),
         h("span", { className: "fan-value__unit" }, "%"),
       ),

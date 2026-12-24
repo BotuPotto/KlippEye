@@ -60,6 +60,7 @@ function ColorWheel({ value, onChange, brightness = true }) {
   const [text, setText] = useState(null); // the hex code while it is typed
   const wheel = useRef(null);
   const timer = useRef(null);
+  const picked = useCommitOnLeave(onChange); // 1.201.22: closed before the pause, the colour is kept
   useEffect(() => () => clearTimeout(timer.current), []);
   useEffect(() => {
     if (MACRO_HEX_COLOR.test(value) && value !== hsvToHex(hsv.h, hsv.s, hsv.v)) setHsv(hexToHsv(value));
@@ -68,7 +69,8 @@ function ColorWheel({ value, onChange, brightness = true }) {
   const set = (next) => {
     setHsv(next);
     clearTimeout(timer.current);
-    timer.current = setTimeout(() => onChange(hsvToHex(next.h, next.s, next.v)), COLOR_COMMIT_MS);
+    picked.type(hsvToHex(next.h, next.s, next.v));
+    timer.current = setTimeout(picked.save, COLOR_COMMIT_MS);
   };
   const pick = (event) => {
     const box = wheel.current.getBoundingClientRect();
@@ -80,7 +82,12 @@ function ColorWheel({ value, onChange, brightness = true }) {
   const angle = (hsv.h * Math.PI) / 180;
   return h(
     "div",
-    { className: "color-wheel", style: { "--wheel-hex": hex, "--wheel-dim": 1 - hsv.v } },
+    {
+      className: "color-wheel",
+      style: { "--wheel-hex": hex, "--wheel-dim": 1 - hsv.v },
+      onBlur: picked.save, // 1.201.22: saved before a preset tapped next to it, which is then the last word
+      onPointerUp: picked.save, // a finger that drags takes no focus, so it sends no blur
+    },
     h(
       "div",
       {

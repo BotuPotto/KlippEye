@@ -121,7 +121,10 @@ function QueueAddDialog({ item, onClose }) {
   const startsNow = !waits && idle && queue.state === "ready" && queue.jobs.length === 0;
   const add = () => {
     onClose();
-    queueAction(() => jobQueueApi.add(item.file.path, count), count === 1 ? tx("Added to the queue") : tx("{count} copies added to the queue", { count }));
+    queueAction(async () => {
+      await jobQueueApi.add(item.file.path, count);
+      if (startsNow) await jobQueueApi.start(); // 1.201.22: an add alone never prints on a free printer (job_queue.py, queue_job)
+    }, count === 1 ? tx("Added to the queue") : tx("{count} copies added to the queue", { count }));
   };
   const clampCount = (value) => Math.max(1, Math.min(QUEUE_COPIES_MAX, value));
   return h(
@@ -152,7 +155,7 @@ function QueueAddDialog({ item, onClose }) {
           ? tx("The printer is free and the queue is running: the first copy starts printing at once.")
           : queue.jobs.length > 0
             ? queue.jobs.length === 1 ? tx("It goes after the one already waiting.") : tx("It goes after the {count} already waiting.", { count: queue.jobs.length })
-            : queue.state === "paused"
+            : queue.state === "paused" && !(queue.automatic && idle === false) // automatic, during a print: the add itself makes the queue «ready»
               ? tx("The queue is paused: start it from the Queue card.")
               : tx("It prints when the printer is free."),
       ),
@@ -164,17 +167,17 @@ function QueueAddDialog({ item, onClose }) {
 /* ---------------------------------------------------------------------------
    The Queue card
    ------------------------------------------------------------------------- */
-/** The metadata of the queued files (time, thumbnail), read once each. */
-function useQueuedMeta(paths) {
+/** The metadata of the queued files (time, thumbnail), read once each; one Moonraker has not read yet, again at the queue's next reading. */
+function useQueuedMeta(jobs) {
   const [meta, setMeta] = useState({});
   const asked = useRef({});
   useEffect(() => {
-    for (const path of paths) {
+    for (const { filename: path } of jobs) {
       if (asked.current[path]) continue;
       asked.current[path] = true;
-      fetchFileMetadata(path).then((result) => result && setMeta((previous) => ({ ...previous, [path]: result })));
+      fetchFileMetadata(path).then((result) => (result ? setMeta((previous) => ({ ...previous, [path]: result })) : delete asked.current[path]));
     }
-  }, [paths.join("\n")]);
+  }, [jobs]);
   return meta;
 }
 
@@ -207,21 +210,24 @@ function QueueRow({ job, index, total, meta, leaving, onMove, onFront, onRemove 
 function QueueCard({ printing }) {
   const queue = useJobQueue();
   const [confirmingClear, setConfirmingClear] = useState(false);
-  const meta = useQueuedMeta(queue.jobs.map((job) => job.filename));
+  const meta = useQueuedMeta(queue.jobs);
   const queueRows = useRowExit(queue.jobs, (job) => job.job_id, "queue:");
   if (!queue.available || queue.jobs.length === 0) return null;
   const waits = queue.automatic === false;
   const starting = queue.state === "loading" || queue.state === "starting";
   const paused = waits ? !starting : queue.state === "paused";
   const total = queue.jobs.reduce((sum, job) => sum + ((meta[job.filename] || {}).estimated_time || 0), 0);
-  const move = (job, step) => {
-    const names = queue.jobs.map((one) => one.filename);
-    const index = queue.jobs.findIndex((one) => one.job_id === job.job_id); // not the row's place: one above may be leaving
-    if (index < 0) return;
-    const [moved] = names.splice(index, 1);
-    names.splice(index + step, 0, moved);
-    queueAction(() => jobQueueApi.replace(names));
-  };
+  const move = (job, step) =>
+    queueAction(async () => {
+      // 1.201.22: from the list as it is now: a job Moonraker has started since the page's last reading would print twice
+      const jobs = ((await jobQueueApi.status()) || {}).queued_jobs || [];
+      const index = jobs.findIndex((one) => one.job_id === job.job_id); // not the row's place: one above may be leaving
+      if (index < 0 || !jobs[index + step]) return;
+      const names = jobs.map((one) => one.filename);
+      const [moved] = names.splice(index, 1);
+      names.splice(index + step, 0, moved);
+      await jobQueueApi.replace(names);
+    });
   return h(
     React.Fragment,
     null,

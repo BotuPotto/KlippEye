@@ -25,12 +25,12 @@ const SERVICE_STATE_TEXT = { active: txc("service", "running"), inactive: txc("s
 /** The detail systemd adds to a state, shown only when it says more than the state (running, dead, failed, start, stop repeat it; the start and stop steps say the same as the state). */
 const SERVICE_SUB_TEXT = { exited: txc("service", "exited"), "auto-restart": txc("service", "restarting"), reload: txc("service", "reloading") };
 
-/** The services Moonraker manages, as [{ name, state, sub }] sorted by name (klipper_mcu is Klipper's own helper: not offered). */
+/** The services Moonraker manages, as [{ name, state, sub }] sorted by name (Klipper's own helper on the Raspberry is not offered). */
 async function loadServices() {
   const info = await moonraker.systemInfo({ timeout: SERVICES_READ_TIMEOUT_MS });
   const states = info.service_state || {};
   return (info.available_services || [])
-    .filter((name) => name !== "klipper_mcu")
+    .filter((name) => !/^klipper[-_]mcu$/.test(name))
     .sort()
     .map((name) => ({ name, state: (states[name] || {}).active_state || "", sub: (states[name] || {}).sub_state || "" }));
 }
@@ -38,7 +38,7 @@ async function loadServices() {
 const PRINT_WARNING = tx("A print is running: it will fail!");
 
 /** 1.201.14: only what takes Klipper or the Raspberry down stops a print: not Moonraker, KlippEye, a camera, the notifier. */
-const stopsPrint = (kind, service) => ["klipper", "firmware", "reboot", "shutdown"].includes(kind) || ((kind === "restart" || kind === "stop") && /^klipper([-_]\d+)?$/.test(service || ""));
+const stopsPrint = (kind, service) => ["klipper", "firmware", "reboot", "shutdown"].includes(kind) || ((kind === "restart" || kind === "stop") && /^klipper([-_]|$)/.test(service || ""));
 
 /** What each confirmation says. `always`: asked even when nothing prints. `service`: the systemd name, for the ones that need their own words. */
 function powerConfirmation(kind, label, service) {
@@ -63,8 +63,8 @@ function powerConfirmation(kind, label, service) {
   }
 }
 
-/** `klipper` is useKlipperState(); `printing` is true while a job runs or is paused. */
-function usePowerMenu({ klipper, printing }) {
+/** `klipper` is useKlipperState(); `printing` is true while a job runs or is paused, `known` once the print's state has been read. */
+function usePowerMenu({ klipper, printing, known }) {
   const [open, setOpen] = useState(false);
   const [services, setServices] = useState(null); // null: not read yet; otherwise { list, failed }
   const [pending, setPending] = useState(null); // the confirmation on screen: { kind, label, run }
@@ -86,7 +86,9 @@ function usePowerMenu({ klipper, printing }) {
   const ask = (kind, label, run, service) => {
     const confirmation = powerConfirmation(kind, label, service);
     setOpen(false);
-    if (printing || confirmation.always) setPending({ kind, label, service, run });
+    // 1.201.22: «not read yet» is not «no print»; with Klipper off or in error nothing prints and a restart is the way out
+    const unsure = !known && !klipper.view && stopsPrint(kind, service);
+    if (printing || confirmation.always || unsure) setPending({ kind, label, service, run, unsure });
     else run();
   };
 
@@ -104,6 +106,7 @@ function usePowerMenu({ klipper, printing }) {
     services,
     pending,
     printing,
+    known,
     toggle: () => {
       if (!open) refresh();
       setOpen(!open);
@@ -217,7 +220,7 @@ function PowerMenuDialogs({ menu, klipper }) {
       tone: "danger",
       icon: h(Icons.Power),
       title: confirmation ? confirmation.title : "",
-      subtitle: menu.printing && pending && stopsPrint(pending.kind, pending.service) ? PRINT_WARNING : "",
+      subtitle: menu.printing && pending && stopsPrint(pending.kind, pending.service) ? PRINT_WARNING : pending && pending.unsure && !menu.known ? tx("Cannot tell if a print is running.") : "",
       message: confirmation ? confirmation.message : "",
       confirmLabel: confirmation ? confirmation.confirmLabel : "",
       onConfirm: menu.confirm,

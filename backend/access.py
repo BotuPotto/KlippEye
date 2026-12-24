@@ -315,7 +315,7 @@ class Throttle:
         with self.lock:
             count, until = self.failures.get(ip, (0, 0))
             if until > now:
-                return int(until - now + 0.999)
+                return max(2, int(until - now + 0.999))   # 1.201.22: the sentence says «seconds»
             count += 1
             wait = 0 if count < 5 else min(300, 2 ** (count - 4))
             self.failures[ip] = (count, now + wait)

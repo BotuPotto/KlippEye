@@ -386,6 +386,53 @@ with sync_playwright() as p:
         mock.set(moonraker_refuses=False)
         ok("... and the banner goes when Moonraker lets it in", wait_for(P, lambda: banner(P) is None, 8) is not None, banner(P))
         P.close()
+    # ------------------------------------------------------------ 1.201.22: the Raspberry as a second board, a named instance
+    P = fresh(printing=True, services={name: ["active", "running"] for name in ("klipper", "klipper-voron", "klipper_mcu", "klipper-mcu", "moonraker")})
+    P.pg.locator("button[aria-label='Alimentazione e servizi']").click(); P.idle()
+    sheet = P.pg.locator(".sheet-overlay--power")
+    offered = sheet.locator(".svc-row__name").all_inner_texts()
+    ok("1.201.22: Klipper's own helper is not offered, in either spelling", offered == ["Klipper", "Klipper-voron", "Moonraker"], offered)
+    sheet.locator("button[aria-label='Riavvia Klipper-voron']").click(); P.idle()
+    ok("... restarting an instance with a name during a print warns", "andrà persa" in P.pg.locator(".confirm-card").inner_text(), P.pg.locator(".confirm-card").inner_text())
+    P.close()
+
+    # ------------------------------------------------------------ 1.201.22: the print's state not read yet
+    def unread(st):
+        mock.reset()
+        if st: mock.set(**st)
+        P = Page(b, mock, 390, 844)
+        P.pg.route("**/printer/objects/query?print_stats*", lambda r: r.abort())
+        P.goto("home", 2000)
+        P.pg.locator("button[aria-label='Alimentazione e servizi']").click(); P.idle()
+        return P
+    P = unread({})
+    P.pg.locator(".sheet-overlay--power").get_by_text("Riavvia Klipper", exact=True).click(); P.idle()
+    card_ = P.pg.locator(".confirm-card")
+    ok("1.201.22: the print's state not read yet: «Klipper restart» asks first", card_.count() == 1 and "Non riesco a sapere" in card_.inner_text() and not actions(), (card_.count() and card_.inner_text(), actions()))
+    P.close()
+    P = unread(dict(webhooks="shutdown", webhooks_msg="Lost communication with MCU 'mcu'"))
+    P.pg.locator(".sheet-overlay--power").get_by_text("Riavvia Klipper", exact=True).click(); P.idle()
+    ok("... Klipper known to be off: it restarts without a question, as before", wait_for(P, lambda: actions(), 6) is not None and P.pg.locator(".confirm-card").count() == 0, (actions(), P.pg.locator(".confirm-card").count()))
+    P.close()
+
+    # ------------------------------------------------------------ 1.201.22: the computer's Updates card
+    P = fresh(1440, 900, tab="sistema", wait=3000, moonraker_down=True)
+    updates = P.pg.locator(".desk-system .oui-card").filter(has_text="Aggiornamenti").first
+    ok("1.201.22: computer, Moonraker down: the Updates card offers «Riprova»", "Riprova" in updates.inner_text(), updates.inner_text())
+    mock.set(moonraker_down=False)
+    if updates.locator("[data-retry]").count():
+        updates.locator("[data-retry]").evaluate("e => e.click()")
+    check_ = updates.locator("[data-update-check]")
+    ok("... and it loads", wait_for(P, lambda: check_.count() == 1, 12) is not None, updates.inner_text())
+    held = []
+    P.pg.route("**/machine/update/status*", lambda r: held.append(r))   # the check reads it again: held, the check goes on
+    if check_.count():
+        check_.click()
+        ok("... while «Check» runs it says so and «Update all» waits", wait_for(P, lambda: "Controllo" in check_.inner_text() and updates.get_by_role("button", name="Aggiorna tutto").is_disabled(), 8) is not None, updates.inner_text())
+        wait_for(P, lambda: held, 20)
+    for r in held: r.continue_()
+    P.close()
+
     b.close()
 print("\nFAILS:", FAILS if FAILS else "none")
 sys.exit(1 if FAILS else 0)

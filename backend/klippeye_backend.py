@@ -1042,10 +1042,13 @@ def api_gcode():
     script = body.get("script")
     if not isinstance(script, str) or not script.strip():
         return jsonify({"error": "no script"}), 400
-    try:
-        answer = requests.post(MOONRAKER_URL + "/printer/gcode/script", json={"script": script}, timeout=5)
-    except requests.RequestException as error:
-        return jsonify({"error": str(error)}), 500
+    try:   # 1.201.22: waited for as the proxy waits (a G28 takes more than 5 s), with its words when the wait runs out
+        wait = moonraker_wait("printer/gcode/script", json.dumps({"script": script}).encode())
+        answer = requests.post(MOONRAKER_URL + "/printer/gcode/script", json={"script": script}, timeout=wait)
+    except requests.ReadTimeout:
+        return jsonify({"error": "Moonraker did not answer in time"}), 502
+    except requests.RequestException:
+        return jsonify({"error": "Moonraker is not reachable"}), 502
     try:
         result = answer.json().get("result", "ok")
     except (ValueError, AttributeError):

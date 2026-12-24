@@ -195,6 +195,47 @@ with sync_playwright() as p:
     P.pg.screenshot(path=out + "/desktop.png")
     P.close()
 
+    # ---- 1.201.22: a colour on the wheel, or a Z-offset step, then the menu closed at once: kept
+    P = fresh(b, db={"klippeye/settings": {"_t": 5, "language": "it", "macros": {"mode": "groups", "groups": [{"id": "calib", "name": "Calibrazioni", "color": "#ff0000", "show": {"standby": True, "printing": True, "paused": True}, "macros": ["PARK_TEST"]}]}}})
+    P.pg.locator('[data-macro-card="calib"] button[aria-label="Gestisci le macro"]').click()
+    P.pg.wait_for_selector(".drawer"); P.settle(400)
+    hexf = P.pg.locator('.macro-group-edit[data-group-id="calib"] .color-wheel__hex')
+    hexf.fill("#12ab34")
+    close_drawer(P)
+    ok("1.201.22: a colour code typed and the menu closed at once: saved", wait_until(lambda: stored()["groups"][0]["color"] == "#12ab34"), stored()["groups"][0]["color"])
+    P.pg.locator('[data-macro-card="calib"] button[aria-label="Gestisci le macro"]').click()
+    P.pg.wait_for_selector(".drawer"); P.settle(400)
+    group = P.pg.locator('.macro-group-edit[data-group-id="calib"]')
+    group.locator(".color-wheel__hex").fill("#ab1234")
+    group.locator(".macro-colors button").first.click()   # a preset, before the wheel's pause is over
+    P.pg.wait_for_timeout(1500)
+    close_drawer(P)
+    ok("... a preset tapped at once after the code: the preset stays", not stored()["groups"][0]["color"].startswith("#"), stored()["groups"][0]["color"])
+    P.pg.locator('[data-macro-card="calib"] button[aria-label="Gestisci le macro"]').click()
+    P.pg.wait_for_selector(".drawer"); P.settle(400)
+    group.locator(".macro-color-chip--custom").click()
+    disc = group.locator(".color-wheel__disc")
+    disc.scroll_into_view_if_needed(); P.settle(400)
+    box = disc.bounding_box()
+    cdp = P.pg.context.new_cdp_session(P.pg)
+    x, y = box["x"] + box["width"] / 2, box["y"] + box["height"] / 2
+    cdp.send("Input.dispatchTouchEvent", {"type": "touchStart", "touchPoints": [{"x": x, "y": y}]})
+    for step in (10, 20, 30):
+        cdp.send("Input.dispatchTouchEvent", {"type": "touchMove", "touchPoints": [{"x": x + step, "y": y}]})
+    cdp.send("Input.dispatchTouchEvent", {"type": "touchEnd", "touchPoints": []})
+    dragged = group.locator(".color-wheel__hex").input_value()
+    group.locator(".macro-colors button").first.evaluate("e => e.click()")   # a finger does not move the focus to the wheel, so no blur
+    P.pg.wait_for_timeout(1500)
+    close_drawer(P)
+    ok("... and after a drag with the finger too", dragged.startswith("#") and not stored()["groups"][0]["color"].startswith("#"), (dragged, stored()["groups"][0]["color"]))
+    P.pg.click('button[aria-label="Impostazioni"]'); P.pg.wait_for_selector(".drawer"); P.settle(450)
+    P.pg.locator('.set-entry[data-page="motion"]').click(); P.settle(700)
+    P.pg.get_by_label("Passo 1", exact=True).fill("0,02")
+    P.pg.keyboard.press("Escape")
+    steps = lambda: (json.loads(urllib.request.urlopen(mock.base + "/__mock/db").read())["db"]["klippeye/settings"].get("zOffset") or {}).get("steps") or [None]
+    ok("... a Z-offset step typed, then Escape: saved", wait_until(lambda: steps()[0] == 0.02), steps())
+    P.close()
+
     b.close()
 
 print("\n%d failure(s)" % len(FAILS) + (": " + ", ".join(FAILS) if FAILS else ""))

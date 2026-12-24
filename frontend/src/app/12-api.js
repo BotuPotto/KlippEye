@@ -21,7 +21,8 @@ const gcodeGuard = {
   lastTime: 0,
   /** Returns true when `script` repeats the previous one inside the window. */
   isDuplicate(script) {
-    if (RELATIVE_MOVE.test(script) || RELATIVE_OFFSET.test(script)) return false; // 1.138.0: five taps on a jog button are five moves; Z-offset steps too
+    // 1.138.0: five taps on a jog button are five moves; Z-offset steps too, and (1.201.22) the manual probe's TESTZ
+    if (RELATIVE_MOVE.test(script) || RELATIVE_OFFSET.test(script) || /^TESTZ\b/.test(script)) return false;
     const squash = (s) => s.replace(/\s+/g, " ").trim();
     const now = Date.now();
     const duplicate = squash(script) === squash(this.lastScript) && now - this.lastTime < GCODE_DUPLICATE_WINDOW_MS;
@@ -35,6 +36,7 @@ const gcodeGuard = {
 /** Stand-in for a Response when a duplicate is dropped (callers keep working). */
 const blockedDuplicateResponse = () => ({
   ok: true,
+  duplicate: true, // 1.201.22: nothing was sent, so nothing is said to be done (the first one may be refused)
   json: () => Promise.resolve({ result: "blocked duplicate" }),
   text: () => Promise.resolve("blocked"),
 });
@@ -95,7 +97,7 @@ async function errorMessageOf(response) {
 async function sendLongGcode(script) {
   try {
     const response = await sendGcode(script);
-    if (response.ok) return { ok: true, finished: true };
+    if (response.ok) return { ok: true, finished: true, duplicate: response.duplicate };
     const message = await errorMessageOf(response);
     if (response.status === 502 && /time/i.test(message)) return { ok: true, finished: false };
     return { ok: false, message };
@@ -134,7 +136,7 @@ async function sendSaying(script, done) {
   const timer = setTimeout(say, GCODE_SAID_MS);
   const sent = await sendLongGcode(script);
   clearTimeout(timer);
-  if (sent.ok) say();
+  if (sent.ok && !sent.duplicate) say();
   return sent;
 }
 /** sendSaying, with a refusal shown in Klipper's words (also after `done`). Resolves true or false. */

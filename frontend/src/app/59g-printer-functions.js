@@ -380,6 +380,7 @@ function FilamentFunction({ settings, capabilities, update, wraps, onWraps, busy
   const [chosen, setChosen] = useState(wraps);
   useEffect(() => setChosen(wraps), [wraps.join(",")]);
   const [phrases, setPhrases] = useState(filament.phrases.join("\n"));
+  const lines = useCommitOnLeave((typed) => set({ phrases: typed.split("\n").map((line) => line.trim()).filter(Boolean) }));
   const changed = chosen.join(",") !== wraps.join(",");
   const drop = (name) => setChosen(chosen.filter((n) => n !== name));
   const summary = [filament.sensor && sensors.length > 0 && tx("sensor"), wraps.length && (wraps.length === 1 ? tx("1 macro") : tx("{count} macros", { count: wraps.length })), filament.phrases.length && (filament.phrases.length === 1 ? tx("1 console line") : tx("{count} console lines", { count: filament.phrases.length }))].filter(Boolean).join(" · ");
@@ -417,8 +418,8 @@ function FilamentFunction({ settings, capabilities, update, wraps, onWraps, busy
         value: phrases,
         "data-phrases": "1",
         placeholder: "Printer paused due to filament runout!",
-        onChange: (event) => setPhrases(event.target.value),
-        onBlur: () => set({ phrases: phrases.split("\n").map((line) => line.trim()).filter(Boolean) }),
+        onChange: (event) => (setPhrases(event.target.value), lines.type(event.target.value)),
+        onBlur: lines.save,
       }),
       h("span", { className: "set-field__hint" }, tx("«Printer paused due to filament runout!» is always recognised.")),
     ),
