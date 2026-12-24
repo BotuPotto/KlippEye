@@ -142,7 +142,11 @@ keeps it readable).
 - **Looks** (Settings → Appearance, `LOOKS` in `app/19-layout.js`, `css/90-looks.css`): since 1.194.0 they have names of
   our own (the owner's ask): Classic (`oneui`, the default), Crystal (`glass`), Tint (`material`), Carbon (`hyperos`), Line
   (`studio`), Cloud (`soft`), Smoke (`fluent`), Aurora, Night, and since 1.201.0 Block, Visor, Phosphor, Paper and Dusk
-  (chosen by the owner from mockups of the Home after a survey of UI styles). Phosphor sets `--oui-font` to the mono font,
+  (chosen by the owner from mockups of the Home after a survey of UI styles). 1.203.0: Layer, Blueprint, Circuit, Alloy, Steady,
+  Darkroom, each a material or a place of this trade. Steady and Darkroom set the accent themselves (`!important`, over the
+  inline one of `applyAccent()`); in Steady the person's colour stays in `--oui-backdrop-rgb`. A look with corners of its own
+  sets `--oui-look-r` and joins the lists at the end of `90-looks.css`; every look needs its light page, its preview in
+  `65-settings.css` and its id in `LOOK_IDS` of `theme_mode_test.py`, which measures the contrasts. Phosphor sets `--oui-font` to the mono font,
   Paper titles use a system serif: the page ships no other font. The ids stay (stored in the settings); never name a
   product in a look's label or text. Rejected by the owner after trying it (1.200.0, removed in 1.200.1): Relief, a soft
   UI look of raised cards and sunken fields on one matt colour.

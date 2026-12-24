@@ -299,9 +299,9 @@ function arrangeCards(page, cards, column = "main") {
 /* ---------------------------------------------------------------------------
    The look (1.53): css/90-looks.css dresses the page after another phone
    ------------------------------------------------------------------------- */
-const LOOKS = ["oneui", "glass", "material", "hyperos", "studio", "soft", "fluent", "aurora", "night", "block", "visor", "phosphor", "paper", "dusk"];
+const LOOKS = ["oneui", "glass", "material", "hyperos", "studio", "soft", "fluent", "aurora", "night", "block", "visor", "phosphor", "paper", "dusk", "layer", "blueprint", "circuit", "alloy", "steady", "darkroom"];
 // 1.194: names of our own (the ids stay: they are kept in the settings)
-const lookLabel = (id) => ({ oneui: "Classic", glass: "Crystal", material: "Tint", hyperos: "Carbon", studio: "Line", soft: "Cloud", fluent: "Smoke", aurora: "Aurora", night: "Night", block: "Block", visor: "Visor", phosphor: "Phosphor", paper: "Paper", dusk: "Dusk" })[id];
+const lookLabel = (id) => ({ oneui: "Classic", glass: "Crystal", material: "Tint", hyperos: "Carbon", studio: "Line", soft: "Cloud", fluent: "Smoke", aurora: "Aurora", night: "Night", block: "Block", visor: "Visor", phosphor: "Phosphor", paper: "Paper", dusk: "Dusk", layer: "Layer", blueprint: "Blueprint", circuit: "Circuit", alloy: "Alloy", steady: "Steady", darkroom: "Darkroom" })[id];
 const lookDetail = (id) =>
   ({
     oneui: tx("Glass cards on the logo's glow (the default)"),
@@ -318,6 +318,12 @@ const lookDetail = (id) =>
     phosphor: tx("A terminal screen: monospaced text that glows, dashed frames"),
     paper: tx("Warm paper and ink, serif titles, no glow and no shadow"),
     dusk: tx("A violet sky turning pink, glowing buttons from your colour to pink"),
+    layer: tx("A printed part: layer lines on the cards, infill lines on the buttons, a textured plate behind"),
+    blueprint: tx("A technical drawing: white lines on your colour, hatching on what is chosen"),
+    circuit: tx("A circuit board in your colour: black chips with their pins, gold on what matters"),
+    alloy: tx("The front of an instrument: brushed metal, round knobs, readings in dark windows"),
+    steady: tx("Greys only: any other colour on the page means that something needs you"),
+    darkroom: tx("Only red on black, to look at a print in the night; black on white by day"),
   })[id];
 function applyLook() {
   const look = layoutStore.snapshot().look;

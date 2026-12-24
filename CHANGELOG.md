@@ -1,5 +1,16 @@
 # Changelog
 
+## 1.203.0
+
+Six new looks in *Settings → Appearance*, for the dark and the light theme, on the phone and on the computer.
+
+- **Layer**: a printed part. The cards have the lines of the layers, the buttons those of the infill, and the plastic takes your colour.
+- **Blueprint**: a technical drawing, white lines on a ground of your colour. What is chosen is hatched and the progress runs on a ruler. By day it is ink on white paper.
+- **Circuit**: a circuit board in your colour. The cards are black chips with their pins, and the main buttons are gold.
+- **Alloy**: the front of an instrument in brushed metal, with round knobs and the readings in dark windows.
+- **Steady**: greys only. Your colour marks what you chose, and any other colour means that something needs you.
+- **Darkroom**: only red on black, the camera too, to look at a print in the night. Full screen the camera keeps its colours. By day it is black on white.
+
 ## 1.202.0
 
 The motions KlippEye already had now play wherever the same kind of thing is.

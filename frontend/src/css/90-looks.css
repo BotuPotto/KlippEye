@@ -559,33 +559,486 @@ html[data-look="dusk"] .oui-progress__bar:not(.oui-progress__bar--ok, .oui-progr
   box-shadow: 0 0 12px rgba(255, 95, 200, 0.6);
 }
 
+/* ============================================================================
+   1.203: six more looks, asked for by the owner on 24 Dec after a second survey of UI styles. Each is a material or a
+   place of this trade: Layer, Blueprint, Circuit, Alloy, Steady, Darkroom. Written like the five above.
+   ========================================================================== */
+
+/* ---- Layer: a printed part. A card is the side of a print, with the lines of its layers; a button is the top, with the
+   lines of the infill at 45 degrees; the page is the grain of a textured plate. The plastic takes your colour. ---- */
+html[data-look="layer"] {
+  --oui-bg: #121316;
+  --oui-surface: color-mix(in srgb, var(--oui-accent) 6%, #222327);
+  --oui-surface-2: color-mix(in srgb, var(--oui-accent) 19%, #2b2c31);
+  --oui-surface-3: color-mix(in srgb, var(--oui-accent) 29%, #36373d);
+  --oui-inset: #101114;
+  --oui-text-2: #d2d6df;
+  --oui-text-3: #b7bcc9;
+  --oui-stroke: rgba(0, 0, 0, 0.4);
+  --oui-stroke-strong: rgba(255, 255, 255, 0.22);
+  --oui-glass: color-mix(in srgb, var(--oui-accent) 6%, #222327);
+  --oui-glass-solid: color-mix(in srgb, var(--oui-accent) 6%, #222327);
+  --oui-r-card: 16px;
+  --oui-r-tile: 11px;
+  --oui-r-field: 9px;
+  --oui-r-pill: 11px;
+  --oui-look-r: 11px;
+  --oui-look-ring: inset 0 1px 0 rgba(255, 255, 255, 0.2), inset 0 -1px 0 rgba(0, 0, 0, 0.35), 0 2px 3px rgba(0, 0, 0, 0.4);
+  --oui-layer-lit: rgba(255, 255, 255, 0.05);
+  --oui-layer-shade: rgba(0, 0, 0, 0.2);
+  /* each line is a bead: lit on its top, dark where it meets the next one */
+  --oui-layer-side: repeating-linear-gradient(180deg, var(--oui-layer-lit) 0, transparent 2px, var(--oui-layer-shade) 4px);
+  --oui-layer-top: repeating-linear-gradient(135deg, var(--oui-layer-lit) 0, transparent 3px, var(--oui-layer-shade) 6px);
+  --oui-layer-gloss: repeating-linear-gradient(135deg, rgba(255, 255, 255, 0.12) 0, transparent 3px, rgba(0, 0, 0, 0.09) 6px); /* on a full colour */
+}
+html[data-mode="light"][data-look="layer"] {
+  --oui-bg: #d9dade;
+  --oui-surface: #fbfaf7;
+  --oui-surface-2: color-mix(in srgb, var(--oui-accent) 13%, #f6f5f2);
+  --oui-surface-3: color-mix(in srgb, var(--oui-accent) 22%, #f1f0ed);
+  --oui-inset: rgba(20, 22, 30, 0.09);
+  --oui-stroke: rgba(20, 22, 30, 0.1);
+  --oui-stroke-strong: rgba(20, 22, 30, 0.26);
+  --oui-glass: #fbfaf7;
+  --oui-glass-solid: #fdfcfa;
+  --oui-text-2: #3c414d;
+  --oui-text-3: #4c5260;
+  --oui-look-ring: inset 0 1px 0 #ffffff, inset 0 -1px 0 rgba(20, 22, 30, 0.12), 0 1px 3px rgba(20, 22, 30, 0.2);
+  --oui-layer-lit: rgba(255, 255, 255, 0.26);
+  --oui-layer-shade: rgba(20, 22, 30, 0.055);
+}
+html[data-look="layer"] body::before {
+  background:
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='g'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.75' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 1 0 0 0 0 1 0 0 0 0 1 0 0 0 1.6 -.72'/%3E%3C/filter%3E%3Crect width='180' height='180' filter='url(%23g)' opacity='.2'/%3E%3C/svg%3E"),
+    radial-gradient(95% 46% at 50% -6%, rgba(var(--oui-backdrop-rgb), 0.24), transparent 72%),
+    var(--oui-bg);
+}
+html[data-look="layer"] :is(.oui-card, .bottom-nav, .app-header) {
+  background: var(--oui-layer-side), var(--oui-surface);
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+}
+html[data-look="layer"] :is(.oui-card, .bottom-nav) { box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.18), 0 2px 0 rgba(0, 0, 0, 0.4), 0 14px 26px rgba(0, 0, 0, 0.34); }
+html[data-mode="light"][data-look="layer"] :is(.oui-card, .bottom-nav) { box-shadow: inset 0 1px 0 #ffffff, 0 1px 0 rgba(20, 22, 30, 0.16), 0 8px 18px rgba(20, 22, 30, 0.13); }
+html[data-look="layer"] :is(.oui-btn:not(.oui-btn--quiet), .oui-chip:not(.is-selected), button.oui-tile:not(.heater-tile--hot, .heater-tile--cool), a.oui-tile, .header-btn, .axis-tile, .z-btn, .home-btn, .tune-step, .fan-step, .light-btn, .light-more, .macro-split, .camera-picker) { background-image: var(--oui-layer-top); }
+html[data-look="layer"] :is(.oui-btn--primary, .oui-btn--danger, .header-btn--danger) { background-image: var(--oui-layer-gloss); }
+html[data-look="layer"] .oui-segmented > button, html[data-look="layer"] .oui-chip { --pill: var(--oui-layer-top), rgba(var(--oui-accent-rgb), 0.3); }
+html[data-look="layer"] :is(.bottom-nav__pill, .header-tabs__pill) { background: var(--oui-layer-gloss), var(--oui-accent-strong); box-shadow: var(--oui-look-ring); }
+html[data-look="layer"] :is(.bottom-nav__tab, .header-tabs__tab).is-active { color: var(--oui-on-accent); }
+html[data-look="layer"] .oui-progress__bar:not(.oui-progress__bar--ok, .oui-progress__bar--warn, .oui-progress__bar--danger) { background-image: repeating-linear-gradient(90deg, rgba(255, 255, 255, 0.3) 0, transparent 5px, rgba(0, 0, 0, 0.2) 10px); background-color: var(--oui-accent); }
+
+/* ---- Blueprint: a technical drawing. A ground of your colour with graph paper, white lines, a double frame, the title over
+   a dimension line, the chosen thing hatched like a cut part, the progress on a ruler. The light page is the drawing in ink. ---- */
+html[data-look="blueprint"] {
+  --oui-bg: color-mix(in srgb, rgb(var(--oui-backdrop-rgb)) 36%, #091236);
+  --oui-line-rgb: 255, 255, 255;
+  --oui-surface: color-mix(in srgb, var(--oui-bg) 82%, transparent);
+  --oui-surface-2: rgba(var(--oui-line-rgb), 0.07);
+  --oui-surface-3: rgba(var(--oui-line-rgb), 0.17);
+  --oui-inset: rgba(0, 0, 0, 0.2);
+  --oui-stroke: rgba(var(--oui-line-rgb), 0.36);
+  --oui-stroke-strong: rgba(var(--oui-line-rgb), 0.8);
+  --oui-glass: var(--oui-bg);
+  --oui-glass-solid: var(--oui-bg);
+  --oui-text: #ffffff;
+  --oui-text-2: #e0e4fa;
+  --oui-text-3: #c5cbef;
+  --oui-r-card: 0px;
+  --oui-r-tile: 0px;
+  --oui-r-field: 0px;
+  --oui-r-row: 0px;
+  --oui-r-pill: 0px;
+  --oui-look-r: 0px;
+  --oui-look-ring: inset 0 0 0 1px rgba(var(--oui-line-rgb), 0.6);
+  --oui-hatch: repeating-linear-gradient(135deg, rgba(var(--oui-line-rgb), 0.5) 0 1px, transparent 1px 6px);
+  --oui-draft: "DIN Alternate", Bahnschrift, "sans-serif-condensed", "Roboto Condensed", var(--oui-font);
+}
+html[data-look="blueprint"]:not([data-mode="light"]) { --oui-ok: #6ff0ac; --oui-warn: #ffd27a; --oui-danger: #ffaca6; --oui-heat: #ffb08c; --oui-cool: #9ee0ff; }
+html[data-mode="light"][data-look="blueprint"] {
+  --oui-bg: #f5f7fb;
+  --oui-line-rgb: var(--oui-accent-rgb);
+  --oui-surface: rgba(255, 255, 255, 0.8);
+  --oui-inset: rgba(var(--oui-line-rgb), 0.05);
+  --oui-stroke: rgba(var(--oui-line-rgb), 0.38);
+  --oui-text: color-mix(in srgb, var(--oui-accent-text) 34%, #05070f);
+  --oui-text-2: color-mix(in srgb, var(--oui-accent-text) 40%, #2a2f43);
+  --oui-text-3: color-mix(in srgb, var(--oui-accent-text) 36%, #4a5169);
+}
+html[data-look="blueprint"] body::before {
+  background:
+    linear-gradient(rgba(var(--oui-line-rgb), 0.075) 1px, transparent 1px) 0 0 / 50px 50px,
+    linear-gradient(90deg, rgba(var(--oui-line-rgb), 0.075) 1px, transparent 1px) 0 0 / 50px 50px,
+    linear-gradient(rgba(var(--oui-line-rgb), 0.04) 1px, transparent 1px) 0 0 / 10px 10px,
+    linear-gradient(90deg, rgba(var(--oui-line-rgb), 0.04) 1px, transparent 1px) 0 0 / 10px 10px,
+    var(--oui-bg);
+}
+html[data-look="blueprint"] :is(.oui-card, .bottom-nav) {
+  border-color: rgba(var(--oui-line-rgb), 0.85);
+  outline: 1px solid rgba(var(--oui-line-rgb), 0.3);
+  outline-offset: -5px;
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+  box-shadow: none;
+}
+html[data-look="blueprint"] .app-header { -webkit-backdrop-filter: none; backdrop-filter: none; background: var(--oui-bg); }
+html[data-look="blueprint"] :is(.oui-page-title, .oui-card-title, .dialog-title, .drawer__title, .help-sheet__title, .oui-value, .print-big__value, .print-stat__value, .zoffset-readout__value) { font-family: var(--oui-draft); letter-spacing: 0.01em; }
+html[data-look="blueprint"] .heater-tile .oui-value { letter-spacing: -0.02em; } /* three figures and the target stay on one row */
+/* the dimension line under a card's title: a thin line between two slanted ticks */
+html[data-look="blueprint"] .oui-card:not(.is-collapsed, .oui-card--flush) > .oui-card__head {
+  padding-bottom: 9px;
+  background:
+    linear-gradient(135deg, transparent 46%, rgba(var(--oui-line-rgb), 0.9) 46% 54%, transparent 54%) 0 100% / 9px 9px no-repeat,
+    linear-gradient(135deg, transparent 46%, rgba(var(--oui-line-rgb), 0.9) 46% 54%, transparent 54%) 100% 100% / 9px 9px no-repeat,
+    linear-gradient(rgba(var(--oui-line-rgb), 0.5), rgba(var(--oui-line-rgb), 0.5)) 0 calc(100% - 4px) / 100% 1px no-repeat;
+}
+html[data-look="blueprint"] :is(.oui-btn--primary:not(:disabled), .bottom-nav__pill, .header-tabs__pill) { background: rgb(var(--oui-line-rgb)); color: var(--oui-bg); box-shadow: none; }
+html[data-look="blueprint"] :is(.bottom-nav__tab, .header-tabs__tab).is-active { color: var(--oui-bg); }
+html[data-look="blueprint"] :is(.oui-segmented > button, .oui-chip) { --pill: linear-gradient(var(--oui-bg), var(--oui-bg)) center / calc(100% - 22px) 22px no-repeat, var(--oui-hatch); /* it stops around the words, as on a drawing */ --pill-ring: inset 0 0 0 1px rgb(var(--oui-line-rgb)); }
+html[data-look="blueprint"] :is(.oui-segmented > button, .oui-chip).is-selected { color: var(--oui-text); }
+html[data-look="blueprint"] .oui-segmented { box-shadow: inset 0 0 0 1px rgba(var(--oui-line-rgb), 0.36); }
+html[data-look="blueprint"] .oui-progress {
+  background: repeating-linear-gradient(90deg, rgba(var(--oui-line-rgb), 0.75) 0 1px, transparent 1px 5%) 0 100% / 100% 4px no-repeat, rgba(0, 0, 0, 0.12);
+  box-shadow: inset 0 0 0 1px rgba(var(--oui-line-rgb), 0.6);
+}
+html[data-mode="light"][data-look="blueprint"] .oui-progress { background-color: transparent; }
+html[data-look="blueprint"] .oui-progress__bar:not(.oui-progress__bar--ok, .oui-progress__bar--warn, .oui-progress__bar--danger) { background: rgb(var(--oui-line-rgb)); }
+
+/* ---- Circuit: a board. The page is the solder mask in your colour, with its tracks; a card is a chip, black, with its pins
+   and the dot of pin 1; what you press first is gold. On the light page the board is white and the chips are only drawn. ---- */
+html[data-look="circuit"] {
+  --oui-bg: color-mix(in srgb, rgb(var(--oui-backdrop-rgb)) 27%, #04060a);
+  --oui-surface: #15161a;
+  --oui-surface-2: #212329;
+  --oui-surface-3: #2e3038;
+  --oui-inset: #0b0c0f;
+  --oui-stroke: rgba(255, 255, 255, 0.07);
+  --oui-stroke-strong: rgba(222, 189, 112, 0.6);
+  --oui-glass: #15161a;
+  --oui-glass-solid: #15161a;
+  --oui-text: #eceef0;
+  --oui-text-2: #c1c6cf;
+  --oui-text-3: #a8adb8;
+  --oui-r-card: 7px;
+  --oui-r-tile: 5px;
+  --oui-r-field: 4px;
+  --oui-r-row: 3px;
+  --oui-r-pill: 5px;
+  --oui-look-r: 5px;
+  --oui-gold: linear-gradient(180deg, #ecd394, #d6b25f);
+  --oui-gold-pin: linear-gradient(90deg, #b8923f, #efd798, #b8923f);
+  --oui-on-gold: #211703;
+  --oui-track: rgba(255, 255, 255, 0.07);
+}
+html[data-mode="light"][data-look="circuit"] {
+  --oui-bg: color-mix(in srgb, var(--oui-accent) 5%, #eceeec);
+  --oui-surface: #fbfcfb;
+  --oui-surface-2: #f0f2f0;
+  --oui-surface-3: #e4e7e4;
+  --oui-inset: #eaedea;
+  --oui-stroke: rgba(20, 24, 22, 0.16);
+  --oui-stroke-strong: rgba(20, 24, 22, 0.55);
+  --oui-glass: #fbfcfb;
+  --oui-glass-solid: #fbfcfb;
+  --oui-text: #15181a;
+  --oui-text-2: #3c4248;
+  --oui-text-3: #4f555c;
+  --oui-gold: linear-gradient(180deg, #e8cb82, #d1a951);
+}
+html[data-look="circuit"] body::before {
+  background:
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='240' height='240' fill='none' stroke='%23fff' stroke-width='3' stroke-opacity='.075'%3E%3Cpath d='M0 30h52l28 28h64l22-22h74M0 48h44l28 28h80l30 30h58M0 66h36l66 66v40l24 24h114M0 150h40l22 22v68M0 168h32l12 12v60M62 0v14l20 20h40l20-20V0M196 0v30l44 44M240 150h-46l-26 26v64M240 168h-38l-16 16v56M120 240v-22l-14-14H88'/%3E%3Cg stroke-width='2.5' fill='%23000' fill-opacity='.35'%3E%3Ccircle cx='88' cy='204' r='5'/%3E%3Ccircle cx='140' cy='112' r='5'/%3E%3Ccircle cx='182' cy='132' r='5'/%3E%3Ccircle cx='24' cy='108' r='5'/%3E%3Ccircle cx='214' cy='100' r='5'/%3E%3C/g%3E%3C/svg%3E"),
+    radial-gradient(110% 60% at 50% 0%, rgba(var(--oui-backdrop-rgb), 0.22), transparent 75%),
+    var(--oui-bg);
+}
+html[data-mode="light"][data-look="circuit"] body::before {
+  background:
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='240' height='240' fill='none' stroke='%23000' stroke-width='3' stroke-opacity='.05'%3E%3Cpath d='M0 30h52l28 28h64l22-22h74M0 48h44l28 28h80l30 30h58M0 66h36l66 66v40l24 24h114M0 150h40l22 22v68M0 168h32l12 12v60M62 0v14l20 20h40l20-20V0M196 0v30l44 44M240 150h-46l-26 26v64M240 168h-38l-16 16v56M120 240v-22l-14-14H88'/%3E%3Cg stroke-width='2.5'%3E%3Ccircle cx='88' cy='204' r='5'/%3E%3Ccircle cx='140' cy='112' r='5'/%3E%3Ccircle cx='182' cy='132' r='5'/%3E%3Ccircle cx='24' cy='108' r='5'/%3E%3Ccircle cx='214' cy='100' r='5'/%3E%3C/g%3E%3C/svg%3E"),
+    var(--oui-bg);
+}
+html[data-look="circuit"] :is(.oui-card, .bottom-nav, .app-header) { -webkit-backdrop-filter: none; backdrop-filter: none; }
+html[data-look="circuit"] .oui-card {
+  background: radial-gradient(circle at 11px 11px, rgba(255, 255, 255, 0.16) 0 3px, transparent 3.5px), linear-gradient(180deg, rgba(255, 255, 255, 0.035), transparent 60px), var(--oui-surface);
+  /* the pins stand out of the two sides and take no room */
+  border-image: repeating-linear-gradient(180deg, transparent 0 12px, #dcbd72 12px 19px, #a9833a 19px 20px, transparent 20px 30px) 0 1 / 0 5px / 0 5px stretch;
+  box-shadow: 0 10px 22px rgba(0, 0, 0, 0.4);
+}
+html[data-look="circuit"] :is(.desk-col, .desk-device__main, .desk-side, .desk-side__group) { margin-inline: -6px; padding-inline: 6px; } /* the columns scroll: room for the pins */
+html[data-mode="light"][data-look="circuit"] .oui-card { background: radial-gradient(circle at 11px 11px, #15181a 0 2.5px, transparent 3px), var(--oui-surface); box-shadow: inset 0 0 0 1.5px rgba(20, 24, 22, 0.72); }
+html[data-look="circuit"] :is(.oui-btn--primary:not(:disabled), .bottom-nav__pill, .header-tabs__pill) { background: var(--oui-gold); color: var(--oui-on-gold); box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.5); }
+html[data-look="circuit"] :is(.bottom-nav__tab, .header-tabs__tab).is-active { color: var(--oui-on-gold); }
+html[data-look="circuit"] .oui-segmented > button.is-selected { --pill: var(--oui-gold); --pill-ring: none; color: var(--oui-on-gold); }
+html[data-look="circuit"] .oui-progress__bar:not(.oui-progress__bar--ok, .oui-progress__bar--warn, .oui-progress__bar--danger) { background: var(--oui-gold); }
+
+/* ---- Alloy: the front panel of an instrument. Brushed metal, engraved titles, keys with a crisp edge, turned round knobs, the
+   readings in dark windows with your colour behind the glass. By day the panel is bare aluminium, at night it is anodised black. ---- */
+html[data-look="alloy"] {
+  --oui-bg: #0d0e0f;
+  --oui-surface: #232527;
+  --oui-surface-2: #2f3235;
+  --oui-surface-3: #3b3f43;
+  --oui-inset: #0f1011;
+  --oui-stroke: rgba(0, 0, 0, 0.55);
+  --oui-stroke-strong: rgba(255, 255, 255, 0.2);
+  --oui-glass: #232527;
+  --oui-glass-solid: #232527;
+  --oui-text: #eff0f1;
+  --oui-text-2: #bfc4cc;
+  --oui-text-3: #a5aab3;
+  --oui-r-card: 9px;
+  --oui-r-tile: 6px;
+  --oui-r-field: 5px;
+  --oui-r-row: 3px;
+  --oui-r-pill: 6px;
+  --oui-look-r: 6px;
+  --oui-look-ring: inset 0 1px 0 rgba(255, 255, 255, 0.17), inset 0 0 0 1px rgba(255, 255, 255, 0.05), 0 1px 0 rgba(0, 0, 0, 0.7), 0 2px 4px rgba(0, 0, 0, 0.35);
+  --oui-knob: conic-gradient(from 20deg, #54585c, #2d3033 14%, #4c5054 27%, #2a2c2f 45%, #54585c 58%, #2f3235 72%, #4a4e52 86%, #54585c);
+  --oui-brush: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='600' height='200'%3E%3Cfilter id='b' x='0' y='0' width='100%25' height='100%25'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.004 .9' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 1 0 0 0 0 1 0 0 0 0 1 0 0 0 1.1 -.42'/%3E%3C/filter%3E%3Crect width='600' height='200' filter='url(%23b)' opacity='.09'/%3E%3C/svg%3E");
+  --oui-engrave: 0 -1px 0 rgba(0, 0, 0, 0.75);
+}
+html[data-mode="light"][data-look="alloy"] {
+  --oui-bg: #b2b5b8;
+  --oui-surface: #d6d8da;
+  --oui-surface-2: #e4e6e7;
+  --oui-surface-3: #f0f1f2;
+  --oui-inset: rgba(20, 22, 26, 0.13);
+  --oui-stroke: rgba(20, 22, 26, 0.24);
+  --oui-stroke-strong: rgba(20, 22, 26, 0.42);
+  --oui-glass: #d6d8da;
+  --oui-glass-solid: #e6e8e9;
+  --oui-text: #131518;
+  --oui-text-2: #282c31;
+  --oui-text-3: #3a3f45;
+  --oui-ok: #075231;
+  --oui-warn: #683d00;
+  --oui-danger: #931b1b;
+  --oui-look-ring: inset 0 1px 0 #ffffff, inset 0 0 0 1px rgba(20, 22, 26, 0.13), 0 1px 2px rgba(20, 22, 26, 0.38);
+  --oui-knob: conic-gradient(from 20deg, #ffffff, #b9bcbf 14%, #f4f5f5 27%, #b2b5b8 45%, #ffffff 58%, #bcbfc2 72%, #f1f2f2 86%, #ffffff);
+  --oui-engrave: 0 1px 0 rgba(255, 255, 255, 0.85);
+}
+html[data-look="alloy"] body::before { background: linear-gradient(180deg, color-mix(in srgb, var(--oui-bg) 88%, #ffffff), var(--oui-bg) 40%); }
+html[data-look="alloy"] :is(.oui-card, .bottom-nav, .app-header) {
+  background: var(--oui-brush), linear-gradient(180deg, color-mix(in srgb, var(--oui-surface) 90%, #ffffff), var(--oui-surface) 45%, color-mix(in srgb, var(--oui-surface) 92%, #000000));
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+}
+html[data-look="alloy"] :is(.oui-card, .bottom-nav) { box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.2), inset 0 -1px 0 rgba(0, 0, 0, 0.3), 0 8px 18px rgba(0, 0, 0, 0.32); }
+html[data-mode="light"][data-look="alloy"] :is(.oui-card, .bottom-nav) { box-shadow: inset 0 1px 0 #ffffff, inset 0 -1px 0 rgba(20, 22, 26, 0.16), 0 3px 8px rgba(20, 22, 26, 0.26); }
+html[data-look="alloy"] :is(.oui-page-title, .oui-card-title, .dialog-title, .drawer__title) { text-shadow: var(--oui-engrave); }
+html[data-look="alloy"] :is(.oui-btn, .oui-chip, .header-btn):not(.oui-btn--quiet, .oui-btn--primary, .oui-btn--danger, .oui-btn--danger-soft, .header-btn--danger, .is-selected) { background-image: linear-gradient(180deg, rgba(255, 255, 255, 0.09), rgba(0, 0, 0, 0.08)); }
+html[data-look="alloy"] :is(.header-btn, .fan-step, .tune-step, .dialog-close, .oui-switch, .oui-switch__knob, .oui-check) { --oui-look-r: 999px; }
+html[data-look="alloy"] :is(.header-btn:not(.header-btn--danger), .fan-step, .tune-step, .dialog-close, .oui-switch__knob) { background: var(--oui-knob); }
+html[data-look="alloy"] :is(.oui-btn--primary:not(:disabled), .bottom-nav__pill, .header-tabs__pill) {
+  background: var(--oui-brush), linear-gradient(180deg, color-mix(in srgb, var(--oui-accent-strong) 86%, #ffffff), var(--oui-accent-strong) 50%, color-mix(in srgb, var(--oui-accent-strong) 84%, #000000));
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.45), 0 1px 2px rgba(0, 0, 0, 0.4);
+}
+html[data-look="alloy"] :is(.bottom-nav__tab, .header-tabs__tab).is-active { color: var(--oui-on-accent); }
+/* the windows of the readings: dark in both themes, with a reflection across the glass and the figures lit in your colour */
+html[data-look="alloy"] :is(.print-big__item, .heater-tile, .zoffset-readout, .desk-print__stats .print-stat) {
+  --oui-text: color-mix(in srgb, rgb(var(--oui-backdrop-rgb)) 34%, #ffffff);
+  --oui-text-2: #b0b5c0;
+  --oui-text-3: #9ba0ad;
+  --oui-heat: #ff9a6b;
+  --oui-cool: #7fd2ff;
+  color: var(--oui-text);
+  background: linear-gradient(162deg, rgba(255, 255, 255, 0.075) 0 34%, transparent 34.4%), linear-gradient(180deg, #08090a, #15171a);
+  box-shadow: inset 0 2px 5px rgba(0, 0, 0, 0.75), 0 1px 0 rgba(255, 255, 255, 0.13);
+}
+html[data-look="alloy"] .zoffset-readout { padding-block: 14px; border-radius: 6px; }
+html[data-mode="light"][data-look="alloy"] :is(.print-big__item, .heater-tile, .zoffset-readout, .desk-print__stats .print-stat) { box-shadow: inset 0 2px 5px rgba(0, 0, 0, 0.75), 0 1px 0 rgba(255, 255, 255, 0.9); }
+
+/* ---- Steady: a control room. Greys only, nothing that glows or stands out: your colour marks what you chose, and any other
+   colour on the page means that something needs you. ---- */
+html[data-look="steady"] {
+  --oui-accent: color-mix(in srgb, rgb(var(--oui-backdrop-rgb)) 30%, #cfd3d6) !important;
+  --oui-accent-strong: color-mix(in srgb, rgb(var(--oui-backdrop-rgb)) 30%, #cfd3d6) !important;
+  --oui-accent-rgb: 207, 211, 214 !important;
+  --oui-accent-text: #eef0f1 !important;
+  --oui-on-accent: #17191b !important;
+  --oui-bg: #26282a;
+  --oui-surface: #313436;
+  --oui-surface-2: #3c4043;
+  --oui-surface-3: #4a4f52;
+  --oui-inset: #1f2122;
+  --oui-stroke: transparent;
+  --oui-stroke-strong: rgba(255, 255, 255, 0.3);
+  --oui-glass: #313436;
+  --oui-glass-solid: #313436;
+  --oui-text: #f1f2f2;
+  --oui-text-2: #cfd2d4;
+  --oui-text-3: #b7bbbe;
+  --oui-ok: #cfd2d4;
+  --oui-ok-soft: rgba(255, 255, 255, 0.1);
+  --oui-ok-rgb: 207, 210, 212;
+  --oui-warn: #ffd21f;
+  --oui-warn-rgb: 255, 210, 31;
+  --oui-danger: #ff9088;
+  --oui-heat: #d9dcde;
+  --oui-heat-rgb: 217, 220, 222;
+  --oui-cool: #aeb3b7;
+  --oui-cool-rgb: 174, 179, 183;
+  --oui-r-card: 6px;
+  --oui-r-tile: 4px;
+  --oui-r-field: 4px;
+  --oui-r-row: 2px;
+  --oui-r-pill: 4px;
+  --oui-look-r: 4px;
+  --oui-chart-1: #dba79f;
+  --oui-chart-2: #9dbad4;
+  --oui-chart-3: #9ec4b0;
+  --oui-chart-4: #d0bd90;
+  --oui-chart-5: #cfa3b7;
+  --oui-chart-6: #b6b1d6;
+  --oui-chart-7: #cda98f;
+  --oui-chart-8: #a6bd9c;
+  --oui-steady-pick: rgb(var(--oui-backdrop-rgb));
+}
+html[data-mode="light"][data-look="steady"] {
+  --oui-accent: color-mix(in srgb, rgb(var(--oui-backdrop-rgb)) 30%, #33383c) !important;
+  --oui-accent-strong: color-mix(in srgb, rgb(var(--oui-backdrop-rgb)) 30%, #33383c) !important;
+  --oui-accent-rgb: 51, 56, 60 !important;
+  --oui-accent-text: #1b1e20 !important;
+  --oui-on-accent: #ffffff !important;
+  --oui-bg: #c6cacc;
+  --oui-surface: #d9dbdd;
+  --oui-surface-2: #cbcfd1;
+  --oui-surface-3: #b9bec1;
+  --oui-inset: #bcc1c4;
+  --oui-stroke-strong: rgba(20, 22, 24, 0.35);
+  --oui-glass: #d9dbdd;
+  --oui-glass-solid: #e4e6e7;
+  --oui-text: #131517;
+  --oui-text-2: #2b3033;
+  --oui-text-3: #41474b;
+  --oui-ok: #2b3033;
+  --oui-ok-soft: rgba(20, 22, 24, 0.09);
+  --oui-warn: #6b4300;
+  --oui-warn-soft: rgba(255, 190, 0, 0.45);
+  --oui-danger: #a01212;
+  --oui-heat: #32373a;
+  --oui-cool: #565c61;
+  --oui-chart-1: #8f4f47;
+  --oui-chart-2: #3f6284;
+  --oui-chart-3: #3d6e57;
+  --oui-chart-4: #75612c;
+  --oui-chart-5: #7f4a62;
+  --oui-chart-6: #564f85;
+  --oui-chart-7: #7d5236;
+  --oui-chart-8: #48653c;
+  --oui-steady-pick: color-mix(in srgb, rgb(var(--oui-backdrop-rgb)) 70%, #000000);
+}
+html[data-look="steady"] body::before { background: var(--oui-bg); }
+html[data-look="steady"] .app-header { background: var(--oui-surface); }
+html[data-look="steady"] :is(.oui-card, .bottom-nav, .app-header) { -webkit-backdrop-filter: none; backdrop-filter: none; box-shadow: none; }
+html[data-look="steady"] :is(.oui-value, .print-big__value, .print-stat__value, .zoffset-readout__value) { font-weight: 700; }
+html[data-look="steady"] :is(.oui-segmented > button, .oui-chip, .accent-swatch, .look-choice) { --pill: transparent; --pill-ring: inset 0 0 0 2px var(--oui-steady-pick); }
+html[data-look="steady"] .oui-segmented > button { --pill: var(--oui-surface-3); }
+html[data-look="steady"] :is(.bottom-nav__pill, .header-tabs__pill) { background: var(--oui-surface-3); box-shadow: inset 0 0 0 2px var(--oui-steady-pick); }
+html[data-look="steady"] .oui-btn--danger-soft { background: var(--oui-surface-2); color: var(--oui-text); } /* stopping a print is a choice, not an alarm: only the emergency stop is red */
+html[data-look="steady"] .oui-progress__bar:not(.oui-progress__bar--ok, .oui-progress__bar--warn, .oui-progress__bar--danger) { background: var(--oui-accent); }
+html[data-look="steady"] .app-header__logo { filter: grayscale(1); }
+
+html[data-mode="light"]:is([data-look="alloy"], [data-look="steady"]) .drawer { background: var(--oui-surface); } /* the menu is of the same grey, not of white paper */
+
+/* ---- Darkroom: a safelight. Only red on black, to look at a print in the night; the light page is the contact sheet,
+   white paper with the grease pencil of your colour. ---- */
+html[data-look="darkroom"] {
+  --oui-r-card: 4px;
+  --oui-r-tile: 3px;
+  --oui-r-field: 3px;
+  --oui-r-row: 2px;
+  --oui-r-pill: 3px;
+  --oui-look-r: 3px;
+}
+html[data-look="darkroom"]:not([data-mode="light"]) {
+  --oui-accent: #ff5a45 !important;
+  --oui-accent-strong: #e8402b !important;
+  --oui-accent-rgb: 255, 72, 50 !important;
+  --oui-accent-text: #ff8877 !important;
+  --oui-on-accent: #150201 !important;
+  --oui-backdrop-rgb: 120, 12, 4 !important;
+  --oui-bg: #050000;
+  --oui-surface: #110202;
+  --oui-surface-2: #1e0504;
+  --oui-surface-3: #330a07;
+  --oui-inset: #000000;
+  --oui-stroke: rgba(255, 72, 50, 0.2);
+  --oui-stroke-strong: rgba(255, 72, 50, 0.5);
+  --oui-glass: #110202;
+  --oui-glass-solid: #110202;
+  --oui-text: #ff9c8d;
+  --oui-text-2: #f47866;
+  --oui-text-3: #dd5f4e;
+  --oui-ok: #ff9c8d;
+  --oui-ok-soft: rgba(255, 72, 50, 0.16);
+  --oui-ok-rgb: 255, 156, 141;
+  --oui-warn: #ffb27a;
+  --oui-warn-soft: rgba(255, 140, 60, 0.2);
+  --oui-warn-rgb: 255, 178, 122;
+  --oui-danger: #ffd2c9;
+  --oui-danger-soft: rgba(255, 72, 50, 0.34);
+  --oui-heat: #ff7a5c;
+  --oui-cool: #d96a5a;
+  --oui-blue: #ff9c8d;
+  --oui-chart-1: #ff5a45;
+  --oui-chart-2: #ffc2a8;
+  --oui-chart-3: #c2503f;
+  --oui-chart-4: #ff9a5c;
+  --oui-chart-5: #ff8fa0;
+  --oui-chart-6: #b8705c;
+  --oui-chart-7: #ffdccb;
+  --oui-chart-8: #a03a2c;
+}
+html[data-mode="light"][data-look="darkroom"] {
+  --oui-bg: #e9e9e7;
+  --oui-surface: #ffffff;
+  --oui-surface-2: #f2f2f0;
+  --oui-surface-3: #e5e5e2;
+  --oui-inset: #ededea;
+  --oui-stroke: #d6d6d2;
+  --oui-stroke-strong: #8d8d88;
+  --oui-glass: #ffffff;
+  --oui-glass-solid: #ffffff;
+  --oui-text: #0c0c0c;
+  --oui-text-2: #3a3a38;
+  --oui-text-3: #4c4c49;
+}
+html[data-look="darkroom"] body::before { background: var(--oui-bg); }
+html[data-look="darkroom"]:not([data-mode="light"]) body::before { background: radial-gradient(70% 42% at 50% -8%, rgba(255, 60, 36, 0.2), transparent 75%), var(--oui-bg); } /* the lamp */
+html[data-look="darkroom"] :is(.oui-card, .bottom-nav, .app-header) { -webkit-backdrop-filter: none; backdrop-filter: none; box-shadow: none; }
+html[data-look="darkroom"]:not([data-mode="light"]) :is(.camera-frame:not(.setup-camera) .camera-frame__video, .desk-camera__video, .desk-camera__grid, .camera-mini > *, .print-thumb img, .desk-thumb img, .file-thumb, .app-header__logo) { filter: grayscale(1) brightness(0.85) sepia(1) hue-rotate(-42deg) saturate(5.5); } /* full screen the camera keeps its colours */
+html[data-look="darkroom"]:not([data-mode="light"]) .oui-switch__knob { background: var(--oui-text); }
+/* the contact sheet: thin black frames, the chosen one circled in grease pencil */
+html[data-mode="light"][data-look="darkroom"] .oui-card { border-color: #0c0c0c; }
+html[data-mode="light"][data-look="darkroom"] :is(.oui-segmented > button, .oui-chip) { --pill: transparent; --pill-ring: inset 0 0 0 2.5px var(--oui-accent); }
+html[data-mode="light"][data-look="darkroom"] :is(.bottom-nav__pill, .header-tabs__pill) { background: transparent; box-shadow: inset 0 0 0 2.5px var(--oui-accent); }
+
 /* 1.201.1: what the five looks share. Many components write their own corners (round icon buttons at 50%, pills at
    999px, the halves of the light button), which kept the old round shapes inside a square look: here every corner
    takes the look's own (--oui-look-r), save the cards (their token) and the few things that are round by what they
    show (the colour wheel, a spool, a gate's colour, the spinners, a calibration handle) or square on one side (chart
    bars, the bottom sheet, the halves of the light button). A radius larger than half the size still draws a circle,
    so the small dots stay round in Block, Paper and Dusk. */
-:is(html[data-look="block"], html[data-look="visor"], html[data-look="phosphor"], html[data-look="paper"], html[data-look="dusk"])
+html:is([data-look="block"], [data-look="visor"], [data-look="phosphor"], [data-look="paper"], [data-look="dusk"], [data-look="layer"], [data-look="blueprint"], [data-look="circuit"], [data-look="alloy"], [data-look="steady"], [data-look="darkroom"])
   :not(.oui-card, .color-wheel__disc, .color-wheel__dim, .color-wheel__knob, .spool-swatch, .spool-swatch__hole, .mmu-gate__swatch,
     .pull-refresh__spinner, .logs-busy__spinner, .dialog-spinner, .cal-handle, .history-days__slot, .history-days__bar,
     .help-sheet, .light-group.is-split > *, .look-choice__preview, .look-choice__preview > *),
-:is(html[data-look="block"], html[data-look="visor"], html[data-look="phosphor"], html[data-look="paper"], html[data-look="dusk"])
+html:is([data-look="block"], [data-look="visor"], [data-look="phosphor"], [data-look="paper"], [data-look="dusk"], [data-look="layer"], [data-look="blueprint"], [data-look="circuit"], [data-look="alloy"], [data-look="steady"], [data-look="darkroom"])
   :not(.cal-handle)::before,
-:is(html[data-look="block"], html[data-look="visor"], html[data-look="phosphor"], html[data-look="paper"], html[data-look="dusk"])
+html:is([data-look="block"], [data-look="visor"], [data-look="phosphor"], [data-look="paper"], [data-look="dusk"], [data-look="layer"], [data-look="blueprint"], [data-look="circuit"], [data-look="alloy"], [data-look="steady"], [data-look="darkroom"])
   :not(.cal-handle)::after {
   border-radius: var(--oui-look-r) !important;
 }
 /* the help sheet rises from the bottom edge: only its top corners turn (all four where it floats, on the computer) */
-:is(html[data-look="block"], html[data-look="visor"], html[data-look="phosphor"], html[data-look="paper"], html[data-look="dusk"]) .help-sheet { border-radius: var(--oui-look-r) var(--oui-look-r) 0 0; }
+html:is([data-look="block"], [data-look="visor"], [data-look="phosphor"], [data-look="paper"], [data-look="dusk"], [data-look="layer"], [data-look="blueprint"], [data-look="circuit"], [data-look="alloy"], [data-look="steady"], [data-look="darkroom"]) .help-sheet { border-radius: var(--oui-look-r) var(--oui-look-r) 0 0; }
 @media (min-width: 1100px) {
-  :is(html[data-look="block"], html[data-look="visor"], html[data-look="phosphor"], html[data-look="paper"], html[data-look="dusk"]) .help-sheet { border-radius: var(--oui-look-r); }
+  html:is([data-look="block"], [data-look="visor"], [data-look="phosphor"], [data-look="paper"], [data-look="dusk"], [data-look="layer"], [data-look="blueprint"], [data-look="circuit"], [data-look="alloy"], [data-look="steady"], [data-look="darkroom"]) .help-sheet { border-radius: var(--oui-look-r); }
 }
 /* the halves of the light button keep their joined side square */
-:is(html[data-look="block"], html[data-look="visor"], html[data-look="phosphor"], html[data-look="paper"], html[data-look="dusk"]) .light-group.is-split > .light-btn { border-radius: var(--oui-look-r) 0 0 var(--oui-look-r); }
-:is(html[data-look="block"], html[data-look="visor"], html[data-look="phosphor"], html[data-look="paper"], html[data-look="dusk"]) .light-group.is-split > .light-more { border-radius: 0 var(--oui-look-r) var(--oui-look-r) 0; }
+html:is([data-look="block"], [data-look="visor"], [data-look="phosphor"], [data-look="paper"], [data-look="dusk"], [data-look="layer"], [data-look="blueprint"], [data-look="circuit"], [data-look="alloy"], [data-look="steady"], [data-look="darkroom"]) .light-group.is-split > .light-btn { border-radius: var(--oui-look-r) 0 0 var(--oui-look-r); }
+html:is([data-look="block"], [data-look="visor"], [data-look="phosphor"], [data-look="paper"], [data-look="dusk"], [data-look="layer"], [data-look="blueprint"], [data-look="circuit"], [data-look="alloy"], [data-look="steady"], [data-look="darkroom"]) .light-group.is-split > .light-more { border-radius: 0 var(--oui-look-r) var(--oui-look-r) 0; }
 /* the outline of Block, Visor and Phosphor on every control that stands up, not only the standard buttons (the light
    button, the fan steps, the camera picker, the rows that open something). In :where(), so a state glow still wins. */
-:is(html[data-look="block"], html[data-look="visor"], html[data-look="phosphor"]) :where(.oui-btn:not(.oui-btn--quiet), .oui-chip,
+html:is([data-look="block"], [data-look="visor"], [data-look="phosphor"], [data-look="layer"], [data-look="blueprint"], [data-look="alloy"]) :where(.oui-btn:not(.oui-btn--quiet), .oui-chip,
   button.oui-tile, a.oui-tile, .header-btn:not(.header-btn--danger), .axis-tile, .z-btn, .home-btn, .tune-step, .dialog-close,
   .printer-tile, .light-btn, .light-more, .light-group.is-split, .camera-picker, .fan-step, .fan-lock,
   .temp-row__target:not(.temp-row__target--none), .exclude-list__row, .file-card, .history-row, .timelapse-row,
@@ -594,6 +1047,6 @@ html[data-look="dusk"] .oui-progress__bar:not(.oui-progress__bar--ok, .oui-progr
   .print-review__problem, .rec-choose, .cal-target, .nt-fold) {
   box-shadow: var(--oui-look-ring);
 }
-:is(html[data-look="block"], html[data-look="visor"], html[data-look="phosphor"]) .light-group.is-split > * { box-shadow: none; } /* the group has the outline, not its halves */
+html:is([data-look="block"], [data-look="visor"], [data-look="phosphor"], [data-look="layer"], [data-look="blueprint"], [data-look="alloy"]) .light-group.is-split > * { box-shadow: none; } /* the group has the outline, not its halves */
 html[data-look="block"] .header-btn--danger { box-shadow: var(--oui-look-ring); }
 html[data-look="block"] :where(button:disabled:not(.fan-step)) { box-shadow: inset 0 0 0 2px var(--oui-block-ink); } /* a button that cannot be pressed does not stand up */
