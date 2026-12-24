@@ -1415,7 +1415,7 @@ body:has(.modal, .confirm-overlay, .sheet-overlay, .screen) .bottom-nav { opacit
 .desk-page .desk-col > .desk-detail { animation: oui-fade var(--oui-dur-fast) linear; } /* the detail panel is rebuilt for every file: a quick cross-fade only */
 
 /* ---- a section unfolding (app/22-motion.js, Collapse) ---- */
-.oui-collapse { display: grid; grid-template-rows: 0fr; margin-top: calc(-1 * var(--gap, 0px)); transition: grid-template-rows var(--oui-dur-spring) var(--oui-spring); }
+.oui-collapse { display: grid; grid-template-columns: minmax(0, 1fr); grid-template-rows: 0fr; margin-top: calc(-1 * var(--gap, 0px)); transition: grid-template-rows var(--oui-dur-spring) var(--oui-spring); }
 .oui-collapse.is-open { grid-template-rows: 1fr; }
 /* 1.202.0: in a column with a gap a folded section must not take one: the column's gap goes in --gap and opens with the section */
 .oui-collapse__inner::before { content: ""; display: block; height: var(--gap, 0px); }
