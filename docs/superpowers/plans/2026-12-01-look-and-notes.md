@@ -1,7 +1,7 @@
 # Look rules and the owner's notes of 23 Nov: plan (1 Dec 2026)
 
 The owner's decisions of 1 Dec:
-- the branch `secure-name` goes (he deletes it on GitHub: the proxy refuses Claude's delete);
+- the branch `secure-name` goes (deleted on 24 Dec);
 - the notes of 23 Nov (CLAUDE.md section 8, items 2, 4, 5) are to be done;
 - the look proposals waiting in CLAUDE.md are to be done, following the rules of five short videos he sent
   (summarised below in our own words; the videos are not in the repo).
