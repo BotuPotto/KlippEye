@@ -106,6 +106,7 @@ with sync_playwright() as p:
     P = fresh(b, pid_delay=2.0); pg = P.pg
     open_heater(P, 1)
     pg.click("[data-pid-open]"); pg.wait_for_selector("[data-pid-dialog]"); pg.wait_for_timeout(500)
+    ok("1.201.20: the PID target's keypad on a phone has the decimal key", pg.get_attribute("[data-pid-target]", "inputmode") == "decimal")
     pg.fill("[data-pid-target]", "60.5")
     pg.click("[data-pid-start]"); pg.wait_for_selector(".confirm-card"); pg.wait_for_timeout(400)
     asked = pg.locator(".confirm-card").inner_text()

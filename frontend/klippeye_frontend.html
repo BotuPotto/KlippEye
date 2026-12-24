@@ -17743,7 +17743,7 @@ function PidDialogs({ pid, heater }) {
                   h(
                     "div",
                     { className: "flex items-center gap-3" },
-                    h("input", { id: "pid-target", type: "number", inputMode: "numeric", "data-pid-target": "", value: pid.target, onChange: (e) => pid.setTarget(e.target.value), className: "oui-field oui-field--num modal-input" }),
+                    h("input", { id: "pid-target", type: "number", inputMode: "decimal", "data-pid-target": "", value: pid.target, onChange: (e) => pid.setTarget(e.target.value), className: "oui-field oui-field--num modal-input" }),
                     h("span", { className: "dialog-unit" }, "°C"),
                   ),
                 ),
@@ -31344,7 +31344,7 @@ function EndstopsCard({ capabilities, lockReason }) {
    57a · ENDSTOPS & PROBE
    Collapsible section at the foot of the Calibrations card: the state of every
    endstop (Klipper's QUERY_ENDSTOPS) and of the Z probe (QUERY_PROBE). Nothing is read when the page or the
-   section opens: the sensors are queried only when the Aggiorna button is pressed.
+   section opens: the sensors are queried only when the Refresh button is pressed.
    Querying moves the MCU's attention away from the printing queue, so it is off
    while a job runs.
    ========================================================================== */
@@ -31398,7 +31398,7 @@ function EndstopRow({ icon, name, detail, triggered }) {
 }
 
 /** `capabilities` says whether there is a probe to ask; a `lockReason` (printLockReason) switches the queries off. */
-/** 1.56: a foldable card like the others (its own fold, kept since 1.x in ke_endstops_open, gave way to the card's). */
+/** 1.56: a foldable card like the others. */
 function EndstopsSection({ capabilities, lockReason }) {
   const state = useEndstops(capabilities);
   let body;
@@ -34393,7 +34393,7 @@ function detectorSummary(version) {
 
    How an update gets here: the files of the new release are uploaded to the GitHub repository KlippEye lives in; Moonraker
    (its "update manager", configured by scripts/install.sh) compares the Raspberry's copy with that repository, and on
-   "Aggiorna" downloads the difference and restarts the `klippeye` service. The settings, the AI key and the notification
+   "Update" downloads the difference and restarts the `klippeye` service. The settings, the AI key and the notification
    key live in another folder and are never touched. The update dialog itself is app/56-system.js.
    ========================================================================== */
 

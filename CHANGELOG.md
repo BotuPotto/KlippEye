@@ -10,7 +10,7 @@ Small leftovers, and code that only read what very old releases had saved.
 - If Klipper refuses the new input shaper, the question after «Save» no longer says that it is already in use.
 - Home no longer waits before drawing its cards when the print history does not answer.
 - The Home Assistant / MQTT page and the print queue no longer let a late answer undo a newer one.
-- `klippeye web main` also leaves out of the port 80 site the old page's upload rules under `/printer/`, and reads a path written in quotes once.
+- `klippeye web main` no longer copies the old page's rules under `/printer/` onto port 80, also when they are written in quotes.
 - `klippeye update` repairs itself after a power cut in the middle of `update --force`.
 - A request with the wrong kind of content gets a clear refusal instead of an internal error.
 - Builds that are not a release are now labelled «development» instead of an Italian word.

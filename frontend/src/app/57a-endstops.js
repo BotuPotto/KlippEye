@@ -2,7 +2,7 @@
    57a · ENDSTOPS & PROBE
    Collapsible section at the foot of the Calibrations card: the state of every
    endstop (Klipper's QUERY_ENDSTOPS) and of the Z probe (QUERY_PROBE). Nothing is read when the page or the
-   section opens: the sensors are queried only when the Aggiorna button is pressed.
+   section opens: the sensors are queried only when the Refresh button is pressed.
    Querying moves the MCU's attention away from the printing queue, so it is off
    while a job runs.
    ========================================================================== */
@@ -56,7 +56,7 @@ function EndstopRow({ icon, name, detail, triggered }) {
 }
 
 /** `capabilities` says whether there is a probe to ask; a `lockReason` (printLockReason) switches the queries off. */
-/** 1.56: a foldable card like the others (its own fold, kept since 1.x in ke_endstops_open, gave way to the card's). */
+/** 1.56: a foldable card like the others. */
 function EndstopsSection({ capabilities, lockReason }) {
   const state = useEndstops(capabilities);
   let body;

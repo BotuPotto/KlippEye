@@ -386,8 +386,8 @@ def _access_guard():
 @app.before_request
 def _json_object():
     """1.201.20: every route reads its body as an object: «[1]» or «"x"» is a bad request, not a crash (after the guard)."""
-    # the forwarding routes pass the body on as it is read: reading it here would leave them nothing to send
-    if not request.path.startswith("/api/") or request.endpoint in ("api_printer", "slicer_upload_api", "api_wobblescope"):
+    # these two pass the body on as it comes: read here, the slicer's stream would be empty when it is sent
+    if not request.path.startswith("/api/") or request.endpoint in ("slicer_upload_api", "api_wobblescope"):
         return None
     body = request.get_json(silent=True)
     if body is not None and not isinstance(body, dict):

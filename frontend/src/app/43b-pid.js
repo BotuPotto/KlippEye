@@ -147,7 +147,7 @@ function PidDialogs({ pid, heater }) {
                   h(
                     "div",
                     { className: "flex items-center gap-3" },
-                    h("input", { id: "pid-target", type: "number", inputMode: "numeric", "data-pid-target": "", value: pid.target, onChange: (e) => pid.setTarget(e.target.value), className: "oui-field oui-field--num modal-input" }),
+                    h("input", { id: "pid-target", type: "number", inputMode: "decimal", "data-pid-target": "", value: pid.target, onChange: (e) => pid.setTarget(e.target.value), className: "oui-field oui-field--num modal-input" }),
                     h("span", { className: "dialog-unit" }, "°C"),
                   ),
                 ),
