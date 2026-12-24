@@ -375,6 +375,17 @@ with sync_playwright() as p:
     ok("1.201.14: printing: the warning is for Klipper, firmware, its service and the Raspberry only", quiet == ["service: " + name for name in services[1:]], warns)
     P.close()
 
+    # ------------------------------------------------------------ 1.201.21: a Moonraker that asks for a login
+    for w, h in ((390, 844), (1440, 900)):
+        P = fresh(w, h, wait=2600, moonraker_refuses=True)
+        got = lambda: banner(P)
+        wait_for(P, lambda: got() and "trusted_clients" in str(got()["text"]), 8)
+        one = got() or {}
+        ok("1.201.21: %d: a Moonraker that refuses is named, with what to add" % w,
+           one.get("tone") == "warn" and "trusted_clients" in str(one.get("text")) and "127.0.0.1" in str(one.get("text")) and not one.get("buttons") and P.pg.locator(".auth-screen").count() == 0, one)
+        mock.set(moonraker_refuses=False)
+        ok("... and the banner goes when Moonraker lets it in", wait_for(P, lambda: banner(P) is None, 8) is not None, banner(P))
+        P.close()
     b.close()
 print("\nFAILS:", FAILS if FAILS else "none")
 sys.exit(1 if FAILS else 0)

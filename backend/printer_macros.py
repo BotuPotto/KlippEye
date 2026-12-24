@@ -277,7 +277,7 @@ variable_slow_length: 30
 gcode:
   {% set me = printer["gcode_macro KLIPPEYE_LOAD_FILAMENT"] %}
   {% set t = params.TEMP|default(me.temperature)|float %}
-  {% if printer.extruder.temperature < t - 5 %}
+  {% if printer[printer.toolhead.extruder].temperature < t - 5 %}
     M109 S{t}
   {% endif %}
   SAVE_GCODE_STATE NAME=klippeye_load
@@ -300,7 +300,7 @@ variable_length: 80
 gcode:
   {% set me = printer["gcode_macro KLIPPEYE_UNLOAD_FILAMENT"] %}
   {% set t = params.TEMP|default(me.temperature)|float %}
-  {% if printer.extruder.temperature < t - 5 %}
+  {% if printer[printer.toolhead.extruder].temperature < t - 5 %}
     M109 S{t}
   {% endif %}
   SAVE_GCODE_STATE NAME=klippeye_unload

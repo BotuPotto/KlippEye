@@ -3017,7 +3017,7 @@
  "Cool down": "降温",
  "Printed in": "用时",
  "A print may be running. Every heater goes off.": "可能正在打印。所有加热器将关闭。",
- "The hotend and the bed are set to 0 °C now.": "热端和热床现在设为 0 °C。",
+ "Every heater is switched off now.": "现在关闭所有加热器。",
  "Calibrate PID": "校准 PID",
  "Klipper heats to the target and holds it for a few minutes while it measures. Stay near the printer.": "Klipper 会加热到目标温度并保持几分钟来测量。请留在打印机旁。",
  "The test runs with the part fan as it is now. Set the fan the way you print before you start.": "测试时部件风扇保持当前设置。开始前请把它调到打印时的状态。",
@@ -3313,5 +3313,11 @@
  "Timelapse": "延时摄影",
  "photos/s": "张/秒",
  "Commands from Home Assistant or another system (pause, resume, lights) work only when «Commands from home automation» is switched on.": "来自 Home Assistant 或其他系统的命令（暂停、继续、灯光）只有在开启“来自家庭自动化的命令”时才生效。",
- "1 rule": "1 条规则"
+ "1 rule": "1 条规则",
+ "Material": "材料",
+ "printer.cfg has no [pause_resume]: Pause, Resume and Cancel do not work.": "printer.cfg 中没有 [pause_resume]：暂停、继续和取消不起作用。",
+ "printer.cfg has no [virtual_sdcard]: files cannot be printed.": "printer.cfg 中没有 [virtual_sdcard]：无法打印文件。",
+ "printer.cfg has no [display_status]: the slicer's progress and messages do not arrive.": "printer.cfg 中没有 [display_status]：切片软件的进度和消息收不到。",
+ "Moonraker does not let KlippEye in": "Moonraker 不让 KlippEye 进入",
+ "In moonraker.conf, section [authorization], add the address of the machine KlippEye runs on to trusted_clients (127.0.0.1 when Moonraker is on the same one) and leave force_logins out (or at False). Then restart Moonraker.": "在 moonraker.conf 的 [authorization] 部分，将运行 KlippEye 的机器地址加入 trusted_clients（Moonraker 在同一台机器上时为 127.0.0.1），并且不要设置 force_logins（或保持 False）。然后重启 Moonraker。"
 }

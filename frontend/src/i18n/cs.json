@@ -2149,7 +2149,7 @@
  "The free models allow 50 requests a day (1,000 once 10 dollars of credit have been bought).": "Bezplatné modely dovolují 50 požadavků denně (1 000 poté, co se koupí kredit za 10 dolarů).",
  "The guided set-up": "Průvodce nastavením",
  "A print may be running. Every heater goes off.": "Možná běží tisk. Všechna topení se vypnou.",
- "The hotend and the bed are set to 0 °C now.": "Hotend a stůl jsou teď nastaveny na 0 °C.",
+ "Every heater is switched off now.": "Teď se vypnou všechna topení.",
  "The installed app ({installed}) is newer than the one on the Raspberry: update KlippEye first, above.": "Nainstalovaná aplikace ({installed}) je novější než ta na Raspberry: nejdřív aktualizuj KlippEye výše.",
  "The installer usually adds these lines by itself. If they are missing, add them in Config: in moonraker.conf (the second section keeps it updated)…": "Instalátor tyto řádky obvykle přidá sám. Pokud chybí, přidej je v Konfigu: do moonraker.conf (druhá sekce ji udržuje aktuální)…",
  "The jobs leave the queue; the files stay, and so does a print going on.": "Úlohy opustí frontu; soubory zůstanou, stejně jako probíhající tisk.",
@@ -3313,5 +3313,11 @@
  "Timelapse": "Časosběr",
  "photos/s": "sním./s",
  "Commands from Home Assistant or another system (pause, resume, lights) work only when «Commands from home automation» is switched on.": "Příkazy z Home Assistantu nebo jiného systému (pozastavení, pokračování, světla) fungují jen tehdy, když je zapnuto „Příkazy z domácí automatizace“.",
- "1 rule": "1 pravidlo"
+ "1 rule": "1 pravidlo",
+ "Material": "Materiál",
+ "printer.cfg has no [pause_resume]: Pause, Resume and Cancel do not work.": "V printer.cfg chybí [pause_resume]: Pozastavit, Pokračovat a Zrušit nefungují.",
+ "printer.cfg has no [virtual_sdcard]: files cannot be printed.": "V printer.cfg chybí [virtual_sdcard]: soubory nelze tisknout.",
+ "printer.cfg has no [display_status]: the slicer's progress and messages do not arrive.": "V printer.cfg chybí [display_status]: průběh a zprávy ze sliceru nepřicházejí.",
+ "Moonraker does not let KlippEye in": "Moonraker nepouští KlippEye dovnitř",
+ "In moonraker.conf, section [authorization], add the address of the machine KlippEye runs on to trusted_clients (127.0.0.1 when Moonraker is on the same one) and leave force_logins out (or at False). Then restart Moonraker.": "V moonraker.conf v sekci [authorization] přidejte do trusted_clients adresu stroje, na kterém běží KlippEye (127.0.0.1, když je Moonraker na stejném), a force_logins nenastavujte (nebo nechte False). Potom restartujte Moonraker."
 }

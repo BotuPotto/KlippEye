@@ -1,5 +1,19 @@
 # Changelog
 
+## 1.201.21
+
+KlippEye works with printers set up differently.
+
+- Every `[fan_generic]` fan can be changed, for example a chamber or exhaust fan. Hotend and drivers fans stay read only. A fan with «compartment» in its name is no longer called the part fan.
+- Heaters and sensors with a space in their name appear in the temperatures card.
+- The X, Y and Z limits come from Klipper itself, so a delta moves to negative positions and the small map of the bed is right.
+- With two extruders, «Nozzle» now changes the nozzle it shows. «Cool down» after a print switches every heater off, and the load and unload macros KlippEye proposes read the extruder in use. A macro you saved earlier keeps its text.
+- Without a heated bed, a material sets the nozzle alone.
+- When the camera's page does not answer, Home says «Camera not reachable…» and tries again, instead of showing the error's text.
+- A file with several materials reads «PLA, PETG», and the spool warning stays quiet when your spool is one of them.
+- The System page says when printer.cfg lacks `[pause_resume]`, `[virtual_sdcard]` or `[display_status]`. Moonraker's warnings show their line breaks.
+- When Moonraker asks for a login, a banner says what to add to `moonraker.conf`. The installer and `klippeye diagnose` say it too.
+
 ## 1.201.20
 
 Small leftovers, and code that only read what very old releases had saved.

@@ -41,8 +41,11 @@ const FAN_ORDER = ["Part Fan", "Aux Fan", "Hotend Fan", "Drivers Fan"];
 /** 1.68: the names shown (the labels above stay the keys of order and control). */
 const FAN_TITLES = { "Part Fan": tx("Part Fan"), "Aux Fan": tx("Aux Fan"), "Hotend Fan": tx("Hotend Fan"), "Drivers Fan": tx("Drivers Fan") };
 const fanTitle = (label) => FAN_TITLES[label] || label;
-/** Only these two fans may be changed from the dashboard. */
-const CONTROLLABLE_FANS = ["Part Fan", "Aux Fan"];
+/**
+ * 1.201.21: what may be changed: the part fan and every [fan_generic] (the only kind Klipper gives SET_FAN_SPEED), except
+ * the ones that cool what must not overheat. heater_fan and controller_fan are Klipper's own to drive.
+ */
+const isControllableFan = (fan) => (fan.name === "fan" || fan.name.indexOf("fan_generic ") === 0) && fan.label !== "Hotend Fan" && fan.label !== "Drivers Fan";
 
 function fanLabel(fan) {
   const displayName = fan.displayName || "";
@@ -50,12 +53,13 @@ function fanLabel(fan) {
   if (FAN_LABELS[displayName]) return FAN_LABELS[displayName];
   const text = (fan.name + " " + displayName).toLowerCase();
   const has = (word) => text.indexOf(word) !== -1;
-  if (has("part") && has("cool")) return "Part Fan";
-  if (has("part") && has("fan") && !has("aux") && !has("hotend") && !has("driver")) return "Part Fan";
+  const part = /(^|[^a-z])part([^a-z]|$)/.test(text); // a word of its own: not «compartment»
+  if (part && has("cool")) return "Part Fan";
+  if (part && has("fan") && !has("aux") && !has("hotend") && !has("driver")) return "Part Fan";
   if (has("aux")) return "Aux Fan";
   if (has("hotend")) return "Hotend Fan";
   if (has("driver")) return "Drivers Fan";
-  return displayName || stripFanPrefix(fan.name);
+  return tempLabel(fan.name); // written as the temperatures write theirs
 }
 
 /* ---------------------------------------------------------------------------
@@ -101,8 +105,7 @@ function maxPowerFromConfig(fanName, config) {
 /** G-code that sets a fan to `fraction` (0..1). */
 function fanGcode(fanName, fraction) {
   if (fanName === "fan") return "M106 S" + Math.round(fraction * 255);
-  const usesFullName = fanName.indexOf("heater_fan ") === 0 || fanName.indexOf("controller_fan ") === 0;
-  return "SET_FAN_SPEED FAN=" + (usesFullName ? fanName : gcodeName("fan_generic", stripFanPrefix(fanName))) + " SPEED=" + fraction;
+  return "SET_FAN_SPEED FAN=" + gcodeName("fan_generic", stripFanPrefix(fanName)) + " SPEED=" + fraction;
 }
 
 /* ---------------------------------------------------------------------------
@@ -463,7 +466,7 @@ function FanList() {
           "div",
           { className: "oui-list fan-list" },
           fans.map((fan) =>
-            CONTROLLABLE_FANS.includes(fan.label)
+            isControllableFan(fan)
               ? h(FanControl, {
                   key: fan.name,
                   fan,

@@ -819,7 +819,9 @@ while time.time() < end:
     try:
         urllib.request.urlopen(sys.argv[1], timeout=3).read()
         sys.exit(0)
-    except Exception:
+    except Exception as e:
+        if getattr(e, "code", 0) == 401:
+            sys.exit(0)  # it answers, and asks for a login: the check below says so
         time.sleep(1)
 sys.exit(1)
 PY
@@ -834,7 +836,11 @@ try:
     d = json.loads(urllib.request.urlopen(sys.argv[1], timeout=20).read().decode("utf-8", "replace"))
     info = d["result"]["version_info"].get("klippeye")
 except Exception as e:
-    print("   WARNING Cannot ask Moonraker whether it sees KlippEye (%s)." % e); sys.exit(0)
+    if getattr(e, "code", 0) == 401:
+        print("   WARNING Moonraker does not let KlippEye in: in moonraker.conf, [authorization], add 127.0.0.1 (or this machine's address) to trusted_clients and leave force_logins out, then restart Moonraker.")
+    else:
+        print("   WARNING Cannot ask Moonraker whether it sees KlippEye (%s)." % e)
+    sys.exit(0)
 if not info:
     print("   WARNING Moonraker does not list KlippEye among the programs it updates yet: restart it (Restart menu) and look again shortly.")
 elif info.get("is_valid") is False or info.get("is_dirty"):

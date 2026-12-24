@@ -104,15 +104,14 @@ function guessZMoves(settings) {
   return "toolhead";
 }
 
-/** The travel of each axis from [stepper_x] / [stepper_y] / [stepper_z] (position_min, default 0, and position_max). */
-function axisLimitsFrom(settings) {
+/** The travel of each axis, as Klipper itself says it (toolhead.axis_minimum / axis_maximum): right for every kinematics. */
+function axisLimitsFrom(toolhead) {
   const out = {};
-  for (const axis of ["X", "Y", "Z"]) {
-    const section = settings["stepper_" + axis.toLowerCase()] || {};
-    const max = Number(section.position_max);
-    const min = section.position_min === undefined ? 0 : Number(section.position_min);
+  ["X", "Y", "Z"].forEach((axis, index) => {
+    const min = Number((toolhead.axis_minimum || [])[index]);
+    const max = Number((toolhead.axis_maximum || [])[index]);
     out[axis] = Number.isFinite(max) && Number.isFinite(min) && max > min ? [min, max] : DEFAULT_AXIS_LIMITS[axis];
-  }
+  });
   return out;
 }
 
@@ -159,7 +158,7 @@ function maxTempFrom(settings) {
  * `configfile` is Klipper's config object (`settings`: every section, parsed); `commands` the map
  * of registered G-code commands.
  */
-function deriveCapabilities(configfile, commands) {
+function deriveCapabilities(configfile, commands, toolhead) {
   const settings = configfile.settings || {};
   const hasSection = (name) => name in settings;
   const registered = (name) => name in commands;
@@ -194,7 +193,7 @@ function deriveCapabilities(configfile, commands) {
     bedMesh: hasSection("bed_mesh"),
     probe: registered("QUERY_PROBE") || PROBE_SECTIONS.some(hasSection) || Object.keys(settings).some((name) => name.startsWith("probe_eddy_current ")),
     zOffsetApply: registered(applyCommand) ? applyCommand : null,
-    axisLimits: axisLimitsFrom(settings),
+    axisLimits: axisLimitsFrom(toolhead),
     maxTemp: maxTempFrom(settings),
     // 1.30: the filament's diameter, for the volumetric flow of the print card ([extruder] filament_diameter)
     filamentDiameter: Number((settings.extruder || {}).filament_diameter) > 0 ? Number(settings.extruder.filament_diameter) : 1.75,
@@ -242,8 +241,8 @@ function shaperMeasureDefaults(section) {
 /** Loads the capabilities; resolves null when Klipper does not answer (not ready yet). */
 async function loadCapabilities() {
   try {
-    const [configfile, commands, objects] = await Promise.all([moonraker.configfile("settings"), moonraker.gcodeCommands(), moonraker.objectsList().catch(() => [])]);
-    return Object.keys(configfile.settings || {}).length === 0 ? null : { ...deriveCapabilities(configfile, commands), ...deriveParts(configfile, commands, objects) };
+    const [configfile, commands, objects, status] = await Promise.all([moonraker.configfile("settings"), moonraker.gcodeCommands(), moonraker.objectsList().catch(() => []), moonraker.queryObjects("toolhead=axis_minimum,axis_maximum")]);
+    return Object.keys(configfile.settings || {}).length === 0 ? null : { ...deriveCapabilities(configfile, commands, status.toolhead || {}), ...deriveParts(configfile, commands, objects) };
   } catch (error) {
     return null;
   }

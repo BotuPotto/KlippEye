@@ -4,7 +4,7 @@
    ========================================================================== */
 
 const HEATERS = {
-  hotend: { label: tx("Nozzle"), icon: HOTEND_ICON_PNG, gcode: "M104 S" },
+  hotend: { label: tx("Nozzle"), icon: HOTEND_ICON_PNG, gcode: "M104 T0 S" },
   bed: { label: tx("Bed"), icon: BED_ICON_PNG, gcode: "M140 S" },
 };
 
@@ -107,6 +107,7 @@ const rememberTemp = (kind, value) => {
 function useTemperatureDialog() {
   const [dialog, setDialog] = useState({ open: false, kind: "hotend", value: "" });
   const { settings } = useSettings();
+  const { heaterBed } = usePrinterCapabilities();
 
   /** Opens the dialog for "hotend" or "bed", pre-filled with the current target; when the heater is off, with the last value set here, else the first material's. */
   const edit = (kind, currentTarget) => {
@@ -125,8 +126,8 @@ function useTemperatureDialog() {
   /** 1.112: a material: the nozzle and the bed at once. */
   const material = (preset) => {
     rememberTemp("hotend", preset.hotend);
-    rememberTemp("bed", preset.bed);
-    runGcode(HEATERS.hotend.gcode + preset.hotend + "\n" + HEATERS.bed.gcode + preset.bed);
+    if (heaterBed) rememberTemp("bed", preset.bed);
+    runGcode(HEATERS.hotend.gcode + preset.hotend + (heaterBed ? "\n" + HEATERS.bed.gcode + preset.bed : ""));
     close();
   };
   /** 1.112: this heater off. */
@@ -139,6 +140,8 @@ function useTemperatureDialog() {
 
 function TemperatureDialog({ dialog, onChange, onClose, onConfirm, onMaterial, onOff, onEditMaterials, maxTemp, onPid, pidLock }) {
   const { settings } = useSettings();
+  const { heaterBed } = usePrinterCapabilities();
+  const pair = (hotend, bed) => formatNumber(hotend) + "°" + (heaterBed ? " / " + formatNumber(bed) + "°" : "");
   const pidSupported = usePidSupported(dialog.kind, dialog.open && Boolean(onPid)); // 1.169.0
   const materials = settings.materials || [];
   const spool = useActiveSpoolTemps(); // 1.113: the spool in use (Spoolman), when its filament has temperatures
@@ -196,7 +199,7 @@ function TemperatureDialog({ dialog, onChange, onClose, onConfirm, onMaterial, o
           h(
             "div",
             { className: "temp-presets__head" },
-            h("div", { className: "oui-label" }, tx("Material: nozzle and bed together")),
+            h("div", { className: "oui-label" }, heaterBed ? tx("Material: nozzle and bed together") : tx("Material")),
             onEditMaterials && h("button", { type: "button", className: "oui-btn oui-btn--quiet oui-btn--sm", "data-edit-materials": "", onClick: onEditMaterials }, h(Icons.Pencil, { size: 15 }), tx("Edit")),
           ),
           h(
@@ -207,14 +210,14 @@ function TemperatureDialog({ dialog, onChange, onClose, onConfirm, onMaterial, o
                 "button",
                 { type: "button", className: "oui-chip temp-preset temp-preset--spool", "data-temp-preset": "spool", onClick: () => onMaterial(spool) },
                 h("span", { className: "temp-preset__name" }, spool.color && h("span", { className: "temp-preset__swatch", style: { background: spool.color } }), spool.name),
-                h("span", { className: "temp-preset__values" }, tx("spool in use") + " · " + spool.hotend + "° / " + spool.bed + "°"),
+                h("span", { className: "temp-preset__values" }, tx("spool in use") + " · " + pair(spool.hotend, spool.bed)),
               ),
             materials.map((preset) =>
               h(
                 "button",
                 { key: preset.name + preset.hotend + preset.bed, type: "button", className: "oui-chip temp-preset", "data-temp-preset": preset.name, onClick: () => onMaterial(preset) },
                 h("span", { className: "temp-preset__name" }, preset.name),
-                h("span", { className: "temp-preset__values" }, formatNumber(preset.hotend) + "° / " + formatNumber(preset.bed) + "°"),
+                h("span", { className: "temp-preset__values" }, pair(preset.hotend, preset.bed)),
               ),
             ),
             onOff && h("button", { type: "button", className: "oui-chip temp-preset temp-preset--off", "data-temp-preset": "off", onClick: onOff }, h(Icons.Power, { size: 14 }), txc("heater", "Off")),

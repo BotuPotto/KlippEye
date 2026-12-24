@@ -88,6 +88,75 @@ with sync_playwright() as p:
     pg.locator('[data-sensor="Left runout"] [role="switch"]').click()
     ok("1.201.7: a pin and a sensor with a space are called by the word Klipper knows", wait_until(lambda: "SET_PIN PIN=Case VALUE=1" in sent() and "SET_FILAMENT_SENSOR SENSOR=runout ENABLE=0" in sent()), sent()[-4:])
     ctx.close()
+
+    post = lambda: json.loads(urllib.request.urlopen(mock.base + "/__mock/gcode").read())
+    # 1.201.21: any [fan_generic] can be changed; heater_fan and controller_fan cannot
+    mock.reset()
+    mock.set(more_fans=True)
+    P = Page(b, mock, 390, 844)
+    CUR[0] = P
+    pg = P.pg
+    P.goto("home", 2600)
+    fans = lambda sel: pg.locator(".fan-list " + sel + " .fan-name").all_inner_texts()
+    wait_until(lambda: "Chamber fan" in fans(""), 8)
+    ok("1.201.21: a fan_generic of any name has its slider, the fans Klipper drives do not",
+       "Chamber fan" in fans(".fan-card") and "Board fan" not in fans(".fan-card") and "Board fan" in fans(".fan-row--readout") and len(fans(".fan-row--readout")) == 3, (fans(".fan-card"), fans(".fan-row--readout")))
+    ok("... «compartment» is not «part»: the fan keeps its name", "Electronics compartment fan" in fans(".fan-card") and sum("pezzo" in n or "Part" in n for n in fans("")) == 1, fans(""))
+    pg.locator(".fan-lock").click()
+    pg.locator(".fan-card", has_text="Chamber fan").locator('[role="slider"]').press("End")
+    ok("... and its slider drives it by Klipper's word", wait_until(lambda: "SET_FAN_SPEED FAN=fan SPEED=1" in post()), post()[-3:])
+    P.close()
+
+    # 1.201.21: the travel is Klipper's own (a delta has no [stepper_x])
+    mock.reset()
+    mock.set(axis=[[-100, -100, -2, 0], [100, 100, 297, 0]])
+    P = Page(b, mock, 390, 844)
+    CUR[0] = P
+    pg = P.pg
+    P.goto("home", 2600)
+    for value, sent in (("-50", "G1 X-50 F"), ("200", "G1 X100 F")):
+        pg.locator(".axis-tile", has_text="X").first.click()
+        pg.locator(".modal-card input").fill(value)
+        pg.locator(".modal-card input").press("Enter")
+        ok("1.201.21: delta: X to %s sends %s" % (value, sent[:-2]), wait_until(lambda: any(sent in g for g in post())), post()[-2:])
+        pg.wait_for_timeout(500)
+    P.close()
+
+    # 1.201.21: a file with several materials
+    mock.reset()
+    mock.set(spoolman_on=True, file_meta={"Benchy_0.2mm_PLA.gcode": {"filament_type": json.dumps(["PLA", "PETG", "PLA"]), "filament_name": json.dumps(["Generic PLA", "Generic PETG", "Generic PLA"])}}, printing=False)
+    P = Page(b, mock, 1440, 900)
+    CUR[0] = P
+    pg = P.pg
+    P.goto("files", 2600)
+    body = lambda: pg.locator("body").inner_text()
+    wait_until(lambda: pg.locator(".desk-file, .file-card").count() > 0, 8)
+    ok("1.201.21: the file's chips name each material once", wait_until(lambda: "PLA, PETG" in body()) and '["PLA"' not in body(), body()[:600])
+    pg.locator(".desk-file, .file-card", has_text="Benchy").first.click()
+    pg.locator(".desk-detail").get_by_role("button", name="Dettagli").click()
+    details = pg.locator(".file-details")
+    ok("1.201.21: the file's details too", wait_until(lambda: "PLA, PETG · Generic PLA, Generic PETG" in details.inner_text()) and '["' not in details.inner_text(), details.all_inner_texts())
+    pg.keyboard.press("Escape")
+    wait_until(lambda: details.count() == 0)
+    pg.locator(".desk-detail__actions").locator("xpath=..").get_by_role("button", name="Stampa").first.click()
+    spool = pg.locator("[data-print-spool]")
+    wait_until(lambda: spool.count() == 1, 8)
+    pg.wait_for_timeout(800)
+    ok("1.201.21: the spool in use is one of the materials: no warning", spool.count() == 1 and pg.locator(".print-spool__warn", has_text="PETG").count() == 0, spool.all_inner_texts())
+    P.close()
+
+    # 1.201.21: what printer.cfg lacks, and Moonraker's line breaks
+    mock.reset()
+    mock.set(missing_requirements=["pause_resume"], moonraker_warnings=["GCode path does not match.<br/><br/>Received: <b>x</b>"])
+    P = Page(b, mock, 390, 844)
+    CUR[0] = P
+    pg = P.pg
+    P.goto("sistema", 2600)
+    rows = lambda: pg.locator("[data-host-warning]").all_inner_texts()
+    wait_until(lambda: len(rows()) == 2, 8)
+    ok("1.201.21: without [pause_resume] the System page says Pause and Cancel do not work", pg.locator('[data-host-warning="missing-pause_resume"]').count() == 1 and "[pause_resume]" in "".join(rows()) and pg.locator("[data-announcement-dot]").count() > 0, rows())
+    ok("... and a Moonraker warning shows its line breaks, not «<br/>»", any("match.\n\nReceived: <b>x</b>" in r for r in rows()) and "<br" not in "".join(rows()), rows())
+    P.close()
     b.close()
 
 print("\n%d failure(s)" % len(FAILS) + (": " + ", ".join(FAILS) if FAILS else ""))

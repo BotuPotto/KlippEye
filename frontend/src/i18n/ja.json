@@ -2149,7 +2149,7 @@
  "The free models allow 50 requests a day (1,000 once 10 dollars of credit have been bought).": "無料モデルは1日50リクエストまでです(10ドル分のクレジットを購入すると1,000件)。",
  "The guided set-up": "ガイド付きセットアップ",
  "A print may be running. Every heater goes off.": "印刷中の可能性があります。すべてのヒーターが切れます。",
- "The hotend and the bed are set to 0 °C now.": "ホットエンドとベッドを今 0 °C にしました。",
+ "Every heater is switched off now.": "すべてのヒーターを今オフにします。",
  "The installed app ({installed}) is newer than the one on the Raspberry: update KlippEye first, above.": "インストール済みのアプリ({installed})が Raspberry 上のものより新しいです。先に上で KlippEye を更新してください。",
  "The installer usually adds these lines by itself. If they are missing, add them in Config: in moonraker.conf (the second section keeps it updated)…": "インストーラーは通常、これらの行を自動で追加します。ない場合は、設定の moonraker.conf に追加してください(2つ目のセクションが更新を保ちます)…",
  "The jobs leave the queue; the files stay, and so does a print going on.": "ジョブはキューから外れます。ファイルと進行中の印刷は残ります。",
@@ -3313,5 +3313,11 @@
  "Timelapse": "タイムラプス",
  "photos/s": "枚/秒",
  "Commands from Home Assistant or another system (pause, resume, lights) work only when «Commands from home automation» is switched on.": "Home Assistant などの外部システムからの操作（一時停止、再開、照明）は、「ホームオートメーションからのコマンド」がオンのときだけ使えます。",
- "1 rule": "ルール 1 件"
+ "1 rule": "ルール 1 件",
+ "Material": "材料",
+ "printer.cfg has no [pause_resume]: Pause, Resume and Cancel do not work.": "printer.cfg に [pause_resume] がありません:一時停止、再開、キャンセルは動作しません。",
+ "printer.cfg has no [virtual_sdcard]: files cannot be printed.": "printer.cfg に [virtual_sdcard] がありません:ファイルを印刷できません。",
+ "printer.cfg has no [display_status]: the slicer's progress and messages do not arrive.": "printer.cfg に [display_status] がありません:スライサーの進捗とメッセージが届きません。",
+ "Moonraker does not let KlippEye in": "Moonraker が KlippEye を受け付けません",
+ "In moonraker.conf, section [authorization], add the address of the machine KlippEye runs on to trusted_clients (127.0.0.1 when Moonraker is on the same one) and leave force_logins out (or at False). Then restart Moonraker.": "moonraker.conf の [authorization] セクションで、KlippEye が動作しているマシンのアドレス(Moonraker が同じマシンなら 127.0.0.1)を trusted_clients に追加し、force_logins は書かない(または False にする)でください。その後 Moonraker を再起動してください。"
 }

@@ -102,7 +102,7 @@ def extrusions(kind, **lengths):
     variables = {k: float(v) for k, v in re.findall(r"^variable_(\w+): *([\d.]+)", text, re.MULTILINE)}
     variables.update(lengths)
     body = "\n".join(line for line in text.split("\ngcode:\n", 1)[1].splitlines() if not line.strip().startswith("#"))
-    printer = {"gcode_macro " + name: variables, "extruder": {"temperature": 250.0}}
+    printer = {"gcode_macro " + name: variables, "extruder": {"temperature": 250.0}, "toolhead": {"extruder": "extruder"}}
     out = jinja2.Environment("{%", "%}", "{", "}").from_string(body).render(printer=printer, params={})
     return [float(value) for value in re.findall(r"^\s*G1 E(-?[\d.]+)", out, re.MULTILINE)]
 
@@ -113,6 +113,8 @@ for length in (80, 300):
     moves = extrusions("load", fast_length=length, slow_length=length)
     check("... load %d mm fast and %d mm slow the same" % (length, length), max(moves) <= 45 and abs(sum(moves) - 2 * length) < 0.001, moves)
 written = "".join(text for _name, text in map(pm.template, pm.TEMPLATES))
+check("1.201.21: load and unload read the temperature of the extruder in use",
+      all("printer[printer.toolhead.extruder].temperature < t - 5" in pm.template(name)[1] and "printer.extruder" not in pm.template(name)[1] for name in ("load", "unload")))
 check("... no template needs [respond]", "RESPOND" not in written and 'action_respond_info("KLIPPEYE_LIGHT_ON' in written)
 
 print("\n%d failure(s)" % len(FAILS) + (": " + ", ".join(FAILS) if FAILS else ""))

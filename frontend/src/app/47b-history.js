@@ -479,7 +479,7 @@ function historyJobRows(job) {
     [tx("Filament used"), job.filament_used > 0 ? formatFilamentLength(job.filament_used) : null],
     [tx("Filament in the file"), metaNumber(meta.filament_total) !== null ? formatFilamentLength(meta.filament_total) : null],
     [tx("Filament weight"), filamentGrams(meta) > 0 ? formatNumber(Math.round(filamentGrams(meta) * 10) / 10) + " g" : null],
-    [tx("Filament"), [meta.filament_type, meta.filament_name].filter(Boolean).join(" · ") || null],
+    [tx("Filament"), [metaText(meta.filament_type), metaText(meta.filament_name)].filter(Boolean).join(" · ") || null],
     [tx("Slicer"), [meta.slicer, meta.slicer_version].filter(Boolean).join(" ") || null],
     [tx("Layer height"), mm(meta.layer_height, 3)],
     [tx("Object height"), mm(meta.object_height, 1)],

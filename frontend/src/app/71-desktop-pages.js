@@ -320,7 +320,7 @@ function FileDetail({ file, list, fileActions, onPrint }) {
   const thumbnail = list.thumbs[file.path] || (fetched ? thumbnailUrl(file.path, fetched) : null);
   const item = { file, fileName, meta, thumbnail };
   const queue = useJobQueue();
-  const chips = [meta.filament_type, meta.layer_height ? meta.layer_height + " mm" : "", meta.object_height ? "h " + Math.round(meta.object_height) + " mm" : ""].filter(Boolean);
+  const chips = [metaText(meta.filament_type), meta.layer_height ? meta.layer_height + " mm" : "", meta.object_height ? "h " + Math.round(meta.object_height) + " mm" : ""].filter(Boolean);
 
   return h(
     Card,

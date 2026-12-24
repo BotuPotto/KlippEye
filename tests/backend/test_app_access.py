@@ -448,6 +448,23 @@ check("1.198.15: the detector status carries the last analysis when asked (one c
 check("1.198.15: /api/printer takes the paper test and the chart's sensors, and only real temperature objects",
       ba.printer_extras("manual_probe,temperature_sensor chamber,gcode_macro X,extruder1,bed_screws") == {"manual_probe": ["is_active"], "temperature_sensor chamber": ["temperature", "target", "power"], "extruder1": ["temperature", "target", "power"], "bed_screws": ["is_active"]}, ba.printer_extras("manual_probe,temperature_sensor chamber,gcode_macro X,extruder1,bed_screws"))
 
+check("1.201.21: ... also a heater and a sensor with a space in the name",
+      sorted(ba.printer_extras("heater_generic Chamber heater,temperature_sensor Electronics box,temperature_sensor ")) == ["heater_generic Chamber heater", "temperature_sensor Electronics box"],
+      ba.printer_extras("heater_generic Chamber heater,temperature_sensor Electronics box"))
+
+# 1.201.21: what diagnose.py says of a Moonraker that refuses, and of what printer.cfg lacks
+_real_get = _dm.get_json
+def _diagnose(answers):
+    _dm.get_json = lambda url, headers=None, timeout=5: answers.get(url.split("x", 1)[1], (None, "no"))
+    _dm.OUT.clear()
+    _dm.moonraker("x")
+    _dm.get_json = _real_get
+    return "\n".join(_dm.OUT)
+_refused = _diagnose({"/server/info": (None, "HTTP Error 401: Unauthorized")})
+check("1.201.21: diagnose.py says what to do when Moonraker asks for a login", "trusted_clients" in _refused and "force_logins" in _refused, _refused[-500:])
+_lacks = _diagnose({"/server/info": ({"result": {"missing_klippy_requirements": ["pause_resume"]}}, None)})
+check("... and which sections printer.cfg lacks", "[pause_resume]" in _lacks, _lacks[-500:])
+
 _old = ba.monitor.detector.last_analysis
 ba.monitor.detector.last_analysis = {"analysis": {}, "raw": None}
 check("1.198.15: an analysis with raw None does not break the status call or the last analysis", ba.app.test_client().get("/api/print/detector/status?with=last_analysis", headers=_tok).get_json()["last"]["ok"] and ba.app.test_client().get("/api/print/last_analysis", headers=_tok).status_code == 200)

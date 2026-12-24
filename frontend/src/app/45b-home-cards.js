@@ -242,11 +242,11 @@ function DoneCard({ job, state, review, thumbnail, onPrint, onGcode, onDismiss }
       open: cooling,
       icon: h(Icons.Warning),
       title: tx("Cool down"),
-      message: tx("The hotend and the bed are set to 0 °C now."),
+      message: tx("Every heater is switched off now."),
       confirmLabel: tx("Cool down"),
       onConfirm: () => {
         setCooling(false);
-        onGcode(tempTargetGcode("extruder", 0) + "\n" + tempTargetGcode("heater_bed", 0), tx("Cool down"));
+        onGcode("TURN_OFF_HEATERS", tx("Cool down"));
       },
       onCancel: () => setCooling(false),
     }),

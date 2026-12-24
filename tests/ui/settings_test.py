@@ -793,7 +793,7 @@ with sync_playwright() as p:
     close = P.pg.locator(".modal-input")
     ok("1.201.13: ... whose number box, with the heater off, holds it", close.input_value() == "210.5" and close.get_attribute("inputmode") == "decimal", (close.input_value(), close.get_attribute("inputmode")))
     close.press("Enter")
-    ok("1.201.13: ... and it is sent as typed", wait_until(lambda: "M104 S210.5" in mock.gcode()), mock.gcode()[-3:])
+    ok("1.201.13: ... and it is sent as typed", wait_until(lambda: "M104 T0 S210.5" in mock.gcode()), mock.gcode()[-3:])
     mock.set(ext_target=0)
     wait_until(lambda: "/ 0°" in P.pg.locator('.heater-tile').first.inner_text())
     P.settle(600)
