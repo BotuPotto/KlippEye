@@ -37,8 +37,6 @@ object PushSettings {
     private const val KEY_TOKEN = "token"
     private const val KEY_FIREBASE = "firebase"
     private const val KEY_OTHERS = "altre"
-    private const val KEY_CONNECTED = "collegato"
-    private const val KEY_CONNECTED_AT = "collegato_alle"
     private const val KEY_LAST_AT = "ultima_alle"
     private const val KEY_LAST_TITLE = "ultima_titolo"
     // From app 1.10.5 one per topic ([lastIdKey])
@@ -209,34 +207,39 @@ object PushSettings {
             }
         } else {
             context.stopService(service)
-            noteConnected(context, false)
+            clearConnected()
         }
     }
 
     // ---- what the dashboard's guided set-up shows ----
 
-    fun noteConnected(context: Context, connected: Boolean) {
-        val p = preferences(context)
-        // app 1.10.1: written only when it changes, not at every keepalive (45 s)
-        if (p.contains(KEY_CONNECTED) && p.getBoolean(KEY_CONNECTED, false) == connected) return
-        p.edit().putBoolean(KEY_CONNECTED, connected).putLong(KEY_CONNECTED_AT, System.currentTimeMillis()).apply()
+    // The topics whose connection is up now. In memory: the service and the page's bridge are one process, and nothing old is
+    // shown after it died.
+    private val connected: MutableSet<String> = java.util.concurrent.ConcurrentHashMap.newKeySet<String>()
+
+    fun noteConnected(topics: List<String>, up: Boolean) {
+        if (up) connected.addAll(topics) else connected.removeAll(topics.toSet())
     }
 
-    fun noteReceived(context: Context, title: String, topic: String = "", ntfyId: String? = null) {
-        val now = System.currentTimeMillis()
-        val editor = preferences(context).edit().putLong(KEY_LAST_AT, now).putString(KEY_LAST_TITLE, title)
+    fun clearConnected() = connected.clear()
+
+    fun isConnected(topic: String): Boolean = topic in connected
+
+    /** `time` is ntfy's, in seconds: `since` is compared with its clock, not the phone's. "Last notification at" is the phone's. */
+    fun noteReceived(context: Context, title: String, topic: String = "", ntfyId: String? = null, time: Long = 0L) {
+        val editor = preferences(context).edit().putLong(KEY_LAST_AT, System.currentTimeMillis()).putString(KEY_LAST_TITLE, title)
         if (topic.isNotEmpty()) {
-            editor.putLong(lastAtKey(topic), now)
+            if (time > 0) editor.putLong(lastAtKey(topic), time * 1000)
             if (!ntfyId.isNullOrEmpty()) editor.putString(lastIdKey(topic), ntfyId)
         }
         editor.apply()
     }
 
     /** A connection with no position yet starts counting from now, so a break before the first message loses none. */
-    fun noteListening(context: Context, group: Group) {
-        val now = System.currentTimeMillis()
+    fun noteListening(context: Context, group: Group, time: Long) {
+        if (time <= 0) return
         val editor = preferences(context).edit()
-        group.topics.forEach { editor.putLong(lastAtKey(topicKey(group.server, it)), now) }
+        group.topics.forEach { editor.putLong(lastAtKey(topicKey(group.server, it)), time * 1000) }
         editor.apply()
     }
 
@@ -261,9 +264,17 @@ object PushSettings {
             val last = id(lastIdKey(topics[0]))
             if (!last.isNullOrEmpty()) return last
         }
+        // shortcut: a topic that was behind (its token refused for a while, then grouped with a connected one) is not fetched
+        // back; the earliest time would show the others' old messages again. A position per connection if it ever matters.
         val latest = topics.maxOfOrNull { at(lastAtKey(it)) } ?: 0L
         return if (latest > 0) (latest / 1000).toString() else ""
     }
+
+    /** The last message shown of each topic: ntfy sends it again (`since` includes its second) to a restarted service. */
+    fun shownBefore(group: Group, id: (String) -> String?): List<String> =
+        group.topics.mapNotNull { id(lastIdKey(topicKey(group.server, it))) }
+
+    fun shownBefore(context: Context, group: Group): List<String> = shownBefore(group) { preferences(context).getString(it, null) }
 
     fun since(context: Context, group: Group): String {
         val p = preferences(context)
@@ -279,7 +290,9 @@ object PushSettings {
     fun state(context: Context, printer: String = ""): String {
         val settings = read(context)
         val p = preferences(context)
-        val topic = if (printer.isEmpty()) settings.topic else others(context).optJSONObject(printer)?.optString(KEY_TOPIC, "") ?: ""
+        val other = if (printer.isEmpty()) null else others(context).optJSONObject(printer)
+        val server = if (printer.isEmpty()) settings.server else other?.optString(KEY_SERVER, "") ?: ""
+        val topic = if (printer.isEmpty()) settings.topic else other?.optString(KEY_TOPIC, "") ?: ""
         return JSONObject()
             .put("permission", Notifications.permissionGranted(context))
             .put("askPermission", Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU)
@@ -289,7 +302,7 @@ object PushSettings {
             .put("mode", mode(context))
             .put("firebaseBuilt", Notifications.firebaseReady(context))
             .put("ntfyTopic", topic)
-            .put("connected", p.getBoolean(KEY_CONNECTED, false))
+            .put("connected", isConnected(topicKey(server, topic))) // this page's printer
             .put("lastMessageAt", p.getLong(KEY_LAST_AT, 0L))
             .put("lastTitle", p.getString(KEY_LAST_TITLE, "") ?: "")
             .toString()

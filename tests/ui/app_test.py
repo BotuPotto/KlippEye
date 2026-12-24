@@ -313,6 +313,13 @@ with sync_playwright() as p:
     ok("... no console error", P.errors == [], P.errors)
     P.close()
 
+    P = fresh(b, script=app11, db={"klippeye/settings": printers(2000, "voron.local", "voron.local:8085")})
+    P.pg.click('button[aria-label="Impostazioni"]'); P.pg.wait_for_selector(".drawer"); P.settle(450)
+    P.pg.click('.set-entry[data-page="printers"]'); P.settle(600)
+    P.pg.locator('.printer-row[data-printer="voron.local"] button[aria-label^="Rimuovi"]').click(); P.settle(600)
+    ok("1.201.18: a printer still listed with its port written is not forgotten", P.pg.locator(".printer-row[data-printer]").count() == 1 and forgot(P) == [], (forgot(P), P.pg.locator(".printer-row[data-printer]").count()))
+    P.close()
+
     P = fresh(b, script=app11)
     P.pg.click('button[aria-label="Impostazioni"]'); P.pg.wait_for_selector(".drawer"); P.settle(450)
     P.pg.click('.set-entry[data-page="ai"]'); P.settle(600)

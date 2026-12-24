@@ -60,6 +60,26 @@ class PushSettingsTest {
     }
 
     @Test
+    fun theLastMessageOfEachTopicCountsAsShown() {
+        val stored = mapOf(PushSettings.lastIdKey(PushSettings.topicKey(main, "a")) to "a1", PushSettings.lastIdKey(PushSettings.topicKey(main, "c")) to "c3")
+        assertEquals(listOf("a1", "c3"), PushSettings.shownBefore(PushSettings.Group(main, listOf("a", "b", "c"), "")) { stored[it] })
+    }
+
+    @Test
+    fun connectedIsPerTopic() {
+        val a = PushSettings.topicKey(main, "a")
+        val b = PushSettings.topicKey(main, "b")
+        PushSettings.clearConnected()
+        PushSettings.noteConnected(listOf(a), true)
+        PushSettings.noteConnected(listOf(b), true)
+        PushSettings.noteConnected(listOf(b), false) // its token refused: the other printer stays connected
+        assertEquals(true, PushSettings.isConnected(a))
+        assertEquals(false, PushSettings.isConnected(b))
+        PushSettings.clearConnected()
+        assertEquals(false, PushSettings.isConnected(a))
+    }
+
+    @Test
     fun waitsForTheNetworkOnlyWhenThereIsNone() {
         val max = 60_000L
         assertEquals(true, waitsForNetwork(max, max, noNetwork = true, callbackRegistered = true))

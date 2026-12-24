@@ -89,7 +89,7 @@ class NtfyListenerService : Service() {
         } catch (e: Exception) {
             // it was never registered
         }
-        PushSettings.noteConnected(this, false)
+        PushSettings.clearConnected()
         super.onDestroy()
     }
 
@@ -103,6 +103,7 @@ class NtfyListenerService : Service() {
         }
         threads.values.forEach { it.interrupt() }
         threads.clear()
+        PushSettings.clearConnected()
     }
 
     private fun ongoingNotification(): Notification =
@@ -129,8 +130,8 @@ class NtfyListenerService : Service() {
             } catch (e: Exception) {
                 Log.w(TAG, "Connection to ntfy lost: ${e.message}")
             }
-            PushSettings.noteConnected(this, false)
-            if (generation != mine) break
+            if (generation != mine) break // the new threads say their own state
+            PushSettings.noteConnected(topicKeys(group), false)
             try {
                 val noNetwork = (getSystemService(Context.CONNECTIVITY_SERVICE) as ConnectivityManager).activeNetwork == null
                 if (waitsForNetwork(wait, MAX_WAIT_MS, noNetwork, callbackRegistered)) {
@@ -149,6 +150,7 @@ class NtfyListenerService : Service() {
     }
 
     private fun connect(group: PushSettings.Group, mine: Int) {
+        PushSettings.shownBefore(this, group).forEach { firstTime(it) }
         val since = PushSettings.since(this, group)
         val address = group.address + "/json" + (if (since.isNotEmpty()) "?since=" + URLEncoder.encode(since, "UTF-8") else "")
         val connection = URL(address).openConnection() as HttpURLConnection
@@ -159,11 +161,10 @@ class NtfyListenerService : Service() {
         if (group.token.isNotEmpty()) connection.setRequestProperty("Authorization", "Bearer ${group.token}")
         try {
             if (connection.responseCode !in 200..299) throw IOException("ntfy answered ${connection.responseCode}")
-            if (since.isEmpty()) PushSettings.noteListening(this, group)
             BufferedReader(InputStreamReader(connection.inputStream, Charsets.UTF_8)).use { reader ->
                 while (generation == mine) {
                     val line = reader.readLine() ?: break
-                    handle(group.server, line)
+                    handle(group, line, since.isEmpty())
                 }
             }
         } finally {
@@ -179,14 +180,19 @@ class NtfyListenerService : Service() {
         true
     }
 
-    private fun handle(server: String, line: String) {
+    private fun topicKeys(group: PushSettings.Group) = group.topics.map { PushSettings.topicKey(group.server, it) }
+
+    private fun handle(group: PushSettings.Group, line: String, noPosition: Boolean) {
         val event = try {
             JSONObject(line)
         } catch (e: Exception) {
             return
         }
         when (event.optString("event")) {
-            "open", "keepalive" -> PushSettings.noteConnected(this, true)
+            "open", "keepalive" -> {
+                if (noPosition && event.optString("event") == "open") PushSettings.noteListening(this, group, event.optLong("time"))
+                PushSettings.noteConnected(topicKeys(group), true)
+            }
             "message" -> {
                 val id = event.optString("id", "")
                 if (id.isNotEmpty() && !firstTime(id)) return
@@ -194,7 +200,7 @@ class NtfyListenerService : Service() {
                 val text = event.optString("message", "")
                 Notifications.show(this, Notifications.kindFromPriority(event.optInt("priority", 3)), title, text, id)
                 val topic = event.optString("topic", "") // ntfy names it in every message
-                PushSettings.noteReceived(this, "$title: $text", if (topic.isEmpty()) "" else PushSettings.topicKey(server, topic), id)
+                PushSettings.noteReceived(this, "$title: $text", if (topic.isEmpty()) "" else PushSettings.topicKey(group.server, topic), id, event.optLong("time"))
             }
         }
     }
