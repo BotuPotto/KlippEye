@@ -40,7 +40,7 @@ to 91 and 93 are task 20.
 | 19. Leftover code | dashboard | 79, 82 | done (1.201.20, branch claude/optimistic-cannon-4arvod) |
 | 20. Printers different from the owner's | dashboard, backend | 85, 86, 87, 88, 89, 90, 91, 93 | done (1.201.21, branch claude/optimistic-cannon-4arvod) |
 | Final review of the whole change | all | | done (1.201.22, branch claude/optimistic-cannon-4arvod) |
-| O1. Hide the command buttons from guests (optional, only when the owner names it) | dashboard | «owner's call» | |
+| O1. Hide the command buttons from guests (optional) | dashboard | «owner's call» | not wanted (owner, 24 Dec): the notice «Guests can only look» is enough |
 
 ## Global Constraints
 

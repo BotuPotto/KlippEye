@@ -303,8 +303,8 @@ Status only. The history of every change is in `CHANGELOG.md` and in the plans; 
   105 findings (81 to 105 came while fixing), most of them seen on a simulated printer with the real Klipper and Moonraker (5 Must: the cameras page never
   saves on a real Moonraker, the local model never judges alone while the picture moves, five AI services with retired
   models, a saved input shaper undone by SAVE_CONFIG, «Time left» cut on every phone). All 20 tasks done (1.201.2 to
-  1.201.21, app 1.10.5), final-review fixes 1.201.22. O1 (hide the command buttons from guests) starts only when he names
-  it. The small things left on purpose are listed at the end of the plan. Not checked: a real Raspberry, phone, iPhone or
+  1.201.21, app 1.10.5), final-review fixes 1.201.22. O1 (hide the command buttons from guests): not wanted
+  (owner, 24 Dec), the notice «Guests can only look» is enough. The small things left on purpose are listed at the end of the plan. Not checked: a real Raspberry, phone, iPhone or
   screen reader; Home Assistant itself (a real mosquitto broker was used); real answers of the AI services; the dashboard
   inside the app (the simulated Android's web view stops at start with any page).
 - **Full audit of 17 Dec** (`docs/audits/2026-12-17-full-audit.md`, plan `docs/superpowers/plans/2026-12-17-full-audit-fixes.md`):
