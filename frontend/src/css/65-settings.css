@@ -295,7 +295,8 @@
 /* ---- Appearance: the accent colour (1.52) ---- */
 .accent-swatches { display: grid; grid-template-columns: repeat(auto-fill, minmax(92px, 1fr)); gap: 8px; }
 .accent-swatch { display: flex; flex-direction: column; align-items: center; gap: 6px; min-height: 72px; padding: 10px 6px; border: 1px solid var(--oui-stroke); border-radius: var(--oui-r-tile); background: var(--oui-surface-2); color: var(--oui-text-2); font: inherit; font-size: 12px; cursor: pointer; }
-.accent-swatch.is-on { border-color: var(--oui-accent); color: var(--oui-text); box-shadow: inset 0 0 0 1px var(--oui-accent); }
+.accent-swatch, .look-choice { --pill-out: 1px; --pill: transparent; --pill-ring: inset 0 0 0 2px var(--oui-accent); } /* the ring of the chosen one (22-motion.css) */
+.accent-swatch.is-on { color: var(--oui-text); }
 .accent-swatch__dot { width: 28px; height: 28px; border-radius: 50%; box-shadow: inset 0 0 0 2px rgba(var(--oui-white-rgb), 0.2); }
 .accent-swatch__name { text-align: center; }
 .accent-wheel { margin-top: 12px; }
@@ -303,7 +304,6 @@
 /* ---- Appearance: the look (1.53) ---- */
 .look-choices { display: flex; flex-direction: column; gap: 8px; }
 .look-choice { display: flex; align-items: center; gap: 14px; width: 100%; padding: 10px 12px; border: 1px solid var(--oui-stroke); border-radius: var(--oui-r-tile); background: var(--oui-surface-2); color: var(--oui-text); font: inherit; text-align: left; cursor: pointer; }
-.look-choice.is-on { border-color: var(--oui-accent); box-shadow: inset 0 0 0 1px var(--oui-accent); }
 .look-choice__preview { position: relative; flex: 0 0 56px; width: 56px; height: 44px; overflow: hidden; border-radius: 12px; }
 .look-choice__preview > span { position: absolute; left: 7px; right: 7px; height: 12px; }
 .look-choice__preview > span:first-child { top: 8px; }
@@ -423,7 +423,7 @@ html:not([data-mode="light"]) .look-choice__preview--paper > span:first-child { 
 .drawer__main > .drawer__body { padding: 8px 28px 28px; }
 .drawer__main > .drawer__body > * { width: 100%; max-width: 760px; }
 .drawer__placeholder { align-items: center; justify-content: center; color: var(--oui-text-3); text-align: center; }
-.set-entry.is-active { background: var(--oui-accent-soft); }
+.set-entry.is-active { background: transparent; } /* the tint is its pill (22-motion.css) */
 .set-entry.is-active .oui-row__name { color: var(--oui-accent-text); }
 .set-entry.is-active .oui-row__meta { color: var(--oui-text-2); } /* 1.201.17: the third grey reads 4.44 to 1 on the tint */
 

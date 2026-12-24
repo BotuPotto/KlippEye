@@ -329,7 +329,7 @@ html[data-look="block"] :is(.oui-card, .bottom-nav) {
 html[data-look="block"] :where(.oui-segmented, .oui-field:not(.files-search__input), .files-search, .oui-progress) { box-shadow: inset 0 0 0 2px var(--oui-block-ink); }
 html[data-look="block"] :where(.oui-btn:not(.oui-btn--quiet), .header-btn, .light-btn, .camera-picker, .fan-step, .icon-btn):active { box-shadow: inset 0 0 0 2px var(--oui-block-ink); translate: 3px 3px; }
 html[data-look="block"] :is(.oui-page-title, .oui-card-title, .dialog-title, .drawer__title, .help-sheet__title) { font-weight: 800; letter-spacing: -0.02em; }
-html[data-look="block"] .oui-segmented > button.is-selected { background: var(--oui-accent-strong); color: var(--oui-on-accent); box-shadow: none; }
+html[data-look="block"] .oui-segmented > button.is-selected { --pill: var(--oui-accent-strong); --pill-ring: none; color: var(--oui-on-accent); }
 html[data-look="block"] :is(.bottom-nav__pill, .header-tabs__pill) { background: var(--oui-accent-strong); box-shadow: inset 0 0 0 2px var(--oui-block-ink); }
 html[data-look="block"] :is(.bottom-nav__tab, .header-tabs__tab).is-active { color: var(--oui-on-accent); }
 html[data-look="block"] .oui-progress__bar { border-radius: 0; }
@@ -391,11 +391,12 @@ html[data-look="visor"] .oui-card-title { font-size: 15px; }
 html[data-look="visor"] :is(.oui-value, .print-big__value, .zoffset-readout__value) { font-family: var(--oui-font-mono); font-weight: 500; text-shadow: 0 0 14px rgba(var(--oui-accent-rgb), 0.5); }
 /* 1.201.6: fixed-width figures are wider: closer together, so the heater's target stays beside its reading */
 html:is([data-look="visor"], [data-look="phosphor"]) .heater-tile .oui-value { letter-spacing: -0.05em; }
-html[data-look="visor"] :is(.oui-btn--primary:not(:disabled), .oui-segmented > button.is-selected, .bottom-nav__pill, .header-tabs__pill) {
+html[data-look="visor"] :is(.oui-btn--primary:not(:disabled), .bottom-nav__pill, .header-tabs__pill) {
   background: rgba(var(--oui-accent-rgb), 0.18);
   color: var(--oui-accent-text);
   box-shadow: inset 0 0 0 1px var(--oui-accent), 0 0 12px rgba(var(--oui-accent-rgb), 0.35);
 }
+html[data-look="visor"] .oui-segmented > button { --pill-ring: inset 0 0 0 1px var(--oui-accent), 0 0 12px rgba(var(--oui-accent-rgb), 0.35); }
 html[data-look="visor"] .oui-progress__bar:not(.oui-progress__bar--ok, .oui-progress__bar--warn, .oui-progress__bar--danger) {
   border-radius: 0;
   background: repeating-linear-gradient(90deg, var(--oui-accent) 0 6px, transparent 6px 8px);
@@ -445,12 +446,13 @@ html[data-look="phosphor"] :is(.oui-card, .bottom-nav) {
   box-shadow: none;
 }
 html[data-look="phosphor"] :is(.oui-page-title, .oui-card-title, .dialog-title, .drawer__title, .help-sheet__title) { text-transform: uppercase; letter-spacing: 0.04em; }
-html[data-look="phosphor"] :is(.oui-btn--primary:not(:disabled), .oui-segmented > button.is-selected, .bottom-nav__pill, .header-tabs__pill) {
+html[data-look="phosphor"] :is(.oui-btn--primary:not(:disabled), .bottom-nav__pill, .header-tabs__pill) {
   background: var(--oui-accent-strong);
   color: var(--oui-on-accent);
   box-shadow: none;
   text-shadow: none;
 }
+html[data-look="phosphor"] .oui-segmented > button.is-selected { --pill: var(--oui-accent-strong); --pill-ring: none; color: var(--oui-on-accent); text-shadow: none; }
 html[data-look="phosphor"] :is(.bottom-nav__tab, .header-tabs__tab).is-active { color: var(--oui-on-accent); text-shadow: none; }
 html[data-look="phosphor"] .oui-progress { border-radius: 0; box-shadow: inset 0 0 0 1px var(--oui-stroke-strong); }
 html[data-look="phosphor"] .oui-progress__bar:not(.oui-progress__bar--ok, .oui-progress__bar--warn, .oui-progress__bar--danger) {
@@ -498,7 +500,7 @@ html[data-look="paper"] body::before { background: var(--oui-bg); }
 html[data-look="paper"] :is(.oui-card, .bottom-nav, .app-header) { -webkit-backdrop-filter: none; backdrop-filter: none; box-shadow: none; }
 html[data-look="paper"] :is(.oui-page-title, .oui-card-title, .dialog-title, .drawer__title, .help-sheet__title, .oui-value, .print-big__value, .zoffset-readout__value) { font-family: var(--oui-paper-serif); }
 html[data-look="paper"] .oui-card-title { font-size: 19px; }
-html[data-look="paper"] .oui-segmented > button.is-selected { background: var(--oui-text); color: var(--oui-surface); box-shadow: none; }
+html[data-look="paper"] .oui-segmented > button.is-selected { --pill: var(--oui-text); --pill-ring: none; color: var(--oui-surface); }
 html[data-look="paper"] .oui-progress__bar:not(.oui-progress__bar--ok, .oui-progress__bar--warn, .oui-progress__bar--danger) { background: var(--oui-accent-strong); }
 
 /* ---- Dusk: a violet sky that turns pink at the top, cards lit from above, buttons and bars from the colour to pink
@@ -544,11 +546,13 @@ html[data-look="dusk"]:not([data-mode="light"]) .oui-card {
 }
 html[data-look="dusk"] :is(.oui-page-title, .oui-card-title, .dialog-title, .drawer__title, .help-sheet__title) { text-transform: uppercase; letter-spacing: 0.08em; }
 html[data-look="dusk"] .oui-card-title { font-size: 15px; font-weight: 700; letter-spacing: 0.03em; } /* 1.201.16: wider, it pushed the camera's buttons under the title */
-html[data-look="dusk"] :is(.oui-btn--primary:not(:disabled), .oui-segmented > button.is-selected, .bottom-nav__pill, .header-tabs__pill) {
-  background: linear-gradient(90deg, var(--oui-accent-strong), color-mix(in srgb, var(--oui-accent-strong) 45%, var(--oui-dusk-pink)));
+html[data-look="dusk"] { --oui-dusk-fill: linear-gradient(90deg, var(--oui-accent-strong), color-mix(in srgb, var(--oui-accent-strong) 45%, var(--oui-dusk-pink))); }
+html[data-look="dusk"] :is(.oui-btn--primary:not(:disabled), .bottom-nav__pill, .header-tabs__pill) {
+  background: var(--oui-dusk-fill);
   color: var(--oui-on-accent);
   box-shadow: 0 0 14px rgba(255, 95, 200, 0.4);
 }
+html[data-look="dusk"] .oui-segmented > button.is-selected { --pill: var(--oui-dusk-fill); --pill-ring: 0 0 14px rgba(255, 95, 200, 0.4); color: var(--oui-on-accent); }
 html[data-look="dusk"] :is(.bottom-nav__tab, .header-tabs__tab).is-active { color: var(--oui-on-accent); }
 html[data-look="dusk"] .oui-progress__bar:not(.oui-progress__bar--ok, .oui-progress__bar--warn, .oui-progress__bar--danger) {
   background: linear-gradient(90deg, var(--oui-accent), var(--oui-dusk-pink));

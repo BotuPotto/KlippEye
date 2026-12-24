@@ -178,7 +178,7 @@ function MacroColorChoice({ value, onChange }) {
         },
       }),
     ),
-    wheelOpen && custom && h(ColorWheel, { value, onChange }),
+    h(Collapse, { open: wheelOpen && custom }, h(ColorWheel, { value, onChange })),
   );
 }
 

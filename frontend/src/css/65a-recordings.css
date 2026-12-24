@@ -11,8 +11,8 @@
 .rec-labels__main { font-weight: 600; }
 .rec-labels__detail { color: var(--oui-text-3); font-size: 12px; font-weight: 400; }
 .rec-labels__chip.is-selected .rec-labels__detail { color: inherit; opacity: 0.8; }
-.rec-labels__good.is-selected { background: var(--oui-ok-soft); color: var(--oui-ok); box-shadow: inset 0 0 0 1px var(--oui-ok); }
-.rec-labels__bad.is-selected, .rec-labels__right.is-selected { background: var(--oui-danger-soft); color: var(--oui-danger); box-shadow: inset 0 0 0 1px var(--oui-danger); }
+.rec-labels__good.is-selected { --pill: var(--oui-ok-soft); --pill-ring: inset 0 0 0 1px var(--oui-ok); color: var(--oui-ok); }
+.rec-labels__bad.is-selected, .rec-labels__right.is-selected { --pill: var(--oui-danger-soft); --pill-ring: inset 0 0 0 1px var(--oui-danger); color: var(--oui-danger); }
 
 /* one alarm with the AI's verdict */
 .rec-alert { display: flex; flex-direction: column; gap: 10px; padding: 12px 14px; }

@@ -246,7 +246,7 @@ function WobblescopeBody({ lockReason, homedAxes, onGcode, guest, onSave, wait, 
         ),
     ),
     !guest && reason && state && !failed && h("div", { className: "oui-caption", "data-wobblescope-lock": "1" }, reason),
-    openParams && !guest && h(ShaperParams, { axis: openParams, params: params[openParams], defaults: {}, fields: WOBBLE_FIELDS, note: tx("Empty: the value Wobblescope reads from printer.cfg."), onChange: (values) => changeParams({ ...params, [openParams]: values }) }),
+    h(Collapse, { open: Boolean(openParams && !guest) }, openParams && h(ShaperParams, { axis: openParams, params: params[openParams], defaults: {}, fields: WOBBLE_FIELDS, note: tx("Empty: the value Wobblescope reads from printer.cfg."), onChange: (values) => changeParams({ ...params, [openParams]: values }) })),
     createPortal(
       h(ConfirmDialog, {
         open: Boolean(confirm),

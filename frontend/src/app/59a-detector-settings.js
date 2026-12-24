@@ -385,39 +385,45 @@ function DetectorPage({ active }) {
         h(Icons.Sliders, { size: 18 }),
         showFine ? tx("Hide the fine adjustments") : tx("Fine adjustments"),
       ),
-    showFine &&
-      FINE_GROUPS.map((group) => {
-        const specs = group.keys.map((key) => byKey[key]).filter((spec) => spec && !hidden(spec.key));
-        if (!specs.length) return null;
-        const levels = group.id === "local" && localModel.phase === "ok" ? localModel.data.levels : null;
-        return h(
-          SettingsGroup,
-          {
-            key: group.id,
-            title: group.title,
-            note:
-              levels && levels.model
-                ? levels.from_model
-                  ? tx("The model in use has its own levels, used while these two are at 35% and 80%: in doubt from {doubt}%, sure from {sure}%. Change them here to choose yours.", { doubt: levels.model[0], sure: levels.model[1] })
-                  : tx("The model in use suggests: in doubt from {doubt}%, sure from {sure}%. Put these two back to 35% and 80% to use its levels.", { doubt: levels.model[0], sure: levels.model[1] })
-                : undefined,
-          },
-          specs.map((spec) => h(BackendSettingControl, { key: spec.key, spec, config })),
-        );
-      }),
-    showFine && !localReady && h("p", { className: "set-group__note", "data-local-hidden": "" }, tx("The local model's thresholds appear here when a local model is in use (AI monitor → Local model).")),
-    showFine &&
-      fallback.length > 0 &&
+    h(
+      Collapse,
+      { open: showFine },
       h(
-        SettingsGroup,
-        {
-          title: tx("Without camera calibration: the watched rectangle"),
-          note: zoneActive
-            ? tx("Not used now: the camera is calibrated, so the monitor watches the whole bed outside the parts. These are used again only if the calibration is lost or the whole-bed watching is switched off.")
-            : tx("Used now: without a camera calibration the monitor watches only the outer band of this rectangle. Calibrate the camera (AI monitor → Camera calibration) to watch the whole bed."),
-        },
-        h("div", { className: cx("fn-fallback", zoneActive && "is-unused"), "data-fallback": zoneActive ? "unused" : "used" }, fallback.map((spec) => h(BackendSettingControl, { key: spec.key, spec, config }))),
+        "div",
+        { className: "set-fold" },
+        FINE_GROUPS.map((group) => {
+          const specs = group.keys.map((key) => byKey[key]).filter((spec) => spec && !hidden(spec.key));
+          if (!specs.length) return null;
+          const levels = group.id === "local" && localModel.phase === "ok" ? localModel.data.levels : null;
+          return h(
+            SettingsGroup,
+            {
+              key: group.id,
+              title: group.title,
+              note:
+                levels && levels.model
+                  ? levels.from_model
+                    ? tx("The model in use has its own levels, used while these two are at 35% and 80%: in doubt from {doubt}%, sure from {sure}%. Change them here to choose yours.", { doubt: levels.model[0], sure: levels.model[1] })
+                    : tx("The model in use suggests: in doubt from {doubt}%, sure from {sure}%. Put these two back to 35% and 80% to use its levels.", { doubt: levels.model[0], sure: levels.model[1] })
+                  : undefined,
+            },
+            specs.map((spec) => h(BackendSettingControl, { key: spec.key, spec, config })),
+          );
+        }),
+        !localReady && h("p", { className: "set-group__note", "data-local-hidden": "" }, tx("The local model's thresholds appear here when a local model is in use (AI monitor → Local model).")),
+        fallback.length > 0 &&
+          h(
+            SettingsGroup,
+            {
+              title: tx("Without camera calibration: the watched rectangle"),
+              note: zoneActive
+                ? tx("Not used now: the camera is calibrated, so the monitor watches the whole bed outside the parts. These are used again only if the calibration is lost or the whole-bed watching is switched off.")
+                : tx("Used now: without a camera calibration the monitor watches only the outer band of this rectangle. Calibrate the camera (AI monitor → Camera calibration) to watch the whole bed."),
+            },
+            h("div", { className: cx("fn-fallback", zoneActive && "is-unused"), "data-fallback": zoneActive ? "unused" : "used" }, fallback.map((spec) => h(BackendSettingControl, { key: spec.key, spec, config }))),
+          ),
       ),
+    ),
     h(
       SettingsGroup,
       { note: tx("The thresholds stay on the Raspberry (not on the phone) and apply at once, also during a print; KlippEye updates do not touch them.") },

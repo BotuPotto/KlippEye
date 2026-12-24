@@ -42,6 +42,12 @@ for sel in (".drawer", ".oui-progress__bar", ".dialog-progress .oui-progress__ba
     moving = [m for b in moving for m in re.findall(r"transition:([^;]*)", b) if layout.search(m)]
     check("1.198.17: %s does not animate a layout property" % sel, not moving, moving)
 
+with open(os.path.join(ROOT, "frontend", "src", "app", "22-motion.js"), encoding="utf-8") as f:
+    pills = re.findall(r'^  "([^"]+)": "(is-[a-z]+)",$', f.read().split("const PILLS = {", 1)[1].split("};", 1)[0], re.M)
+drawn = [found.split(", ") for found in re.findall(r"^:is\(([^)]*)\)(?:::before)? \{", css("22-motion.css"), re.M)]
+check("1.202.0: every kind of pill that app/22-motion.js moves is drawn by css/22-motion.css, chosen and not",
+      len(pills) > 5 and drawn.count([kind for kind, _ in pills]) == 2 and drawn.count([kind + "." + chosen for kind, chosen in pills]) == 2, pills)
+
 looks = css("90-looks.css")
 check("1.198.17: the Aurora look drifts with a transform, not a background", re.search(r"@keyframes aurora-drift \{[^}]*transform", looks) and not re.search(r"@keyframes aurora-drift \{[^}]*background-position", looks))
 

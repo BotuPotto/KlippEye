@@ -261,7 +261,7 @@ function TuneCard({ capabilities, onGcode, without }) {
                     h(Icons.Chevron, { size: 16 }),
                   )
                 : h("div", { className: "oui-label tune-group__title" }, group.title),
-              open && group.rows.map((row) => h(TuneRow, { key: row.id, row, value: values[row.id], onSend: send })),
+              h(Collapse, { open }, group.rows.map((row) => h(TuneRow, { key: row.id, row, value: values[row.id], onSend: send }))),
             );
           }),
           h("div", { className: "oui-caption tune-note" }, tx("Changes apply at once, during a print too, and last until Klipper restarts: printer.cfg is not changed.")),

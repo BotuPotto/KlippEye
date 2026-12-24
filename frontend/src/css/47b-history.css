@@ -83,7 +83,7 @@
 }
 .history-row:hover,
 .history-row:active { background: var(--oui-surface-3); }
-.history-row.is-selected { border-color: var(--oui-accent); }
+.history-row { --pill-out: 1px; --pill: transparent; --pill-ring: inset 0 0 0 1px var(--oui-accent); } /* the ring of the open one (22-motion.css) */
 .history-row__thumb { display: flex; flex: 0 0 48px; align-items: center; justify-content: center; width: 48px; height: 48px; overflow: hidden; border-radius: var(--oui-r-field); color: var(--oui-text-3); }
 .history-row__thumb .file-thumb { max-width: 100%; max-height: 100%; object-fit: contain; }
 .history-row__body { display: flex; flex: 1; flex-direction: column; gap: 4px; min-width: 0; }

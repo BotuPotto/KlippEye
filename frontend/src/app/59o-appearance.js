@@ -152,7 +152,7 @@ function AccentChoice() {
         h("span", { className: "accent-swatch__name" }, tx("Your own")),
       ),
     ),
-    wheel && h("div", { className: "accent-wheel" }, h(ColorWheel, { value: custom ? current : CUSTOM_ACCENT_START, brightness: true, onChange: (hex) => layoutStore.setAccent(hex) })),
+    h(Collapse, { open: wheel }, h("div", { className: "accent-wheel" }, h(ColorWheel, { value: custom ? current : CUSTOM_ACCENT_START, brightness: true, onChange: (hex) => layoutStore.setAccent(hex) }))),
   );
 }
 

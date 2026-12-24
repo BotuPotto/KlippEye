@@ -9,7 +9,7 @@
   border-radius: var(--oui-r-tile); background: var(--oui-surface-2); color: var(--oui-text); font: inherit; text-align: left; cursor: pointer;
 }
 .mmu-gate.is-current { border-color: var(--oui-accent); }
-.mmu-gate.is-chosen { background: var(--oui-accent-soft); }
+.mmu-gate.is-chosen { background: transparent; } /* the tint is its pill (22-motion.css) */
 .mmu-gate.is-empty { opacity: 0.6; }
 .mmu-gate__swatch {
   width: 28px; height: 28px; margin-bottom: 4px; border-radius: 50%; background: var(--mmu-color);

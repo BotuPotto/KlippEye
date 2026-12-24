@@ -3,10 +3,12 @@
 What is open, what the owner decided, what was never tried. The history of every change is in `CHANGELOG.md` and in the
 plans. Update this at the end of each piece of work, and take out what is closed.
 
-Last update: 24 December 2026, release 1.201.23, app 1.10.5. No plan is running.
+Last update: 24 December 2026, release 1.202.0, app 1.10.5. No plan is running.
 
 ## Waiting for the owner
 
+- The work on the UI he asked for on 24 Dec: the same motions everywhere (1.202.0), new looks, three proposals for a new UI on
+  the computer and the phone. He sees the pictures first; nothing of it is merged before his ok.
 - About 10 more judged prints with the new camera («How did the print go?»). Then the choice for the motion layer and the
   per-printer learning below.
 - How the monitor behaves with the current model (a trial since 1.135.0): ask after some prints. If it misses failures,
