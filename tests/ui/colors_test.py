@@ -66,6 +66,7 @@ with sync_playwright() as p:
     pg.screenshot(path=out + "/blue.png", full_page=True)
     pg.locator('[data-accent="custom"]').click()
     hexf = pg.locator(".accent-wheel .color-wheel__hex")
+    hexf.click()  # 1.202.0: once the wheel has unfolded, or the browser drops the text
     hexf.fill("#003300")
     ok("a very dark colour of your own is made light enough (green, lightness >= 62 %)", wait_until(lambda: accent(P) != "#8ab4ff") and lightness(accent(P)) >= 0.6 and int(accent(P)[3:5], 16) > int(accent(P)[1:3], 16), accent(P))
     custom = accent(P)
