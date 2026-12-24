@@ -1,5 +1,6 @@
 """A fake Moonraker + fake camera on one local port, controlled by the test (state dict)."""
-import json, threading, urllib.parse
+import json
+import time, threading, urllib.parse
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 import cv2, numpy as np
 
@@ -104,7 +105,7 @@ class Fake:
                         return self._send(200, s["gcodes"][name].encode(), "text/plain")
                     return self._send(404, b"{}")
                 if self.path == "/server/files/config/moonraker.conf" and s.get("moonraker_conf") is not None:
-                    return self._send(200, s["moonraker_conf"].encode(), "text/plain")
+                    return self._send(200, s["moonraker_conf"] if isinstance(s["moonraker_conf"], bytes) else s["moonraker_conf"].encode(), "text/plain")
                 self._send(404, b"{}")
 
             def do_POST(self):
@@ -114,6 +115,7 @@ class Fake:
                 if self.path == "/printer/gcode/script":
                     script = json.loads(body or b"{}").get("script", "")
                     fake.scripts.append(script)
+                    time.sleep(fake.state.get("gcode_delay") or 0)   # Klipper answers when the command is over
                     if fake.state.get("gcode_fail"):
                         return self._refuse()
                     fake.run_gcode(script)

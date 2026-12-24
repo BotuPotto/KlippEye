@@ -31,7 +31,7 @@ const LIGHT_CONFIRM_MS = 3500;
 /** From the command's answer: with readings coming back but none agreeing, the switch goes back. 1.164.1: with no
  * reading back at all (a slow VPN, the camera using the upload) it keeps waiting: silence is not a «no». */
 const LIGHT_GIVE_UP_MS = 12000;
-const LIGHT_SEND_TIMEOUT_MS = 10000;
+const LIGHT_SEND_TIMEOUT_MS = 15000; // over the proxy's own 10 s, after which it says Klipper is still at it
 
 /** Sends the light's "on" or "off" G-code; "" when Klipper took it (or is still at it), else what to tell the person. */
 async function sendLightCommand(turnOn, light) {
@@ -39,6 +39,12 @@ async function sendLightCommand(turnOn, light) {
   try {
     const timeout = new Promise((_, reject) => (timer = setTimeout(() => reject(new Error("timeout")), LIGHT_SEND_TIMEOUT_MS)));
     const sent = await Promise.race([sendLongGcode(turnOn ? light.on : light.off), timeout]);
+    if (sent.ok && !sent.finished) {
+      const working = tx("The printer is still working on it. Look at the print card.");
+      // 1.201.22: a light that is read goes back and follows its output when Klipper gets there; one that is not stays as asked
+      if (light.confirmable) return working;
+      toast.notice(working, 2600);
+    }
     return sent.ok ? "" : failureText(sent.message);
   } catch (e) {
     return tx("Cannot switch the light");

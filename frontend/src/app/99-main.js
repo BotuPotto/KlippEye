@@ -131,7 +131,7 @@ function App() {
   useAnnouncementsWatch();
   useHostWarningsWatch();
   const saveConfig = useSaveConfig(klipper.expectRestart);
-  const power = usePowerMenu({ klipper, printing: printStatus.printing });
+  const power = usePowerMenu({ klipper, printing: printStatus.printing, known: printStatus.loaded });
   const settingsMenu = useSettingsMenu();
   useSettingsSync();
   useAppNotifySync();

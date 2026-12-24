@@ -403,7 +403,7 @@ check("1.201.4: a Meta key (LLM…) is hidden, words that start with LLM are not
 
 # ---------------------------------------------------------------------------------------------------------------------
 print("== 1.10.0: canale degli aggiornamenti")
-CONF = "[server]\nhost: 0.0.0.0\n\n# KlippEye: updates\n[update_manager klippeye]\ntype: git_repo\npath: ~/klippeye\nchannel: dev\nmanaged_services: klippeye\n\n[update_manager webui]\ntype: web\nchannel: stable\n"
+CONF = "[server]\nhost: 0.0.0.0\n\n[power Küche]\ntype: gpio\n\n# KlippEye: updates\n[update_manager klippeye]\ntype: git_repo\npath: ~/klippeye\nchannel: dev\nmanaged_services: klippeye\n\n[update_manager webui]\ntype: web\nchannel: stable\n"
 check("update_channel_of: reads the channel of the klippeye entry only", bg.routes_updates.update_channel_of(CONF) == "dev" and bg.routes_updates.update_channel_of(CONF.replace("channel: dev\n", "")) == "dev" and bg.routes_updates.update_channel_of("[server]\n") is None)
 c2 = bg.routes_updates.with_update_channel(CONF, "stable")
 check("with_update_channel: changes only the line of the klippeye entry", bg.routes_updates.update_channel_of(c2) == "stable" and c2.count("channel: stable") == 2 and "[update_manager webui]\ntype: web\nchannel: stable" in c2, c2)
@@ -420,6 +420,15 @@ r = cg.post("/api/update/channel", json={"channel": "stable"})
 check("POST stable: moonraker.conf riscritto tramite Moonraker e Moonraker riavviato", r.status_code == 200 and r.get_json()["changed"] is True and bg.routes_updates.update_channel_of(fake.state["moonraker_conf"]) == "stable"
       and "/server/files/upload" in fake.posts and "/server/restart" in fake.posts and "[server]\nhost: 0.0.0.0" in fake.state["moonraker_conf"], (r.get_json(), fake.posts, fake.state["moonraker_conf"]))
 check("... with a copy of the earlier file in the data folder", any(n.startswith("moonraker.conf-") for n in os.listdir(os.path.join(dg, "backup"))))
+_copies = [open(os.path.join(dg, "backup", n), encoding="utf-8").read() for n in os.listdir(os.path.join(dg, "backup")) if n.startswith("moonraker.conf-")]
+check("1.201.22: one accented letter in moonraker.conf survives the change, in the file and in its copy",
+      "[power Küche]" in fake.state["moonraker_conf"] and any("[power Küche]" in c for c in _copies), (fake.state["moonraker_conf"], _copies))
+_latin = CONF.encode("latin-1")
+fake.state["moonraker_conf"] = _latin
+del fake.posts[:]
+r = cg.post("/api/update/channel", json={"channel": "stable"})
+check("... a file that is not UTF-8 is refused, not written back changed", r.status_code == 502 and r.get_json()["ok"] is False and not fake.posts and fake.state["moonraker_conf"] == _latin, (r.status_code, r.get_json(), fake.posts))
+fake.state["moonraker_conf"] = CONF.replace("channel: dev", "channel: stable")
 del fake.posts[:]
 r = cg.post("/api/update/channel", json={"channel": "stable"})
 check("same channel: nothing to change, Moonraker does not restart", r.status_code == 200 and r.get_json()["changed"] is False and "/server/restart" not in fake.posts)

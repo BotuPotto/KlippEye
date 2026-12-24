@@ -79,12 +79,18 @@ def _ends_within(cert, days):
     return subprocess.run(["openssl", "x509", "-in", cert, "-noout", "-checkend", str(days * 86400)], capture_output=True, timeout=30).returncode != 0
 
 
+def _loads(cert, key):
+    try:
+        ssl.SSLContext(ssl.PROTOCOL_TLS_SERVER).load_cert_chain(cert, key)
+        return True
+    except (OSError, ValueError):   # missing, damaged, or not a pair (ssl.SSLError is an OSError)
+        return False
+
+
 def _still_good(cert, key):
     """1.201.11: certificate and key load together, with more than 60 days left and at most 825 (the ten-year ones of before
     are made again)."""
-    try:
-        ssl.SSLContext(ssl.PROTOCOL_TLS_SERVER).load_cert_chain(cert, key)
-    except (OSError, ValueError):   # damaged, or not a pair (ssl.SSLError is an OSError)
+    if not _loads(cert, key):
         return False
     try:
         return not _ends_within(cert, CERT_RENEW_DAYS) and _ends_within(cert, 825)
@@ -100,18 +106,28 @@ def ensure_certificate(folder, names=None, addresses=None):
     have_key = os.path.exists(key)
     if os.path.exists(cert) and have_key and _still_good(cert, key):
         return cert, key
-    host = socket.gethostname() or "klippeye"
-    names = names or [host, host + ".local", "localhost"]
-    addresses = (addresses if addresses is not None else local_addresses()) + ["127.0.0.1"]
-    san = ",".join(["DNS:" + name for name in dict.fromkeys(names)] + ["IP:" + ip for ip in dict.fromkeys(addresses)])
-    request = ["openssl", "req", "-x509", "-days", str(CERT_DAYS), "-subj", "/CN=KlippEye " + host, "-addext", "subjectAltName=" + san,
-               "-addext", "extendedKeyUsage=serverAuth", "-out", cert + ".new"]
-    if not have_key or subprocess.run(request + ["-key", key], capture_output=True, timeout=60).returncode != 0:   # none, or a damaged one
-        subprocess.run(request + ["-newkey", "ec", "-pkeyopt", "ec_paramgen_curve:prime256v1", "-nodes", "-keyout", key + ".new"],
-                       check=True, capture_output=True, timeout=60)
-        os.chmod(key + ".new", 0o600)
-        os.replace(key + ".new", key)
-    os.replace(cert + ".new", cert)
+    try:
+        host = socket.gethostname() or "klippeye"
+        names = names or [host, host + ".local", "localhost"]
+        addresses = (addresses if addresses is not None else local_addresses()) + ["127.0.0.1"]
+        san = ",".join(["DNS:" + name for name in dict.fromkeys(names)] + ["IP:" + ip for ip in dict.fromkeys(addresses)])
+        request = ["openssl", "req", "-x509", "-days", str(CERT_DAYS), "-subj", "/CN=KlippEye " + host, "-addext", "subjectAltName=" + san,
+                   "-addext", "extendedKeyUsage=serverAuth", "-out", cert + ".new"]
+        if not have_key or subprocess.run(request + ["-key", key], capture_output=True, timeout=60).returncode != 0:   # none, or a damaged one
+            subprocess.run(request + ["-newkey", "ec", "-pkeyopt", "ec_paramgen_curve:prime256v1", "-nodes", "-keyout", key + ".new"],
+                           check=True, capture_output=True, timeout=60)
+            os.chmod(key + ".new", 0o600)
+            os.replace(key + ".new", key)
+        os.replace(cert + ".new", cert)
+    except (OSError, subprocess.SubprocessError) as error:
+        # 1.201.22: a full card must not take HTTPS away while the old pair still serves
+        try:
+            usable = _loads(cert, key) and not _ends_within(cert, 0)
+        except (OSError, subprocess.SubprocessError):
+            usable = False
+        if not usable:
+            raise
+        print("[HTTPS] a new certificate could not be made (%s): the old one is kept" % error)
     return cert, key
 
 

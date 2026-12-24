@@ -9284,7 +9284,8 @@ const gcodeGuard = {
   lastTime: 0,
   /** Returns true when `script` repeats the previous one inside the window. */
   isDuplicate(script) {
-    if (RELATIVE_MOVE.test(script) || RELATIVE_OFFSET.test(script)) return false; // 1.138.0: five taps on a jog button are five moves; Z-offset steps too
+    // 1.138.0: five taps on a jog button are five moves; Z-offset steps too, and (1.201.22) the manual probe's TESTZ
+    if (RELATIVE_MOVE.test(script) || RELATIVE_OFFSET.test(script) || /^TESTZ\b/.test(script)) return false;
     const squash = (s) => s.replace(/\s+/g, " ").trim();
     const now = Date.now();
     const duplicate = squash(script) === squash(this.lastScript) && now - this.lastTime < GCODE_DUPLICATE_WINDOW_MS;
@@ -9298,6 +9299,7 @@ const gcodeGuard = {
 /** Stand-in for a Response when a duplicate is dropped (callers keep working). */
 const blockedDuplicateResponse = () => ({
   ok: true,
+  duplicate: true, // 1.201.22: nothing was sent, so nothing is said to be done (the first one may be refused)
   json: () => Promise.resolve({ result: "blocked duplicate" }),
   text: () => Promise.resolve("blocked"),
 });
@@ -9358,7 +9360,7 @@ async function errorMessageOf(response) {
 async function sendLongGcode(script) {
   try {
     const response = await sendGcode(script);
-    if (response.ok) return { ok: true, finished: true };
+    if (response.ok) return { ok: true, finished: true, duplicate: response.duplicate };
     const message = await errorMessageOf(response);
     if (response.status === 502 && /time/i.test(message)) return { ok: true, finished: false };
     return { ok: false, message };
@@ -9397,7 +9399,7 @@ async function sendSaying(script, done) {
   const timer = setTimeout(say, GCODE_SAID_MS);
   const sent = await sendLongGcode(script);
   clearTimeout(timer);
-  if (sent.ok) say();
+  if (sent.ok && !sent.duplicate) say();
   return sent;
 }
 /** sendSaying, with a refusal shown in Klipper's words (also after `done`). Resolves true or false. */
@@ -11498,7 +11500,7 @@ function usePrinterFunctions() {
    ========================================================================== */
 
 /** Written by build.py from the VERSION file of the release; stays as it is when the page is built by hand. */
-const DASHBOARD_RELEASE = "1.201.21";
+const DASHBOARD_RELEASE = "1.201.22";
 const dashboardRelease = () => (DASHBOARD_RELEASE.startsWith("__") ? "development" : DASHBOARD_RELEASE);
 
 /** The interface level this page needs from the backend (the backend says its own in /api/version). */
@@ -14006,12 +14008,12 @@ const SERVICE_STATE_TEXT = { active: txc("service", "running"), inactive: txc("s
 /** The detail systemd adds to a state, shown only when it says more than the state (running, dead, failed, start, stop repeat it; the start and stop steps say the same as the state). */
 const SERVICE_SUB_TEXT = { exited: txc("service", "exited"), "auto-restart": txc("service", "restarting"), reload: txc("service", "reloading") };
 
-/** The services Moonraker manages, as [{ name, state, sub }] sorted by name (klipper_mcu is Klipper's own helper: not offered). */
+/** The services Moonraker manages, as [{ name, state, sub }] sorted by name (Klipper's own helper on the Raspberry is not offered). */
 async function loadServices() {
   const info = await moonraker.systemInfo({ timeout: SERVICES_READ_TIMEOUT_MS });
   const states = info.service_state || {};
   return (info.available_services || [])
-    .filter((name) => name !== "klipper_mcu")
+    .filter((name) => !/^klipper[-_]mcu$/.test(name))
     .sort()
     .map((name) => ({ name, state: (states[name] || {}).active_state || "", sub: (states[name] || {}).sub_state || "" }));
 }
@@ -14019,7 +14021,7 @@ async function loadServices() {
 const PRINT_WARNING = tx("A print is running: it will fail!");
 
 /** 1.201.14: only what takes Klipper or the Raspberry down stops a print: not Moonraker, KlippEye, a camera, the notifier. */
-const stopsPrint = (kind, service) => ["klipper", "firmware", "reboot", "shutdown"].includes(kind) || ((kind === "restart" || kind === "stop") && /^klipper([-_]\d+)?$/.test(service || ""));
+const stopsPrint = (kind, service) => ["klipper", "firmware", "reboot", "shutdown"].includes(kind) || ((kind === "restart" || kind === "stop") && /^klipper([-_]|$)/.test(service || ""));
 
 /** What each confirmation says. `always`: asked even when nothing prints. `service`: the systemd name, for the ones that need their own words. */
 function powerConfirmation(kind, label, service) {
@@ -14044,8 +14046,8 @@ function powerConfirmation(kind, label, service) {
   }
 }
 
-/** `klipper` is useKlipperState(); `printing` is true while a job runs or is paused. */
-function usePowerMenu({ klipper, printing }) {
+/** `klipper` is useKlipperState(); `printing` is true while a job runs or is paused, `known` once the print's state has been read. */
+function usePowerMenu({ klipper, printing, known }) {
   const [open, setOpen] = useState(false);
   const [services, setServices] = useState(null); // null: not read yet; otherwise { list, failed }
   const [pending, setPending] = useState(null); // the confirmation on screen: { kind, label, run }
@@ -14067,7 +14069,9 @@ function usePowerMenu({ klipper, printing }) {
   const ask = (kind, label, run, service) => {
     const confirmation = powerConfirmation(kind, label, service);
     setOpen(false);
-    if (printing || confirmation.always) setPending({ kind, label, service, run });
+    // 1.201.22: «not read yet» is not «no print»; with Klipper off or in error nothing prints and a restart is the way out
+    const unsure = !known && !klipper.view && stopsPrint(kind, service);
+    if (printing || confirmation.always || unsure) setPending({ kind, label, service, run, unsure });
     else run();
   };
 
@@ -14085,6 +14089,7 @@ function usePowerMenu({ klipper, printing }) {
     services,
     pending,
     printing,
+    known,
     toggle: () => {
       if (!open) refresh();
       setOpen(!open);
@@ -14198,7 +14203,7 @@ function PowerMenuDialogs({ menu, klipper }) {
       tone: "danger",
       icon: h(Icons.Power),
       title: confirmation ? confirmation.title : "",
-      subtitle: menu.printing && pending && stopsPrint(pending.kind, pending.service) ? PRINT_WARNING : "",
+      subtitle: menu.printing && pending && stopsPrint(pending.kind, pending.service) ? PRINT_WARNING : pending && pending.unsure && !menu.known ? tx("Cannot tell if a print is running.") : "",
       message: confirmation ? confirmation.message : "",
       confirmLabel: confirmation ? confirmation.confirmLabel : "",
       onConfirm: menu.confirm,
@@ -15048,7 +15053,7 @@ const LIGHT_CONFIRM_MS = 3500;
 /** From the command's answer: with readings coming back but none agreeing, the switch goes back. 1.164.1: with no
  * reading back at all (a slow VPN, the camera using the upload) it keeps waiting: silence is not a «no». */
 const LIGHT_GIVE_UP_MS = 12000;
-const LIGHT_SEND_TIMEOUT_MS = 10000;
+const LIGHT_SEND_TIMEOUT_MS = 15000; // over the proxy's own 10 s, after which it says Klipper is still at it
 
 /** Sends the light's "on" or "off" G-code; "" when Klipper took it (or is still at it), else what to tell the person. */
 async function sendLightCommand(turnOn, light) {
@@ -15056,6 +15061,12 @@ async function sendLightCommand(turnOn, light) {
   try {
     const timeout = new Promise((_, reject) => (timer = setTimeout(() => reject(new Error("timeout")), LIGHT_SEND_TIMEOUT_MS)));
     const sent = await Promise.race([sendLongGcode(turnOn ? light.on : light.off), timeout]);
+    if (sent.ok && !sent.finished) {
+      const working = tx("The printer is still working on it. Look at the print card.");
+      // 1.201.22: a light that is read goes back and follows its output when Klipper gets there; one that is not stays as asked
+      if (light.confirmable) return working;
+      toast.notice(working, 2600);
+    }
     return sent.ok ? "" : failureText(sent.message);
   } catch (e) {
     return tx("Cannot switch the light");
@@ -16568,7 +16579,10 @@ function FanControl({ fan, locked, onSet, onInteract }) {
             setTyped(null);
             onInteract(false);
           },
-          onKeyDown: (e) => e.key === "Enter" && e.target.blur(),
+          onKeyDown: (e) => {
+            if (e.key === "Escape") flushSync(() => setTyped(null)); // before the blur, which sends what is typed
+            if (e.key === "Enter" || e.key === "Escape") e.target.blur();
+          },
         }),
         h("span", { className: "fan-value__unit" }, "%"),
       ),
@@ -20038,6 +20052,13 @@ function usePrintControls(state) {
   const [confirmingCancel, setConfirmingCancel] = useState(false);
   const [pauseSent, setPauseSent] = useState(""); // the word the Pause / Resume button shows while its command is out
   const [cancelSent, setCancelSent] = useState(false);
+  const { commands } = usePrinterCapabilities();
+  // 1.201.22: Klipper answers «ok» to a command it does not know (no [pause_resume], no macro): say why, send nothing
+  const missing = (command) => {
+    if (!Object.keys(commands).length || command in commands) return false; // no list yet: it goes out
+    toast.notice(MISSING_TEXTS.pause_resume(), 5000);
+    return true;
+  };
   const printing = state === "printing" || state === "paused";
   useEffect(() => {
     if (!printing) setCancelSent(false);
@@ -20059,16 +20080,17 @@ function usePrintControls(state) {
   }, [state]);
 
   const togglePause = async () => {
-    if (pauseSent || Date.now() < pauseQuiet.current) return;
+    const command = state === "paused" ? "RESUME" : "PAUSE";
+    if (pauseSent || Date.now() < pauseQuiet.current || missing(command)) return;
     const mine = ++pauseAsk.current;
     setPauseSent(state === "paused" ? tx("Resuming…") : tx("Pausing…"));
-    await sendOrTell(() => sendGcode(state === "paused" ? "RESUME" : "PAUSE"));
+    await sendOrTell(() => sendGcode(command));
     if (mine === pauseAsk.current) pauseDone(); // any answer frees it, a «still working» one too
   };
 
   const cancelPrint = async () => {
     setConfirmingCancel(false);
-    if (cancelSent || cancelLocked.current) return;
+    if (cancelSent || cancelLocked.current || missing("CANCEL_PRINT")) return;
     cancelLocked.current = true;
     setCancelSent(true);
     if (await sendOrTell(() => sendGcode("CANCEL_PRINT"))) toast.notice(tx("CANCEL_PRINT sent"), CANCEL_TOAST_MS);
@@ -24062,10 +24084,12 @@ function TuneRow({ row, value, onSend }) {
   const [draft, setDraft] = useState(null); // { value, text, sent } while the person changes it
   const timer = useRef(null);
   const hold = useRef(null);
+  const waiting = useRef(null); // the script that goes when the taps stop, or when the row leaves the page before that
   useEffect(
     () => () => {
       clearTimeout(timer.current);
       clearTimeout(hold.current);
+      if (waiting.current) onSend(waiting.current);
     },
     [],
   );
@@ -24077,8 +24101,10 @@ function TuneRow({ row, value, onSend }) {
   const shown = draft ? draft.value : value;
   const send = (next) => {
     clearTimeout(timer.current);
+    waiting.current = row.send(next);
     timer.current = setTimeout(() => {
-      onSend(row.send(next));
+      onSend(waiting.current);
+      waiting.current = null;
       setDraft((current) => current && { ...current, sent: true });
       clearTimeout(hold.current);
       hold.current = setTimeout(() => setDraft((current) => (current && current.sent ? null : current)), TUNE_HOLD_MS);
@@ -24129,7 +24155,7 @@ function TuneRow({ row, value, onSend }) {
           onKeyDown: (event) => {
             if (event.key === "Enter") event.target.blur();
             if (event.key === "Escape") {
-              setDraft(null);
+              flushSync(() => setDraft(null)); // before the blur, which sends what is typed
               event.target.blur();
             }
           },
@@ -24333,7 +24359,10 @@ function QueueAddDialog({ item, onClose }) {
   const startsNow = !waits && idle && queue.state === "ready" && queue.jobs.length === 0;
   const add = () => {
     onClose();
-    queueAction(() => jobQueueApi.add(item.file.path, count), count === 1 ? tx("Added to the queue") : tx("{count} copies added to the queue", { count }));
+    queueAction(async () => {
+      await jobQueueApi.add(item.file.path, count);
+      if (startsNow) await jobQueueApi.start(); // 1.201.22: an add alone never prints on a free printer (job_queue.py, queue_job)
+    }, count === 1 ? tx("Added to the queue") : tx("{count} copies added to the queue", { count }));
   };
   const clampCount = (value) => Math.max(1, Math.min(QUEUE_COPIES_MAX, value));
   return h(
@@ -24364,7 +24393,7 @@ function QueueAddDialog({ item, onClose }) {
           ? tx("The printer is free and the queue is running: the first copy starts printing at once.")
           : queue.jobs.length > 0
             ? queue.jobs.length === 1 ? tx("It goes after the one already waiting.") : tx("It goes after the {count} already waiting.", { count: queue.jobs.length })
-            : queue.state === "paused"
+            : queue.state === "paused" && !(queue.automatic && idle === false) // automatic, during a print: the add itself makes the queue «ready»
               ? tx("The queue is paused: start it from the Queue card.")
               : tx("It prints when the printer is free."),
       ),
@@ -24376,17 +24405,17 @@ function QueueAddDialog({ item, onClose }) {
 /* ---------------------------------------------------------------------------
    The Queue card
    ------------------------------------------------------------------------- */
-/** The metadata of the queued files (time, thumbnail), read once each. */
-function useQueuedMeta(paths) {
+/** The metadata of the queued files (time, thumbnail), read once each; one Moonraker has not read yet, again at the queue's next reading. */
+function useQueuedMeta(jobs) {
   const [meta, setMeta] = useState({});
   const asked = useRef({});
   useEffect(() => {
-    for (const path of paths) {
+    for (const { filename: path } of jobs) {
       if (asked.current[path]) continue;
       asked.current[path] = true;
-      fetchFileMetadata(path).then((result) => result && setMeta((previous) => ({ ...previous, [path]: result })));
+      fetchFileMetadata(path).then((result) => (result ? setMeta((previous) => ({ ...previous, [path]: result })) : delete asked.current[path]));
     }
-  }, [paths.join("\n")]);
+  }, [jobs]);
   return meta;
 }
 
@@ -24419,21 +24448,24 @@ function QueueRow({ job, index, total, meta, leaving, onMove, onFront, onRemove 
 function QueueCard({ printing }) {
   const queue = useJobQueue();
   const [confirmingClear, setConfirmingClear] = useState(false);
-  const meta = useQueuedMeta(queue.jobs.map((job) => job.filename));
+  const meta = useQueuedMeta(queue.jobs);
   const queueRows = useRowExit(queue.jobs, (job) => job.job_id, "queue:");
   if (!queue.available || queue.jobs.length === 0) return null;
   const waits = queue.automatic === false;
   const starting = queue.state === "loading" || queue.state === "starting";
   const paused = waits ? !starting : queue.state === "paused";
   const total = queue.jobs.reduce((sum, job) => sum + ((meta[job.filename] || {}).estimated_time || 0), 0);
-  const move = (job, step) => {
-    const names = queue.jobs.map((one) => one.filename);
-    const index = queue.jobs.findIndex((one) => one.job_id === job.job_id); // not the row's place: one above may be leaving
-    if (index < 0) return;
-    const [moved] = names.splice(index, 1);
-    names.splice(index + step, 0, moved);
-    queueAction(() => jobQueueApi.replace(names));
-  };
+  const move = (job, step) =>
+    queueAction(async () => {
+      // 1.201.22: from the list as it is now: a job Moonraker has started since the page's last reading would print twice
+      const jobs = ((await jobQueueApi.status()) || {}).queued_jobs || [];
+      const index = jobs.findIndex((one) => one.job_id === job.job_id); // not the row's place: one above may be leaving
+      if (index < 0 || !jobs[index + step]) return;
+      const names = jobs.map((one) => one.filename);
+      const [moved] = names.splice(index, 1);
+      names.splice(index + step, 0, moved);
+      await jobQueueApi.replace(names);
+    });
   return h(
     React.Fragment,
     null,
@@ -29513,7 +29545,7 @@ function detectorStatusText(status) {
 function describeDetector(json) {
   const stats = json.stats || {};
   const status = stats.status || "";
-  const printing = /^(scanning|TRIGGERED)/.test(status);
+  const printing = stripKind(json.enabled, status) === "watching"; // 1.201.22: cooldown, «AI: …» and the rest are a print too
   const idle = /^idle/.test(status);
   const realStarted = json.real_print_started !== undefined ? json.real_print_started : stats.real_print_started;
 
@@ -37932,6 +37964,7 @@ function FilamentFunction({ settings, capabilities, update, wraps, onWraps, busy
   const [chosen, setChosen] = useState(wraps);
   useEffect(() => setChosen(wraps), [wraps.join(",")]);
   const [phrases, setPhrases] = useState(filament.phrases.join("\n"));
+  const lines = useCommitOnLeave((typed) => set({ phrases: typed.split("\n").map((line) => line.trim()).filter(Boolean) }));
   const changed = chosen.join(",") !== wraps.join(",");
   const drop = (name) => setChosen(chosen.filter((n) => n !== name));
   const summary = [filament.sensor && sensors.length > 0 && tx("sensor"), wraps.length && (wraps.length === 1 ? tx("1 macro") : tx("{count} macros", { count: wraps.length })), filament.phrases.length && (filament.phrases.length === 1 ? tx("1 console line") : tx("{count} console lines", { count: filament.phrases.length }))].filter(Boolean).join(" · ");
@@ -37969,8 +38002,8 @@ function FilamentFunction({ settings, capabilities, update, wraps, onWraps, busy
         value: phrases,
         "data-phrases": "1",
         placeholder: "Printer paused due to filament runout!",
-        onChange: (event) => setPhrases(event.target.value),
-        onBlur: () => set({ phrases: phrases.split("\n").map((line) => line.trim()).filter(Boolean) }),
+        onChange: (event) => (setPhrases(event.target.value), lines.type(event.target.value)),
+        onBlur: lines.save,
       }),
       h("span", { className: "set-field__hint" }, tx("«Printer paused due to filament runout!» is always recognised.")),
     ),
@@ -40223,6 +40256,7 @@ function ColorWheel({ value, onChange, brightness = true }) {
   const [text, setText] = useState(null); // the hex code while it is typed
   const wheel = useRef(null);
   const timer = useRef(null);
+  const picked = useCommitOnLeave(onChange); // 1.201.22: closed before the pause, the colour is kept
   useEffect(() => () => clearTimeout(timer.current), []);
   useEffect(() => {
     if (MACRO_HEX_COLOR.test(value) && value !== hsvToHex(hsv.h, hsv.s, hsv.v)) setHsv(hexToHsv(value));
@@ -40231,7 +40265,8 @@ function ColorWheel({ value, onChange, brightness = true }) {
   const set = (next) => {
     setHsv(next);
     clearTimeout(timer.current);
-    timer.current = setTimeout(() => onChange(hsvToHex(next.h, next.s, next.v)), COLOR_COMMIT_MS);
+    picked.type(hsvToHex(next.h, next.s, next.v));
+    timer.current = setTimeout(picked.save, COLOR_COMMIT_MS);
   };
   const pick = (event) => {
     const box = wheel.current.getBoundingClientRect();
@@ -42296,6 +42331,7 @@ function ZOffsetPage() {
   const parsed = slots.filter((text) => text.trim() !== "").map(parseStepText);
   const problem = parsed.length === 0 ? tx("Write at least one value.") : parsed.includes(null) ? tx("Every value goes from 0.001 to 1 mm.") : new Set(parsed).size !== parsed.length ? tx("Two values are the same.") : "";
   const timer = useRef(0);
+  const typed = useCommitOnLeave((values) => update((draft) => (draft.zOffset.steps = values))); // 1.201.22: the menu closed before the pause
 
   // another device changed the steps: take them (our own change, sorted, must not shuffle the fields while typing)
   const ours = problem ? null : cleanZSteps(parsed).join("|");
@@ -42310,7 +42346,9 @@ function ZOffsetPage() {
     setSlots(next);
     const values = next.filter((item) => item.trim() !== "").map(parseStepText);
     clearTimeout(timer.current);
-    if (values.length && !values.includes(null) && new Set(values).size === values.length) timer.current = setTimeout(() => update((draft) => (draft.zOffset.steps = values)), SETTINGS_TYPING_MS);
+    const valid = values.length > 0 && !values.includes(null) && new Set(values).size === values.length;
+    typed.type(valid ? values : null);
+    if (valid) timer.current = setTimeout(typed.save, SETTINGS_TYPING_MS);
   };
   useEffect(() => () => clearTimeout(timer.current), []);
   const isDefault = steps.join("|") === SETTINGS_DEFAULTS.zOffset.steps.join("|");
@@ -42339,6 +42377,7 @@ function ZOffsetPage() {
               onChange: (event) => edit(index, event.target.value),
               onBlur: () => {
                 clearTimeout(timer.current);
+                typed.type(null);
                 if (!problem) {
                   update((draft) => (draft.zOffset.steps = parsed));
                   setSlots(pad(cleanZSteps(parsed)));
@@ -43137,7 +43176,7 @@ function DesktopConfigPage({ onEditFile, onViewImage, editor, editing }) {
    System
    ------------------------------------------------------------------------- */
 function DesktopSystemPage({ controller, aiMonitor, onEditFile }) {
-  const { data, reload, checkForUpdates } = useSystemData();
+  const { data, reload, checkForUpdates, checking } = useSystemData();
   return h(
     "div",
     { className: "desk-system" },
@@ -43153,7 +43192,7 @@ function DesktopSystemPage({ controller, aiMonitor, onEditFile }) {
             h(HostCard, { data, onRefresh: reload }),
             h(McuCard, { data }),
             h(PeripheralsCard),
-            h(UpdatesCard, { data, controller, onCheck: checkForUpdates }),
+            h(UpdatesCard, { data, controller, onCheck: checkForUpdates, checking, onRetry: reload }),
             h(PluginPagesCard),
           )
         : h(LoadingCard, { label: tx("System"), text: tx("Loading...") }),
@@ -43295,7 +43334,7 @@ function App() {
   useAnnouncementsWatch();
   useHostWarningsWatch();
   const saveConfig = useSaveConfig(klipper.expectRestart);
-  const power = usePowerMenu({ klipper, printing: printStatus.printing });
+  const power = usePowerMenu({ klipper, printing: printStatus.printing, known: printStatus.loaded });
   const settingsMenu = useSettingsMenu();
   useSettingsSync();
   useAppNotifySync();

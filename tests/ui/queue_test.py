@@ -262,6 +262,64 @@ with sync_playwright() as p:
     P.pg.locator(".file-action", has_text="Rileggi il file").click()
     ok("1.79: «Rileggi il file» asks Moonraker to read it again, and says so", wait_until(lambda: state()["metascan_log"] == [B]) and wait_until(lambda: "Riletto" in P.pg.evaluate("() => document.body.innerText")), state().get("metascan_log"))
     P.close()
+    # ---- 1.201.22: with automatic_transition the dialog says what Moonraker does
+    mock.reset()
+    mock.set(queue_on=True, queue_state="paused", queue_automatic=True, printing=True)
+    P = Page(b, mock, 390, 844)
+    CUR[0] = P
+    P.goto("files", 2200)
+    long_press(P, "Benchy")
+    P.pg.locator(".file-action", has_text="Aggiungi alla coda").click()
+    dialog = P.pg.locator(".queue-add")
+    ok("1.201.22: during a print, an empty «paused» queue: the add makes it ready, so it prints when the printer is free", wait_until(lambda: "quando la stampante è libera" in dialog.inner_text()) and "in pausa" not in dialog.inner_text(), dialog.inner_text())
+    P.close()
+    mock.reset()
+    mock.set(queue_on=True, queue_state="ready", queue_automatic=True)
+    P = Page(b, mock, 390, 844)
+    CUR[0] = P
+    P.goto("files", 2200)
+    long_press(P, "Benchy")
+    P.pg.locator(".file-action", has_text="Aggiungi alla coda").click()
+    wait_until(lambda: "parte subito" in P.pg.locator(".queue-add").inner_text())
+    P.pg.locator(".queue-add__confirm").click()
+    ok("... «Add and print» on a free printer: the first copy starts", wait_until(lambda: "START" in state()["queue_log"] and queued() == []), (state()["queue_log"], queued()))
+    P.close()
+
+    # ---- 1.201.22: «Up» and «Down» set the list again from what Moonraker has now, not from a copy seconds old
+    job = lambda uid, name: {"filename": name, "job_id": "%010d" % uid, "time_added": time.time() - 600}
+    mock.reset()
+    mock.set(queue_on=True, queue_state="ready", queue_automatic=True, printing=True, queue=[job(1, B), job(2, C), job(3, V)])
+    P = Page(b, mock, 390, 844)
+    CUR[0] = P
+    P.goto("files", 2200)
+    wait_until(lambda: names(P) == [B, C, V])
+    mock.set(queue=[job(2, C), job(3, V)])   # Moonraker has started the first
+    P.pg.locator(".queue-row").nth(2).get_by_role("button", name="Su").click()
+    ok("1.201.22: a job Moonraker has started since does not come back with «Up»", wait_until(lambda: queued() == [V, C]), queued())
+    wait_until(lambda: names(P) == [V, C])
+    mock.set(queue=[job(3, V)])
+    posts = len(state()["queue_log"])
+    P.pg.locator(".queue-row").nth(1).get_by_role("button", name="Su").click()
+    ok("... a job no longer there: nothing is sent", wait_until(lambda: names(P) == [V]) and len(state()["queue_log"]) == posts and queued() == [V], (state()["queue_log"], queued()))
+    P.close()
+
+    # ---- 1.201.22: a file Moonraker has not read yet is asked again at the queue's next reading
+    mock.reset()
+    mock.set(queue_on=True, queue_state="paused", queue_automatic=True, queue=[job(1, V)], unscanned=[V])
+    P = Page(b, mock, 390, 844)
+    CUR[0] = P
+    P.goto("files", 2200)
+    wait_until(lambda: names(P) == [V])
+    meta = P.pg.locator(".queue-row__meta")
+    ok("1.201.22: a file not read yet shows «--»", meta.inner_text() == "--", meta.inner_text())
+    mock.set(unscanned=[])
+    ok("... its time comes at a later reading, and the total", wait_until(lambda: meta.inner_text() != "--" and "circa" in P.pg.locator(".queue-state").inner_text(), 25), meta.inner_text())
+    asked = []
+    P.pg.on("request", lambda r: "/server/files/metadata" in r.url and "Vase" in r.url and asked.append(r.url))
+    P.pg.wait_for_timeout(9000)
+    ok("... and once it has its answer it is not asked again", not asked, asked)
+    P.close()
+
     b.close()
 
 print("\n%d failure(s)" % len(FAILS) + (": " + ", ".join(FAILS) if FAILS else ""))

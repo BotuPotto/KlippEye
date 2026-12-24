@@ -561,6 +561,33 @@ for what, text in (("damaged", "junk"), ("another certificate's", other_key)):
         loads = False
     check("1.201.11: a key that is %s: the pair is made again" % what, loads and (os.stat(key).st_mode & 0o077) == 0)
 
+# 1.201.22: a new certificate that cannot be written (a full card) leaves the old pair serving, while it has not ended
+_run = https_relay.subprocess.run
+
+
+def _full_card(command, *a, **k):
+    if "req" not in command:
+        return _run(command, *a, **k)
+    if k.get("check"):
+        raise subprocess.CalledProcessError(1, command, stderr=b"No space left on device")
+    return subprocess.CompletedProcess(command, 1)
+
+
+for days, kept in ((30, True), (3650, True), (0, False)):
+    folder = tempfile.mkdtemp()
+    cert, key = https_relay.ensure_certificate(folder, names=["p"], addresses=[])
+    subprocess.run(["openssl", "req", "-x509", "-key", key, "-days", str(days or 1), "-subj", "/CN=old", "-out", cert], check=True, capture_output=True)
+    if not days:   # one that has ended: «req» takes no date in the past, «x509» does
+        subprocess.run(["openssl", "x509", "-in", cert, "-signkey", key, "-days", "-1", "-out", cert], check=True, capture_output=True)
+    old = open(cert).read()
+    https_relay.subprocess.run = _full_card
+    try:
+        got = https_relay.ensure_certificate(folder, names=["p"], addresses=[]) == (cert, key) and open(cert).read() == old
+    except subprocess.CalledProcessError:
+        got = False
+    https_relay.subprocess.run = _run
+    check("1.201.22: no new certificate can be written, the old one has %d days: %s" % (days, "it is served" if kept else "the error, as before"), got == kept)
+
 cert, key = https_relay.ensure_certificate(tempfile.mkdtemp(), names=["p"], addresses=[])
 with socket.socket() as probe:
     probe.bind(("127.0.0.1", 0))
@@ -602,6 +629,11 @@ def one(i):
 threads = [threading.Thread(target=one, args=(i,)) for i in range(12)]
 [t.start() for t in threads]
 [t.join() for t in threads]
+_throttle = access.Throttle()
+for _i in range(5):
+    _throttle.begin("10.0.0.9", now=1000.0)
+_left = _throttle.begin("10.0.0.9", now=1001.7)
+check("1.201.22: in the last second of the wait it says 2 seconds, never «1 seconds»", _left == 2, _left)
 check("1.147.0: 12 wrong passwords at the same moment after the wait: one is checked, the others told to wait", codes.count(401) == 1 and codes.count(429) == 11, codes)
 
 # --- 44: a slicer's connection test with the password on ---------------------------------------------------------------------

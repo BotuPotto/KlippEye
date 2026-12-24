@@ -331,7 +331,7 @@ def settings_now():
     return out
 
 def commands_now():
-    names = ["G28", "M84", "SAVE_CONFIG", "SET_GCODE_OFFSET", "QUERY_PROBE", "PARK_TEST", "SHAPER_CALIBRATE",
+    names = ([] if S.get("no_pause_resume") else ["PAUSE", "RESUME", "CANCEL_PRINT"]) + ["G28", "M84", "SAVE_CONFIG", "SET_GCODE_OFFSET", "QUERY_PROBE", "PARK_TEST", "SHAPER_CALIBRATE",
              "CLEAN_NOZZLE", "VAR_LUCI", "LUCI_ON", "LUCI_OFF", "SET_LED", "SET_PIN", "SET_LED_EFFECT", "STOP_LED_EFFECTS"] + S.get("extra_commands", [])
     if S["has_screws"]:
         names.append("SCREWS_TILT_CALCULATE")
@@ -722,6 +722,9 @@ def gcode_script():
     if failing:   # as Moonraker with Tornado 6.5.3: a message with a line break is «Unknown», the words stay in the traceback
         trace = "Traceback (most recent call last):\nmoonraker.utils.exceptions.ServerError: %s\n\n\nThe above exception was the direct cause of the following exception:\n..." % failing
         return jsonify(error={"code": 400, "message": "Unknown" if "\n" in failing else failing, "traceback": trace}), 400
+    if S.get("light_proxy_gives_up") and cmd in ("LUCI_ON", "LUCI_OFF"):   # the proxy's own 502 after its wait, Klipper still busy
+        time.sleep(S["light_proxy_gives_up"])
+        return jsonify(error="Moonraker did not answer in time"), 502
     light_macro(script)
     if cmd == "M84":
         S["homed"] = ""
@@ -1996,15 +1999,22 @@ def job_queue_job():
         S["queue_ids"] += 1
         S["queue"].append({"filename": name, "job_id": "%010X" % S["queue_ids"], "time_added": time.time()})
     S["queue_log"].append(("RESET:" if body.get("reset") else "ADD:") + ",".join(body.get("filenames", [])))
+    if S["queue_automatic"] and not S.get("queue_held") and (S["printing"] or S["paused"]):   # job_queue.py, queue_job: an add during a print makes it «ready»
+        S["queue_state"] = "ready"
     return jsonify(result=queue_status())
 @app.route("/server/job_queue/<action>", methods=["POST"])
 def job_queue_action(action):
     if not S["queue_on"]: return jsonify(error={"code": 404, "message": "Not Found"}), 404
-    if action == "pause": S["queue_state"] = "paused"
-    elif action == "start":
-        S["queue_state"] = "ready"
-        if not S["queue_automatic"] and S["queue"] and not S["printing"]:   # one job, only when the printer is free
+    if action == "pause": S["queue_state"] = "paused"; S["queue_held"] = True
+    elif action == "start":   # job_queue.py, start_queue and _pop_job: on a free printer the first job starts
+        S["queue_held"] = False
+        if not S["queue"]:
+            S["queue_state"] = "paused"
+        elif not (S["printing"] or S["paused"]):
             S["queue"].pop(0); S["printing"] = True
+            S["queue_state"] = "ready" if S["queue"] and S["queue_automatic"] else "paused"
+        else:
+            S["queue_state"] = "ready" if S["queue_automatic"] else "paused"
     elif action == "jump":
         uid = request.args.get("job_id", "")
         S["queue"] = [j for j in S["queue"] if j["job_id"] == uid] + [j for j in S["queue"] if j["job_id"] != uid]

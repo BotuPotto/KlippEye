@@ -184,6 +184,7 @@ function ZOffsetPage() {
   const parsed = slots.filter((text) => text.trim() !== "").map(parseStepText);
   const problem = parsed.length === 0 ? tx("Write at least one value.") : parsed.includes(null) ? tx("Every value goes from 0.001 to 1 mm.") : new Set(parsed).size !== parsed.length ? tx("Two values are the same.") : "";
   const timer = useRef(0);
+  const typed = useCommitOnLeave((values) => update((draft) => (draft.zOffset.steps = values))); // 1.201.22: the menu closed before the pause
 
   // another device changed the steps: take them (our own change, sorted, must not shuffle the fields while typing)
   const ours = problem ? null : cleanZSteps(parsed).join("|");
@@ -198,7 +199,9 @@ function ZOffsetPage() {
     setSlots(next);
     const values = next.filter((item) => item.trim() !== "").map(parseStepText);
     clearTimeout(timer.current);
-    if (values.length && !values.includes(null) && new Set(values).size === values.length) timer.current = setTimeout(() => update((draft) => (draft.zOffset.steps = values)), SETTINGS_TYPING_MS);
+    const valid = values.length > 0 && !values.includes(null) && new Set(values).size === values.length;
+    typed.type(valid ? values : null);
+    if (valid) timer.current = setTimeout(typed.save, SETTINGS_TYPING_MS);
   };
   useEffect(() => () => clearTimeout(timer.current), []);
   const isDefault = steps.join("|") === SETTINGS_DEFAULTS.zOffset.steps.join("|");
@@ -227,6 +230,7 @@ function ZOffsetPage() {
               onChange: (event) => edit(index, event.target.value),
               onBlur: () => {
                 clearTimeout(timer.current);
+                typed.type(null);
                 if (!problem) {
                   update((draft) => (draft.zOffset.steps = parsed));
                   setSlots(pad(cleanZSteps(parsed)));

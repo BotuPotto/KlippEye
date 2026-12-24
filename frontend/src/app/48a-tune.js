@@ -117,10 +117,12 @@ function TuneRow({ row, value, onSend }) {
   const [draft, setDraft] = useState(null); // { value, text, sent } while the person changes it
   const timer = useRef(null);
   const hold = useRef(null);
+  const waiting = useRef(null); // the script that goes when the taps stop, or when the row leaves the page before that
   useEffect(
     () => () => {
       clearTimeout(timer.current);
       clearTimeout(hold.current);
+      if (waiting.current) onSend(waiting.current);
     },
     [],
   );
@@ -132,8 +134,10 @@ function TuneRow({ row, value, onSend }) {
   const shown = draft ? draft.value : value;
   const send = (next) => {
     clearTimeout(timer.current);
+    waiting.current = row.send(next);
     timer.current = setTimeout(() => {
-      onSend(row.send(next));
+      onSend(waiting.current);
+      waiting.current = null;
       setDraft((current) => current && { ...current, sent: true });
       clearTimeout(hold.current);
       hold.current = setTimeout(() => setDraft((current) => (current && current.sent ? null : current)), TUNE_HOLD_MS);
@@ -184,7 +188,7 @@ function TuneRow({ row, value, onSend }) {
           onKeyDown: (event) => {
             if (event.key === "Enter") event.target.blur();
             if (event.key === "Escape") {
-              setDraft(null);
+              flushSync(() => setDraft(null)); // before the blur, which sends what is typed
               event.target.blur();
             }
           },

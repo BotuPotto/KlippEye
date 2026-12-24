@@ -72,7 +72,8 @@ def with_update_channel(conf, channel):
 def _read_moonraker_conf():
     r = requests.get(host.MOONRAKER_URL + "/server/files/config/moonraker.conf", timeout=8)
     r.raise_for_status()
-    return r.text
+    # 1.201.22: Moonraker names no encoding and `requests` guesses wrong for one accented letter: a file that is not UTF-8 is refused
+    return r.content.decode("utf-8")
 
 
 def _print_state():

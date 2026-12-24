@@ -310,6 +310,13 @@ function usePrintControls(state) {
   const [confirmingCancel, setConfirmingCancel] = useState(false);
   const [pauseSent, setPauseSent] = useState(""); // the word the Pause / Resume button shows while its command is out
   const [cancelSent, setCancelSent] = useState(false);
+  const { commands } = usePrinterCapabilities();
+  // 1.201.22: Klipper answers «ok» to a command it does not know (no [pause_resume], no macro): say why, send nothing
+  const missing = (command) => {
+    if (!Object.keys(commands).length || command in commands) return false; // no list yet: it goes out
+    toast.notice(MISSING_TEXTS.pause_resume(), 5000);
+    return true;
+  };
   const printing = state === "printing" || state === "paused";
   useEffect(() => {
     if (!printing) setCancelSent(false);
@@ -331,16 +338,17 @@ function usePrintControls(state) {
   }, [state]);
 
   const togglePause = async () => {
-    if (pauseSent || Date.now() < pauseQuiet.current) return;
+    const command = state === "paused" ? "RESUME" : "PAUSE";
+    if (pauseSent || Date.now() < pauseQuiet.current || missing(command)) return;
     const mine = ++pauseAsk.current;
     setPauseSent(state === "paused" ? tx("Resuming…") : tx("Pausing…"));
-    await sendOrTell(() => sendGcode(state === "paused" ? "RESUME" : "PAUSE"));
+    await sendOrTell(() => sendGcode(command));
     if (mine === pauseAsk.current) pauseDone(); // any answer frees it, a «still working» one too
   };
 
   const cancelPrint = async () => {
     setConfirmingCancel(false);
-    if (cancelSent || cancelLocked.current) return;
+    if (cancelSent || cancelLocked.current || missing("CANCEL_PRINT")) return;
     cancelLocked.current = true;
     setCancelSent(true);
     if (await sendOrTell(() => sendGcode("CANCEL_PRINT"))) toast.notice(tx("CANCEL_PRINT sent"), CANCEL_TOAST_MS);

@@ -72,6 +72,14 @@ class Camera(BaseHTTPRequestHandler):
             self.end_headers()
             self.wfile.write(JPEG)
             return
+        if self.path.startswith("/nosignal"):   # ustreamer with its camera unplugged: a «NO SIGNAL» picture, 200, and this header
+            self.send_response(200)
+            self.send_header("Content-Type", "image/jpeg")
+            self.send_header("Content-Length", str(len(JPEG)))
+            self.send_header("X-UStreamer-Online", self.path.split("=")[1])
+            self.end_headers()
+            self.wfile.write(JPEG)
+            return
         self.send_response(200)
         # /mjpeg says what it is; /endless is a stream that calls itself a jpeg
         self.send_header("Content-Type", "multipart/x-mixed-replace;boundary=f" if self.path.startswith("/mjpeg") else "image/jpeg")
@@ -88,6 +96,16 @@ cam = ThreadingHTTPServer(("127.0.0.1", 0), Camera)
 threading.Thread(target=cam.serve_forever, daemon=True).start()
 base = "http://127.0.0.1:%d" % cam.server_address[1]
 check("1.148.0: a photo address answers with the photo", kb.monitor.fetch_picture(base + "/photo", 2).content == JPEG)
+for said in ("false", "False"):
+    try:
+        kb.monitor.fetch_picture(base + "/nosignal?online=" + said, 2)
+        error = None
+    except requests.RequestException as e:
+        error = e
+    check("1.201.22: a streamer that says its camera is offline (%s) gives no photo" % said, str(error) == "the camera is not connected", error)
+check("... one that says it is online does", kb.monitor.fetch_picture(base + "/nosignal?online=true", 2).content == JPEG)
+_tried = kb.app.test_client().post("/api/camera/snapshot", json={"url": base + "/nosignal?online=false"})
+check("... and «Try» on the cameras page says so", _tried.status_code == 502 and "the camera is not connected" in _tried.get_json().get("error", ""), (_tried.status_code, _tried.get_json()))
 for path, why in (("/mjpeg", "a multipart stream is refused"), ("/endless", "an endless answer is cut at a size")):
     started, error = time.time(), None
     try:

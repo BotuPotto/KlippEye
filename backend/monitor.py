@@ -184,6 +184,9 @@ def fetch_picture(url, timeout=4):
     with requests.get(url, timeout=timeout, stream=True, headers=headers, allow_redirects=not headers) as answer:   # the token never follows a redirect
         if answer.headers.get("Content-Type", "").lower().startswith("multipart/"):
             raise requests.RequestException("this is a video stream, not a photo address")
+        # 1.201.22: ustreamer with its camera unplugged keeps answering 200 with a «NO SIGNAL» picture
+        if answer.headers.get("X-UStreamer-Online", "").lower() == "false":
+            raise requests.RequestException("the camera is not connected")
         pieces, size = [], 0
         for piece in answer.iter_content(65536):
             pieces.append(piece)

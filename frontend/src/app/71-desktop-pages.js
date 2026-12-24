@@ -395,7 +395,7 @@ function DesktopConfigPage({ onEditFile, onViewImage, editor, editing }) {
    System
    ------------------------------------------------------------------------- */
 function DesktopSystemPage({ controller, aiMonitor, onEditFile }) {
-  const { data, reload, checkForUpdates } = useSystemData();
+  const { data, reload, checkForUpdates, checking } = useSystemData();
   return h(
     "div",
     { className: "desk-system" },
@@ -411,7 +411,7 @@ function DesktopSystemPage({ controller, aiMonitor, onEditFile }) {
             h(HostCard, { data, onRefresh: reload }),
             h(McuCard, { data }),
             h(PeripheralsCard),
-            h(UpdatesCard, { data, controller, onCheck: checkForUpdates }),
+            h(UpdatesCard, { data, controller, onCheck: checkForUpdates, checking, onRetry: reload }),
             h(PluginPagesCard),
           )
         : h(LoadingCard, { label: tx("System"), text: tx("Loading...") }),

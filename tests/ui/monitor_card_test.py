@@ -104,6 +104,13 @@ with sync_playwright() as p:
     ok("1.188.1: a long status line is on one line", box["h"] < box["l"] * 1.6, box)
     ok("1.188.1: the status line is in Italian, not cut", "14:05" in box["text"] and "IA:" in box["text"], box)
     P.close()
+    # 1.201.22: the panel of the red badge says the monitor is on for every status of a print being watched
+    for status in ("AI: CANCEL - spaghetti", "cooldown 40s", "local model: PAUSE proposed (85%)"):
+        P = panel(b, printing=True, detector_status=status)
+        said = P.pg.locator("[data-ai-panel]").inner_text()
+        ok("1.201.22: «%s»: monitoring on, printing" % status, "Monitoraggio attivo" in said and "In attesa di una stampa" not in said, said[:300])
+        P.close()
+
     b.close()
 
 print("%d FAIL" % len(FAILS))

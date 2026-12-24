@@ -1,5 +1,22 @@
 # Changelog
 
+## 1.201.22
+
+Fixes found while reviewing the last releases.
+
+- Without `[pause_resume]` in printer.cfg, Pause, Resume and Cancel now say what is missing. Klipper answers «ok» to a command it does not know, so the buttons seemed to work.
+- With `automatic_transition` in the print queue, «Add and print» on a free printer starts the print, and during a print the dialog says the file prints when the printer is free. Moving a job up or down no longer brings back one that has already started, and a file Moonraker has not read yet gets its time and thumbnail at the next reading.
+- What you type is kept when you leave at once: the Tune values, the console lines of the filament buttons, a Z-offset step and a colour. Escape in a Tune value or in a fan's number puts the old one back and sends nothing.
+- A refused command tapped twice shows only the refusal. Two quick taps on the same step of the manual probe move twice.
+- The power menu no longer offers Klipper's own helper when it is spelled `klipper-mcu`, and it warns before restarting a second Klipper (`klipper-1`, `klipper-voron`) during a print. While the dashboard does not yet know whether a print is running, it asks first.
+- A light that runs a slow macro no longer says «Cannot switch the light» while Klipper is still working on it.
+- A streamer whose camera is unplugged now counts as no photo, so the AI monitor does not judge its «NO SIGNAL» picture.
+- Saving the update channel no longer changes accented letters in `moonraker.conf`. A file that is not UTF-8 is left as it is, with an error.
+- A command sent through `/api/gcode` that takes more than a few seconds, like homing, is waited for.
+- With a full memory card, HTTPS keeps the certificate it has when a new one cannot be made.
+- The AI badge stays on «monitoring» during the pauses between checks and after a verdict.
+- On a computer, the Updates card shows that a check is running and offers «Retry» when it cannot read the versions.
+
 ## 1.201.21
 
 KlippEye works with printers set up differently.

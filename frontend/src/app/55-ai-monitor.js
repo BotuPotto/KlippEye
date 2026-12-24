@@ -91,7 +91,7 @@ function detectorStatusText(status) {
 function describeDetector(json) {
   const stats = json.stats || {};
   const status = stats.status || "";
-  const printing = /^(scanning|TRIGGERED)/.test(status);
+  const printing = stripKind(json.enabled, status) === "watching"; // 1.201.22: cooldown, «AI: …» and the rest are a print too
   const idle = /^idle/.test(status);
   const realStarted = json.real_print_started !== undefined ? json.real_print_started : stats.real_print_started;
 

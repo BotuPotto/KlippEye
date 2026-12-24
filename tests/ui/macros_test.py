@@ -195,6 +195,22 @@ with sync_playwright() as p:
     P.pg.screenshot(path=out + "/desktop.png")
     P.close()
 
+    # ---- 1.201.22: a colour on the wheel, or a Z-offset step, then the menu closed at once: kept
+    P = fresh(b, db={"klippeye/settings": {"_t": 5, "language": "it", "macros": {"mode": "groups", "groups": [{"id": "calib", "name": "Calibrazioni", "color": "#ff0000", "show": {"standby": True, "printing": True, "paused": True}, "macros": ["PARK_TEST"]}]}}})
+    P.pg.locator('[data-macro-card="calib"] button[aria-label="Gestisci le macro"]').click()
+    P.pg.wait_for_selector(".drawer"); P.settle(400)
+    hexf = P.pg.locator('.macro-group-edit[data-group-id="calib"] .color-wheel__hex')
+    hexf.fill("#12ab34")
+    close_drawer(P)
+    ok("1.201.22: a colour code typed and the menu closed at once: saved", wait_until(lambda: stored()["groups"][0]["color"] == "#12ab34"), stored()["groups"][0]["color"])
+    P.pg.click('button[aria-label="Impostazioni"]'); P.pg.wait_for_selector(".drawer"); P.settle(450)
+    P.pg.locator('.set-entry[data-page="motion"]').click(); P.settle(700)
+    P.pg.get_by_label("Passo 1", exact=True).fill("0,02")
+    P.pg.keyboard.press("Escape")
+    steps = lambda: (json.loads(urllib.request.urlopen(mock.base + "/__mock/db").read())["db"]["klippeye/settings"].get("zOffset") or {}).get("steps") or [None]
+    ok("... a Z-offset step typed, then Escape: saved", wait_until(lambda: steps()[0] == 0.02), steps())
+    P.close()
+
     b.close()
 
 print("\n%d failure(s)" % len(FAILS) + (": " + ", ".join(FAILS) if FAILS else ""))
