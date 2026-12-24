@@ -173,6 +173,12 @@ class MqttClient:
         if sock:
             try:
                 sock.sendall(packet(0xE0))
+                # closed with an answer still unread, the socket is reset and what was just sent is lost: read to the end first
+                sock.shutdown(socket.SHUT_WR)
+                sock.settimeout(1)
+                until = time.monotonic() + 1
+                while sock.recv(4096) and time.monotonic() < until:
+                    pass
             except OSError:
                 pass
             try:

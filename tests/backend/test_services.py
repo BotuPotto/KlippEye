@@ -888,6 +888,7 @@ check("... a 200 passes unchanged", _ok.status_code == 200 and _ok.data == b'{"r
 import printer_lights as _pl  # noqa: E402
 import mqtt_bridge as _mb  # noqa: E402
 import mqtt_client as _mq  # noqa: E402
+import select  # noqa: E402
 try:
     _mq.read_packet(__import__("io").BytesIO(b"\x30\xff\xff\xff\x7f" + b"\x00" * 100))  # a length of 268 MB
     _big = False
@@ -1053,6 +1054,19 @@ _go.set()
 wait_for(lambda: len(_sent) == 3, 5)
 check("... and runs after it", _sent == ["LUCI_OFF", "pause", "pause"], _sent)
 _br.stop()
+_broker.close()
+
+_broker = FakeBroker()
+_cl = _mq.MqttClient("127.0.0.1", _broker.port, will=("k/availability", "offline", True), subscriptions=["k/command"])
+_cl.connect_once()
+select.select([_cl.sock], [], [], 5)  # the answer to the subscription is there, and nobody reads it
+for _n in range(20):
+    _cl.publish("k/%d" % _n, "x", retain=True)
+_cl.publish("k/availability", "bye", retain=True)
+_cl.stop()
+wait_for(lambda: "k/availability" in _broker.retained, 5)
+check("1.202.0: closed with an answer of the broker unread: all that was sent before gets there, and no last will",
+      len(_broker.retained) == 21 and _broker.retained["k/availability"] == b"bye", _broker.retained)
 _broker.close()
 
 _go, _started, _now = _th.Event(), [], {"print_stats": {"state": "printing"}}
