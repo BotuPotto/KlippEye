@@ -27,7 +27,7 @@ A dashboard and AI print monitor for **Klipper** printers, made to run on the pr
 | Android app | `android/` | A full-screen WebView on the dashboard with push notifications, downloads, addresses (home / VPN), HTTPS pinning, in-app updates. Own version in `android/VERSION`; GitHub builds the APK, uploads it to the release `app-v<version>` and writes `apk/version.json` (never by hand); the Raspberry downloads the APK from there the first time a phone asks (1.197.0). |
 | Install / update | `scripts/install.sh`, `scripts/repair.sh`, `scripts/klippeye`, `systemd/` | Install once as the normal user (never root); `repair.sh` runs at every start and fixes a damaged install; the `klippeye` command (diagnose, benchmark, web, …). Updates come through **Moonraker's update manager** (git): channel **stable** (tagged releases) or **dev** (every commit of `main`). The service must keep the name `klippeye`. |
 | Local model | `models/base/` (+ `ml/` to train it) | MobileNetV3-Small, ONNX, run by OpenCV DNN on the Pi. |
-| CI | `.github/workflows/` | `tests.yml` (Tests, ~1 h, every job installs the Pi's package versions pinned in `ci/requirements-pi.txt`: backend/notifier/app CI/frontend build, local model training chain, Android compile, install & updates on a simulated Raspberry, dashboard in the browser), `release.yml` (tags `vX.Y.Z` after a merge whose tests pass on main), `app.yml` (APK). The install and update test (`tests/e2e/`) is a job of `tests.yml`, so a release waits for it (1.155.0). |
+| CI | `.github/workflows/` | `tests.yml` (Tests, ~1 h, every job installs the Pi's package versions pinned in `ci/requirements-pi.txt`: backend/notifier/app CI/frontend build (three times, with the versions of Debian 11, 12 and 13: `ci/requirements-debian11.txt`, `-pi.txt`, `-debian13.txt`), local model training chain, Android compile, install & updates on a simulated Raspberry, dashboard in the browser), `release.yml` (tags `vX.Y.Z` after a merge whose tests pass on main), `app.yml` (APK). The install and update test (`tests/e2e/`) is a job of `tests.yml`, so a release waits for it (1.155.0). |
 
 On a printer: program in `~/klippeye`, the person's data in `~/printer_data/klippeye/` (settings `monitor.json`,
 `ai.json` mode 600 with the AI keys, recordings, alerts, `personal/`, `camera.json`, …). Updates replace only the program.
@@ -302,8 +302,11 @@ Status only. The history of every change is in `CHANGELOG.md` and in the plans; 
 - **Full audit of 22 Dec** (`docs/audits/2026-12-22-full-audit.md`, plan `docs/superpowers/plans/2026-12-22-full-audit-fixes.md`):
   105 findings (81 to 105 came while fixing), most of them seen on a simulated printer with the real Klipper and Moonraker (5 Must: the cameras page never
   saves on a real Moonraker, the local model never judges alone while the picture moves, five AI services with retired
-  models, a saved input shaper undone by SAVE_CONFIG, «Time left» cut on every phone). 20 tasks and one optional (O1, hide
-  the command buttons from guests); the owner asked on 22 Dec for all of them to be applied. The plan's table says which are done.
+  models, a saved input shaper undone by SAVE_CONFIG, «Time left» cut on every phone). All 20 tasks done (1.201.2 to
+  1.201.21, app 1.10.5), final-review fixes 1.201.22. O1 (hide the command buttons from guests) starts only when he names
+  it. The small things left on purpose are listed at the end of the plan. Not checked: a real Raspberry, phone, iPhone or
+  screen reader; Home Assistant itself (a real mosquitto broker was used); real answers of the AI services; the dashboard
+  inside the app (the simulated Android's web view stops at start with any page).
 - **Full audit of 17 Dec** (`docs/audits/2026-12-17-full-audit.md`, plan `docs/superpowers/plans/2026-12-17-full-audit-fixes.md`):
   70 findings (7 Must: the monitor blind when the online AI is unreachable, an unconfirmed CANCEL on a paused print, the
   camera behind the password on port 80, a guest SSRF, unlimited request bodies, the Kaggle notebook on a branch without
@@ -417,6 +420,11 @@ Status only. The history of every change is in `CHANGELOG.md` and in the plans; 
 - CI's Chromium has no hyphenation dictionaries and draws text in DejaVu Sans, wider than local fonts. A check that
   something fits opens its `Page` (`tests/ui/lib.py`) with `wide_font=True`, which draws the page that way (it breaks the
   Outfit brand check; ignore that one). Never clamp a name that must stay whole.
+- CI's browser is older than the local one (Chromium 141, `playwright` 1.56.0 in `tests.yml`, against 1.63.0): when the
+  focused box becomes disabled it sends no `blur` or `focusout`. Old phones do the same, so a box that sends its value on
+  leaving must not wait for that event when it is locked.
+- The service started from a checkout with uncommitted work puts the program files back (`scripts/repair.sh`): start it
+  from a copy.
 - A JS name used only through a spread (`...NAME`) looks unused to a search: build and load the page before calling
   dashboard code dead.
 - `tests/ui/traffic_test.py` sits near its 5.0 req/s idle limit: a new card must not poll; read once or on a WebSocket event.
@@ -429,8 +437,10 @@ Status only. The history of every change is in `CHANGELOG.md` and in the plans; 
   with the printer idle (1.175.0); real Telegram, Discord, Pushover, Gotify and encrypted e-mail (STARTTLS/SSL) sends
   (tested only against fakes); the 3D G-code view with a large file on a phone; install on a real Arch or Fedora system.
 - The nl, cs, ja and tr translations (1.173.0) are machine-made: a native reader should check the tone.
-- After updating: run the camera check from the calibration page once (an old «moved» state switches masks and zones off
-  until a good look); on port 80, run `klippeye web main` once.
+- After updating to 1.201.22: on port 80 run `klippeye web main` once (the site file changed: `/printer/` goes through
+  KlippEye); with HTTPS on, the certificate is new: accept it in the browser, and in the app open Addresses and save;
+  install app 1.10.5 when it asks (a printer removed with an older app keeps notifying: add it and remove it again). Run
+  the camera check from the calibration page once (an old «moved» state switches masks and zones off until a good look).
 - On GitHub (Claude can push, open and merge PRs, but cannot delete branches or read or set secrets: the proxy blocks it;
   the owner agreed on 16 Dec that Claude does it through his browser once his PC is linked): check that
   `KLIPPEYE_CHIAVE_PASSWORD` is random (else a new key with the workflow's `new_key`), delete the secret `VZBOT_CHIAVE_PASSWORD`, decide where the app's
@@ -445,4 +455,4 @@ Status only. The history of every change is in `CHANGELOG.md` and in the plans; 
 
 ### Open PRs
 Check with `gh api "repos/BotuPotto/KlippEye/pulls?state=open" --jq '.[]|"\(.number) \(.head.ref) \(.title)"'`; a
-stacked PR says «Built on #N» on its first line. Update this line in any PR that opens or closes others. At the time of writing (22 Dec, 1.201.1): none is open besides the one of this note.
+stacked PR says «Built on #N» on its first line. Update this line in any PR that opens or closes others. At the time of writing (24 Dec, 1.201.22): none is open besides the one of this note.

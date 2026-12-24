@@ -39,7 +39,7 @@ to 91 and 93 are task 20.
 | 18. Documents and `ml/` runbooks | docs | 61, 62, 77, 80 | done (1.201.19, branch claude/optimistic-cannon-4arvod) |
 | 19. Leftover code | dashboard | 79, 82 | done (1.201.20, branch claude/optimistic-cannon-4arvod) |
 | 20. Printers different from the owner's | dashboard, backend | 85, 86, 87, 88, 89, 90, 91, 93 | done (1.201.21, branch claude/optimistic-cannon-4arvod) |
-| Final review of the whole change | all | | todo |
+| Final review of the whole change | all | | done (1.201.22, branch claude/optimistic-cannon-4arvod) |
 | O1. Hide the command buttons from guests (optional, only when the owner names it) | dashboard | «owner's call» | |
 
 ## Global Constraints
@@ -648,3 +648,45 @@ the files whose header comments name old pages, the hidden empty blocks of findi
 - [ ] The whole suite, the install test, the simulated printer: each finding from 1 to 91 checked again where it was seen.
 - [ ] One review of the whole change by a fresh reviewer (opus); its fixes in one last release.
 - [ ] CLAUDE.md section 8: this plan's line, the open PRs line, what was not checked on real hardware.
+
+## Left on purpose
+
+Small things seen while working and left as they are: each needs a rare coincidence, or changes nothing on a print. None moves
+the printer by itself or hides a monitor that does not see.
+
+**Monitor and learning**
+- With 3 to 9 judged prints, «right N%» can rest on a single print kept out for the test.
+- A print split in two by a restart, or recorded from the middle, counts as two.
+- An alert that arrives while an ended recording is open shows when it is opened again.
+
+**Commands and pages**
+- What Klipper answers more than 10 s after a command (a G28 that fails late) is only in the console.
+- On port 80, when Moonraker restarts while the tab is hidden, a queue already on screen keeps the old setting until the page is left.
+- With Moonraker frozen, not stopped, the System cards say «Loading» for about 27 s.
+- An old print deleted from elsewhere leaves an open history at its next change.
+- The editor follows a rename only when it is made from the same page; a file deleted and put back stays «deleted» in its open editor.
+- A browser set in English drops a comma typed in a number box.
+- Escape with «Delete the key?» open goes back a page instead of closing the question.
+- A negative length in the filament macros does not move, and does not say so.
+- Two arrow keys held together on a fan slider can send a second command. A finger still on the slider when the fans lock sends its value when lifted.
+- A camera page of the printer that sends the browser elsewhere, or takes over 8 s, reads «Camera not reachable».
+
+**MQTT**
+- A light pressed during a long pause holds the reading of MQTT up to 15 s.
+
+**Installation, port 80 and HTTPS**
+- `klippeye web main` run for a second printer serves the first one.
+- A location that comes from an nginx `include` file is copied without being checked.
+- With another program on port 443, `klippeye web main` runs again at each start.
+- A power cut between the last two steps of an update leaves git without its index: `klippeye update --force` puts it right.
+- A personal model made with an older `ml/train.py` does not load on Debian 11.
+
+**App**
+- Removing a printer in the very moment it answers can leave «connected» on it until the next start.
+- «Restore the initial values» also empties the app's list of printers.
+- Two messages of one topic in the same second can show the first one again, once, after a restart.
+
+**Texts, look and tests**
+- `i18n.py` would refuse a new English text made only of «note»; one Portuguese form («está a pôr») slips through its rule.
+- At 320 px, in Dutch with the look Phosphor, two tab names are 1 px apart.
+- The check that every figure fits its box runs in 5 of the 14 languages. Moving a newly trained model into place (`ml/train.py`) has no test.
