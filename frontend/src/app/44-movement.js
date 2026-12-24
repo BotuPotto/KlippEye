@@ -222,6 +222,7 @@ function JogPad({ onJog, onHomeAll, onPark, steps = MOTION_BASE_STEPS }) {
       release();
     },
     onBlur: () => {
+      if (!keyHeld.current) return; // a finger's hold goes on: its release must still know it was held
       keyHeld.current = false;
       stopTimer();
     },
@@ -338,7 +339,7 @@ function ZControls({ onJog, steps = MOTION_BASE_STEPS, zMoves = null }) {
   const { up, down } = zButtons(steps, zMoves);
   const compact = steps.length > 2;
   const button = (spec) =>
-    h("button", { key: spec.label, disabled: !zMoves, onClick: () => onJog("Z", spec.delta), onKeyDown: noKeyRepeat, title: "Z" + signed(spec.delta), "data-z": signed(spec.delta), className: cx("z-btn", spec.big && "z-btn--big", compact && "z-btn--compact") }, spec.label);
+    h("button", { key: spec.label, disabled: !zMoves, onClick: () => onJog("Z", spec.delta), title: "Z" + signed(spec.delta), "data-z": signed(spec.delta), className: cx("z-btn", spec.big && "z-btn--big", compact && "z-btn--compact") }, spec.label);
   return h(
     "div",
     { className: "flex flex-col items-center gap-2 z-controls", "data-z-moves": zMoves || "" },
@@ -413,7 +414,7 @@ function MovementCard({ position, homedAxes, motion, bedTools, lockReason }) {
       "div",
       { className: "grid grid-cols-4" },
       HOME_BUTTONS.map((spec) =>
-        h("button", { key: spec.axes, onClick: () => motion.homeAxes(spec.axes), onKeyDown: noKeyRepeat, className: "home-btn" }, h(Icons.House, { size: 18 }), h("span", null, tx("Home {axes}", { axes: spec.axes }))),
+        h("button", { key: spec.axes, onClick: () => motion.homeAxes(spec.axes), className: "home-btn" }, h(Icons.House, { size: 18 }), h("span", null, tx("Home {axes}", { axes: spec.axes }))),
       ),
     ),
     h(MovementActions, { motion, bedTools, lockReason }),

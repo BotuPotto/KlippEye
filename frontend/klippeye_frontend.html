@@ -2179,6 +2179,9 @@ body.is-pulling { overscroll-behavior-y: none; }
   padding: 12px 16px;
   border: 0;
   font: inherit;
+  letter-spacing: inherit;
+  line-height: inherit;
+  text-shadow: inherit; /* a button drops the look's glow and spacing */
   color: inherit;
   text-align: left;
   background: var(--oui-surface-2);
@@ -5208,6 +5211,7 @@ html:not([data-mode="light"]) .look-choice__preview--paper > span:first-child { 
 .drawer__placeholder { align-items: center; justify-content: center; color: var(--oui-text-3); text-align: center; }
 .set-entry.is-active { background: var(--oui-accent-soft); }
 .set-entry.is-active .oui-row__name { color: var(--oui-accent-text); }
+.set-entry.is-active .oui-row__meta { color: var(--oui-text-2); } /* 1.201.17: the third grey reads 4.44 to 1 on the tint */
 
 /* ---- 1.66: the cards' layout, a drawing of the page (59o-appearance.js LayoutEditor) ---- */
 .layout-board { display: grid; gap: 12px; }
@@ -6611,7 +6615,7 @@ html[data-look="dusk"] .oui-progress__bar:not(.oui-progress__bar--ok, .oui-progr
 }
 :is(html[data-look="block"], html[data-look="visor"], html[data-look="phosphor"]) .light-group.is-split > * { box-shadow: none; } /* the group has the outline, not its halves */
 html[data-look="block"] .header-btn--danger { box-shadow: var(--oui-look-ring); }
-html[data-look="block"] :where(button:disabled) { box-shadow: inset 0 0 0 2px var(--oui-block-ink); } /* a button that cannot be pressed does not stand up */
+html[data-look="block"] :where(button:disabled:not(.fan-step)) { box-shadow: inset 0 0 0 2px var(--oui-block-ink); } /* a button that cannot be pressed does not stand up */
 
 /* ============================================================================
    95 · THE SYSTEM'S HIGH-CONTRAST MODE (1.201.17)
@@ -6620,7 +6624,7 @@ html[data-look="block"] :where(button:disabled) { box-shadow: inset 0 0 0 2px va
    ========================================================================== */
 
 @media (forced-colors: active) {
-  .oui-switch, .oui-switch__knob, .slider, .slider__fill, .slider__handle, .oui-progress, .oui-progress__bar, input[type="range"] { forced-color-adjust: none; }
+  .oui-switch, .oui-switch__knob, .slider, .slider__fill, .slider__handle, .oui-progress, .oui-progress__bar, .maintenance-row__bar, .home-ai__bar, .gcode-loading__bar, .printer-tile__bar, input[type="range"] { forced-color-adjust: none; }
   button, [role="button"]:not(path) { border: 1px solid ButtonText !important; } /* the components say border: 0 */
   :is([aria-pressed="true"], [aria-checked="true"], [aria-selected="true"], [aria-current], .is-selected) { outline: 2px solid Highlight; outline-offset: -2px; }
 }
@@ -12229,8 +12233,6 @@ const progressStyle = (percent) => ({ transform: "scaleX(" + Math.max(0, Math.mi
 
 /** 1.201.17: what a screen reader says of a progress bar. */
 const progressAria = (percent, name) => ({ role: "progressbar", "aria-label": name, "aria-valuemin": 0, "aria-valuemax": 100, "aria-valuenow": Math.round(Math.max(0, Math.min(100, Number(percent) || 0))) });
-/** 1.201.17: on a button that moves the printer, a key held down counts once, as a finger does. */
-const noKeyRepeat = (event) => event.repeat && event.preventDefault();
 
 /* ---------------------------------------------------------------------------
    Layout primitives (look: css/15-surfaces.css and css/16-controls.css)
@@ -14361,7 +14363,7 @@ function PrinterTile({ label, host, peek, self, onOpen }) {
       h("span", { className: "printer-tile__name" }, label, self && h("span", { className: "printer-tile__self" }, tx("This printer"))),
       h("span", { className: cx("oui-badge", "oui-badge--" + badge.tone) }, badge.text),
     ),
-    busy && h("span", { className: "printer-tile__bar" }, h("span", { className: "printer-tile__fill", style: { width: Math.round(peek.progress * 100) + "%" } })),
+    busy && h("span", { className: "printer-tile__bar", ...progressAria(peek.progress * 100, tx("Progress")) }, h("span", { className: "printer-tile__fill", style: { width: Math.round(peek.progress * 100) + "%" } })),
     peek && peek.ok && peek.filename && h("span", { className: "printer-tile__file" }, peek.filename),
     peek && peek.ok && h("span", { className: "printer-tile__temps" }, [temp(peek.extruder, tx("Nozzle")), temp(peek.bed, tx("Bed"))].filter(Boolean).join(" · ")),
     host && h("span", { className: "printer-tile__host" }, host),
@@ -14695,6 +14697,18 @@ function useTabSwipe({ enabled, tab, tabs, onSelect }) {
       document.body.classList.remove("is-tab-swiping", "is-tab-swipe-back");
     };
   }, [enabled]);
+}
+
+/* ---------------------------------------------------------------------------
+   A key held down counts once on a button (1.201.17), as a finger does: Enter repeats, Space already presses only
+   when it is let go. One rule for every button, so that holding Enter cannot queue moves or extrusions.
+   ------------------------------------------------------------------------- */
+function useNoKeyRepeat() {
+  useEffect(() => {
+    const onKeyDown = (e) => e.repeat && e.key === "Enter" && e.target.closest && e.target.closest("button") && e.preventDefault();
+    document.addEventListener("keydown", onKeyDown, true);
+    return () => document.removeEventListener("keydown", onKeyDown, true);
+  }, []);
 }
 
 /** Scrollable ancestors of `target`, plus the document and the window. */
@@ -16368,6 +16382,8 @@ function useFanLock() {
 const FAN_BUTTON_CLASS = "fan-step";
 const FAN_NAME_CLASS = "fan-name";
 
+const FAN_KEY_STEPS = { ArrowLeft: -1, ArrowDown: -1, ArrowRight: 1, ArrowUp: 1, PageDown: -10, PageUp: 10, Home: -100, End: 100 };
+
 /** Horizontal slider driven by pointer events (works for touch and mouse). */
 function FanSlider({ label, pct, disabled, onDrag, onCommit, onCancel }) {
   const ref = useRef(null);
@@ -16384,7 +16400,7 @@ function FanSlider({ label, pct, disabled, onDrag, onCommit, onCancel }) {
     if (disabled) release();
   }, [disabled]);
   const onKeyDown = (event) => {
-    const step = { ArrowLeft: -1, ArrowDown: -1, ArrowRight: 1, ArrowUp: 1, PageDown: -10, PageUp: 10, Home: -100, End: 100 }[event.key];
+    const step = FAN_KEY_STEPS[event.key];
     if (!step) return;
     event.preventDefault();
     if (disabled) return;
@@ -16427,7 +16443,7 @@ function FanSlider({ label, pct, disabled, onDrag, onCommit, onCancel }) {
 
   return h(
     "div",
-    { ref, className: "slider flex-1", "data-no-swipe": "", style: { "--p": pct / 100 }, onPointerDown, role: "slider", tabIndex: disabled ? -1 : 0, "aria-label": label, "aria-disabled": disabled, "aria-valuemin": 0, "aria-valuemax": 100, "aria-valuenow": pct, "aria-valuetext": pct + "%", onKeyDown, onKeyUp: release, onBlur: release },
+    { ref, className: "slider flex-1", "data-no-swipe": "", style: { "--p": pct / 100 }, onPointerDown, role: "slider", tabIndex: disabled ? -1 : 0, "aria-label": label, "aria-disabled": disabled, "aria-valuemin": 0, "aria-valuemax": 100, "aria-valuenow": pct, "aria-valuetext": pct + "%", onKeyDown, onKeyUp: (event) => FAN_KEY_STEPS[event.key] && release(), onBlur: release },
     h("div", { className: "slider__fill" }),
     h("div", { className: "slider__handle" }),
   );
@@ -18039,6 +18055,7 @@ function JogPad({ onJog, onHomeAll, onPark, steps = MOTION_BASE_STEPS }) {
       release();
     },
     onBlur: () => {
+      if (!keyHeld.current) return; // a finger's hold goes on: its release must still know it was held
       keyHeld.current = false;
       stopTimer();
     },
@@ -18155,7 +18172,7 @@ function ZControls({ onJog, steps = MOTION_BASE_STEPS, zMoves = null }) {
   const { up, down } = zButtons(steps, zMoves);
   const compact = steps.length > 2;
   const button = (spec) =>
-    h("button", { key: spec.label, disabled: !zMoves, onClick: () => onJog("Z", spec.delta), onKeyDown: noKeyRepeat, title: "Z" + signed(spec.delta), "data-z": signed(spec.delta), className: cx("z-btn", spec.big && "z-btn--big", compact && "z-btn--compact") }, spec.label);
+    h("button", { key: spec.label, disabled: !zMoves, onClick: () => onJog("Z", spec.delta), title: "Z" + signed(spec.delta), "data-z": signed(spec.delta), className: cx("z-btn", spec.big && "z-btn--big", compact && "z-btn--compact") }, spec.label);
   return h(
     "div",
     { className: "flex flex-col items-center gap-2 z-controls", "data-z-moves": zMoves || "" },
@@ -18230,7 +18247,7 @@ function MovementCard({ position, homedAxes, motion, bedTools, lockReason }) {
       "div",
       { className: "grid grid-cols-4" },
       HOME_BUTTONS.map((spec) =>
-        h("button", { key: spec.axes, onClick: () => motion.homeAxes(spec.axes), onKeyDown: noKeyRepeat, className: "home-btn" }, h(Icons.House, { size: 18 }), h("span", null, tx("Home {axes}", { axes: spec.axes }))),
+        h("button", { key: spec.axes, onClick: () => motion.homeAxes(spec.axes), className: "home-btn" }, h(Icons.House, { size: 18 }), h("span", null, tx("Home {axes}", { axes: spec.axes }))),
       ),
     ),
     h(MovementActions, { motion, bedTools, lockReason }),
@@ -20537,7 +20554,7 @@ function NextPrintsCard({ onPrint }) {
               { key: file.path, className: "home-recent__row", "data-home-recent": file.path },
               h(PrintThumb, { src: job.thumbnail, className: "home-recent__thumb" }),
               h("span", { className: "home-next__name" }, job.fileName),
-              h("button", { type: "button", className: "oui-btn oui-btn--sm", "aria-label": tx("Print again") + ": " + job.fileName, onClick: () => onPrint(job) }, h(Icons.Play, { size: 16 }), h("span", { className: "home-next__btn-label" }, txc("verb", "Print"))),
+              h("button", { type: "button", className: "oui-btn oui-btn--sm", "aria-label": txc("verb", "Print") + ": " + job.fileName, onClick: () => onPrint(job) }, h(Icons.Play, { size: 16 }), h("span", { className: "home-next__btn-label" }, txc("verb", "Print"))),
             );
           }),
         ),
@@ -36488,6 +36505,7 @@ function CameraFrame({ src, camera, onTap, start, children, label, onAspect, lay
     role: "button",
     tabIndex: 0,
     "aria-label": tx("Tap the picture where the point is."),
+    onMouseDown: (event) => event.preventDefault(), // a click or a tap takes no focus, as before the picture was a button
     onKeyDown: (event) => {
       if (event.key !== "Enter" && event.key !== " ") return;
       event.preventDefault();
@@ -36514,16 +36532,23 @@ const Cross = ({ u, v, tone = "tap" }) =>
   h("g", { className: "cal-cross cal-cross--" + tone }, h("line", { x1: u - 0.03, y1: v, x2: u + 0.03, y2: v }), h("line", { x1: u, y1: v - 0.045, x2: u, y2: v + 0.045 }));
 
 /** The magnified view around the first tap: a second tap there sets the point precisely. */
-function Loupe({ src, camera, tap, onTap, aspect, onKeep, onClose }) {
+function Loupe({ src, camera, tap, onTap, aspect, pick, onKeep, onClose }) {
   const ref = useRef(null);
   useBackHandler(() => (onClose(), true)); // Escape and the phone's back close the magnifier, not the page
+  // opened by a key: the focus comes here, and goes back to the picture when the magnifier closes. A finger or the
+  // mouse moves no focus (and so never scrolls the page)
   useEffect(() => {
-    if (document.activeElement && document.activeElement.classList.contains("cal-frame--tap")) ref.current.focus();
+    if (!document.activeElement || !document.activeElement.matches(".cal-frame--tap:focus-visible")) return undefined;
+    ref.current.focus();
+    return () => {
+      const now = document.activeElement;
+      if ((!now || now === document.body) && pick.current && pick.current.isConnected) pick.current.focus();
+    };
   }, []);
   const size = 1 / LOUPE_ZOOM;
   const onKeyDown = (event) => {
     const move = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] }[event.key];
-    if (!move && event.key !== "Enter") return;
+    if (!move && event.key !== "Enter" && event.key !== " ") return;
     event.preventDefault();
     if (!move) return void (event.repeat || onKeep());
     const nudge = (at, by) => Math.min(1, Math.max(0, at + (by * size) / 50));
@@ -37173,7 +37198,7 @@ function PointsStep({ state, camera, run, busy }) {
                   React.Fragment,
                   null,
                   h("p", { className: "set-group__note" }, tx("Magnified: tap again exactly on the point, then keep it.")),
-                  h(Loupe, { src, camera, tap, onTap: setTap, aspect, onKeep: () => busy || keep(), onClose: () => (setTap(null), pickRef.current && pickRef.current.focus()) }),
+                  h(Loupe, { src, camera, tap, onTap: setTap, aspect, pick: pickRef, onKeep: () => busy || keep(), onClose: () => setTap(null) }),
                   h("button", { type: "button", className: "oui-btn oui-btn--primary oui-btn--block", "data-keep": target.id, disabled: busy, onClick: keep }, h(Icons.Check, { size: 18 }), tx("Keep this point")),
                 )
               : h("p", { className: "set-group__note" }, tx("Tap the picture where the point is.")),
@@ -43206,6 +43231,7 @@ function App() {
   useMaintenanceWatch(); // 1.73: a maintenance reminder that is due, said once a day
 
   useExternalLinksInNewTab();
+  useNoKeyRepeat();
   useModalInputScroll();
   useEffect(scrollPageToTop, [tab]);
   useEffect(() => {

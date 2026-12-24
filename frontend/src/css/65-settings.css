@@ -425,6 +425,7 @@ html:not([data-mode="light"]) .look-choice__preview--paper > span:first-child { 
 .drawer__placeholder { align-items: center; justify-content: center; color: var(--oui-text-3); text-align: center; }
 .set-entry.is-active { background: var(--oui-accent-soft); }
 .set-entry.is-active .oui-row__name { color: var(--oui-accent-text); }
+.set-entry.is-active .oui-row__meta { color: var(--oui-text-2); } /* 1.201.17: the third grey reads 4.44 to 1 on the tint */
 
 /* ---- 1.66: the cards' layout, a drawing of the page (59o-appearance.js LayoutEditor) ---- */
 .layout-board { display: grid; gap: 12px; }

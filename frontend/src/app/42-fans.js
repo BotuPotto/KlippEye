@@ -254,6 +254,8 @@ function useFanLock() {
 const FAN_BUTTON_CLASS = "fan-step";
 const FAN_NAME_CLASS = "fan-name";
 
+const FAN_KEY_STEPS = { ArrowLeft: -1, ArrowDown: -1, ArrowRight: 1, ArrowUp: 1, PageDown: -10, PageUp: 10, Home: -100, End: 100 };
+
 /** Horizontal slider driven by pointer events (works for touch and mouse). */
 function FanSlider({ label, pct, disabled, onDrag, onCommit, onCancel }) {
   const ref = useRef(null);
@@ -270,7 +272,7 @@ function FanSlider({ label, pct, disabled, onDrag, onCommit, onCancel }) {
     if (disabled) release();
   }, [disabled]);
   const onKeyDown = (event) => {
-    const step = { ArrowLeft: -1, ArrowDown: -1, ArrowRight: 1, ArrowUp: 1, PageDown: -10, PageUp: 10, Home: -100, End: 100 }[event.key];
+    const step = FAN_KEY_STEPS[event.key];
     if (!step) return;
     event.preventDefault();
     if (disabled) return;
@@ -313,7 +315,7 @@ function FanSlider({ label, pct, disabled, onDrag, onCommit, onCancel }) {
 
   return h(
     "div",
-    { ref, className: "slider flex-1", "data-no-swipe": "", style: { "--p": pct / 100 }, onPointerDown, role: "slider", tabIndex: disabled ? -1 : 0, "aria-label": label, "aria-disabled": disabled, "aria-valuemin": 0, "aria-valuemax": 100, "aria-valuenow": pct, "aria-valuetext": pct + "%", onKeyDown, onKeyUp: release, onBlur: release },
+    { ref, className: "slider flex-1", "data-no-swipe": "", style: { "--p": pct / 100 }, onPointerDown, role: "slider", tabIndex: disabled ? -1 : 0, "aria-label": label, "aria-disabled": disabled, "aria-valuemin": 0, "aria-valuemax": 100, "aria-valuenow": pct, "aria-valuetext": pct + "%", onKeyDown, onKeyUp: (event) => FAN_KEY_STEPS[event.key] && release(), onBlur: release },
     h("div", { className: "slider__fill" }),
     h("div", { className: "slider__handle" }),
   );

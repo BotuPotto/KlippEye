@@ -70,10 +70,18 @@ with sync_playwright() as p:
     box = P.pg.locator(".photo-viewer").bounding_box(); img = P.pg.locator(".photo-viewer__stage img").bounding_box()
     vw, vh = P.pg.viewport_size["width"], P.pg.viewport_size["height"]
     ok("1.67: ... edge to edge, black, the picture as large as the screen allows (turned on an upright phone)", box["width"] == vw and box["height"] == vh and abs(max(img["width"], img["height"]) - vh) < 2 and P.pg.locator('.photo-viewer[data-rotated="true"]').count() == 1, (box, img))
-    P.pg.mouse.click(vw / 2, vh / 2); P.settle(400)
-    hidden = P.pg.locator(".photo-viewer.is-controls").count() == 0
-    P.pg.mouse.click(vw / 2, vh / 2); P.settle(400)
-    ok("1.67: ... a tap hides the buttons, another shows them", hidden and P.pg.locator(".photo-viewer.is-controls").count() == 1)
+    # a real tap (a mouse would show the buttons by moving). They go by themselves after 3.5 s, which a loaded machine
+    # can spend before the first tap: wait for that, so that each tap meets a known state
+    cdp = P.ctx.new_cdp_session(P.pg)
+    def tap():
+        cdp.send("Input.dispatchTouchEvent", {"type": "touchStart", "touchPoints": [{"x": vw / 2, "y": vh / 2}]})
+        cdp.send("Input.dispatchTouchEvent", {"type": "touchEnd", "touchPoints": []})
+    shown = lambda: P.pg.locator(".photo-viewer.is-controls").count() == 1
+    gone = wait_until(lambda: not shown(), 10)
+    tap(); back = wait_until(shown, 3)
+    tap(); hidden = wait_until(lambda: not shown(), 1.5)  # sooner than they would go by themselves
+    tap()
+    ok("1.67: ... a tap hides the buttons, another shows them", gone and back and hidden and wait_until(shown, 3), (gone, back, hidden, shown()))
     P.pg.locator("[data-photo-size]").click(); P.settle(300)
     ok("... «Dimensione reale» shows it at its real size", P.pg.locator(".photo-viewer__stage.is-real").count() == 1)
     ok("... the phone's back closes it", P.pg.evaluate("() => window.klippeyeBack()") is True and (P.settle(400) or True) and P.pg.locator("[data-photo-open]").count() == 0)

@@ -163,6 +163,7 @@ with sync_playwright() as p:
     ok("app: download 0 %", "Download dell'app 1.0.1… 0 %" in block_text(P), block_text(P))
     emit(P, {"stato": "scarico", "fatto": 3633000, "totale": 8650000})
     bar = block(P).locator(".oui-progress__bar")
+    ok("1.201.17: the download's bar has role, name and value", not P.pg.evaluate(BARS_SAID)[1], P.pg.evaluate(BARS_SAID))
     ok("app: download 42 %: text and bar", "42 %" in block_text(P) and abs(bar.evaluate("e => parseFloat(e.style.transform.replace('scaleX(', '')) * 100") - 42) < 1 and block(P).locator("[role=progressbar]").get_attribute("aria-valuenow") == "42", (block_text(P), bar.evaluate("e => e.style.transform")))
     P.shot(out + "/app_downloading.png", tall=False)
     emit(P, {"stato": "scarico", "fatto": 99999999, "totale": 8650000})

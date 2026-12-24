@@ -592,4 +592,4 @@ html[data-look="dusk"] .oui-progress__bar:not(.oui-progress__bar--ok, .oui-progr
 }
 :is(html[data-look="block"], html[data-look="visor"], html[data-look="phosphor"]) .light-group.is-split > * { box-shadow: none; } /* the group has the outline, not its halves */
 html[data-look="block"] .header-btn--danger { box-shadow: var(--oui-look-ring); }
-html[data-look="block"] :where(button:disabled) { box-shadow: inset 0 0 0 2px var(--oui-block-ink); } /* a button that cannot be pressed does not stand up */
+html[data-look="block"] :where(button:disabled:not(.fan-step)) { box-shadow: inset 0 0 0 2px var(--oui-block-ink); } /* a button that cannot be pressed does not stand up */

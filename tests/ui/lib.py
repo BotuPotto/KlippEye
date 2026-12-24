@@ -138,6 +138,11 @@ def norm_req(method, url, body, base):
     path = url.replace(base, "")
     return {"m": method, "u": path, "b": body}
 
+# 1.201.17: every bar that shows how far something is tells a screen reader: (how many bars, the classes of the mute ones)
+BARS_SAID = """() => { const all = [...document.querySelectorAll('.oui-progress, .maintenance-row__bar, .gcode-loading__bar, .printer-tile__bar')];
+  return [all.length, all.filter(e => e.getAttribute('role') !== 'progressbar' || !e.getAttribute('aria-label') || !e.hasAttribute('aria-valuenow')).map(e => e.className)]; }"""
+
+
 class Page:
     def __init__(self, browser, mock, vw=390, vh=844, tall=2600, locale="it-IT", offer_setup=False, auto_updates=False, wide_font=False):
         self.mock = mock; self.vw = vw; self.vh = vh; self.tall = tall

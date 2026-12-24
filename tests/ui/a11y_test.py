@@ -75,13 +75,19 @@ CHECK = r"""() => {
   const ids = {}; document.querySelectorAll("[id]").forEach((e) => { ids[e.id] = (ids[e.id] || 0) + 1; });
   Object.entries(ids).forEach(([id, n]) => n > 1 && out.push(["duplicate-id", id]));
   if (!document.documentElement.lang) out.push(["no-lang", "html"]);
-  // 1.201.17: who speaks to the page says the words on the button (WCAG 2.5.3); card titles are headings
-  const flat = (t) => t.replace(/\s+/g, " ").trim().toLowerCase();
-  document.querySelectorAll("button[aria-label], [role=button][aria-label]").forEach((e) => { const t = flat(e.innerText || ""); if (visible(e) && /[\p{L}\p{N}].*[\p{L}\p{N}]/u.test(t) && !flat(e.getAttribute("aria-label")).includes(t)) out.push(["label-in-name", where(e) + " «" + t.slice(0, 30) + "» / " + e.getAttribute("aria-label")]); });
+  // 1.201.17: card titles are headings
   document.querySelectorAll(".oui-card-title").forEach((e) => { if (visible(e) && e.tagName !== "H2") out.push(["card-title-no-h2", e.textContent]); });
   return out;
 }
 """
+
+
+# 1.201.17: who speaks to the page says the words on the button (WCAG 2.5.3), in every language
+NAMES = r"""() => {
+  const flat = (t) => t.replace(/\s+/g, " ").trim().toLowerCase();
+  return [...document.querySelectorAll("button[aria-label], [role=button][aria-label]")].filter((e) => e.getClientRects().length && !e.closest("[aria-hidden=true],[inert]"))
+    .map((e) => [flat(e.innerText || ""), e.getAttribute("aria-label")]).filter(([t, l]) => /[\p{L}\p{N}].*[\p{L}\p{N}]/u.test(t) && !flat(l).includes(t));
+}"""
 
 
 # 1.133.0: the design system's smallest text is 12 px (an SVG's text is measured as drawn, after its scale)
@@ -101,7 +107,7 @@ SMALL = r"""() => {
 
 
 def check_here(P, where):
-    problems = P.pg.evaluate(CHECK)
+    problems = P.pg.evaluate(CHECK) + P.pg.evaluate(NAMES)
     ok("%s: every control has a name, every picture an alt, no duplicate ids" % where, not problems, problems[:8])
     small = P.pg.evaluate(SMALL)
     ok("1.133.0 %s: no text under 12 px" % where, not small, small[:8])
@@ -292,6 +298,36 @@ with sync_playwright() as p:
     ok("... held arrow: the value moves, nothing is sent yet", said(n) == [] and int(slider.get_attribute("aria-valuenow")) == was + 3, (said(n), slider.get_attribute("aria-valuenow")))
     pg.keyboard.up("ArrowRight")
     ok("... let go: one command", wait_until(lambda: len(said(n)) == 1), said(n))
+    P.settle(500)
+    was, n = int(slider.get_attribute("aria-valuenow")), len(gcodes())
+    focus(P, slider)
+    pg.keyboard.down("ArrowRight")
+    pg.keyboard.press("Shift")
+    P.settle(400)
+    ok("1.201.17: another key let go while an arrow is held sends nothing", said(n) == [], said(n))
+    lock.evaluate("e => e.click()")  # the lock closes (as its timer does) while the arrow is still down
+    ok("... the lock closes under a held arrow: the value goes back before the key is let go", wait_until(lambda: int(slider.get_attribute("aria-valuenow")) == was, 3), (was, slider.get_attribute("aria-valuenow")))
+    pg.keyboard.up("ArrowRight")
+    P.settle(500)
+    ok("... and nothing is sent", said(n) == [], said(n))
+    focus(P, lock)
+    pg.keyboard.press("Space")
+    wait_until(lambda: lock.get_attribute("aria-checked") == "true")
+    focus(P, slider)
+    pg.keyboard.down("ArrowRight")
+    pg.keyboard.press("Tab")  # the focus leaves with the arrow still down
+    ok("... leaving the slider with an arrow down sends the value once", wait_until(lambda: len(said(n)) == 1), said(n))
+    pg.keyboard.up("ArrowRight")
+    P.settle(500)
+    ok("... only once", len(said(n)) == 1, said(n))
+    # the lock closes while + has the focus: Tab goes on from the same place
+    plus = row.locator(".fan-step").nth(1)
+    focus(P, plus)
+    lock.evaluate("e => e.click()")
+    wait_until(lambda: plus.is_disabled())
+    pg.keyboard.press("Tab")
+    after = pg.evaluate("() => { const all = [...document.querySelectorAll('button, input, [tabindex]')]; const card = document.querySelector('.fan-card'); const a = document.activeElement; return [a.tagName, a.className, all.indexOf(a) > all.indexOf(card.querySelectorAll('.fan-step')[1])]; }")
+    ok("1.201.17: the lock closes under the focus of +: Tab goes on from there", after[2], after)
     ok("1.201.17 (f) a fan shown as a reading is a progress bar with a name", pg.locator(".fan-row--readout [role=progressbar][aria-label][aria-valuenow]").count() >= 1)
     P.close()
 
@@ -307,6 +343,8 @@ with sync_playwright() as p:
     pg.keyboard.up("Enter")
     P.settle(700)
     ok("... Enter moves once, a held key does not repeat", len([g for g in said(n) if "X10" in g.replace("+", "")]) == 1, said(n))
+    ring = sector.evaluate("e => [getComputedStyle(e).strokeWidth, getComputedStyle(e).stroke]")
+    ok("1.201.17: the sector with the focus has its ring", ring[0] == "3px" and ring[1] not in ("none", ""), ring)
     home = pg.locator(".jog-home")
     n = len(gcodes())
     focus(P, home)
@@ -314,6 +352,32 @@ with sync_playwright() as p:
     ok("... Enter on the home button homes all", wait_until(lambda: "G28" in said(n)), said(n))
     P.settle(500)
     ok("... once", said(n).count("G28") == 1, said(n))
+    n = len(gcodes())
+    home.evaluate("e => e.click()")  # a screen reader's activate: a click with no pointer and no key
+    ok("1.201.17: a screen reader's activate on the home button homes all", wait_until(lambda: "G28" in said(n)), said(n))
+    P.settle(500)
+    n = len(gcodes())
+    home.click()  # the pointer: down, up and the click that follows
+    P.settle(800)
+    ok("... a click with the mouse homes once", said(n).count("G28") == 1, said(n))
+    n = len(gcodes())
+    focus(P, home)
+    pg.keyboard.down("Enter")
+    pg.wait_for_timeout(150)
+    pg.keyboard.press("Tab")  # the focus leaves before the hold is over
+    pg.wait_for_timeout(800)
+    pg.keyboard.up("Enter")
+    ok("1.201.17: the focus leaves the home button under a held key: no PARK later, no homing", said(n) == [], said(n))
+    box = home.bounding_box()
+    pg.mouse.move(box["x"] + box["width"] / 2, box["y"] + box["height"] / 2)
+    pg.mouse.down()
+    pg.wait_for_timeout(100)
+    sector.evaluate("e => e.focus()")  # something takes the focus under a finger's hold
+    pg.wait_for_timeout(900)
+    pg.mouse.up()
+    P.settle(500)
+    ok("1.201.17: a finger's hold goes on when the focus is taken: PARK, and lifting does not home", "PARK" in said(n) and "G28" not in said(n), said(n))
+    focus(P, home)
     n = len(gcodes())
     pg.keyboard.down("Enter")
     pg.wait_for_timeout(900)
@@ -327,6 +391,27 @@ with sync_playwright() as p:
     P.settle(500)
     ok("... a key let go on it that was pressed elsewhere does nothing", said(n) == [], said(n))
     P.close()
+
+    # one command for a key held down, on any button
+    for what, tab, find in (("Extrude", "controllo", lambda pg: pg.get_by_role("button", name="Estrudi")),
+                            ("Lower of the Z-offset", "home", lambda pg: pg.locator(".zoffset-adjust__btn").first),
+                            ("a Z button", "home", lambda pg: pg.locator(".z-btn").first),
+                            ("«Home X»", "home", lambda pg: pg.locator(".home-btn").first),
+                            ("a macro", "controllo", lambda pg: pg.locator('[data-macro-card="calib"] .macro-split-run'))):
+        macros = {"mode": "groups", "groups": [{"id": "calib", "name": "Calibrazioni", "color": "none", "show": {"standby": True, "printing": True, "paused": True}, "macros": ["PARK_TEST"]}]}
+        P = keys(tab, ext_t=215.0, ext_target=215, printing="Lower" in what, **({"db": {"klippeye/settings": {"_t": 5, "language": "it", "macros": macros}}} if what == "a macro" else {}))
+        pg = P.pg
+        button = find(pg).first
+        ok("1.201.17: %s is there" % what, wait_until(lambda: button.is_visible()))
+        n = len(gcodes())
+        focus(P, button)
+        for _ in range(3):
+            pg.keyboard.down("Enter")
+            pg.wait_for_timeout(450)  # past the Z-offset's gathering of taps
+        pg.keyboard.up("Enter")
+        P.settle(800)
+        ok("1.201.17: Enter held on %s sends one command" % what, len(said(n)) == 1, said(n))
+        P.close()
 
     # (d) the colour wheel
     P = keys("home")
@@ -355,6 +440,17 @@ with sync_playwright() as p:
     ok("1.201.17 (f) the 3D mesh is a picture with a name", P.pg.locator("canvas.mesh-canvas[role=img][aria-label]").count() == 1)
     P.close()
     P = keys("home", printing=True)
+    P.close()
+    P = keys("home", w=1440, printing=True)
+    said_bars = P.pg.evaluate(BARS_SAID)
+    ok("1.201.17: on the computer every bar tells how far it is", said_bars[0] >= 1 and not said_bars[1], said_bars)
+    P.close()
+    P = keys("sistema")
+    wait_until(lambda: P.pg.locator(".stat-bar").count() > 0)
+    said_bars = P.pg.evaluate(BARS_SAID)
+    ok("1.201.17: the bars of System tell how far they are", said_bars[0] >= 1 and not said_bars[1], said_bars)
+    P.close()
+    P = keys("home", printing=True)
     ok("1.201.17 (f) the print's progress bar has role, value and name", P.pg.locator("[data-card] [role=progressbar][aria-label][aria-valuenow]").count() >= 1 and P.pg.locator(".oui-progress:not([role=progressbar])").count() == 0,
        P.pg.evaluate("() => [...document.querySelectorAll('.oui-progress:not([role=progressbar])')].map(e => e.parentElement.className)"))
     P.close()
@@ -375,7 +471,35 @@ with sync_playwright() as p:
     pg.click('.drawer .set-entry[data-page="ai"]')
     pg.locator(".drawer__help").click()
     pg.wait_for_selector(".help-sheet__body")
+    ok("1.201.17: the help's title is a heading", pg.locator("h2.help-sheet__title").count() == 1)
     ok("1.201.17: the help's text can be scrolled with the keyboard", pg.locator(".help-sheet__body").get_attribute("tabindex") == "0")
+    P.close()
+
+    for page, sel in (("appearance", ".fn-section"), ("functions", ".fn-section")):
+        P = keys("home")
+        open_menu(P)
+        P.pg.click('.drawer .set-entry[data-page="%s"]' % page)
+        wait_until(lambda: P.pg.locator(".drawer " + sel).count() > 0)
+        tags = P.pg.evaluate("(s) => [...document.querySelectorAll('.drawer ' + s)].map(e => e.tagName)", sel)
+        ok("1.201.17: the sections of Settings → %s are headings" % page, tags and set(tags) == {"H2"}, tags)
+        P.close()
+
+    # the names hold the words one sees, in all 14 languages
+    mock.reset()
+    P = Page(b, mock, 390, 844)
+    CUR[0] = P
+    P.goto("home", 1200)
+    for lang in "en it de fr es pt pl ru uk zh nl cs ja tr".split():
+        bad = []
+        for tab in ("home", "controllo"):
+            P.pg.evaluate("([lang, tab]) => { localStorage.setItem('ke_lang', lang); localStorage.setItem('ke_current_tab', tab); }", [lang, tab])
+            P.pg.reload()
+            P.pg.wait_for_function("(l) => document.documentElement.lang === l && document.querySelectorAll('[data-card]').length > 0", arg=lang)
+            if tab == "home":
+                wait_until(lambda: P.pg.locator("[data-home-recent]").count() > 0)
+            P.pg.wait_for_timeout(300)
+            bad += P.pg.evaluate(NAMES)
+        ok("1.201.17 %s: every button's name holds the words on it (Home, Control)" % lang, not bad, bad[:5])
     P.close()
 
     # finding 84: the system's high-contrast mode
@@ -387,6 +511,10 @@ with sync_playwright() as p:
     ok("1.201.17 forced colours: a switch is still seen (track and knob)", colours[0] not in (colours[2], "rgba(0, 0, 0, 0)") and colours[1] != colours[0], colours)
     ok("... the open tab has an outline", pg.evaluate("() => getComputedStyle(document.querySelector('.bottom-nav [aria-current], .bottom-nav [aria-selected=true], .bottom-nav .is-active')).outlineStyle") == "solid")
     ok("... a button has an edge", pg.evaluate("() => getComputedStyle(document.querySelector('.fan-step')).borderTopStyle") == "solid")
+    kept = pg.evaluate("() => ['.slider__fill', '.slider__handle', '.fan-level .oui-progress__bar'].map(s => getComputedStyle(document.querySelector(s)).backgroundColor + '|' + getComputedStyle(document.querySelector(s)).backgroundImage)")
+    ok("1.201.17 forced colours: a slider and a bar keep their colours", all(k != "rgba(0, 0, 0, 0)|none" and not k.startswith(colours[2] + "|none") for k in kept), kept)
+    own = pg.evaluate("() => ['oui-progress', 'maintenance-row__bar', 'home-ai__bar', 'gcode-loading__bar', 'printer-tile__bar'].filter(c => { const e = document.createElement('div'); e.className = c; document.body.appendChild(e); const no = getComputedStyle(e).forcedColorAdjust !== 'none'; e.remove(); return no; })")
+    ok("... and so do the bars of every kind", not own, own)
     P.close()
     b.close()
 

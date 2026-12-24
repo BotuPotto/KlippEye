@@ -151,6 +151,7 @@ function App() {
   useMaintenanceWatch(); // 1.73: a maintenance reminder that is due, said once a day
 
   useExternalLinksInNewTab();
+  useNoKeyRepeat();
   useModalInputScroll();
   useEffect(scrollPageToTop, [tab]);
   useEffect(() => {

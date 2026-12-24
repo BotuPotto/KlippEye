@@ -79,6 +79,7 @@ function CameraFrame({ src, camera, onTap, start, children, label, onAspect, lay
     role: "button",
     tabIndex: 0,
     "aria-label": tx("Tap the picture where the point is."),
+    onMouseDown: (event) => event.preventDefault(), // a click or a tap takes no focus, as before the picture was a button
     onKeyDown: (event) => {
       if (event.key !== "Enter" && event.key !== " ") return;
       event.preventDefault();
@@ -105,16 +106,23 @@ const Cross = ({ u, v, tone = "tap" }) =>
   h("g", { className: "cal-cross cal-cross--" + tone }, h("line", { x1: u - 0.03, y1: v, x2: u + 0.03, y2: v }), h("line", { x1: u, y1: v - 0.045, x2: u, y2: v + 0.045 }));
 
 /** The magnified view around the first tap: a second tap there sets the point precisely. */
-function Loupe({ src, camera, tap, onTap, aspect, onKeep, onClose }) {
+function Loupe({ src, camera, tap, onTap, aspect, pick, onKeep, onClose }) {
   const ref = useRef(null);
   useBackHandler(() => (onClose(), true)); // Escape and the phone's back close the magnifier, not the page
+  // opened by a key: the focus comes here, and goes back to the picture when the magnifier closes. A finger or the
+  // mouse moves no focus (and so never scrolls the page)
   useEffect(() => {
-    if (document.activeElement && document.activeElement.classList.contains("cal-frame--tap")) ref.current.focus();
+    if (!document.activeElement || !document.activeElement.matches(".cal-frame--tap:focus-visible")) return undefined;
+    ref.current.focus();
+    return () => {
+      const now = document.activeElement;
+      if ((!now || now === document.body) && pick.current && pick.current.isConnected) pick.current.focus();
+    };
   }, []);
   const size = 1 / LOUPE_ZOOM;
   const onKeyDown = (event) => {
     const move = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] }[event.key];
-    if (!move && event.key !== "Enter") return;
+    if (!move && event.key !== "Enter" && event.key !== " ") return;
     event.preventDefault();
     if (!move) return void (event.repeat || onKeep());
     const nudge = (at, by) => Math.min(1, Math.max(0, at + (by * size) / 50));
@@ -764,7 +772,7 @@ function PointsStep({ state, camera, run, busy }) {
                   React.Fragment,
                   null,
                   h("p", { className: "set-group__note" }, tx("Magnified: tap again exactly on the point, then keep it.")),
-                  h(Loupe, { src, camera, tap, onTap: setTap, aspect, onKeep: () => busy || keep(), onClose: () => (setTap(null), pickRef.current && pickRef.current.focus()) }),
+                  h(Loupe, { src, camera, tap, onTap: setTap, aspect, pick: pickRef, onKeep: () => busy || keep(), onClose: () => setTap(null) }),
                   h("button", { type: "button", className: "oui-btn oui-btn--primary oui-btn--block", "data-keep": target.id, disabled: busy, onClick: keep }, h(Icons.Check, { size: 18 }), tx("Keep this point")),
                 )
               : h("p", { className: "set-group__note" }, tx("Tap the picture where the point is.")),

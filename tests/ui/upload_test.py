@@ -108,6 +108,7 @@ with sync_playwright() as p:
                 P.pg.screenshot(path=f"{out}/progress_{w}.png", animations="disabled")
             return all(seen.values())
 
+        ok(tag + "1.201.17: its bar tells how far it is", wait_until(lambda: P.pg.evaluate(BARS_SAID)[0] >= 1) and not P.pg.evaluate(BARS_SAID)[1], P.pg.evaluate(BARS_SAID))
         ok(tag + "a slow upload shows percent, time left and speed", wait_until(look, 12, 0.2), (seen, detail(P, "big.gcode") if row(P, "big.gcode").count() else ""))
         ok(tag + "the bar is a real progress bar", row(P, "big.gcode").locator("[role=progressbar]").count() == 1 or row(P, "big.gcode").get_attribute("data-state") == "done")
         ok(tag + "it ends as «GCODE · size»", wait_until(lambda: "GCODE" in detail(P, "big.gcode") and "MB" in detail(P, "big.gcode"), 15), detail(P, "big.gcode"))

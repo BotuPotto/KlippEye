@@ -299,6 +299,8 @@ with sync_playwright() as p:
     ok("the dialog goes to the progress and says the backend is restarting", wait_until(lambda: "Il servizio KlippEye si riavvia" in pg.locator(".sheet-card").inner_text(), 8.0), pg.locator(".sheet-card").inner_text()[:400])
     ok("... the upgrade request went out for klippeye", ("upgrade", "klippeye") in [tuple(a) for a in state()["update_log"]])
     ok("... no failure is shown for the cut connection", "Non riuscito" not in pg.locator(".sheet-card").inner_text())
+    said_bars = pg.evaluate(BARS_SAID)
+    ok("1.201.17: the update's bar tells how far it is", pg.locator(".dialog-progress").count() == 1 and not said_bars[1], said_bars)
     P.shot(out + "/update_progress.png", tall=False)
     ok("when the backend is back the page reloads by itself", reloaded(P, 40.0))
     P.settle(1500)

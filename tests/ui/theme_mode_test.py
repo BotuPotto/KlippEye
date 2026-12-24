@@ -44,6 +44,9 @@ PROBE = """([x, y]) => { const d = document.createElement('div'); d.id = 'probe'
   // the alarm's question: a soft red button on a soft amber box
   const box = document.createElement('div'); box.className = 'oui-tile oui-tile--warn'; box.style.padding = '8px'; d.appendChild(box);
   const b = document.createElement('span'); b.className = 'oui-btn oui-btn--danger-soft'; b.dataset.p = 'danger on amber'; b.textContent = 'i i'; b.style.cssText = 'padding:4px 40px 4px 8px'; box.appendChild(b);
+  // 1.201.17: the line under the chosen row of the settings menu
+  const on = document.createElement('div'); on.className = 'set-entry is-active'; on.style.cssText = 'min-height:0;padding:0'; d.appendChild(on);
+  const m = document.createElement('span'); m.className = 'oui-row__meta set-entry__meta'; m.dataset.p = 'line of a chosen row'; m.textContent = 'i i'; m.style.cssText = 'padding:4px 40px 4px 8px'; on.appendChild(m);
   document.body.appendChild(d); }"""
 BOXES = """() => [...document.querySelectorAll('#probe [data-p]')].map(e => { const r = e.getBoundingClientRect(); const s = getComputedStyle(e);
   const c = document.createElement('canvas').getContext('2d'); c.fillStyle = s.color; c.fillRect(0, 0, 1, 1); return { name: e.dataset.p, x: Math.round(r.right - 14), y: Math.round(r.top + r.height / 2), fg: [...c.getImageData(0, 0, 1, 1).data] }; })"""

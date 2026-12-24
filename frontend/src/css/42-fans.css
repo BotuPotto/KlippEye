@@ -113,6 +113,9 @@
   padding: 12px 16px;
   border: 0;
   font: inherit;
+  letter-spacing: inherit;
+  line-height: inherit;
+  text-shadow: inherit; /* a button drops the look's glow and spacing */
   color: inherit;
   text-align: left;
   background: var(--oui-surface-2);

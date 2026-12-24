@@ -160,7 +160,7 @@ function PrinterTile({ label, host, peek, self, onOpen }) {
       h("span", { className: "printer-tile__name" }, label, self && h("span", { className: "printer-tile__self" }, tx("This printer"))),
       h("span", { className: cx("oui-badge", "oui-badge--" + badge.tone) }, badge.text),
     ),
-    busy && h("span", { className: "printer-tile__bar" }, h("span", { className: "printer-tile__fill", style: { width: Math.round(peek.progress * 100) + "%" } })),
+    busy && h("span", { className: "printer-tile__bar", ...progressAria(peek.progress * 100, tx("Progress")) }, h("span", { className: "printer-tile__fill", style: { width: Math.round(peek.progress * 100) + "%" } })),
     peek && peek.ok && peek.filename && h("span", { className: "printer-tile__file" }, peek.filename),
     peek && peek.ok && h("span", { className: "printer-tile__temps" }, [temp(peek.extruder, tx("Nozzle")), temp(peek.bed, tx("Bed"))].filter(Boolean).join(" · ")),
     host && h("span", { className: "printer-tile__host" }, host),

@@ -11,8 +11,6 @@ const progressStyle = (percent) => ({ transform: "scaleX(" + Math.max(0, Math.mi
 
 /** 1.201.17: what a screen reader says of a progress bar. */
 const progressAria = (percent, name) => ({ role: "progressbar", "aria-label": name, "aria-valuemin": 0, "aria-valuemax": 100, "aria-valuenow": Math.round(Math.max(0, Math.min(100, Number(percent) || 0))) });
-/** 1.201.17: on a button that moves the printer, a key held down counts once, as a finger does. */
-const noKeyRepeat = (event) => event.repeat && event.preventDefault();
 
 /* ---------------------------------------------------------------------------
    Layout primitives (look: css/15-surfaces.css and css/16-controls.css)

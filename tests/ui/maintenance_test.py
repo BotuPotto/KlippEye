@@ -84,6 +84,7 @@ with sync_playwright() as p:
     dialog.locator(".maintenance-dialog__save").click()
     ok("saved in Moonraker's database, counting from now (today's totals)", wait_until(lambda: len(items()) == 1) and items()[0]["name"] == "Ingrassa le guide" and items()[0]["every"] == {"hours": 200, "metres": 0, "days": 90} and items()[0]["last"]["printTime"] == totals["total_print_time"], items())
     row = card.locator(".maintenance-row").first
+    ok("1.201.17: its bar tells how far it is", wait_until(lambda: pg.locator(".maintenance-row__bar").count() >= 1) and not pg.evaluate(BARS_SAID)[1], pg.evaluate(BARS_SAID))
     ok("the row: name, OK, 0 of 200 printing hours · 0 of 90 days, the note", wait_until(lambda: row.count() == 1 and row.get_attribute("data-state") == "ok") and "0 di 200 ore di stampa" in row.inner_text() and "0 di 90 giorni" in row.inner_text() and "Grasso al litio" in row.inner_text(), row.inner_text() if row.count() else "")
     # 185 more printing hours: «Tra poco»; 210: «Da fare»
     t = dict(totals); t["total_print_time"] = totals["total_print_time"] + 185 * 3600
