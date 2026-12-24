@@ -34,7 +34,7 @@ its task).
 | Final review of the whole branch | all | 13 findings (internal token past nginx, `/api/gcode`, rule pairs, rest after an alarm, reloads, status line, docs, kept-out guard, GET body) | done (1.198.22, branch tf) |
 | O1. Split `klippeye_backend.py` (optional, only when the owner names it) | backend | 43 | done (1.198.23, branch claude/bold-maxwell-gwsyiq) |
 
-Owner actions (not tasks): delete the branch `paste-failures` (with the other stale branches of CLAUDE.md section 8);
+Owner actions (not tasks): the branch `paste-failures` and the other stale ones were deleted on 24 Dec. Still to do:
 say whether the model 20261118-2036 may have seen the kept-out prints (finding 4: if unsure, the next retraining is the
 answer); the signing key and the size of the Pi's clone (the audit's «owner's call» list).
 

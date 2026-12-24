@@ -203,7 +203,7 @@ warm-up seconds, minimum progress, hotend at temperature), one check every `chec
   `git -c user.name="Claude" -c user.email="noreply@anthropic.com" commit`, the message ending with the attribution lines
   the session's system reminder gives (they change with the session; copy them from there). Open a PR with `gh api repos/BotuPotto/KlippEye/pulls --input pr.json` (title, head, base `main`,
   body ending once with the attribution lines); merge with
-  `gh api -X PUT repos/BotuPotto/KlippEye/pulls/<n>/merge -f merge_method=merge`.
+  `gh api -X PUT repos/BotuPotto/KlippEye/pulls/<n>/merge -f merge_method=merge`; GitHub then deletes its branch by itself.
 - **CI**: watch it after every push and fix failures yourself. «Tests» takes ~1 h («Dashboard in the browser» is the
   slow job, split in four parts since 1.198.20, `UI_SHARD` in `tests/ui/run_all.sh`). A job cancelled because a newer commit replaced it is not a failure. A random failure: find why, make
   the test deterministic, do not just rerun.
@@ -265,9 +265,15 @@ The whole design system, the layout of `frontend/src/` and the behaviours that a
   `/api/recordings/<id>/frames/<n>.jpg`) with a small script run in the page.
 - **His Chrome** (the Claude extension, signed in): a cloud session gets no tools for it (seen on 24 Dec, and the official
   pages list only the extension's own side panel, the desktop app, the terminal and VS Code). For work in his Chrome he starts the
-  session in the Claude app on the PC with «Runs on: Local», or asks in the side panel. Commands on the PC from a cloud
-  session need the Claude app 19.28495.0 or later and «Let cloud sessions use this computer» (Settings > Code > Remote
-  Control); on Windows it is still being rolled out, and on 24 Dec the PC did not offer it.
+  session in the Claude app on the PC with «Runs on: Local», or asks in the side panel.
+- **Commands on his PC from a cloud session** work since 24 Dec: with «Let cloud sessions use this computer» on (Claude app,
+  Settings > Code > Remote Control), `list_computer_folders` and `request_computer_folder` attach his Downloads folder to
+  the session in progress. It has Windows PowerShell 5.1, no git and no `gh`, and he approves every command. One with a
+  `(`, a letter outside ASCII or words like `using` and `class` can be refused before he sees it: write plain pipelines.
+- **What GitHub refuses to the container** (deleting a branch, secrets, the repository's settings) goes through that PC:
+  `gh`'s zip from its releases in a new folder in Downloads, checked against its checksums, `GH_CONFIG_DIR` inside that
+  folder, `gh auth login --web --clipboard` in a window of its own (he types the code on GitHub's page), and at the end
+  `gh auth logout` and the folder deleted. Try a command that deletes on a pretend `gh` here first.
 - **The camera changed on 23 Nov** (section 8): the numbers below are for the old camera.
 - Measuring a model on the owner's prints: `python3 ml/evaluate.py --model <folder> --data <unzipped>/klippeye
   --box <x,y,w,h> --json out.json`; read the **«monitor»** row (the monitor's real rule). The bed box is `bed_view` in
@@ -446,13 +452,10 @@ Status only. The history of every change is in `CHANGELOG.md` and in the plans; 
   KlippEye); with HTTPS on, the certificate is new: accept it in the browser, and in the app open Addresses and save;
   install app 1.10.5 when it asks (a printer removed with an older app keeps notifying: add it and remove it again). Run
   the camera check from the calibration page once (an old «moved» state switches masks and zones off until a good look).
-- On GitHub (Claude can push, open and merge PRs, but cannot delete branches or read or set secrets: the proxy blocks it;
-  the owner agreed on 16 Dec that Claude does it through his browser once his PC is linked): check that
-  `KLIPPEYE_CHIAVE_PASSWORD` is random (else a new key with the workflow's `new_key`), delete the secret `VZBOT_CHIAVE_PASSWORD`, decide where the app's
-  signing key lives (`android/README.md`, «Signing»), delete the branch `secure-name` and, if he wants, the stale ones.
-  Looked at on 24 Dec: 262 old branches, 254 of them wholly in main, 7 more with nothing to keep; only `secure-name` holds
-  work found nowhere else (a DuckDNS name with a Let's Encrypt certificate). He has a copy of those 8 (a git bundle). Nothing
-  in the program uses an old branch, and no workflow uses the old secret. «Automatically delete head branches» is off.
+- On GitHub: check that `KLIPPEYE_CHIAVE_PASSWORD` is random (else a new key with the workflow's `new_key`), and decide where
+  the app's signing key lives (`android/README.md`, «Signing»). The 262 old branches and the secret
+  `VZBOT_CHIAVE_PASSWORD` were deleted on 24 Dec from his PC. 254 of the branches were wholly in main; he has the other 8 in a
+  git bundle, `secure-name` among them (a DuckDNS name with a Let's Encrypt certificate, the only work found nowhere else).
 - Someone who never saw KlippEye should follow the install chapter on a real Raspberry. (The owner approved the Italian
   guide's tone on 1 Dec.)
 - Not KlippEye: the Logitech C920 case (claude.ai chat, Fusion 360 script `C920_M12_progetto.py`) needs the lens holder
