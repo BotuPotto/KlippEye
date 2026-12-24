@@ -557,8 +557,11 @@ altro quando torna a vedere. Vedi la [guida, capitolo 6](GUIDA.md#6-le-notifiche
   colore dalla ruota (uno troppo scuro o troppo chiaro viene corretto perché si legga bene).
 - **Stile**: la stessa pagina con un altro aspetto: Classic (quello di partenza), Crystal, Tint, Carbon, Line, Cloud, Smoke,
   Aurora, Night (vetro scuro tinto del tuo colore), Block (contorni spessi e ombre nette), Visor (linee sottili su una
-  griglia scura), Phosphor (uno schermo da terminale che brilla), Paper (carta e inchiostro) o Dusk (un cielo viola che
-  diventa rosa). In ogni stile il segno di ciò che è scelto, una pagina o
+  griglia scura), Phosphor (uno schermo da terminale che brilla), Paper (carta e inchiostro), Dusk (un cielo viola che
+  diventa rosa), Layer (un pezzo stampato, con le linee dei layer), Blueprint (un disegno tecnico), Circuit (un circuito
+  stampato, con chip e contatti dorati), Alloy (il frontale di metallo di uno strumento), Steady (solo grigi, così ogni colore
+  vuol dire un problema) o Darkroom (rosso su nero per la notte, nero su bianco di giorno). Con Darkroom anche la telecamera è
+  rossa; a schermo intero tiene i suoi colori. In ogni stile il segno di ciò che è scelto, una pagina o
   un pulsante fra tanti, si allunga mentre passa al successivo, e le schede di una pagina salgono dal basso una dopo l'altra.
 - **Mostra i suggerimenti**: nasconde i piccoli testi che spiegano come usare una pagina (*Tocca per modificare* e simili).
 

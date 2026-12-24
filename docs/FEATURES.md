@@ -544,7 +544,10 @@ get one message, and one when it sees again. See the [guide, chapter 6](GUIDE.md
   the wheel (one too dark or too pale is adjusted so that it reads well).
 - **Look**: other styles for the same pages: Classic (the usual), Crystal, Tint, Carbon, Line, Cloud, Smoke, Aurora,
   Night (dark glass tinted by your colour), Block (thick outlines and hard shadows), Visor (thin lines on a dark grid),
-  Phosphor (a glowing terminal screen), Paper (paper and ink) or Dusk (a violet sky turning pink). On every look the marker of what is chosen, a page or
+  Phosphor (a glowing terminal screen), Paper (paper and ink), Dusk (a violet sky turning pink), Layer (a printed part, with
+  its layer lines), Blueprint (a technical drawing), Circuit (a circuit board, with chips and gold pads), Alloy (the metal
+  front of an instrument), Steady (greys only, so that any colour means trouble) or Darkroom (red on black for the night,
+  black on white by day). Darkroom shows the camera in red too; full screen it keeps its colours. On every look the marker of what is chosen, a page or
   one button among several, stretches as it moves to the next one, and a page's cards rise from below one after the other.
 - **Show the hints**: hides the small texts that explain how to use a page (*Tap to change* and the like).
 

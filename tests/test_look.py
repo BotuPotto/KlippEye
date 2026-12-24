@@ -61,6 +61,11 @@ for look in ("block", "visor", "phosphor", "paper", "dusk"):
 for look in ("block", "visor", "phosphor", "paper", "dusk"):
     block = looks.split('html[data-look="%s"] {' % look, 1)[1].split("}", 1)[0]
     check("1.201.1: the %s look sets its own corner for the components that write theirs by hand" % look, "--oui-look-r:" in block)
+for look in ("layer", "blueprint", "circuit", "alloy", "steady", "darkroom"):
+    blocks = [body for body in re.findall(r'html\[data-look="%s"\](?::not\(\[data-mode="light"\]\))? \{([^}]*)\}' % look, looks)]
+    check("1.203.0: the %s look has its tokens, its own light page, its corner, its preview in Appearance (dark and light) and its place in the list" % look,
+          blocks and "--oui-look-r:" in "".join(blocks) and 'html[data-mode="light"][data-look="%s"] {' % look in looks and looks.count('[data-look="%s"]' % look) > 8
+          and ".look-choice__preview--%s " % look in settings_css and 'html[data-mode="light"] .look-choice__preview--%s ' % look in settings_css and '"%s"' % look in layout_js)
 check("... the shared rule reaches the light button and keeps its two halves joined",
       "border-radius: var(--oui-look-r) !important" in looks and ".light-group.is-split > .light-btn { border-radius: var(--oui-look-r) 0 0 var(--oui-look-r); }" in looks)
 

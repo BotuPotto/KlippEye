@@ -56,7 +56,7 @@ BARS = """() => [['warn', 'color-mix(in srgb, var(--oui-warn) 84%, var(--oui-bla
 # the three greys as they are computed, as [r, g, b]
 GREYS = """() => ['--oui-text', '--oui-text-2', '--oui-text-3'].map((v) => { const e = document.createElement('i'); e.style.color = 'var(' + v + ')'; document.body.appendChild(e);
   const c = document.createElement('canvas').getContext('2d'); c.fillStyle = getComputedStyle(e).color; c.fillRect(0, 0, 1, 1); e.remove(); return Array.from(c.getImageData(0, 0, 1, 1).data).slice(0, 3); })"""
-LOOK_IDS = "oneui glass material hyperos studio soft fluent aurora night block visor phosphor paper dusk".split()
+LOOK_IDS = "oneui glass material hyperos studio soft fluent aurora night block visor phosphor paper dusk layer blueprint circuit alloy steady darkroom".split()
 
 
 def luminance(rgb):
@@ -81,7 +81,7 @@ def painted(P, light):
     # the hardest 1 % is left out: a grid line or a scan line one pixel wide is not the background of a word
     worst, x, y = spots[len(spots) // 100] if light else spots[-len(spots) // 100]
     page = img.getpixel((x, y))
-    P.pg.evaluate(PROBE, [max(0, min(x - 100, 130)), max(0, min(y - 100, 560))])
+    P.pg.evaluate(PROBE, [max(0, min(x - 100, 130)), max(0, min(y - 100, 440))])
     P.pg.wait_for_timeout(60)
     img, out = pixels(P), {}
     boxes = P.pg.evaluate(BOXES)
@@ -190,8 +190,8 @@ with sync_playwright() as p:
             one, two, three = P.pg.evaluate(GREYS)
             close += ["%s %s %s %.2f" % (look, mode, pair, contrast(a, b)) for pair, a, b in (("text / text-2", one, two), ("text-2 / text-3", two, three)) if contrast(a, b) < 1.25]
             P.close()
-    ok("1.201.16: in the 14 looks, dark and light, the three greys stay apart (1.25 to 1 from one to the next)", not close, "; ".join(close))
-    ok("1.201.16: in the 14 looks, dark and light, the third grey and the status colours can be read (4.5 to 1) on the page, on a card and on an amber box", not low, "; ".join(low))
+    ok("1.201.16: in every look, dark and light, the three greys stay apart (1.25 to 1 from one to the next)", not close, "; ".join(close))
+    ok("1.201.16: in every look, dark and light, the third grey and the status colours can be read (4.5 to 1) on the page, on a card and on an amber box", not low, "; ".join(low))
     print("\n".join(low))
     ok("... a warning bar and a danger bar have their own colour in every look, not the accent's", not plain, plain)
     b.close()

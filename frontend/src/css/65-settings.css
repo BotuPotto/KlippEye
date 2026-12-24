@@ -350,6 +350,24 @@
 .look-choice__preview--dusk { background: radial-gradient(120% 60% at 50% 0%, rgba(255, 95, 200, 0.55), transparent 70%), linear-gradient(#3a1460, #0c0617); }
 .look-choice__preview--dusk > span:first-child { border: 1px solid rgba(255, 140, 230, 0.45); border-radius: 6px; background: rgba(var(--oui-backdrop-rgb), 0.25); }
 .look-choice__preview--dusk > span:last-child { border-radius: 5px; background: linear-gradient(90deg, var(--oui-accent), #ff5fc8) !important; box-shadow: 0 0 8px rgba(255, 95, 200, 0.7); }
+.look-choice__preview--layer { background: #16171a; }
+.look-choice__preview--layer > span:first-child { border-radius: 5px; background: repeating-linear-gradient(180deg, rgba(var(--oui-white-rgb), 0.16) 0, transparent 2px, rgba(var(--oui-black-rgb), 0.35) 4px), #33343a; }
+.look-choice__preview--layer > span:last-child { border-radius: 4px; background: repeating-linear-gradient(135deg, rgba(var(--oui-white-rgb), 0.3) 0, transparent 2px, rgba(var(--oui-black-rgb), 0.22) 4px), var(--oui-accent) !important; }
+.look-choice__preview--blueprint { background: linear-gradient(rgba(var(--oui-white-rgb), 0.14) 1px, transparent 1px) 0 0 / 7px 7px, linear-gradient(90deg, rgba(var(--oui-white-rgb), 0.14) 1px, transparent 1px) 0 0 / 7px 7px, color-mix(in srgb, rgb(var(--oui-backdrop-rgb)) 36%, #091236); }
+.look-choice__preview--blueprint > span:first-child { border: 1px solid var(--oui-white); }
+.look-choice__preview--blueprint > span:last-child { border: 1px solid var(--oui-white); background: repeating-linear-gradient(135deg, var(--oui-white) 0 1px, transparent 1px 4px) !important; }
+.look-choice__preview--circuit { background: linear-gradient(135deg, transparent 46%, rgba(var(--oui-white-rgb), 0.12) 46% 51%, transparent 51%), color-mix(in srgb, rgb(var(--oui-backdrop-rgb)) 40%, #04060a); }
+.look-choice__preview--circuit > span:first-child { border: 0 dotted #dcbd72; border-width: 0 3px; border-radius: 2px; background: #15161a; background-clip: padding-box; }
+.look-choice__preview--circuit > span:last-child { border-radius: 2px; background: linear-gradient(#ecd394, #d6b25f) !important; }
+.look-choice__preview--alloy { background: linear-gradient(180deg, #44484c, #1e2022); box-shadow: inset 0 1px 0 rgba(var(--oui-white-rgb), 0.3); }
+.look-choice__preview--alloy > span:first-child { border-radius: 3px; background: linear-gradient(162deg, rgba(var(--oui-white-rgb), 0.22) 0 40%, transparent 41%), #08090a; }
+.look-choice__preview--alloy > span:last-child { border-radius: 3px; box-shadow: inset 0 1px 0 rgba(var(--oui-white-rgb), 0.6), 0 1px 2px rgba(var(--oui-black-rgb), 0.6); }
+.look-choice__preview--steady { background: #26282a; }
+.look-choice__preview--steady > span:first-child { border-radius: 2px; background: #4a4f52; }
+.look-choice__preview--steady > span:last-child { border-radius: 2px; background: #cfd3d6 !important; }
+.look-choice__preview--darkroom { background: radial-gradient(90% 70% at 50% 0%, rgba(255, 60, 36, 0.5), transparent 75%), #050000; }
+.look-choice__preview--darkroom > span:first-child { border: 1px solid rgba(255, 72, 50, 0.6); border-radius: 2px; background: #1e0504; }
+.look-choice__preview--darkroom > span:last-child { border-radius: 2px; background: #e8402b !important; }
 /* 1.201.16: the previews show the page of the mode in use (on the light page they showed the dark one, and Block and Paper the light
    one in the dark) */
 html[data-mode="light"] .look-choice__preview--oneui { background: radial-gradient(90% 70% at 50% 0%, rgba(var(--oui-backdrop-rgb), 0.4), #eef0f5); }
@@ -376,6 +394,20 @@ html[data-mode="light"] .look-choice__preview--phosphor { background: #f6f4ee; }
 html[data-mode="light"] .look-choice__preview--phosphor > span:first-child { border-color: rgba(var(--oui-accent-rgb), 0.7); background: #fbfaf6; }
 html[data-mode="light"] .look-choice__preview--dusk { background: radial-gradient(120% 60% at 50% 0%, rgba(255, 95, 200, 0.3), transparent 70%), #fbf3fb; }
 html[data-mode="light"] .look-choice__preview--dusk > span:first-child { background: #ffffff; box-shadow: 0 0 0 1px rgba(200, 60, 160, 0.34); }
+html[data-mode="light"] .look-choice__preview--layer { background: #d2d3d8; }
+html[data-mode="light"] .look-choice__preview--layer > span:first-child { background: repeating-linear-gradient(180deg, #ffffff 0, transparent 2px, rgba(20, 22, 30, 0.12) 4px), #fbfaf7; }
+html[data-mode="light"] .look-choice__preview--blueprint { background: linear-gradient(rgba(var(--oui-accent-rgb), 0.16) 1px, transparent 1px) 0 0 / 7px 7px, linear-gradient(90deg, rgba(var(--oui-accent-rgb), 0.16) 1px, transparent 1px) 0 0 / 7px 7px, #f5f7fb; }
+html[data-mode="light"] .look-choice__preview--blueprint > span { border-color: var(--oui-accent); }
+html[data-mode="light"] .look-choice__preview--blueprint > span:last-child { background: repeating-linear-gradient(135deg, var(--oui-accent) 0 1px, transparent 1px 4px) !important; }
+html[data-mode="light"] .look-choice__preview--circuit { background: linear-gradient(135deg, transparent 46%, rgba(20, 24, 22, 0.1) 46% 51%, transparent 51%), #dfe2df; }
+html[data-mode="light"] .look-choice__preview--circuit > span:first-child { background: #ffffff; box-shadow: inset 0 0 0 1px #15181a; }
+html[data-mode="light"] .look-choice__preview--alloy { background: linear-gradient(180deg, #f1f2f3, #babdc0); box-shadow: inset 0 1px 0 #ffffff; }
+html[data-mode="light"] .look-choice__preview--steady { background: #c6cacc; }
+html[data-mode="light"] .look-choice__preview--steady > span:first-child { background: #9fa5a9; }
+html[data-mode="light"] .look-choice__preview--steady > span:last-child { background: #33383c !important; }
+html[data-mode="light"] .look-choice__preview--darkroom { background: #e9e9e7; }
+html[data-mode="light"] .look-choice__preview--darkroom > span:first-child { border-color: #0c0c0c; background: #ffffff; }
+html[data-mode="light"] .look-choice__preview--darkroom > span:last-child { border: 2px solid var(--oui-accent); background: transparent !important; }
 html:not([data-mode="light"]) .look-choice__preview--block { background: #121016; }
 html:not([data-mode="light"]) .look-choice__preview--block > span:first-child { border-color: #ece6f7; background: #1d1a24; box-shadow: 2px 2px 0 var(--oui-accent); }
 html:not([data-mode="light"]) .look-choice__preview--block > span:last-child { border-color: #ece6f7; }
