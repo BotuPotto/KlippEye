@@ -62,13 +62,15 @@ onKlipperReady(forgetMoonrakerComponents); // 1.153.0: the first listener, so th
 
 /**
  * One look at Klipper: { phase, message }. phase is Klipper's state ("ready", "startup", "shutdown", "error"),
- * "disconnected" (Moonraker answers 503: it has no Klipper) or "unreachable" (nobody answers: Moonraker or the
+ * "disconnected" (Moonraker answers 503: it has no Klipper), "refused" (Moonraker asks for a login) or "unreachable" (nobody answers: Moonraker or the
  * Raspberry is down, or busy; this says nothing about Klipper).
  */
 async function readKlipper() {
   try {
     const response = await moonraker.printerInfo({ timeout: KLIPPER_INFO_TIMEOUT_MS });
     if (response.status === 503) return { phase: "disconnected", message: null };
+    // 1.201.21: Moonraker's own 401. KlippEye's (no session) carries X-KlippEye-Login and opens the sign-in page
+    if (response.status === 401 && !response.headers.get("X-KlippEye-Login")) return { phase: "refused", message: null };
     if (!response.ok) return { phase: "unreachable" };
     const info = (await response.json()).result || {};
     if (!["ready", "startup", "shutdown", "error"].includes(info.state)) return { phase: "unreachable" };
@@ -357,6 +359,7 @@ const KLIPPER_STATE_STYLE = {
   shutdown: { tone: "warn", icon: () => h(Icons.Warning) },
   error: { tone: "error", icon: () => h(Icons.Warning) },
   disconnected: { tone: "neutral", icon: () => h(Icons.Plug) },
+  refused: { tone: "warn", icon: () => h(Icons.Lock) },
 };
 
 /** The indeterminate ring : a dash that chases its tail. */
@@ -371,6 +374,7 @@ const RESTART_DETAIL = {
   unreachable: tx("Waiting for the Raspberry to answer again..."),
 };
 const RESTART_DETAIL_DEFAULT = tx("Waiting for Klipper to answer...");
+const REFUSED_HELP = tx("In moonraker.conf, section [authorization], add the address of the machine KlippEye runs on to trusted_clients (127.0.0.1 when Moonraker is on the same one) and leave force_logins out (or at False). Then restart Moonraker.");
 const DISCONNECTED_HELP = tx("Moonraker cannot connect to Klipper! Check that the Klipper service is running and that klippy_uds_address is set correctly in moonraker.conf.");
 
 /**
@@ -403,14 +407,16 @@ function KlipperStateBanner({ state, compact = false }) {
     tone = style.tone;
     icon = style.icon();
     const disconnected = view.phase === "disconnected";
-    title = (disconnected ? "Moonraker" : "Klipper") + tx(" reports: ") + view.phase.toUpperCase();
+    const refused = view.phase === "refused"; // Klipper is not the matter: no restart, no log (Moonraker would refuse it)
+    title = refused ? tx("Moonraker does not let KlippEye in") : (disconnected ? "Moonraker" : "Klipper") + tx(" reports: ") + view.phase.toUpperCase();
     // the ring stands in for a message that has not arrived yet
-    loading = view.waiting || view.phase === "startup" || (!disconnected && view.message === null);
+    loading = view.waiting || view.phase === "startup" || (!disconnected && !refused && view.message === null);
     if (view.waiting) body = h("div", { className: "klipper-state__text" }, tx("Klipper is restarting or reconnecting to Moonraker..."));
+    else if (refused) body = h("div", { className: "klipper-state__text" }, REFUSED_HELP);
     else if (disconnected) body = h("div", { className: "klipper-state__text" }, DISCONNECTED_HELP);
     else if (view.message !== null) body = h("pre", { className: "klipper-state__message" }, view.message);
 
-    if (!view.waiting) {
+    if (!view.waiting && !refused) {
       actions = h(
         "div",
         { className: "klipper-state__actions" },

@@ -984,7 +984,7 @@ def web_icon(name):
 PRINTER_EXTRAS = {"phase_correction": ["enabled", "saved", "broken", "progress", "last_run"], "idle_timeout": ["state"],
                   "manual_probe": ["is_active"], "bed_screws": ["is_active"]}  # 1.198.15: the paper test and the screws round wait for an answer
 # 1.198.15: the chart's heaters and sensors ride on the same read. Rule written twice: TEMP_OBJECT in frontend/src/app/43a-temperatures.js
-PRINTER_TEMP_OBJECT = re.compile(r"^(extruder\d*|heater_bed|heater_generic \S+|temperature_sensor \S+|temperature_fan \S+)$")
+PRINTER_TEMP_OBJECT = re.compile(r"^(extruder\d*|heater_bed|heater_generic .+|temperature_sensor .+|temperature_fan .+)$")
 
 
 def printer_extras(arg):

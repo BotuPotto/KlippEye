@@ -2149,7 +2149,7 @@
  "The free models allow 50 requests a day (1,000 once 10 dollars of credit have been bought).": "De gratis modellen staan 50 verzoeken per dag toe (1.000 zodra er 10 dollar tegoed is gekocht).",
  "The guided set-up": "De begeleide installatie",
  "A print may be running. Every heater goes off.": "Er loopt misschien een print. Alle verwarmingen gaan uit.",
- "The hotend and the bed are set to 0 °C now.": "De hotend en het bed staan nu op 0 °C.",
+ "Every heater is switched off now.": "Alle verwarmingen worden nu uitgeschakeld.",
  "The installed app ({installed}) is newer than the one on the Raspberry: update KlippEye first, above.": "De geïnstalleerde app ({installed}) is nieuwer dan die op de Raspberry: werk eerst KlippEye bij, hierboven.",
  "The installer usually adds these lines by itself. If they are missing, add them in Config: in moonraker.conf (the second section keeps it updated)…": "De installer voegt deze regels meestal zelf toe. Als ze ontbreken, voeg ze dan toe bij Config: in moonraker.conf (de tweede sectie houdt het bijgewerkt)…",
  "The jobs leave the queue; the files stay, and so does a print going on.": "De taken verlaten de wachtrij; de bestanden blijven, en een lopende print ook.",
@@ -3313,5 +3313,11 @@
  "Timelapse": "Timelapse",
  "photos/s": "foto's/s",
  "Commands from Home Assistant or another system (pause, resume, lights) work only when «Commands from home automation» is switched on.": "Opdrachten uit Home Assistant of een ander systeem (pauzeren, hervatten, lampen) werken alleen als «Opdrachten van domotica» aan staat.",
- "1 rule": "1 regel"
+ "1 rule": "1 regel",
+ "Material": "Materiaal",
+ "printer.cfg has no [pause_resume]: Pause, Resume and Cancel do not work.": "printer.cfg heeft geen [pause_resume]: Pauze, Hervatten en Annuleren werken niet.",
+ "printer.cfg has no [virtual_sdcard]: files cannot be printed.": "printer.cfg heeft geen [virtual_sdcard]: bestanden kunnen niet worden geprint.",
+ "printer.cfg has no [display_status]: the slicer's progress and messages do not arrive.": "printer.cfg heeft geen [display_status]: de voortgang en berichten van de slicer komen niet aan.",
+ "Moonraker does not let KlippEye in": "Moonraker laat KlippEye niet binnen",
+ "In moonraker.conf, section [authorization], add the address of the machine KlippEye runs on to trusted_clients (127.0.0.1 when Moonraker is on the same one) and leave force_logins out (or at False). Then restart Moonraker.": "Voeg in moonraker.conf, sectie [authorization], het adres van de machine waarop KlippEye draait toe aan trusted_clients (127.0.0.1 als Moonraker op dezelfde staat) en laat force_logins weg (of op False). Herstart daarna Moonraker."
 }

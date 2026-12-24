@@ -153,7 +153,8 @@ Klipper reports the result the window shows Kp, Ki and Kd, and **Save to config*
 ### Fans
 
 *Phone: Home, in the heaters card. Computer: Device.* The part fan and the other fans Klipper controls, with their
-speed. A lock prevents changing the speed by mistake while
+speed. You can change the part fan and any `[fan_generic]`, except a drivers fan and a fan that cools the hotend (hotend, heatbreak, heatsink, cold end or extruder in its name). The other fans are read only.
+A lock prevents changing the speed by mistake while
 scrolling.
 
 ### Devices

@@ -76,7 +76,7 @@ with sync_playwright() as p:
     P.pg.wait_for_selector(".heater-tile", timeout=15000); P.pg.locator(".heater-tile").first.click(); P.settle(500)
     ok("the window shows the printer's own list", chips(P) == ["PLA", "PETG", "ABS", "ASA", "PA-CF", "off"] and "205° / 60°" in P.pg.locator('[data-temp-preset="PLA"]').inner_text(), chips(P))
     P.pg.locator('[data-temp-preset="PA-CF"]').click(); P.settle(600)
-    ok("... PA-CF: 280 and 90 together", any("M104 S280" in g and "M140 S90" in g for g in gcodes()), gcodes()[-2:])
+    ok("... PA-CF: 280 and 90 together", any("M104 T0 S280" in g and "M140 S90" in g for g in gcodes()), gcodes()[-2:])
     P.close()
 
     mock.reset()
@@ -88,7 +88,7 @@ with sync_playwright() as p:
     ok("with Spoolman: the spool in use first, with its filament's temperatures", chips(P)[:1] == ["spool"] and "PETG" in spool.inner_text() and "235° / 75°" in spool.inner_text(), spool.inner_text() if spool.count() else chips(P))
     P.shot_vp(os.path.join(out, "spool_chip.png"), 780)
     spool.click(); P.settle(600)
-    ok("... a tap: 235 and 75", any("M104 S235" in g and "M140 S75" in g for g in gcodes()), gcodes()[-2:])
+    ok("... a tap: 235 and 75", any("M104 T0 S235" in g and "M140 S75" in g for g in gcodes()), gcodes()[-2:])
     P.close()
 
     mock.reset()

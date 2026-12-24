@@ -3017,7 +3017,7 @@
  "Cool down": "Refroidir",
  "Printed in": "Imprimé en",
  "A print may be running. Every heater goes off.": "Une impression est peut-être en cours. Toutes les chauffes s’éteignent.",
- "The hotend and the bed are set to 0 °C now.": "La buse et le plateau passent à 0 °C maintenant.",
+ "Every heater is switched off now.": "Toutes les chauffes sont coupées maintenant.",
  "Calibrate PID": "Calibrer le PID",
  "Klipper heats to the target and holds it for a few minutes while it measures. Stay near the printer.": "Klipper chauffe jusqu'à la cible et la maintient quelques minutes pendant la mesure. Reste près de l'imprimante.",
  "The test runs with the part fan as it is now. Set the fan the way you print before you start.": "Le test utilise le ventilateur de pièce tel qu'il est maintenant. Règle-le comme pour imprimer avant de commencer.",
@@ -3313,5 +3313,11 @@
  "Timelapse": "Timelapse",
  "photos/s": "images/s",
  "Commands from Home Assistant or another system (pause, resume, lights) work only when «Commands from home automation» is switched on.": "Les commandes de Home Assistant ou d'un autre système (pause, reprise, lumières) ne marchent que si «Commandes depuis la domotique» est activé.",
- "1 rule": "1 règle"
+ "1 rule": "1 règle",
+ "Material": "Matériau",
+ "printer.cfg has no [pause_resume]: Pause, Resume and Cancel do not work.": "printer.cfg n'a pas de [pause_resume] : Pause, Reprendre et Annuler ne fonctionnent pas.",
+ "printer.cfg has no [virtual_sdcard]: files cannot be printed.": "printer.cfg n'a pas de [virtual_sdcard] : les fichiers ne peuvent pas être imprimés.",
+ "printer.cfg has no [display_status]: the slicer's progress and messages do not arrive.": "printer.cfg n'a pas de [display_status] : la progression et les messages du slicer n'arrivent pas.",
+ "Moonraker does not let KlippEye in": "Moonraker ne laisse pas entrer KlippEye",
+ "In moonraker.conf, section [authorization], add the address of the machine KlippEye runs on to trusted_clients (127.0.0.1 when Moonraker is on the same one) and leave force_logins out (or at False). Then restart Moonraker.": "Dans moonraker.conf, section [authorization], ajoutez à trusted_clients l'adresse de la machine où tourne KlippEye (127.0.0.1 si Moonraker est sur la même) et ne mettez pas force_logins (ou laissez-le à False). Redémarrez ensuite Moonraker."
 }

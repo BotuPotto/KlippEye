@@ -170,6 +170,40 @@ with sync_playwright() as p:
     P.pg.locator(".camera-more").first.click()
     ok("1.170.0: one camera: no All cameras", P.pg.locator(".oui-menu .camera-grid-open").count() == 0)
     P.close()
+
+    # 1.201.21: the camera's own page does not answer: a note instead of the error's text, and it is asked again
+    mock.reset()
+    mock.set(webcam_down=True)
+    P = Page(b, mock, 390, 844)
+    CUR[0] = P
+    P.goto("home", 2400)
+    ok("1.201.21: a camera page that does not answer: «Camera not reachable…» and no frame", wait_until(lambda: P.pg.locator(".camera-note").count() == 1) and P.pg.locator("iframe.camera-frame__video").count() == 0, media(P))
+    # the reads in flight are a Set of AbortControllers: watch what stays in it
+    P.pg.evaluate("""() => { const held = window.__held = new Set(), add = Set.prototype.add, del = Set.prototype.delete;
+        Set.prototype.add = function (v) { if (v instanceof AbortController) add.call(held, v); return add.call(this, v); };
+        Set.prototype.delete = function (v) { if (v instanceof AbortController) del.call(held, v); return del.call(this, v); }; }""")
+    P.pg.wait_for_timeout(16000)
+    samples = []   # the smallest of a few: an ordinary poll in flight is not left behind
+    for _ in range(5):
+        samples.append(P.pg.evaluate("() => window.__held.size"))
+        P.pg.wait_for_timeout(200)
+    left = min(samples)
+    ok("... the questions leave nothing behind", left <= 1, left)
+    asked = lambda: len([r for r in P.reqs if "/webcam/webrtc" in r["u"]])
+    hide = "(h) => { Object.defineProperty(document, 'hidden', { configurable: true, get: () => h }); document.dispatchEvent(new Event('visibilitychange')); }"
+    P.pg.evaluate(hide, True)
+    P.pg.wait_for_timeout(500)
+    P.take_reqs()
+    P.pg.wait_for_timeout(7000)
+    ok("... none is asked while the page is hidden", asked() == 0, asked())
+    P.pg.evaluate(hide, False)
+    ok("... and it asks again when the page is back", wait_until(lambda: asked() > 0, 8), asked())
+    mock.set(webcam_down=False)
+    ok("... it answers again: the frame is there in a few seconds", wait_until(lambda: P.pg.locator("iframe.camera-frame__video").count() == 1 and P.pg.locator(".camera-note").count() == 0, 8), media(P))
+    P.take_reqs()
+    P.pg.wait_for_timeout(7000)
+    ok("... and is not asked again while it works", not [r for r in P.reqs if "/webcam/webrtc" in r["u"]], P.reqs[:3])
+    P.close()
     b.close()
 
 print("\n%d failure(s)" % len(FAILS) + (": " + ", ".join(FAILS) if FAILS else ""))

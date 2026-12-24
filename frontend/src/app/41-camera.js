@@ -713,7 +713,38 @@ function CameraMedia({ className, reloads }) {
 /** The camera's own page (WebRTC) in a frame; hidden, it is taken away and its last picture stays (only a page of this address can be read). */
 function CameraWebRtc({ className, src, style, title, own }) {
   const [ref, still] = useCameraStill((frame) => pictureOf(frame && frame.contentDocument && frame.contentDocument.querySelector("video")));
+  // 1.201.21: a page of this address is asked for before the frame, which would show the error's raw text otherwise.
+  // null: not known yet. Asked again only while it does not answer. A page of another address cannot be read.
+  const [up, setUp] = useState(own ? null : true);
+  useEffect(() => {
+    if (!own) return undefined;
+    let stopped = false;
+    let timer = 0;
+    const ask = () => {
+      // a hidden page asks nothing, as the picture's own reads do
+      if (document.hidden) return void (timer = setTimeout(ask, CAMERA_RETRY_MS));
+      fetchFresh(src, { timeout: CAMERA_STALL_MS })
+        .then(
+          (response) => {
+            if (response.body) response.body.cancel(); // only the status matters: unread, the read stays in flight
+            return response.ok;
+          },
+          () => false,
+        )
+        .then((ok) => {
+          if (stopped) return;
+          setUp(ok);
+          if (!ok) timer = setTimeout(ask, CAMERA_RETRY_MS);
+        });
+    };
+    ask();
+    return () => {
+      stopped = true;
+      clearTimeout(timer);
+    };
+  }, []);
   if (still !== null) return cameraStill(className, still, style);
+  if (!up) return h(React.Fragment, null, cameraStill(className, "", style), up === false && h(CameraNote));
   return h("iframe", { ref, className, src, style, allow: "autoplay; fullscreen", loading: "eager", title, onLoad: own ? (event) => cleanCameraPage(event.currentTarget) : undefined });
 }
 

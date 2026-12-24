@@ -63,6 +63,40 @@ def fresh(b, w=390, h=844, **st):
 
 with sync_playwright() as p:
     b = p.chromium.launch()
+    # 1.201.21: names with a space, a second extruder
+    P = fresh(b, spaced_temps=True)
+    pg = P.pg
+    row = lambda n: pg.locator('.temp-row[data-temp="%s"]' % n)
+    ok("1.201.21: a heater and a sensor with a space in the name are listed (not the _ one)",
+       wait_until(lambda: {"heater_generic Chamber heater", "temperature_sensor Electronics box"} <= set(names(P))) and "temperature_sensor _Hidden one" not in names(P), names(P))
+    row("heater_generic Chamber heater").locator("button.temp-row__target").click()
+    field = pg.locator(".temp-target__input")
+    field.fill("90")
+    ok("... the heater refuses more than its max_temp", pg.locator(".temp-target__error").count() == 1 and "80" in pg.locator(".temp-target__error").inner_text() and pg.locator(".temp-target .oui-btn--primary").is_disabled(), pg.locator(".temp-target").inner_text())
+    field.fill("60"); field.press("Enter")
+    ok("... «Set» calls it by Klipper's word", wait_until(lambda: "SET_HEATER_TEMPERATURE HEATER=heater TARGET=60" in gcodes()), gcodes()[-3:])
+    wait_until(lambda: pg.locator(".temp-target").count() == 0)
+    row("extruder").locator("button.temp-row__target").click()
+    field = pg.locator(".modal-card input")   # the nozzle and the bed have their own window
+    field.fill("200"); field.press("Enter")
+    ok("1.201.21: with two extruders «Nozzle» changes the first", wait_until(lambda: "M104 T0 S200" in gcodes()), gcodes()[-3:])
+    wait_until(lambda: pg.locator(".modal-card").count() == 0)
+    pg.locator(".heater-tile").first.click()
+    field.fill("205"); field.press("Enter")
+    ok("... from its tile too", wait_until(lambda: "M104 T0 S205" in gcodes()), gcodes()[-3:])
+    P.close()
+
+    # 1.201.21: no heated bed: a material sets the nozzle alone
+    P = fresh(b, no_bed=True)
+    pg = P.pg
+    pg.locator(".heater-tile").first.click()
+    chip = pg.locator(".temp-preset").first
+    wait_until(lambda: chip.count() == 1)
+    ok("1.201.21: without a bed a material shows the nozzle's number alone", "/" not in chip.inner_text() and "piatto" not in pg.locator(".temp-presets").inner_text().lower(), pg.locator(".temp-presets").inner_text())
+    chip.click()
+    ok("... and sends no M140", wait_until(lambda: any("M104 T0 S" in g for g in gcodes())) and not any("M140" in g for g in gcodes()), gcodes()[-3:])
+    P.close()
+
     P = fresh(b)
     pg = P.pg
     ok("every heater and sensor: nozzle, bed, the chamber heater, the fan, the sensors (not the _ one)",

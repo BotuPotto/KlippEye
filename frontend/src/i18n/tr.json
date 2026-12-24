@@ -2149,7 +2149,7 @@
  "The free models allow 50 requests a day (1,000 once 10 dollars of credit have been bought).": "Ücretsiz modeller günde 50 isteğe izin verir (10 dolar kredi alınca 1.000).",
  "The guided set-up": "Rehberli kurulum",
  "A print may be running. Every heater goes off.": "Bir baskı sürüyor olabilir. Tüm ısıtıcılar kapanır.",
- "The hotend and the bed are set to 0 °C now.": "Hotend ve tabla şimdi 0 °C'ye ayarlandı.",
+ "Every heater is switched off now.": "Şimdi tüm ısıtıcılar kapatılıyor.",
  "The installed app ({installed}) is newer than the one on the Raspberry: update KlippEye first, above.": "Kurulu uygulama ({installed}) Raspberry'dekinden yeni: önce yukarıda KlippEye'ı güncelle.",
  "The installer usually adds these lines by itself. If they are missing, add them in Config: in moonraker.conf (the second section keeps it updated)…": "Kurucu bu satırları genellikle kendisi ekler. Eksikse Konfig'de ekle: moonraker.conf içinde (ikinci bölüm onu güncel tutar)…",
  "The jobs leave the queue; the files stay, and so does a print going on.": "İşler kuyruktan çıkar; dosyalar kalır, süren baskı da.",
@@ -3313,5 +3313,11 @@
  "Timelapse": "Timelapse",
  "photos/s": "kare/sn",
  "Commands from Home Assistant or another system (pause, resume, lights) work only when «Commands from home automation» is switched on.": "Home Assistant veya başka bir sistemden gelen komutlar (duraklatma, sürdürme, ışıklar) yalnızca «Ev otomasyonundan gelen komutlar» açıkken çalışır.",
- "1 rule": "1 kural"
+ "1 rule": "1 kural",
+ "Material": "Malzeme",
+ "printer.cfg has no [pause_resume]: Pause, Resume and Cancel do not work.": "printer.cfg içinde [pause_resume] yok: Duraklat, Sürdür ve İptal çalışmaz.",
+ "printer.cfg has no [virtual_sdcard]: files cannot be printed.": "printer.cfg içinde [virtual_sdcard] yok: dosyalar basılamaz.",
+ "printer.cfg has no [display_status]: the slicer's progress and messages do not arrive.": "printer.cfg içinde [display_status] yok: dilimleyicinin ilerlemesi ve mesajları gelmez.",
+ "Moonraker does not let KlippEye in": "Moonraker KlippEye'ı içeri almıyor",
+ "In moonraker.conf, section [authorization], add the address of the machine KlippEye runs on to trusted_clients (127.0.0.1 when Moonraker is on the same one) and leave force_logins out (or at False). Then restart Moonraker.": "moonraker.conf dosyasının [authorization] bölümünde, KlippEye'ın çalıştığı makinenin adresini (Moonraker aynı makinedeyse 127.0.0.1) trusted_clients listesine ekle ve force_logins yazma (ya da False bırak). Sonra Moonraker'ı yeniden başlat."
 }

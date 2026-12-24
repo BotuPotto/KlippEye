@@ -39,6 +39,9 @@ Ti serve:
   su Windows, macOS e Linux apri un terminale e scrivi `ssh <utente>@<indirizzo del Raspberry>`;
 - internet sul Raspberry, per installare e aggiornare.
 
+Per stampare, la configurazione di Klipper deve avere `[virtual_sdcard]`, `[pause_resume]` e `[display_status]`. Le
+immagini già pronte li hanno.
+
 Utili ma non obbligatori:
 
 - una telecamera sulla stampante, per guardare la stampa e per il monitor IA. Se la vedi già nella tua interfaccia
@@ -703,6 +706,7 @@ diagnostica**, oppure `klippeye diagnose --save` sul Raspberry. Non contiene pas
 | «Riconnessione…» in alto | niente da fare: la dashboard riprende la connessione da sola, e se serve ricarica la pagina (mai con modifiche non salvate nell'editor) |
 | «La stampante non risponde: riprovo…» | il Raspberry non è raggiungibile: controlla che sia acceso e in rete; la dashboard torna da sola |
 | «KlippEye risponde solo se lo chiami con l'indirizzo IP del Raspberry…» | aprila con l'indirizzo IP, oppure permetti il nome: `klippeye access host-add NOME` |
+| «Moonraker non lascia entrare KlippEye» | in `moonraker.conf`, `[authorization]`, aggiungi a `trusted_clients` l'indirizzo della macchina su cui gira KlippEye (`127.0.0.1` se Moonraker è sulla stessa) e non mettere `force_logins`, poi riavvia Moonraker |
 | Moonraker non conosce KlippEye | rilancia `bash ~/klippeye/scripts/install.sh`, poi riavvia Moonraker |
 | la telecamera resta nera | vedi il capitolo [4](#4-la-telecamera) |
 | nessuna notifica | `klippeye notify check` e `klippeye notify test` |

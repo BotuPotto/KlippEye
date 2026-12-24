@@ -122,7 +122,7 @@ with sync_playwright() as p:
     ok("... «Cool down» asks first", P.pg.locator(".confirm-card").count() == 1 and len(mock.gcode()) == n)
     P.pg.locator(".confirm-card .oui-btn--primary").click(); P.settle(600)
     sent = "\n".join(mock.gcode()[n:])
-    ok("... then sets both targets to 0", "M104 S0" in sent and "M140 S0" in sent, sent)
+    ok("1.201.21: ... then switches every heater off", "TURN_OFF_HEATERS" in sent and "M104" not in sent, sent)
     ok("... and the moment goes on", P.pg.locator("[data-slot=done]").count() == 1)
     P.pg.locator("[data-done-dismiss]").click(); P.settle(700)
     ok("... «Done»: Home is idle again", "done" not in P.pg.evaluate(SLOTS) and "spool" in P.pg.evaluate(SLOTS))

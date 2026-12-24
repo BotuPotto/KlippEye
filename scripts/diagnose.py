@@ -208,11 +208,17 @@ def moonraker(url):
     section("Moonraker (%s)" % url)
     info, error = get_json(url + "/server/info")
     if error:
-        line("does NOT answer: %s" % error)
+        if "401" in error:
+            line("refuses KlippEye (401): in moonraker.conf, [authorization], add 127.0.0.1 (or the address of the machine KlippEye runs on) to trusted_clients and leave force_logins out, then restart Moonraker")
+        else:
+            line("does NOT answer: %s" % error)
         return
     result = (info or {}).get("result") or {}
     line("moonraker:      %s" % result.get("moonraker_version", "?"))
     line("klippy:         %s" % result.get("klippy_state", "?"))
+    missing = result.get("missing_klippy_requirements") or []
+    if missing:
+        line("printer.cfg:    lacks %s (printing needs them)" % ", ".join("[%s]" % name for name in missing))
     printer, _ = get_json(url + "/printer/info")
     printer = (printer or {}).get("result") or {}
     if printer:

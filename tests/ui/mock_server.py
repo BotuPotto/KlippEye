@@ -40,6 +40,10 @@ def default_history_totals(jobs):
 
 # 1.43: more heaters and sensors (with extra_temps); the last one starts with _ and stays hidden
 EXTRA_TEMPS = ["heater_generic chamber_heater", "temperature_sensor chamber", "temperature_sensor raspberry_pi", "temperature_fan mcu_fan", "temperature_sensor _internal"]
+# 1.201.21: names with a space, a second extruder, more fans
+SPACED_TEMPS = {"extruder1": {"temperature": 24.0, "target": 0.0, "power": 0.0}, "heater_generic Chamber heater": {"temperature": 30.0, "target": 0.0, "power": 0.0},
+                "temperature_sensor Electronics box": {"temperature": 33.0}, "temperature_sensor _Hidden one": {"temperature": 33.0}}
+MORE_FANS = ["fan_generic Chamber fan", "fan_generic electronics_compartment_fan", "controller_fan board_fan", "fan_generic heatbreak_fan", "fan_generic Cold end fan", "fan_generic exhaust"]
 def default_extra_temps():
     return {"heater_generic chamber_heater": {"temperature": 38.0, "target": 45.0, "power": 0.6}, "temperature_sensor chamber": {"temperature": 36.5},
             "temperature_sensor raspberry_pi": {"temperature": 52.3}, "temperature_fan mcu_fan": {"temperature": 41.0, "target": 40.0, "speed": 0.5},
@@ -131,6 +135,11 @@ def default_state():
         "phase_reports": {},        # 1.179.0: the plugin's report files in the config root: path -> text (a .png path: any text)
         "phase_correction": None,   # 1.177.0: the plugin's status object (None: not installed, no section, no object)
         "announcements": [],        # 1.166.0: Moonraker's announcement entries (None: 404, as an older Moonraker's)
+        "missing_requirements": [],   # 1.201.21: /server/info missing_klippy_requirements
+        "info_late": 0,               # ... this many reads of /server/info, with Klipper ready, still say «startup» and nothing missing
+        "moonraker_refuses": False,   # 1.201.21: Moonraker asks for a login (401 to everything)
+        "webcam_down": False,         # 1.201.21: the camera's page answers 502
+        "more_fans": False, "spaced_temps": False, "axis": [[-5, 0, 0, 0], [350, 350, 300, 0]],   # toolhead.axis_minimum / axis_maximum
         "moonraker_warnings": [], "failed_components": [], "throttled": None,   # 1.198.0: /server/info warnings, proc_stats throttled_state
         "update_anomalies": [],     # 1.198.0: anomalies of the klipper entry in /machine/update/status
         "heater_control": {"extruder": "pid", "heater_bed": "pid"},   # 1.169.0: configfile.settings.<heater>.control ("watermark", "mpc"; a missing key: not listed)
@@ -280,6 +289,8 @@ def settings_now():
         del out["heater_bed"], out["bed_mesh"]
     if S.get("extra_temps"):
         out["heater_generic chamber_heater"] = {"max_temp": 70}
+    if S.get("spaced_temps"):   # Klipper lists the names of its settings in lower case
+        out["heater_generic chamber heater"] = {"max_temp": 80}
     if S["twist_kind"] == "cartographer":
         out["cartographer"] = {"serial": "/dev/serial/by-id/usb-cartographer"}
     out["printer"] = {"kinematics": "corexy", "max_velocity": 300.0, "max_accel": 3000.0, "square_corner_velocity": 5.0}   # 1.31: the Motion card guesses what Z moves from these
@@ -359,7 +370,7 @@ def status_for(keys, fields=None):
             st[k] = {"progress": 0.42 if p else 0, "message": None}
         elif k == "toolhead":
             t = S["tune"]
-            st[k] = {"position": [120.5, 80.2, 15.3, 0], "homed_axes": S["homed"], "max_velocity": t["vel"], "max_accel": t["accel"], "square_corner_velocity": t["scv"]}
+            st[k] = {"axis_minimum": S["axis"][0], "axis_maximum": S["axis"][1], "position": [120.5, 80.2, 15.3, 0], "homed_axes": S["homed"], "max_velocity": t["vel"], "max_accel": t["accel"], "square_corner_velocity": t["scv"]}
             if S["old_limits"]:
                 st[k]["max_accel_to_decel"] = t.get("a2d", 1500.0)
             else:
@@ -396,6 +407,10 @@ def status_for(keys, fields=None):
             st[k] = dict(S["extra_temp_values"][k])
         elif k in FANS:
             st[k] = FANS[k]
+        elif k in MORE_FANS and S["more_fans"]:
+            st[k] = {"speed": 0.2}
+        elif k in SPACED_TEMPS and S["spaced_temps"]:
+            st[k] = dict(SPACED_TEMPS[k])
         elif k == "gcode_macro VAR_LUCI":
             st[k] = {"stato_luci": S["light"]}
         elif k == "neopixel LUCI":   # the effects draw on the strip: its own colour stays 0 (only an effect says it is on)
@@ -588,7 +603,7 @@ def notify_test():
     return jsonify(ok=True, results=results)
 @app.route("/printer/objects/list")
 def obj_list():
-    return jsonify(result={"objects": OBJECTS + (["neopixel STRIP", "output_pin caselight", "output_pin beeper"] if S.get("extra_lights") else []) + (["output_pin chamber_heater_relay", "output_pin psu_enabled", "pca9632 status"] if S.get("odd_pins") else []) + (EXTRA_TEMPS if S.get("extra_temps") else [])
+    return jsonify(result={"objects": OBJECTS + (["neopixel STRIP", "output_pin caselight", "output_pin beeper"] if S.get("extra_lights") else []) + (["output_pin chamber_heater_relay", "output_pin psu_enabled", "pca9632 status"] if S.get("odd_pins") else []) + (EXTRA_TEMPS if S.get("extra_temps") else []) + (MORE_FANS if S["more_fans"] else []) + (list(SPACED_TEMPS) if S["spaced_temps"] else [])
                            + (["output_pin relay", "output_pin _secret", "filament_switch_sensor runout", "filament_motion_sensor encoder"] if S.get("extra_devices") else [])
                            + (["gcode_macro TIMELAPSE_TAKE_FRAME"] if S.get("timelapse_on") and S.get("timelapse_macro") else [])
                            + (["AFC", "AFC_BoxTurtle Turtle_1", "AFC_hub Turtle_1"] + [("AFC_lane " if n == "lane4" else "AFC_stepper ") + n for n in (S.get("afc_lanes") or {})] if S.get("afc") else [])})
@@ -664,6 +679,8 @@ def simulate_outages():
         return Response("Bad Gateway (mock: the backend is restarting)", status=502, mimetype="text/plain")
     if path == "/":
         return None
+    if S.get("moonraker_refuses") and path.startswith(("/printer/", "/server/", "/machine/")):   # Moonraker's own body
+        return jsonify(error={"code": 401, "message": "Unauthorized", "traceback": "Traceback (most recent call last): ..."}), 401
     if S.get("moonraker_down") or S.get("host_off"):
         return jsonify(error="HTTPConnectionPool(host='127.0.0.1', port=7125): Max retries exceeded"), 502
     if S.get("disconnected") and (path.startswith("/printer/") or path == "/api/gcode"):
@@ -1946,7 +1963,11 @@ def server_info():
     """Moonraker's components (1.44: the dashboard shows the queue, the power devices… only when Moonraker has them)."""
     components = ["database", "file_manager", "klippy_apis", "machine", "data_store", "shell_command", "proc_stats", "history", "octoprint_compat", "update_manager"]
     components += [name for flag, name in (("queue_on", "job_queue"), ("power_on", "power"), ("spoolman_on", "spoolman"), ("timelapse_on", "timelapse")) if S.get(flag)]
-    return jsonify(result={"klippy_connected": True, "klippy_state": S["webhooks"], "components": components, "failed_components": S["failed_components"], "warnings": S["moonraker_warnings"], "moonraker_version": "v0.9.3-0-g000000", "api_version": [1, 5, 0]})
+    state, missing = S["webhooks"], S["missing_requirements"]
+    if state == "ready" and S["info_late"] > 0:   # Moonraker fills the list a moment after «ready»
+        S["info_late"] -= 1
+        state, missing = "startup", []
+    return jsonify(result={"klippy_connected": True, "klippy_state": state, "components": components, "failed_components": S["failed_components"], "missing_klippy_requirements": missing, "warnings": S["moonraker_warnings"], "moonraker_version": "v0.9.3-0-g000000", "api_version": [1, 5, 0]})
 def queue_status():
     now = time.time()
     if not S["queue_automatic"]: S["queue_state"] = "paused"   # job_queue.py: never «ready» without automatic_transition
@@ -2386,6 +2407,8 @@ def webcams_delete():
 
 @app.route("/webcam/<path:p>")
 def webcam(p):
+    if S["webcam_down"]:
+        return jsonify(error={"code": 502, "message": "nothing answers there"}), 502
     # a WebRTC page has its own player with controls (1.134.1: the dashboard takes them away)
     return Response("<html><body style='background:#123;color:#fff'>cam<video controls></video></body></html>", mimetype="text/html")
 

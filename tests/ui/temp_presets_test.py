@@ -43,7 +43,7 @@ with sync_playwright() as p:
     P.settle(600)
     sent = gcodes()
     ok("PETG: the nozzle at 240 and the bed at 80 together, the window closed",
-       any("M104 S240" in g and "M140 S80" in g for g in sent) and P.pg.locator(".modal-card").count() == 0, sent[-3:])
+       any("M104 T0 S240" in g and "M140 S80" in g for g in sent) and P.pg.locator(".modal-card").count() == 0, sent[-3:])
     tiles = P.pg.locator(".heater-tile")
     tiles.nth(tiles.count() - 1).click()
     P.settle(500)

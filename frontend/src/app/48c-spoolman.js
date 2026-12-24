@@ -185,7 +185,7 @@ function PrintSpoolRow({ path }) {
     fetchJson("/server/files/metadata?filename=" + encodeURIComponent(path))
       .then((json) => {
         const meta = (json && json.result) || {};
-        if (!cancelled) setNeeds({ grams: filamentGrams(meta), material: String(meta.filament_type || "").split(";")[0].trim() });
+        if (!cancelled) setNeeds({ grams: filamentGrams(meta), materials: metaNames(meta.filament_type) });
       })
       .catch(noop);
     return () => {
@@ -198,7 +198,7 @@ function PrintSpoolRow({ path }) {
   const material = spool && spool.filament ? String(spool.filament.material || "") : "";
   const warnings = [];
   if (spool && needs && needs.grams > 0 && isFinite(left) && needs.grams > left) warnings.push(tx("The file needs {need}, the spool has {left} left.", { need: grams(needs.grams), left: grams(left) }));
-  if (spool && needs && needs.material && material && needs.material.toUpperCase() !== material.toUpperCase()) warnings.push(tx("The file is sliced for {file}, the spool is {spool}.", { file: needs.material, spool: material }));
+  if (spool && needs && needs.materials.length && material && !needs.materials.some((name) => name.toUpperCase() === material.toUpperCase())) warnings.push(tx("The file is sliced for {file}, the spool is {spool}.", { file: needs.materials.join(", "), spool: material }));
   return h(
     "div",
     { className: "print-spool", "data-print-spool": spool ? spool.id : "none" },

@@ -24,7 +24,7 @@ const TEMP_COLORS = [1, 2, 3, 4, 5, 6, 7, 8].map((i) => "var(--oui-chart-" + i +
    Which objects, and their names
    ------------------------------------------------------------------------- */
 // Rule written twice: PRINTER_TEMP_OBJECT in backend/klippeye_backend.py (what /api/printer?with= accepts); change both.
-const TEMP_OBJECT = /^(extruder\d*|heater_bed|heater_generic \S+|temperature_sensor \S+|temperature_fan \S+)$/;
+const TEMP_OBJECT = /^(extruder\d*|heater_bed|heater_generic .+|temperature_sensor .+|temperature_fan .+)$/; // a name may have spaces
 const isTempObject = (name) => TEMP_OBJECT.test(name) && !/^\S+ _/.test(name);
 /** Has a target (and a power): the heaters and the temperature fans. */
 const hasTarget = (name) => /^(extruder\d*|heater_bed|heater_generic |temperature_fan )/.test(name);
@@ -49,7 +49,7 @@ function tempOrder(names) {
 /** The G-code that sets the target of `name` to `value` °C (0 switches it off). */
 function tempTargetGcode(name, value) {
   const target = Math.max(0, Number(value) || 0); // decimals as typed (205.5)
-  if (name === "extruder") return "M104 S" + target;
+  if (name === "extruder") return "M104 T0 S" + target; // T0: without it Klipper heats the extruder in use
   if (name === "heater_bed") return "M140 S" + target;
   const known = gcodeName(name.split(" ")[0], name.replace(/^\S+ /, ""));
   if (/^temperature_fan /.test(name)) return "SET_TEMPERATURE_FAN_TARGET TEMPERATURE_FAN=" + known + " TARGET=" + target;
@@ -109,7 +109,10 @@ const tempHistory = (() => {
     try {
       const settings = (await moonraker.configfile("settings")).settings || {};
       maxTemp = {};
-      for (const name of names) if (settings[name] && settings[name].max_temp) maxTemp[name] = Number(settings[name].max_temp);
+      for (const name of names) {
+        const section = settings[name.toLowerCase()] || settings[name]; // Klipper lists them in lower case
+        if (section && section.max_temp) maxTemp[name] = Number(section.max_temp);
+      }
     } catch (error) {}
     printerSnapshot.sensors = names.filter((name) => name !== "extruder" && name !== "heater_bed"); // these two are in every snapshot
     set({ ...state, names, times, data, maxTemp, ready: true, error: null });
