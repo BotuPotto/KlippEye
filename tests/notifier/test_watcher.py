@@ -498,6 +498,17 @@ ok("... then a reading that says nothing (no answer, timeout) -> still keeps run
 printer["state"] = "complete"
 runner.join(5)
 ok("... the print ends -> the service ends by itself", not runner.is_alive() and stop.is_set())
+printer["state"] = "printing"
+sent = []
+def slow_send(notice): time.sleep(0.5); sent.append(notice.kind)
+runner = threading.Thread(target=lambda: vn.run(cfg2, False, threading.Event(), outbox_sender=slow_send, version_file=vfile), daemon=True)
+runner.start()
+time.sleep(0.6)
+open(vfile, "w").write("1.0.2\n")
+time.sleep(0.4)
+printer["state"] = "complete"
+runner.join(5)
+ok("1.201.23: ... and 'Print completed!' goes out before it ends", not runner.is_alive() and sent == ["complete"], sent)
 vn.VERSION_CHECK_SECONDS, vn.PrinterReader.snapshot = checks_every, real_snapshot
 
 # ---- 1.6: ntfy and the channels
@@ -669,6 +680,11 @@ def _send(n):
 _ob = vn.Outbox(_send, give_up_seconds=60.0); _ob.retry_first = 0.6; _ob.start()
 _ob.put(vn.Notice("ai_pause", "first")); _time.sleep(0.2); _ob.put(vn.Notice("error", "second")); _time.sleep(0.4); _ob.stop.set()
 ok("1.141.0: a notice that is being retried does not hold the next one back", _got[:2] == ["ai_pause", "error"], _got)
+_tries = []
+def _down(n): _tries.append(n.kind); raise vn.SendError("down", retry=True)
+_ob = vn.Outbox(_down, give_up_seconds=60.0); _ob.retry_first = 30.0; _ob.start()
+_ob.put(vn.Notice("complete", "third")); _time.sleep(0.3); _ob.stop.set(); _ob.thread.join(3)
+ok("1.201.23: the service stops: a notice that waits for its retry gets one last try, and the sender ends", _tries == ["complete"] * 2 and not _ob.thread.is_alive(), _tries)
 
 # ---- 1.157.0: the monitor is blind (no camera picture / Moonraker silent): one notice after a while, one when it sees again
 def blind_step(s, blind, dt=5.0, state="printing"):

@@ -3,7 +3,7 @@
 What is open, what the owner decided, what was never tried. The history of every change is in `CHANGELOG.md` and in the
 plans. Update this at the end of each piece of work, and take out what is closed.
 
-Last update: 24 December 2026, release 1.201.22, app 1.10.5. No plan is running.
+Last update: 24 December 2026, release 1.201.23, app 1.10.5. No plan is running.
 
 ## Waiting for the owner
 
@@ -11,7 +11,7 @@ Last update: 24 December 2026, release 1.201.22, app 1.10.5. No plan is running.
   per-printer learning below.
 - How the monitor behaves with the current model (a trial since 1.135.0): ask after some prints. If it misses failures,
   put 20261116-1408 back from git in a patch release.
-- After updating to 1.201.22: on port 80 run `klippeye web main` once (the site file changed, `/printer/` goes through
+- After updating to 1.201.22 or later: on port 80 run `klippeye web main` once (the site file changed, `/printer/` goes through
   KlippEye). With HTTPS on, the certificate is new: accept it in the browser, and in the app open Addresses and save.
   Install app 1.10.5 when it asks (a printer removed with an older app keeps notifying: add it and remove it again). Run
   the camera check from the calibration page once: an old «moved» state keeps masks and zones off until a good look.
