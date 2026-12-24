@@ -263,6 +263,11 @@ The whole design system, the layout of `frontend/src/` and the behaviours that a
   approval). `klippeye-data.zip` there holds the owner's judged recordings (16 Nov 2026: 14 prints, 9 fine, 5 failed);
   newer ones can be zipped from the dashboard's recordings API (`/api/recordings`, `/api/recordings/<id>`,
   `/api/recordings/<id>/frames/<n>.jpg`) with a small script run in the page.
+- **His Chrome** (the Claude extension, signed in): a cloud session gets no tools for it (seen on 24 Dec, and the official
+  pages list only the extension's own side panel, the desktop app, the terminal and VS Code). For work in his Chrome he starts the
+  session in the Claude app on the PC with «Runs on: Local», or asks in the side panel. Commands on the PC from a cloud
+  session need the Claude app 19.28495.0 or later and «Let cloud sessions use this computer» (Settings > Code > Remote
+  Control); on Windows it is still being rolled out, and on 24 Dec the PC did not offer it.
 - **The camera changed on 23 Nov** (section 8): the numbers below are for the old camera.
 - Measuring a model on the owner's prints: `python3 ml/evaluate.py --model <folder> --data <unzipped>/klippeye
   --box <x,y,w,h> --json out.json`; read the **«monitor»** row (the monitor's real rule). The bed box is `bed_view` in
@@ -444,10 +449,10 @@ Status only. The history of every change is in `CHANGELOG.md` and in the plans; 
 - On GitHub (Claude can push, open and merge PRs, but cannot delete branches or read or set secrets: the proxy blocks it;
   the owner agreed on 16 Dec that Claude does it through his browser once his PC is linked): check that
   `KLIPPEYE_CHIAVE_PASSWORD` is random (else a new key with the workflow's `new_key`), delete the secret `VZBOT_CHIAVE_PASSWORD`, decide where the app's
-  signing key lives (`android/README.md`, «Signing»), delete the branch `secure-name` and, if he wants, the stale ones
-  (`calibrate-without-printing`, `shaper-v2`, `visual-pass`, `model-trial`, `claude/nifty-ritchie-8f6i6g`,
-  `phase-2b-notifications`, `phase-6c-gcode-files`, and `paste-failures`, which the Kaggle notebook cloned until the
-  17 Dec audit).
+  signing key lives (`android/README.md`, «Signing»), delete the branch `secure-name` and, if he wants, the stale ones.
+  Looked at on 24 Dec: 262 old branches, 254 of them wholly in main, 7 more with nothing to keep; only `secure-name` holds
+  work found nowhere else (a DuckDNS name with a Let's Encrypt certificate). He has a copy of those 8 (a git bundle). Nothing
+  in the program uses an old branch, and no workflow uses the old secret. «Automatically delete head branches» is off.
 - Someone who never saw KlippEye should follow the install chapter on a real Raspberry. (The owner approved the Italian
   guide's tone on 1 Dec.)
 - Not KlippEye: the Logitech C920 case (claude.ai chat, Fusion 360 script `C920_M12_progetto.py`) needs the lens holder
