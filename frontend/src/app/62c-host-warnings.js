@@ -35,6 +35,16 @@ function noteThrottled(state) {
 const useHostWarnings = () => useSyncExternalStore((listener) => (hostWarningListeners.add(listener), () => hostWarningListeners.delete(listener)), () => hostWarnings);
 
 onKlipperReady(() => moonrakerComponents()); // after the forgetting listener of app/30-klipper-state.js: Moonraker may have restarted
+// 1.201.21: Moonraker says «ready» a few round trips to Klipper before it fills missing_klippy_requirements: read once more.
+const REQUIREMENTS_LATE_MS = 3000;
+let requirementsTimer = 0;
+onKlipperReady(() => {
+  clearTimeout(requirementsTimer);
+  requirementsTimer = setTimeout(() => {
+    forgetMoonrakerComponents();
+    moonrakerComponents();
+  }, REQUIREMENTS_LATE_MS);
+});
 
 /** Mounted once by the application. */
 function useHostWarningsWatch() {

@@ -4,7 +4,7 @@
 
 KlippEye works with printers set up differently.
 
-- Every `[fan_generic]` fan can be changed, for example a chamber or exhaust fan. Hotend and drivers fans stay read only. A fan with «compartment» in its name is no longer called the part fan.
+- Every `[fan_generic]` fan can be changed, for example a chamber or exhaust fan. Drivers fans stay read only, and so does a fan that cools the hotend (hotend, heatbreak, heatsink, cold end or extruder in its name). A fan with «compartment» in its name is no longer called the part fan.
 - Heaters and sensors with a space in their name appear in the temperatures card.
 - The X, Y and Z limits come from Klipper itself, so a delta moves to negative positions and the small map of the bed is right.
 - With two extruders, «Nozzle» now changes the nozzle it shows. «Cool down» after a print switches every heater off, and the load and unload macros KlippEye proposes read the extruder in use. A macro you saved earlier keeps its text.

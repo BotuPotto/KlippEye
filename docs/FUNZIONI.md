@@ -157,8 +157,8 @@ parte mentre la finestra aspetta **Avvia** la chiude.
 ### Ventole
 
 *Telefono: Home, nella card dei riscaldatori. Computer: Dispositivo.* La ventola del pezzo e le altre ventole comandate da
-Klipper, con la loro velocità. Puoi cambiare la ventola del pezzo e ogni `[fan_generic]`, tranne quelle dell'hotend e dei
-driver. Le altre si possono solo leggere. Un blocco evita di cambiare la velocità per sbaglio mentre scorri la pagina.
+Klipper, con la loro velocità. Puoi cambiare la ventola del pezzo e ogni `[fan_generic]`, tranne quella dei driver e quelle che
+raffreddano l'hotend (con hotend, heatbreak, heatsink, cold end o extruder nel nome). Le altre si possono solo leggere. Un blocco evita di cambiare la velocità per sbaglio mentre scorri la pagina.
 
 ### Dispositivi
 

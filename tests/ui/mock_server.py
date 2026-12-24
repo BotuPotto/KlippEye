@@ -43,7 +43,7 @@ EXTRA_TEMPS = ["heater_generic chamber_heater", "temperature_sensor chamber", "t
 # 1.201.21: names with a space, a second extruder, more fans
 SPACED_TEMPS = {"extruder1": {"temperature": 24.0, "target": 0.0, "power": 0.0}, "heater_generic Chamber heater": {"temperature": 30.0, "target": 0.0, "power": 0.0},
                 "temperature_sensor Electronics box": {"temperature": 33.0}, "temperature_sensor _Hidden one": {"temperature": 33.0}}
-MORE_FANS = ["fan_generic Chamber fan", "fan_generic electronics_compartment_fan", "controller_fan board_fan"]
+MORE_FANS = ["fan_generic Chamber fan", "fan_generic electronics_compartment_fan", "controller_fan board_fan", "fan_generic heatbreak_fan", "fan_generic exhaust"]
 def default_extra_temps():
     return {"heater_generic chamber_heater": {"temperature": 38.0, "target": 45.0, "power": 0.6}, "temperature_sensor chamber": {"temperature": 36.5},
             "temperature_sensor raspberry_pi": {"temperature": 52.3}, "temperature_fan mcu_fan": {"temperature": 41.0, "target": 40.0, "speed": 0.5},
@@ -136,6 +136,7 @@ def default_state():
         "phase_correction": None,   # 1.177.0: the plugin's status object (None: not installed, no section, no object)
         "announcements": [],        # 1.166.0: Moonraker's announcement entries (None: 404, as an older Moonraker's)
         "missing_requirements": [],   # 1.201.21: /server/info missing_klippy_requirements
+        "info_late": 0,               # ... this many reads of /server/info, with Klipper ready, still say «startup» and nothing missing
         "moonraker_refuses": False,   # 1.201.21: Moonraker asks for a login (401 to everything)
         "webcam_down": False,         # 1.201.21: the camera's page answers 502
         "more_fans": False, "spaced_temps": False, "axis": [[-5, 0, 0, 0], [350, 350, 300, 0]],   # toolhead.axis_minimum / axis_maximum
@@ -1962,7 +1963,11 @@ def server_info():
     """Moonraker's components (1.44: the dashboard shows the queue, the power devices… only when Moonraker has them)."""
     components = ["database", "file_manager", "klippy_apis", "machine", "data_store", "shell_command", "proc_stats", "history", "octoprint_compat", "update_manager"]
     components += [name for flag, name in (("queue_on", "job_queue"), ("power_on", "power"), ("spoolman_on", "spoolman"), ("timelapse_on", "timelapse")) if S.get(flag)]
-    return jsonify(result={"klippy_connected": True, "klippy_state": S["webhooks"], "components": components, "failed_components": S["failed_components"], "missing_klippy_requirements": S["missing_requirements"], "warnings": S["moonraker_warnings"], "moonraker_version": "v0.9.3-0-g000000", "api_version": [1, 5, 0]})
+    state, missing = S["webhooks"], S["missing_requirements"]
+    if state == "ready" and S["info_late"] > 0:   # Moonraker fills the list a moment after «ready»
+        S["info_late"] -= 1
+        state, missing = "startup", []
+    return jsonify(result={"klippy_connected": True, "klippy_state": state, "components": components, "failed_components": S["failed_components"], "missing_klippy_requirements": missing, "warnings": S["moonraker_warnings"], "moonraker_version": "v0.9.3-0-g000000", "api_version": [1, 5, 0]})
 def queue_status():
     now = time.time()
     if not S["queue_automatic"]: S["queue_state"] = "paused"   # job_queue.py: never «ready» without automatic_transition

@@ -178,6 +178,22 @@ with sync_playwright() as p:
     CUR[0] = P
     P.goto("home", 2400)
     ok("1.201.21: a camera page that does not answer: «Camera not reachable…» and no frame", wait_until(lambda: P.pg.locator(".camera-note").count() == 1) and P.pg.locator("iframe.camera-frame__video").count() == 0, media(P))
+    # the reads in flight are a Set of AbortControllers: watch what stays in it
+    P.pg.evaluate("""() => { const held = window.__held = new Set(), add = Set.prototype.add, del = Set.prototype.delete;
+        Set.prototype.add = function (v) { if (v instanceof AbortController) add.call(held, v); return add.call(this, v); };
+        Set.prototype.delete = function (v) { if (v instanceof AbortController) del.call(held, v); return del.call(this, v); }; }""")
+    P.pg.wait_for_timeout(16000)
+    left = P.pg.evaluate("() => window.__held.size")
+    ok("... the questions leave nothing behind", left <= 1, left)
+    asked = lambda: len([r for r in P.reqs if "/webcam/webrtc" in r["u"]])
+    hide = "(h) => { Object.defineProperty(document, 'hidden', { configurable: true, get: () => h }); document.dispatchEvent(new Event('visibilitychange')); }"
+    P.pg.evaluate(hide, True)
+    P.pg.wait_for_timeout(500)
+    P.take_reqs()
+    P.pg.wait_for_timeout(7000)
+    ok("... none is asked while the page is hidden", asked() == 0, asked())
+    P.pg.evaluate(hide, False)
+    ok("... and it asks again when the page is back", wait_until(lambda: asked() > 0, 8), asked())
     mock.set(webcam_down=False)
     ok("... it answers again: the frame is there in a few seconds", wait_until(lambda: P.pg.locator("iframe.camera-frame__video").count() == 1 and P.pg.locator(".camera-note").count() == 0, 8), media(P))
     P.take_reqs()

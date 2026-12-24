@@ -185,6 +185,17 @@ with sync_playwright() as p:
     ok("... and leaving the box again saves it", wait_until(lambda: db().get("klippeye/history_notes", {}).get("000006") == "Second try"), db().get("klippeye/history_notes"))
     P.close()
 
+    # 1.201.21: a file with several materials
+    mock.reset()
+    jobs = json.loads(urllib.request.urlopen(mock.base + "/server/history/list").read())["result"]["jobs"]
+    jobs[0]["metadata"].update(filament_type=json.dumps(["PLA", "PETG", "PLA"]), filament_name=json.dumps(["Generic PLA", "Generic PETG", "Generic PLA"]))
+    P = open_history(b, reset=False, history=jobs)
+    wait_until(lambda: len(rows(P)) == 6)
+    P.pg.locator('.history-row[data-job="000006"]').click()
+    sheet = P.pg.locator(".history-job")
+    ok("1.201.21: a job of a file with several materials names each once", wait_until(lambda: "PLA, PETG · Generic PLA, Generic PETG" in sheet.inner_text()) and '["' not in sheet.inner_text(), sheet.all_inner_texts())
+    P.close()
+
     # computer
     P = open_history(b, 1440, 900)
     ok("desktop: statistics and list side by side", wait_until(lambda: len(rows(P)) == 6) and P.pg.locator(".desk-split--history .history-stats-card").count() == 1)

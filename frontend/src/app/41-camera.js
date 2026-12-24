@@ -720,14 +720,23 @@ function CameraWebRtc({ className, src, style, title, own }) {
     if (!own) return undefined;
     let stopped = false;
     let timer = 0;
-    const ask = () =>
+    const ask = () => {
+      // a hidden page asks nothing, as the picture's own reads do
+      if (document.hidden) return void (timer = setTimeout(ask, CAMERA_RETRY_MS));
       fetchFresh(src, { timeout: CAMERA_STALL_MS })
-        .then((response) => response.ok, () => false)
+        .then(
+          (response) => {
+            if (response.body) response.body.cancel(); // only the status matters: unread, the read stays in flight
+            return response.ok;
+          },
+          () => false,
+        )
         .then((ok) => {
           if (stopped) return;
           setUp(ok);
           if (!ok) timer = setTimeout(ask, CAMERA_RETRY_MS);
         });
+    };
     ask();
     return () => {
       stopped = true;
