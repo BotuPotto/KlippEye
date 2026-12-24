@@ -32,7 +32,7 @@ release number (`VERSION`) for the backend, the dashboard and the notifier.
 | Install, update | `scripts/`, `systemd/` | installed as the normal user, never root. `repair.sh` runs at every start and puts back program files that differ from the last commit. Updates come through Moonraker's update manager (git): channel stable (tagged releases) or dev (every commit of `main`). The service must keep the name `klippeye` |
 | Port 80 | `scripts/web_front.py` | optional nginx site (`klippeye web main`; `restore` gives the port back). `/websocket` and the uploads go straight to Moonraker after nginx asks KlippEye (`auth_request`): the password and the guest rules hold there too |
 | Local model | `models/base/`, `ml/` | MobileNetV3-Small in ONNX, run by OpenCV DNN on the Pi; `ml/` trains and measures it on a computer |
-| CI | `.github/workflows/`, `ci/` | `tests.yml` (about 1 h), `release.yml` (tags `vX.Y.Z` after a merge whose tests pass on `main`), `app.yml` (the APK) |
+| CI | `.github/workflows/`, `ci/` | `tests.yml` (about 20 minutes, on a pull request and again on `main` after the merge), `release.yml` (tags `vX.Y.Z` once they pass on `main`), `app.yml` (the APK) |
 
 On a printer the program is in `~/klippeye` and the person's data in `~/printer_data/klippeye/` (`monitor.json`,
 `ai.json` with the AI keys and mode 600, recordings, alerts, `personal/`, `camera.json`, …). Updates replace only the program.

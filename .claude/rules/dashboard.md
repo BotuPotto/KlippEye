@@ -23,7 +23,7 @@ They read the built page, so run `python3 frontend/build.py` first. In a cloud s
 ```bash
 export PLAYWRIGHT_BROWSERS_PATH=/opt/pw-browsers
 cd tests/ui && python3 motion_test.py ../../frontend/klippeye_frontend.html /tmp/ui-out 9910   # one test
-bash tests/ui/run_all.sh                                                                       # all of them, over an hour
+bash tests/ui/run_all.sh                                                                       # all of them, over two hours
 cd tests/ui && python3 mock_server.py ../../frontend/klippeye_frontend.html 9910               # the page alone, to look at
 ```
 

@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.201.23
+
+- «Print completed!» is no longer lost when KlippEye was updated during the print: with `klippeye update` from the terminal, or from the other printer's dashboard when two share a Raspberry. The notifications service waits for the end of the print to restart, and it stopped before the notification had left. It now sends what it still has first, and waits 10 seconds at most.
+
 ## 1.201.22
 
 Fixes found while reviewing the last releases.

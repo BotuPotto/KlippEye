@@ -1711,13 +1711,13 @@ class Outbox:
         self.queue.put((notice, time.time(), 0.0, self.retry_first))
 
     def _run(self) -> None:
-        while not self.stop.is_set():
+        while not (self.stop.is_set() and self.queue.empty()):  # 1.201.23: once stopped, what is still waiting gets one last try
             try:
                 notice, created, ready_at, delay = self.queue.get(timeout=0.5)
             except queue.Empty:
                 continue
             wait = ready_at - time.time()
-            if wait > 0:  # 1.141.0: a notice that waits for its retry steps aside, so the next one is not held by a channel that is down
+            if wait > 0 and not self.stop.is_set():  # 1.141.0: a notice that waits for its retry steps aside, so the next one is not held by a channel that is down
                 self.queue.put((notice, created, ready_at, delay))
                 self.stop.wait(min(wait, 0.2))
                 continue
@@ -1732,7 +1732,7 @@ class Outbox:
                 self._send(notice)
                 LOG.info("Sent: %s", notice.text)
         except SendError as error:
-            if not error.retry or time.time() - created > self.give_up:
+            if not error.retry or self.stop.is_set() or time.time() - created > self.give_up:
                 LOG.error("Notification NOT sent (%s): %s", notice.text, error)
                 return
             LOG.warning("Sending failed (%s): retrying in %d s", error, delay)
@@ -1891,6 +1891,7 @@ def run(config: Dict[str, Any], dry_run: bool, stop: threading.Event, outbox_sen
     finally:
         outbox.stop.set()
         worker.stop.set()
+        outbox.thread.join(10)  # 1.201.23: "Print completed!" was lost when an update waited for the end of the print
     return outbox
 
 
