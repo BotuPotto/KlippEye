@@ -43,7 +43,7 @@ EXTRA_TEMPS = ["heater_generic chamber_heater", "temperature_sensor chamber", "t
 # 1.201.21: names with a space, a second extruder, more fans
 SPACED_TEMPS = {"extruder1": {"temperature": 24.0, "target": 0.0, "power": 0.0}, "heater_generic Chamber heater": {"temperature": 30.0, "target": 0.0, "power": 0.0},
                 "temperature_sensor Electronics box": {"temperature": 33.0}, "temperature_sensor _Hidden one": {"temperature": 33.0}}
-MORE_FANS = ["fan_generic Chamber fan", "fan_generic electronics_compartment_fan", "controller_fan board_fan", "fan_generic heatbreak_fan", "fan_generic exhaust"]
+MORE_FANS = ["fan_generic Chamber fan", "fan_generic electronics_compartment_fan", "controller_fan board_fan", "fan_generic heatbreak_fan", "fan_generic Cold end fan", "fan_generic exhaust"]
 def default_extra_temps():
     return {"heater_generic chamber_heater": {"temperature": 38.0, "target": 45.0, "power": 0.6}, "temperature_sensor chamber": {"temperature": 36.5},
             "temperature_sensor raspberry_pi": {"temperature": 52.3}, "temperature_fan mcu_fan": {"temperature": 41.0, "target": 40.0, "speed": 0.5},

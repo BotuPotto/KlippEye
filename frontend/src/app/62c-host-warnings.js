@@ -40,10 +40,8 @@ const REQUIREMENTS_LATE_MS = 3000;
 let requirementsTimer = 0;
 onKlipperReady(() => {
   clearTimeout(requirementsTimer);
-  requirementsTimer = setTimeout(() => {
-    forgetMoonrakerComponents();
-    moonrakerComponents();
-  }, REQUIREMENTS_LATE_MS);
+  // not through moonrakerComponents: a second read that fails must not lose the component list
+  requirementsTimer = setTimeout(() => fetchResult("/server/info").then((info) => info && noteServerInfo(info)), REQUIREMENTS_LATE_MS);
 });
 
 /** Mounted once by the application. */

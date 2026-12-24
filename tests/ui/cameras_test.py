@@ -183,7 +183,11 @@ with sync_playwright() as p:
         Set.prototype.add = function (v) { if (v instanceof AbortController) add.call(held, v); return add.call(this, v); };
         Set.prototype.delete = function (v) { if (v instanceof AbortController) del.call(held, v); return del.call(this, v); }; }""")
     P.pg.wait_for_timeout(16000)
-    left = P.pg.evaluate("() => window.__held.size")
+    samples = []   # the smallest of a few: an ordinary poll in flight is not left behind
+    for _ in range(5):
+        samples.append(P.pg.evaluate("() => window.__held.size"))
+        P.pg.wait_for_timeout(200)
+    left = min(samples)
     ok("... the questions leave nothing behind", left <= 1, left)
     asked = lambda: len([r for r in P.reqs if "/webcam/webrtc" in r["u"]])
     hide = "(h) => { Object.defineProperty(document, 'hidden', { configurable: true, get: () => h }); document.dispatchEvent(new Event('visibilitychange')); }"

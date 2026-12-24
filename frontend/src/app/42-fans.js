@@ -57,7 +57,7 @@ function fanLabel(fan) {
   if (part && has("cool")) return "Part Fan";
   if (part && has("fan") && !has("aux") && !has("hotend") && !has("driver")) return "Part Fan";
   if (has("aux")) return "Aux Fan";
-  if (/hotend|heatbreak|heat_break|heatsink|heat_sink|cold_?end|extruder/.test(text)) return "Hotend Fan"; // it cools the hotend: read only
+  if (/hot[-_ ]?end|heat[-_ ]?break|heat[-_ ]?sink|cold[-_ ]?end|extruder/.test(text)) return "Hotend Fan"; // it cools the hotend: read only
   if (has("driver")) return "Drivers Fan";
   return tempLabel(fan.name); // written as the temperatures write theirs
 }

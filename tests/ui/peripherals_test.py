@@ -100,9 +100,9 @@ with sync_playwright() as p:
     fans = lambda sel: pg.locator(".fan-list " + sel + " .fan-name").all_inner_texts()
     wait_until(lambda: "Chamber fan" in fans(""), 8)
     ok("1.201.21: a fan_generic of any name has its slider, the fans Klipper drives do not",
-       "Chamber fan" in fans(".fan-card") and "Board fan" not in fans(".fan-card") and "Board fan" in fans(".fan-row--readout") and len(fans(".fan-row--readout")) == 4, (fans(".fan-card"), fans(".fan-row--readout")))
+       "Chamber fan" in fans(".fan-card") and "Board fan" not in fans(".fan-card") and "Board fan" in fans(".fan-row--readout") and len(fans(".fan-row--readout")) == 5, (fans(".fan-card"), fans(".fan-row--readout")))
     ok("... «compartment» is not «part»: the fan keeps its name", "Electronics compartment fan" in fans(".fan-card") and sum("pezzo" in n or "Part" in n for n in fans("")) == 1, fans(""))
-    ok("... a fan that cools the hotend stays read only whatever its name", "Exhaust" in fans(".fan-card") and not any("eatbreak" in n for n in fans(".fan-card")) and sum("hotend" in n.lower() for n in fans(".fan-row--readout")) == 2, (fans(".fan-card"), fans(".fan-row--readout")))
+    ok("... a fan that cools the hotend stays read only whatever its name", "Exhaust" in fans(".fan-card") and not any("eatbreak" in n or "old end" in n for n in fans(".fan-card")) and sum("hotend" in n.lower() for n in fans(".fan-row--readout")) == 3, (fans(".fan-card"), fans(".fan-row--readout")))
     pg.locator(".fan-lock").click()
     pg.locator(".fan-card", has_text="Chamber fan").locator('[role="slider"]').press("End")
     ok("... and its slider drives it by Klipper's word", wait_until(lambda: "SET_FAN_SPEED FAN=fan SPEED=1" in post()), post()[-3:])

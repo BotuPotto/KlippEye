@@ -16222,7 +16222,7 @@ function fanLabel(fan) {
   if (part && has("cool")) return "Part Fan";
   if (part && has("fan") && !has("aux") && !has("hotend") && !has("driver")) return "Part Fan";
   if (has("aux")) return "Aux Fan";
-  if (/hotend|heatbreak|heat_break|heatsink|heat_sink|cold_?end|extruder/.test(text)) return "Hotend Fan"; // it cools the hotend: read only
+  if (/hot[-_ ]?end|heat[-_ ]?break|heat[-_ ]?sink|cold[-_ ]?end|extruder/.test(text)) return "Hotend Fan"; // it cools the hotend: read only
   if (has("driver")) return "Drivers Fan";
   return tempLabel(fan.name); // written as the temperatures write theirs
 }
@@ -42531,10 +42531,8 @@ const REQUIREMENTS_LATE_MS = 3000;
 let requirementsTimer = 0;
 onKlipperReady(() => {
   clearTimeout(requirementsTimer);
-  requirementsTimer = setTimeout(() => {
-    forgetMoonrakerComponents();
-    moonrakerComponents();
-  }, REQUIREMENTS_LATE_MS);
+  // not through moonrakerComponents: a second read that fails must not lose the component list
+  requirementsTimer = setTimeout(() => fetchResult("/server/info").then((info) => info && noteServerInfo(info)), REQUIREMENTS_LATE_MS);
 });
 
 /** Mounted once by the application. */
