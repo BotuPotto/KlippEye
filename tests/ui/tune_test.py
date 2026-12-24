@@ -117,7 +117,7 @@ with sync_playwright() as p:
     ok("1.113: opened groups stay open on this device", row(P, "accel").count() == 1)
     card = P.pg.locator(".tune-card")
     card.locator('[data-tune-fold="limits"]').click(); P.settle(300)
-    ok("... folded with a value away from printer.cfg: a dot on its title", row(P, "accel").count() == 0 and card.locator('[data-tune-group="limits"] .tune-group__changed').count() == 1)
+    ok("... folded with a value away from printer.cfg: a dot on its title", wait_until(lambda: row(P, "accel").count() == 0) and card.locator('[data-tune-group="limits"] .tune-group__changed').count() == 1)
     card.locator('[data-tune-fold="limits"]').click(); P.settle(300)
     row(P, "pa").locator(".tune-reset").click()
     ok("back to printer.cfg on the pressure advance: SET_PRESSURE_ADVANCE ADVANCE=0.05", wait_until(lambda: "SET_PRESSURE_ADVANCE ADVANCE=0.05" in gcodes()), gcodes()[-4:])

@@ -647,7 +647,7 @@ function UpdateDialog({ controller }) {
         { className: "sheet-header" },
         h("div", { className: "dialog-title" }, dialog.title),
         h("div", { className: "dialog-sub" }, dialog.sub),
-        dialog.progress !== null && h("div", { className: "oui-progress dialog-progress", ...progressAria(dialog.progress, dialog.title) }, h("div", { className: "oui-progress__bar", style: progressStyle(dialog.progress) })),
+        dialog.progress !== null && h("div", { className: cx("oui-progress dialog-progress", dialog.mode === "progress" && "oui-progress--live"), ...progressAria(dialog.progress, dialog.title) }, h("div", { className: "oui-progress__bar", style: progressStyle(dialog.progress) })),
       ),
       h(
         "div",

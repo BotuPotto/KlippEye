@@ -32,7 +32,7 @@
 .logs-hint--done { color: var(--oui-ok); }
 .logs-hint--done .oui-dot { color: var(--oui-ok); }
 
-/* the result well; folded away when the card is collapsed */
+/* the result well (it folds with its section: Collapse) */
 .logs-result {
   margin-top: 12px;
   padding: 14px;
@@ -46,7 +46,6 @@
   transition: opacity var(--oui-dur-base) linear;
 }
 .logs-result--report { padding: 10px; } /* the report brings its own cards: give them the room */
-.log-result--collapsed { max-height: 0; margin-top: 0; padding-top: 0; padding-bottom: 0; overflow: hidden; opacity: 0; }
 
 .logs-done { margin-bottom: 12px; }
 .logs-done__dot { color: var(--oui-ok); }

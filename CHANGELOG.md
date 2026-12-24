@@ -1,5 +1,18 @@
 # Changelog
 
+## 1.202.0
+
+The motions KlippEye already had now play wherever the same kind of thing is.
+
+- The marker of the tab bar, which stretches from the old page to the new one, does the same for every choice of one among several: the buttons side by side («Files» and «Timelapse», the theme, the layouts), the steps of the Z-offset and of the motion pad, the colours, the looks, the open page of the settings on a computer, the points of the camera calibration, the lanes of the filament changer, the object to exclude, the file and the print open in their lists.
+- A deleted row flies out and the others close up, a moved row slides to its place, a new one rises in. The queue, the history and the files did it already. Now printers, cameras, groups of macros, lights, schedules, timelapses, maintenance and materials do too. In the queue, moving a job no longer draws the whole list again.
+- Sections that appeared at once now unfold: the print's details on a computer, the groups of the Tune card, the timelapse and log settings, the fine adjustments of the monitor, the parameters of the shaper and wobble tests and the colour wheels.
+- A button whose words change after a tap («Send a test», «Try») runs to its new width. Rows, side by side buttons and small round buttons give under the finger and spring back like the large ones. The light that runs along the bar of a print also runs along uploads, updates and the computer's bar.
+
+At rest the pages look the same as before, and with «reduce motion» everything still changes at once.
+
+One fix besides: switching MQTT off right after a reconnection could leave KlippEye's entities in Home Assistant. The connection closed with an answer of the broker still unread, and the messages that remove them were lost.
+
 ## 1.201.23
 
 - «Print completed!» is no longer lost when KlippEye was updated during the print: with `klippeye update` from the terminal, or from the other printer's dashboard when two share a Raspberry. The notifications service waits for the end of the print to restart, and it stopped before the notification had left. It now sends what it still has first, and waits 10 seconds at most.

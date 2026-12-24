@@ -450,7 +450,7 @@ function KlipperStateBanner({ state, compact = false }) {
           more && h("button", { type: "button", className: "oui-btn oui-btn--sm klipper-state__more", "aria-expanded": expanded, "data-klipper-more": "1", onClick: () => setExpanded(!expanded) }, h(Icons.Chevron, { size: 16 }), expanded ? tx("Hide the message") : tx("Whole message")),
           actions,
         ),
-        expanded && more && body,
+        h(Collapse, { open: Boolean(expanded && more) }, body),
       ),
     );
   }

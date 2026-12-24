@@ -72,7 +72,7 @@ function DesktopPrintCard({ status, controls, monitor }) {
       h(
         "div",
         { className: "desk-print__bar" },
-        h("div", { className: "oui-progress", ...progressAria(status.pct, tx("Progress")) }, h("div", { className: "oui-progress__bar", style: progressStyle(status.pct) })),
+        h("div", { className: cx("oui-progress", status.state === "printing" && "oui-progress--live"), ...progressAria(status.pct, tx("Progress")) }, h("div", { className: "oui-progress__bar", style: progressStyle(status.pct) })),
         h("span", { className: "oui-badge oui-badge--info print-pct" }, status.pct + "%"),
       ),
       h(
@@ -85,20 +85,24 @@ function DesktopPrintCard({ status, controls, monitor }) {
       h(AiAlarmQuestion, { monitor }),
       h(
         "div",
-        { className: "desk-print__actions" },
-        h(ExcludeObjectButton, { status }),
-        h("span", { className: "desk-print__gap" }),
-        h(GcodeViewButton, { status }),
-        h(MoreDetailsButton, { more, setMore }),
-        // 1.201.16: the two go to the next row together: «Cancel print» was left alone there at 1100 px
+        null, // 1.202.0: one item of the column with the details, so that they take no gap while folded
         h(
-          "span",
-          { className: "desk-print__run" },
-          h("button", { onClick: controls.togglePause, disabled: Boolean(controls.pausing), className: "oui-btn oui-btn--sm desk-print__pause" }, controls.pausing || (status.state === "paused" ? tx("Resume") : tx("Pause"))),
-          h(HoldButton, { holdMs: HOLD_CANCEL_MS, onHold: controls.cancelPrint, onPress: controls.askCancel, hint: tx("Hold to cancel the print"), disabled: Boolean(controls.cancelling), className: "oui-btn oui-btn--sm oui-btn--danger-soft desk-print__cancel" }, controls.cancelling || tx("Cancel print")),
+          "div",
+          { className: "desk-print__actions" },
+          h(ExcludeObjectButton, { status }),
+          h("span", { className: "desk-print__gap" }),
+          h(GcodeViewButton, { status }),
+          h(MoreDetailsButton, { more, setMore }),
+          // 1.201.16: the two go to the next row together: «Cancel print» was left alone there at 1100 px
+          h(
+            "span",
+            { className: "desk-print__run" },
+            h("button", { onClick: controls.togglePause, disabled: Boolean(controls.pausing), className: "oui-btn oui-btn--sm desk-print__pause" }, controls.pausing || (status.state === "paused" ? tx("Resume") : tx("Pause"))),
+            h(HoldButton, { holdMs: HOLD_CANCEL_MS, onHold: controls.cancelPrint, onPress: controls.askCancel, hint: tx("Hold to cancel the print"), disabled: Boolean(controls.cancelling), className: "oui-btn oui-btn--sm oui-btn--danger-soft desk-print__cancel" }, controls.cancelling || tx("Cancel print")),
+          ),
         ),
+        h(Collapse, { open: more }, h(PrintDetails, { status })),
       ),
-      more && h(PrintDetails, { status }),
     ),
   );
 }

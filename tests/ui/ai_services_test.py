@@ -167,7 +167,7 @@ with sync_playwright() as p:
     ok("no horizontal scrolling on the page", P.pg.evaluate("() => document.documentElement.scrollWidth - document.documentElement.clientWidth") <= 0)
     gear.click()
     P.settle(300)
-    ok("the gear closes it again", panel.count() == 0)
+    ok("the gear closes it again", wait_until(lambda: panel.count() == 0))
     ok("no JavaScript error", P.errors == [], P.errors)
     P.ctx.close()
 

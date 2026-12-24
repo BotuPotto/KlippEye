@@ -102,7 +102,9 @@ GHOST_JS = r"""
 # 1.198.20: true when no finite animation or transition is running (the ones that loop forever, the progress sweep and the AI
 # badge, are left out); wait_for_function asks again on every frame
 QUIET_JS = """() => document.getAnimations().every(a => { try { const t = a.effect && a.effect.getComputedTiming(); return (t && t.iterations === Infinity) || (a.playState !== 'running' && a.playState !== 'pending'); } catch (e) { return true; } })"""
-KILL_ANIM_JS = """() => { for (const a of document.getAnimations()) { try { const t = a.effect && a.effect.getComputedTiming(); if (t && t.iterations === Infinity) a.cancel(); else a.finish(); } catch (e) { try { a.cancel(); } catch (_) {} } } }"""
+# two frames at the end: only then has the page heard that they are over (it takes away the copy of a deleted row)
+KILL_ANIM_JS = """() => { for (const a of document.getAnimations()) { try { const t = a.effect && a.effect.getComputedTiming(); if (t && t.iterations === Infinity) a.cancel(); else a.finish(); } catch (e) { try { a.cancel(); } catch (_) {} } }
+  return new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done))); }"""
 
 CLICKABLES_JS = r"""
 () => {

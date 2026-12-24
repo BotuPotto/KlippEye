@@ -13,6 +13,7 @@
 ", .oui-hold"
 ", Telegram, Discord, e-mail, email, Pushover, Gotify"
 ", minmax(0,1fr))"
+".file-card"
 ".modal, .confirm-overlay, .sheet-overlay, .screen, .drawer-overlay, .help-overlay, .setup-overlay, .camera-full, .console-full, .photo-viewer"
 ".modal-card, .confirm-card, .sheet-card, .help-sheet, .camera-full, .console-full, .photo-viewer"
 "/api/camera/"

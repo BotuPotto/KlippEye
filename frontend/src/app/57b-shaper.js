@@ -717,7 +717,7 @@ function ShaperKlipperBody({ capabilities, lockReason, homedAxes, onGcode, guest
           tx("Save {shaper} at {freq} in printer.cfg", { shaper: shaperName(chosen.name), freq: formatHz(chosen.freq) }),
         ),
     ),
-    openParams && shaper.canMeasure && !guest && h(ShaperParams, { axis: openParams, params: params[openParams], defaults, onChange: (values) => changeParams(openParams, values) }),
+    h(Collapse, { open: Boolean(openParams && shaper.canMeasure && !guest) }, openParams && h(ShaperParams, { axis: openParams, params: params[openParams], defaults, onChange: (values) => changeParams(openParams, values) })),
     createPortal(
       h(ConfirmDialog, {
         open: Boolean(confirm),
@@ -882,7 +882,7 @@ function ShakeTuneBody({ lockReason, homedAxes, onGcode, guest, onSave, wait, se
         ),
     ),
     !guest && reason && h("div", { className: "oui-caption", "data-shaketune-lock": "1" }, reason),
-    openParams && !guest && h(ShaperParams, { axis: openParams, params: params[openParams], defaults: {}, fields: SHAKETUNE_FIELDS, note: tx("Empty: Shake&Tune's own default."), onChange: (values) => changeParams(openParams, values) }),
+    h(Collapse, { open: Boolean(openParams && !guest) }, openParams && h(ShaperParams, { axis: openParams, params: params[openParams], defaults: {}, fields: SHAKETUNE_FIELDS, note: tx("Empty: Shake&Tune's own default."), onChange: (values) => changeParams(openParams, values) })),
     createPortal(
       h(ConfirmDialog, {
         open: Boolean(confirm),

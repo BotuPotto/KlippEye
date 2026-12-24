@@ -242,7 +242,9 @@ function LogsCard({ onEditFile }) {
     if (logs.result.kind === "key") setShowSettings(true);
   }, [logs.result]);
   useEffect(() => {
-    if (showSettings && settingsRef.current && settingsRef.current.scrollIntoView) settingsRef.current.scrollIntoView({ behavior: "smooth", block: "nearest" });
+    if (!showSettings) return undefined;
+    const timer = setTimeout(() => settingsRef.current && settingsRef.current.scrollIntoView({ behavior: "smooth", block: "nearest" }), collapseMs()); // once it has unfolded
+    return () => clearTimeout(timer);
   }, [showSettings]);
 
   const listNotice = logsListNotice(list);
@@ -293,7 +295,9 @@ function LogsCard({ onEditFile }) {
           h("span", { className: cx("oui-btn oui-btn--sm oui-btn--icon logs-analysis__toggle", collapsed && "is-collapsed"), "aria-hidden": "true" }, h(Icons.Chevron, { size: 18 })),
         ),
       ),
-      showSettings &&
+      h(
+        Collapse,
+        { open: showSettings },
         h(
           "div",
           { ref: settingsRef, className: "logs-settings", "data-logs-settings": "1" },
@@ -301,8 +305,9 @@ function LogsCard({ onEditFile }) {
           h("p", { className: "oui-caption" }, tx("The service and model that analyse the logs; the AI monitor has its own (Settings → AI monitor). The keys are the same for both.")),
           h(AiServicesPanel, { use: "logs", ai }),
         ),
+      ),
       hint && h("div", { className: "logs-hint logs-hint--" + hint.tone }, h("span", { className: "oui-dot" }), hint.text),
-      h("div", { ref: resultRef, className: cx("logs-result", logs.result.kind === "done" && "logs-result--report", collapsed && "log-result--collapsed") }, h(AnalysisResult, { logs })),
+      h(Collapse, { open: !collapsed }, h("div", { ref: resultRef, className: cx("logs-result", logs.result.kind === "done" && "logs-result--report") }, h(AnalysisResult, { logs }))),
     ),
   );
 }

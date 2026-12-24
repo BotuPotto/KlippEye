@@ -385,7 +385,7 @@ function LightRow({ light, view, detail, controller }) {
         style: { "--level-color": light.color ? color : "var(--oui-accent)" },
         onChange: (event) => sendSoon(Number(event.target.value), color),
       }),
-    wheel && light.color && h(ColorWheel, { value: color, brightness: false, onChange: (next) => sendSoon(shownLevel > 0 ? shownLevel : 100, next) }),
+    light.color && h(Collapse, { open: wheel }, h(ColorWheel, { value: color, brightness: false, onChange: (next) => sendSoon(shownLevel > 0 ? shownLevel : 100, next) })),
   );
 }
 

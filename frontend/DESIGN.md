@@ -110,7 +110,7 @@ keeps it readable).
   `app/22-motion.js`); the guide / AI panel (`.help-overlay`, `.help-sheet`) and the guided set-up enter and leave like
   the other layers; the notification invite and the connection strip slide in. Every layer added since must get an
   enter rule and a `[data-presence="leaving"]` rule in `css/22-motion.css` (`motion_test.py` checks a few of them).
-  Only opacity and transforms are animated, plus `Collapse` heights, a card's fold and the tab markers' edges (and, left
+  Only opacity and transforms are animated, plus `Collapse` and `<details>` heights, a card's fold, a button's width and the markers' edges (and, left
   on purpose, the history's day bars when the chart's measure changes, the camera's watched box and a floating label's width).
   1.199.0: loops use `--oui-loop-spin` (every spinner, `oui-spin`) and `--oui-loop-pulse` (live dots; an alarm dot at half);
   a pressed control shrinks by `--oui-press-large` (tiles, cards, rows), `--oui-press` (buttons, chips) or
@@ -126,9 +126,18 @@ keeps it readable).
   choice), slides in with the spring, follows a finger dragging it left and springs back (`SettingsDrawer`, `back_test.py`);
   `.drawer--full` (a page open) is full screen and square. 1.196.0: a swipe that changes page draws the new page at once
   (`flushSync`), puts it on the side the finger left and springs it in (`useTabSwipe`, `tab_swipe_test.py`).
+  1.202.0, **the same kind of thing moves in the same way** (`tests/ui/same_motion_test.py`; the code watches the page, so a
+  component does nothing for it): the chosen one of several (segment, chip, swatch, look, settings row, gate…) has a pill, its
+  `::before`, which stretches over from the old one with the tab bar's times. A new kind goes in `PILLS` (`app/22-motion.js`) and
+  in the lists of `css/22-motion.css`, and sets `--pill` (ground), `--pill-ring` (shadow) and `--pill-out` (over the border)
+  instead of a background of its own. A list whose rows are added, moved or deleted goes in `ROW_LISTS`: the tap remembers its
+  rows, then the deleted one flies out, the others slide, a single new one rises in; `useRowExit` stays where the answer
+  comes late (queue, history, files, uploads). What folds is a `Collapse`, never `open && h(…)`; in a column with a gap,
+  `--gap` on it is that gap. A `.oui-btn` whose words change after its tap runs to its new width. A new pressable row,
+  tab or round button goes in the lists at the end of `css/22-motion.css`.
   `prefers-reduced-motion` makes every duration 1 ms. Nothing animates at rest (`tests/ui/motion_test.py`).
   Rejected by the owner: a view of all pages at once, full redesigns (three demos, 17 Nov), Dock magnification.
-  The markers' `left`/`right` is the one layout animation besides `Collapse` and a card's fold. These motions came with the
+  These motions came with the
   look «Night» (1.193.0, from the owner's video of 11 Dec) and went to every look in 1.194.0.
 - **Looks** (Settings → Appearance, `LOOKS` in `app/19-layout.js`, `css/90-looks.css`): since 1.194.0 they have names of
   our own (the owner's ask): Classic (`oneui`, the default), Crystal (`glass`), Tint (`material`), Carbon (`hyperos`), Line

@@ -155,7 +155,7 @@ function UploadRows({ uploads }) {
           "div",
           { className: "upl-row__text" },
           h("span", { className: "upl-row__name" }, row.name),
-          row.state !== "done" && h("div", { className: "oui-progress upl-row__bar", ...progressAria(percent, row.name) }, h("div", { className: cx("oui-progress__bar", row.state === "failed" && "oui-progress__bar--danger"), style: progressStyle(percent) })),
+          row.state !== "done" && h("div", { className: cx("oui-progress upl-row__bar", row.state === "sending" && "oui-progress--live"), ...progressAria(percent, row.name) }, h("div", { className: cx("oui-progress__bar", row.state === "failed" && "oui-progress__bar--danger"), style: progressStyle(percent) })),
           h("span", { className: "upl-row__detail", "data-detail": "" }, detail),
         ),
         row.state === "failed" && h("button", { type: "button", className: "oui-btn oui-btn--sm oui-btn--danger-soft", "data-upload-retry": "", onClick: () => uploads.retry(row.id) }, tx("Retry")),

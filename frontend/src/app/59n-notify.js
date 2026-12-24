@@ -56,7 +56,9 @@ function NotifyKindRow({ kind, settings, update }) {
       h(Icons.Pencil, { size: 15 }),
       own ? tx("Your text") : tx("Change the text"),
     ),
-    open &&
+    h(
+      Collapse,
+      { open },
       h(
         "div",
         { className: "notify-kind__body" },
@@ -76,6 +78,7 @@ function NotifyKindRow({ kind, settings, update }) {
             h("p", { className: "set-group__note" }, tx("If a filament runout explains the pause meanwhile, that is the notification that goes out.")),
           ),
       ),
+    ),
   );
 }
 

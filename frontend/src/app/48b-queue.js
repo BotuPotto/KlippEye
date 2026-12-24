@@ -206,12 +206,29 @@ function QueueRow({ job, index, total, meta, leaving, onMove, onFront, onRemove 
   );
 }
 
+/** 1.202.0: the key of each row. Moving a job makes Moonraker give every one a new id (and it can give an old id to another file): a new
+ * job takes the key of one of the same file that has gone, so the rows slide to their new places instead of being drawn again. */
+function useQueueKeys(jobs) {
+  const known = useRef(new Map());
+  const made = useRef(0);
+  const idOf = (job) => job.job_id + "#" + job.filename;
+  const now = new Set(jobs.map(idOf));
+  const free = [...known.current].filter(([id]) => !now.has(id)).map(([, key]) => key);
+  const newKey = (job) => {
+    const at = free.findIndex((key) => key.endsWith("#" + job.filename));
+    return at < 0 ? ++made.current + "#" + job.filename : free.splice(at, 1)[0];
+  };
+  const keys = (known.current = new Map(jobs.map((job) => [idOf(job), known.current.get(idOf(job)) || newKey(job)])));
+  return (job) => keys.get(idOf(job));
+}
+
 /** Shown on the Files page while jobs wait (nothing without [job_queue], nothing with an empty queue). */
 function QueueCard({ printing }) {
   const queue = useJobQueue();
   const [confirmingClear, setConfirmingClear] = useState(false);
   const meta = useQueuedMeta(queue.jobs);
-  const queueRows = useRowExit(queue.jobs, (job) => job.job_id, "queue:");
+  const keyOf = useQueueKeys(queue.jobs);
+  const queueRows = useRowExit(queue.jobs, keyOf, "queue:");
   if (!queue.available || queue.jobs.length === 0) return null;
   const waits = queue.automatic === false;
   const starting = queue.state === "loading" || queue.state === "starting";
@@ -255,7 +272,7 @@ function QueueCard({ printing }) {
             leaving: row.leaving,
             onMove: move,
             onFront: (one) => queueAction(() => jobQueueApi.jump(one.job_id)),
-            onRemove: (one) => (markRowExit("queue:" + one.job_id), queueAction(() => jobQueueApi.remove([one.job_id]), tx("Removed from the queue"))),
+            onRemove: (one) => (markRowExit("queue:" + keyOf(one)), queueAction(() => jobQueueApi.remove([one.job_id]), tx("Removed from the queue"))),
           }),
         ),
       ),

@@ -567,7 +567,7 @@ function PrintProgressCard({ status, controls, monitor }) {
       h(HoldButton, { holdMs: HOLD_CANCEL_MS, onHold: controls.cancelPrint, onPress: controls.askCancel, hint: tx("Hold to cancel the print"), disabled: Boolean(controls.cancelling), className: "oui-btn oui-btn--danger-soft" }, controls.cancelling || tx("Cancel print")),
     ),
     h("div", { className: "print-links" }, h(GcodeViewButton, { status }), h(MoreDetailsButton, { more, setMore })),
-    more && h(PrintDetails, { status }),
+    h(Collapse, { open: more }, h(PrintDetails, { status })),
   );
 }
 

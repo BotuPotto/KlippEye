@@ -24,6 +24,7 @@ paths:
   - "frontend/src/app/59a-detector-settings.js"
   - "frontend/src/app/59i-notification-channels.js"
   - "frontend/src/css/00-tokens.css"
+  - "frontend/src/css/22-motion.css"
   - "android/app/src/main/java/com/klippeye/app/Notifications.kt"
   - ".github/workflows/tests.yml"
   - "ci/release.py"
@@ -52,4 +53,5 @@ commit. The last column is the test that compares them; where it is empty, nothi
 | `MESSAGES` in `notifier/klippeye_notifier.py` | the default texts in `16-settings.js` | the words of each notification | `tests/notifier/test_watcher.py` |
 | `KIND_CHANNEL`, `KIND_NTFY` in `notifier/klippeye_notifier.py` | `channelFor`, `kindFromPriority` in `Notifications.kt` | the Android channel of each notification | |
 | `--oui-dur-exit` in `00-tokens.css` | `LAYER_EXIT_MS` in `22-motion.js` | how long a layer takes to leave | |
+| `PILLS` in `22-motion.js` | the lists under «the same marker» in `22-motion.css` | what has a marker that slides to the new choice | `tests/test_look.py` |
 | `paths-ignore` in `.github/workflows/tests.yml` | `NO_TESTS` in `ci/release.py` | the notes that start no tests | `tests/app/release_test.py` |

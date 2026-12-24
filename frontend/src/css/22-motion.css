@@ -75,11 +75,26 @@
 .desk-page .desk-col > .desk-detail { animation: oui-fade var(--oui-dur-fast) linear; } /* the detail panel is rebuilt for every file: a quick cross-fade only */
 
 /* ---- a section unfolding (app/22-motion.js, Collapse) ---- */
-.oui-collapse { display: grid; grid-template-rows: 0fr; transition: grid-template-rows var(--oui-dur-spring) var(--oui-spring); }
+.oui-collapse { display: grid; grid-template-columns: minmax(0, 1fr); grid-template-rows: 0fr; margin-top: calc(-1 * var(--gap, 0px)); transition: grid-template-rows var(--oui-dur-spring) var(--oui-spring); }
 .oui-collapse.is-open { grid-template-rows: 1fr; }
+/* 1.202.0: in a column with a gap a folded section must not take one: the column's gap goes in --gap and opens with the section */
+.oui-collapse__inner::before { content: ""; display: block; height: var(--gap, 0px); }
+.oui-collapse__inner > * { --gap: initial; }
+:is(.set-group, .macro-group-edit, .light-row) > .oui-collapse { --gap: 10px; }
+.drawer__body > .oui-collapse { --gap: 16px; }
+.set-fold { display: flex; flex-direction: column; gap: 16px; }
 /* 1.199.0: the content fades out before the section closes on it and fades in once it has room, so its lines never squeeze */
 .oui-collapse__inner { min-height: 0; overflow: hidden; opacity: 0; transition: opacity var(--oui-dur-fast) linear; }
-.oui-collapse.is-open > .oui-collapse__inner { opacity: 1; transition: opacity var(--oui-dur-base) linear var(--oui-dur-fast); }
+.oui-collapse.is-open > .oui-collapse__inner { opacity: 1; overflow: visible; transition: opacity var(--oui-dur-base) linear var(--oui-dur-fast); animation: oui-clip var(--oui-dur-spring); } /* 1.202.0: open, it does not cut a field's focus ring */
+@keyframes oui-clip { from, to { overflow: hidden; } }
+/* the browser's own folding parts (<details>: the AI's report, the steps already done), where it can animate them */
+@supports (interpolate-size: allow-keywords) {
+  details { interpolate-size: allow-keywords; }
+  details::details-content { height: 0; overflow: clip; transition: height var(--oui-dur-spring) var(--oui-spring), content-visibility var(--oui-dur-spring) allow-discrete; }
+  details[open]::details-content { height: auto; }
+}
+/* a question asked in the page itself (the thresholds, a recording): it comes in where its button was */
+.set-confirm { animation: oui-fade var(--oui-dur-base) linear, oui-swap-in var(--oui-dur-spring) var(--oui-spring); }
 /* the same for a card that folds (Card, app/20-ui-primitives.js) */
 .oui-card.is-collapsed.is-folding > :not(.oui-card__head) { animation: oui-fade-out var(--oui-dur-fast) linear forwards; }
 .oui-card:not(.is-collapsed).is-folding > :not(.oui-card__head) { animation: oui-fade var(--oui-dur-base) linear var(--oui-dur-fast) backwards; }
@@ -122,6 +137,41 @@
 }
 [data-dir="fwd"] > :is(.bottom-nav__pill, .header-tabs__pill) { transition: right var(--oui-mark-lead), left var(--oui-mark-trail); }
 [data-dir="back"] > :is(.bottom-nav__pill, .header-tabs__pill) { transition: left var(--oui-mark-lead), right var(--oui-mark-trail); }
+
+/* ---- 1.202.0: the same marker for every choice of one among several: segments, chips, swatches, looks, the rows of a list ----
+   The pill is the chosen one's ::before. A tap makes it leave from the old one: slidePill (app/22-motion.js) writes how far that
+   is in --from-*, and the two edges move with the tab bar's own times. A segment's pill passes under the words of the others; the
+   rest have a ground of their own, so there the pill, a tint or a ring, passes over them. A new kind goes in both lists here and in PILLS. */
+:is(.oui-segmented > button, .oui-chip, .set-entry, .accent-swatch, .look-choice, .cal-target, .mmu-gate, .exclude-list__row, .file-card, .history-row) { position: relative; isolation: isolate; }
+:is(.oui-segmented > button, .oui-chip, .set-entry, .accent-swatch, .look-choice, .cal-target, .mmu-gate, .exclude-list__row, .file-card, .history-row)::before {
+  --edge: calc(-1 * var(--pill-out, 0px)); /* how far the pill reaches past the box (over the border) */
+  content: "";
+  position: absolute;
+  inset: var(--edge);
+  z-index: -1;
+  border-radius: inherit;
+  background: var(--pill, var(--oui-accent-soft));
+  box-shadow: var(--pill-ring, none);
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity var(--oui-dur-fast) linear;
+}
+:is(.oui-segmented > button.is-selected, .oui-chip.is-selected, .set-entry.is-active, .accent-swatch.is-on, .look-choice.is-on, .cal-target.is-current, .mmu-gate.is-chosen, .exclude-list__row.is-chosen, .file-card.is-selected, .history-row.is-selected) { z-index: 1; }
+:is(.oui-segmented > button.is-selected, .oui-chip.is-selected, .set-entry.is-active, .accent-swatch.is-on, .look-choice.is-on, .cal-target.is-current, .mmu-gate.is-chosen, .exclude-list__row.is-chosen, .file-card.is-selected, .history-row.is-selected)::before { opacity: 1; }
+.oui-segmented { isolation: isolate; }
+.oui-segmented > button { z-index: 1; }
+.oui-segmented > button.is-selected { z-index: 0; }
+[data-slide]::before { transition: none !important; }
+[data-slide="fwd"]::before { animation: oui-slide-right var(--oui-mark-lead), oui-slide-left var(--oui-mark-trail); }
+[data-slide="back"]::before { animation: oui-slide-left var(--oui-mark-lead), oui-slide-right var(--oui-mark-trail); }
+[data-slide="down"]::before { animation: oui-slide-bottom var(--oui-mark-lead), oui-slide-top var(--oui-mark-trail); }
+[data-slide="up"]::before { animation: oui-slide-top var(--oui-mark-lead), oui-slide-bottom var(--oui-mark-trail); }
+/* to another row and another column: it flies there in one piece */
+[data-slide="free"]::before { animation: oui-slide-left var(--oui-dur-spring) var(--oui-spring), oui-slide-right var(--oui-dur-spring) var(--oui-spring), oui-slide-top var(--oui-dur-spring) var(--oui-spring), oui-slide-bottom var(--oui-dur-spring) var(--oui-spring); }
+@keyframes oui-slide-left { from { left: calc(var(--from-left) + var(--edge)); } }
+@keyframes oui-slide-right { from { right: calc(var(--from-right) + var(--edge)); } }
+@keyframes oui-slide-top { from { top: calc(var(--from-top) + var(--edge)); } }
+@keyframes oui-slide-bottom { from { bottom: calc(var(--from-bottom) + var(--edge)); } }
 
 /* ---- 1.109: a few more small motions (transform and opacity only: no work for the page's layout) ---- */
 /* the bar of a print going on: a soft light runs along it now and then */
@@ -224,6 +274,24 @@
 body.is-tab-swiping .app-main, body.is-tab-swipe-back .app-main { transform: translateX(var(--swipe-dx, 0px)); }
 body.is-tab-swipe-back .app-main { transition: transform var(--oui-dur-spring) var(--oui-spring); }
 body.is-tab-swiping .bottom-nav__pill { transition: none; }
-/* 1.193 (Night), every look since 1.194: a progress bar grows in when it appears */
-.oui-progress__bar { animation: oui-grow var(--oui-dur-bar) var(--oui-ease) backwards; }
+/* 1.193 (Night), every look since 1.194: a progress bar grows in when it appears; 1.202.0: the bars drawn apart from it too */
+:is(.oui-progress__bar, .maintenance-row__bar > span, .printer-tile__fill, .home-ai__fill, .spool-bar__fill, .history-outcome__bar) { transform-origin: left; animation: oui-grow var(--oui-dur-bar) var(--oui-ease) backwards; }
+.history-days__bar { transform-origin: bottom; animation: oui-grow-up var(--oui-dur-bar) var(--oui-ease) backwards; }
 @keyframes oui-grow { from { transform: scaleX(0); } }
+@keyframes oui-grow-up { from { transform: scaleY(0); } }
+
+/* ---- 1.202.0: every control gives under the finger and springs back, not only buttons and tiles: rows, segments, tabs and small round
+   buttons, each by the amount of its size. `scale`, so a transform of their own stays free. ---- */
+:is(button, a, label, summary):is(.set-entry, .set-choice, .set-switch, .look-choice, .accent-swatch, .oui-menu__item, .file-action, .history-row, .cfg-row__main, .cfg-pick, .picker-row, .fn-fold__head, .tune-group__toggle, .timelapse-advanced-toggle, .timelapse-row__preview, .spool-choice, .mmu-gate, .exclude-list__row, .print-review__problem),
+:is(button, a, label, summary):is(.header-tabs__tab, .camera-picker, .fan-lock, .temp-row__target, .files-sort__btn, .shaper-legend__item, .gcode-legend__item, .app-header__switch, .notify-kind__edit, .desk-dock__title, .cal-target),
+:is(button, a, label, summary):is(.ai-header-badge, .help-btn, .macro-edit-btn, .queue-row__btn, .cfg-row__more, .peripheral-row__copy, .tune-reset, .layout-row__btn, .light-more, .dialog-close),
+.oui-segmented > button:enabled, .macro-split {
+  transition: background var(--oui-dur-fast) var(--oui-ease), color var(--oui-dur-fast) var(--oui-ease), scale var(--oui-press-dur) var(--oui-press-ease);
+}
+:is(button, a, label, summary):is(.set-entry, .set-choice, .set-switch, .look-choice, .accent-swatch, .oui-menu__item, .file-action, .history-row, .cfg-row__main, .cfg-pick, .picker-row, .fn-fold__head, .tune-group__toggle, .timelapse-advanced-toggle, .timelapse-row__preview, .spool-choice, .mmu-gate, .exclude-list__row, .print-review__problem):active { scale: var(--oui-press-large); }
+:is(button, a, label, summary):is(.header-tabs__tab, .camera-picker, .fan-lock, .temp-row__target, .files-sort__btn, .shaper-legend__item, .gcode-legend__item, .app-header__switch, .notify-kind__edit, .desk-dock__title, .cal-target):active,
+.oui-segmented > button:active, .macro-split:active { scale: var(--oui-press); }
+:is(button, a, label, summary):is(.ai-header-badge, .help-btn, .macro-edit-btn, .queue-row__btn, .cfg-row__more, .peripheral-row__copy, .tune-reset, .layout-row__btn, .light-more, .dialog-close):active { scale: var(--oui-press-small); }
+
+/* ---- 1.202.0: an error under a field or in a dialog arrives with the shake of a wrong password ---- */
+.set-field__error { animation: oui-shake-a var(--oui-dur-slow) var(--oui-ease); }

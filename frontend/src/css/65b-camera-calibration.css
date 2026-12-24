@@ -23,7 +23,8 @@
 .cal-target { min-height: 36px; border: 1px solid var(--oui-stroke-strong); border-radius: 12px; background: var(--oui-surface-2); color: var(--oui-text-2); font-weight: 600; font-variant-numeric: tabular-nums; }
 .cal-target.is-done { background: var(--oui-ok-soft); color: var(--oui-ok); border-color: transparent; }
 .cal-target.is-redo { background: var(--oui-danger-soft); color: var(--oui-danger); border-color: var(--oui-danger); }
-.cal-target.is-current { box-shadow: 0 0 0 2px var(--oui-accent); color: var(--oui-text); }
+.cal-target { --pill-out: 3px; --pill: transparent; --pill-ring: inset 0 0 0 2px var(--oui-accent); } /* the ring round the current one (22-motion.css) */
+.cal-target.is-current { color: var(--oui-text); }
 .cal-instruction { color: var(--oui-text); font-size: 14px; }
 
 .cal-jog { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }

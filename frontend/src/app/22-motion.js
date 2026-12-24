@@ -210,21 +210,23 @@ function useRowExit(items, keyOf, prefix = "", always = false) {
   return rows;
 }
 
-/** The ref of a row that is leaving: it slides out and fades, and its height, padding and the gap above close. */
-function rowExitRef(el) {
-  if (!el || !el.animate) return;
+/** A row leaves: it slides out and fades, and its height, padding and the gap above close. Returns the motion. */
+function flyOut(el) {
+  if (!el.animate) return null;
   const style = getComputedStyle(el);
   const parent = getComputedStyle(el.parentElement);
   const tile = parent.display === "grid" && parent.gridTemplateColumns.trim().includes(" "); // a tile of a grid (the files) only shrinks and fades: its cell cannot close
   const gap = parseFloat(parent.rowGap) || 0;
   const box = el.getBoundingClientRect();
-  if (tile) return void el.animate([{ opacity: 1, transform: "none" }, { opacity: 0, transform: "scale(0.6)" }], { duration: rowExitMs(), easing: motionToken("--oui-ease-in", "ease-in"), fill: "forwards" });
+  if (tile) return el.animate([{ opacity: 1, transform: "none" }, { opacity: 0, transform: "scale(0.6)" }], { duration: rowExitMs(), easing: motionToken("--oui-ease-in", "ease-in"), fill: "forwards" });
   el.style.boxSizing = "border-box";
   el.style.overflow = "hidden";
   const shut = { height: "0px", minHeight: "0px", opacity: 0, transform: "translateX(48px)", paddingTop: "0px", paddingBottom: "0px", marginTop: "0px", marginBottom: -gap + "px", borderTopWidth: "0px", borderBottomWidth: "0px" };
   const open = { height: box.height + "px", minHeight: box.height + "px", opacity: 1, transform: "none", paddingTop: style.paddingTop, paddingBottom: style.paddingBottom, marginTop: style.marginTop, marginBottom: style.marginBottom, borderTopWidth: style.borderTopWidth, borderBottomWidth: style.borderBottomWidth };
-  el.animate([open, shut], { duration: rowExitMs(), easing: motionToken("--oui-ease-in", "ease-in"), fill: "forwards" });
+  return el.animate([open, shut], { duration: rowExitMs(), easing: motionToken("--oui-ease-in", "ease-in"), fill: "forwards" });
 }
+/** The ref of a row that useRowExit keeps for its exit. */
+const rowExitRef = (el) => void (el && flyOut(el));
 
 /* A dialog grows out of the point that was tapped: its transform-origin goes there as it is added (css/22-motion.css,
    oui-pop). The box is read with the animation switched off for a moment, or the half-grown size would be read. */
@@ -255,6 +257,136 @@ document.addEventListener("click", (event) => {
   const knob = control && control.querySelector(".oui-switch__knob");
   if (knob && knob.animate) knob.animate([{ scale: "1" }, { scale: "1.3 0.88", offset: 0.35 }, { scale: "1" }], { duration: parseFloat(motionToken("--oui-dur-slow", "350")) || 350, easing: motionToken("--oui-ease", "ease-out") });
 });
+
+/* ---------------------------------------------------------------------------
+   1.202.0: every pill moves like the tab bar's. When the chosen one of a group changes, the pill starts on the old one and
+   stretches over: the edge on the side it goes to runs ahead, the other follows. The pill is the ::before of the chosen one
+   (css/22-motion.css), so at rest nothing is measured; here the class that marks the choice is watched, whatever drew it.
+   ------------------------------------------------------------------------- */
+/** What has a pill, and the class of the chosen one. The same list draws the pill in css/22-motion.css: change both. */
+const PILLS = {
+  ".oui-segmented > button": "is-selected",
+  ".oui-chip": "is-selected",
+  ".set-entry": "is-active",
+  ".accent-swatch": "is-on",
+  ".look-choice": "is-on",
+  ".cal-target": "is-current",
+  ".mmu-gate": "is-chosen",
+  ".exclude-list__row": "is-chosen",
+  ".file-card": "is-selected",
+  ".history-row": "is-selected",
+};
+const PILL_KINDS = Object.keys(PILLS);
+function slidePill(from, to) {
+  const a = from.getBoundingClientRect();
+  const b = to.getBoundingClientRect();
+  const across = Math.abs(b.left - a.left) > 1;
+  const down = Math.abs(b.top - a.top) > 1;
+  if (!a.width || !b.width || (!across && !down)) return;
+  const edges = { left: a.left - b.left, right: b.right - a.right, top: a.top - b.top, bottom: b.bottom - a.bottom };
+  for (const edge of Object.keys(edges)) to.style.setProperty("--from-" + edge, edges[edge] + "px");
+  from.setAttribute("data-slide", "gone"); // the old pill left: it does not fade out behind the new one
+  to.setAttribute("data-slide", across && down ? "free" : across ? (b.left > a.left ? "fwd" : "back") : b.top > a.top ? "down" : "up");
+}
+if (typeof MutationObserver === "function") {
+  new MutationObserver((records) => {
+    const seen = new Set();
+    const off = [];
+    const on = [];
+    for (const { target, oldValue } of records) {
+      const kind = !seen.has(target) && PILL_KINDS.find((selector) => target.matches(selector));
+      if (!kind) continue;
+      seen.add(target); // the first record of an element has its class from before the change
+      const was = (" " + oldValue + " ").includes(" " + PILLS[kind] + " ");
+      if (was !== target.classList.contains(PILLS[kind])) (was ? off : on).push({ el: target, kind });
+    }
+    for (const { el, kind } of on) {
+      // its own group first (the same parent), then a list made of groups (the settings menu, the gates)
+      for (let a = el.parentElement, up = 1; a && up < 4; a = a.parentElement, up++) {
+        const from = off.find((one) => one.kind === kind && a.contains(one.el));
+        if (from) {
+          slidePill(from.el, el);
+          break;
+        }
+      }
+    }
+  }).observe(document.body, { subtree: true, attributes: true, attributeFilter: ["class"], attributeOldValue: true });
+}
+
+/* ---------------------------------------------------------------------------
+   1.202.0: every list moves like the queue, every button like «Copy». A tap in a list remembers the row and where its rows
+   are; when the page changes, the row flies out if it is the one that left, the others slide to their new places, a single
+   new one rises in. A reload or a filter still just changes the list. A button whose words change after its tap runs to its
+   new width while they fade in.
+   ------------------------------------------------------------------------- */
+const ROW_LISTS = ".oui-list, .fn-folds, .fn-fold__body, .set-group, .drawer__body, .queue-list, .schedule-list, .timelapse-list, .maintenance-list, .material-list";
+const TAP_LASTS_MS = 30000; // a question and the printer's answer may come in between
+const placesOf = (list) => new Map([...list.children].map((el) => [el, el.offsetTop]));
+let tapped = null; // { at, lists: list → { row, places }, button, words, width }
+document.addEventListener(
+  "click",
+  (event) => {
+    const at = event.target.closest ? event.target : event.target.parentElement;
+    if (!at) return;
+    const layer = at.closest('[role="dialog"], [role="alertdialog"]');
+    const button = at.closest(".oui-btn:not(.oui-morph, .oui-hold)");
+    let lists = new Map(); // a row can hold a list of its own: any of them may change (a question may be drawn inside the row it is about)
+    for (let list = at.closest(ROW_LISTS); list && !(layer && list.contains(layer)); list = list.parentElement.closest(ROW_LISTS)) lists.set(list, { row: [...list.children].find((el) => el.contains(at)), places: placesOf(list) });
+    if (!lists.size && layer && tapped) lists = tapped.lists; // the answer to a question is still about the row tapped before it
+    tapped = { at: Date.now(), lists, button, words: button && button.textContent, width: button && button.offsetWidth };
+  },
+  true,
+);
+function moveList(records) {
+  const nodes = (kind, target) => records.filter((one) => one.target === target).flatMap((one) => [...one[kind]]).filter((el) => el.nodeType === 1 && !el.matches(".oui-presence")); // a layer has its own motion
+  for (const target of new Set(records.filter((one) => one.type === "childList" && one.target.matches && one.target.matches(ROW_LISTS)).map((one) => one.target))) {
+    const { row, places } = tapped.lists.get(target) || {};
+    const added = nodes("addedNodes", target).filter((el) => el.isConnected && !el.classList.contains("is-leaving")); // not the copies made below
+    const gone = nodes("removedNodes", target).filter((el) => !el.isConnected);
+    if (row && gone.includes(row) && !added.length && target.children.length && !row.classList.contains("is-leaving")) {
+      // React has taken the row away: a copy of it, out of reach, plays the exit in its place (useRowExit has kept its own)
+      const next = records.find((one) => one.target === target && [...one.removedNodes].includes(row)).nextSibling;
+      const copy = row.cloneNode(true);
+      copy.querySelectorAll(".oui-presence").forEach((layer) => layer.remove());
+      for (const el of [copy, ...copy.querySelectorAll("[id]")]) el.removeAttribute("id");
+      for (const name of copy.getAttributeNames()) if (name.startsWith("data-")) copy.removeAttribute(name);
+      copy.inert = true;
+      copy.setAttribute("aria-hidden", "true");
+      copy.classList.add("is-leaving");
+      target.insertBefore(copy, next && next.parentNode === target ? next : null);
+      const motion = flyOut(copy);
+      if (motion) motion.onfinish = motion.oncancel = () => copy.remove();
+      else copy.remove();
+    } else if (places && added.some((el) => places.has(el))) {
+      const timing = springTiming();
+      for (const el of target.children) {
+        const shift = places.has(el) ? places.get(el) - el.offsetTop : 0;
+        if (Math.abs(shift) > 1 && el.animate) el.animate([{ transform: "translateY(" + shift + "px)" }, { transform: "none" }], timing);
+      }
+      tapped.lists.set(target, { row, places: placesOf(target) });
+    } else if (added.length === 1 && !gone.length && target.children.length > 1 && added[0].animate) {
+      added[0].animate([{ opacity: 0, transform: "translateY(14px)" }, { opacity: 1, transform: "none" }], springTiming());
+    }
+  }
+}
+function morphTapped() {
+  const { button, words, run } = tapped;
+  if (!button || !button.isConnected || !button.animate || button.textContent === words) return;
+  const from = run && run.playState === "running" ? button.offsetWidth : tapped.width; // an answer that comes at once: from where it has got to
+  if (run) run.cancel();
+  const width = button.offsetWidth;
+  button.animate([{ color: "transparent", offset: 0 }], { duration: parseFloat(motionToken("--oui-dur-fast", "150")) || 150 });
+  const keep = { overflow: "hidden", whiteSpace: "nowrap" }; // one line while it runs
+  if (Math.abs(width - from) > 1) tapped.run = button.animate([{ width: from + "px", ...keep }, { width: width + "px", ...keep }], springTiming());
+  Object.assign(tapped, { words: button.textContent, width });
+}
+if (typeof MutationObserver === "function") {
+  new MutationObserver((records) => {
+    if (!tapped || Date.now() - tapped.at > TAP_LASTS_MS) return;
+    moveList(records);
+    morphTapped();
+  }).observe(document.body, { childList: true, characterData: true, subtree: true });
+}
 
 /**
  * The cards of a page slide to their new places when `moment` changes (the ones that arrive rise by themselves:

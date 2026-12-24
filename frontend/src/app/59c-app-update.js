@@ -129,7 +129,7 @@ function AppUpdateProgress({ progress, offer, onRetry }) {
         React.Fragment,
         null,
         h(AppStatus, { tone: "update" }, tx("Downloading the app {version}… {percent} %", { version: offer.version, percent })),
-        h("div", { className: "oui-progress set-progress", ...progressAria(percent, tx("Downloading the app {version}… {percent} %", { version: offer.version, percent })) }, h("div", { className: "oui-progress__bar", style: progressStyle(percent) })),
+        h("div", { className: "oui-progress oui-progress--live set-progress", ...progressAria(percent, tx("Downloading the app {version}… {percent} %", { version: offer.version, percent })) }, h("div", { className: "oui-progress__bar", style: progressStyle(percent) })),
       );
     }
     case "permission":

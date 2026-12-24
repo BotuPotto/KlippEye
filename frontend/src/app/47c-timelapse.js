@@ -426,7 +426,9 @@ function TimelapseSettingsFields({ timelapse }) {
     "div",
     { className: "timelapse-settings__fields", "data-dirty": timelapse.dirty ? "1" : "0" },
     h("div", { className: "oui-list" }, switchRow("enabled", tx("Timelapse on"), tx("Every print makes a video"))),
-    settings.enabled &&
+    h(
+      Collapse,
+      { open: Boolean(settings.enabled) },
       h(
         React.Fragment,
         null,
@@ -435,9 +437,9 @@ function TimelapseSettingsFields({ timelapse }) {
           { id: "layermacro", label: tx("Every layer") },
           { id: "hyperlapse", label: tx("Every few seconds") },
         ]),
-        settings.mode === "hyperlapse" && number("hyperlapse_cycle", tx("Seconds between photos"), 1, 3600),
+        h(Collapse, { open: settings.mode === "hyperlapse" }, number("hyperlapse_cycle", tx("Seconds between photos"), 1, 3600)),
         h("div", { className: "oui-list timelapse-switches" }, switchRow("parkhead", tx("Park the head for the photo"), tx("The object is not hidden by the nozzle (layer mode)"))),
-        settings.parkhead && chips("parkpos", tx("Where"), TIMELAPSE_PARK_POSITIONS.map((id) => ({ id, label: parkLabels[id] }))),
+        h(Collapse, { open: Boolean(settings.parkhead) }, chips("parkpos", tx("Where"), TIMELAPSE_PARK_POSITIONS.map((id) => ({ id, label: parkLabels[id] })))),
         h("div", { className: "oui-list timelapse-switches" }, switchRow("autorender", tx("Make the video at the end of the print"), settings.autorender ? null : tx("Off: «Make the video» does it when you want")), switchRow("variable_fps", tx("Frames a second from the length"), tx("Aims at a video length instead of a fixed rate"))),
         settings.variable_fps ? number("targetlength", tx("Video length (s)"), 1, 600) : number("output_framerate", tx("Frames a second"), 1, 120),
         number("duplicatelastframe", tx("Repeat the last frame (times)"), 0, 600, tx("The finished object stays on screen at the end")),
@@ -450,7 +452,9 @@ function TimelapseSettingsFields({ timelapse }) {
           h("span", { className: "timelapse-advanced-toggle__hint" }, tx("Parking, photo timing, video encoding")),
           h(Icons.Chevron, { size: 16 }),
         ),
-        advanced &&
+        h(
+          Collapse,
+          { open: advanced },
           h(
             "div",
             { className: "timelapse-advanced" },
@@ -485,7 +489,9 @@ function TimelapseSettingsFields({ timelapse }) {
               text("extraoutputparams", tx("More ffmpeg options"), tx("For those who know ffmpeg; empty is fine")),
             ),
           ),
+        ),
       ),
+    ),
     h(TimelapseSaveBar, { timelapse }),
   );
 }
