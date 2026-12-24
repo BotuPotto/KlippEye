@@ -33,13 +33,15 @@ const LIGHT_CONFIRM_MS = 3500;
 const LIGHT_GIVE_UP_MS = 12000;
 const LIGHT_SEND_TIMEOUT_MS = 15000; // over the proxy's own 10 s, after which it says Klipper is still at it
 
-/** Sends the light's "on" or "off" G-code; "" when Klipper took it (or is still at it), else what to tell the person. */
-async function sendLightCommand(turnOn, light) {
+/** Sends the light's "on" or "off" G-code; "" when Klipper took it (or is still at it), else what to tell the person.
+    `changedMind()`: the person has asked for the other state meanwhile. */
+async function sendLightCommand(turnOn, light, changedMind) {
   let timer = 0;
   try {
     const timeout = new Promise((_, reject) => (timer = setTimeout(() => reject(new Error("timeout")), LIGHT_SEND_TIMEOUT_MS)));
     const sent = await Promise.race([sendLongGcode(turnOn ? light.on : light.off), timeout]);
-    if (sent.ok && !sent.finished) {
+    // 1.201.22: still at it, and the other state asked for meanwhile: it counts as sent, Klipper runs the next one after it
+    if (sent.ok && !sent.finished && !changedMind()) {
       const working = tx("The printer is still working on it. Look at the print card.");
       // 1.201.22: a light that is read goes back and follows its output when Klipper gets there; one that is not stays as asked
       if (light.confirmable) return working;
@@ -165,7 +167,7 @@ function createLightEngine(publish, getLight) {
       while (alive && wish !== null) {
         const target = wish;
         if ((commanded !== null ? commanded : real) === target) break;
-        const problem = await sendLightCommand(target, getLight());
+        const problem = await sendLightCommand(target, getLight(), () => wish !== target);
         if (problem) {
           sending = false;
           return giveUp(problem);

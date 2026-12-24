@@ -332,6 +332,18 @@ def part_light():
         said = " ".join(P.pg.locator(".toast, .toast--notice.is-visible").all_inner_texts())
         ok("... a light with nothing to read: the same words, and the switch stays on", "ci sta ancora lavorando" in said and flag(P, "is-on"), (said, seq(P)))
         P.close()
+        P = fresh(light_proxy_gives_up=10.5)
+        btn(P).click(); P.pg.wait_for_timeout(1000)
+        btn(P).click()   # off, while «on» is still out
+        for _ in range(100):
+            if "LUCI_OFF" in gcodes():
+                break
+            P.pg.wait_for_timeout(200)
+        ok("... off tapped while «on» is still out: sent when the answer comes back", "LUCI_OFF" in gcodes(), gcodes())
+        P.pg.wait_for_timeout(1500)
+        said = " ".join(P.pg.locator(".toast, .toast--notice.is-visible").all_inner_texts())
+        ok("... the switch ends off, with no «still working» for the first", not flag(P, "is-on") and not flag(P, "is-waiting") and "lavorando" not in said, (said, seq(P)))
+        P.close()
 
         b.close()
 

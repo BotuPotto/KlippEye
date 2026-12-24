@@ -722,7 +722,7 @@ def gcode_script():
     if failing:   # as Moonraker with Tornado 6.5.3: a message with a line break is «Unknown», the words stay in the traceback
         trace = "Traceback (most recent call last):\nmoonraker.utils.exceptions.ServerError: %s\n\n\nThe above exception was the direct cause of the following exception:\n..." % failing
         return jsonify(error={"code": 400, "message": "Unknown" if "\n" in failing else failing, "traceback": trace}), 400
-    if S.get("light_proxy_gives_up") and cmd in ("LUCI_ON", "LUCI_OFF"):   # the proxy's own 502 after its wait, Klipper still busy
+    if S.get("light_proxy_gives_up") and cmd == "LUCI_ON":   # the proxy's own 502 after its wait, Klipper still busy
         time.sleep(S["light_proxy_gives_up"])
         return jsonify(error="Moonraker did not answer in time"), 502
     light_macro(script)

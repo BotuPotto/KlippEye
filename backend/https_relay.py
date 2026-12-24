@@ -113,11 +113,17 @@ def ensure_certificate(folder, names=None, addresses=None):
         san = ",".join(["DNS:" + name for name in dict.fromkeys(names)] + ["IP:" + ip for ip in dict.fromkeys(addresses)])
         request = ["openssl", "req", "-x509", "-days", str(CERT_DAYS), "-subj", "/CN=KlippEye " + host, "-addext", "subjectAltName=" + san,
                    "-addext", "extendedKeyUsage=serverAuth", "-out", cert + ".new"]
+        made_with = key
         if not have_key or subprocess.run(request + ["-key", key], capture_output=True, timeout=60).returncode != 0:   # none, or a damaged one
+            made_with = key + ".new"
             subprocess.run(request + ["-newkey", "ec", "-pkeyopt", "ec_paramgen_curve:prime256v1", "-nodes", "-keyout", key + ".new"],
                            check=True, capture_output=True, timeout=60)
-            os.chmod(key + ".new", 0o600)
-            os.replace(key + ".new", key)
+        # 1.201.22: on a full card openssl returns 0 and leaves empty files: nothing is replaced before the two load together
+        if not _loads(cert + ".new", made_with):
+            raise OSError("the new certificate or its key was not written whole: is the card full?")
+        if made_with != key:
+            os.chmod(made_with, 0o600)
+            os.replace(made_with, key)
         os.replace(cert + ".new", cert)
     except (OSError, subprocess.SubprocessError) as error:
         # 1.201.22: a full card must not take HTTPS away while the old pair still serves

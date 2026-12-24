@@ -14,7 +14,7 @@ Fixes found while reviewing the last releases.
 - Saving the update channel no longer changes accented letters in `moonraker.conf`. A file that is not UTF-8 is left as it is, with an error.
 - A command sent through `/api/gcode` that takes more than a few seconds, like homing, is waited for.
 - With a full memory card, HTTPS keeps the certificate it has when a new one cannot be made.
-- The AI badge stays on «monitoring» during the pauses between checks and after a verdict.
+- In the panel that the AI badge opens, the status stays on «monitoring» during the pauses between checks and after a verdict.
 - On a computer, the Updates card shows that a check is running and offers «Retry» when it cannot read the versions.
 
 ## 1.201.21

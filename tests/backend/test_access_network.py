@@ -588,6 +588,33 @@ for days, kept in ((30, True), (3650, True), (0, False)):
     https_relay.subprocess.run = _run
     check("1.201.22: no new certificate can be written, the old one has %d days: %s" % (days, "it is served" if kept else "the error, as before"), got == kept)
 
+
+
+def _empty_card(command, *a, **k):   # a full card as OpenSSL really behaves: it returns 0 and leaves empty files
+    if "req" not in command:
+        return _run(command, *a, **k)
+    if _key_refused and "-key" in command:
+        return subprocess.CompletedProcess(command, 1)
+    for flag in ("-out", "-keyout"):
+        if flag in command:
+            open(command[command.index(flag) + 1], "w").close()
+    return subprocess.CompletedProcess(command, 0)
+
+
+for _key_refused, how in ((False, "the key there is"), (True, "a new key")):
+    folder = tempfile.mkdtemp()
+    cert, key = https_relay.ensure_certificate(folder, names=["p"], addresses=[])
+    subprocess.run(["openssl", "req", "-x509", "-key", key, "-days", "30", "-subj", "/CN=old", "-out", cert], check=True, capture_output=True)
+    old = (open(cert, "rb").read(), open(key, "rb").read())
+    https_relay.subprocess.run = _empty_card
+    try:
+        got = https_relay.ensure_certificate(folder, names=["p"], addresses=[]) == (cert, key)
+    except (OSError, subprocess.SubprocessError):
+        got = False
+    https_relay.subprocess.run = _run
+    now = (open(cert, "rb").read(), open(key, "rb").read())
+    check("... openssl returns 0 and writes nothing (%s): certificate and key stay as they were" % how, got and now == old, (got, len(now[0]), len(now[1])))
+
 cert, key = https_relay.ensure_certificate(tempfile.mkdtemp(), names=["p"], addresses=[])
 with socket.socket() as probe:
     probe.bind(("127.0.0.1", 0))

@@ -82,7 +82,11 @@ function ColorWheel({ value, onChange, brightness = true }) {
   const angle = (hsv.h * Math.PI) / 180;
   return h(
     "div",
-    { className: "color-wheel", style: { "--wheel-hex": hex, "--wheel-dim": 1 - hsv.v } },
+    {
+      className: "color-wheel",
+      style: { "--wheel-hex": hex, "--wheel-dim": 1 - hsv.v },
+      onBlur: picked.save, // 1.201.22: saved before a preset tapped next to it, which is then the last word
+    },
     h(
       "div",
       {
