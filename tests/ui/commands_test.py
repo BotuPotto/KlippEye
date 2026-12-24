@@ -213,13 +213,26 @@ with sync_playwright() as p:
     pg.wait_for_timeout(600)
     ok("... an empty box left: nothing sent", mock.gcode()[before:] == [], mock.gcode()[before:])
     # 1.201.16: the 10 s lock disables the box; a number half typed then must not go out («8» meaning to type 80)
-    if not field.is_enabled():
-        lock.click()
-    field.click()
-    pg.keyboard.type("8")
-    pg.wait_for_function("e => e.disabled", arg=field.element_handle(), timeout=14000)
-    pg.wait_for_timeout(600)
-    ok("1.201.16: the lock fires with «8» half typed: nothing is sent, the box shows the fan's speed again", field.is_disabled() and mock.gcode()[before:] == [] and field.input_value() != "8", (mock.gcode()[before:], field.input_value()))
+    for silent in (False, True):
+        if silent:  # an older Chromium (141 does) says nothing when the box that has the focus gets disabled
+            pg.evaluate("() => ['blur', 'focusout'].forEach((name) => addEventListener(name, (e) => e.target.disabled && e.stopImmediatePropagation(), true))")
+        if not field.is_enabled():
+            lock.click()
+        field.click()
+        pg.keyboard.type("8")
+        pg.wait_for_function("e => e.disabled", arg=field.element_handle(), timeout=14000)
+        pg.wait_for_timeout(600)
+        ok("1.201.16: the lock fires with «8» half typed%s: nothing is sent, the box shows the fan's speed again" % (", in a browser that does not tell" if silent else ""), field.is_disabled() and mock.gcode()[before:] == [] and field.input_value() != "8", (mock.gcode()[before:], field.input_value()))
+
+    def faster(route):
+        answer = route.fetch()
+        body = answer.json()
+        for name, fan in body["result"]["status"].items():
+            if name == "fan":
+                fan["speed"] = 0.73
+        route.fulfill(response=answer, json=body)
+    pg.route("**/printer/objects/query*", faster)
+    ok("... and follows the printer again", P.until("e => e.value === '73'", field.element_handle(), 15000), field.input_value())
     P.close()
 
     # ------------------------------------------------------------------ the temperature window
