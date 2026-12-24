@@ -175,8 +175,11 @@ class Page:
         pg.on("console", lambda m: self.errors.append("console." + m.type + ": " + m.text[:200]) if m.type in ("error", "warning") and not expected(m) else None)
         pg.on("dialog", lambda d: (self.dialogs.append((d.type, d.message)), d.accept("test") if d.type == "prompt" else d.accept()))
         pg.on("request", self._on_req)
-        pg.on("requestfinished", lambda r: self.inflight.pop(r, None))
-        pg.on("requestfailed", lambda r: self.inflight.pop(r, None))
+        def over(r):
+            if self.inflight.pop(r, None):
+                self.last_request = time.time()
+        pg.on("requestfinished", over)
+        pg.on("requestfailed", over)
         pg.route_web_socket("**/websocket", lambda ws: None)
         pg.route("**/*", self._route)
     def _route(self, route):
@@ -214,7 +217,8 @@ class Page:
             except Exception:
                 print("not idle after %d ms: an animation keeps running" % timeout, flush=True)
                 return False
-            # nothing young in flight, and no request started in the last 250 ms (an answer often starts the next fetch)
+            # nothing young in flight, and no request started or answered in the last 250 ms: an answer often starts the next fetch,
+            # and on a slow runner it comes when the 250 ms from the start are over
             if time.time() - self.last_request > 0.25 and not any(time.time() - started < 2 for started in self.inflight.values()):
                 return True
             if time.time() > end:
