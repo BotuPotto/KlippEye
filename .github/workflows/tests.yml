@@ -215,6 +215,8 @@ jobs:
         run: python tests/e2e/setup.py
       - name: Run the end-to-end test
         run: python tests/e2e/e2e_test.py
+      - name: The simulated printer with the real Klipper starts
+        run: python tests/e2e/simprinter.py setup && python tests/e2e/simprinter.py start && python tests/e2e/simprinter.py stop
       - name: Keep the logs when something fails
         if: failure()
         uses: actions/upload-artifact@v4
@@ -225,4 +227,5 @@ jobs:
             tests/e2e/.work/worlds/*/state/*.log
             tests/e2e/.work/worlds/*/home/printer_data/logs/
             tests/e2e/.work/worlds/*/home/printer_data/config/moonraker.conf
+            tests/e2e/.work/printer/printer_data/logs/
           retention-days: 7

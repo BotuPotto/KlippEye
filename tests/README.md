@@ -28,6 +28,9 @@ as the `e2e` job of the Tests workflow (`.github/workflows/tests.yml`), so a rel
 
 ## Tools
 
+`python3 tests/e2e/simprinter.py start` runs a printer with the real Klipper and Moonraker and this checkout's KlippEye, to
+try a change on ([e2e/README.md](e2e/README.md#a-simulated-printer-to-try-things-on)).
+
 Two scripts in `tests/ui/` are not tests but use the same mock:
 
 - `settings_audit.py` opens every settings page and reports what reads badly: text cut off
