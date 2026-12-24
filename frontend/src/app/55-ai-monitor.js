@@ -303,7 +303,7 @@ function VerdictAlert({ latest }) {
       h("div", { className: "ai-alert__text" }, latest.verdict.summary || ""),
     );
   }
-  if (!action || action === "CONTINUE") return h("div", { className: "ai-alert hidden" });
+  if (!action || action === "CONTINUE") return null;
   return h(
     "div",
     { className: cx("ai-alert", action === "CANCEL" ? "ai-alert--danger" : "ai-alert--warn") },
@@ -369,11 +369,11 @@ function AiMonitorCard({ monitor, bare }) {
       ),
     detector.purge > 0 && h("p", { className: "oui-caption", "data-purge": "" }, tx("Purge recognised on the bed: the local model and OpenCV ignore it.")),
     detector.local && h(LocalTry),
-    latest ? h(VerdictAlert, { latest }) : h("div", { className: "ai-alert hidden" }),
+    latest && h(VerdictAlert, { latest }),
     latest && alarmPhoto(latest) && h(ZoomablePhoto, { src: alarmPhoto(latest), title: tx("What the AI monitor saw") + (latest.timestamp ? " • " + latest.timestamp : ""), className: "ai-panel__photo" }),
     isAlarm(latest) && latest.answer && h("p", { className: "oui-caption", "data-ai-answered": latest.answer }, AI_ANSWER_TEXT[latest.answer]),
     !latest && h("p", { className: "oui-caption ai-panel__empty" }, tx("No alarm in this print.")),
-    h("div", { ref: resultRef, className: cx("ai-result", !latest && "hidden") }, latest && h(PrintAnalysis, { text: verdictText, progress: latest.progress, detector })),
+    latest && h("div", { ref: resultRef, className: "ai-result" }, h(PrintAnalysis, { text: verdictText, progress: latest.progress, detector })),
   );
 }
 

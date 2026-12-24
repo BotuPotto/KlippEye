@@ -1,6 +1,6 @@
 /* ============================================================================
    59b · KLIPPEYE SOFTWARE
-   The page "Aggiornamenti" of the settings menu: which release is installed (backend, dashboard), whether a newer one
+   The page "Updates" of the settings menu: which release is installed (backend, dashboard), whether a newer one
    is waiting, the button that installs it, the way back (rollback) and the restart of the backend.
 
    How an update gets here: the files of the new release are uploaded to the GitHub repository KlippEye lives in; Moonraker

@@ -102,6 +102,18 @@ with sync_playwright() as p:
     ok("1.169.0: PID_CALIBRATE HEATER=heater_bed TARGET=60", wait_until(lambda: "PID_CALIBRATE HEATER=heater_bed TARGET=60" in pid_log(), pg), pid_log())
     P.close()
 
+    # 1.201.20: a target with decimals is sent and shown as typed
+    P = fresh(b, pid_delay=2.0); pg = P.pg
+    open_heater(P, 1)
+    pg.click("[data-pid-open]"); pg.wait_for_selector("[data-pid-dialog]"); pg.wait_for_timeout(500)
+    pg.fill("[data-pid-target]", "60.5")
+    pg.click("[data-pid-start]"); pg.wait_for_selector(".confirm-card"); pg.wait_for_timeout(400)
+    asked = pg.locator(".confirm-card").inner_text()
+    pg.locator(".confirm-card .oui-btn--primary").click()
+    ok("1.201.20: PID at 60.5: the question says «60,5», the command TARGET=60.5", "60,5°C" in asked and wait_until(lambda: "PID_CALIBRATE HEATER=heater_bed TARGET=60.5" in pid_log(), pg), (asked, pid_log()))
+    ok("... and the live line says it too", wait_until(lambda: "60,5°" in pg.locator("[data-pid-live]").inner_text(), pg), pg.locator("[data-pid-dialog]").inner_text())
+    P.close()
+
     # Klipper refuses: its words, no values
     P = fresh(b, pid_error="Heater extruder not heating at expected rate"); pg = P.pg
     open_heater(P, 0)

@@ -120,7 +120,7 @@ check("the release is the one written in the repository's VERSION file", j["rele
 nover = tmp()
 copy_backend(nover)
 b6 = load_brain(os.path.join(nover, "backend", "klippeye_backend.py"), tmp(), brain_json={"values": {"enabled": False}})
-check("without the VERSION file the release is 'sviluppo' (development)", b6.RELEASE == "sviluppo", b6.RELEASE)
+check("without the VERSION file the release is 'development'", b6.RELEASE == "development", b6.RELEASE)
 vroot = tmp()
 copy_backend(vroot)
 open(os.path.join(vroot, "VERSION"), "w").write("1.2.3\n")
@@ -128,7 +128,7 @@ b7 = load_brain(os.path.join(vroot, "backend", "klippeye_backend.py"), tmp(), br
 check("with the VERSION file next to backend/ the release is that one", b7.RELEASE == "1.2.3" and b7.app.test_client().get("/api/version").get_json()["release"] == "1.2.3")
 open(os.path.join(vroot, "VERSION"), "w").write("<script>alert(1)</script>\n")
 b7b = load_brain(os.path.join(vroot, "backend", "klippeye_backend.py"), tmp(), brain_json={"values": {"enabled": False}})
-check("a VERSION with odd content does not pass", b7b.RELEASE == "sviluppo")
+check("a VERSION with odd content does not pass", b7b.RELEASE == "development")
 
 # dashboard servita dal posto nuovo
 os.makedirs(os.path.join(vroot, "frontend"))

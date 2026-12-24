@@ -648,6 +648,15 @@ check("1.93: switched on: running at once, with its certificate; kept for the ne
 _off = _hc.post("/api/https", json={"enabled": False}).get_json()
 check("1.93: switched off: stopped", _off["running"] is False and _off["enabled"] is False, _off)
 
+_wrong = [(path, body) for path in ("/api/config/versions", "/api/https", "/api/update/channel", "/api/printer-macros/wraps", "/api/printer-macros/macro", "/api/local_model", "/api/mqtt", "/api/mqtt/test",
+                                    "/api/auth/guest/remove", "/api/auth/password", "/api/backend/config/reset", "/api/schedule", "/api/web", "/api/camera/snapshot") for body in ('"x"', "5", "[1]", "[]")]
+_wrong += [(path, '{"port": Infinity, "host": "a"}') for path in ("/api/https", "/api/mqtt", "/api/mqtt/test")]
+_wrong += [("/api/backend/config/reset", '{"keys": [[1, 2]]}'), ("/api/camera/calibration/options", '{"toolhead": ""}'), ("/api/camera/calibration/options", '{"toolhead": [1]}')]
+_hc.post("/api/backend/config", json={"values": {"sensitivity": 61}})
+_codes = {(path, body): _hc.post(path, data=body, content_type="application/json").status_code for path, body in _wrong}
+check("1.201.20: a body that is not an object, a port «Infinity», names that are not names: 400, never a crash", set(_codes.values()) == {400}, {k: v for k, v in _codes.items() if v != 400})
+check("... and nothing was reset by them", _hc.get("/api/backend/config").get_json()["values"]["sensitivity"] == 61)
+
 # 1.94: KlippEye at the Raspberry's own address (scripts/web_front.py on an nginx configuration like the usual ones)
 _ng = tmp()
 for _sub in ("sites-available", "sites-enabled", "conf.d"):
@@ -718,6 +727,11 @@ _r5 = _web("main")
 _ks = open(_kpath).read() if os.path.exists(_kpath) else ""
 check("1.175.1: a panel added later to the page that had port 80 is on KlippEye's site after «main» again (nginx accepts it)",
       _r5.returncode == 0 and "location ^~ /server/phase-correction/ {\n        alias %s/;" % _ng in _ks and _ks.count("location /webcam/") == 1, _r5.stdout + _r5.stderr + _ks)
+_quoted = "server {\n" + "".join("    location %s {\n        proxy_pass http://apiserver;\n    }\n" % where for where in
+                               ('"/printer"', "/printer/gcode/", "= /printer/emergency_stop", "^~ '/printer/'", '"/websocket"', "/server/phase-correction/", '"/webcam2/"', "/webcam2/")) + "}\n"
+_copied = [block.split("{")[0].strip() for block in _front.merged(_quoted)]
+check("1.201.20: a location in quotes, or deeper under /printer/, is not copied onto port 80; the panels' and the cameras' stay, once",
+      _copied == ["location /server/phase-correction/", 'location "/webcam2/"'], _copied)
 _r3 = _web("restore")
 check("1.94: «restore»: the previous page back on port 80, KlippEye's site and the copies gone",
       _r3.returncode == 0 and "listen 80 default_server;" in open(os.path.join(_ng, "sites-available", "webui")).read() and not os.path.exists(os.path.join(_ng, "sites-available", "klippeye"))
@@ -795,6 +809,8 @@ def _capture(method, url, data=None, headers=None, **kw):
                  timeout=kw.get("timeout"), body=data.read() if hasattr(data, "read") else data)
     raise _wb.requests.RequestException("captured")
 _wb.requests.request = _capture
+_wc.post("/api/printer/command", data=b'{"commands": ["G28"]}', content_type="application/json")
+check("1.201.20: a slicer's JSON command still goes on to Moonraker with its body", _sent.get("body") == b'{"commands": ["G28"]}' and _sent.get("length") == "21", {k: v for k, v in _sent.items() if k != "url"})
 _wc.post("/server/files/upload", data=b"G1 X1\n" * 1000, content_type="application/octet-stream")
 check("1.133.1: an upload goes on to Moonraker as a stream, with its length (not chunked too) and the long wait", _sent.get("streamed") is True and _sent.get("length") == "6000" and _sent.get("chunked") is False
       and _sent.get("body") == b"G1 X1\n" * 1000 and _sent.get("timeout") == (5, 600), {k: v for k, v in _sent.items() if k != "body"})

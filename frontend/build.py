@@ -51,12 +51,12 @@ def styles():
 
 def release():
     """The release written into the page (DASHBOARD_RELEASE in app/17-backend.js): the environment variable KLIPPEYE_RELEASE, else
-    the VERSION file of the repository (../VERSION), else "sviluppo"."""
+    the VERSION file of the repository (../VERSION), else "development"."""
     chosen = os.environ.get("KLIPPEYE_RELEASE", "").strip()
     for path in (os.path.join(HERE, "..", "VERSION"),):
         if not chosen and os.path.isfile(path):
             chosen = read(path).strip()
-    chosen = chosen or "sviluppo"
+    chosen = chosen or "development"
     assert re.fullmatch(r"[0-9A-Za-z.+_-]{1,32}", chosen), "the release must be a short word like 1.0.0, not %r" % chosen
     return chosen
 

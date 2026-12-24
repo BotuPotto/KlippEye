@@ -10,7 +10,7 @@
 
 /** Written by build.py from the VERSION file of the release; stays as it is when the page is built by hand. */
 const DASHBOARD_RELEASE = "__KLIPPEYE_RELEASE__";
-const dashboardRelease = () => (DASHBOARD_RELEASE.startsWith("__") ? "sviluppo" : DASHBOARD_RELEASE);
+const dashboardRelease = () => (DASHBOARD_RELEASE.startsWith("__") ? "development" : DASHBOARD_RELEASE);
 
 /** The interface level this page needs from the backend (the backend says its own in /api/version). */
 const BACKEND_API_LEVEL = 2;
@@ -23,7 +23,7 @@ const BACKEND_WAIT_LIMIT_MS = 150000;
 const BACKEND_NO_RESTART_MS = 25000; // a backend that stayed up this long after the work was done was not restarted
 
 /** The backend sees a web page of release `a` and itself of release `b`: worth a hint to reload when they differ. */
-const releasesDiffer = (backendRelease) => Boolean(backendRelease) && dashboardRelease() !== "sviluppo" && backendRelease !== "sviluppo" && backendRelease !== dashboardRelease();
+const releasesDiffer = (backendRelease) => Boolean(backendRelease) && dashboardRelease() !== "development" && backendRelease !== "development" && backendRelease !== dashboardRelease();
 
 /** 1.175.0: NAME when this backend is another printer's KlippEye on the same Raspberry (service klippeye-NAME, from
  * install.sh --instance), else "". Set by readBackendVersion: the hints then show  klippeye --instance NAME ... */

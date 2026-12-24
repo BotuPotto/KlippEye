@@ -11,18 +11,23 @@ const MQTT_FORM_KEYS = ["enabled", "host", "port", "tls", "username", "base_topi
 const mqttStore = (() => {
   const listeners = new Set();
   let info = null;
+  let saves = 0; // an answer to a question asked before the last «Save» shows the old settings: dropped
   const set = (next) => {
     info = next;
     listeners.forEach((fn) => fn());
   };
   return {
     set,
+    saved: (next) => (saves++, set(next)),
+    asked: () => saves,
     /** A state already known is asked once more; an unknown one is not asked for. */
     async refresh() {
       if (!info) return;
+      const at = saves;
       try {
         const response = await fetchFresh("/api/mqtt", { timeout: BACKEND_READ_TIMEOUT_MS });
-        if (response.ok) set(await response.json());
+        const json = response.ok && (await response.json());
+        if (json && at === saves) set(json);
       } catch (error) {}
     },
     subscribe: (fn) => (listeners.add(fn), () => listeners.delete(fn)),
@@ -37,11 +42,13 @@ function HomeAutomationPage() {
   const [busy, setBusy] = useState(false);
   const [result, setResult] = useState(null);
   const load = React.useCallback(async () => {
+    const at = mqttStore.asked();
     try {
       const response = await fetchFresh("/api/mqtt", { timeout: BACKEND_READ_TIMEOUT_MS });
       if (response.status === 403) return setInfo({ guest: true });
       if (!response.ok) return setInfo((old) => old || { missing: true });
       const json = await response.json();
+      if (at !== mqttStore.asked()) return;
       setInfo(json);
       setForm((old) => old || Object.fromEntries(MQTT_FORM_KEYS.map((key) => [key, key === "port" ? String(json.port) : json[key]])));
     } catch (error) {
@@ -70,6 +77,7 @@ function HomeAutomationPage() {
       if (!response.ok || json.ok === false) setResult({ ok: false, message: json.error || tx("Error {status}", { status: response.status }) });
       else {
         if (url === "/api/mqtt") {
+          mqttStore.saved(json);
           setInfo(json);
           setForm(Object.fromEntries(MQTT_FORM_KEYS.map((key) => [key, key === "port" ? String(json.port) : json[key]])));
           setPassword("");

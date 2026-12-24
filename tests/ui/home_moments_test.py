@@ -91,6 +91,17 @@ with sync_playwright() as p:
         P = start(b, done_print=True, history=ended(minutes), history_made=_t.time(), review={"id": "r1", "file": "Benchy_0.2mm_PLA.gcode", "end_state": "complete", "ended": _t.time(), "thumbs": []}, **st)
         P.settle(900)
         return P
+    # 1.201.20: Moonraker without a history that answers: the failure ends the wait, on every visit
+    mock.reset(); mock.set(done_print=True)
+    P = Page(b, mock, 390, 844)
+    P.pg.route("**/server/history/list*", lambda route: route.abort())
+    P.goto("home", 2600)
+    P.pg.locator('[data-tab="files"]').click(); P.settle(700)
+    took = P.pg.evaluate("""() => new Promise((done) => { const t = performance.now(); document.querySelector('[data-tab="home"]').click();
+        const look = () => document.querySelector('[data-slot="camera"]') || performance.now() - t > 3000 ? done(performance.now() - t) : requestAnimationFrame(look); look(); })""")
+    ok("1.201.20: the history fails: Home draws its cards without the 800 ms wait", took < 600, took)
+    P.close()
+
     P = done_page()
     slots = P.pg.evaluate(SLOTS)
     ok("1.167.0: five minutes after the end Home shows the finished card first", slots[0] == "done" and "camera" in slots and "next" in slots and "spool" not in slots, slots)

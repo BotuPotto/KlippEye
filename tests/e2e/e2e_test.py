@@ -1297,8 +1297,7 @@ if scenario("blackout"):
     os.chmod(os.path.join(fake, "mv"), 0o755)
     r = w.run(["bash", "-c", 'PATH="%s:$PATH" exec bash "%s" update --force' % (fake, cut_cli)])
     ok("1.201.12: ... stopped between the two renames: the old .git is still there", r.returncode != 0 and os.path.isfile(os.path.join(cut + ".new-git", "damaged", "config")), r.stdout + r.stderr)
-    os.rename(os.path.join(cut + ".new-git", "damaged"), os.path.join(cut, ".git"))
-    shutil.rmtree(cut + ".new-git")
+    healed("1.201.20: ... and the next «update --force» puts it back and updates", w.run(["bash", cut_cli, "update", "--force"]))
     # 1.201.12: another user's folder (a root shell, root's cron): git refuses to read it, which is not damage
     open(os.path.join(cut, ".git", "HEAD"), "w").write("ref: refs/heads/main\n")
     open(os.path.join(cut, ".git", "mine"), "w").write("a stash, a branch")

@@ -100,7 +100,7 @@ ok("VERSION 1.119.0: tagged, with its notes", d["tag"] and d["version"] == "1.11
 
 # --- a broken VERSION is never tagged
 w = world()
-x = commit(w, {"VERSION": "sviluppo\n"}, "x")
+x = commit(w, {"VERSION": "development\n"}, "x")
 d = release.decide(w, x)
 ok("VERSION without a release number: no tag", not d["tag"] and "release number" in d["reason"], d)
 release.main(["--tested-sha", x, "--repo", w])

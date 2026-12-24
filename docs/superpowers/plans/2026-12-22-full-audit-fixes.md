@@ -37,7 +37,7 @@ to 91 and 93 are task 20.
 | 16. Keyboard and screen readers | dashboard | 75, 84 | done (1.201.17, branch claude/optimistic-cannon-4arvod) |
 | 17. Android app 1.10.5 | app, dashboard | 76, «zoom» of 71 | done (1.201.18, branch claude/optimistic-cannon-4arvod) |
 | 18. Documents and `ml/` runbooks | docs | 61, 62, 77, 80 | done (1.201.19, branch claude/optimistic-cannon-4arvod) |
-| 19. Leftover code | dashboard | 79, 82 | todo |
+| 19. Leftover code | dashboard | 79, 82 | done (1.201.20, branch claude/optimistic-cannon-4arvod) |
 | 20. Printers different from the owner's | dashboard, backend | 85, 86, 87, 88, 89, 90, 91, 93 | todo |
 | Final review of the whole change | all | | todo |
 | O1. Hide the command buttons from guests (optional, only when the owner names it) | dashboard | «owner's call» | |

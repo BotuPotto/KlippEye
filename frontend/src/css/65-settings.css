@@ -464,7 +464,7 @@ html:not([data-mode="light"]) .look-choice__preview--paper > span:first-child { 
 .web-moved { margin-top: 6px; overflow-wrap: anywhere; }
 .web-command { display: block; margin-top: 8px; padding: 8px 10px; border-radius: var(--oui-r-tile); background: var(--oui-surface-2); font-size: 13px; overflow-wrap: anywhere; }
 
-/* 1.101: the narrowest phones: the arrows a little closer, so the card names (Riscaldatori, Temperature) stay whole */
+/* 1.101: the narrowest phones: the arrows a little closer, so the card names (Heaters, Temperatures) stay whole */
 @media (max-width: 359px) {
   .layout-row { gap: 0; padding-left: 12px; padding-right: 4px; }
   .layout-row__btn { width: 34px; }

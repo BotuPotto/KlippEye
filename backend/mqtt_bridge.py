@@ -80,7 +80,7 @@ def clean(raw):
     out["host"] = host
     try:
         port = int(given.get("port", 1883))
-    except (TypeError, ValueError):
+    except (TypeError, ValueError, OverflowError):   # Infinity
         port = 0
     if not 1 <= port <= 65535:
         raise ValueError("Choose a port between 1 and 65535.")

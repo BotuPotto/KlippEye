@@ -18,8 +18,8 @@ const LAYOUT_KEY = "ke_layout";
 /**
  * 1.66: a layout for each kind of device: a phone and a computer (the wide layout, 70-desktop-shell.js) each keep
  * their own order and hidden cards (1.188.0: no tablet, a phone turned sideways stays a phone). A page is made of columns:
- * one on a phone; on a computer the main column and the side one (Dispositivo), the left and the right one
- * (Calibrazione). The defaults are the usual layout; a card missing from a saved layout (a card of a later release)
+ * one on a phone; on a computer the main column and the side one (Device), the left and the right one
+ * (Calibration). The defaults are the usual layout; a card missing from a saved layout (a card of a later release)
  * joins its usual column, at the end.
  */
 const LAYOUT_DEVICES = ["phone", "computer"];
@@ -65,31 +65,11 @@ const layoutCardTitle = (id, device) =>
 
 const layoutStore = (() => {
   const listeners = new Set();
-  const empty = () => ({ collapsed: {}, devices: {} });
+  const empty = () => ({ collapsed: {} });
   let state = empty();
   try {
     const saved = JSON.parse(localStorage.getItem(LAYOUT_KEY) || "null");
     if (saved && typeof saved === "object") state = { ...empty(), ...saved };
-  } catch (e) {}
-  // 1.66: the order and the hidden cards of 1.50 (one layout) become the phone's
-  if ((state.order || state.hidden) && !Object.keys(state.devices || {}).length) {
-    const old = {};
-    for (const page of Object.keys(LAYOUT_DEFAULTS.phone)) {
-      const usual = LAYOUT_DEFAULTS.phone[page].main;
-      const chosen = ((state.order || {})[page] || []).filter((id) => usual.includes(id));
-      old[page] = { columns: { main: chosen.concat(usual.filter((id) => !chosen.includes(id))) }, hidden: ((state.hidden || {})[page] || []).filter((id) => usual.includes(id)) };
-    }
-    state = { ...state, devices: { phone: old } };
-    delete state.order;
-    delete state.hidden;
-  }
-  // 1.56: the endstops card folds like the others (open unless it was folded again with its own old fold)
-  try {
-    if (localStorage.getItem("ke_endstops_open") === "0" && !("endstops" in state.collapsed)) {
-      state = { ...state, collapsed: { ...state.collapsed, endstops: true } };
-      localStorage.setItem(LAYOUT_KEY, JSON.stringify(state));
-    }
-    localStorage.removeItem("ke_endstops_open");
   } catch (e) {}
   const save = (next) => {
     state = next;
@@ -107,18 +87,10 @@ const layoutStore = (() => {
     state = { ...state };
     listeners.forEach((fn) => fn());
   });
-  // 1.188.0: the layouts are in the settings kept on the Raspberry; a copy only on this device (`state.devices`, older
-  // releases) is read, kind of device by kind of device, until it has been sent up (migrate); the Raspberry's wins.
-  // An older tablet layout with no phone one becomes the phone's, so nobody loses it.
-  const devicesNow = () => {
-    const { phone, computer, tablet } = state.devices;
-    return { ...(phone || tablet ? { phone: phone || tablet } : {}), ...(computer ? { computer } : {}), ...settingsStore.get().layout };
-  };
+  // 1.188.0: the layouts are in the settings kept on the Raspberry
+  const devicesNow = () => settingsStore.get().layout;
   const saved = (page, dev) => ((devicesNow()[dev] || {})[page]) || {};
-  const commit = (devices) => {
-    settingsStore.update((draft) => (draft.layout = devices));
-    if (Object.keys(state.devices).length) save({ ...state, devices: {} });
-  };
+  const commit = (devices) => settingsStore.update((draft) => (draft.layout = devices));
   settingsStore.subscribe(() => {
     state = { ...state };
     listeners.forEach((fn) => fn());
@@ -175,11 +147,6 @@ const layoutStore = (() => {
     },
     /** The usual layout again for one kind of device (or every one). */
     resetDevice: (dev) => commit(dev ? { ...devicesNow(), [dev]: {} } : {}),
-    /** 1.188.0: once the Raspberry has answered, the kinds of device kept only here are sent up with the Raspberry's, then dropped here. */
-    migrate() {
-      if (!Object.keys(state.devices).length || settingsStore.snapshot().sync.state !== "shared") return;
-      commit(devicesNow());
-    },
     setHints: (show) => save({ ...state, hideHints: !show }),
     setAccent: (accent) => save({ ...state, accent }),
     setLook: (look) => save({ ...state, look }),

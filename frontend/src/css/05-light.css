@@ -95,6 +95,7 @@ html[data-mode="light"][data-look="glass"] {
   --oui-stroke: rgba(255, 255, 255, 0.7);
   --oui-stroke-strong: rgba(20, 22, 30, 0.14);
   --oui-glass: rgba(255, 255, 255, 0.6);
+  --oui-glass-solid: #ffffff;
 }
 html[data-mode="light"][data-look="glass"] .oui-card {
   background: linear-gradient(165deg, rgba(255, 255, 255, 0.82), rgba(255, 255, 255, 0.5) 55%);
@@ -111,6 +112,7 @@ html[data-mode="light"][data-look="material"] {
   --oui-inset: color-mix(in srgb, var(--oui-accent) 6%, #f3edf7);
   --oui-stroke: rgba(20, 22, 30, 0.03);
   --oui-glass: color-mix(in srgb, var(--oui-accent) 9%, #f7f2fa);
+  --oui-glass-solid: color-mix(in srgb, var(--oui-accent) 3%, #fefbff); /* paler than the glass: the soft red button reads 4.5:1 */
 }
 html[data-mode="light"][data-look="material"] .oui-card { box-shadow: none; }
 
@@ -123,6 +125,7 @@ html[data-mode="light"][data-look="hyperos"] {
   --oui-stroke: transparent;
   --oui-stroke-strong: rgba(20, 22, 30, 0.1);
   --oui-glass: rgba(255, 255, 255, 0.94);
+  --oui-glass-solid: #ffffff;
 }
 html[data-mode="light"][data-look="hyperos"] body::before { background: #f2f3f7; }
 html[data-mode="light"][data-look="hyperos"] .oui-card { box-shadow: none; }

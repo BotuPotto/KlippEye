@@ -88,6 +88,10 @@ def painted(P, light):
     return out
 
 
+SOFT_RED = """() => { const c = document.createElement('canvas').getContext('2d'); c.fillStyle = getComputedStyle(document.querySelector('[data-p="danger button"]')).backgroundColor;
+  c.fillRect(0, 0, 1, 1); return Array.from(c.getImageData(0, 0, 1, 1).data).slice(0, 3); }"""
+
+
 BG = """() => getComputedStyle(document.documentElement).getPropertyValue('--oui-bg').trim()"""
 
 
@@ -172,6 +176,9 @@ with sync_playwright() as p:
             P.ctx.add_init_script("localStorage.setItem('ke_layout', JSON.stringify({ look: '%s', mode: '%s' }))" % (look, mode))
             P.goto("home", 500)
             low += ["%s %s %s %.2f" % (look, mode, name, ratio) for name, ratio in painted(P, mode == "light").items() if ratio < 4.5]
+            if look == "dusk":  # 1.201.20: on the look's own solid ground, not on the default grey
+                red = P.pg.evaluate(SOFT_RED)
+                ok("1.201.20: Dusk %s: the soft red button is a violet red, not a brown one" % mode, red[2] - red[1] >= (8 if mode == "dark" else 4), red)  # on the default grey: 6 and 2
             if look == "aurora":  # its glow drifts: the far end of the drift too
                 P.pg.evaluate("() => document.getElementById('probe').remove()")
                 P.pg.add_style_tag(content="html body::before { transform: translate(-28.57%, -17.14%) !important; }")

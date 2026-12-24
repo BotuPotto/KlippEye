@@ -576,7 +576,7 @@ function CancelPrintDialog({ open, onConfirm, onCancel }) {
       tx(". File, progress and heaters will be reset. Confirm?"),
     ],
     confirmLabel: tx("Cancel print"),
-    cancelLabel: tx("Back"), // 1.68: «Annulla stampa» confirms, «Indietro» leaves it printing
+    cancelLabel: tx("Back"), // 1.68: «Cancel print» confirms, «Back» leaves it printing
     onConfirm,
     onCancel,
   });

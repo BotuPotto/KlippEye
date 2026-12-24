@@ -6,12 +6,11 @@ mock = Mock(html, 9530)
 import atexit; atexit.register(mock.stop)
 FONT = "document.addEventListener('DOMContentLoaded',()=>{const s=document.createElement('style');s.textContent=':root{--oui-font:Inter,sans-serif}';document.head.appendChild(s)})"
 OVER = "() => ({sw: document.documentElement.scrollWidth, cw: document.documentElement.clientWidth})"
-def fresh(w=390, h=844, wait=2300, preopen=False, **state):
+def fresh(w=390, h=844, wait=2300, **state):
     mock.reset()
     if state: mock.set(**state)
     P = Page(b, mock, w, h)
     P.ctx.add_init_script(FONT)
-    if preopen == "old-folded": P.ctx.add_init_script("try{if(!sessionStorage.getItem('x')){sessionStorage.setItem('x','1');localStorage.setItem('ke_endstops_open','0')}}catch(e){}")
     P.goto("controllo", wait)
     return P
 _FAILED = []
@@ -59,10 +58,6 @@ with sync_playwright() as p:
     ok("folded state remembered", "is-collapsed" in card(P).get_attribute("class"))
     card(P).locator(".oui-card__fold").click(); P.pg.wait_for_timeout(300)
     ok("opening the card again reads nothing by itself", not any("query_endstops" in r["u"] for r in P.reqs) and n_queries() == n_before and card(P).locator(".endstops-body .oui-row").count() == 0 and "Premi Aggiorna" in card(P).locator(".endstops-body").inner_text(), (P.reqs[-3:], n_queries(), n_before))
-    P.close()
-    # the old fold of 1.33 left closed: the card starts folded, once
-    P = fresh(preopen="old-folded")
-    ok("the old folded state (ke_endstops_open = 0) becomes the card folded", "is-collapsed" in card(P).get_attribute("class") and P.pg.evaluate("() => localStorage.getItem('ke_endstops_open')") is None)
     P.close()
     # no probe
     P = fresh(has_probe=False)

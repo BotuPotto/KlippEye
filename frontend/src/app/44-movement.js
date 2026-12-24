@@ -5,7 +5,7 @@
    or the toolhead: Settings → Motion, automatic from Klipper's configuration), and
    the pad and the Z buttons may also have 50 and 100 mm steps (at most four). Tapping an axis in the read-out opens a "go to
    position" dialog; the centre button homes everything (long press = PARK).
-   Under the home row: motors off (M84) and the "Calibra" menu (44a).
+   Under the home row: motors off (M84) and the "Calibrate" menu (44a).
    ========================================================================== */
 
 const LONG_PRESS_MS = 600;

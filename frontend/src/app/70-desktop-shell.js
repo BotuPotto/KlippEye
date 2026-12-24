@@ -37,8 +37,8 @@ function useIsDesktop() {
 
 /**
  * The tabs of the top bar. The ids are the phone's (home, controllo...), so the page that is open, and the one
- * remembered for the next visit, mean the same thing in both layouts: Home + Controllo become Dispositivo,
- * and what Controllo kept apart (calibrations, mesh) is Calibrazione.
+ * remembered for the next visit, mean the same thing in both layouts: Home + Control become Device,
+ * and what Control kept apart (calibrations, mesh) is Calibration.
  */
 const DESKTOP_TABS = [
   { id: "home", label: tx("Device") },

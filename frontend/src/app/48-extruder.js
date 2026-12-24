@@ -1,5 +1,5 @@
 /* ============================================================================
-   48 · EXTRUDER CARD (Controllo tab)
+   48 · EXTRUDER CARD (Control tab)
    Hotend tile, one-tap macros, and manual extrusion / retraction with a
    configurable length and speed.
    ========================================================================== */

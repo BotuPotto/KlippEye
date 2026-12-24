@@ -1,17 +1,17 @@
 /* ============================================================================
    71 · DESKTOP PAGES
    The five pages of the wide layout, built from the same cards as the phone's:
-     Dispositivo   camera and print progress on the left; heaters, fans,
+     Device        camera and print progress on the left; heaters, fans,
                    movement (or Z-offset while printing) and extruder on the right
-     Calibrazione  mesh next to the calibration macros and endstops
-     File          the file tiles next to the selected file's details
+     Calibration   mesh next to the calibration macros and endstops
+     Files         the file tiles next to the selected file's details
      Config        the file manager next to the editor, which opens inside the page
-     Sistema       host, firmware and updates | logs | AI monitor
+     System        host, firmware and updates | logs | AI monitor
    Every column scrolls on its own, so the top bar and the console bar stay put.
    ========================================================================== */
 
 /* ---------------------------------------------------------------------------
-   Dispositivo
+   Device
    ------------------------------------------------------------------------- */
 
 /**
@@ -278,7 +278,7 @@ function DesktopDevicePage({ printStatus, printControls, status, capabilities, m
 }
 
 /* ---------------------------------------------------------------------------
-   Calibrazione
+   Calibration
    ------------------------------------------------------------------------- */
 function DesktopCalibrationPage({ capabilities, lockReason, homedAxes, phaseLive, busy, printState, onGcode, onMacroSettings, onRestartKlipper }) {
   useLayout(); // 1.66: the computer's own layout
@@ -392,7 +392,7 @@ function DesktopConfigPage({ onEditFile, onViewImage, editor, editing }) {
 }
 
 /* ---------------------------------------------------------------------------
-   Sistema
+   System
    ------------------------------------------------------------------------- */
 function DesktopSystemPage({ controller, aiMonitor, onEditFile }) {
   const { data, reload, checkForUpdates } = useSystemData();

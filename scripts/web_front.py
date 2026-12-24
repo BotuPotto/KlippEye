@@ -114,7 +114,7 @@ def _to_moonraker(modifier, path):
         except re.error:   # nginx's own syntax that Python does not read
             found = None
         return bool(found) or ("printer" in path and "api" in path)
-    return path.rstrip("/") in ("/printer", "/server", "/machine", "/access", "/api")
+    return path.startswith("/printer/") or path.rstrip("/") in ("/printer", "/server", "/machine", "/access", "/api")
 
 
 def kept_locations(text):
@@ -131,7 +131,7 @@ def kept_locations(text):
         spans.append((match.start(), close))
         end = close
         args = match.group(1).split() or [""]
-        path, body = args[-1], text[match.end():close]
+        path, body = args[-1].strip("\"'"), text[match.end():close]   # nginx reads «"/printer"» as /printer
         if path in OURS or _to_moonraker(args[0], path) or not SOURCE_RE.search(body):
             continue
         blocks.append(text[match.start():close].rstrip())
@@ -146,7 +146,7 @@ def merged(*sites):
     out, seen = [], set()
     for text in sites:
         for block in kept_locations(text):
-            key = " ".join(block.split("{", 1)[0].split()) if block.lstrip().startswith("location") else " ".join(re.findall(r"include\s+[^;]+;", block))
+            key = " ".join(block.split("{", 1)[0].split()).replace('"', "").replace("'", "") if block.lstrip().startswith("location") else " ".join(re.findall(r"include\s+[^;]+;", block))
             if key not in seen:
                 seen.add(key)
                 out.append(block)

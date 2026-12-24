@@ -584,7 +584,7 @@ function EditorScreen({ session, onClose, inline, onDirtyChange }) {
 
   /**
    * Comments, uncomments or toggles (`mode`) the selected lines (the caret's line when nothing is selected) and keeps
-   * them selected, so that pressing the other button undoes it. It is one step of the history: Annulla takes it back.
+   * them selected, so that pressing the other button undoes it. It is one step of the history: Undo takes it back.
    */
   const markComments = (mode) => {
     const view = viewRef.current;

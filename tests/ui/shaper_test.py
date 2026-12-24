@@ -683,6 +683,19 @@ with sync_playwright() as p:
     ok("no measurement: said in words, «Measure X» / «Measure Y» there", wait_until(lambda: card.locator("[data-shaper-empty]").count() == 1 and card.locator("[data-shaper-measure]").count() == 2, 8), card.inner_text() if card.count() else "")
     ok("no measurement: no chart, no «Save», no page errors", card.locator(".shaper-chart").count() == 0 and card.locator("[data-shaper-save]").count() == 0 and not errs(P), errs(P)[:2])
     P.close()
+    # ---- 1.201.20: Klipper refuses SET_INPUT_SHAPER: the file is written, «in use already» is not said
+    P = open_page(b, 390, 844)
+    pg = P.pg
+    card = pg.locator(".shaper-card")
+    pg.route("**/printer/gcode/script*", lambda route: route.fulfill(status=400, json={"error": {"code": 400, "message": "Unknown command"}}) if "SET_INPUT_SHAPER" in (route.request.post_data or "") else route.continue_())
+    card.locator('[data-shaper-row="zv"] .shaper-row__pick').click()
+    card.locator('[data-shaper-save="zv"]').click()
+    dialog = pg.locator(".confirm-card")
+    wait_until(lambda: dialog.count() == 1)
+    dialog.locator(".oui-btn--primary").click()
+    asked = pg.locator(".confirm-card", has_text="Riavviare Klipper ora?")
+    ok("1.201.20: refused by Klipper: the question says «saved», not «in use already»", wait_until(lambda: asked.count() == 1) and "salvato in" in asked.inner_text() and "già in uso" not in asked.inner_text(), asked.inner_text() if asked.count() else "")
+    P.close()
     b.close()
 
 print("\n%d failure(s)" % len(FAILS) + (": " + ", ".join(FAILS) if FAILS else ""))

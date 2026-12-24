@@ -48,7 +48,7 @@ function tempOrder(names) {
 
 /** The G-code that sets the target of `name` to `value` °C (0 switches it off). */
 function tempTargetGcode(name, value) {
-  const target = Math.max(0, Math.round(Number(value) || 0));
+  const target = Math.max(0, Number(value) || 0); // decimals as typed (205.5)
   if (name === "extruder") return "M104 S" + target;
   if (name === "heater_bed") return "M140 S" + target;
   const known = gcodeName(name.split(" ")[0], name.replace(/^\S+ /, ""));
@@ -396,7 +396,7 @@ function tempTargetNumber(text, max) {
 }
 
 function TempTargetDialog({ name, value, max, onClose }) {
-  const [text, setText] = useState(value > 0 ? String(Math.round(value)) : "");
+  const [text, setText] = useState(value > 0 ? String(value) : "");
   const number = tempTargetNumber(text, max);
   const valid = number !== null;
   const send = (target) => {
@@ -420,7 +420,7 @@ function TempTargetDialog({ name, value, max, onClose }) {
             if (valid) send(number);
           },
         },
-        h("input", { className: "oui-field temp-target__input", type: "number", inputMode: "decimal", min: 0, max: max || undefined, value: text, autoFocus: true, "aria-label": tx("Target"), onChange: (event) => setText(event.target.value) }),
+        h("input", { className: "oui-field temp-target__input", type: "number", inputMode: "decimal", step: "any", min: 0, max: max || undefined, value: text, autoFocus: true, "aria-label": tx("Target"), onChange: (event) => setText(event.target.value) }),
         h("span", { className: "temp-target__unit" }, "°C"),
       ),
       max && !valid && text !== "" && h("div", { className: "oui-caption temp-target__error" }, tx("From {min} to {max}", { min: 0, max })),
@@ -436,7 +436,7 @@ function TempTargetDialog({ name, value, max, onClose }) {
 
 function TemperatureRow({ name, reading, color, hidden, onToggle, onEdit }) {
   const fmt = (value) => (value === null || value === undefined ? "--" : formatNumber(value, 1) + "°");
-  const targetText = reading.target > 0 ? Math.round(reading.target) + "°" : tx("off");
+  const targetText = reading.target > 0 ? formatNumber(reading.target) + "°" : tx("off");
   return h(
     "div",
     { className: cx("temp-row", hidden && "is-hidden"), "data-temp": name },

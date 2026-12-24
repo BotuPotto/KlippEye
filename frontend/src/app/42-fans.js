@@ -1,7 +1,7 @@
 /* ============================================================================
    42 · FANS
    Fan discovery and speed polling (useFans), the anti-touch lock
-   (useFanLock) and the fan controls shown in the "Riscaldatori e ventole" card.
+   (useFanLock) and the fan controls shown in the "Heaters and fans" card.
    ========================================================================== */
 
 const FAN_CONFIG_REFRESH_MS = 30000;

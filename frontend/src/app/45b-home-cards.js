@@ -164,6 +164,7 @@ function useLastJob(printStatus, status) {
   const [job, setJob] = useState(lastJobRead && lastJobRead.key === key ? lastJobRead.job : null);
   const [now, setNow] = useState(Date.now());
   const [, redraw] = useState(0);
+  const [failed, setFailed] = useState(""); // the key whose history could not be read: Home stops waiting, the next visit asks again
   const targets = useRef([0, 0]);
   targets.current = [status.hotend.target || 0, status.bed.target || 0];
   useEffect(() => {
@@ -189,7 +190,7 @@ function useLastJob(printStatus, status) {
           lastJobRead = { key, job };
           if (!cancelled) setJob(job);
         })
-        .catch(() => {}); // no [history] in Moonraker: no card
+        .catch(() => !cancelled && setFailed(key)); // no [history] in Moonraker: no card
     read(true);
     return () => {
       cancelled = true;
@@ -207,7 +208,7 @@ function useLastJob(printStatus, status) {
     tick();
     return () => clearInterval(timer);
   }, [job, dismissed]);
-  const pending = Boolean(key) && !(lastJobRead && lastJobRead.key === key); // 1.201.6: Home waits for it
+  const pending = Boolean(key) && failed !== key && !(lastJobRead && lastJobRead.key === key); // 1.201.6: Home waits for it
   return { pending, lastJob: dismissed ? null : job, now, dismiss: () => (storage.set(DONE_DISMISSED_KEY, String(job.id)), redraw((n) => n + 1)) };
 }
 

@@ -1,6 +1,6 @@
 /* ============================================================================
    59f · CAMERA CALIBRATION
-   The page "Calibra la camera" of the settings menu (roadmap phase 4): the backend learns where every point of the
+   The page "Camera calibration" of the settings menu (roadmap phase 4): the backend learns where every point of the
    printer appears in the camera picture (backend/camera_calibration.py, camera_model.py), so that the AI monitor can
    leave the toolhead out and know where the part is. The person:
      1. says how Z moves (the bed, or the toolhead);

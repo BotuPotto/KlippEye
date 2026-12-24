@@ -268,7 +268,7 @@ function LogsCard({ onEditFile }) {
           "div",
           { className: "flex items-center gap-3 flex-wrap min-w-0" },
           h(SectionTitle, null, tx("Error analysis and suggestions")),
-          h("span", { className: cx("oui-badge oui-badge--ok", !badge && "hidden") }, badge || tx("Overview")),
+          badge && h("span", { className: "oui-badge oui-badge--ok" }, badge),
         ),
         h(
           "div",

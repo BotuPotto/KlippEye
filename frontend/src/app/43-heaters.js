@@ -96,7 +96,7 @@ function HeatersFansCard({ hotend, bed, onEditTemperature, printing }) {
 }
 
 /* ---------------------------------------------------------------------------
-   Temperature dialog (shared by the Home card and the Controllo extruder card)
+   Temperature dialog (shared by the Home card and the Control page's extruder card)
    ------------------------------------------------------------------------- */
 /** 1.162.0: the last temperature set for a heater here, kept on this device. */
 const lastTempKey = (kind) => "ke_last_temp_" + kind;
