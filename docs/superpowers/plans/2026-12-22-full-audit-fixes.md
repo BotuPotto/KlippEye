@@ -35,7 +35,7 @@ to 91 and 93 are task 20.
 | 14. Languages | dashboard, backend, `i18n.py` | 47, 48, 49, 50, 71, 81, 97, 101 | done (1.201.15, branch claude/optimistic-cannon-4arvod) |
 | 15. The look | dashboard CSS | 51, 52, 55, 56, 72, 74, 95, 99, 100, 102 | done (1.201.16, branch claude/optimistic-cannon-4arvod) |
 | 16. Keyboard and screen readers | dashboard | 75, 84 | done (1.201.17, branch claude/optimistic-cannon-4arvod) |
-| 17. Android app 1.10.5 | app, dashboard | 76, «zoom» of 71 | todo |
+| 17. Android app 1.10.5 | app, dashboard | 76, «zoom» of 71 | done (1.201.18, branch claude/optimistic-cannon-4arvod) |
 | 18. Documents and `ml/` runbooks | docs | 61, 62, 77, 80 | todo |
 | 19. Leftover code | dashboard | 79, 82 | todo |
 | 20. Printers different from the owner's | dashboard, backend | 85, 86, 87, 88, 89, 90, 91, 93 | todo |

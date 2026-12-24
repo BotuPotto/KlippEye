@@ -1,5 +1,15 @@
 # Changelog (Cosa cambia in ogni release)
 
+## 1.201.18
+
+Android app 1.10.5.
+
+- A printer you remove from Settings → Your printers stops sending its notifications to the phone, also when you remove it on the computer: the app hears of it the next time you open it.
+- Two printers on the same ntfy server with different access tokens both reach the phone. Until now the app read them all with one token.
+- The image viewer in the app no longer has «Open in a new tab», which opened the picture over the dashboard.
+- The guide to the camera calibration no longer asks you to zoom with two fingers, which the app cannot do. It points you to the magnified view.
+- After you install app 1.10.5 you get no old notifications again. One sent while the app was being installed may not show.
+
 ## 1.201.17
 
 The dashboard works from the keyboard and with a screen reader.

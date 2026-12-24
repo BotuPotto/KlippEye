@@ -287,6 +287,41 @@ with sync_playwright() as p:
         buttons_ok = pg.evaluate("() => [...document.querySelectorAll('.set-group button, .set-group a')].filter(e => e.offsetParent && e.getBoundingClientRect().height < 34).length")
         ok("[%dpx] buttons are at least 34 px tall" % vw, buttons_ok == 0, buttons_ok)
         P.close()
+    # ====================================================================================== 1.201.18: printers taken out, the guide
+    def printers(t, *hosts):
+        return {"_t": t, "printers": [{"id": "p%d" % i, "name": "", "host": h} for i, h in enumerate(hosts)]}
+    app11 = """(() => {
+      const ua = navigator.userAgent + ' KlippEyeApp/11';
+      Object.defineProperty(navigator, 'userAgent', { get: () => ua });
+      window.__klippeyeSecret = 's3cret';
+      window.__setups = [];
+      window.KlippEyeApp = { notifySetup: (json, secret) => { window.__setups.push([JSON.parse(json), secret]); return '{}'; }, notifyState: () => '{}' };
+    })();"""
+    # this device's copy is older than the Raspberry's: two printers were taken out elsewhere while the app was closed
+    old = printers(1000, "192.168.1.50", "Voron.local", "pi3.local:9000")
+    seed = "try { if (!localStorage.getItem('ke_settings')) localStorage.setItem('ke_settings', %s); } catch (e) {}" % json.dumps(json.dumps({"t": 1000, "dirty": False, "settings": old}))
+    forgot = lambda P: P.pg.evaluate("() => window.__setups.filter(s => s[0].forget)")
+    P = fresh(b, script=app11 + seed, db={"klippeye/settings": printers(2000, "192.168.1.50")})
+    ok("1.201.18: a printer removed elsewhere is told to the app once, with the secret, and only the removed ones",
+       wait_until(lambda: forgot(P)) and forgot(P) == [[{"forget": ["voron.local", "pi3.local:9000"]}, "s3cret"]], forgot(P))
+    P.pg.click('button[aria-label="Impostazioni"]'); P.pg.wait_for_selector(".drawer"); P.settle(450)
+    P.pg.click('.set-entry[data-page="printers"]'); P.settle(600)
+    P.pg.locator('.printer-row[data-printer="192.168.1.50"] button[aria-label^="Rimuovi"]').click(); P.settle(600)
+    ok("... and one removed on this page too", forgot(P)[1:] == [[{"forget": ["192.168.1.50"]}, "s3cret"]], forgot(P))
+    P.pg.fill("[data-printer-address]", "192.168.1.60"); P.pg.click("[data-printer-add]"); P.settle(600)
+    ok("... adding one forgets nothing", len(forgot(P)) == 2, forgot(P))
+    ok("... no console error", P.errors == [], P.errors)
+    P.close()
+
+    P = fresh(b, script=app11)
+    P.pg.click('button[aria-label="Impostazioni"]'); P.pg.wait_for_selector(".drawer"); P.settle(450)
+    P.pg.click('.set-entry[data-page="ai"]'); P.settle(600)
+    P.pg.click('.set-entry[data-page="camcal"]'); P.settle(600)
+    P.pg.click('[data-help^="camcal"]'); P.pg.wait_for_selector(".help-sheet"); P.settle(450)
+    guide = P.pg.locator('.help-sheet [data-help-section="tap"]').inner_text()
+    ok("1.201.18: the guide's camera chapter does not ask to zoom with two fingers, which the app cannot", "due dita" not in guide and "vista ingrandita" in guide, guide)
+    P.close()
+
     b.close()
 
 print("\nFAILS:", FAILS if FAILS else "none")

@@ -2200,7 +2200,7 @@
  "The printer is printing: change the update channel when the print ends (Moonraker restarts).": "打印机正在打印：请在打印结束后更改更新通道（Moonraker 会重启）。",
  "The printer is still working on it. Look at the print card.": "打印机仍在处理。请查看打印卡片。",
  "The printer itself leaves six small discs of filament (retraction and a Z hop between them). Faster, less precise than printed markers. Filament loaded.": "打印机自己留下六个小的耗材圆片（之间有回抽和 Z 抬升）。比打印标记更快但精度更低。需已装入耗材。",
- "The printer moves the nozzle to a few points; at each one tap the very tip of the nozzle on the picture, where it would touch the bed. Not the toolhead, not the green marker. Zoom in with two fingers to be precise.": "打印机会把喷嘴移到几个点；在每个点，在画面上点击喷嘴的最尖端，也就是它会接触热床的地方。不是打印头，也不是绿色标记。用两根手指放大以求准确。",
+ "The printer moves the nozzle to a few points; at each one tap the very tip of the nozzle on the picture, where it would touch the bed. Not the toolhead, not the green marker. Tap near it first, then tap it again in the magnified view to be precise.": "打印机会把喷嘴移到几个点；在每个点，在画面上点击喷嘴的最尖端，也就是它会接触热床的地方。不是打印头，也不是绿色标记。先点在它附近，再在放大视图中点一次，以求准确。",
  "The printer runs this now. Be sure the head and the filament are clear.": "打印机现在会执行此操作。请确认喷头和耗材没有阻碍。",
  "The printer, on every device": "打印机，在每台设备上",
  "The printer: your printers, its functions, the macros, motion and Z-offset. Camera, monitor and notifications: the picture, the failure detection and what you are told. Appearance and language: theme, colours, looks, the order of the cards. Network and system: addresses, password, Home Assistant, updates. The search at the top finds any page.": "打印机：你的打印机、它的功能、宏、移动与 Z 偏移。摄像头、监控与通知：画面、故障检测以及会通知你的内容。外观与语言：主题、颜色、风格、卡片顺序。网络与系统：地址、密码、Home Assistant、更新。顶部的搜索可以找到任何页面。",

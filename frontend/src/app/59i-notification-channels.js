@@ -385,12 +385,25 @@ async function syncAppNotifications(extra) {
 function useAppNotifySync() {
   useEffect(() => {
     if (!IN_APP) return undefined;
+    // 1.201.18: a printer taken out of the list stops notifying. Only those taken out are told: the app also knows printers
+    // reached through another one's list. The first list is this device's copy, so a removal made elsewhere is seen too.
+    const hosts = () => settingsStore.get().printers.map((one) => one.host.toLowerCase());
+    let known = hosts();
+    const stopForget = settingsStore.subscribe(() => {
+      const now = hosts();
+      const gone = known.filter((host) => !now.includes(host));
+      known = now;
+      const bridge = nativeBridge();
+      // straight to the app, with nothing to ask the Raspberry first that could fail and lose the removal
+      if (gone.length && bridge && typeof bridge.notifySetup === "function") bridge.notifySetup(JSON.stringify({ forget: gone }), ...appSecretArgs11());
+    });
     syncAppNotifications();
     const timer = setInterval(() => syncAppNotifications(), 10 * 60 * 1000);
     const stop = onResume(() => syncAppNotifications());
     return () => {
       clearInterval(timer);
       stop();
+      stopForget();
     };
   }, []);
 }

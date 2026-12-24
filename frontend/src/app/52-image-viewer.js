@@ -1,7 +1,8 @@
 /* ============================================================================
    52 · IMAGE VIEWER
    Full-screen preview for pictures stored in the config folder, with the
-   resolution in the footer, a download button and "open in a new tab".
+   resolution in the footer, a download button and, in a browser, "open in a new tab"
+   (in the app it would replace the dashboard).
    ========================================================================== */
 
 function ImageViewer({ path, onClose }) {
@@ -46,14 +47,15 @@ function ImageViewer({ path, onClose }) {
       "div",
       { className: "screen-bar viewer-footer" },
       h("div", { className: "viewer-info" }, info),
-      h("div", { className: "oui-btn-row viewer-actions" }, h("button", { className: "oui-btn oui-btn--sm", onClick: download }, tx("Download")), h("button", { className: "oui-btn oui-btn--sm oui-btn--primary", onClick: () => window.open(url, "_blank") }, tx("Open in a new tab"))),
+      h("div", { className: "oui-btn-row viewer-actions" }, h("button", { className: "oui-btn oui-btn--sm", onClick: download }, tx("Download")), !IN_APP_WEBVIEW && h("button", { className: "oui-btn oui-btn--sm oui-btn--primary", onClick: () => window.open(url, "_blank") }, tx("Open in a new tab"))),
     ),
   );
 }
 
 /* ---------------------------------------------------------------------------
    Photo viewer (1.25): a picture of the AI monitor (an alarm, a recording) over the whole screen, to look at it closely.
-   Fit to the screen; a tap (or the button) shows it at its real size, to scroll around; pinch zoom works too.
+   Fit to the screen; a tap (or the button) shows it at its real size, to scroll around; in a browser pinch zoom works too
+   (the app has none).
    openPhoto(src, title) from anywhere; PhotoViewerLayer is mounted once by the application.
    ------------------------------------------------------------------------- */
 const photoListeners = new Set();
