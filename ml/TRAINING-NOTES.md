@@ -79,9 +79,9 @@ stops on its list. Its `ml/data` is still good: unzip it, then make the list aga
 - **23 Nov: 20261118-2036 shipped in 1.135.0 as a trial** (Kaggle, no `--paste`, `--klippeye` with 10 of the owner's
   prints, failed Bambu last pictures). Ask the owner after some prints how the monitor behaves; if worse (missed
   failures), restore 20261116-1408 from git (`git show <commit>:models/base/model.onnx`) in a patch release.
-- **Next**: train (the Colab part above) → measure against `models/base` on the owner's recordings → look at the contact sheet
-  (pasted pieces must not look fake) → ship only if better (new `models/base/*`, `CREDITS.md`, measurements in
-  `models/base/README.md`, CHANGELOG). With too few pasted pictures, raise `--paste`. Distillation only if not enough.
+- **Next**: train (the Colab part above) → measure against `models/base` on the owner's recordings → ship only if better
+  (new `models/base/*`, `CREDITS.md`, measurements in `models/base/README.md`, CHANGELOG). Try `--paste` again only with
+  pieces that do not look fake: check the contact sheet before training. Distillation only if not enough.
 
 - Known limit (audit 17 Nov): `ml/train.py` picks the epoch, the temperature and the threshold on the same held-out
   pictures, and writes its «measured» from them too, so the figures are optimistic. Only `ml/evaluate.py` on the owner's prints decides.
