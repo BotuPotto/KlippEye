@@ -519,9 +519,9 @@ with sync_playwright() as p:
     ok("... the touch says nothing of position_min when it is below 0", "position_min" not in d, d)
     P.close()
 
-    P = start(b, **eddy(tap=126.5))
+    P = start(b, **eddy(tap=1719.265))
     rows = text(P, ".probe-card .oui-list")
-    ok("... calibrated: the current and the threshold, no badge, «Verify»", "Corrente 15, calibrata" in rows and "Soglia 126,5" in rows and P.pg.locator(".probe-card .oui-list .oui-badge").count() == 0 and P.pg.locator("[data-probe-verify]").count() == 1, rows)
+    ok("... calibrated: the current and the threshold, no badge, «Verify»", "Corrente 15, calibrata" in rows and "Soglia 1719" in rows and "1719," not in rows and P.pg.locator(".probe-card .oui-list .oui-badge").count() == 0 and P.pg.locator("[data-probe-verify]").count() == 1, rows)
     open_dialog(P)
     ok("... all three done, the scan's touch is open", states(P) == ["Fatta"] * 3 and not disabled(P, "[data-probe-method=scanTouch]"), states(P))
     P.close()
@@ -596,6 +596,46 @@ with sync_playwright() as p:
     ok("... eddy: clean without a limit", not disabled(P, "[data-probe-start=touch]") and "Ugello e piatto devono essere puliti" in text(P, "[data-probe-step=touch]") and "sotto i" not in text(P, "[data-probe-step=touch]"), text(P, "[data-probe-step=touch]"))
     run(P, "touch"); P.idle()
     ok("... a refused touch: Klipper's words next to the step", "Unable to detect tap: no contact" in text(P, "[data-probe-step=touch]") and search(P).count() == 0, text(P, "[data-probe-calibrate]"))
+    P.close()
+
+    # Beacon's names are case sensitive: what is typed keeps its capitals
+    P = start(b, **beacon(model="PEI", saved=("PEI",)))
+    open_dialog(P)
+    box = P.pg.locator("[data-probe-name]")
+    box.press("End"); box.press("Backspace"); box.press_sequentially("I")
+    ok("... Beacon: a capital typed stays", box.input_value() == "PEI", box.input_value())
+    box.fill("Plate A_2!")
+    press(P, "scan"); script, _ = take(P, "[data-probe-start=scan]")
+    ok("... and goes in the command; spaces and signs do not", script.endswith("MODEL_NAME=PlateA_2"), script)
+    P.close()
+
+    # the scan with touch answers at once; Klipper is busy a moment later, for about a minute
+    P = start(b, **eddy(tap=126.5))
+    open_dialog(P); press(P, "scan", "scanTouch")
+    confirm(P); P.poll(lambda: sent(P)); mock.set(level_busy_until=time.time() + 600)
+    P.pg.wait_for_timeout(5000)
+    ok("... eddy's scan with touch, answered and then busy: «In corso», everything closed, the emergency stop", "In corso" in text(P, "[data-probe-step=scan]")
+       and all(disabled(P, "[data-probe-start=%s]" % i) for i in ("coil", "scan", "touch")) and P.pg.locator("[data-probe-calibrate] [data-probe-stop]").count() == 1, text(P, "[data-probe-calibrate]"))
+    mock.set(pending={EDDY: {"calibrate": "1"}}, level_busy_until=0.0)
+    P.poll(lambda: P.pg.locator("[data-probe-step=scan] [data-probe-save]").count() == 1, 20000)
+    ok("... and over: «Save and restart», no stop button", P.pg.locator("[data-probe-step=scan] [data-probe-save]").count() == 1 and P.pg.locator("[data-probe-stop]").count() == 0, text(P, "[data-probe-calibrate]"))
+    P.close()
+
+    # two probes on one printer: the card of the first, Cartographer, Beacon, eddy
+    every = {"carto": status(), "beacon": {"model": "default"}, "raw_sections": {EDDY: {}},
+             "sections": {"cartographer": {}, "beacon": {}, EDDY.lower(): {}}}
+    for title, commands in (("Cartographer", ["CARTOGRAPHER_TOUCH_CALIBRATE", "BEACON_CALIBRATE", "PROBE_EDDY_CURRENT_CALIBRATE"]), ("Beacon", ["BEACON_CALIBRATE", "PROBE_EDDY_CURRENT_CALIBRATE"])):
+        P = start(b, extra_commands=commands, **every)
+        head = text(P, ".probe-card")
+        ok("... two probes: the card says %s" % title, card(P).count() == 1 and title in head and "Eddy" not in head, head)
+        P.close()
+
+    # a guest with an eddy probe
+    P = start(b, role="guest", **eddy(tap=126.5))
+    queries = [r["u"] for r in P.reqs if "configfile=" in r["u"] and "save_config_pending" in r["u"]]
+    rows = text(P, ".probe-card")
+    ok("... a guest, eddy: the rows from the settings, no button, `config` not asked", "Corrente 15, calibrata" in rows and "Soglia" in rows and card(P).locator("button:not(.oui-card__fold)").count() == 0
+       and queries and not any("config," in u for u in queries), (rows, queries))
     P.close()
 
     # 320 px, the wide font, the longest texts; the pictures
