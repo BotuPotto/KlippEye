@@ -1197,10 +1197,15 @@ def api_macros_list():
 import shaper_data  # noqa: E402
 
 
-def _shaper_console_lines():
-    """1.89: Klipper's console as Moonraker keeps it (what SHAPER_CALIBRATE said: its figures and its choice)."""
+def _console_records():
+    """Klipper's console as Moonraker keeps it: {message, time, type}."""
     answer = requests.get(MOONRAKER_URL + "/server/gcode_store?count=5000", timeout=3).json()
-    return [entry.get("message", "") for entry in answer.get("result", {}).get("gcode_store", [])]
+    return answer.get("result", {}).get("gcode_store", [])
+
+
+def _shaper_console_lines():
+    """1.89: what SHAPER_CALIBRATE said in the console: its figures and its choice."""
+    return [entry.get("message", "") for entry in _console_records()]
 
 
 def _shaper_log_lines():
@@ -1233,7 +1238,15 @@ def _shaketune_folder():
 
 @app.route("/api/tune/results", methods=["GET"])
 def api_tune_results():
-    """1.181.0: Shake&Tune's results (read from the console and klippy.log, kept in tune_results.json) and its graphs' names."""
+    """1.181.0: Shake&Tune's results (read from the console and klippy.log, kept in tune_results.json) and its graphs' names.
+    1.205.0: ?kind=probe is the probe's precision tests instead, from the console only (the log has no times)."""
+    kind = request.args.get("kind")
+    if kind == "probe":
+        try:
+            found = tune_results.parse_probe(_console_records())
+        except Exception:  # noqa: BLE001 - a help only
+            found = []
+        return jsonify({"results": [one for one in tune_results.Store(DATA_DIR).merge(found) if one.get("kind") == kind]})
     found = []
     for source in (_shaper_console_lines, _shaper_log_lines):  # the log only when the console says nothing
         try:
@@ -1243,7 +1256,6 @@ def api_tune_results():
         if found:
             break
     results = tune_results.Store(DATA_DIR).merge(found)
-    kind = request.args.get("kind")
     folder = _shaketune_folder()
     inside = os.path.relpath(folder, _config_dir())  # the dashboard shows a graph through Moonraker's config root
     return jsonify({"results": [one for one in results if not kind or one.get("kind") == kind], "pngs": tune_results.pictures(folder),

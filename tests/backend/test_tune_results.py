@@ -56,5 +56,26 @@ with tempfile.TemporaryDirectory() as folder:
     pics = tr.pictures(folder)
     check("1.181.0: the PNG names, newest first, only PNG; a missing folder is empty", pics["shaper"] == ["shaper_calibration_x_new.png", "shaper_calibration_x_old.png"] and pics["belts"] == [], pics)
 
+TOUCH = "touch accuracy results:\nmaximum 0.052000, minimum 0.048000, range 0.004000,\naverage 0.050000, median 0.050000,\nstandard deviation 0.001000\n"
+PROBE = "// probe accuracy results: maximum 1.0, minimum 0.9, range 0.012500, average 0.95, median 0.95, standard deviation 0.001"
+records = [{"message": "touch accuracy at X:150.000 Y:150.000 Z:10.000 (samples=5 retract=1.000 lift_speed=5.0)\n", "time": 10.0},
+           {"message": TOUCH, "time": 11.0},
+           {"message": "// probe accuracy at X:150.000 Y:150.000 Z:10.000 (samples=10 retract=1.000 lift_speed=5.0)", "time": 20.0},
+           {"message": PROBE, "time": 21.0}]
+got = tr.parse_probe(records)
+check("1.205.0: a touch and a probe precision test, one message with several lines, with and without «// », with the sample count and the console's time",
+      got == [{"tool": "probe", "kind": "probe", "method": "touch", "range": 0.004, "samples": 5, "time": 11.0},
+              {"tool": "probe", "kind": "probe", "method": "probe", "range": 0.0125, "samples": 10, "time": 21.0}], got)
+split = tr.parse_probe([{"message": "// touch accuracy results:", "time": 30.0}, {"message": "// maximum 1, minimum 1, range 0.006000,", "time": 30.1}])
+check("... a result with no line before has no sample count; its lines may be several messages", split == [{"tool": "probe", "kind": "probe", "method": "touch", "range": 0.006, "samples": None, "time": 30.0}], split)
+with tempfile.TemporaryDirectory() as folder:
+    store = tr.Store(folder)
+    store.merge(got)
+    again = store.merge(tr.parse_probe(records))
+    check("... the same console read twice gives each result once", again == got, again)
+    twin = dict(got[0], time=40.0)
+    check("... the same range at another time is another result", store.merge(got + [twin]) == got + [twin], store.read())
+    check("... the last 20 are kept", len(store.merge([dict(got[0], time=100.0 + i) for i in range(30)])) == 20)
+
 print("\n%d failure(s)" % len(FAILS) + (": " + ", ".join(FAILS) if FAILS else ""))
 sys.exit(1 if FAILS else 0)

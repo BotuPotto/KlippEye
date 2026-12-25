@@ -136,6 +136,10 @@ def default_state():
         "tmc": {},                  # 1.204.0: the drivers' settings sections (configfile.settings, lower case), merged into the others
         "tmc_config": {},           # 1.204.0: the same as written (configfile.config)
         "tmc_live": {},             # 1.204.0: {"tmc2240 extruder": {"run_current": .., "temperature": ..}}
+        "sections": {},             # 1.205.0: more settings sections (lower case), merged like "tmc"
+        "carto": None,              # 1.205.0: Cartographer's status object (None: not there); add its commands to extra_commands
+        "toolhead_z": 15.3,         # 1.205.0: the height the toolhead says
+        "gcode_502": [],            # 1.205.0: commands (first word) the proxy gives up on after 10 s while Klipper goes on
         "motor_db": None,           # 1.204.0: TMC Autotune's motors (None: the plugin is not installed)
         "phase_correction": None,   # 1.177.0: the plugin's status object (None: not installed, no section, no object)
         "announcements": [],        # 1.166.0: Moonraker's announcement entries (None: 404, as an older Moonraker's)
@@ -332,7 +336,7 @@ def settings_now():
         out["axis_twist_compensation"] = {"calibrate_start_x": 30, "calibrate_end_x": 320, "calibrate_y": 175}
         if S["twist_y"]:
             out["axis_twist_compensation"].update(calibrate_start_y=30, calibrate_end_y=320, calibrate_x=175)
-    for name, section in S["tmc"].items():
+    for name, section in {**S["tmc"], **S["sections"]}.items():
         out[name] = dict(out.get(name) or {}, **section)
     return out
 
@@ -376,7 +380,7 @@ def status_for(keys, fields=None):
             st[k] = {"progress": 0.42 if p else 0, "message": None}
         elif k == "toolhead":
             t = S["tune"]
-            st[k] = {"axis_minimum": S["axis"][0], "axis_maximum": S["axis"][1], "position": [120.5, 80.2, 15.3, 0], "homed_axes": S["homed"], "max_velocity": t["vel"], "max_accel": t["accel"], "square_corner_velocity": t["scv"]}
+            st[k] = {"axis_minimum": S["axis"][0], "axis_maximum": S["axis"][1], "position": [120.5, 80.2, S["toolhead_z"], 0], "homed_axes": S["homed"], "max_velocity": t["vel"], "max_accel": t["accel"], "square_corner_velocity": t["scv"]}
             if S["old_limits"]:
                 st[k]["max_accel_to_decel"] = t.get("a2d", 1500.0)
             else:
@@ -395,6 +399,9 @@ def status_for(keys, fields=None):
         elif k in ("z_tilt", "quad_gantry_level"):
             if S["has_level"] and (k == "z_tilt") == (S.get("z_kind", "bed") == "bed"):
                 st[k] = {"applied": S["level_applied"]}
+        elif k == "cartographer":
+            if S["carto"] is not None:
+                st[k] = S["carto"]
         elif k == "manual_probe":
             st[k] = dict(S["mp"])
         elif k == "bed_screws":
@@ -476,7 +483,7 @@ def mock_reset():
     S.clear(); S.update(default_state()); return jsonify(ok=True)
 @app.route("/__mock/state")
 def mock_state():
-    return jsonify({k: v for k, v in S.items() if k in ("light", "light_cmds", "light_reads", "actions", "webhooks", "webhooks_msg", "disconnected", "moonraker_down", "host_off", "services", "update_log", "brain_cfg_log", "backend_release", "brain_started", "klippeye_info", "pending_release", "logos", "app_apk_hits", "app_apk_downloads", "update_channel", "channel_posts", "rec_posts", "measure_starts", "measure_bodies", "ai_cfg", "ai_posts", "ai_model_reads", "excluded", "strip", "caselight", "mesh_profiles", "mesh_active", "mp", "mp_points", "tune", "speed_factor", "extrude_factor", "bs", "level_applied", "recordings", "alerts", "pm_macros", "pm_wraps", "pm_posts", "gcode_log", "ntfy", "ntfy_posts", "ntfy_tests", "notify_services", "service_posts", "service_tests", "ntfy_app_reads", "ai_answers", "ai_answer", "history_log", "queue", "queue_state", "queue_log", "power_devices", "power_log", "pins", "sensors", "timelapse_settings", "timelapse_log", "timelapse_conf_reads", "cfg", "timelapse_files", "spool_id", "spool_log", "webcams", "webcam_log", "peek_log", "schedule", "schedule_log", "metascan_log", "versions_log", "web", "web_log", "review", "review_answers", "personal_posts", "local_model", "local_tests", "false_alarms_forgotten", "printer_reads", "printer_with", "wobble_posts", "wobble_stops")})
+    return jsonify({k: v for k, v in S.items() if k in ("light", "light_cmds", "light_reads", "actions", "webhooks", "webhooks_msg", "disconnected", "moonraker_down", "host_off", "services", "update_log", "brain_cfg_log", "backend_release", "brain_started", "klippeye_info", "pending_release", "logos", "app_apk_hits", "app_apk_downloads", "update_channel", "channel_posts", "rec_posts", "measure_starts", "measure_bodies", "ai_cfg", "ai_posts", "ai_model_reads", "excluded", "strip", "caselight", "mesh_profiles", "mesh_active", "mp", "mp_points", "tune", "speed_factor", "extrude_factor", "bs", "level_applied", "recordings", "alerts", "pm_macros", "pm_wraps", "pm_posts", "gcode_log", "ntfy", "ntfy_posts", "ntfy_tests", "notify_services", "service_posts", "service_tests", "ntfy_app_reads", "ai_answers", "ai_answer", "history_log", "queue", "queue_state", "queue_log", "power_devices", "power_log", "pins", "sensors", "timelapse_settings", "timelapse_log", "timelapse_conf_reads", "cfg", "timelapse_files", "spool_id", "spool_log", "webcams", "webcam_log", "peek_log", "schedule", "schedule_log", "metascan_log", "versions_log", "web", "web_log", "review", "review_answers", "personal_posts", "local_model", "local_tests", "false_alarms_forgotten", "printer_reads", "printer_with", "wobble_posts", "wobble_stops", "console_extra")})
 @app.route("/__mock/print_actions")
 def mock_print_actions():
     return jsonify(S.get("print_actions", []))
@@ -730,6 +737,8 @@ def gcode_script():
         return jsonify(error={"code": 400, "message": "Unknown" if "\n" in failing else failing, "traceback": trace}), 400
     if S.get("light_proxy_gives_up") and cmd == "LUCI_ON":   # the proxy's own 502 after its wait, Klipper still busy
         time.sleep(S["light_proxy_gives_up"])
+        return jsonify(error="Moonraker did not answer in time"), 502
+    if cmd in S["gcode_502"]:
         return jsonify(error="Moonraker did not answer in time"), 502
     light_macro(script)
     if cmd == "M84":
@@ -2261,7 +2270,8 @@ def api_tune_motors():
 @app.route("/api/tune/results")
 def api_tune_results():
     base = os.path.join("/tmp", "klippeye-mock-tune-%d-%d-%d" % (PORT, os.getpid(), EPOCH[0]))
-    found = tune_results.parse([entry["message"] for entry in S["console_extra"]])
+    probe = request.args.get("kind") == "probe"   # 1.205.0: from the console's records
+    found = tune_results.parse_probe(S["console_extra"]) if probe else tune_results.parse([entry["message"] for entry in S["console_extra"]])
     results = tune_results.Store(base).merge(found)
     for kind, names in S["tune_pngs"].items():
         folder = os.path.join(base, "pictures", tune_results.SUBFOLDERS[kind])

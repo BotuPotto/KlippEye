@@ -158,7 +158,7 @@ function DropdownMenu({ menu, children }) {
 }
 
 /** A choice field that opens the menu: shows the chosen option (else `placeholder`), flips, searches past 10 options. options: [{ id, label }]. */
-function DropdownSelect({ value, options, onChange, label, placeholder, className, ...rest }) {
+function DropdownSelect({ value, options, onChange, label, placeholder, className, note, ...rest }) {
   const menu = useDropdown();
   const chosen = options.find((option) => option.id === value);
   return h(
@@ -173,6 +173,7 @@ function DropdownSelect({ value, options, onChange, label, placeholder, classNam
     h(
       DropdownMenu,
       { menu },
+      note && h(MenuLabel, null, note),
       options.map((option) =>
         h(
           "button",

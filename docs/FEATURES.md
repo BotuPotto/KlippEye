@@ -231,6 +231,21 @@ per chip and axis) and saved like those of the other tools, damping included. A 
 answer, or answers 401 or 403, the card says so in one plain line.
 
 
+### Probe
+
+*Phone: Control. Computer: Calibration.* Only on printers with a Cartographer probe and its plugin (KlippEye does not
+install it). A row for the scan and one for the touch, with the touch's threshold and speed. With several models, a menu on
+the row uses another one at once. The plugin loads only the model called `default` when Klipper starts, so any other has to
+be chosen again after a restart. The last precision test shows the range in mm, a verdict (up to 0.010 mm good, up to
+0.025 acceptable, above that poor), how many measurements and when.
+
+**Calibrate** opens the steps: the scan (with the paper test, or with touch once the touch is calibrated), the touch, and
+saving them in `printer.cfg`, which restarts Klipper. You can give the model a name. Each step asks before it sends
+anything, homes what it needs first and shows Klipper's words if it refuses. The touch wants the nozzle below the limit of
+`[cartographer touch]` (150 °C unless set). Its search for the threshold takes minutes and has its own window, with a column
+for each threshold tried. Only the emergency stop ends it early. The window comes back after a reload. **Verify** measures
+the precision at the middle of the bed. The card is locked during a print and while Klipper is busy. A guest can only look.
+
 ### Motor drivers
 
 *Phone: Control. Computer: Calibration.* Sets up TMC Autotune (klipper_tmc_autotune, which KlippEye does not install). The

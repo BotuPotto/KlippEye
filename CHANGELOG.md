@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.205.0
+
+A new card, **Probe**, for printers with a Cartographer. It is on the Control page on a phone and on the Calibration page on a computer. It shows the scan and the touch, their models, and how precise the last test was.
+
+«Calibrate» goes through the scan, the touch and the save, one step at a time. Each step asks first and homes the printer if needed. While the plugin looks for the touch threshold, a window shows how far apart the touches were for each threshold tried, with the emergency stop in it. «Verify» measures the precision at the middle of the bed. The results are kept, so they are there after Klipper restarts.
+
 ## 1.204.0
 
 A new card, **Motor drivers**, sets up TMC Autotune: you choose the motor each driver drives instead of editing `printer.cfg`. It is on the Control page on a phone and on the Calibration page on a computer. It shows on printers with a TMC driver where TMC Autotune is installed or already in the config. KlippEye does not install the plugin.

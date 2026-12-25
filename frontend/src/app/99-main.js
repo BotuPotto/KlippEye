@@ -85,7 +85,7 @@ function HomePage({ printStatus, printControls, status, capabilities, motion, be
   );
 }
 
-function ControlPage({ entries, status, capabilities, lockReason, printState, onGcode, onEditTemperature, onMacroSettings, onRestartKlipper }) {
+function ControlPage({ entries, status, capabilities, lockReason, printState, onGcode, onEditTemperature, onMacroSettings, onRestartKlipper, onSaveConfig, onEmergencyStop }) {
   useLayout();
   return h(
     "div",
@@ -99,6 +99,7 @@ function ControlPage({ entries, status, capabilities, lockReason, printState, on
       endstops: h(EndstopsCard, { capabilities, lockReason }),
       bedmesh: capabilities.bedMesh && h(BedMeshCard, { onGcode, lockReason, homedAxes: status.homedAxes }),
       shaper: h(ShaperCard, { capabilities, lockReason, homedAxes: status.homedAxes, onGcode, onRestartKlipper, busy: status.busy }),
+      probe: h(ProbeCard, { capabilities, lockReason, homedAxes: status.homedAxes, hotend: status.hotend.cur, z: status.position && status.position.z, busy: status.busy, entries, onSaveConfig, onEmergencyStop }),
       drivers: h(MotorDriversCard, { capabilities, lockReason, phaseLive: status.phaseLive, busy: status.busy, onRestartKlipper }),
       phase: h(PhaseCorrectionCard, { capabilities, lockReason, homedAxes: status.homedAxes, phaseLive: status.phaseLive, busy: status.busy }),
     }),
@@ -198,8 +199,8 @@ function App() {
       ? h(DesktopDevicePage, { printStatus, printControls, status, capabilities, motion, bedTools, zOffset, lockReason, aiMonitor, onEditTemperature: temperature.edit, onGcode: runFromConsole, onNavigate: selectTab, onPrint: setPrintJob })
       : h(HomePage, { printStatus, printControls, status, capabilities, motion, bedTools, zOffset, lockReason, onEditTemperature: temperature.edit, onGcode: runFromConsole, onPrint: setPrintJob, aiMonitor }),
     controllo: desktop
-      ? h(DesktopCalibrationPage, { capabilities, lockReason, homedAxes: status.homedAxes, phaseLive: status.phaseLive, busy: status.busy, printState: printStatus.state, onGcode: runFromConsole, onMacroSettings: openMacroSettings, onRestartKlipper: klipper.restartKlipper })
-      : h(ControlPage, { entries: consoleFeed.entries, status, capabilities, lockReason, printState: printStatus.state, onGcode: runFromConsole, onEditTemperature: temperature.edit, onMacroSettings: openMacroSettings, onRestartKlipper: klipper.restartKlipper }),
+      ? h(DesktopCalibrationPage, { capabilities, lockReason, homedAxes: status.homedAxes, phaseLive: status.phaseLive, busy: status.busy, printState: printStatus.state, onGcode: runFromConsole, onMacroSettings: openMacroSettings, onRestartKlipper: klipper.restartKlipper, hotend: status.hotend.cur, z: status.position && status.position.z, entries: consoleFeed.entries, onSaveConfig: saveConfig.confirm, onEmergencyStop: klipper.emergencyStop })
+      : h(ControlPage, { entries: consoleFeed.entries, status, capabilities, lockReason, printState: printStatus.state, onGcode: runFromConsole, onEditTemperature: temperature.edit, onMacroSettings: openMacroSettings, onRestartKlipper: klipper.restartKlipper, onSaveConfig: saveConfig.confirm, onEmergencyStop: klipper.emergencyStop }),
     files: h(FilesPage, {
       desktop,
       belts: { lockReason, homedAxes: status.homedAxes, busy: status.busy },

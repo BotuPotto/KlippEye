@@ -51,6 +51,7 @@ const UNKNOWN_CAPABILITIES = {
   drivers: [],
   phaseSteppers: [],
   ownMotors: [],
+  scanProbe: null,
   shaper: { canMeasure: true, current: null },
 };
 
@@ -204,6 +205,25 @@ function ownMotorsFrom(settings) {
     });
 }
 
+/** 1.205.0: the scanning probe the Probe card (44f) sets up, or null: its kind, where on the bed it is tried (as Klipper picks
+ *  it: the bed mesh's zero reference, else the middle of the mesh, else of the axes), and what printer.cfg says of its models. */
+function scanProbeFrom(settings, commands, limits) {
+  if (!settings.cartographer || !("CARTOGRAPHER_TOUCH_CALIBRATE" in commands)) return null;
+  const mesh = settings.bed_mesh || {};
+  const pair = (value) => (Array.isArray(value) ? value : String(value || "").split(",")).map((n) => Number.parseFloat(n));
+  const zero = pair(mesh.zero_reference_position);
+  const corners = [pair(mesh.mesh_min), pair(mesh.mesh_max)];
+  const point = [0, 1].map((i) => (Number.isFinite(zero[i]) ? zero[i] : Number.isFinite(corners[0][i] + corners[1][i]) ? (corners[0][i] + corners[1][i]) / 2 : (limits["XY"[i]][0] + limits["XY"[i]][1]) / 2));
+  const models = (prefix) => Object.keys(settings).filter((key) => key.startsWith(prefix)).map((key) => [key.slice(prefix.length), settings[key]]);
+  return {
+    kind: "cartographer",
+    point,
+    touchMax: Number((settings["cartographer touch"] || {}).unsafe_max_touch_temperature) || 150,
+    scan: models("cartographer scan_model ").map(([name]) => name),
+    touch: Object.fromEntries(models("cartographer touch_model ").map(([name, section]) => [name, { threshold: section.threshold, speed: section.speed }])),
+  };
+}
+
 /**
  * `configfile` is Klipper's config object (`settings`: every section, parsed); `commands` the map
  * of registered G-code commands.
@@ -257,6 +277,7 @@ function deriveCapabilities(configfile, commands, toolhead) {
     phaseCorrection: hasSection("phase_correction"), // 1.177.0: the klipper-phase-correction plugin
     phaseSteppers: hasSection("phase_correction") ? String(settings.phase_correction.steppers || "stepper_x,stepper_y").split(/[\s,]+/).filter(Boolean) : [],
     ownMotors: ownMotorsFrom(settings),
+    scanProbe: scanProbeFrom(settings, commands, axisLimitsFrom(toolhead)),
     bedScrews: hasSection("bed_screws") && registered("BED_SCREWS_ADJUST"),
     bedScrewLayout: screwLayoutOf(settings.bed_screws),
     tune: tuneDefaultsFrom(settings),

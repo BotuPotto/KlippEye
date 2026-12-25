@@ -233,6 +233,22 @@ la sessione finché gira, ha un arresto di emergenza dietro una conferma e offre
 lo stesso grafico (una linea per chip e asse) e salvati come quelli degli altri strumenti, smorzamento compreso. Un ospite
 può solo guardare. Se il plugin non risponde, o risponde 401 o 403, la card lo dice in una riga semplice.
 
+### Sonda
+
+*Telefono: Controllo. Computer: Calibrazione.* Solo sulle stampanti con una sonda Cartographer e il suo plugin (KlippEye non
+lo installa). Una riga per la scansione e una per il tocco, con la soglia e la velocità del tocco. Con più modelli, un menu
+sulla riga ne usa un altro subito. All'avvio di Klipper il plugin carica solo il modello che si chiama `default`: gli altri
+vanno scelti di nuovo dopo ogni riavvio. Dell'ultima prova di precisione si vedono la differenza in mm, un giudizio (fino a
+0,010 mm buona, fino a 0,025 accettabile, oltre scarsa), quante misure e quando.
+
+**Calibra** apre i passi: la scansione (con il foglio, o con il tocco quando il tocco è calibrato), il tocco e il
+salvataggio in `printer.cfg`, che riavvia Klipper. Al modello si può dare un nome. Ogni passo chiede conferma prima di
+mandare qualcosa, fa prima l'homing che serve e mostra le parole di Klipper se rifiuta. Il tocco vuole l'ugello sotto il
+limite di `[cartographer touch]` (150 °C se non è scritto). La ricerca della soglia dura qualche minuto e ha una finestra
+sua, con una colonna per ogni soglia provata. Prima della fine la ferma solo l'arresto di emergenza. La finestra ritorna
+dopo una ricarica della pagina. **Verifica** misura la precisione al centro del piatto. La scheda è bloccata durante una
+stampa e mentre Klipper è occupato. Un ospite può solo guardare.
+
 ### Driver dei motori
 
 *Telefono: Controllo. Computer: Calibrazione.* Imposta TMC Autotune (klipper_tmc_autotune, che KlippEye non installa). La

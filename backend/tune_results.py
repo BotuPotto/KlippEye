@@ -81,6 +81,32 @@ def parse(lines):
     return out
 
 
+PROBE_RE = re.compile(r"(touch|probe) accuracy results:", re.I)
+PROBE_SAMPLES_RE = re.compile(r"accuracy at X:.*\(samples=(\d+)", re.I)
+PROBE_RANGE_RE = re.compile(r"\brange ([\d.]+)")
+
+
+def parse_probe(entries):
+    """1.205.0: the precision tests of a probe in Moonraker's console records ({message, time}), each with the record's time.
+    A result's lines may be one message or several, with «// » or without."""
+    out = []
+    samples, method, when = None, None, None
+    for entry in entries:
+        for line in str(entry.get("message", "")).splitlines():
+            count = PROBE_SAMPLES_RE.search(line)
+            if count:
+                samples = int(count.group(1))
+                continue
+            head = PROBE_RE.search(line)
+            if head:
+                method, when = head.group(1).lower(), entry.get("time")
+            span = PROBE_RANGE_RE.search(line)
+            if method and span:
+                out.append({"tool": "probe", "kind": "probe", "method": method, "range": float(span.group(1)), "samples": samples, "time": when})
+                samples, method = None, None
+    return out
+
+
 def _key(result):
     return json.dumps({k: v for k, v in result.items() if k != "time"}, sort_keys=True)
 
@@ -104,6 +130,10 @@ class Store:
         stored = self.read()
         added = []
         for kind in dict.fromkeys(one.get("kind") for one in found):  # per kind: what the console says again is not new, a repeat after others is
+            if kind == "probe":  # 1.205.0: it has the console's time, which tells two equal runs apart
+                times = {one.get("time") for one in stored if one.get("kind") == kind}
+                added += [one for one in found if one.get("kind") == kind and one["time"] not in times][-KEEP:]
+                continue
             have = [_key(one) for one in stored if one.get("kind") == kind]
             new = [one for one in found if one.get("kind") == kind]
             new = new[-KEEP:]  # 1.184.1: more than the store keeps would never match what it holds, and be added again at every read

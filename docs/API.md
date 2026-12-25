@@ -64,6 +64,7 @@ below).
 | GET | `/api/shaper/files` | the input shaper measurements in `/tmp` (since 1.80) |
 | GET | `/api/shaper/data?name=` | one measurement: frequencies, vibrations, each shaper's response and vibrations left |
 | GET | `/api/tune/motors` | TMC Autotune: `installed`, and in `motors` the plugin's database (`id`, `resistance`, `inductance`, `torque`, `current`, `steps`) (since 1.204.0) |
+| GET | `/api/tune/results?kind=` | the tuning tools' results read from the console and kept: `results` (`shaper`, `belts`, `vibrations`), `pngs` and `folder` of Shake&Tune's graphs (since 1.181.0). `?kind=probe` (since 1.205.0): the scanning probe's precision tests only, each with `method` (`touch` or `probe`), `range` (mm), `samples` and `time` |
 
 ## Prints
 
