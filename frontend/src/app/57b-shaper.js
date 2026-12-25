@@ -34,8 +34,6 @@ const SHAKETUNE_PARAMS_KEY = "ke_shaketune_params";
 const SHAKETUNE_WAIT_MS = 3600000; // 1.184.1: a Shake&Tune run's numbers are looked for this long (they come in the console when it ends); the lock is Klipper's own state, not this timer
 const WOBBLESCOPE_WAIT_MS = 1800000; // 1.182.0: a Wobblescope test is followed until its session is sealed (or this long); its emergency stop stays there meanwhile
 const SHAPER_WAIT_KEY = "ke_shaper_wait"; // { since, known }: a run was sent, its result is looked for; locks only a Wobblescope test (its run is a separate process, not a Klipper command)
-const SHAPER_CONFIG_FILE = "printer.cfg";
-const SHAPER_AUTOSAVE_MARK = /^#\*#\s*<-+\s*SAVE_CONFIG\s*-+>/;
 
 const shaperName = (name) => SHAPER_NAMES[name] || String(name || "").toUpperCase();
 const shaperColor = (name) => SHAPER_COLORS[name] || "var(--oui-text-3)";
@@ -138,116 +136,13 @@ function shaperFileDate(file) {
   return date.toLocaleString(LOCALE, { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" });
 }
 
-/* ---- writing the shaper in the config ------------------------------------------------------------------------ */
+/* ---- writing the shaper in the config (the rules: 50c-config-sections.js) ------------------------------------ */
 
-/**
- * Writes `values` in the [input_shaper] found between lines `from` and `to` (Klipper's own block, the lines after
- * SAVE_CONFIG's mark, when `autosave`): a setting already there gets its new value, the others are added at the end
- * of the section. False when the section is not there.
- */
-function writeShaperSection(lines, from, to, values, autosave) {
-  const read = (line) => (autosave ? line.replace(/^#\*#\s?/, "") : line);
-  const header = /^\s*\[\s*input_shaper\s*\]\s*([#;].*)?$/i;
-  let start = -1;
-  for (let index = from; index < to; index += 1)
-    if (header.test(read(lines[index]))) {
-      start = index;
-      break;
-    }
-  if (start < 0) return false;
-  let end = start + 1;
-  while (end < to && !isSectionHeader(read(lines[end]))) end += 1;
-  let last = end - 1;
-  while (last > start && !read(lines[last]).trim()) last -= 1;
-  const left = { ...values };
-  const line = (key) => (autosave ? "#*# " + key + " = " : key + ": ") + left[key];
-  for (let index = start + 1; index <= last; index += 1) {
-    const key = configLineKey(read(lines[index]));
-    if (key && Object.prototype.hasOwnProperty.call(left, key)) {
-      lines[index] = line(key);
-      delete left[key];
-    }
-  }
-  lines.splice(last + 1, 0, ...Object.keys(left).map(line));
-  return true;
-}
-
-/** A config file as it is now (not the copy the dashboard keeps: Klipper or someone else may have changed it). */
-async function readConfigFresh(path) {
-  configFileCache.delete(path);
-  return configFilesApi.read(path);
-}
-
-/** The files an [include …] line names (a * or ? in the name: the matching files of that folder, in order). */
-async function includedConfigFiles(folder, pattern) {
-  const path = joinPath(folder, pattern.replace(/^\.\//, ""));
-  const name = path.split("/").pop();
-  if (!/[*?[]/.test(name)) return [path];
-  const match = new RegExp("^" + name.replace(/[.+^${}()|\\]/g, "\\$&").replace(/\*/g, ".*").replace(/\?/g, ".") + "$");
-  try {
-    const { files } = await configFilesApi.listDirectory(parentPath(path));
-    return files
-      .map((file) => file.path)
-      .filter((one) => match.test(one.split("/").pop()))
-      .sort();
-  } catch (error) {
-    return [];
-  }
-}
-
-/** The first file printer.cfg includes (or includes in turn) with an [input_shaper], with `values` written in it. */
-async function findIncludedShaper(lines, folder, values, seen, depth) {
-  if (depth > 5) return null;
-  for (const one of lines) {
-    const match = /^\s*\[\s*include\s+([^\]]+?)\s*\]/i.exec(one);
-    if (!match) continue;
-    for (const path of await includedConfigFiles(folder, match[1])) {
-      if (seen.has(path)) continue;
-      seen.add(path);
-      let text;
-      try {
-        text = await readConfigFresh(path);
-      } catch (error) {
-        continue;
-      }
-      const own = text.split("\n");
-      if (writeShaperSection(own, 0, own.length, values, false)) return { path, text, next: own.join("\n") };
-      const deeper = await findIncludedShaper(own, parentPath(path), values, seen, depth + 1);
-      if (deeper) return deeper;
-    }
-  }
-  return null;
-}
-
-/**
- * 1.89: writes the shaper of `axis` (type and frequency; 1.181.0 the damping ratio too, when known) where Klipper reads it, so it does not refuse to start over a
- * clash: Klipper's own block at the end of printer.cfg when it has an [input_shaper] (SAVE_CONFIG wrote it); else the
- * [input_shaper] of printer.cfg; else the included file that has one; else a new [input_shaper] in printer.cfg, before
- * Klipper's block. The file's version before is kept (Config › versions). Resolves to the file written.
- */
+/** 1.89: writes the shaper of `axis` (type and frequency; 1.181.0 the damping ratio too, when known). Resolves to the file written. */
 async function saveShaperSetting(axis, type, freq, damping) {
   const values = { ["shaper_type_" + axis]: type, ["shaper_freq_" + axis]: Number(freq).toFixed(1) };
   if (damping > 0) values["damping_ratio_" + axis] = Number(damping).toFixed(3); // the same section as the type: never a second one
-  const write = async (path, before, next) => {
-    if (next !== before) {
-      await configVersionsApi.keep(path, before);
-      await configFilesApi.save(path, next);
-    }
-    return path;
-  };
-  const text = await readConfigFresh(SHAPER_CONFIG_FILE);
-  const lines = text.split("\n");
-  const found = lines.findIndex((line) => SHAPER_AUTOSAVE_MARK.test(line));
-  const mark = found < 0 ? lines.length : found;
-  if (found >= 0 && writeShaperSection(lines, mark + 1, lines.length, values, true)) return write(SHAPER_CONFIG_FILE, text, lines.join("\n"));
-  if (writeShaperSection(lines, 0, mark, values, false)) return write(SHAPER_CONFIG_FILE, text, lines.join("\n"));
-  const included = await findIncludedShaper(lines.slice(0, mark), "", values, new Set([SHAPER_CONFIG_FILE]), 0);
-  if (included) return write(included.path, included.text, included.next);
-  const head = lines.slice(0, mark);
-  while (head.length && !head[head.length - 1].trim()) head.pop();
-  const section = ["[input_shaper]"].concat(Object.keys(values).map((key) => key + ": " + values[key]));
-  const tail = found >= 0 ? [""].concat(lines.slice(mark)) : [""];
-  return write(SHAPER_CONFIG_FILE, text, (head.length ? head.concat([""]) : []).concat(section, tail).join("\n"));
+  return (await saveConfigSections([{ name: "input_shaper", values }]))[0];
 }
 
 /** 1.181.0: writes the choice in the config and applies it at once; resolves to the file written and whether Klipper took it. */

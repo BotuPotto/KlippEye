@@ -289,6 +289,19 @@ function PhaseRunDialog({ kind, status, reason, homed, onStart, onCancel }) {
   );
 }
 
+/** 1.204.0: the motor drivers card asks for a calibration with this card's own dialog: `calibrate` is a function while it can open. */
+const phaseLink = (() => {
+  const listeners = new Set();
+  return {
+    calibrate: null,
+    set(calibrate) {
+      this.calibrate = calibrate;
+      listeners.forEach((listener) => listener(Boolean(calibrate)));
+    },
+    subscribe: (listener) => (listeners.add(listener), () => listeners.delete(listener)),
+  };
+})();
+
 function PhaseCorrectionCard({ capabilities, lockReason, homedAxes, phaseLive, busy }) {
   const present = Boolean(capabilities && capabilities.phaseCorrection);
   const { status, reload, read } = usePhaseCorrection(present, capabilities);
@@ -315,6 +328,13 @@ function PhaseCorrectionCard({ capabilities, lockReason, homedAxes, phaseLive, b
     const timer = window.setTimeout(() => setWaiting(false), PHASE_WAIT_MS); // homing comes first: the plugin may need a while
     return () => window.clearTimeout(timer);
   }, [waiting]);
+  const openRef = useRef(null);
+  const canCalibrate = Boolean(present && status && !guest);
+  useEffect(() => {
+    if (!canCalibrate) return undefined;
+    phaseLink.set(() => openRef.current("calibrate"));
+    return () => phaseLink.set(null);
+  }, [canCalibrate]);
   if (!present) return null;
   const motors = status ? Object.keys(status.active || {}) : [];
   const on = motors.filter((name) => status.active[name]).length;
@@ -333,6 +353,7 @@ function PhaseCorrectionCard({ capabilities, lockReason, homedAxes, phaseLive, b
   const open = async (kind) => {
     if (!(await refusedBusy())) setRun(kind);
   };
+  openRef.current = open;
   const start = async (script) => {
     setRun(null);
     if (reason) return toast.notice(reason);
@@ -391,7 +412,8 @@ function PhaseCorrectionCard({ capabilities, lockReason, homedAxes, phaseLive, b
         h(PluginPageButton, { id: "phase_correction", label: tx("Phase correction panel"), className: "oui-btn" }),
       ),
     status && !guest && reason && h("div", { className: "oui-caption", "data-phase-lock": "1" }, reason),
-    h(Presence, null, run && status && h(PhaseRunDialog, { key: run, kind: run, status, reason, homed, onStart: start, onCancel: () => setRun(null) })),
+    // on the body: a folded card would hide it, and the motor drivers card opens it too
+    createPortal(h(Presence, null, run && status && h(PhaseRunDialog, { key: run, kind: run, status, reason, homed, onStart: start, onCancel: () => setRun(null) })), document.body),
     h(ConfirmDialog, {
       open: stopping,
       icon: h(Icons.Refresh, { size: 22 }),

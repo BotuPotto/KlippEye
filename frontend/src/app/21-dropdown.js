@@ -157,8 +157,8 @@ function DropdownMenu({ menu, children }) {
   );
 }
 
-/** A choice field that opens the menu: shows the chosen option, flips, searches past 10 options. options: [{ id, label }]. */
-function DropdownSelect({ value, options, onChange, label, className, ...rest }) {
+/** A choice field that opens the menu: shows the chosen option (else `placeholder`), flips, searches past 10 options. options: [{ id, label }]. */
+function DropdownSelect({ value, options, onChange, label, placeholder, className, ...rest }) {
   const menu = useDropdown();
   const chosen = options.find((option) => option.id === value);
   return h(
@@ -167,7 +167,7 @@ function DropdownSelect({ value, options, onChange, label, className, ...rest })
     h(
       "button",
       { type: "button", ref: menu.anchorRef, className: cx("oui-field oui-select", menu.open && "is-open", className), "aria-haspopup": "menu", "aria-expanded": menu.open, "aria-label": label, onClick: menu.toggle, ...rest },
-      h("span", { className: "oui-select__value" }, chosen ? chosen.label : ""),
+      h("span", { className: "oui-select__value" }, chosen ? chosen.label : placeholder || ""),
       h("span", { className: cx("menu-chevron", menu.open && "is-open"), "aria-hidden": "true" }, h(Icons.Chevron, { size: 18 })),
     ),
     h(

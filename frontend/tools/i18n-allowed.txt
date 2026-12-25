@@ -1,5 +1,6 @@
 " + value.replace(/([\"\\\\])/g, \"\\\\$1\") + "
 " 20%, transparent)"
+" Nm"
 " · G-code"
 " · klippeye_macros.cfg"
 " • XY "

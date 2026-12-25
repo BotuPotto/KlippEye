@@ -231,6 +231,23 @@ per chip and axis) and saved like those of the other tools, damping included. A 
 answer, or answers 401 or 403, the card says so in one plain line.
 
 
+### Motor drivers
+
+*Phone: Control. Computer: Calibration.* Sets up TMC Autotune (klipper_tmc_autotune, which KlippEye does not install). The
+card shows on printers with a TMC driver where the plugin is on the Raspberry or the config already has an
+`[autotune_tmc]` section. Drivers set the same way share a row: X with Y, the Z motors, each extruder. A row without a
+motor shows the driver's chip; one with a motor shows the model, the mode it runs in, the run current and, on a TMC2240,
+the temperature.
+
+A tap chooses the motor from the plugin's list (search by model, or your own `[motor_constants]`), how it should work
+(Auto, Quiet, Performance) and the voltage at the driver, from 10 to 60 V. For a group you can set only the first motor. A
+motor that would stop Klipper at that voltage cannot be chosen. The choice stays in the card until **Review and save**, which
+lists what changes: CoolStep off where the phase correction works, the sensitivity of sensorless homing that stays, a
+homing speed that is too low, your own `driver_*` lines that no longer count, and the lines written and their file. **Save
+and restart** writes the config where Klipper reads it (the earlier version is kept in Config) and restarts Klipper. The
+card is locked during a print and while Klipper is busy. A guest can only look. When the phase correction then reports a
+problem on a tuned motor, the card says it must be calibrated again, with **Calibrate**.
+
 ### Phase correction
 
 *Phone: Control. Computer: Calibration.* Only on printers with the klipper-phase-correction plugin. It shows whether the

@@ -1,5 +1,13 @@
 # Changelog
 
+## 1.204.0
+
+A new card, **Motor drivers**, sets up TMC Autotune: you choose the motor each driver drives instead of editing `printer.cfg`. It is on the Control page on a phone and on the Calibration page on a computer. It shows on printers with a TMC driver where TMC Autotune is installed or already in the config. KlippEye does not install the plugin.
+
+Drivers set the same way share a row, for example X and Y. A tap asks for the motor, how it should work (auto, quiet or performance) and the voltage at the driver. «Review and save» lists what will change and the lines that will be written. «Save and restart» writes them, keeps the earlier version of the file and restarts Klipper.
+
+On the way it keeps the sensitivity of sensorless homing and turns CoolStep off on the motors of the phase correction. It refuses a motor and voltage that would stop Klipper at start. When the phase correction must be calibrated again, the card says so.
+
 ## 1.203.1
 
 The buttons of the dashboard work with the newest Moonraker too.
