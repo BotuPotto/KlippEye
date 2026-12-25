@@ -292,7 +292,7 @@ function DesktopCalibrationPage({ capabilities, lockReason, homedAxes, phaseLive
     endstops: h(EndstopsCard, { capabilities, lockReason }),
     shaper: h(ShaperCard, { capabilities, lockReason, homedAxes, onGcode, onRestartKlipper, busy }),
     probe: h(ProbeCard, { capabilities, lockReason, homedAxes, hotend, z, busy, entries, onSaveConfig, onEmergencyStop }),
-    drivers: h(MotorDriversCard, { capabilities, lockReason, phaseLive, busy, onRestartKlipper }),
+    drivers: h(MotorDriversCard, { capabilities, lockReason, phaseLive, busy, onRestartKlipper, onSaveConfig }),
     phase: h(PhaseCorrectionCard, { capabilities, lockReason, homedAxes, phaseLive, busy }),
   };
   return h("div", { className: "desk-split" }, h("div", { className: "desk-col" }, arrangeCards("control", cards, "left")), h("div", { className: "desk-col" }, arrangeCards("control", cards, "right")));

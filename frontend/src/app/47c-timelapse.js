@@ -45,7 +45,7 @@ const isSectionHeader = (line) => /^\s*\[[^\]]+\]/.test(line);
 
 /** Where `[section]` is in `text`'s lines: { start, last } (its header, its last line not blank), or null. */
 function findConfigSection(lines, section) {
-  const header = new RegExp("^\\s*\\[\\s*" + section + "\\s*\\]\\s*([#;].*)?$", "i");
+  const header = new RegExp("^\\s*\\[\\s*" + section + "\\s*\\]\\s*([#;].*)?\\s*$", "i"); // the last \s*: a CRLF file
   const start = lines.findIndex((line) => header.test(line));
   if (start < 0) return null;
   let end = start + 1;

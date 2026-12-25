@@ -100,7 +100,7 @@ function ControlPage({ entries, status, capabilities, lockReason, printState, on
       bedmesh: capabilities.bedMesh && h(BedMeshCard, { onGcode, lockReason, homedAxes: status.homedAxes }),
       shaper: h(ShaperCard, { capabilities, lockReason, homedAxes: status.homedAxes, onGcode, onRestartKlipper, busy: status.busy }),
       probe: h(ProbeCard, { capabilities, lockReason, homedAxes: status.homedAxes, hotend: status.hotend.cur, z: status.position && status.position.z, busy: status.busy, entries, onSaveConfig, onEmergencyStop }),
-      drivers: h(MotorDriversCard, { capabilities, lockReason, phaseLive: status.phaseLive, busy: status.busy, onRestartKlipper }),
+      drivers: h(MotorDriversCard, { capabilities, lockReason, phaseLive: status.phaseLive, busy: status.busy, onRestartKlipper, onSaveConfig }),
       phase: h(PhaseCorrectionCard, { capabilities, lockReason, homedAxes: status.homedAxes, phaseLive: status.phaseLive, busy: status.busy }),
     }),
   );

@@ -39,8 +39,12 @@ const motorDecimals = (value, least) => Number(value).toLocaleString(LOCALE, { m
 const motorFigures = (motor) =>
   [motor.current > 0 && motorDecimals(motor.current, 1) + " A", motor.steps > 0 && motorDecimals(360 / motor.steps, 0) + "°", motor.torque > 0 && motorDecimals(motor.torque, 2) + " Nm"].filter(Boolean).join(" · ");
 
-/** TMC Autotune stops Klipper at start when PWM_OFS or PWM_GRAD do not fit their 8 bits (the TMC2660 has neither). */
+/** TMC Autotune stops Klipper at start over overvoltage_vth, and when PWM_OFS or PWM_GRAD do not fit their 8 bits (the
+ *  TMC2660 has neither). */
 function motorWouldStop(motor, driver, volts) {
+  // a TMC2240's overvoltage_vth, in the chip's steps of 9.732 mV, must be above the supply
+  const overvoltage = driver.chip === "TMC2240" && driver.tune && driver.tune.overvoltage;
+  if (overvoltage > 0 && Math.ceil(overvoltage / 0.009732) * 0.009732 <= volts) return true;
   if (driver.chip === "TMC2660") return false;
   const current = driver.current > 0 ? driver.current : motor.current;
   return Math.ceil((374 * motor.resistance * current) / volts) >= 255 || Math.ceil(((motor.torque / (2 * motor.current)) * 2 * Math.PI * 12.5e6 * 1.46) / (volts * 256 * motor.steps)) > 255;
@@ -166,11 +170,11 @@ function driverChanges(changed, choices, written, motors, config) {
 function DriverReview({ plan, rows, sensorless, reason, saving, onSave, onCancel }) {
   return h(
     Layer,
-    { className: "sheet-overlay sheet-overlay--params", label: tx("What changes"), onClose: onCancel, "data-drv-review": "1" },
+    { className: "sheet-overlay sheet-overlay--params", label: tx("What changes"), onClose: saving ? noop : onCancel, "data-drv-review": "1" },
     h(
       "div",
       { className: "sheet-card sheet-card--column", onClick: (e) => e.stopPropagation() },
-      h("div", { className: "sheet-header sheet-header--bar" }, h("span", { className: "dialog-title" }, tx("What changes")), h("button", { className: "dialog-close", onClick: onCancel, "aria-label": tx("Close") }, h(Icons.Close, { size: 16 }))),
+      h("div", { className: "sheet-header sheet-header--bar" }, h("span", { className: "dialog-title" }, tx("What changes")), h("button", { className: "dialog-close", disabled: saving, onClick: onCancel, "aria-label": tx("Close") }, h(Icons.Close, { size: 16 }))),
       h(
         "div",
         { className: "drv-sheet" },
@@ -191,12 +195,12 @@ function DriverReview({ plan, rows, sensorless, reason, saving, onSave, onCancel
         ),
       ),
       reason && h("div", { className: "oui-caption drv-locked", "data-drv-lock": "1" }, reason),
-      h("div", { className: "sheet-footer" }, h("button", { className: "oui-btn", onClick: onCancel }, tx("Cancel")), h("button", { className: "oui-btn oui-btn--primary", "data-drv-save": "1", disabled: saving || Boolean(reason), onClick: onSave }, tx("Save and restart"))),
+      h("div", { className: "sheet-footer" }, h("button", { className: "oui-btn", disabled: saving, onClick: onCancel }, tx("Cancel")), h("button", { className: "oui-btn oui-btn--primary", "data-drv-save": "1", disabled: saving || Boolean(reason), onClick: onSave }, tx("Save and restart"))),
     ),
   );
 }
 
-function MotorDriversCard({ capabilities, lockReason, phaseLive, busy, onRestartKlipper }) {
+function MotorDriversCard({ capabilities, lockReason, phaseLive, busy, onRestartKlipper, onSaveConfig }) {
   const drivers = capabilities.drivers || [];
   const present = drivers.length > 0;
   const guest = useAccessRole() === "guest";
@@ -207,18 +211,14 @@ function MotorDriversCard({ capabilities, lockReason, phaseLive, busy, onRestart
   const [review, setReview] = useState(null); // { sections, plan, rows, sensorless }
   const [saving, setSaving] = useState(false);
   const [live, setLive] = useState({});
-  const [canCalibrate, setCanCalibrate] = useState(Boolean(phaseLink.calibrate));
+  const canCalibrate = useSyncExternalStore(phaseLink.subscribe, phaseLink.snapshot);
   const shown = present && (drivers.some((d) => d.tune) || Boolean(database && database.installed));
 
-  useEffect(() => {
-    const stop = phaseLink.subscribe(setCanCalibrate);
-    setCanCalibrate(Boolean(phaseLink.calibrate));
-    return stop;
-  }, []);
+  // asked again after a restart of Klipper: TMC Autotune may have been installed with the page open
   useEffect(() => {
     if (!present) return;
     fetchJson("/api/tune/motors").then(setDatabase, () => {});
-  }, [present]);
+  }, [present, capabilities]);
   useEffect(() => {
     if (shown && !guest) moonraker.configfile("config").then((all) => setConfig(all.config || {}), () => {});
   }, [shown, guest, capabilities]);
@@ -292,9 +292,12 @@ function MotorDriversCard({ capabilities, lockReason, phaseLive, busy, onRestart
     try {
       if (await refusedBusy()) return;
       await saveConfigSections(review.sections);
+      // what waits for SAVE_CONFIG (a probe's calibration, a mesh) is only in Klipper's memory: a plain restart would lose it
+      const waiting = (await moonraker.configfile("save_config_pending")).save_config_pending;
       setReview(null);
       setEdits({});
-      onRestartKlipper(false);
+      if (waiting) onSaveConfig();
+      else onRestartKlipper(false);
     } catch (error) {
       toast.notice(error.message || String(error), 6000);
     } finally {

@@ -292,14 +292,16 @@ function PhaseRunDialog({ kind, status, reason, homed, onStart, onCancel }) {
 /** 1.204.0: the motor drivers card asks for a calibration with this card's own dialog: `calibrate` is a function while it can open. */
 const phaseLink = (() => {
   const listeners = new Set();
-  return {
+  const link = {
     calibrate: null,
     set(calibrate) {
-      this.calibrate = calibrate;
-      listeners.forEach((listener) => listener(Boolean(calibrate)));
+      link.calibrate = calibrate;
+      listeners.forEach((listener) => listener());
     },
     subscribe: (listener) => (listeners.add(listener), () => listeners.delete(listener)),
+    snapshot: () => Boolean(link.calibrate),
   };
+  return link;
 })();
 
 function PhaseCorrectionCard({ capabilities, lockReason, homedAxes, phaseLive, busy }) {
