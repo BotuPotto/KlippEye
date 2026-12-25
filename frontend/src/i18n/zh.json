@@ -3366,5 +3366,6 @@
  "At the first homing keep a hand on the emergency stop.": "第一次归位时，手放在急停按钮上。",
  "Klipper restarts. The version before stays in Config.": "Klipper 将重启。之前的版本保留在“配置”中。",
  "Lines written in {file}": "写入 {file} 的行",
- "The drivers of {names} changed: the phase correction must be calibrated again.": "{names} 的驱动已更改：相位校正需要重新校准。"
+ "The drivers of {names} changed: the phase correction must be calibrated again.": "{names} 的驱动已更改：相位校正需要重新校准。",
+ "1 motor": "1 个电机"
 }

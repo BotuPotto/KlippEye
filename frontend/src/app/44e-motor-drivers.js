@@ -21,7 +21,7 @@ const driverName = (stepper) => {
 };
 const joinNames = (names) => new Intl.ListFormat(LOCALE, { type: "conjunction" }).format(names);
 const driverNames = (drivers) => joinNames(drivers.map((driver) => driverName(driver.stepper)));
-const driverMode = (goal) => (goal === "silent" ? txc("motor driver", "Quiet") : goal === "performance" ? txc("motor driver", "Performance") : txc("motor driver", "Auto"));
+const driverMode = (goal) => (goal === "silent" ? txc("motor driver", "Quiet") : goal === "performance" ? txc("motor driver", "Performance") : goal === "auto" ? txc("motor driver", "Auto") : goal); // another goal: the config's word
 /** The mode a driver really runs in; «auto» when it cannot be told (a motor whose torque is not known). */
 const realMode = (driver, goal, motor) =>
   goal !== "auto" ? goal : AUTO_PERFORMANCE_STEPPERS.test(driver.stepper) ? "performance" : motor && motor.torque > 0 ? (motor.torque > 0.3 ? "silent" : "performance") : "auto";
@@ -29,7 +29,7 @@ const realMode = (driver, goal, motor) =>
 const findMotor = (motors, id) => motors.find((one) => one.id === id) || motors.find((one) => one.id.toLowerCase() === String(id).toLowerCase());
 /** «ldo-42sth48-2504ac» as «LDO 42STH48-2504AC»; a person's own motor as they wrote it. */
 function motorName(id, motor) {
-  if (motor && motor.own) return motor.id;
+  if (motor && motor.own) return id; // as the section writes it: a guest has only the lower-case name
   const dash = String(id).indexOf("-");
   if (dash < 0) return String(id).toUpperCase();
   const brand = id.slice(0, dash);
@@ -237,8 +237,9 @@ function MotorDriversCard({ capabilities, lockReason, phaseLive, busy, onRestart
   if (!shown) return null;
 
   const written = Object.fromEntries(Object.keys(config).map((name) => [name.toLowerCase(), name]));
-  // only those whose name is known as written: Klipper is case sensitive, and a lower-cased `motor:` would not start it
-  const own = (capabilities.ownMotors || []).filter((one) => written["motor_constants " + one.id]).map((one) => ({ ...one, id: written["motor_constants " + one.id].slice(16) }));
+  // offered only with the name as written: Klipper is case sensitive, a lower-cased `motor:` would not start it. A guest,
+  // who reads no config and chooses nothing, keeps them as they are
+  const own = (capabilities.ownMotors || []).filter((one) => guest || written["motor_constants " + one.id]).map((one) => (guest ? one : { ...one, id: written["motor_constants " + one.id].slice(16) }));
   const listed = (database && database.motors) || [];
   const motors = own.filter((one) => !listed.some((other) => other.id.toLowerCase() === one.id.toLowerCase())).concat(listed);
   const choiceOf = (driver) => edits[driver.stepper] || driver.tune;
@@ -323,7 +324,7 @@ function MotorDriversCard({ capabilities, lockReason, phaseLive, busy, onRestart
     h(
       CardHeader,
       { title: tx("Motor drivers") },
-      h("span", { className: cx("oui-badge", count === drivers.length && "oui-badge--ok"), "data-drv-badge": "1" }, !count ? tx("To set up") : count < drivers.length ? tx("{on} of {total} motors", { on: count, total: drivers.length }) : tx("{n} motors", { n: count })),
+      h("span", { className: cx("oui-badge", count === drivers.length && "oui-badge--ok"), "data-drv-badge": "1" }, !count ? tx("To set up") : count < drivers.length ? tx("{on} of {total} motors", { on: count, total: drivers.length }) : count === 1 ? tx("1 motor") : tx("{n} motors", { n: count })),
     ),
     !count && h("p", { className: "drv-intro" }, tx("TMC Autotune tunes each driver for the motor it drives. Choose the printer's motors.")),
     h("div", { className: "oui-list" }, rows.map(rowOf)),

@@ -3366,5 +3366,6 @@
  "At the first homing keep a hand on the emergency stop.": "İlk homing sırasında eliniz acil durdurmada olsun.",
  "Klipper restarts. The version before stays in Config.": "Klipper yeniden başlar. Önceki sürüm Konfig içinde kalır.",
  "Lines written in {file}": "{file} dosyasına yazılan satırlar",
- "The drivers of {names} changed: the phase correction must be calibrated again.": "{names} sürücüleri değişti: faz düzeltmesi yeniden kalibre edilmeli."
+ "The drivers of {names} changed: the phase correction must be calibrated again.": "{names} sürücüleri değişti: faz düzeltmesi yeniden kalibre edilmeli.",
+ "1 motor": "1 motor"
 }

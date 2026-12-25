@@ -991,9 +991,9 @@ PRINTER_DRIVER_OBJECT = re.compile(r"^tmc\d{4} .+$")  # 1.204.0: the motor drive
 
 
 def printer_extras(arg):
-    """{object: fields} of the ?with= list: the known extras, the temperature objects and the drivers (at most 24 names)."""
+    """{object: fields} of the ?with= list: the known extras, the temperature objects and the drivers (at most 40 names)."""
     fields = {}
-    for name in arg.split(",")[:24]:
+    for name in arg.split(",")[:40]:
         if name in PRINTER_EXTRAS:
             fields[name] = PRINTER_EXTRAS[name]
         elif PRINTER_TEMP_OBJECT.match(name):
@@ -1261,8 +1261,8 @@ def api_tune_motors():
         database = motor_database.find(requests.get(MOONRAKER_URL + "/printer/info", timeout=3).json()["result"].get("klipper_path"))
         if database:
             return jsonify({"installed": True, "motors": motor_database.read(database)})
-    except Exception:  # noqa: BLE001 - a help only
-        pass
+    except Exception as e:  # noqa: BLE001 - a help only
+        print("[TUNE] motor database not read: %s" % e)
     return jsonify({"installed": False, "motors": []})
 
 

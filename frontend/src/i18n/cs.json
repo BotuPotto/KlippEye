@@ -3366,5 +3366,6 @@
  "At the first homing keep a hand on the emergency stop.": "Při prvním homingu mějte ruku na nouzovém zastavení.",
  "Klipper restarts. The version before stays in Config.": "Klipper se restartuje. Předchozí verze zůstane v Konfig.",
  "Lines written in {file}": "Řádky zapsané do {file}",
- "The drivers of {names} changed: the phase correction must be calibrated again.": "Ovladače {names} se změnily: korekci fáze je třeba znovu zkalibrovat."
+ "The drivers of {names} changed: the phase correction must be calibrated again.": "Ovladače {names} se změnily: korekci fáze je třeba znovu zkalibrovat.",
+ "1 motor": "1 motor"
 }

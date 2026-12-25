@@ -3366,5 +3366,6 @@
  "At the first homing keep a hand on the emergency stop.": "No primeiro homing, mantenha a mão na parada de emergência.",
  "Klipper restarts. The version before stays in Config.": "O Klipper reinicia. A versão anterior fica em Config.",
  "Lines written in {file}": "Linhas escritas em {file}",
- "The drivers of {names} changed: the phase correction must be calibrated again.": "Os drivers de {names} mudaram: a correção de fase precisa ser calibrada de novo."
+ "The drivers of {names} changed: the phase correction must be calibrated again.": "Os drivers de {names} mudaram: a correção de fase precisa ser calibrada de novo.",
+ "1 motor": "1 motor"
 }

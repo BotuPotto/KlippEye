@@ -1131,4 +1131,7 @@ check("... with= lets a driver through, with its current and temperature, and th
       _ex == {"tmc2240 extruder": ["run_current", "temperature"], "tmc5160 stepper_x": ["run_current", "temperature"], "phase_correction": _mtb.PRINTER_EXTRAS["phase_correction"]}
       and "profile_problems" in _ex["phase_correction"], _ex)
 
+_names = ["idle_timeout", "manual_probe", "phase_correction", "bed_screws"] + ["temperature_sensor t%d" % n for n in range(12)] + ["tmc2209 stepper_z%d" % n for n in range(9)]
+_ex = _mtb.printer_extras(",".join(_names))
+check("... with= has room for the fixed names, twelve sensors and nine drivers", list(_ex) == _names, list(_names)[len(_ex):])
 finish()

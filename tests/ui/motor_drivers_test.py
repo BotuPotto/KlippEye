@@ -237,6 +237,31 @@ with sync_playwright() as p:
     ok("... a person's own motor is named and written as they wrote it", "My-Motor a 24 V" in changes(P)[0] and "motor: My-Motor" in P.pg.locator("[data-drv-lines]").inner_text(), (changes(P), P.pg.locator("[data-drv-lines]").inner_text()))
     P.close()
 
+    # a guest reads no config: an own motor is still named as the section writes it, with its real mode
+    P = start(b, 390, role="guest", motor_db=MOTORS, **printer(dict(own, **{"autotune_tmc stepper_z": {"motor": "My-Motor", "voltage": 24}})))
+    r = rows(P)
+    ok("... a guest sees a person's own motor by its name and its real mode", any("My-Motor | Silenzioso" in x for x in r), r)
+    P.close()
+
+    P = start(b, 390, motor_db=MOTORS, **printer({"autotune_tmc stepper_z": {"motor": "ldo-42sth48-1684ac", "tuning_goal": "autoswitch"}}))
+    r = rows(P)
+    open_row(P, "stepper_z")
+    selected = P.pg.locator(".drv-goal .is-selected").count()
+    done(P)
+    ok("... another goal is shown as the config words it, and «Done» keeps it", any("autoswitch" in x for x in r) and selected == 0 and P.pg.locator("[data-drv-open-review]").count() == 0, (r, selected))
+    P.close()
+
+    # a hand-written file: CRLF, comments on the header, on a value and before the next section
+    hand = "[autotune_tmc stepper_x] # X\r\nmotor: ldo-42sth48-1684ac ; the old one\r\nvoltage: 24  # PSU 2\r\n# --- Y ---\r\n\r\n[printer]\r\nkinematics: corexy\r\n"
+    P = start(b, 390, files={"printer.cfg": hand}, motor_db=MOTORS, **printer({"autotune_tmc stepper_x": {"motor": "ldo-42sth48-1684ac", "voltage": 24}}))
+    open_row(P, "stepper_x"); pick(P, "2504ac"); P.pg.locator("[data-drv-goal=performance]").click(); voltage(P, 48); done(P)
+    review(P); P.pg.locator("[data-drv-save]").click(); P.poll(lambda: restarts(P))
+    new = cfg("printer.cfg")
+    ok("... CRLF: a header with a comment is found, no second section", new.count("[autotune_tmc stepper_x]") == 1, repr(new))
+    ok("... a changed line keeps its comment, a new one goes before the next section's comment",
+       new.startswith("[autotune_tmc stepper_x] # X\r\nmotor: ldo-42sth48-2504ac ; the old one\r\nvoltage: 48  # PSU 2\r\ntuning_goal: performance\n# --- Y ---\r\n"), repr(new))
+    P.close()
+
     # 320 px, the light page, a wide font
     for name, extra in (("empty", None), ("after", all_tuned)):
         P = start(b, 320, files={"printer.cfg": BODY}, wide_font=True, motor_db=MOTORS, phase_correction=dict(PHASE, profile_problems={"stepper_x": ["tbl 2->1"]}), **printer(extra))

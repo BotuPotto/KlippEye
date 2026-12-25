@@ -18,7 +18,7 @@ const CONFIG_AUTOSAVE_MARK = /^#\*#\s*<-+\s*SAVE_CONFIG\s*-+>/;
 function writeSection(lines, from, to, section, autosave) {
   const read = (line) => (autosave ? line.replace(/^#\*#\s?/, "") : line);
   const name = section.name.split(/\s+/).map((word) => word.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")).join("\\s+");
-  const header = new RegExp("^\\s*\\[\\s*" + name + "\\s*\\]\\s*([#;].*)?$", "i");
+  const header = new RegExp("^\\s*\\[\\s*" + name + "\\s*\\]\\s*([#;].*)?\\s*$", "i"); // the last \s*: a CRLF file
   let start = -1;
   for (let index = from; index < to; index += 1)
     if (header.test(read(lines[index]))) {
@@ -29,7 +29,7 @@ function writeSection(lines, from, to, section, autosave) {
   let end = start + 1;
   while (end < to && !isSectionHeader(read(lines[end]))) end += 1;
   let last = end - 1;
-  while (last > start && !read(lines[last]).trim()) last -= 1;
+  while (last > start && /^\s*([#;]|$)/.test(read(lines[last]))) last -= 1; // the comments below belong to what follows
   const left = { ...section.values };
   const written = {};
   const line = (key, value) => (autosave ? "#*# " + key + " = " : key + ": ") + value;
@@ -38,7 +38,9 @@ function writeSection(lines, from, to, section, autosave) {
     const from = [left, section.ifThere || {}].find((values) => key && Object.prototype.hasOwnProperty.call(values, key));
     if (!from) continue;
     written[key] = from[key];
-    lines[index] = line(key, from[key]);
+    // the comment stays, as Klipper reads one (and a CRLF file's \r); Klipper's own block has none
+    const tail = autosave ? "" : (/(\s*#|\s+;)[\s\S]*$|\r$/.exec(lines[index]) || [""])[0];
+    lines[index] = line(key, from[key]) + tail;
     delete left[key];
   }
   lines.splice(last + 1, 0, ...Object.keys(left).map((key) => line(key, left[key])));

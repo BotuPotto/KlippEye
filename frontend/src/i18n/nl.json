@@ -3366,5 +3366,6 @@
  "At the first homing keep a hand on the emergency stop.": "Houd bij de eerste homing je hand bij de noodstop.",
  "Klipper restarts. The version before stays in Config.": "Klipper herstart. De vorige versie blijft in Config staan.",
  "Lines written in {file}": "Regels die in {file} komen",
- "The drivers of {names} changed: the phase correction must be calibrated again.": "De drivers van {names} zijn veranderd: de fasecorrectie moet opnieuw worden gekalibreerd."
+ "The drivers of {names} changed: the phase correction must be calibrated again.": "De drivers van {names} zijn veranderd: de fasecorrectie moet opnieuw worden gekalibreerd.",
+ "1 motor": "1 motor"
 }

@@ -3366,5 +3366,6 @@
  "At the first homing keep a hand on the emergency stop.": "При первой парковке держите руку на аварийной остановке.",
  "Klipper restarts. The version before stays in Config.": "Klipper перезапустится. Прежняя версия останется в разделе «Конфиг».",
  "Lines written in {file}": "Строки, записываемые в {file}",
- "The drivers of {names} changed: the phase correction must be calibrated again.": "Драйверы {names} изменились: коррекцию фаз нужно откалибровать заново."
+ "The drivers of {names} changed: the phase correction must be calibrated again.": "Драйверы {names} изменились: коррекцию фаз нужно откалибровать заново.",
+ "1 motor": "1 мотор"
 }
