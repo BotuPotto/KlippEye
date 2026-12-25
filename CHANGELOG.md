@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.204.1
+
+With a Moonraker updated after 10 December 2026, a refused command said only «Bad Request». The dashboard shows Klipper's own words again, for example «Must home axis first». The words were still in Moonraker's answer, in another place.
+
 ## 1.204.0
 
 A new card, **Motor drivers**, sets up TMC Autotune: you choose the motor each driver drives instead of editing `printer.cfg`. It is on the Control page on a phone and on the Calibration page on a computer. It shows on printers with a TMC driver where TMC Autotune is installed or already in the config. KlippEye does not install the plugin.

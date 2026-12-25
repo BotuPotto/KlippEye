@@ -9919,14 +9919,15 @@ const fireGcode = (script) => {
 
 /**
  * The words of a refused request: Moonraker's { error: { message } } or a plain { error: "text" }; "" when there are none.
- * 1.201.2: with Tornado 6.5.3 and later a message with a line break arrives as «Unknown» and the words are in the traceback.
+ * They are in the traceback: since December 2026 Moonraker's message is only the status' own name («Bad Request», 1.204.1),
+ * and already with Tornado 6.5.3 one with a line break was «Unknown» (1.201.2).
  * The backend does the same for what passes through it (moonraker_error); this is for answers straight from Moonraker (port 80).
  */
 function moonrakerError(json) {
   const error = json && json.error;
   if (!error || typeof error !== "object") return error ? String(error) : "";
   const trace = String(error.traceback || "");
-  if (error.message === "Unknown" && trace.includes("ServerError: ")) return trace.split("ServerError: ").pop().split("\n\n")[0].trim();
+  if (trace.includes("ServerError: ")) return trace.split("ServerError: ").pop().split("\n\n")[0].trim();
   return error.message || "";
 }
 
@@ -12144,7 +12145,7 @@ function usePrinterFunctions() {
    ========================================================================== */
 
 /** Written by build.py from the VERSION file of the release; stays as it is when the page is built by hand. */
-const DASHBOARD_RELEASE = "1.204.0";
+const DASHBOARD_RELEASE = "1.204.1";
 const dashboardRelease = () => (DASHBOARD_RELEASE.startsWith("__") ? "development" : DASHBOARD_RELEASE);
 
 /** The interface level this page needs from the backend (the backend says its own in /api/version). */

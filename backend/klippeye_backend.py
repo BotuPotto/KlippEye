@@ -869,14 +869,15 @@ def moonraker_wait(path, body):
 
 
 def moonraker_error(data):
-    """Klipper's words of a refused request (Moonraker's answer, parsed). 1.201.2: with Tornado 6.5.3 and later a message
-    with a line break arrives as «Unknown»; the words are still in the traceback, after the last «ServerError: »."""
+    """Klipper's words of a refused request (Moonraker's answer, parsed): in the traceback, after the last «ServerError: ».
+    1.204.1: since December 2026 the message is only the status' own name («Bad Request»), and already with Tornado 6.5.3
+    one with a line break was «Unknown» (1.201.2)."""
     error = data.get("error") if isinstance(data, dict) else None
     if not isinstance(error, dict):
         return str(error or "")
     message = str(error.get("message") or "")
     trace = str(error.get("traceback") or "")
-    if message == "Unknown" and "ServerError: " in trace:
+    if "ServerError: " in trace:
         return trace.rsplit("ServerError: ", 1)[1].split("\n\n", 1)[0].strip()
     return message
 
