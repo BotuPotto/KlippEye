@@ -3,12 +3,11 @@
 What is open, what the owner decided, what was never tried. The history of every change is in `CHANGELOG.md` and in the
 plans. Update this at the end of each piece of work, and take out what is closed.
 
-Last update: 25 December 2026, release 1.203.1, app 1.10.5. No plan is running.
+Last update: 25 December 2026, release 1.203.1, app 1.10.5. Running: `plans/2026-12-25-drivers-and-probes.md` (cards for TMC
+Autotune, Cartographer, Beacon and Klipper's eddy probes); its table says which task is next.
 
 ## Waiting for the owner
 
-- His OK on how TMC Autotune and the scanning probes (Cartographer, Beacon, Klipper's eddy) would look: 13 mockups of 25
-  Dec, in the Claude Design canvas «KlippEye, TMC Autotune e sonde». No code before that. LED Effect stays out for now.
 - About 10 more judged prints with the new camera («How did the print go?»). Then the choice for the motion layer and the
   per-printer learning below.
 - How the monitor behaves with the current model (a trial since 1.135.0): ask after some prints. If it misses failures,
@@ -24,6 +23,7 @@ Last update: 25 December 2026, release 1.203.1, app 1.10.5. No plan is running.
 
 ## What the owner decided
 
+- The mockups of the driver and probe cards are approved (25 Dec); LED Effect stays out for now.
 - The same motions everywhere (1.202.0) and all six new looks (1.203.0) stay (24 Dec). A whole new UI does not: he turned
   down the three proposals of 24 Dec (the printer in 3D with each value on its part, the print as a video editor's timeline,
   an instrument panel with checklists), as he had the three demos of 17 Nov.
