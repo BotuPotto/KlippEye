@@ -380,6 +380,10 @@ c.get("/server/info", headers=dict(H, **{"X-Real-IP": "100.64.0.7", "X-Forwarded
 check("1.201.11: the proxy tells Moonraker nothing about who came in (no X-Forwarded-For, X-Real-IP, X-Forwarded-Proto)",
       len(reached) == 2 and not any({"x-forwarded-for", "x-real-ip", "x-forwarded-proto"} & h for _, _, h in reached), reached)
 reached.clear()
+c.post("/printer/emergency_stop", headers=dict(H, Origin="http://raspberrypi.local", **{"Sec-Fetch-Site": "same-origin"})).close()
+check("1.203.1: a command reaches Moonraker without the browser's Origin: Moonraker refuses a page that is not at its own address",
+      len(reached) == 1 and not {"origin", "sec-fetch-site", "host"} & reached[0][2], reached)
+reached.clear()
 commands = ["/printer/gcode/script?script=G28", "/printer/emergency_stop", "/printer/phase_correction/stop", "/printer/gcode/script/", "/printer//gcode/script",
             "/printer/info/", "/printer/print/pause"]
 answers = [(path, m, c.open(path, method=m, headers=H, follow_redirects=True)) for path in commands for m in ("GET", "HEAD")]
@@ -403,6 +407,13 @@ towards = [b for name, b in blocks.items() if name not in ("/", "= /_klippeye_au
 check("1.201.11: the site sends Moonraker no X-Forwarded-For, X-Real-IP or X-Forwarded-Proto, and still sends X-Forwarded-For to KlippEye",
       all('proxy_set_header %s "";' % h in blocks[n] for n in ("/websocket", "= /server/files/upload", "/api/files/") for h in ("X-Real-IP", "X-Forwarded-For", "X-Forwarded-Proto"))
       and "$remote_addr" not in "".join(towards) and "proxy_set_header X-Forwarded-For $remote_addr;" in blocks["/"] and "proxy_set_header X-Forwarded-For $remote_addr;" in blocks["= /_klippeye_auth"], site)
+check("1.203.1: ... nor the browser's Host and Origin (without a Host line nginx sends Moonraker's own address)",
+      all('proxy_set_header Origin "";' in blocks[n] and 'proxy_set_header Sec-Fetch-Site "";' in blocks[n] and "proxy_set_header Host" not in blocks[n]
+          for n in ("/websocket", "= /server/files/upload", "/api/files/")) and "proxy_set_header Host $http_host;" in blocks["= /_klippeye_auth"], site)
+live = {"X-Original-Method": "GET", "X-Original-URI": "/websocket?token=x"}
+codes = [c.get("/api/auth/check", headers=dict(H, **dict(live, **extra))).status_code
+         for extra in ({"Origin": "http://evil.example"}, {"Origin": "http://raspberrypi.local"}, {})]
+check("1.203.1: ... so KlippEye refuses the WebSocket of another site's page; the dashboard's own and a program's pass", codes == [403, 204, 204], codes)
 check("1.201.11: every copied location and every block towards Moonraker sets Cookie $klippeye_cookie, once; so does the server, for included files",
       len(towards) == 4 and all(b.count("proxy_set_header Cookie $klippeye_cookie;") == 1 and "$http_cookie" not in b for b in towards)
       and "\n    proxy_set_header Cookie $klippeye_cookie;\n" in site and "Cookie $klippeye_cookie" not in blocks["/"] + blocks["= /_klippeye_auth"]

@@ -1,5 +1,15 @@
 # Changelog
 
+## 1.203.1
+
+The buttons of the dashboard work with the newest Moonraker too.
+
+Moonraker's latest versions (since 7 December 2026) refuse a command when the page it comes from is not at Moonraker's own address. KlippEye passed the address of the page on with every command. With the dashboard open at a name like `raspberrypi.local:8085` the readings kept arriving, but pause, cancel, temperatures, settings and the emergency stop were refused with «Forbidden». The automatic pause of the AI monitor was not affected.
+
+KlippEye checks by itself where a command comes from before it sends it to Moonraker, so it no longer passes that address on. Nothing to change in `moonraker.conf`.
+
+If KlippEye is on port 80 (the address without `:8085`), run `klippeye web main` once after this update: at an address Moonraker does not know, such as `printer.home`, the uploads were refused as well.
+
 ## 1.203.0
 
 Six new looks in *Settings → Appearance*, for the dark and the light theme, on the phone and on the computer.

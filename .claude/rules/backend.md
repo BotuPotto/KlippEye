@@ -23,6 +23,9 @@ paths:
   monitor, the camera or the updates goes in its `routes_*.py` with `@bp.route`.
 - A test reads and patches a name where the code reads it: `<service>.monitor.detector`,
   `<service>.routes_updates.new_release_to_run`. `MOONRAKER_URL`, `DATA_DIR` and `AI_CONFIG_PATH` are on the service.
+- KlippEye asks Moonraker as a program of the Raspberry: `_access_guard` judges the browser's `Host`, `Origin` and
+  `Sec-Fetch-Site`, and they are not passed on (`PROXY_REQUEST_SKIP`; `to_moonraker` in `scripts/web_front.py`). Moonraker
+  refuses a page that is not at its own address, and does it more with every release.
 - A new or changed route is described in `docs/API.md`. The mock may answer only routes that exist
   (`tests/test_mock_routes.py`).
 - At start the service runs `scripts/repair.sh`, which puts back every program file that differs from the last commit.

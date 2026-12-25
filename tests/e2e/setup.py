@@ -22,7 +22,7 @@ import sys
 HERE = os.path.dirname(os.path.abspath(__file__))
 WORK = os.path.join(HERE, ".work")
 MOONRAKER_REPO = "https://github.com/Arksine/moonraker.git"
-MOONRAKER_COMMIT = "b559b9a81161f958a43c2f527b6ad96f73310d5d"  # 2026-10-21
+MOONRAKER_COMMIT = "37f11fc3ac60741b4a0a01d73301402a10b91c5e"  # 2026-12-24
 # module -> (git repository, commit, folder inside it that holds the module): the pure-Python requirements
 SOURCES = {
     "tornado": ("https://github.com/tornadoweb/tornado.git", "b5586f3f2956308a9dff1fba2c3ddbbbe1ab29d0", ""),  # v6.5.1
