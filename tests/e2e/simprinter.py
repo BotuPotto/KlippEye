@@ -151,6 +151,15 @@ def until(ready, name, logs, seconds=60):
     sys.exit("%s did not start in %d s: see %s" % (name, seconds, logs))
 
 
+def command(pid):
+    """The command line of a process, "" once it has ended: it can end between the opening of the file and its reading."""
+    try:
+        with open("/proc/%d/cmdline" % pid) as f:
+            return f.read()
+    except OSError:
+        return ""
+
+
 def stop():
     """Stops the programs `start` left running, and only those: a number of an old run can belong to another program by now."""
     try:
@@ -158,17 +167,14 @@ def stop():
             pids = json.load(f)
     except (OSError, ValueError):
         return
-    ours = []
-    for pid in pids.values():
+    ours = [pid for pid in pids.values() if ROOT in command(pid)]
+    for pid in ours:
         try:
-            with open("/proc/%d/cmdline" % pid) as f:
-                if ROOT in f.read():
-                    os.killpg(pid, signal.SIGTERM)
-                    ours.append(pid)
+            os.killpg(pid, signal.SIGTERM)
         except OSError:
             pass   # already gone
     end = time.time() + 10
-    while time.time() < end and any(os.path.exists("/proc/%d/cmdline" % pid) and open("/proc/%d/cmdline" % pid).read() for pid in ours):
+    while time.time() < end and any(command(pid) for pid in ours):
         time.sleep(0.2)
     os.remove(PIDS)
 
