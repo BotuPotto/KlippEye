@@ -547,6 +547,7 @@ function ProbeCard({ capabilities, lockReason, homedAxes, hotend, z, busy, entri
     onEmergencyStop();
     setStopped(true);
     setSeen(false);
+    setDialog(false); // Klipper's own panel, with the restart, is behind it
     setRun(null);
   };
   const save = async () => {

@@ -276,7 +276,7 @@ with sync_playwright() as p:
     stop = P.pg.locator("[data-probe-calibrate] [data-probe-stop]")
     stop.wait_for()
     stop.click(); P.pg.wait_for_timeout(1500)
-    ok("... the emergency stop in the dialog, at once, and the step runs no more", [a[0] for a in state()["actions"]].count("printer/emergency_stop") == 1 and stop.count() == 0, (state()["actions"], stop.count()))
+    ok("... the emergency stop in the dialog, at once; the dialog goes, Klipper's own panel is behind it", [a[0] for a in state()["actions"]].count("printer/emergency_stop") == 1 and P.pg.locator("[data-probe-calibrate]").count() == 0, (state()["actions"], text(P, "body")[:300]))
     P.close()
 
     # the search, live
