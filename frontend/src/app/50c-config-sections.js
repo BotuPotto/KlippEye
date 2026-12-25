@@ -33,14 +33,20 @@ function writeSection(lines, from, to, section, autosave) {
   const left = { ...section.values };
   const written = {};
   const line = (key, value) => (autosave ? "#*# " + key + " = " : key + ": ") + value;
+  let above = null; // the indentation of the option above: a deeper line continues its value, as Klipper reads it
   for (let index = start + 1; index <= last; index += 1) {
-    const key = configLineKey(read(lines[index]));
+    const text = read(lines[index]);
+    if (/^\s*([#;]|$)/.test(text)) continue;
+    const indent = /^\s*/.exec(text)[0];
+    if (above !== null && indent.length > above) continue;
+    above = indent.length;
+    const key = configLineKey(text.slice(indent.length));
     const from = [left, section.ifThere || {}].find((values) => key && Object.prototype.hasOwnProperty.call(values, key));
     if (!from) continue;
     written[key] = from[key];
     // the comment stays, as Klipper reads one (and a CRLF file's \r); Klipper's own block has none
     const tail = autosave ? "" : (/(\s*#|\s+;)[\s\S]*$|\r$/.exec(lines[index]) || [""])[0];
-    lines[index] = line(key, from[key]) + tail;
+    lines[index] = (autosave ? "" : indent) + line(key, from[key]) + tail; // without it the next indented line would continue it
     delete left[key];
   }
   lines.splice(last + 1, 0, ...Object.keys(left).map((key) => line(key, left[key])));

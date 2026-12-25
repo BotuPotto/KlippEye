@@ -89,6 +89,9 @@ One card, «Probe», for the first of these the printer has:
   on the row uses another at once. At every start Cartographer's plugin loads only the model called `default`: with
   another name nothing is loaded after a restart (`current_model: "none"`). The menu says so, the calibration dialog says it under
   «Model name» while that name is not `default`, and with none loaded the row says to choose one. «Calibrated» means a model in use.
+  Beacon loads `default_model_name` of `[beacon]` (`default` when it is not there). `BEACON_MODEL_SELECT` compares names as
+  they are written, so they come from the raw config and the pending items, not from the parsed settings. A guest cannot read
+  the raw config and gets the lower-case names of the settings (they only decide between the two empty-row texts).
 - The last precision test: the range in mm, a verdict (up to 0.010 mm Good, which is Cartographer's own limit; up to 0.025
   Acceptable, what Klipper's guide asks at least; above, Poor), a bar with the two marks, how many measurements and when. It
   comes from the console through the backend, which keeps it (`tune_results.json`), so it is there after a reload and on
@@ -104,22 +107,25 @@ A dialog with numbered steps, each with its state: Done, To do, Running, To save
 | Cartographer | Scan, with paper or touch | `CARTOGRAPHER_SCAN_CALIBRATE METHOD=manual\|touch MODEL=<name>` | X and Y homed; touch needs a touch model |
 | | Touch | `CARTOGRAPHER_TOUCH_CALIBRATE MODEL=<name>` | X and Y homed; nozzle below the limit |
 | | Save | `SAVE_CONFIG` | something to save |
-| Beacon | Scan, with contact or paper | `BEACON_AUTO_CALIBRATE MODEL_NAME=<name>` or `BEACON_CALIBRATE MODEL_NAME=<name>` | X and Y homed; contact: nozzle below the limit |
+| Beacon | Scan, with contact (chosen first) or paper | `BEACON_AUTO_CALIBRATE MODEL_NAME=<name>` or `BEACON_CALIBRATE MODEL_NAME=<name>` | X and Y homed, at the middle of the bed; contact: nozzle below the limit and clean |
 | | Save | `SAVE_CONFIG` | something to save |
 | Eddy | Coil current | `LDC_CALIBRATE_DRIVE_CURRENT CHIP=<name>` | sensor about 20 mm above the middle of the bed |
 | | Scan, with paper or touch | `PROBE_EDDY_CURRENT_CALIBRATE CHIP=<name>` (`MANUAL_METHOD=tap`) | homed, 5 mm above the middle; touch needs `tap_threshold` |
-| | Touch | `PROBE_EDDY_CURRENT_TAP_CALIBRATE TAP=guess`, then `refine`, then `verify` | homed, 5 mm up before each; scan done |
+| | Touch | `PROBE_EDDY_CURRENT_TAP_CALIBRATE TAP=guess`, then `refine`, then `verify`, in one script | homed, 5 mm up before each; scan saved; `position_min` of `[stepper_z]` below 0 (`minimum_z_position` of `[printer]` on a delta) |
 
 - «Start» asks first: what will happen, clean nozzle and bed, stay near the printer. Missing homing goes first in the same
   script (`G28 X Y`, or `G28` where Z is needed). With Z homed below 10 mm the nozzle goes up to 10 before it moves in X and
   Y. Cartographer's scan with touch and its touch precision need Z homed, and on a new printer `G28 Z` needs the scan model
   that is not there yet: they send `CARTOGRAPHER_TOUCH_HOME`. The paper test with Z not homed starts from the height the
-  nozzle has, and the question says so. While a step runs and no paper test is open, the dialog has the emergency stop. Each
+  nozzle has, and the question says so. While a step runs or Klipper is busy, no paper test is open and nothing locks the card,
+  the dialog has the emergency stop. A short loss of the connection does not forget a run while Klipper is busy. Each
   eddy step needs a restart before the next: its button becomes «Save and restart» when Klipper has something to
-  save.
+  save, the other steps are closed until then, and there is no «Save» step. Whether the coil current was calibrated is told
+  by `reg_drive_current` in the raw config (the settings show 15 either way). With `MANUAL_METHOD=tap` the command answers at
+  once and the measuring starts right after.
 - With paper Klipper opens its paper test: the dashboard's own sheet for it comes up by itself, over this dialog.
 - The nozzle's limit is `UNSAFE_max_touch_temperature` of `[cartographer touch]` (150) and `contact_max_hotend_temperature`
-  of `[beacon]` (180).
+  of `[beacon]` (180). The eddy probe's steps that touch the bed ask for a clean nozzle and bed and set no limit.
 - An eddy probe that is also the Z endstop cannot home before its first calibration. The coil current then runs without
   moving, with the toolhead put in place by hand; the first scan stays closed and says that Klipper's guide on eddy probes
   has the few commands to type.
@@ -148,7 +154,7 @@ Failed to find reliable threshold in range 500-5000.\nTry increasing MAX:\n…ST
 
 At the middle of the bed (`zero_reference_position` of `[bed_mesh]`, else the middle of its mesh, else of the axes), after a
 question: Cartographer with a touch model `CARTOGRAPHER_TOUCH_ACCURACY`, else `PROBE_ACCURACY`; Beacon and eddy
-`PROBE_ACCURACY`. The answer is one message: `touch accuracy results:\nmaximum …, minimum …, range 0.004000,\naverage …`, or
+`PROBE_ACCURACY` (Beacon's always measures without contact, so its tile is the scan's). The answer is one message: `touch accuracy results:\nmaximum …, minimum …, range 0.004000,\naverage …`, or
 `probe accuracy results: maximum …, range …`, after a line `… accuracy at X:… (samples=5 …`.
 
 ## 3. Left out, on purpose

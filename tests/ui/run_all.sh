@@ -14,7 +14,8 @@ SKIP=""
 # parts even: with a wrong one a part takes longer, no test is left out. Each test prints its seconds, to update them.
 SLOW="narrow_test:14 settings_test:6 klipper_state_test:5 phase_correction_test:5 traffic_test:4 shaper_test:4 a11y_test:4 \
 home_cards_test:4 commands_test:4 lights_test:4 radii_test:3 software_test:3 visual_test:3 camcal_test:2 queue_test:2 \
-editor_test:2 watchdog_test:2 notifications_test:2"
+editor_test:2 watchdog_test:2 notifications_test:2 \
+probe_card_test:9 motor_drivers_test:4"
 SHARD="${UI_SHARD:-1/1}"
 # the longest first, each to the part that has the fewest minutes so far
 TESTS="$(for f in "$HERE"/*_test.py; do

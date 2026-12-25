@@ -233,18 +233,31 @@ answer, or answers 401 or 403, the card says so in one plain line.
 
 ### Probe
 
-*Phone: Control. Computer: Calibration.* Only on printers with a Cartographer probe and its plugin (KlippEye does not
-install it). A row for the scan and one for the touch, with the touch's threshold and speed. With several models, a menu on
-the row uses another one at once. The plugin loads only the model called `default` when Klipper starts, so any other has to
-be chosen again after a restart. The last precision test shows the range in mm, a verdict (up to 0.010 mm good, up to
-0.025 acceptable, above that poor), how many measurements and when.
+*Phone: Control. Computer: Calibration.* For scanning probes: Cartographer and Beacon with their plugins (KlippEye does not
+install them), and Klipper's own eddy current probes. A printer with more than one gets the card for the first of these. It
+has a row for the scan and, for Cartographer and the eddy probe, one for the touch. Cartographer and Beacon can keep several
+models. A menu on the row then uses another one at once. After a restart Klipper loads only one by itself (`default`, or
+Beacon's `default_model_name`), so any other has to be chosen again. The last precision test shows the range in mm, a
+verdict (up to 0.010 mm good, up to 0.025 acceptable, above that poor), how many measurements and when.
 
-**Calibrate** opens the steps: the scan (with the paper test, or with touch once the touch is calibrated), the touch, and
-saving them in `printer.cfg`, which restarts Klipper. You can give the model a name. Each step asks before it sends
-anything, homes what it needs first and shows Klipper's words if it refuses. The touch wants the nozzle below the limit of
-`[cartographer touch]` (150 °C unless set). Its search for the threshold takes minutes and has its own window, with a column
-for each threshold tried. Only the emergency stop ends it early. The window comes back after a reload. **Verify** measures
-the precision at the middle of the bed. The card is locked during a print and while Klipper is busy. A guest can only look.
+**Calibrate** opens the steps. Each asks before it sends anything, homes what it needs first and shows Klipper's words if it
+refuses.
+
+- Cartographer: the scan (with the paper test, or with touch once the touch is calibrated), the touch, and saving them in
+  `printer.cfg`, which restarts Klipper. The touch wants the nozzle below the limit of `[cartographer touch]` (150 °C unless
+  set). Its search for the threshold takes minutes and has its own window, with a column for each threshold tried. Only the
+  emergency stop ends it early. The window comes back after a reload.
+- Beacon: the scan, with contact or with the paper test, then saving it. Contact wants the nozzle below
+  `contact_max_hotend_temperature` of `[beacon]` (180 °C unless set).
+- Eddy probe: the coil current, the scan (with the paper test, or with touch once there is a threshold) and the touch.
+  There is no separate save: when a step is done its button becomes **Save and restart**, and the others wait. The touch
+  is there only if your Klipper has it, needs the scan saved, and needs `position_min` of `[stepper_z]` below 0 (on a
+  delta, `minimum_z_position` of `[printer]`). If the probe is also the Z endstop, the printer cannot home Z before the
+  first scan: put the toolhead in place by hand for the coil current. The first scan needs a few commands typed by hand,
+  from Klipper's guide on eddy probes.
+
+Cartographer and Beacon let you name the model. **Verify** measures the precision at the middle of the bed. The card is
+locked during a print and while Klipper is busy. A guest can only look.
 
 ### Motor drivers
 

@@ -38,6 +38,15 @@ class Mock:
     def stop(self):
         self.proc.terminate()
 
+# what sticks out of the card or the layer it is in, and what is cut (the probe search's chart: its labels and figures inside)
+STICKS = """(root) => { const out = []; const box = document.querySelector(root).getBoundingClientRect();
+  for (const el of document.querySelectorAll(root + ' *')) { const r = el.getBoundingClientRect(); if (!r.width || el.closest('svg') || el.closest('.tries__labels, .tries__col')) continue;
+    if (r.right > box.right + 1 || r.left < box.left - 1) out.push('out ' + el.className);
+    if (el.scrollWidth > el.clientWidth + 1 && getComputedStyle(el).overflowX !== 'visible' && !el.matches('input, pre')) out.push('cut ' + el.className); }
+  for (const el of document.querySelectorAll(root + ' .tries__labels span, ' + root + ' .tries__value')) { const r = el.getBoundingClientRect(); if (el.textContent && (r.right > box.right || r.left < box.left)) out.push('figure out ' + el.textContent); }
+  if (document.documentElement.scrollWidth > document.documentElement.clientWidth) out.push('page scrolls sideways');
+  return out; }"""
+
 SIG_JS = r"""
 () => {
   const out = [];

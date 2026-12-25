@@ -235,19 +235,32 @@ può solo guardare. Se il plugin non risponde, o risponde 401 o 403, la card lo 
 
 ### Sonda
 
-*Telefono: Controllo. Computer: Calibrazione.* Solo sulle stampanti con una sonda Cartographer e il suo plugin (KlippEye non
-lo installa). Una riga per la scansione e una per il tocco, con la soglia e la velocità del tocco. Con più modelli, un menu
-sulla riga ne usa un altro subito. All'avvio di Klipper il plugin carica solo il modello che si chiama `default`: gli altri
-vanno scelti di nuovo dopo ogni riavvio. Dell'ultima prova di precisione si vedono la differenza in mm, un giudizio (fino a
-0,010 mm buona, fino a 0,025 accettabile, oltre scarsa), quante misure e quando.
+*Telefono: Controllo. Computer: Calibrazione.* Per le sonde a scansione: Cartographer e Beacon con i loro plugin (KlippEye
+non li installa) e le sonde eddy di Klipper. Se una stampante ne ha più di una, la scheda è per la prima di queste. Ha una
+riga per la scansione e, per Cartographer e la sonda eddy, una per il tocco. Cartographer e Beacon possono tenere più
+modelli: in quel caso un menu sulla riga ne usa un altro subito. Dopo un riavvio Klipper ne carica da solo uno solo
+(`default`, o il `default_model_name` di Beacon), quindi gli altri vanno scelti di nuovo. Dell'ultima prova di precisione si
+vedono la differenza in mm, un giudizio (fino a 0,010 mm buona, fino a 0,025 accettabile, oltre scarsa), quante misure e
+quando.
 
-**Calibra** apre i passi: la scansione (con il foglio, o con il tocco quando il tocco è calibrato), il tocco e il
-salvataggio in `printer.cfg`, che riavvia Klipper. Al modello si può dare un nome. Ogni passo chiede conferma prima di
-mandare qualcosa, fa prima l'homing che serve e mostra le parole di Klipper se rifiuta. Il tocco vuole l'ugello sotto il
-limite di `[cartographer touch]` (150 °C se non è scritto). La ricerca della soglia dura qualche minuto e ha una finestra
-sua, con una colonna per ogni soglia provata. Prima della fine la ferma solo l'arresto di emergenza. La finestra ritorna
-dopo una ricarica della pagina. **Verifica** misura la precisione al centro del piatto. La scheda è bloccata durante una
-stampa e mentre Klipper è occupato. Un ospite può solo guardare.
+**Calibra** apre i passi. Ognuno chiede conferma prima di mandare qualcosa, fa prima l'homing che serve e mostra le parole
+di Klipper se rifiuta.
+
+- Cartographer: la scansione (con il foglio, o con il tocco quando il tocco è calibrato), il tocco e il salvataggio in
+  `printer.cfg`, che riavvia Klipper. Il tocco vuole l'ugello sotto il limite di `[cartographer touch]` (150 °C se non è
+  scritto). La ricerca della soglia dura qualche minuto e ha una finestra sua, con una colonna per ogni soglia provata.
+  Prima della fine la ferma solo l'arresto di emergenza. La finestra ritorna dopo una ricarica della pagina.
+- Beacon: la scansione, con il contatto o con il foglio, poi il salvataggio. Il contatto vuole l'ugello sotto
+  `contact_max_hotend_temperature` di `[beacon]` (180 °C se non è scritto).
+- Sonda eddy: la corrente della bobina, la scansione (con il foglio, o con il tocco quando c'è una soglia) e il tocco.
+  Non c'è un passo per salvare: finito un passo il suo pulsante diventa **Salva e riavvia**, e gli altri aspettano. Il
+  tocco compare solo se il tuo Klipper ce l'ha, vuole la scansione salvata e il `position_min` di `[stepper_z]` sotto 0
+  (su una delta, `minimum_z_position` di `[printer]`). Se la sonda è anche l'endstop di Z, la stampante non può fare
+  l'homing di Z prima della prima scansione: per la corrente della bobina porta la testina a mano. La prima scansione
+  chiede qualche comando scritto a mano, dalla guida di Klipper sulle sonde eddy.
+
+A Cartographer e Beacon puoi dare un nome al modello. **Verifica** misura la precisione al centro del piatto. La scheda è
+bloccata durante una stampa e mentre Klipper è occupato. Un ospite può solo guardare.
 
 ### Driver dei motori
 
