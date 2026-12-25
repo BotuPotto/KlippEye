@@ -99,6 +99,7 @@ function ControlPage({ entries, status, capabilities, lockReason, printState, on
       endstops: h(EndstopsCard, { capabilities, lockReason }),
       bedmesh: capabilities.bedMesh && h(BedMeshCard, { onGcode, lockReason, homedAxes: status.homedAxes }),
       shaper: h(ShaperCard, { capabilities, lockReason, homedAxes: status.homedAxes, onGcode, onRestartKlipper, busy: status.busy }),
+      drivers: h(MotorDriversCard, { capabilities, lockReason, phaseLive: status.phaseLive, busy: status.busy, onRestartKlipper }),
       phase: h(PhaseCorrectionCard, { capabilities, lockReason, homedAxes: status.homedAxes, phaseLive: status.phaseLive, busy: status.busy }),
     }),
   );

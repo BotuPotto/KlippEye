@@ -349,6 +349,7 @@ const printerSnapshot = (() => {
   const listeners = new Set();
   return {
     sensors: [],
+    drivers: [], // 1.204.0: the motor drivers card's, only while it is on the page
     publish: (snapshot) => listeners.forEach((fn) => fn(snapshot)),
     subscribe: (fn) => (listeners.add(fn), () => listeners.delete(fn)),
   };
@@ -359,7 +360,7 @@ const backendApi = {
   printer() {
     const capabilities = capabilitiesStore.get();
     // 1.185.0: what the tuning cards follow; 1.198.15: the paper test and the screws round, and the chart's sensors
-    const names = ["idle_timeout", "manual_probe"].concat(capabilities.phaseCorrection ? ["phase_correction"] : [], capabilities.bedScrewLayout && capabilities.bedScrewLayout.length ? ["bed_screws"] : [], printerSnapshot.sensors.map(encodeURIComponent));
+    const names = ["idle_timeout", "manual_probe"].concat(capabilities.phaseCorrection ? ["phase_correction"] : [], capabilities.bedScrewLayout && capabilities.bedScrewLayout.length ? ["bed_screws"] : [], printerSnapshot.sensors.map(encodeURIComponent), printerSnapshot.drivers.map(encodeURIComponent));
     return fetchJson("/api/printer?with=" + names.join(","));
   },
 };

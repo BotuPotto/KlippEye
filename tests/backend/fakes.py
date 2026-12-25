@@ -89,7 +89,7 @@ class Fake:
                         return self._send(200, json.dumps({"result": s["metadata"][name]}).encode())
                     return self._send(404, b'{"error": {"message": "Metadata not available"}}')
                 if self.path.startswith("/printer/info"):
-                    return self._send(200, json.dumps({"result": {"state": "ready"}}).encode())
+                    return self._send(200, json.dumps({"result": {"state": "ready", "klipper_path": s.get("klipper_path")}}).encode())
                 if self.path.startswith("/printer/gcode/help") and s.get("commands") is not None:   # Klipper's commands: s["commands"] = [...]
                     if s["commands"] == "down":
                         return self._send(503, b'{"error": {"message": "Klippy Host not ready"}}')

@@ -18,7 +18,7 @@ Autotune e sonde».
 
 | # | Task | Release | Status |
 |---|---|---|---|
-| 1 | Motor drivers: TMC Autotune | 1.204.0 | todo |
+| 1 | Motor drivers: TMC Autotune | 1.204.0 | done (1.204.0, branch claude/motor-drivers) |
 | 2 | Probe card: Cartographer | 1.205.0 | todo |
 | 3 | Probe card: Beacon and Klipper's eddy probes | 1.206.0 | todo |
 

@@ -48,6 +48,9 @@ const UNKNOWN_CAPABILITIES = {
   commands: {},
   lights: [],
   sensors: [],
+  drivers: [],
+  phaseSteppers: [],
+  ownMotors: [],
   shaper: { canMeasure: true, current: null },
 };
 
@@ -154,6 +157,53 @@ function maxTempFrom(settings) {
   return { hotend: read("extruder", DEFAULT_MAX_TEMP.hotend), bed: read("heater_bed", DEFAULT_MAX_TEMP.bed) };
 }
 
+/** 1.204.0: the drivers TMC Autotune can tune, X and Y first, then Z, the extruders and the others. `object` is Klipper's
+ *  name in its own case (the 1 s read asks for it), `stepper` the section autotune takes. */
+function driversFrom(settings, objects) {
+  const rank = (name) => (/^(stepper_[xyabc]\d*|dual_carriage)$/.test(name) ? 0 : /^stepper_z\d*$/.test(name) ? 1 : /^extruder\d*$/.test(name) ? 2 : 3);
+  const number = (value) => (Number.isFinite(Number(value)) ? Number(value) : null);
+  return Object.keys(settings)
+    .map((key) => /^(tmc(?:2130|2208|2209|2240|2660|5160)) (.+)$/.exec(key))
+    .filter((match) => match && settings[match[2]])
+    .map(([key, chip, name]) => {
+      const object = objects.find((one) => one.toLowerCase() === key) || key;
+      const stepper = object.slice(chip.length + 1);
+      const tmc = settings[key];
+      const section = settings[name];
+      const tune = settings["autotune_tmc " + name];
+      // the sensitivity of the homing without endstops, which autotune would overwrite: it goes to its section
+      let stall = null;
+      if (/tmc.*:virtual_endstop/.test(String(section.endstop_pin || ""))) {
+        stall = {};
+        if (tmc.driver_sgthrs !== undefined) stall.sg4_thrs = tmc.driver_sgthrs;
+        if (tmc.driver_sgt !== undefined) stall.sgt = tmc.driver_sgt;
+        if (Number(tmc.driver_sg4_thrs) > 0) stall.sg4_thrs = tmc.driver_sg4_thrs;
+        if (!Object.keys(stall).length) stall = null;
+      }
+      return {
+        stepper,
+        chip: chip.toUpperCase(),
+        object,
+        family: rank(name) === 0 ? "xy" : rank(name) === 1 ? "z" : stepper,
+        current: number(tmc.run_current),
+        tune: tune ? { motor: String(tune.motor), goal: String(tune.tuning_goal || "auto").toLowerCase(), voltage: number(tune.voltage) || 24 } : null,
+        stall,
+        homing: { speed: number(section.homing_speed), rotation: number(section.rotation_distance) },
+      };
+    })
+    .sort((a, b) => rank(a.stepper.toLowerCase()) - rank(b.stepper.toLowerCase()) || a.stepper.localeCompare(b.stepper));
+}
+
+/** 1.204.0: the person's own [motor_constants], as the route gives TMC Autotune's (Klipper lists their names in lower case). */
+function ownMotorsFrom(settings) {
+  return Object.keys(settings)
+    .filter((key) => key.startsWith("motor_constants "))
+    .map((key) => {
+      const s = settings[key];
+      return { id: key.slice(16), own: true, resistance: Number(s.resistance), inductance: Number(s.inductance), torque: Number(s.holding_torque), current: Number(s.max_current), steps: Number(s.steps_per_revolution) };
+    });
+}
+
 /**
  * `configfile` is Klipper's config object (`settings`: every section, parsed); `commands` the map
  * of registered G-code commands.
@@ -205,6 +255,8 @@ function deriveCapabilities(configfile, commands, toolhead) {
     quadGantry: hasSection("quad_gantry_level") && registered("QUAD_GANTRY_LEVEL"),
     zTilt: (hasSection("z_tilt") || hasSection("z_tilt_ng")) && registered("Z_TILT_ADJUST"),
     phaseCorrection: hasSection("phase_correction"), // 1.177.0: the klipper-phase-correction plugin
+    phaseSteppers: hasSection("phase_correction") ? String(settings.phase_correction.steppers || "stepper_x,stepper_y").split(/[\s,]+/).filter(Boolean) : [],
+    ownMotors: ownMotorsFrom(settings),
     bedScrews: hasSection("bed_screws") && registered("BED_SCREWS_ADJUST"),
     bedScrewLayout: screwLayoutOf(settings.bed_screws),
     tune: tuneDefaultsFrom(settings),
@@ -242,7 +294,7 @@ function shaperMeasureDefaults(section) {
 async function loadCapabilities() {
   try {
     const [configfile, commands, objects, status] = await Promise.all([moonraker.configfile("settings"), moonraker.gcodeCommands(), moonraker.objectsList().catch(() => []), moonraker.queryObjects("toolhead=axis_minimum,axis_maximum")]);
-    return Object.keys(configfile.settings || {}).length === 0 ? null : { ...deriveCapabilities(configfile, commands, status.toolhead || {}), ...deriveParts(configfile, commands, objects) };
+    return Object.keys(configfile.settings || {}).length === 0 ? null : { ...deriveCapabilities(configfile, commands, status.toolhead || {}), ...deriveParts(configfile, commands, objects), drivers: driversFrom(configfile.settings, objects) };
   } catch (error) {
     return null;
   }

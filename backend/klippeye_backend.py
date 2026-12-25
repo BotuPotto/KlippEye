@@ -983,16 +983,24 @@ def web_icon(name):
 
 
 # 1.185.0: objects the dashboard may ask for with ?with= (the cards that follow the 1 s read), and the fields it needs
-PRINTER_EXTRAS = {"phase_correction": ["enabled", "saved", "broken", "progress", "last_run"], "idle_timeout": ["state"],
+PRINTER_EXTRAS = {"phase_correction": ["enabled", "saved", "broken", "progress", "last_run", "profile_problems"], "idle_timeout": ["state"],
                   "manual_probe": ["is_active"], "bed_screws": ["is_active"]}  # 1.198.15: the paper test and the screws round wait for an answer
 # 1.198.15: the chart's heaters and sensors ride on the same read. Rule written twice: TEMP_OBJECT in frontend/src/app/43a-temperatures.js
 PRINTER_TEMP_OBJECT = re.compile(r"^(extruder\d*|heater_bed|heater_generic .+|temperature_sensor .+|temperature_fan .+)$")
+PRINTER_DRIVER_OBJECT = re.compile(r"^tmc\d{4} .+$")  # 1.204.0: the motor drivers card: the current and, on a TMC2240, the temperature
 
 
 def printer_extras(arg):
-    """{object: fields} of the ?with= list: the known extras and the temperature objects (at most 24 names)."""
-    names = [name for name in arg.split(",")[:24] if name]
-    return {name: PRINTER_EXTRAS[name] if name in PRINTER_EXTRAS else ["temperature", "target", "power"] for name in names if name in PRINTER_EXTRAS or PRINTER_TEMP_OBJECT.match(name)}
+    """{object: fields} of the ?with= list: the known extras, the temperature objects and the drivers (at most 40 names)."""
+    fields = {}
+    for name in arg.split(",")[:40]:
+        if name in PRINTER_EXTRAS:
+            fields[name] = PRINTER_EXTRAS[name]
+        elif PRINTER_TEMP_OBJECT.match(name):
+            fields[name] = ["temperature", "target", "power"]
+        elif PRINTER_DRIVER_OBJECT.match(name):
+            fields[name] = ["run_current", "temperature"]
+    return fields
 
 
 @app.route("/api/printer")
@@ -1240,6 +1248,22 @@ def api_tune_results():
     inside = os.path.relpath(folder, _config_dir())  # the dashboard shows a graph through Moonraker's config root
     return jsonify({"results": [one for one in results if not kind or one.get("kind") == kind], "pngs": tune_results.pictures(folder),
                     "folder": None if inside.startswith("..") else inside.replace(os.sep, "/")})
+
+
+# === TMC AUTOTUNE (1.204.0) ===
+import motor_database  # noqa: E402
+
+
+@app.route("/api/tune/motors", methods=["GET"])
+def api_tune_motors():
+    """1.204.0: whether TMC Autotune is in Klipper's folder, and the motors of its database."""
+    try:
+        database = motor_database.find(requests.get(MOONRAKER_URL + "/printer/info", timeout=3).json()["result"].get("klipper_path"))
+        if database:
+            return jsonify({"installed": True, "motors": motor_database.read(database)})
+    except Exception as e:  # noqa: BLE001 - a help only
+        print("[TUNE] motor database not read: %s" % e)
+    return jsonify({"installed": False, "motors": []})
 
 
 # === WOBBLESCOPE (1.182.0) ===

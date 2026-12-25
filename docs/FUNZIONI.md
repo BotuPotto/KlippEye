@@ -233,6 +233,24 @@ la sessione finché gira, ha un arresto di emergenza dietro una conferma e offre
 lo stesso grafico (una linea per chip e asse) e salvati come quelli degli altri strumenti, smorzamento compreso. Un ospite
 può solo guardare. Se il plugin non risponde, o risponde 401 o 403, la card lo dice in una riga semplice.
 
+### Driver dei motori
+
+*Telefono: Controllo. Computer: Calibrazione.* Imposta TMC Autotune (klipper_tmc_autotune, che KlippEye non installa). La
+scheda compare sulle stampanti con un driver TMC dove il plugin è sul Raspberry o la configurazione ha già una sezione
+`[autotune_tmc]`. I driver impostati allo stesso modo stanno su una riga: X con Y, i motori di Z, ogni estrusore. Una riga
+senza motore mostra il chip del driver; una con il motore mostra il modello, la modalità con cui lavora, la corrente di
+marcia e, su un TMC2240, la temperatura.
+
+Un tocco sceglie il motore dall'elenco del plugin (si cerca per modello; c'è anche un tuo `[motor_constants]`), come deve
+lavorare (Auto, Silenzioso, Prestazioni) e la tensione al driver, da 10 a 60 V. In un gruppo si può impostare solo il primo
+motore. Un motore che a quella tensione fermerebbe Klipper non si può scegliere. La scelta resta nella scheda fino a
+**Rivedi e salva**, che elenca cosa cambia: CoolStep spento dove lavora la correzione di fase, la sensibilità dell'homing
+senza endstop che resta, una velocità di homing troppo bassa, le tue righe `driver_*` che non contano più, e le righe
+scritte con il loro file. **Salva e riavvia** scrive la configurazione dove Klipper la legge (la versione di prima resta in
+Config) e riavvia Klipper. La scheda è bloccata durante una stampa e mentre Klipper è occupato. Un ospite può solo
+guardare. Se poi la correzione di fase segnala un problema su un motore regolato, la scheda dice che va calibrata di nuovo,
+con **Calibra**.
+
 ### Correzione di fase
 
 *Telefono: Controllo. Computer: Calibrazione.* Solo sulle stampanti con il plugin klipper-phase-correction. Mostra se la

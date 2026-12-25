@@ -52,7 +52,7 @@ below).
 
 | Method | Path | What |
 |---|---|---|
-| GET | `/api/status`, `/api/printer` | a summary of the printer's state (temperatures, print, position). `?with=a,b` adds objects to the one read: `phase_correction`, `idle_timeout`, `manual_probe`, `bed_screws`, and heaters and temperature sensors by name (at most 24) |
+| GET | `/api/status`, `/api/printer` | a summary of the printer's state (temperatures, print, position). `?with=a,b` adds objects to the one read: `phase_correction`, `idle_timeout`, `manual_probe`, `bed_screws`, and by name the heaters, temperature sensors and motor drivers such as `tmc2209 stepper_z` (at most 40) |
 | POST | `/api/gcode` | `{script: "G28"}` → Moonraker's `/printer/gcode/script`. A refused command answers with its status and `{error: "Klipper's words"}`. `502` `{error: "Moonraker did not answer in time"}` means the command was sent and may still be running: do not send it again, look at the printer's state |
 | GET | `/api/macros/list` | the macros with their parameters and defaults |
 | GET | `/api/printer-macros` | the macros KlippEye made (park, wipe, load, unload, lights) |
@@ -63,6 +63,7 @@ below).
 | GET | `/api/printers/peek?host=` | another printer of the home network, through this service |
 | GET | `/api/shaper/files` | the input shaper measurements in `/tmp` (since 1.80) |
 | GET | `/api/shaper/data?name=` | one measurement: frequencies, vibrations, each shaper's response and vibrations left |
+| GET | `/api/tune/motors` | TMC Autotune: `installed`, and in `motors` the plugin's database (`id`, `resistance`, `inductance`, `torque`, `current`, `steps`) (since 1.204.0) |
 
 ## Prints
 

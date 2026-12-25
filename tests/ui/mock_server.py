@@ -133,6 +133,10 @@ def default_state():
         "config_warnings": None,    # 1.165.0: configfile.warnings (None: Moonraker's answer has none, as an older Klipper's)
         "plugin_pages": [],         # 1.176.0: GET /api/plugin_pages
         "phase_reports": {},        # 1.179.0: the plugin's report files in the config root: path -> text (a .png path: any text)
+        "tmc": {},                  # 1.204.0: the drivers' settings sections (configfile.settings, lower case), merged into the others
+        "tmc_config": {},           # 1.204.0: the same as written (configfile.config)
+        "tmc_live": {},             # 1.204.0: {"tmc2240 extruder": {"run_current": .., "temperature": ..}}
+        "motor_db": None,           # 1.204.0: TMC Autotune's motors (None: the plugin is not installed)
         "phase_correction": None,   # 1.177.0: the plugin's status object (None: not installed, no section, no object)
         "announcements": [],        # 1.166.0: Moonraker's announcement entries (None: 404, as an older Moonraker's)
         "missing_requirements": [],   # 1.201.21: /server/info missing_klippy_requirements
@@ -328,6 +332,8 @@ def settings_now():
         out["axis_twist_compensation"] = {"calibrate_start_x": 30, "calibrate_end_x": 320, "calibrate_y": 175}
         if S["twist_y"]:
             out["axis_twist_compensation"].update(calibrate_start_y=30, calibrate_end_y=320, calibrate_x=175)
+    for name, section in S["tmc"].items():
+        out[name] = dict(out.get(name) or {}, **section)
     return out
 
 def commands_now():
@@ -430,7 +436,7 @@ def status_for(keys, fields=None):
         elif k == "configfile":
             if S["caps_down"]:
                 continue
-            full = {"config": CONFIG, "settings": settings_now(), "save_config_pending": bool(S["pending"]), "save_config_pending_items": S["pending"]}
+            full = {"config": dict(CONFIG, **S["tmc_config"]), "settings": settings_now(), "save_config_pending": bool(S["pending"]), "save_config_pending_items": S["pending"]}
             if S["config_warnings"] is not None: full["warnings"] = S["config_warnings"]
             st[k] = {f: full[f] for f in fields["configfile"] if f in full} if fields and fields.get("configfile") else full
         elif k == "probe":
@@ -603,7 +609,7 @@ def notify_test():
     return jsonify(ok=True, results=results)
 @app.route("/printer/objects/list")
 def obj_list():
-    return jsonify(result={"objects": OBJECTS + (["neopixel STRIP", "output_pin caselight", "output_pin beeper"] if S.get("extra_lights") else []) + (["output_pin chamber_heater_relay", "output_pin psu_enabled", "pca9632 status"] if S.get("odd_pins") else []) + (EXTRA_TEMPS if S.get("extra_temps") else []) + (MORE_FANS if S["more_fans"] else []) + (list(SPACED_TEMPS) if S["spaced_temps"] else [])
+    return jsonify(result={"objects": OBJECTS + [name for name in S["tmc"] if name.startswith("tmc")] + (["neopixel STRIP", "output_pin caselight", "output_pin beeper"] if S.get("extra_lights") else []) + (["output_pin chamber_heater_relay", "output_pin psu_enabled", "pca9632 status"] if S.get("odd_pins") else []) + (EXTRA_TEMPS if S.get("extra_temps") else []) + (MORE_FANS if S["more_fans"] else []) + (list(SPACED_TEMPS) if S["spaced_temps"] else [])
                            + (["output_pin relay", "output_pin _secret", "filament_switch_sensor runout", "filament_motion_sensor encoder"] if S.get("extra_devices") else [])
                            + (["gcode_macro TIMELAPSE_TAKE_FRAME"] if S.get("timelapse_on") and S.get("timelapse_macro") else [])
                            + (["AFC", "AFC_BoxTurtle Turtle_1", "AFC_hub Turtle_1"] + [("AFC_lane " if n == "lane4" else "AFC_stepper ") + n for n in (S.get("afc_lanes") or {})] if S.get("afc") else [])})
@@ -1000,6 +1006,7 @@ def api_printer():
     st = status_for(["heater_bed","extruder","print_stats","toolhead","virtual_sdcard","display_status","gcode_move","output_pin caselight"])
     S.setdefault("printer_with", []).append(request.args.get("with", ""))   # 1.185.0: what the dashboard asked besides the usual objects
     extra = status_for([n for n in request.args.get("with", "").split(",") if n in ("phase_correction", "idle_timeout", "manual_probe", "bed_screws") or n in EXTRA_TEMPS])
+    extra.update({n: S["tmc_live"][n] for n in request.args.get("with", "").split(",") if n in S["tmc_live"]})
     return jsonify(state=S["webhooks"], heater_bed=st["heater_bed"], extruder=st["extruder"], print_stats=st["print_stats"],
                    toolhead=st["toolhead"], virtual_sdcard=st["virtual_sdcard"], display_status=st["display_status"],
                    raw={"extruder": st["extruder"], "heater_bed": st["heater_bed"], "toolhead": st["toolhead"], "gcode_move": st["gcode_move"], "output_pin": {"caselight": st["output_pin caselight"]}, **extra})
@@ -2246,6 +2253,10 @@ def api_shaper_data():
 
 # 1.181.0: Shake&Tune's results, read from the console lines by the real backend/tune_results.py
 import tune_results  # noqa: E402
+
+@app.route("/api/tune/motors")
+def api_tune_motors():
+    return jsonify(installed=S["motor_db"] is not None, motors=S["motor_db"] or [])
 
 @app.route("/api/tune/results")
 def api_tune_results():

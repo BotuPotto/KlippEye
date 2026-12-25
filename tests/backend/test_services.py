@@ -1109,4 +1109,29 @@ _pb._PLUGIN_PAGES.update(pages=[{"id": "phase_correction", "dir": _pd}], at=time
 _pr = _pb.app.test_client().get("/server/phase-correction/")
 check("1.201.12: a plugin's page comes with 200, with Flask 1.1.2 too", _pr.status_code == 200 and _pr.data == b"panel", _pr.status_code)
 
+# 1.204.0: TMC Autotune's motor list, and the drivers' live values on the /api/printer read
+_mtb = load_brain(NEW_BRAIN, tmp(), fake=fake, brain_json={"values": {"enabled": False}})
+_mtc = _mtb.app.test_client()
+_kl = tmp()
+fake.state["klipper_path"] = _kl
+_j = _mtc.get("/api/tune/motors")
+check("1.204.0: /api/tune/motors without the plugin: not installed, no motors, 200", _j.status_code == 200 and _j.get_json() == {"installed": False, "motors": []}, _j.get_json())
+os.makedirs(os.path.join(_kl, "klippy", "extras"))
+open(os.path.join(_kl, "klippy", "extras", "autotune_tmc.py"), "w").write("")
+open(os.path.join(_kl, "klippy", "extras", "motor_database.cfg"), "w").write("[motor_constants ldo-a]\nresistance: 1.2\ninductance: 0.002\nholding_torque: 0.5\nmax_current: 2\nsteps_per_revolution: 200\n")
+_j = _mtc.get("/api/tune/motors").get_json()
+check("... with the plugin: installed and the motors", _j == {"installed": True, "motors": [{"id": "ldo-a", "resistance": 1.2, "inductance": 0.002, "torque": 0.5, "current": 2.0, "steps": 200}]}, _j)
+check("... a guest may read it", _mtb.access.guest_may("GET", "/api/tune/motors"))
+_mtb.MOONRAKER_URL = "http://127.0.0.1:1"
+_j = _mtc.get("/api/tune/motors")
+check("... Moonraker down: not installed, 200", _j.status_code == 200 and _j.get_json() == {"installed": False, "motors": []}, _j.get_json())
+fake.state.pop("klipper_path")
+_ex = _mtb.printer_extras("tmc2240 extruder,tmc5160 stepper_x,tmcx stepper_x,phase_correction,gcode_macro X")
+check("... with= lets a driver through, with its current and temperature, and the plugin's profile_problems",
+      _ex == {"tmc2240 extruder": ["run_current", "temperature"], "tmc5160 stepper_x": ["run_current", "temperature"], "phase_correction": _mtb.PRINTER_EXTRAS["phase_correction"]}
+      and "profile_problems" in _ex["phase_correction"], _ex)
+
+_names = ["idle_timeout", "manual_probe", "phase_correction", "bed_screws"] + ["temperature_sensor t%d" % n for n in range(12)] + ["tmc2209 stepper_z%d" % n for n in range(9)]
+_ex = _mtb.printer_extras(",".join(_names))
+check("... with= has room for the fixed names, twelve sensors and nine drivers", list(_ex) == _names, list(_names)[len(_ex):])
 finish()
