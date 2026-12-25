@@ -251,8 +251,8 @@ refuses.
   `contact_max_hotend_temperature` of `[beacon]` (180 °C unless set).
 - Eddy probe: the coil current, the scan (with the paper test, or with touch once there is a threshold) and the touch.
   There is no separate save: when a step is done its button becomes **Save and restart**, and the others wait. The touch is
-  there only if your Klipper has it, needs the scan saved, and needs `position_min` of `[stepper_z]` below 0. If the probe
-  is also the Z endstop, the printer cannot home Z before the first scan: put the toolhead in place by hand for the coil
+  there only if your Klipper has it, needs the scan saved, and needs `position_min` of `[stepper_z]` below 0 (on a delta,
+  `minimum_z_position` of `[printer]`). If the probe is also the Z endstop, the printer cannot home Z before the first scan: put the toolhead in place by hand for the coil
   current. The first scan needs a few commands typed by hand, from Klipper's guide on eddy probes.
 
 Cartographer and Beacon let you name the model. **Verify** measures the precision at the middle of the bed. The card is

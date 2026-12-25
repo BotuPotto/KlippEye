@@ -8,6 +8,8 @@ With Beacon, «Calibrate» runs the scan with contact or with paper and saves it
 
 With an eddy probe it goes through the coil current, the scan and the touch. Klipper has to restart after each one, so the step's button turns into «Save and restart». If the probe is also the Z endstop, the card says what has to be done by hand the first time.
 
+On both cards: a step that is running stays on screen when the connection drops for a moment, and its window has the emergency stop whenever Klipper is busy. Before you calibrate a model again, the card says that its saved Z offset starts again. Saving the motor drivers no longer loses a calibration or a mesh that was waiting for SAVE_CONFIG. Delta and `generic_cartesian` printers are now read correctly, both for Z and for homing without endstops.
+
 ## 1.205.0
 
 A new card, **Probe**, for printers with a Cartographer. It is on the Control page on a phone and on the Calibration page on a computer. It shows the scan and the touch, their models, and how precise the last test was.

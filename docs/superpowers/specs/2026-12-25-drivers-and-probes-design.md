@@ -111,13 +111,14 @@ A dialog with numbered steps, each with its state: Done, To do, Running, To save
 | | Save | `SAVE_CONFIG` | something to save |
 | Eddy | Coil current | `LDC_CALIBRATE_DRIVE_CURRENT CHIP=<name>` | sensor about 20 mm above the middle of the bed |
 | | Scan, with paper or touch | `PROBE_EDDY_CURRENT_CALIBRATE CHIP=<name>` (`MANUAL_METHOD=tap`) | homed, 5 mm above the middle; touch needs `tap_threshold` |
-| | Touch | `PROBE_EDDY_CURRENT_TAP_CALIBRATE TAP=guess`, then `refine`, then `verify`, in one script | homed, 5 mm up before each; scan saved; `position_min` of `[stepper_z]` below 0 |
+| | Touch | `PROBE_EDDY_CURRENT_TAP_CALIBRATE TAP=guess`, then `refine`, then `verify`, in one script | homed, 5 mm up before each; scan saved; `position_min` of `[stepper_z]` below 0 (`minimum_z_position` of `[printer]` on a delta) |
 
 - «Start» asks first: what will happen, clean nozzle and bed, stay near the printer. Missing homing goes first in the same
   script (`G28 X Y`, or `G28` where Z is needed). With Z homed below 10 mm the nozzle goes up to 10 before it moves in X and
   Y. Cartographer's scan with touch and its touch precision need Z homed, and on a new printer `G28 Z` needs the scan model
   that is not there yet: they send `CARTOGRAPHER_TOUCH_HOME`. The paper test with Z not homed starts from the height the
-  nozzle has, and the question says so. While a step runs and no paper test is open, the dialog has the emergency stop. Each
+  nozzle has, and the question says so. While a step runs or Klipper is busy, no paper test is open and nothing locks the card,
+  the dialog has the emergency stop. A short loss of the connection does not forget a run while Klipper is busy. Each
   eddy step needs a restart before the next: its button becomes «Save and restart» when Klipper has something to
   save, the other steps are closed until then, and there is no «Save» step. Whether the coil current was calibrated is told
   by `reg_drive_current` in the raw config (the settings show 15 either way). With `MANUAL_METHOD=tap` the command answers at

@@ -254,7 +254,8 @@ di Klipper se rifiuta.
   `contact_max_hotend_temperature` di `[beacon]` (180 °C se non è scritto).
 - Sonda eddy: la corrente della bobina, la scansione (con il foglio, o con il tocco quando c'è una soglia) e il tocco. Non
   c'è un passo per salvare: finito un passo il suo pulsante diventa **Salva e riavvia**, e gli altri aspettano. Il tocco
-  compare solo se il tuo Klipper ce l'ha, vuole la scansione salvata e il `position_min` di `[stepper_z]` sotto 0. Se la
+  compare solo se il tuo Klipper ce l'ha, vuole la scansione salvata e il `position_min` di `[stepper_z]` sotto 0 (su una delta,
+  `minimum_z_position` di `[printer]`). Se la
   sonda è anche l'endstop di Z, la stampante non può fare l'homing di Z prima della prima scansione: per la corrente della
   bobina porta la testina a mano. La prima scansione chiede qualche comando scritto a mano, dalla guida di Klipper sulle
   sonde eddy.
