@@ -71,13 +71,6 @@ def disabled(P, sel): return P.pg.locator(sel).is_disabled()
 def search(P): return P.pg.locator("[data-probe-search]")
 def mode(P): return search(P).get_attribute("data-probe-search") if search(P).count() == 1 else None
 def tries(P): return P.pg.evaluate("() => [...document.querySelectorAll('[data-probe-try]')].map(e => [Number(e.dataset.probeTry), e.classList.contains('is-good'), e.innerText.trim()])")
-STICKS = """(root) => { const out = []; const box = document.querySelector(root).getBoundingClientRect();
-  for (const el of document.querySelectorAll(root + ' *')) { const r = el.getBoundingClientRect(); if (!r.width || el.closest('svg') || el.closest('.tries__labels, .tries__col')) continue;
-    if (r.right > box.right + 1 || r.left < box.left - 1) out.push('out ' + el.className);
-    if (el.scrollWidth > el.clientWidth + 1 && getComputedStyle(el).overflowX !== 'visible' && !el.matches('input, pre')) out.push('cut ' + el.className); }
-  for (const el of document.querySelectorAll(root + ' .tries__labels span, ' + root + ' .tries__value')) { const r = el.getBoundingClientRect(); if (el.textContent && (r.right > box.right || r.left < box.left)) out.push('figure out ' + el.textContent); }
-  if (document.documentElement.scrollWidth > document.documentElement.clientWidth) out.push('page scrolls sideways');
-  return out; }"""
 
 HINT = "Klipper carica da solo «default». Un altro modello va scelto qui dopo ogni riavvio."
 PAPER = "CARTOGRAPHER_SCAN_CALIBRATE METHOD=manual MODEL=default"
@@ -85,6 +78,7 @@ WITH_TOUCH = "CARTOGRAPHER_SCAN_CALIBRATE METHOD=touch MODEL=default"
 TOUCH = "CARTOGRAPHER_TOUCH_CALIBRATE MODEL=default"
 MOVE = "G1 X150 Y160 F6000"
 def j(*lines): return "\n".join(lines)
+LIFT = ["G90", "G1 Z10 F600"]
 # (homed, z) -> the script of each button, as the table of the design has it
 CASES = {
     "homed": (("xyz", 15.3), [j("G90", MOVE, "G1 Z5 F600", PAPER), WITH_TOUCH, TOUCH, j("G90", MOVE, "CARTOGRAPHER_TOUCH_ACCURACY"), j("G90", MOVE, "PROBE_ACCURACY")]),
@@ -93,7 +87,12 @@ CASES = {
                                j("G28 X Y", "CARTOGRAPHER_TOUCH_HOME", "G90", "G1 Z10 F600", MOVE, "CARTOGRAPHER_TOUCH_ACCURACY"), j("G28", "G90", "G1 Z10 F600", MOVE, "PROBE_ACCURACY")]),
     "Z at 0.2": (("xyz", 0.2), [j("G90", "G1 Z10 F600", MOVE, "G1 Z5 F600", PAPER), j("G90", "G1 Z10 F600", WITH_TOUCH), j("G90", "G1 Z10 F600", TOUCH),
                                 j("G90", "G1 Z10 F600", MOVE, "CARTOGRAPHER_TOUCH_ACCURACY"), j("G90", "G1 Z10 F600", MOVE, "PROBE_ACCURACY")]),
+    "only Z": (("z", 15.3), [j("G28 X Y", "G90", MOVE, "G1 Z5 F600", PAPER), j("G28 X Y", WITH_TOUCH), j("G28 X Y", TOUCH),
+                             j("G28 X Y", "G90", MOVE, "CARTOGRAPHER_TOUCH_ACCURACY"), j("G28", "G90", "G1 Z10 F600", MOVE, "PROBE_ACCURACY")]),
+    "only Z, at 0.2": (("z", 0.2), [j(*LIFT, "G28 X Y", MOVE, "G1 Z5 F600", PAPER), j(*LIFT, "G28 X Y", WITH_TOUCH), j(*LIFT, "G28 X Y", TOUCH),
+                                    j(*LIFT, "G28 X Y", *LIFT, MOVE, "CARTOGRAPHER_TOUCH_ACCURACY"), j(*LIFT, "G28", *LIFT, MOVE, "PROBE_ACCURACY")]),
 }
+BY_DIALOG = ("not homed", "Z at 0.2")   # how the card fills the script in; every combination is asked of the page's function
 
 with sync_playwright() as p:
     b = p.chromium.launch()
@@ -146,7 +145,8 @@ with sync_playwright() as p:
     P.close()
 
     # the exact scripts
-    for name, ((homed, z), expected) in CASES.items():
+    for name in BY_DIALOG:
+        (homed, z), expected = CASES[name]
         got, asks = [], []
         for i, (step, method, verify_status) in enumerate((("scan", "scanPaper", None), ("scan", "scanTouch", None), ("touch", None, None), (None, None, status()), (None, None, status(touch=None)))):
             P = start(b, homed=homed, toolhead_z=z, **printer(verify_status))
@@ -162,12 +162,24 @@ with sync_playwright() as p:
         ok("... the scripts, %s" % name, got == expected, got)
         homes = [("La stampante prima esegue l'homing." in a) for a in asks]
         ok("... «The printer homes first» where something is homed, %s" % name, homes == [("G28" in e or "TOUCH_HOME" in e) for e in expected], homes)
-        if name == "homed":
+        if name == "Z at 0.2":
             ok("... the questions", all(t in a for a, t in zip(asks, ("Calibrare la scansione? | Klipper chiede la prova del foglio al centro del piatto", "L'ugello tocca il centro del piatto, poi la sonda misura da sola.",
-                                                                  "Calibrare il tocco? | L'ugello tocca il centro del piatto molte volte, per qualche minuto.", "Verificare la sonda? | L'ugello tocca il centro del piatto 5 volte.",
+                                                                  "Calibrare il tocco? | L'ugello tocca il centro del piatto molte volte, per qualche minuto.", "Verificare la sonda? | L'ugello tocca il centro del piatto 15 volte o più.",
                                                                   "La sonda misura il centro del piatto 10 volte."))), asks)
-        if name == "XY only":
+        if name == "not homed":
             ok("... paper with Z not homed: bring the nozzle near first", "L'ugello parte dall'altezza che ha adesso: prima avvicinalo al piatto a mano." in asks[0], asks[0])
+
+    # «Again»: the model that will be written is there, its saved Z offset goes back to the start
+    OFFSET = "L'offset Z salvato in questo modello riparte da capo: controlla il primo strato."
+    P = start(b, **printer())
+    open_dialog(P)
+    said = []
+    for step, method in (("scan", "scanPaper"), ("scan", "scanTouch"), ("touch", None)):
+        press(P, step, method); said.append(confirm_text(P)); P.pg.locator(".confirm-card .oui-btn:not(.oui-btn--primary)").click(); P.idle()
+    ok("... a model already there: the question ends with the Z offset", all(a.split(" | Annulla")[0].endswith(OFFSET) for a in said), said)
+    P.pg.locator("[data-probe-name]").fill("nuovo"); press(P, "scan")
+    ok("... a new name: nothing said of it", "offset" not in confirm_text(P), confirm_text(P))
+    P.close()
 
     # a hot nozzle
     P = start(b, **printer(ext_t=180.0))
@@ -195,7 +207,18 @@ with sync_playwright() as p:
     accept.click(trial=True, timeout=3000)
     ok("... the paper test's sheet lies over the dialog and answers", accept.is_enabled())
     P.shot_vp(out + "/paper.png")
-    mock.set(mp={"is_active": False, "z_position": 0.0, "z_position_lower": None, "z_position_upper": None}, pending={"cartographer scan_model default": {"z_offset": "0"}})
+    sheet = P.pg.locator("[data-calibration=manual-probe]")
+    mock.set(gcode_fail={"ACCEPT": "Probe still moving"})
+    accept.click(); P.pg.wait_for_timeout(600)
+    mock.set(gcode_fail={}, mp={"is_active": False, "z_position": 5.0, "z_position_lower": None, "z_position_upper": None})
+    P.pg.wait_for_timeout(2000)
+    ok("... «Accept» refused: the sheet is not closed at the first look without a paper test", sheet.count() == 1)
+    mock.set(mp={"is_active": True, "z_position": 5.0, "z_position_lower": None, "z_position_upper": None})
+    P.poll(lambda: accept.is_enabled() and "In corso" in text(P, "[data-probe-step=scan]"))   # the sheet and the card both see it again
+    mock.set(mp_points=99, pending={"cartographer scan_model default": {"z_offset": "0"}})   # one height only: «Accept» ends it
+    accept.click(); began = time.time()
+    P.poll(lambda: sheet.count() == 0, 15000)
+    ok("... «Accept» taken: the sheet is gone at once, the dialog's stop is in reach", time.time() - began < 3, time.time() - began)
     P.poll(lambda: "Da salvare" in text(P, "[data-probe-step=scan]"), 20000)
     ok("... the paper test over: the state is read again, the step is «Da salvare», «Salva» opens", not disabled(P, "[data-probe-calibrate] [data-probe-save]") and "Rifai" in text(P, "[data-probe-step=scan]"), text(P, "[data-probe-calibrate]"))
     P.pg.locator("[data-probe-calibrate] [data-probe-save]").click(); P.poll(lambda: "SAVE_CONFIG" in sent(P))
@@ -333,6 +356,46 @@ with sync_playwright() as p:
     ok("... the emergency stop: one request, the dialog goes", [a[0] for a in state()["actions"]].count("printer/emergency_stop") == 1 and search(P).count() == 0, (state()["actions"], search(P).count()))
     P.close()
 
+    # a short loss of the connection (Wi-Fi, a phone waking up): the run is not forgotten
+    def away(P):
+        before = len(asked(P, "/printer/gcode/help"))
+        P.ctx.set_offline(True); P.pg.wait_for_timeout(6000); P.ctx.set_offline(False)
+        P.poll(lambda: len(asked(P, "/printer/gcode/help")) > before, 20000); P.pg.wait_for_timeout(1500)
+        return len(asked(P, "/printer/gcode/help")) > before
+    def running(P): return "In corso" in text(P, "[data-probe-step=scan]") and P.pg.locator("[data-probe-calibrate] [data-probe-stop]").count() == 1
+    P = start(b, **printer(gcode_502=["CARTOGRAPHER_SCAN_CALIBRATE"]))
+    open_dialog(P); run(P, "scan", "scanTouch"); mock.set(level_busy_until=time.time() + 600)
+    P.poll(lambda: running(P))
+    read_again = away(P)
+    ok("... the connection lost and back during a scan: «In corso» and the stop are there", read_again and running(P), (read_again, text(P, "[data-probe-calibrate]")))
+    P.close()
+
+    P = start(b, **printer(gcode_502=["CARTOGRAPHER_TOUCH_CALIBRATE"]))
+    open_dialog(P); run(P, "touch"); mock.set(level_busy_until=time.time() + 600)
+    search(P).wait_for(); P.pg.wait_for_timeout(2000)
+    read_again = away(P)
+    say(*NOT_FOUND); mock.set(level_busy_until=0.0)
+    P.poll(lambda: mode(P) == "failed", 20000)
+    ok("... lost and back during a search that finds nothing: «No threshold found» opens", read_again and mode(P) == "failed", (read_again, mode(P)))
+    P.close()
+
+    P = start(b, **printer())
+    open_dialog(P)
+    ok("... nothing moves: no stop button", P.pg.locator("[data-probe-stop]").count() == 0)
+    mock.set(level_busy_until=time.time() + 600)
+    P.poll(lambda: P.pg.locator("[data-probe-calibrate] [data-probe-stop]").count() == 1)
+    ok("... a second device with the dialog open while Klipper is busy has the stop", P.pg.locator("[data-probe-calibrate] [data-probe-stop]").count() == 1, text(P, "[data-probe-calibrate]"))
+    P.close()
+
+    P = start(b, **printer())
+    open_dialog(P); press(P, "scan")
+    P.pg.route("**/api/gcode", lambda route: route.abort())
+    P.pg.route("**/printer/gcode/script", lambda route: route.abort())
+    confirm(P); P.poll(lambda: P.pg.locator("[data-probe-step=scan] [data-probe-error]").count() == 1)
+    words = text(P, "[data-probe-step=scan]")
+    ok("... a request that got lost is said in the dashboard's words", "Non riuscito: stampante non raggiungibile" in words, words)
+    P.close()
+
     # the parser, from the page
     P = start(b, **printer())
     def parse(lines): return P.pg.evaluate("(l) => parseTouchRun(l)", lines)
@@ -358,7 +421,7 @@ with sync_playwright() as p:
         P = start(b, console_extra=result(mm), **printer())
         P.pg.locator("[data-probe-result]").wait_for()
         d = text(P, "[data-probe-result]")
-        ok("... %s mm is «%s»" % (mm, word), word in d and figure in d and "Precisione del tocco" in d and "5 tocchi nello stesso punto, oggi alle " in d, d)
+        ok("... %s mm is «%s»" % (mm, word), word in d and figure in d and "Precisione del tocco" in d and "5 misure nello stesso punto, oggi alle " in d, d)
         P.close()
     P = start(b, console_extra=result(0.006, 10, "probe")[1:], **printer())
     P.pg.locator("[data-probe-result]").wait_for()
@@ -458,7 +521,8 @@ with sync_playwright() as p:
     ok("... at 180 °C contact is locked, paper is not", disabled(P, "[data-probe-start=scan]") and "(ora 180 °C)" in text(P, "[data-probe-step=scan]"), text(P, "[data-probe-step=scan]"))
     P.pg.locator("[data-probe-method=scanPaper]").click()
     ok("... with paper «Start» is open, the name is default_model_name", not disabled(P, "[data-probe-start=scan]") and P.pg.locator("[data-probe-name]").input_value() == "Plate", P.pg.locator("[data-probe-name]").input_value())
-    press(P, "scan"); script, _ = take(P, "[data-probe-start=scan]")
+    press(P, "scan"); script, said = take(P, "[data-probe-start=scan]")
+    ok("... Beacon: never calibrated, nothing said of a Z offset", "offset" not in said, said)
     ok("... a name from the plugin goes in the command as it is", script.endswith("MODEL_NAME=Plate"), script)
     P.close()
     P = start(b, ext_t=180.0, **{k: v for k, v in beacon(beacon_settings={"contact_max_hotend_temperature": 200}).items() if k != "ext_t"})
@@ -483,16 +547,18 @@ with sync_playwright() as p:
 
     BM = "BEACON_CALIBRATE MODEL_NAME=default"
     BC = "BEACON_AUTO_CALIBRATE MODEL_NAME=default"
-    UP, LIFT = ["G90"], ["G90", "G1 Z10 F600"]
+    UP = ["G90"]
     PA = "PROBE_ACCURACY"
     BEACON_CASES = {   # contact, paper, «Verify»
         "homed": (("xyz", 15.3), [j(*UP, MOVE, BC), j(*UP, MOVE, "G1 Z5 F600", BM), j(*UP, MOVE, PA)]),
         "XY only": (("xy", 15.3), [j(*UP, MOVE, BC), j(*UP, MOVE, BM), j("G28", *LIFT, MOVE, PA)]),
         "not homed": (("", 15.3), [j("G28 X Y", *UP, MOVE, BC), j("G28 X Y", *UP, MOVE, BM), j("G28", *LIFT, MOVE, PA)]),
         "Z at 0.2": (("xyz", 0.2), [j(*LIFT, MOVE, BC), j(*LIFT, MOVE, "G1 Z5 F600", BM), j(*LIFT, MOVE, PA)]),
+        "only Z": (("z", 15.3), [j("G28 X Y", *UP, MOVE, BC), j("G28 X Y", *UP, MOVE, "G1 Z5 F600", BM), j("G28", *LIFT, MOVE, PA)]),
         "only Z, at 0.2": (("z", 0.2), [j(*LIFT, "G28 X Y", MOVE, BC), j(*LIFT, "G28 X Y", MOVE, "G1 Z5 F600", BM), j(*LIFT, "G28", "G1 Z10 F600", MOVE, PA)]),
     }
-    for name, ((homed, z), expected) in BEACON_CASES.items():
+    for name in BY_DIALOG:
+        (homed, z), expected = BEACON_CASES[name]
         P = start(b, homed=homed, toolhead_z=z, **beacon())
         got, asks = [], []
         open_dialog(P)
@@ -503,9 +569,9 @@ with sync_playwright() as p:
         ok("... Beacon's scripts, %s" % name, got == expected, got)
         homes = [("La stampante prima esegue l'homing." in a) for a in asks]
         ok("... «The printer homes first», %s" % name, homes == [("G28" in e) for e in expected], homes)
-        if name == "homed":
+        if name == "Z at 0.2":
             ok("... Beacon's questions", all(t in a for a, t in zip(asks, ("L'ugello tocca il centro del piatto, poi la sonda misura da sola.", "Klipper chiede la prova del foglio", "La sonda misura il centro del piatto 10 volte."))), asks)
-        if name == "XY only":
+        if name == "not homed":
             ok("... Beacon's paper with Z not homed: bring the nozzle near first", "prima avvicinalo al piatto a mano" in asks[1], asks[1])
         P.close()
 
@@ -535,6 +601,25 @@ with sync_playwright() as p:
     P = start(b, **eddy(low=0))
     open_dialog(P)
     ok("... position_min at 0: the touch is closed and says why", disabled(P, "[data-probe-start=touch]") and "position_min in [stepper_z] deve essere sotto 0, per esempio -1." in text(P, "[data-probe-step=touch]"), text(P, "[data-probe-step=touch]"))
+    P.close()
+
+    # no [stepper_z]: a delta keeps the lowest point in [printer], a generic_cartesian in the [carriage …] of the z axis
+    def without_z(low, sections, **kw):
+        k = eddy(tap=kw.pop("tap", 126.5), **kw)
+        k["sections"].update(dict(sections, stepper_z=None))
+        return k
+    for tag, sections, words in (("delta, -5", {"printer": {"minimum_z_position": -5}}, None),
+                                 ("delta, 0", {"printer": {"minimum_z_position": 0}}, "minimum_z_position in [printer] deve essere sotto 0, per esempio -1."),
+                                 ("carriage z, -1", {"carriage z": {"position_min": -1}}, None),
+                                 ("a carriage with axis: z, 0", {"carriage main": {"axis": "z", "position_min": 0}}, "position_min in [carriage main] deve essere sotto 0, per esempio -1.")):
+        P = start(b, **without_z(-1, sections))
+        open_dialog(P)
+        step = text(P, "[data-probe-step=touch]")
+        ok("... the touch, %s" % tag, disabled(P, "[data-probe-start=touch]") == bool(words) and (words in step if words else "sotto 0" not in step), step)
+        P.close()
+    P = start(b, homed="", **without_z(-1, {"carriage z": {"endstop_pin": "probe:z_virtual_endstop"}}, drive=False, scan=False, tap=0))
+    open_dialog(P); press(P, "coil"); script, said = take(P, "[data-probe-start=coil]")
+    ok("... a [carriage z] that homes on the probe: the coil step sends no move", script == "LDC_CALIBRATE_DRIVE_CURRENT CHIP=My_Eddy", script)
     P.close()
 
     P = start(b, homed="", **eddy(drive=False, scan=False, homes_z=True))
@@ -570,9 +655,25 @@ with sync_playwright() as p:
         "XY only": (("xy", 15.3), eddy_case(UNHOMED, ["G28", *UP, Z20, MOVE])),
         "not homed": (("", 15.3), eddy_case(UNHOMED, ["G28", *UP, Z20, MOVE])),
         "Z at 0.2": (("xyz", 0.2), eddy_case(HOMED_LOW, [*UP, Z20, MOVE])),
+        "only Z": (("z", 15.3), eddy_case(UNHOMED, ["G28", *UP, Z20, MOVE])),
         "only Z, at 0.2": (("z", 0.2), eddy_case([*LIFT, "G28", "G1 Z10 F600", MOVE], [*LIFT, "G28", Z20, MOVE])),
     }
-    for name, ((homed, z), expected) in EDDY_CASES.items():
+    # every combination of homed axes and height (with Z not homed, at both heights)
+    WHATS = {"cartographer": (CASES, ["scanPaper", "scanTouch", "touch", "verifyTouch", "verifyScan"]), "beacon": (BEACON_CASES, ["scanTouch", "scanPaper", "verifyScan"]),
+             "eddy": (EDDY_CASES, ["coil", "scanPaper", "scanTouch", "tap", "verifyScan"])}
+    P = start(b, **printer())
+    for kind, (cases, whats) in WHATS.items():
+        wrong = []
+        for name, ((homed, z), expected) in cases.items():
+            for height in ((z,) if "z" in homed else (15.3, 0.2)):
+                at = {"xy": "xy" in homed, "z": "z" in homed, "low": height < 10, "point": [150, 160], "model": "default", "from": None, "chip": "My_Eddy", "stuck": False}
+                got = P.pg.evaluate("([k, whats, at]) => whats.map((w) => probeScript(k, w, at).join('\\n'))", [kind, whats, at])
+                if got != expected: wrong.append((name, height, got))
+        ok("... every combination of homed axes and height, %s" % kind, not wrong, wrong)
+    P.close()
+
+    for name in BY_DIALOG:
+        (homed, z), expected = EDDY_CASES[name]
         P = start(b, homed=homed, toolhead_z=z, **eddy(tap=126.5))
         got, asks = [], []
         open_dialog(P)
@@ -584,7 +685,7 @@ with sync_playwright() as p:
         ok("... no search dialog for eddy's touch, %s" % name, search(P).count() == 0)
         homes = [("La stampante prima esegue l'homing." in a) for a in asks]
         ok("... «The printer homes first», eddy, %s" % name, homes == [("G28" in e) for e in expected], homes)
-        if name == "homed":
+        if name == "Z at 0.2":
             ok("... eddy's questions", all(t in a for a, t in zip(asks, ("Calibrare la corrente della bobina? | La sonda si ferma a 20 mm sopra il centro del piatto per pochi secondi.", "Klipper chiede la prova del foglio",
                "L'ugello tocca il centro del piatto, poi la sonda misura da sola.", "Calibrare il tocco? | L'ugello tocca il centro del piatto circa sette volte. Ugello e piatto devono essere puliti. Resta vicino alla stampante: se l'ugello continua a spingere sul piatto, usa l'arresto di emergenza.",
                "La sonda misura il centro del piatto 10 volte."))), asks)
@@ -605,7 +706,8 @@ with sync_playwright() as p:
     box.press("End"); box.press("Backspace"); box.press_sequentially("I")
     ok("... Beacon: a capital typed stays", box.input_value() == "PEI", box.input_value())
     box.fill("Plate A_2!")
-    press(P, "scan"); script, _ = take(P, "[data-probe-start=scan]")
+    press(P, "scan"); script, said = take(P, "[data-probe-start=scan]")
+    ok("... Beacon: a new name has no saved Z offset", "offset" not in said, said)
     ok("... and goes in the command; spaces and signs do not", script.endswith("MODEL_NAME=PlateA_2"), script)
     P.close()
 

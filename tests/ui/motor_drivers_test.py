@@ -77,13 +77,6 @@ def choose(P, name, query, v=None):
     done(P)
 def review(P): P.pg.locator("[data-drv-open-review]").click(); P.pg.locator("[data-drv-review]").wait_for(); P.idle()
 def changes(P): return [r.replace("\n", " | ") for r in P.pg.locator("[data-drv-change]").all_inner_texts()]
-# what sticks out of the card or the layer it is in, and what is cut
-STICKS = """(root) => { const out = []; const box = document.querySelector(root).getBoundingClientRect();
-  for (const el of document.querySelectorAll(root + ' *')) { const r = el.getBoundingClientRect(); if (!r.width || el.closest('svg')) continue;
-    if (r.right > box.right + 1 || r.left < box.left - 1) out.push('out ' + el.className);
-    if (el.scrollWidth > el.clientWidth + 1 && getComputedStyle(el).overflowX !== 'visible' && !el.matches('input, pre')) out.push('cut ' + el.className); }
-  if (document.documentElement.scrollWidth > document.documentElement.clientWidth) out.push('page scrolls sideways');
-  return out; }"""
 
 with sync_playwright() as p:
     b = p.chromium.launch()
@@ -280,6 +273,63 @@ with sync_playwright() as p:
         ok("... 320 px: the sheet too (%s)" % name, sticks == [], sticks)
         P.shot_vp(out + "/review_%s_320_light.png" % name, 700)
         P.close()
+
+    # A2: values that wait for SAVE_CONFIG (a probe's calibration) are not thrown away by the restart
+    P = start(b, 390, files={"printer.cfg": BODY}, motor_db=MOTORS, pending={"probe": {"z_offset": "1.2"}}, **printer())
+    choose(P, "stepper_x", "2504ac"); review(P); P.pg.locator("[data-drv-save]").click()
+    P.poll(lambda: "SAVE_CONFIG" in mock.gcode() or restarts(P)); P.idle()
+    ok("... something waits for SAVE_CONFIG: one SAVE_CONFIG, no restart, the sections in the file", mock.gcode().count("SAVE_CONFIG") == 1 and not restarts(P) and "[autotune_tmc stepper_x]" in cfg("printer.cfg"), (mock.gcode(), len(restarts(P)), cfg("printer.cfg")))
+    P.close()
+
+    # B3: while the files are written the sheet cannot be closed
+    P = start(b, 390, files={"printer.cfg": BODY}, motor_db=MOTORS, **printer())
+    choose(P, "stepper_x", "2504ac"); review(P)
+    held = []
+    P.pg.route("**/server/files/upload", lambda route: held.append(route))
+    P.pg.locator("[data-drv-save]").click(); P.poll(lambda: held)
+    sheet = P.pg.locator("[data-drv-review]")
+    closers = sheet.locator(".sheet-footer .oui-btn:not(.oui-btn--primary), .dialog-close")
+    locked = [closers.nth(i).is_disabled() for i in range(closers.count())]
+    P.pg.keyboard.press("Escape"); P.pg.mouse.click(5, 5); P.pg.wait_for_timeout(600)
+    ok("... while saving «Cancel», ✕, Escape and the tap beside do nothing", locked == [True, True] and sheet.count() == 1, (locked, sheet.count()))
+    for route in held: route.continue_()
+    P.poll(lambda: restarts(P) and sheet.count() == 0)
+    ok("... and the save goes on to the end", len(restarts(P)) == 1 and sheet.count() == 0)
+    P.close()
+
+    # B4: indented options are Klipper's options too; a deeper line continues the value above
+    hand = "[autotune_tmc stepper_x]\n  motor: ldo-42sth48-1684ac\n  tuning_goal: silent\n  extra: 1\n    voltage: 99\n  voltage: 24\n\n[printer]\nkinematics: corexy\n"
+    P = start(b, 390, files={"printer.cfg": hand}, motor_db=MOTORS, **printer({"autotune_tmc stepper_x": {"motor": "ldo-42sth48-1684ac", "voltage": 24, "tuning_goal": "silent"}}))
+    open_row(P, "stepper_x"); pick(P, "2504ac"); P.pg.locator("[data-drv-goal=auto]").click(); voltage(P, 48); done(P)
+    review(P); P.pg.locator("[data-drv-save]").click(); P.poll(lambda: restarts(P))
+    new = cfg("printer.cfg")
+    ok("... indented options are changed where they are, with their indentation", new.startswith("[autotune_tmc stepper_x]\n  motor: ldo-42sth48-2504ac\n  tuning_goal: auto\n  extra: 1\n    voltage: 99\n  voltage: 48\n\n"), repr(new))
+    P.close()
+
+    # B5: a TMC2240 with overvoltage_vth stops Klipper when the supply reaches it
+    P = start(b, 390, motor_db=MOTORS, **printer({"autotune_tmc extruder": {"motor": "ldo-36sth20-1004ahg", "voltage": 24, "overvoltage_vth": 24.8}}))
+    open_row(P, "extruder"); voltage(P, 25)
+    words = P.pg.locator("[data-drv-dialog]").inner_text()
+    ok("... 25 V over overvoltage_vth 24.8 is refused", "Con questo motore a 25 V e 0,6 A Klipper si fermerebbe." in words and P.pg.locator("[data-drv-done]").is_disabled(), words)
+    voltage(P, 24.8)
+    ok("... 24.8 V is not", not P.pg.locator("[data-drv-done]").is_disabled(), P.pg.locator("[data-drv-dialog]").inner_text())
+    P.close()
+
+    # B7: the plugin installed with the page open: Klipper restarts, the card asks for the motors again
+    P = start(b, 390, **printer())
+    mock.set(motor_db=MOTORS)
+    P.ctx.set_offline(True); P.pg.wait_for_timeout(6000); P.ctx.set_offline(False)
+    P.poll(lambda: card(P).count() == 1, 20000)
+    ok("... TMC Autotune installed with the page open: the card comes without a reload", card(P).count() == 1, len(asked(P)))
+    P.close()
+
+    # A3: a generic_cartesian homes X on its driver from [carriage x]; Klipper takes a space after the colon
+    P = start(b, 390, files={"printer.cfg": BODY}, motor_db=MOTORS, **printer({"stepper_x": {"rotation_distance": 40}, "carriage x": {"endstop_pin": "tmc5160_stepper_x: virtual_endstop", "homing_speed": 40}}))
+    choose(P, "stepper_x", "2504ac"); review(P)
+    c, lines = changes(P), P.pg.locator("[data-drv-lines]").inner_text()
+    ok("... an endstop in [carriage x]: its sensitivity goes in the new section, with that section's homing speed",
+       "sgt: 2" in lines.split("\n\n")[0] and "Homing senza endstop: X e Y | Non cambia: resta la sensibilità 2" in c and any(x.startswith("Velocità di homing di X e Y: 40 mm/s") for x in c), (c, lines))
+    P.close()
 
     b.close()
 

@@ -188,6 +188,24 @@ with sync_playwright() as p:
     ok("1.67: printing: «Salva» says to wait for the end, nothing written or restarted", wait_until(lambda: "Non durante una stampa" in P.pg.locator(".toast--action").inner_text()) and ["services/restart", "moonraker"] not in [list(a) for a in state()["actions"]] and state()["cfg"]["files"]["moonraker.conf"]["content"] is None)
     P.close()
 
+    # CRLF with a comment on the header: the section is found, not added a second time
+    mock.reset()
+    cfg = state()["cfg"]
+    cfg["files"]["moonraker.conf"]["content"] = "[server]\r\nport: 7125\r\n\r\n[timelapse] # mine\r\noutput_path: ~/printer_data/timelapse/\r\n"
+    mock.set(timelapse_on=True, cfg=cfg)
+    P = Page(b, mock, 390, 844)
+    CUR[0] = P
+    P.goto("files", 2200)
+    P.pg.locator('[data-files-section="timelapse"]').click()
+    sett = P.pg.locator(".timelapse-settings")
+    wait_until(lambda: sett.locator('[data-setting="autorender"]').count() == 1)
+    sett.locator('[data-setting="autorender"] [role=switch]').click()
+    sett.locator("[data-timelapse-save-btn]").click()
+    wait_until(lambda: "autorender" in (state()["cfg"]["files"]["moonraker.conf"]["content"] or ""), 8)
+    conf = state()["cfg"]["files"]["moonraker.conf"]["content"]
+    ok("a CRLF moonraker.conf with a comment on [timelapse]: written there, one section", conf.count("[timelapse]") == 1 and "autorender:" in conf, repr(conf))
+    P.close()
+
     # computer
     P = fresh(b, 1440, 900, timelapse_on=True)
     P.pg.locator('[data-files-section="timelapse"]').click()

@@ -339,6 +339,9 @@ def settings_now():
         if S["twist_y"]:
             out["axis_twist_compensation"].update(calibrate_start_y=30, calibrate_end_y=320, calibrate_x=175)
     for name, section in {**S["tmc"], **S["sections"]}.items():
+        if section is None:   # a printer without it (a delta has no [stepper_z])
+            out.pop(name, None)
+            continue
         out[name] = dict(out.get(name) or {}, **section)
     return out
 
