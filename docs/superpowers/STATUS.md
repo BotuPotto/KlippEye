@@ -3,10 +3,12 @@
 What is open, what the owner decided, what was never tried. The history of every change is in `CHANGELOG.md` and in the
 plans. Update this at the end of each piece of work, and take out what is closed.
 
-Last update: 24 December 2026, release 1.203.0, app 1.10.5. No plan is running.
+Last update: 25 December 2026, release 1.203.1, app 1.10.5. No plan is running.
 
 ## Waiting for the owner
 
+- His OK on how TMC Autotune and the scanning probes (Cartographer, Beacon, Klipper's eddy) would look: 13 mockups of 25
+  Dec, in the Claude Design canvas «KlippEye, TMC Autotune e sonde». No code before that. LED Effect stays out for now.
 - About 10 more judged prints with the new camera («How did the print go?»). Then the choice for the motion layer and the
   per-printer learning below.
 - How the monitor behaves with the current model (a trial since 1.135.0): ask after some prints. If it misses failures,
@@ -74,7 +76,7 @@ The optional tasks of `plans/2026-12-01-missing-features.md`:
 
 - The Raspberry: that KlippEye restarts by itself after an update with the printer idle; the install on a real Arch or
   Fedora; the panel of a plugin that sometimes needs a second open; the order of the cards carried over from an old phone
-  on two addresses.
+  on two addresses; 1.203.1 with the newest Moonraker (tried on a computer, with the real Moonraker of 24 Dec and nginx).
 - The plugins on a real printer: the words Shake&Tune writes in the console and the names of its graphs, Wobblescope's
   answers, the phase correction's verify sweep under a lowered speed limit (refused for now).
 - A phone: the dashboard inside the app (the simulated Android's web view stops at start with any page), the keyboard over
