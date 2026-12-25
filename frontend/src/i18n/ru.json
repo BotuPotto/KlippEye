@@ -3386,6 +3386,7 @@
  "{n} touches on the same spot, {when}": "Касаний в одной точке: {n}, {when}",
  "{n} measurements on the same spot, {when}": "Измерений в одной точке: {n}, {when}",
  "Calibrate the probe": "Калибровка зонда",
+ "probe step|Running": "Выполняется",
  "probe step|Done": "Готово",
  "To save": "Не сохранено",
  "The probe learns how far the bed is. Without paper: do the touch first.": "Зонд запоминает, на каком расстоянии стол. Без бумаги: сначала сделайте касание.",

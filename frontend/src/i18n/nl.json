@@ -3386,6 +3386,7 @@
  "{n} touches on the same spot, {when}": "{n} aanrakingen op dezelfde plek, {when}",
  "{n} measurements on the same spot, {when}": "{n} metingen op dezelfde plek, {when}",
  "Calibrate the probe": "Sonde kalibreren",
+ "probe step|Running": "Bezig",
  "probe step|Done": "Klaar",
  "To save": "Op te slaan",
  "The probe learns how far the bed is. Without paper: do the touch first.": "De sonde leert hoe ver het bed is. Zonder papier: doe eerst de aanraking.",

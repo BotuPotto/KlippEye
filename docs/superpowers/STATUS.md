@@ -79,8 +79,9 @@ The optional tasks of `plans/2026-12-01-missing-features.md`:
   on two addresses; 1.203.1 with the newest Moonraker (tried on a computer, with the real Moonraker of 24 Dec and nginx).
 - The plugins on a real printer: the words Shake&Tune writes in the console and the names of its graphs, Wobblescope's
   answers, the phase correction's verify sweep under a lowered speed limit (refused for now); the motor drivers card with TMC
-  Autotune installed (tried against the mock only: the plugin's file, the save, Klipper's start with what was written); the probe card with a real Cartographer (tried against
-  the mock and the plugin's own lines only: the scripts, the paper test, the search, the models' menu).
+  Autotune on a board (tried with the plugin's own file, and what it writes was given to the real Klipper with the real
+  plugin); the probe card with a real Cartographer (tried with the real plugin in the real Klipper, its board and the bed
+  made of software).
 - A phone: the dashboard inside the app (the simulated Android's web view stops at start with any page), the keyboard over
   the console's field, rotation and split screen during an update, the signer check on Android 9, 10 and 14, how «hold to
   cancel» and the shake of a wrong password look, whether a swipe can start on the Home camera (an iframe takes the touch),

@@ -3386,6 +3386,7 @@
  "{n} touches on the same spot, {when}": "Дотиків в одній точці: {n}, {when}",
  "{n} measurements on the same spot, {when}": "Вимірювань в одній точці: {n}, {when}",
  "Calibrate the probe": "Калібрування зонда",
+ "probe step|Running": "Виконується",
  "probe step|Done": "Готово",
  "To save": "Не збережено",
  "The probe learns how far the bed is. Without paper: do the touch first.": "Зонд запам'ятовує, на якій відстані стіл. Без паперу: спочатку зробіть дотик.",

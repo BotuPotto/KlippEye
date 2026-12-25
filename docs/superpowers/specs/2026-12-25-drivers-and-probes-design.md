@@ -87,8 +87,8 @@ One card, «Probe», for the first of these the printer has:
   current) and «Touch» (threshold; only when Klipper has `PROBE_EDDY_CURRENT_TAP_CALIBRATE`). «Never calibrated» where so.
 - Cartographer and Beacon keep several models (one per plate). With more than one, or with models and none loaded, a menu
   on the row uses another at once. At every start Cartographer's plugin loads only the model called `default`: with
-  another name nothing is loaded after a restart (`current_model: "none"`). The menu says so, the row says it under a model
-  that is not `default`, and with none loaded it says to choose one. «Calibrated» means a model in use.
+  another name nothing is loaded after a restart (`current_model: "none"`). The menu says so, the calibration dialog says it under
+  «Model name» while that name is not `default`, and with none loaded the row says to choose one. «Calibrated» means a model in use.
 - The last precision test: the range in mm, a verdict (up to 0.010 mm Good, which is Cartographer's own limit; up to 0.025
   Acceptable, what Klipper's guide asks at least; above, Poor), a bar with the two marks, how many measurements and when. It
   comes from the console through the backend, which keeps it (`tune_results.json`), so it is there after a reload and on
@@ -97,7 +97,7 @@ One card, «Probe», for the first of these the printer has:
 
 ### Calibrate
 
-A dialog with numbered steps, each with its state: Done, To do, To save.
+A dialog with numbered steps, each with its state: Done, To do, Running, To save.
 
 | | Step | Command | Before it |
 |---|---|---|---|

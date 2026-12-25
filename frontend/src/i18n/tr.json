@@ -3386,6 +3386,7 @@
  "{n} touches on the same spot, {when}": "Aynı noktada {n} dokunuş, {when}",
  "{n} measurements on the same spot, {when}": "Aynı noktada {n} ölçüm, {when}",
  "Calibrate the probe": "Probu kalibre et",
+ "probe step|Running": "Sürüyor",
  "probe step|Done": "Tamam",
  "To save": "Kaydedilecek",
  "The probe learns how far the bed is. Without paper: do the touch first.": "Prob, tablanın ne kadar uzakta olduğunu öğrenir. Kâğıtsız: önce dokunmayı yapın.",

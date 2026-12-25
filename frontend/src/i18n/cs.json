@@ -3386,6 +3386,7 @@
  "{n} touches on the same spot, {when}": "Dotyky na stejném místě: {n}, {when}",
  "{n} measurements on the same spot, {when}": "Měření na stejném místě: {n}, {when}",
  "Calibrate the probe": "Kalibrace sondy",
+ "probe step|Running": "Probíhá",
  "probe step|Done": "Hotovo",
  "To save": "K uložení",
  "The probe learns how far the bed is. Without paper: do the touch first.": "Sonda se naučí, jak daleko je podložka. Bez papíru: nejdřív proveďte dotyk.",

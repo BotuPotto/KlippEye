@@ -3386,6 +3386,7 @@
  "{n} touches on the same spot, {when}": "同じ点で{n}回タッチ、{when}",
  "{n} measurements on the same spot, {when}": "同じ点で{n}回測定、{when}",
  "Calibrate the probe": "プローブのキャリブレーション",
+ "probe step|Running": "実行中",
  "probe step|Done": "完了",
  "To save": "未保存",
  "The probe learns how far the bed is. Without paper: do the touch first.": "プローブがベッドまでの距離を覚えます。紙を使わない場合は、先にタッチを行ってください。",

@@ -75,7 +75,10 @@ with tempfile.TemporaryDirectory() as folder:
     check("... the same console read twice gives each result once", again == got, again)
     twin = dict(got[0], time=40.0)
     check("... the same range at another time is another result", store.merge(got + [twin]) == got + [twin], store.read())
-    check("... the last 20 are kept", len(store.merge([dict(got[0], time=100.0 + i) for i in range(30)])) == 20)
+    many = [dict(got[0], time=100.0 + i) for i in range(30)]
+    check("... the last 20 are kept", len(store.merge(many)) == 20)
+    twice = store.merge(many)
+    check("... what was trimmed does not come back at the next read", [one["time"] for one in twice] == [110.0 + i for i in range(20)], [one["time"] for one in twice])
 
 print("\n%d failure(s)" % len(FAILS) + (": " + ", ".join(FAILS) if FAILS else ""))
 sys.exit(1 if FAILS else 0)

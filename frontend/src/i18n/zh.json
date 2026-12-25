@@ -3386,6 +3386,7 @@
  "{n} touches on the same spot, {when}": "同一点触碰 {n} 次，{when}",
  "{n} measurements on the same spot, {when}": "同一点测量 {n} 次，{when}",
  "Calibrate the probe": "校准探针",
+ "probe step|Running": "进行中",
  "probe step|Done": "已完成",
  "To save": "待保存",
  "The probe learns how far the bed is. Without paper: do the touch first.": "探针学习热床的距离。不用纸张时，请先做触碰校准。",

@@ -73,8 +73,8 @@ function parseTouchRun(lines) {
   for (const raw of lines.join("\n").split("\n")) {
     const text = probeStrip(raw).replace(/^\/\/\s*/, "");
     let m;
-    if ((m = /^Starting touch calibration \(speed=([\d.]+), range=(\d+)-(\d+)\)/.exec(text))) {
-      run = { speed: Number(m[1]), from: Number(m[2]), to: Number(m[3]), limit: PROBE_LIMITS.good, checks: null, tries: [], promising: null, verified: null, done: null, failed: null, error: null };
+    if (/^Starting touch calibration \(/.test(text)) {
+      run = { limit: PROBE_LIMITS.good, checks: null, tries: [], promising: null, verified: null, done: null, failed: null, error: null };
       continue;
     }
     if (/^Klipper state:/.test(text)) run = null; // a restart or a shutdown: that search is gone
@@ -89,7 +89,7 @@ function parseTouchRun(lines) {
       if (failed) failed.ok = false;
       run.promising = null;
     } else if ((m = /^Threshold (\d+) verified: ([\d.]+)mm median range across (\d+)/.exec(text))) run.verified = { threshold: Number(m[1]), range: Number(m[2]), count: Number(m[3]) };
-    else if ((m = /^Calibration complete: threshold=(\d+), speed=([\d.]+)/.exec(text))) run.done = { threshold: Number(m[1]), speed: Number(m[2]) };
+    else if ((m = /^Calibration complete: threshold=(\d+)/.exec(text))) run.done = { threshold: Number(m[1]) };
     else if ((m = /^Failed to find reliable threshold in range (\d+)-(\d+)/.exec(text))) run.failed = { from: Number(m[1]), to: Number(m[2]) };
   }
   return run;
@@ -170,10 +170,10 @@ function ProbeSearch({ search, running, reason, onStop, onClose, onSave, onMore 
 }
 
 /** «Calibrate the probe»: the kind's steps, then «Save», then the model's name. */
-function ProbeCalibrate({ kind, ways, run, stopText, reason, hotend, touchMax, canSave, name, onName, onStart, onSave, onStop, onClose }) {
+function ProbeCalibrate({ kind, ways, run, running, stopText, reason, hotend, touchMax, canSave, name, onName, onStart, onSave, onStop, onClose }) {
   const [method, setMethod] = useState({});
   const badge = (way) =>
-    way.pending ? h("span", { className: "oui-badge oui-badge--info" }, tx("To save")) : way.current ? h("span", { className: "oui-badge oui-badge--ok" }, txc("probe step", "Done")) : h("span", { className: "oui-badge oui-badge--warn" }, tx("To do"));
+    running === way.id ? h("span", { className: "oui-badge" }, txc("probe step", "Running")) : way.pending ? h("span", { className: "oui-badge oui-badge--info" }, tx("To save")) : way.current ? h("span", { className: "oui-badge oui-badge--ok" }, txc("probe step", "Done")) : h("span", { className: "oui-badge oui-badge--warn" }, tx("To do"));
   const step = (id, number, title, state, ...children) =>
     h(
       "li",
@@ -237,6 +237,7 @@ function ProbeCalibrate({ kind, ways, run, stopText, reason, hotend, touchMax, c
         h("input", { type: "text", className: "probe-name__input", value: name, maxLength: 40, autoCapitalize: "off", autoComplete: "off", spellCheck: false, "data-probe-name": "1", onChange: (e) => onName(e.target.value.toLowerCase().replace(/[^a-z0-9_-]/g, "")) }),
         h(Icons.Forward, { size: 16 }),
       ),
+      name && name !== kind.defaultModel && h("div", { className: "oui-caption probe-lock" }, tx("Klipper loads «{name}» by itself. Any other model must be chosen here after each restart.", { name: kind.defaultModel })),
       reason && h("div", { className: "oui-caption probe-lock", "data-probe-lock": "1" }, reason),
       stopText && h(ProbeStop, { text: stopText, onStop }),
     ),
@@ -355,7 +356,7 @@ function ProbeCard({ capabilities, lockReason, homedAxes, hotend, z, busy, entri
         const current = said.current_model && said.current_model !== "none" ? said.current_model : null;
         const models = String(said.models || "").split(",").map((one) => one.trim()).filter(Boolean);
         const values = (current && (pending[way.section + current] || (probe[way.id] || {})[current])) || {};
-        return { ...way, current, models, values, pending: Object.keys(pending).some((key) => key.startsWith(way.section)) };
+        return { ...way, current, models, values, pending: Object.keys(pending).some((key) => key.startsWith(way.section) && pending[key]) }; // a removed section waits as null
       })
     : [];
   const calibrated = ways.some((way) => way.current);
@@ -381,8 +382,11 @@ function ProbeCard({ capabilities, lockReason, homedAxes, hotend, z, busy, entri
     if (sending.current) return;
     sending.current = true;
     try {
-      if (await refusedBusy()) return;
-      const since = { time: (entries || []).reduce((last, one) => Math.max(last, one.time || 0), 0), seq: consoleEchoSeq };
+      // the page's newest time may be older than lines it got live: Moonraker says its newest, else the page's
+      const [measuring, newest] = await Promise.all([refusedBusy(), fetchJson("/server/gcode_store?count=1").catch(() => null)]);
+      if (measuring) return;
+      const last = (((newest && newest.result) || {}).gcode_store || []).slice(-1)[0];
+      const since = { time: (last && last.time) || (entries || []).reduce((max, one) => Math.max(max, one.time || 0), 0), seq: consoleEchoSeq };
       setStopped(false);
       setSeen(false); // «Try up to» comes from the last search's dialog
       setRun({ step, since, answered: false, after: 0, error: "", closed: false });
@@ -426,7 +430,6 @@ function ProbeCard({ capabilities, lockReason, homedAxes, hotend, z, busy, entri
         { className: "drv-row__main" },
         h("span", { className: "drv-row__name" }, way.name()),
         h("span", { className: "oui-caption" }, way.current ? way.sub(way.values) : way.models.length ? tx("No model in use: choose one.") : tx("Never calibrated")),
-        way.current && way.current !== kind.defaultModel && h("span", { className: "oui-caption" }, tx("Klipper loads «{name}» by itself. Any other model must be chosen here after each restart.", { name: kind.defaultModel })),
       ),
       !guest && (way.models.length > 1 || (way.models.length > 0 && !way.current))
         ? h(DropdownSelect, {
@@ -458,7 +461,7 @@ function ProbeCard({ capabilities, lockReason, homedAxes, hotend, z, busy, entri
         h("button", { type: "button", className: cx("oui-btn", !calibrated && "oui-btn--primary"), disabled: Boolean(reason), "data-probe-open": "1", onClick: askFree(() => setDialog(true)) }, tx("Calibrate")),
         calibrated && h("button", { type: "button", className: "oui-btn", disabled: Boolean(reason), "data-probe-verify": "1", onClick: () => tap("verify", verifyWhat) }, tx("Verify")),
       ),
-    run && run.step === "verify" && run.error && h("div", { className: "set-field__error probe-error", "data-probe-error": "1" }, run.error),
+    run && run.error && !dialog && h("div", { className: "set-field__error probe-error", "data-probe-error": "1" }, run.error),
     !guest && reason && h("div", { className: "oui-caption probe-lock", "data-probe-lock": "1" }, reason),
     // on the body: a folded card would hide them
     !guest &&
@@ -475,6 +478,7 @@ function ProbeCard({ capabilities, lockReason, homedAxes, hotend, z, busy, entri
                 kind,
                 ways,
                 run,
+                running: active ? run && run.step : null,
                 reason,
                 hotend,
                 touchMax: probe.touchMax,

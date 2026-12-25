@@ -132,7 +132,7 @@ class Store:
         for kind in dict.fromkeys(one.get("kind") for one in found):  # per kind: what the console says again is not new, a repeat after others is
             if kind == "probe":  # 1.205.0: it has the console's time, which tells two equal runs apart
                 times = {one.get("time") for one in stored if one.get("kind") == kind}
-                added += [one for one in found if one.get("kind") == kind and one["time"] not in times][-KEEP:]
+                added += [one for one in [x for x in found if x.get("kind") == kind][-KEEP:] if one["time"] not in times]  # the last KEEP first: what the store trimmed stays out
                 continue
             have = [_key(one) for one in stored if one.get("kind") == kind]
             new = [one for one in found if one.get("kind") == kind]

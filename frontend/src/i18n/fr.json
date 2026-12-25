@@ -3386,6 +3386,7 @@
  "{n} touches on the same spot, {when}": "{n} contacts au même point, {when}",
  "{n} measurements on the same spot, {when}": "{n} mesures au même point, {when}",
  "Calibrate the probe": "Calibrer la sonde",
+ "probe step|Running": "En cours",
  "probe step|Done": "Faite",
  "To save": "À enregistrer",
  "The probe learns how far the bed is. Without paper: do the touch first.": "La sonde apprend à quelle distance se trouve le plateau. Sans papier : faites d'abord le contact.",

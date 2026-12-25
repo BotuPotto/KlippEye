@@ -219,7 +219,6 @@ function scanProbeFrom(settings, commands, limits) {
     kind: "cartographer",
     point,
     touchMax: Number((settings["cartographer touch"] || {}).unsafe_max_touch_temperature) || 150,
-    scan: models("cartographer scan_model ").map(([name]) => name),
     touch: Object.fromEntries(models("cartographer touch_model ").map(([name, section]) => [name, { threshold: section.threshold, speed: section.speed }])),
   };
 }

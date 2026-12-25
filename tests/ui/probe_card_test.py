@@ -2,7 +2,7 @@
 precision test, the dialog that calibrates it, the exact scripts it sends, the search for the touch threshold followed in
 the console, the locks and a guest.
 Usage: probe_card_test.py <html> <outdir> <port>"""
-import sys, os, json, time, urllib.request
+import sys, os, re, json, time, urllib.request
 from playwright.sync_api import sync_playwright
 from lib import *
 
@@ -79,6 +79,7 @@ STICKS = """(root) => { const out = []; const box = document.querySelector(root)
   if (document.documentElement.scrollWidth > document.documentElement.clientWidth) out.push('page scrolls sideways');
   return out; }"""
 
+HINT = "Klipper carica da solo «default». Un altro modello va scelto qui dopo ogni riavvio."
 PAPER = "CARTOGRAPHER_SCAN_CALIBRATE METHOD=manual MODEL=default"
 WITH_TOUCH = "CARTOGRAPHER_SCAN_CALIBRATE METHOD=touch MODEL=default"
 TOUCH = "CARTOGRAPHER_TOUCH_CALIBRATE MODEL=default"
@@ -118,7 +119,11 @@ with sync_playwright() as p:
     mock.set(carto=status(scan="pei", scans=["default", "pei"], touches=["default", "pei"]))
     P.pg.locator(".oui-menu__item[data-value=pei]").click(); P.idle()
     ok("... a change of model sends CARTOGRAPHER_SCAN_MODEL LOAD=…", sent(P) == ["CARTOGRAPHER_SCAN_MODEL LOAD=pei"], sent(P))
-    ok("... another model than default: to be chosen again after a restart", "Klipper carica da solo «default». Un altro modello va scelto qui dopo ogni riavvio." in text(P, "[data-probe-row=scan]"), text(P, "[data-probe-row=scan]"))
+    ok("... no hint about restarts on the rows", "dopo ogni riavvio" not in text(P, ".probe-card"), text(P, ".probe-card"))
+    open_dialog(P)
+    ok("... in the dialog, under a name that is not default: to be chosen again after a restart", HINT in text(P, "[data-probe-calibrate]"), text(P, "[data-probe-calibrate]"))
+    P.pg.locator("[data-probe-name]").fill("default")
+    ok("... and not under «default»", HINT not in text(P, "[data-probe-calibrate]"))
     P.close()
 
     P = start(b, **printer(status(None, None, ["pei"], [])))
@@ -206,6 +211,26 @@ with sync_playwright() as p:
     ok("... another start takes the words away", P.pg.locator("[data-probe-error]").count() == 0)
     P.close()
 
+    # a «!!» already in the console at the confirm, which the page has not read yet, is not this run's
+    P = start(b, **printer(level_busy_until=0.0, gcode_delay={"CARTOGRAPHER_TOUCH_CALIBRATE": 8}))
+    open_dialog(P); press(P, "touch")
+    full = re.compile(r"/server/gcode_store\?count=(?!1$)")
+    P.pg.route(full, lambda route: route.abort())
+    say("!! Nozzle temperature must be below 150C")
+    confirm(P); search(P).wait_for()
+    P.pg.unroute(full); P.pg.wait_for_timeout(4000)
+    ok("... an older «!!» read after the confirm is not this run's: the search stays", mode(P) == "running" and P.pg.locator("[data-probe-error]").count() == 0, (mode(P), P.pg.locator("[data-probe-error]").all_inner_texts()))
+    P.close()
+
+    # a section the plugin takes away waits with no value: nothing to save
+    P = start(b, pending={"cartographer touch_model default": None}, **printer(status(touch=None)))
+    open_dialog(P)
+    d = text(P, "[data-probe-step=touch]")
+    ok("... a removed section is not «Da salvare»", "Da fare" in d and "Da salvare" not in d and disabled(P, "[data-probe-calibrate] [data-probe-save]"), d)
+    closed = P.pg.locator("[data-probe-method=scanTouch]")
+    ok("... the closed method is dimmed", closed.evaluate("e => getComputedStyle(e).opacity") == "0.4", closed.evaluate("e => getComputedStyle(e).opacity"))
+    P.close()
+
     # the request ends in the 10 s timeout while Klipper goes on; a «!!» line comes later
     P = start(b, **printer(gcode_502=["CARTOGRAPHER_SCAN_CALIBRATE"]))
     open_dialog(P); press(P, "scan")
@@ -214,6 +239,7 @@ with sync_playwright() as p:
     mock.set(level_busy_until=0.0); confirm_btn.click(); P.poll(lambda: sent(P)); mock.set(level_busy_until=time.time() + 600)
     P.pg.wait_for_timeout(4000)
     ok("... a timeout is not the end: the step stays locked while Klipper is busy, with the stop button", disabled(P, "[data-probe-start=scan]") and P.pg.locator("[data-probe-calibrate] [data-probe-stop]").count() == 1 and "Resta vicino alla stampante." in text(P, "[data-probe-calibrate]"), text(P, "[data-probe-calibrate]"))
+    ok("... the step that runs says «In corso»", "In corso" in text(P, "[data-probe-step=scan]") and "Da fare" not in text(P, "[data-probe-step=scan]"), text(P, "[data-probe-step=scan]"))
     say("!! Must home x and y before calibration")
     P.poll(lambda: P.pg.locator("[data-probe-step=scan] [data-probe-error]").count() == 1)
     mock.set(level_busy_until=0.0)
@@ -277,6 +303,16 @@ with sync_playwright() as p:
     ok("... «Try up to» asks and sends START and MAX", sent(P)[-1] == TOUCH + " START=1200 MAX=1800", sent(P))
     P.close()
 
+    # «Try up to» refused, the calibration dialog not open (a second device): the card says why
+    P = start(b, **printer(level_busy_until=time.time() + 600, gcode_fail={"CARTOGRAPHER_TOUCH_CALIBRATE": "Nozzle temperature must be below 150C"}))
+    say(*START); search(P).wait_for(timeout=15000)
+    say(*NOT_FOUND[1:]); mock.set(level_busy_until=0.0)
+    P.poll(lambda: mode(P) == "failed", 20000); P.pg.wait_for_timeout(3500)
+    P.pg.locator("[data-probe-more]").click(); P.pg.locator(".confirm-card").wait_for(); P.idle()
+    confirm(P); P.idle()
+    ok("... a refusal with no calibration dialog open shows on the card", card(P).locator("[data-probe-error]").count() == 1 and "Nozzle temperature must be below 150C" in text(P, ".probe-card"), text(P, ".probe-card"))
+    P.close()
+
     # «!!» in the middle of the search, and a restart of Klipper: the dialog goes
     P = start(b, **printer(level_busy_until=time.time() + 600))
     say(*START, *screen((500, "0.128"))); search(P).wait_for(timeout=15000)
@@ -301,14 +337,14 @@ with sync_playwright() as p:
     P = start(b, **printer())
     def parse(lines): return P.pg.evaluate("(l) => parseTouchRun(l)", lines)
     r = parse(FOUND)
-    ok("... parse: a good search", r["from"] == 500 and r["to"] == 5000 and r["speed"] == 2 and r["limit"] == 0.01 and r["checks"] == 10 and len(r["tries"]) == 8 and r["tries"][-1] == {"threshold": 1158, "range": 0.006, "ok": True}
-       and r["verified"] == {"threshold": 1158, "range": 0.011, "count": 10} and r["done"] == {"threshold": 1158, "speed": 2} and r["failed"] is None and r["error"] is None, r)
+    ok("... parse: a good search", r["limit"] == 0.01 and r["checks"] == 10 and len(r["tries"]) == 8 and r["tries"][-1] == {"threshold": 1158, "range": 0.006, "ok": True}
+       and r["verified"] == {"threshold": 1158, "range": 0.011, "count": 10} and r["done"] == {"threshold": 1158} and r["failed"] is None and r["error"] is None, r)
     r = parse(NOISY)
     ok("... parse: a noisy threshold has no column; one that fails the check is not good, the next one is", [(t["threshold"], t["ok"]) for t in r["tries"]] == [(500, False), (550, False), (1060, False), (1272, True)] and r["done"]["threshold"] == 1272, r)
     r = parse(NOT_FOUND)
     ok("... parse: inf is no number; not found", r["tries"][1] == {"threshold": 550, "range": None, "ok": False} and r["failed"] == {"from": 500, "to": 1200} and r["done"] is None, r)
     r = parse(FOUND + NOT_FOUND)
-    ok("... parse: of two searches the last", r["to"] == 1200 and r["done"] is None, r)
+    ok("... parse: of two searches the last", r["failed"] == {"from": 500, "to": 1200} and r["done"] is None, r)
     r = parse(["// " + line for line in START] + ["!! Must home x and y"])
     ok("... parse: «!!» after the start, «// » accepted", r["error"] == "Must home x and y", r)
     ok("... parse: no start, no search", parse(screen((500, "0.1"))) is None)

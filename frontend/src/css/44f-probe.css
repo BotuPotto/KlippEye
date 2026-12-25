@@ -26,6 +26,7 @@
 .probe-step__head { display: flex; align-items: center; justify-content: space-between; gap: 8px; min-height: 28px; }
 .probe-step__row { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; }
 .probe-step__go { margin-left: auto; }
+.probe-step__row .oui-segmented > button:disabled { opacity: 0.4; pointer-events: none; }
 .probe-tick { display: flex; align-items: center; gap: 8px; font-size: 13px; color: var(--oui-warn); }
 .probe-tick > svg { flex-shrink: 0; }
 .probe-tick.is-ok { color: var(--oui-ok); }
