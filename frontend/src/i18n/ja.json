@@ -3416,5 +3416,21 @@
  "Verify the probe?": "プローブを検証しますか？",
  "The nozzle touches the middle of the bed 5 times.": "ノズルがベッド中央に5回触れます。",
  "The probe measures the middle of the bed 10 times.": "プローブがベッド中央を10回測定します。",
- "The nozzle starts from the height it has now: bring it near the bed by hand first.": "ノズルは現在の高さから始まります。先に手でベッドに近づけてください。"
+ "The nozzle starts from the height it has now: bring it near the bed by hand first.": "ノズルは現在の高さから始まります。先に手でベッドに近づけてください。",
+ "Contact": "コンタクト",
+ "Coil current": "コイル電流",
+ "A few seconds, with the probe 20 mm from the bed.": "プローブをベッドから 20 mm にして、数秒で終わります。",
+ "With paper the first time, then with touch too.": "最初は紙で行い、その後はタッチでもできます。",
+ "Three tries in a row: guess, refine, verify.": "続けて 3 回試します：推定、調整、確認。",
+ "After each step Klipper saves and restarts.": "各ステップの後、Klipper は保存して再起動します。",
+ "Current {n}, calibrated": "電流 {n}、キャリブレーション済み",
+ "Threshold {n}": "しきい値 {n}",
+ "Put the toolhead by hand over the middle of the bed, about 20 mm up.": "ツールヘッドを手でベッド中央の上、約 20 mm の位置に動かしてください。",
+ "This printer homes Z with this probe: the first scan needs a few commands typed by hand. They are in Klipper's guide on eddy probes.": "このプリンターはこのプローブで Z のホーミングをします。最初のスキャンには、手で入力するコマンドがいくつか必要です。Klipper の渦電流プローブのガイドに載っています。",
+ "The probe learns how far the bed is. With contact it does it alone, without paper.": "プローブがベッドまでの距離を覚えます。コンタクトなら紙なしで自動で行います。",
+ "Writes the calibration in printer.cfg and restarts Klipper.": "キャリブレーションを printer.cfg に書き込み、Klipper を再起動します。",
+ "Calibrate the coil current?": "コイル電流をキャリブレーションしますか？",
+ "The probe stops 20 mm above the middle of the bed for a few seconds.": "プローブがベッド中央の 20 mm 上で数秒止まります。",
+ "The nozzle touches the middle of the bed about seven times. Nozzle and bed must be clean. Stay near the printer: if the nozzle keeps pushing on the bed, use the emergency stop.": "ノズルがベッド中央に約 7 回触れます。ノズルとベッドは清掃しておいてください。プリンターのそばにいてください。ノズルがベッドを押し続ける場合は、緊急停止を使ってください。",
+ "position_min in [stepper_z] must be below 0, for example -1.": "[stepper_z] の position_min は 0 より小さくする必要があります（例：-1）。"
 }

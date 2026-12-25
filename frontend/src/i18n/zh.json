@@ -3416,5 +3416,21 @@
  "Verify the probe?": "验证探针？",
  "The nozzle touches the middle of the bed 5 times.": "喷嘴触碰热床中央 5 次。",
  "The probe measures the middle of the bed 10 times.": "探针测量热床中央 10 次。",
- "The nozzle starts from the height it has now: bring it near the bed by hand first.": "喷嘴从当前高度开始：请先手动将它靠近热床。"
+ "The nozzle starts from the height it has now: bring it near the bed by hand first.": "喷嘴从当前高度开始：请先手动将它靠近热床。",
+ "Contact": "接触",
+ "Coil current": "线圈电流",
+ "A few seconds, with the probe 20 mm from the bed.": "探针距热床 20 mm，几秒即可完成。",
+ "With paper the first time, then with touch too.": "第一次用纸张，之后也可以用触碰。",
+ "Three tries in a row: guess, refine, verify.": "连续三次尝试：估算、细化、验证。",
+ "After each step Klipper saves and restarts.": "每一步之后，Klipper 都会保存并重启。",
+ "Current {n}, calibrated": "电流 {n}，已校准",
+ "Threshold {n}": "阈值 {n}",
+ "Put the toolhead by hand over the middle of the bed, about 20 mm up.": "用手将打印头移到热床中央上方约 20 mm 处。",
+ "This printer homes Z with this probe: the first scan needs a few commands typed by hand. They are in Klipper's guide on eddy probes.": "这台打印机用此探针对 Z 轴归位：首次扫描需要手动输入几条命令。这些命令见 Klipper 的涡流探针指南。",
+ "The probe learns how far the bed is. With contact it does it alone, without paper.": "探针学习热床的距离。使用接触方式时，无需纸张即可自动完成。",
+ "Writes the calibration in printer.cfg and restarts Klipper.": "将校准结果写入 printer.cfg 并重启 Klipper。",
+ "Calibrate the coil current?": "校准线圈电流？",
+ "The probe stops 20 mm above the middle of the bed for a few seconds.": "探针将在热床中央上方 20 mm 处停留几秒。",
+ "The nozzle touches the middle of the bed about seven times. Nozzle and bed must be clean. Stay near the printer: if the nozzle keeps pushing on the bed, use the emergency stop.": "喷嘴将触碰热床中央约七次。喷嘴和热床必须干净。请留在打印机旁：如果喷嘴持续顶住热床，请使用紧急停止。",
+ "position_min in [stepper_z] must be below 0, for example -1.": "[stepper_z] 中的 position_min 必须小于 0，例如 -1。"
 }

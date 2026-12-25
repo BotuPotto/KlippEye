@@ -1,5 +1,13 @@
 # Changelog
 
+## 1.206.0
+
+The **Probe** card now works with Beacon and with Klipper's own eddy current probes, so you can calibrate them from the dashboard too.
+
+With Beacon, «Calibrate» runs the scan with contact or with paper and saves it. With several models, a menu on the card uses another one.
+
+With an eddy probe it goes through the coil current, the scan and the touch. Klipper has to restart after each one, so the step's button turns into «Save and restart». If the probe is also the Z endstop, the card says what has to be done by hand the first time.
+
 ## 1.205.0
 
 A new card, **Probe**, for printers with a Cartographer. It is on the Control page on a phone and on the Calibration page on a computer. It shows the scan and the touch, their models, and how precise the last test was.

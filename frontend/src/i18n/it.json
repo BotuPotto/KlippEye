@@ -3416,5 +3416,21 @@
  "Verify the probe?": "Verificare la sonda?",
  "The nozzle touches the middle of the bed 5 times.": "L'ugello tocca il centro del piatto 5 volte.",
  "The probe measures the middle of the bed 10 times.": "La sonda misura il centro del piatto 10 volte.",
- "The nozzle starts from the height it has now: bring it near the bed by hand first.": "L'ugello parte dall'altezza che ha adesso: prima avvicinalo al piatto a mano."
+ "The nozzle starts from the height it has now: bring it near the bed by hand first.": "L'ugello parte dall'altezza che ha adesso: prima avvicinalo al piatto a mano.",
+ "Contact": "Contatto",
+ "Coil current": "Corrente della bobina",
+ "A few seconds, with the probe 20 mm from the bed.": "Pochi secondi, con la sonda a 20 mm dal piatto.",
+ "With paper the first time, then with touch too.": "Con il foglio la prima volta, poi anche con il tocco.",
+ "Three tries in a row: guess, refine, verify.": "Tre prove di fila: stima, affina, verifica.",
+ "After each step Klipper saves and restarts.": "A ogni passo Klipper salva e si riavvia.",
+ "Current {n}, calibrated": "Corrente {n}, calibrata",
+ "Threshold {n}": "Soglia {n}",
+ "Put the toolhead by hand over the middle of the bed, about 20 mm up.": "Porta a mano la testina sopra il centro del piatto, a circa 20 mm.",
+ "This printer homes Z with this probe: the first scan needs a few commands typed by hand. They are in Klipper's guide on eddy probes.": "Questa stampante fa l'homing di Z con questa sonda: la prima scansione chiede qualche comando scritto a mano. Sono nella guida di Klipper sulle sonde eddy.",
+ "The probe learns how far the bed is. With contact it does it alone, without paper.": "La sonda impara a che distanza è il piatto. Con il contatto fa da sola, senza foglio.",
+ "Writes the calibration in printer.cfg and restarts Klipper.": "Scrive la calibrazione in printer.cfg e riavvia Klipper.",
+ "Calibrate the coil current?": "Calibrare la corrente della bobina?",
+ "The probe stops 20 mm above the middle of the bed for a few seconds.": "La sonda si ferma a 20 mm sopra il centro del piatto per pochi secondi.",
+ "The nozzle touches the middle of the bed about seven times. Nozzle and bed must be clean. Stay near the printer: if the nozzle keeps pushing on the bed, use the emergency stop.": "L'ugello tocca il centro del piatto circa sette volte. Ugello e piatto devono essere puliti. Resta vicino alla stampante: se l'ugello continua a spingere sul piatto, usa l'arresto di emergenza.",
+ "position_min in [stepper_z] must be below 0, for example -1.": "position_min in [stepper_z] deve essere sotto 0, per esempio -1."
 }

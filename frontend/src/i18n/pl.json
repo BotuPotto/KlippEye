@@ -3416,5 +3416,21 @@
  "Verify the probe?": "Sprawdzić sondę?",
  "The nozzle touches the middle of the bed 5 times.": "Dysza dotyka środka stołu 5 razy.",
  "The probe measures the middle of the bed 10 times.": "Sonda mierzy środek stołu 10 razy.",
- "The nozzle starts from the height it has now: bring it near the bed by hand first.": "Dysza startuje z obecnej wysokości: najpierw ręcznie zbliż ją do stołu."
+ "The nozzle starts from the height it has now: bring it near the bed by hand first.": "Dysza startuje z obecnej wysokości: najpierw ręcznie zbliż ją do stołu.",
+ "Contact": "Kontakt",
+ "Coil current": "Prąd cewki",
+ "A few seconds, with the probe 20 mm from the bed.": "Kilka sekund, z sondą 20 mm od stołu.",
+ "With paper the first time, then with touch too.": "Za pierwszym razem z kartką, potem także dotykiem.",
+ "Three tries in a row: guess, refine, verify.": "Trzy próby z rzędu: oszacowanie, doprecyzowanie, sprawdzenie.",
+ "After each step Klipper saves and restarts.": "Po każdym kroku Klipper zapisuje i restartuje się.",
+ "Current {n}, calibrated": "Prąd {n}, skalibrowano",
+ "Threshold {n}": "Próg {n}",
+ "Put the toolhead by hand over the middle of the bed, about 20 mm up.": "Ustaw ręcznie głowicę nad środkiem stołu, na wysokości około 20 mm.",
+ "This printer homes Z with this probe: the first scan needs a few commands typed by hand. They are in Klipper's guide on eddy probes.": "Ta drukarka bazuje oś Z tą sondą: pierwszy skan wymaga kilku poleceń wpisanych ręcznie. Znajdziesz je w poradniku Klippera o sondach eddy.",
+ "The probe learns how far the bed is. With contact it does it alone, without paper.": "Sonda uczy się, jak daleko jest stół. Z kontaktem robi to sama, bez kartki.",
+ "Writes the calibration in printer.cfg and restarts Klipper.": "Zapisuje kalibrację w printer.cfg i restartuje Klippera.",
+ "Calibrate the coil current?": "Skalibrować prąd cewki?",
+ "The probe stops 20 mm above the middle of the bed for a few seconds.": "Sonda zatrzymuje się na kilka sekund 20 mm nad środkiem stołu.",
+ "The nozzle touches the middle of the bed about seven times. Nozzle and bed must be clean. Stay near the printer: if the nozzle keeps pushing on the bed, use the emergency stop.": "Dysza dotyka środka stołu około siedmiu razy. Dysza i stół muszą być czyste. Zostań przy drukarce: jeśli dysza dalej naciska na stół, użyj zatrzymania awaryjnego.",
+ "position_min in [stepper_z] must be below 0, for example -1.": "position_min w [stepper_z] musi być poniżej 0, na przykład -1."
 }

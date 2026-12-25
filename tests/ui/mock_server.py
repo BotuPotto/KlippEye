@@ -138,6 +138,8 @@ def default_state():
         "tmc_live": {},             # 1.204.0: {"tmc2240 extruder": {"run_current": .., "temperature": ..}}
         "sections": {},             # 1.205.0: more settings sections (lower case), merged like "tmc"
         "carto": None,              # 1.205.0: Cartographer's status object (None: not there); add its commands to extra_commands
+        "beacon": None,             # 1.206.0: Beacon's status object (None: not there); add its commands to extra_commands
+        "raw_sections": {},         # 1.206.0: more sections of configfile.config, as written; an eddy probe's is an object too
         "toolhead_z": 15.3,         # 1.205.0: the height the toolhead says
         "gcode_502": [],            # 1.205.0: commands (first word) the proxy gives up on after 10 s while Klipper goes on
         "motor_db": None,           # 1.204.0: TMC Autotune's motors (None: the plugin is not installed)
@@ -402,6 +404,9 @@ def status_for(keys, fields=None):
         elif k == "cartographer":
             if S["carto"] is not None:
                 st[k] = S["carto"]
+        elif k == "beacon":
+            if S["beacon"] is not None:
+                st[k] = S["beacon"]
         elif k == "manual_probe":
             st[k] = dict(S["mp"])
         elif k == "bed_screws":
@@ -443,7 +448,7 @@ def status_for(keys, fields=None):
         elif k == "configfile":
             if S["caps_down"]:
                 continue
-            full = {"config": dict(CONFIG, **S["tmc_config"]), "settings": settings_now(), "save_config_pending": bool(S["pending"]), "save_config_pending_items": S["pending"]}
+            full = {"config": dict(CONFIG, **S["tmc_config"], **S["raw_sections"]), "settings": settings_now(), "save_config_pending": bool(S["pending"]), "save_config_pending_items": S["pending"]}
             if S["config_warnings"] is not None: full["warnings"] = S["config_warnings"]
             st[k] = {f: full[f] for f in fields["configfile"] if f in full} if fields and fields.get("configfile") else full
         elif k == "probe":
@@ -619,7 +624,8 @@ def obj_list():
     return jsonify(result={"objects": OBJECTS + [name for name in S["tmc"] if name.startswith("tmc")] + (["neopixel STRIP", "output_pin caselight", "output_pin beeper"] if S.get("extra_lights") else []) + (["output_pin chamber_heater_relay", "output_pin psu_enabled", "pca9632 status"] if S.get("odd_pins") else []) + (EXTRA_TEMPS if S.get("extra_temps") else []) + (MORE_FANS if S["more_fans"] else []) + (list(SPACED_TEMPS) if S["spaced_temps"] else [])
                            + (["output_pin relay", "output_pin _secret", "filament_switch_sensor runout", "filament_motion_sensor encoder"] if S.get("extra_devices") else [])
                            + (["gcode_macro TIMELAPSE_TAKE_FRAME"] if S.get("timelapse_on") and S.get("timelapse_macro") else [])
-                           + (["AFC", "AFC_BoxTurtle Turtle_1", "AFC_hub Turtle_1"] + [("AFC_lane " if n == "lane4" else "AFC_stepper ") + n for n in (S.get("afc_lanes") or {})] if S.get("afc") else [])})
+                           + (["AFC", "AFC_BoxTurtle Turtle_1", "AFC_hub Turtle_1"] + [("AFC_lane " if n == "lane4" else "AFC_stepper ") + n for n in (S.get("afc_lanes") or {})] if S.get("afc") else [])
+                           + [name for name in S["raw_sections"] if name.startswith("probe_eddy_current ")]})
 @app.route("/machine/device_power/devices")
 def power_devices():
     if not S["power_on"]: return jsonify(error={"code": 404, "message": "Not Found"}), 404

@@ -205,22 +205,55 @@ function ownMotorsFrom(settings) {
     });
 }
 
-/** 1.205.0: the scanning probe the Probe card (44f) sets up, or null: its kind, where on the bed it is tried (as Klipper picks
- *  it: the bed mesh's zero reference, else the middle of the mesh, else of the axes), and what printer.cfg says of its models. */
-function scanProbeFrom(settings, commands, limits) {
-  if (!settings.cartographer || !("CARTOGRAPHER_TOUCH_CALIBRATE" in commands)) return null;
+/** 1.205.0: the scanning probe the Probe card (44f) sets up, or null: its kind, the first of Cartographer, Beacon and Klipper's
+ *  eddy probe (1.206.0) the printer has; where on the bed it is tried (as Klipper picks it: the bed mesh's zero reference, else
+ *  the middle of the mesh, else of the axes); and what printer.cfg says of it. An eddy probe's name is the object's, in its
+ *  own case. */
+function scanProbeFrom(settings, commands, limits, objects) {
+  const eddy = objects.find((one) => one.startsWith("probe_eddy_current "));
+  const kind =
+    settings.cartographer && "CARTOGRAPHER_TOUCH_CALIBRATE" in commands ? "cartographer" : settings.beacon && "BEACON_CALIBRATE" in commands ? "beacon" : eddy && "PROBE_EDDY_CURRENT_CALIBRATE" in commands ? "eddy" : null;
+  if (!kind) return null;
   const mesh = settings.bed_mesh || {};
   const pair = (value) => (Array.isArray(value) ? value : String(value || "").split(",")).map((n) => Number.parseFloat(n));
   const zero = pair(mesh.zero_reference_position);
   const corners = [pair(mesh.mesh_min), pair(mesh.mesh_max)];
   const point = [0, 1].map((i) => (Number.isFinite(zero[i]) ? zero[i] : Number.isFinite(corners[0][i] + corners[1][i]) ? (corners[0][i] + corners[1][i]) / 2 : (limits["XY"[i]][0] + limits["XY"[i]][1]) / 2));
   const models = (prefix) => Object.keys(settings).filter((key) => key.startsWith(prefix)).map((key) => [key.slice(prefix.length), settings[key]]);
+  if (kind === "cartographer")
+    return {
+      kind,
+      point,
+      defaultModel: "default", // the only one the plugin loads by itself
+      touchMax: Number((settings["cartographer touch"] || {}).unsafe_max_touch_temperature) || 150,
+      touch: Object.fromEntries(models("cartographer touch_model ").map(([name, section]) => [name, { threshold: section.threshold, speed: section.speed }])),
+    };
+  if (kind === "beacon")
+    return {
+      kind,
+      point,
+      defaultModel: String(settings.beacon.default_model_name || "default"),
+      touchMax: Number(settings.beacon.contact_max_hotend_temperature) || 180,
+      scan: models("beacon model ").map(([name]) => name), // lower case: all a guest, who cannot read `config`, has
+    };
+  const section = settings[eddy.toLowerCase()] || {};
   return {
-    kind: "cartographer",
+    kind,
     point,
-    touchMax: Number((settings["cartographer touch"] || {}).unsafe_max_touch_temperature) || 150,
-    touch: Object.fromEntries(models("cartographer touch_model ").map(([name, section]) => [name, { threshold: section.threshold, speed: section.speed }])),
+    section: eddy,
+    chip: eddy.split(/\s+/).pop(),
+    calibrated: section.calibrate !== undefined,
+    drive: Number(section.reg_drive_current) || 15,
+    tap: Number(section.tap_threshold) || 0,
+    canTap: "PROBE_EDDY_CURRENT_TAP_CALIBRATE" in commands,
+    homesZ: homesZOnProbe(settings),
+    belowZero: Number((settings.stepper_z || {}).position_min) < 0, // the nozzle must be able to press on the bed
   };
+}
+
+/** Z is homed on the probe ("probe:z_virtual_endstop") or on a physical switch. */
+function homesZOnProbe(settings) {
+  return String((settings.stepper_z && settings.stepper_z.endstop_pin) || "").replace(/\s+/g, "").includes("probe:z_virtual_endstop");
 }
 
 /**
@@ -232,9 +265,7 @@ function deriveCapabilities(configfile, commands, toolhead) {
   const hasSection = (name) => name in settings;
   const registered = (name) => name in commands;
 
-  // Z is homed on the probe ("probe:z_virtual_endstop") or on a physical switch.
-  const endstopPin = String((settings.stepper_z && settings.stepper_z.endstop_pin) || "").replace(/\s+/g, "");
-  const zHomesOnProbe = endstopPin.includes("probe:z_virtual_endstop");
+  const zHomesOnProbe = homesZOnProbe(settings);
 
   // Cartographer registers the twist command even without [axis_twist_compensation], where it only prints a reminder.
   const cartographerTwist = registered(CARTOGRAPHER_TWIST_COMMAND);
@@ -276,7 +307,6 @@ function deriveCapabilities(configfile, commands, toolhead) {
     phaseCorrection: hasSection("phase_correction"), // 1.177.0: the klipper-phase-correction plugin
     phaseSteppers: hasSection("phase_correction") ? String(settings.phase_correction.steppers || "stepper_x,stepper_y").split(/[\s,]+/).filter(Boolean) : [],
     ownMotors: ownMotorsFrom(settings),
-    scanProbe: scanProbeFrom(settings, commands, axisLimitsFrom(toolhead)),
     bedScrews: hasSection("bed_screws") && registered("BED_SCREWS_ADJUST"),
     bedScrewLayout: screwLayoutOf(settings.bed_screws),
     tune: tuneDefaultsFrom(settings),
@@ -314,7 +344,7 @@ function shaperMeasureDefaults(section) {
 async function loadCapabilities() {
   try {
     const [configfile, commands, objects, status] = await Promise.all([moonraker.configfile("settings"), moonraker.gcodeCommands(), moonraker.objectsList().catch(() => []), moonraker.queryObjects("toolhead=axis_minimum,axis_maximum")]);
-    return Object.keys(configfile.settings || {}).length === 0 ? null : { ...deriveCapabilities(configfile, commands, status.toolhead || {}), ...deriveParts(configfile, commands, objects), drivers: driversFrom(configfile.settings, objects) };
+    return Object.keys(configfile.settings || {}).length === 0 ? null : { ...deriveCapabilities(configfile, commands, status.toolhead || {}), ...deriveParts(configfile, commands, objects), drivers: driversFrom(configfile.settings, objects), scanProbe: scanProbeFrom(configfile.settings, commands, axisLimitsFrom(status.toolhead || {}), objects) };
   } catch (error) {
     return null;
   }

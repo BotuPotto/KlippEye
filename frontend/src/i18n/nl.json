@@ -3416,5 +3416,21 @@
  "Verify the probe?": "Sonde controleren?",
  "The nozzle touches the middle of the bed 5 times.": "De nozzle raakt het midden van het bed 5 keer.",
  "The probe measures the middle of the bed 10 times.": "De sonde meet het midden van het bed 10 keer.",
- "The nozzle starts from the height it has now: bring it near the bed by hand first.": "De nozzle start vanaf de hoogte die hij nu heeft: breng hem eerst met de hand dicht bij het bed."
+ "The nozzle starts from the height it has now: bring it near the bed by hand first.": "De nozzle start vanaf de hoogte die hij nu heeft: breng hem eerst met de hand dicht bij het bed.",
+ "Contact": "Contact",
+ "Coil current": "Spoelstroom",
+ "A few seconds, with the probe 20 mm from the bed.": "Een paar seconden, met de sonde 20 mm van het bed.",
+ "With paper the first time, then with touch too.": "De eerste keer met papier, daarna ook met aanraking.",
+ "Three tries in a row: guess, refine, verify.": "Drie pogingen na elkaar: schatten, verfijnen, controleren.",
+ "After each step Klipper saves and restarts.": "Na elke stap slaat Klipper op en herstart.",
+ "Current {n}, calibrated": "Stroom {n}, gekalibreerd",
+ "Threshold {n}": "Drempel {n}",
+ "Put the toolhead by hand over the middle of the bed, about 20 mm up.": "Zet de printkop met de hand boven het midden van het bed, ongeveer 20 mm hoog.",
+ "This printer homes Z with this probe: the first scan needs a few commands typed by hand. They are in Klipper's guide on eddy probes.": "Deze printer homet Z met deze sonde: voor de eerste scan moet je een paar commando's met de hand typen. Ze staan in Klippers handleiding over eddy-sondes.",
+ "The probe learns how far the bed is. With contact it does it alone, without paper.": "De sonde leert hoe ver het bed is. Met contact doet hij dat zelf, zonder papier.",
+ "Writes the calibration in printer.cfg and restarts Klipper.": "Schrijft de kalibratie in printer.cfg en herstart Klipper.",
+ "Calibrate the coil current?": "Spoelstroom kalibreren?",
+ "The probe stops 20 mm above the middle of the bed for a few seconds.": "De sonde stopt een paar seconden 20 mm boven het midden van het bed.",
+ "The nozzle touches the middle of the bed about seven times. Nozzle and bed must be clean. Stay near the printer: if the nozzle keeps pushing on the bed, use the emergency stop.": "De nozzle raakt het midden van het bed ongeveer zeven keer. Nozzle en bed moeten schoon zijn. Blijf bij de printer: als de nozzle op het bed blijft duwen, gebruik dan de noodstop.",
+ "position_min in [stepper_z] must be below 0, for example -1.": "position_min in [stepper_z] moet onder 0 liggen, bijvoorbeeld -1."
 }

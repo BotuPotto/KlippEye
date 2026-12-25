@@ -1,4 +1,4 @@
-"""1.205.0: the probe card (Cartographer) on the Control page (Calibration on the computer): the rows and models, the last
+"""1.205.0: the probe card (Cartographer; 1.206.0: Beacon and Klipper's eddy probes) on the Control page (Calibration on the computer): the rows and models, the last
 precision test, the dialog that calibrates it, the exact scripts it sends, the search for the touch threshold followed in
 the console, the locks and a guest.
 Usage: probe_card_test.py <html> <outdir> <port>"""
@@ -417,6 +417,211 @@ with sync_playwright() as p:
         P = start(b, width, **printer(status(touch=None)))
         open_dialog(P); P.shot_vp(out + "/calibrate_%d.png" % width, P.vh)
         P.close()
+
+    # 1.206.0: Beacon and Klipper's eddy probes
+    def beacon(model="default", saved=("default",), sections=None, beacon_settings=None, **kw):
+        return dict({"twist_kind": "klipper", "extra_commands": ["BEACON_CALIBRATE"], "beacon": {"model": model},
+                     "sections": dict({"beacon": beacon_settings or {}, "bed_mesh": {"zero_reference_position": [150, 160]}}, **{"beacon model " + n.lower(): {} for n in saved}, **(sections or {})),
+                     "raw_sections": {"beacon model " + n: {"model_coef": "1"} for n in saved}, "ext_t": 27.0, "ext_target": 0.0}, **kw)
+    EDDY = "probe_eddy_current My_Eddy"
+    def eddy(drive=True, scan=True, tap=0, can_tap=True, homes_z=False, low=-1, **kw):
+        section = {"reg_drive_current": 15}
+        if scan: section["calibrate"] = "0.05:3200000.0"
+        if tap: section["tap_threshold"] = tap
+        return dict({"twist_kind": "klipper", "extra_commands": ["PROBE_EDDY_CURRENT_CALIBRATE"] + (["PROBE_EDDY_CURRENT_TAP_CALIBRATE"] if can_tap else []),
+                     "sections": {EDDY.lower(): section, "stepper_z": {"position_min": low}, "bed_mesh": {"zero_reference_position": [150, 160]}},
+                     "raw_sections": {EDDY: {"reg_drive_current": "15"} if drive else {}}, "z_pin": "probe:z_virtual_endstop" if homes_z else "^PA1", "ext_t": 27.0, "ext_target": 0.0}, **kw)
+    def states(P): return [P.pg.locator("[data-probe-step=%s] .oui-badge" % i).inner_text() if P.pg.locator("[data-probe-step=%s] .oui-badge" % i).count() else "" for i in ("coil", "scan", "touch")]
+    def press_verify(P):
+        P.pg.locator("[data-probe-verify]").click(); P.pg.locator(".confirm-card").wait_for(); P.idle()
+    def take(P, button):
+        """Confirms, gives back what went out, and waits for the run to be over."""
+        before = len(sent(P))
+        said = confirm_text(P)
+        confirm(P); P.poll(lambda: len(sent(P)) > before and not disabled(P, button), 15000)
+        return sent(P)[-1], said
+
+    P = start(b, **beacon(model=None, saved=()))
+    ok("1.206.0: Beacon: its card, one row «Scan», never calibrated", "Beacon" in text(P, ".probe-card") and "Mai calibrata" in text(P, "[data-probe-row=scan]") and P.pg.locator("[data-probe-row]").count() == 1 and P.pg.locator("[data-probe-verify]").count() == 0 and not sent(P), text(P, ".probe-card"))
+    open_dialog(P)
+    d = text(P, "[data-probe-calibrate]")
+    ok("... its steps: contact first, the limit and clean, «Save», the model's name", all(t in d for t in ("La sonda impara a che distanza è il piatto. Con il contatto fa da sola, senza foglio.", "Contatto", "Foglio", "Ugello sotto i 180 °C (ora 27 °C)",
+       "Ugello e piatto devono essere puliti", "Scrive la calibrazione in printer.cfg e riavvia Klipper.", "Nome del modello")) and P.pg.locator("[data-probe-method=scanTouch]").get_attribute("aria-pressed") == "true", d)
+    P.pg.locator("[data-probe-method=scanPaper]").click()
+    d = text(P, "[data-probe-step=scan]")
+    ok("... with paper there is no limit and no «clean» line", "Ugello" not in d, d)
+    ok("... the model's name starts from «default»", P.pg.locator("[data-probe-name]").input_value() == "default")
+    P.close()
+
+    P = start(b, **beacon(ext_t=180.0, beacon_settings={"default_model_name": "Plate"}, model=None, saved=()))
+    open_dialog(P)
+    ok("... at 180 °C contact is locked, paper is not", disabled(P, "[data-probe-start=scan]") and "(ora 180 °C)" in text(P, "[data-probe-step=scan]"), text(P, "[data-probe-step=scan]"))
+    P.pg.locator("[data-probe-method=scanPaper]").click()
+    ok("... with paper «Start» is open, the name is default_model_name", not disabled(P, "[data-probe-start=scan]") and P.pg.locator("[data-probe-name]").input_value() == "Plate", P.pg.locator("[data-probe-name]").input_value())
+    press(P, "scan"); script, _ = take(P, "[data-probe-start=scan]")
+    ok("... a name from the plugin goes in the command as it is", script.endswith("MODEL_NAME=Plate"), script)
+    P.close()
+    P = start(b, ext_t=180.0, **{k: v for k, v in beacon(beacon_settings={"contact_max_hotend_temperature": 200}).items() if k != "ext_t"})
+    open_dialog(P)
+    ok("... the limit of [beacon]", not disabled(P, "[data-probe-start=scan]") and "sotto i 200 °C" in text(P, "[data-probe-step=scan]"))
+    P.close()
+
+    P = start(b, **beacon(model="PEI", saved=("default", "PEI", "pei"), pending={"beacon model New": {"model_coef": "1"}, "beacon model default": None}))
+    P.pg.locator("[data-probe-model=scan]").click(); P.idle()
+    names = [e.strip() for e in P.pg.locator(".oui-menu__item").all_inner_texts()]
+    ok("... the menu has the names as written, the new one, not the removed one", names == ["PEI", "pei", "New"] and "poi torna «default»" in text(P, ".oui-menu"), (names, text(P, ".oui-menu")))
+    P.pg.locator(".oui-menu__item[data-value=pei]").click(); P.idle()
+    ok("... BEACON_MODEL_SELECT with the name as written", sent(P) == ["BEACON_MODEL_SELECT NAME=pei"], sent(P))
+    open_dialog(P)
+    ok("... the name is the model in use, «Save» is open", P.pg.locator("[data-probe-name]").input_value() == "PEI" and not disabled(P, "[data-probe-calibrate] [data-probe-save]") and "Da salvare" in text(P, "[data-probe-step=scan]"), text(P, "[data-probe-calibrate]"))
+    P.close()
+
+    P = start(b, role="guest", **beacon(model="default", saved=("default", "pei")))
+    asked_config = [r["u"] for r in P.reqs if "configfile=config," in r["u"] and "beacon" in r["u"]]
+    ok("... a guest: the row and its model, no menu, `config` is not asked", "default" in text(P, "[data-probe-row=scan]") and P.pg.locator("[data-probe-model]").count() == 0 and not asked_config, asked_config)
+    P.close()
+
+    BM = "BEACON_CALIBRATE MODEL_NAME=default"
+    BC = "BEACON_AUTO_CALIBRATE MODEL_NAME=default"
+    UP, LIFT = ["G90"], ["G90", "G1 Z10 F600"]
+    PA = "PROBE_ACCURACY"
+    BEACON_CASES = {   # contact, paper, «Verify»
+        "homed": (("xyz", 15.3), [j(*UP, MOVE, BC), j(*UP, MOVE, "G1 Z5 F600", BM), j(*UP, MOVE, PA)]),
+        "XY only": (("xy", 15.3), [j(*UP, MOVE, BC), j(*UP, MOVE, BM), j("G28", *LIFT, MOVE, PA)]),
+        "not homed": (("", 15.3), [j("G28 X Y", *UP, MOVE, BC), j("G28 X Y", *UP, MOVE, BM), j("G28", *LIFT, MOVE, PA)]),
+        "Z at 0.2": (("xyz", 0.2), [j(*LIFT, MOVE, BC), j(*LIFT, MOVE, "G1 Z5 F600", BM), j(*LIFT, MOVE, PA)]),
+        "only Z, at 0.2": (("z", 0.2), [j(*LIFT, "G28 X Y", MOVE, BC), j(*LIFT, "G28 X Y", MOVE, "G1 Z5 F600", BM), j(*LIFT, "G28", "G1 Z10 F600", MOVE, PA)]),
+    }
+    for name, ((homed, z), expected) in BEACON_CASES.items():
+        P = start(b, homed=homed, toolhead_z=z, **beacon())
+        got, asks = [], []
+        open_dialog(P)
+        for method in ("scanTouch", "scanPaper"):
+            press(P, "scan", method); script, said = take(P, "[data-probe-start=scan]"); got.append(script); asks.append(said)
+        P.pg.locator("[data-probe-calibrate] .dialog-close").click(); P.idle()
+        press_verify(P); script, said = take(P, "[data-probe-verify]"); got.append(script); asks.append(said)
+        ok("... Beacon's scripts, %s" % name, got == expected, got)
+        homes = [("La stampante prima esegue l'homing." in a) for a in asks]
+        ok("... «The printer homes first», %s" % name, homes == [("G28" in e) for e in expected], homes)
+        if name == "homed":
+            ok("... Beacon's questions", all(t in a for a, t in zip(asks, ("L'ugello tocca il centro del piatto, poi la sonda misura da sola.", "Klipper chiede la prova del foglio", "La sonda misura il centro del piatto 10 volte."))), asks)
+        if name == "XY only":
+            ok("... Beacon's paper with Z not homed: bring the nozzle near first", "prima avvicinalo al piatto a mano" in asks[1], asks[1])
+        P.close()
+
+    P = start(b, **eddy(drive=False, scan=False))
+    ok("... eddy: its card, «Scan» only (no threshold yet: «Touch» never calibrated)", "Eddy" in text(P, ".probe-card") and "Mai calibrata" in text(P, "[data-probe-row=scan]") and "Mai calibrata" in text(P, "[data-probe-row=touch]") and P.pg.locator("[data-probe-verify]").count() == 0 and not sent(P), text(P, ".probe-card"))
+    open_dialog(P)
+    d = text(P, "[data-probe-calibrate]")
+    ok("... three steps, no «Save», no model's name, the line about restarts", all(t in d for t in ("Corrente della bobina", "Pochi secondi, con la sonda a 20 mm dal piatto.", "Con il foglio la prima volta, poi anche con il tocco.",
+       "Tre prove di fila: stima, affina, verifica.", "A ogni passo Klipper salva e si riavvia.")) and P.pg.locator("[data-probe-step=save]").count() == 0 and P.pg.locator("[data-probe-name]").count() == 0 and states(P) == ["Da fare"] * 3, (d, states(P)))
+    ok("... without a threshold the scan's touch is closed; without a scan the touch is", disabled(P, "[data-probe-method=scanTouch]") and disabled(P, "[data-probe-start=touch]") and not disabled(P, "[data-probe-start=coil]") and not disabled(P, "[data-probe-start=scan]"))
+    ok("... the touch says nothing of position_min when it is below 0", "position_min" not in d, d)
+    P.close()
+
+    P = start(b, **eddy(tap=126.5))
+    rows = text(P, ".probe-card .oui-list")
+    ok("... calibrated: the current and the threshold, no badge, «Verify»", "Corrente 15, calibrata" in rows and "Soglia 126,5" in rows and P.pg.locator(".probe-card .oui-list .oui-badge").count() == 0 and P.pg.locator("[data-probe-verify]").count() == 1, rows)
+    open_dialog(P)
+    ok("... all three done, the scan's touch is open", states(P) == ["Fatta"] * 3 and not disabled(P, "[data-probe-method=scanTouch]"), states(P))
+    P.close()
+
+    P = start(b, **eddy(can_tap=False))
+    ok("... without its command there is no touch", P.pg.locator("[data-probe-row=touch]").count() == 0)
+    open_dialog(P)
+    ok("... nor its step or the scan's method", P.pg.locator("[data-probe-step=touch]").count() == 0 and P.pg.locator("[data-probe-method]").count() == 0 and not disabled(P, "[data-probe-start=scan]"))
+    P.close()
+
+    P = start(b, **eddy(low=0))
+    open_dialog(P)
+    ok("... position_min at 0: the touch is closed and says why", disabled(P, "[data-probe-start=touch]") and "position_min in [stepper_z] deve essere sotto 0, per esempio -1." in text(P, "[data-probe-step=touch]"), text(P, "[data-probe-step=touch]"))
+    P.close()
+
+    P = start(b, homed="", **eddy(drive=False, scan=False, homes_z=True))
+    ok("... a Z endstop never calibrated: no «Verify»", P.pg.locator("[data-probe-verify]").count() == 0)
+    open_dialog(P)
+    d = text(P, "[data-probe-calibrate]")
+    ok("... step 1 by hand, step 2 closed with the reason", "Porta a mano la testina sopra il centro del piatto, a circa 20 mm." in text(P, "[data-probe-step=coil]") and disabled(P, "[data-probe-start=scan]")
+       and "Questa stampante fa l'homing di Z con questa sonda" in text(P, "[data-probe-step=scan]"), d)
+    press(P, "coil"); script, said = take(P, "[data-probe-start=coil]")
+    ok("... and it sends no move", script == "LDC_CALIBRATE_DRIVE_CURRENT CHIP=My_Eddy" and "Porta a mano la testina" in said and "homing" not in said, (script, said))
+    P.close()
+
+    for waiting, option in (("coil", "reg_drive_current"), ("scan", "calibrate"), ("touch", "tap_threshold")):
+        P = start(b, pending={EDDY: {option: "1"}}, **eddy(tap=126.5))
+        open_dialog(P)
+        saver = "[data-probe-step=%s] [data-probe-save]" % waiting
+        others = [i for i in ("coil", "scan", "touch") if i != waiting]
+        ok("... %s to save: «Save and restart» in place of «Start», the others closed" % waiting, P.pg.locator(saver).count() == 1 and text(P, saver) == "Salva e riavvia" and P.pg.locator("[data-probe-start=%s]" % waiting).count() == 0
+           and "Da salvare" in text(P, "[data-probe-step=%s]" % waiting) and all(disabled(P, "[data-probe-start=%s]" % i) for i in others), text(P, "[data-probe-calibrate]"))
+        P.pg.locator(saver).click(); P.poll(lambda: "SAVE_CONFIG" in sent(P)); P.idle()
+        ok("... %s: one SAVE_CONFIG, the dialog closes" % waiting, sent(P) == ["SAVE_CONFIG"] and P.pg.locator("[data-probe-calibrate]").count() == 0, sent(P))
+        P.close()
+
+    def tap(*there): return j(*there, *[line for one in ("guess", "refine", "verify") for line in ("G1 Z5 F600", "PROBE_EDDY_CURRENT_TAP_CALIBRATE TAP=" + one)])
+    LDC = "LDC_CALIBRATE_DRIVE_CURRENT CHIP=My_Eddy"
+    EC = "PROBE_EDDY_CURRENT_CALIBRATE CHIP=My_Eddy"
+    Z20 = "G1 Z20 F600"
+    def eddy_case(there, coil): return [j(*coil, LDC), j(*there, "G1 Z5 F600", EC), j(*there, "G1 Z5 F600", EC + " MANUAL_METHOD=tap"), tap(*there), j(*there, PA)]
+    HOMED_LOW = [*LIFT, MOVE]
+    UNHOMED = ["G28", *LIFT, MOVE]
+    EDDY_CASES = {   # coil, scan with paper, scan with touch, touch, «Verify»
+        "homed": (("xyz", 15.3), eddy_case([*UP, MOVE], [*UP, Z20, MOVE])),
+        "XY only": (("xy", 15.3), eddy_case(UNHOMED, ["G28", *UP, Z20, MOVE])),
+        "not homed": (("", 15.3), eddy_case(UNHOMED, ["G28", *UP, Z20, MOVE])),
+        "Z at 0.2": (("xyz", 0.2), eddy_case(HOMED_LOW, [*UP, Z20, MOVE])),
+        "only Z, at 0.2": (("z", 0.2), eddy_case([*LIFT, "G28", "G1 Z10 F600", MOVE], [*LIFT, "G28", Z20, MOVE])),
+    }
+    for name, ((homed, z), expected) in EDDY_CASES.items():
+        P = start(b, homed=homed, toolhead_z=z, **eddy(tap=126.5))
+        got, asks = [], []
+        open_dialog(P)
+        for step, method in (("coil", None), ("scan", "scanPaper"), ("scan", "scanTouch"), ("touch", None)):
+            press(P, step, method); script, said = take(P, "[data-probe-start=%s]" % step); got.append(script); asks.append(said)
+        P.pg.locator("[data-probe-calibrate] .dialog-close").click(); P.idle()
+        press_verify(P); script, said = take(P, "[data-probe-verify]"); got.append(script); asks.append(said)
+        ok("... eddy's scripts, %s" % name, got == expected, got)
+        ok("... no search dialog for eddy's touch, %s" % name, search(P).count() == 0)
+        homes = [("La stampante prima esegue l'homing." in a) for a in asks]
+        ok("... «The printer homes first», eddy, %s" % name, homes == [("G28" in e) for e in expected], homes)
+        if name == "homed":
+            ok("... eddy's questions", all(t in a for a, t in zip(asks, ("Calibrare la corrente della bobina? | La sonda si ferma a 20 mm sopra il centro del piatto per pochi secondi.", "Klipper chiede la prova del foglio",
+               "L'ugello tocca il centro del piatto, poi la sonda misura da sola.", "Calibrare il tocco? | L'ugello tocca il centro del piatto circa sette volte. Ugello e piatto devono essere puliti. Resta vicino alla stampante: se l'ugello continua a spingere sul piatto, usa l'arresto di emergenza.",
+               "La sonda misura il centro del piatto 10 volte."))), asks)
+        P.close()
+
+    # a hot nozzle does not lock the eddy probe; a refusal is said next to the step
+    P = start(b, gcode_fail={"G90": "Unable to detect tap: no contact"}, **dict(eddy(tap=126.5), ext_t=250.0))
+    open_dialog(P)
+    ok("... eddy: clean without a limit", not disabled(P, "[data-probe-start=touch]") and "Ugello e piatto devono essere puliti" in text(P, "[data-probe-step=touch]") and "sotto i" not in text(P, "[data-probe-step=touch]"), text(P, "[data-probe-step=touch]"))
+    run(P, "touch"); P.idle()
+    ok("... a refused touch: Klipper's words next to the step", "Unable to detect tap: no contact" in text(P, "[data-probe-step=touch]") and search(P).count() == 0, text(P, "[data-probe-calibrate]"))
+    P.close()
+
+    # 320 px, the wide font, the longest texts; the pictures
+    for tag, kw in (("beacon", beacon(model="pei_liscio_da_una_parte", saved=("default", "pei_liscio_da_una_parte"))), ("eddy", eddy(drive=False, scan=False, homes_z=True, low=0)), ("eddy_save", eddy(tap=126.5, pending={EDDY: {"calibrate": "1"}}))):
+        P = start(b, 320, light=True, wide_font=True, **kw)
+        card(P).scroll_into_view_if_needed(); card(P).screenshot(path=out + "/card_%s_320.png" % tag, animations="disabled")
+        sticks = P.pg.evaluate(STICKS, ".probe-card")
+        open_dialog(P); P.shot_vp(out + "/calibrate_%s_320.png" % tag, P.vh)
+        sticks += P.pg.evaluate(STICKS, "[data-probe-calibrate] .modal-card")
+        ok("... 320 px, %s: nothing cut or out" % tag, sticks == [], sticks)
+        P.close()
+    for width in (390, 1280):
+        for tag, kw in (("beacon", beacon(model=None, saved=())), ("eddy", eddy(tap=0))):
+            P = start(b, width, console_extra=result(0.004, 10, "probe"), **kw)
+            P.pg.locator("[data-probe-result]").wait_for(); P.idle()
+            card(P).scroll_into_view_if_needed(); card(P).screenshot(path=out + "/card_%s_%d.png" % (tag, width), animations="disabled")
+            open_dialog(P); P.shot_vp(out + "/calibrate_%s_%d.png" % (tag, width), P.vh)
+            P.close()
+
+    # the search's chart: up to four columns, a label each
+    P = start(b, level_busy_until=time.time() + 600, **printer())
+    say(*START, *screen((500, "0.128"), (600, "0.065"))); search(P).wait_for(timeout=15000)
+    P.poll(lambda: len(tries(P)) == 2)
+    labels = P.pg.locator(".tries__labels span").all_inner_texts()
+    ok("... two columns: both thresholds labelled", labels == ["500", "600"], labels)
+    P.close()
 
     b.close()
 

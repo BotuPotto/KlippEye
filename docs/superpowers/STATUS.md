@@ -3,7 +3,7 @@
 What is open, what the owner decided, what was never tried. The history of every change is in `CHANGELOG.md` and in the
 plans. Update this at the end of each piece of work, and take out what is closed.
 
-Last update: 25 December 2026, release 1.205.0, app 1.10.5. Running: `plans/2026-12-25-drivers-and-probes.md` (cards for TMC
+Last update: 25 December 2026, release 1.206.0, app 1.10.5. Running: `plans/2026-12-25-drivers-and-probes.md` (cards for TMC
 Autotune, Cartographer, Beacon and Klipper's eddy probes); its table says which task is next.
 
 ## Waiting for the owner
@@ -80,8 +80,8 @@ The optional tasks of `plans/2026-12-01-missing-features.md`:
 - The plugins on a real printer: the words Shake&Tune writes in the console and the names of its graphs, Wobblescope's
   answers, the phase correction's verify sweep under a lowered speed limit (refused for now); the motor drivers card with TMC
   Autotune on a board (tried with the plugin's own file, and what it writes was given to the real Klipper with the real
-  plugin); the probe card with a real Cartographer (tried with the real plugin in the real Klipper, its board and the bed
-  made of software).
+  plugin); the probe card with a real probe (tried with the real Cartographer, Beacon and eddy code in the real Klipper, the
+  boards and the bed made of software).
 - A phone: the dashboard inside the app (the simulated Android's web view stops at start with any page), the keyboard over
   the console's field, rotation and split screen during an update, the signer check on Android 9, 10 and 14, how «hold to
   cancel» and the shake of a wrong password look, whether a swipe can start on the Home camera (an iframe takes the touch),
