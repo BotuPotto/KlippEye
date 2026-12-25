@@ -461,6 +461,10 @@ _ba._shaper_console_lines = lambda: []
 j = _ca.get("/api/tune/results").get_json()
 check("1.181.0: the console empty (Klipper restarted): the stored result is still returned", len(j["results"]) == 1 and j["results"][0]["damping"] == 0.08, j)
 check("1.181.0: a guest may read the results", _ba.access.guest_may("GET", "/api/tune/results"))
+_saved_records, _ba._console_records = _ba._console_records, lambda: [{"message": "touch accuracy results:\nmaximum 1, minimum 1, range 0.004000,", "time": 5.0}]
+j = _ca.get("/api/tune/results?kind=probe").get_json()
+check("1.205.0: ?kind=probe reads the probe's precision tests from the console", j == {"results": [{"tool": "probe", "kind": "probe", "method": "touch", "range": 0.004, "samples": None, "time": 5.0}]}, j)
+_ba._console_records = _saved_records
 _ba._shaper_console_lines, _ba._shaper_log_lines, _ba._config_dir = _tune_saved
 os.remove(os.path.join(_ba.DATA_DIR, "tune_results.json"))
 

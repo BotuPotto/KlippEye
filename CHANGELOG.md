@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.205.0
+
+A new card, **Probe**, for printers with a Cartographer. It is on the Control page on a phone and on the Calibration page on a computer. It shows the scan and the touch, their models, and how precise the last test was.
+
+«Calibrate» goes through the scan, the touch and the save, one step at a time. Each step asks first and homes the printer if needed. While the plugin looks for the touch threshold, a window shows how far apart the touches were for each threshold tried, with the emergency stop in it. «Verify» measures the precision at the middle of the bed. The results are kept, so they are there after Klipper restarts.
+
 ## 1.204.1
 
 With a Moonraker updated after 10 December 2026, a refused command said only «Bad Request». The dashboard shows Klipper's own words again, for example «Must home axis first». The words were still in Moonraker's answer, in another place.

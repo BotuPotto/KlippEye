@@ -24,10 +24,10 @@ const LAYOUT_KEY = "ke_layout";
  */
 const LAYOUT_DEVICES = ["phone", "computer"];
 const LAYOUT_DEFAULTS = {
-  phone: { home: { main: ["done", "camera", "ai", "next", "filament", "speed", "heaters", "temps", "spool", "movement", "mmu"] }, control: { main: ["console", "extruder", "devices", "macros", "tune", "endstops", "bedmesh", "shaper", "drivers", "phase"] } },
+  phone: { home: { main: ["done", "camera", "ai", "next", "filament", "speed", "heaters", "temps", "spool", "movement", "mmu"] }, control: { main: ["console", "extruder", "devices", "macros", "tune", "endstops", "probe", "bedmesh", "shaper", "drivers", "phase"] } },
   computer: {
     home: { main: ["done", "camera", "ai", "print", "temps"], side: ["heaters", "motion", "fans", "spool", "mmu", "devices", "extruder", "tune", "next", "filament", "speed"] },
-    control: { left: ["bedmesh", "shaper", "phase"], right: ["drivers", "macros", "endstops"] },
+    control: { left: ["bedmesh", "shaper", "phase"], right: ["probe", "drivers", "macros", "endstops"] },
   },
 };
 /** Cards that always stay (the print card: the page's reason to be). */
@@ -62,6 +62,7 @@ const layoutCardTitle = (id, device) =>
     shaper: tx("Input shaper"),
     phase: tx("Phase correction"),
     drivers: tx("Motor drivers"),
+    probe: tx("Probe"),
   })[id] || id;
 
 const layoutStore = (() => {

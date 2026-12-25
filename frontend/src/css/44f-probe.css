@@ -1,0 +1,55 @@
+/* 44f · probe card (markup: app/44f-probe.js); its rows are the motor drivers card's (44e) */
+.probe-card .probe-model { flex-shrink: 0; width: auto; max-width: 45%; min-height: 36px; gap: 6px; border-color: transparent; border-radius: var(--oui-r-pill); background: var(--oui-surface-3); }
+.probe-model .oui-select__value { white-space: normal; overflow-wrap: anywhere; text-align: left; }
+.probe-name__tag { flex-shrink: 0; max-width: 45%; overflow-wrap: anywhere; white-space: normal; }
+.probe-result { display: flex; flex-direction: column; gap: 6px; margin-top: 12px; }
+.probe-result__head { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.probe-result__value { font-size: 28px; font-weight: 600; letter-spacing: -0.01em; }
+.spread { margin: 6px 0 4px; }
+.spread__track { position: relative; display: flex; gap: 2px; height: 8px; }
+.spread__zone { border-radius: var(--oui-r-pill); }
+.spread__zone.is-ok { background: var(--oui-ok); opacity: 0.45; }
+.spread__zone.is-warn { background: var(--oui-warn); opacity: 0.32; }
+.spread__zone.is-danger { flex: 1; background: var(--oui-danger); opacity: 0.32; }
+.spread__mark { position: absolute; top: -5px; bottom: -5px; width: 4px; margin-left: -2px; border-radius: var(--oui-r-pill); background: var(--oui-text); box-shadow: 0 0 0 2px var(--oui-surface-2); }
+.spread__ticks { position: relative; height: 18px; margin-top: 6px; font-size: 12px; color: var(--oui-text-3); }
+.spread__ticks > span { position: absolute; transform: translateX(-50%); }
+.probe-error { margin-top: 10px; overflow-wrap: anywhere; }
+.probe-lock { margin-top: 10px; }
+
+/* the dialogs; under the other layers, so that Klipper's paper test opens over the steps */
+.probe-dialog--steps { z-index: calc(var(--oui-z-layer) - 1); }
+.probe-dialog .modal-card { max-height: calc(80dvh - 20px); }
+.probe-dialog .timelapse-steps { margin: 0; }
+.probe-dialog .timelapse-step__title { font-size: 15px; }
+.probe-dialog .probe-error { margin-top: 0; }
+.probe-step__head { display: flex; align-items: center; justify-content: space-between; gap: 8px; min-height: 28px; }
+.probe-step__row { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; }
+.probe-step__go { margin-left: auto; }
+.probe-step__row .oui-segmented > button:disabled { opacity: 0.4; pointer-events: none; }
+.probe-tick { display: flex; align-items: center; gap: 8px; font-size: 13px; color: var(--oui-warn); }
+.probe-tick > svg { flex-shrink: 0; }
+.probe-tick.is-ok { color: var(--oui-ok); }
+.probe-tick > span { color: var(--oui-text-2); }
+.probe-name { display: flex; align-items: center; gap: 8px; margin-top: 18px; padding: 6px 16px; border-radius: var(--oui-r-field); background: var(--oui-surface-2); font-size: 14px; }
+.probe-name > span { flex-shrink: 0; }
+.probe-name__input { flex: 1; width: 100%; min-width: 0; min-height: 36px; border: 0; background: none; color: var(--oui-text-3); font-family: inherit; font-size: 16px; text-align: right; }
+.probe-name > svg { flex-shrink: 0; color: var(--oui-text-3); }
+.probe-says { margin-bottom: 16px; }
+.probe-dialog--steps .probe-stop { position: sticky; bottom: -24px; margin: 14px -24px -24px; padding: 0 24px 24px; border-top: 1px solid var(--oui-stroke-strong); background: var(--oui-glass-solid); }
+.probe-stay { margin: 0 2px 12px; padding-top: 14px; line-height: 1.45; }
+
+/* the thresholds tried */
+.tries { margin: 0 0 18px; }
+.tries__plot { position: relative; display: flex; align-items: flex-end; gap: 6px; margin-top: 30px; }
+.tries__col { position: relative; flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: flex-end; min-width: 0; height: 100%; }
+.tries__bar { flex-shrink: 0; width: 100%; max-width: 24px; border-radius: calc(var(--oui-r-row) / 2) calc(var(--oui-r-row) / 2) 0 0; background: var(--oui-text-3); opacity: 0.55; }
+.tries__col.is-good .tries__bar { background: var(--oui-ok); opacity: 1; }
+.tries__value { margin-bottom: 4px; font-size: 12px; color: var(--oui-text-2); }
+.tries__col.is-good .tries__value { margin-bottom: 14px; color: var(--oui-text); font-weight: 600; }
+.tries__limit { position: absolute; left: 0; right: 0; height: 0; border-top: 2px dashed var(--oui-warn); z-index: 1; }
+.tries__labels { display: flex; gap: 6px; margin-top: 6px; font-size: 12px; color: var(--oui-text-3); }
+.tries__labels > span { display: flex; justify-content: center; flex: 1; min-width: 0; min-height: 18px; white-space: nowrap; }
+.tries__plot.is-dense, .tries__labels.is-dense { gap: 2px; }
+.tries__legend { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 4px 12px; margin-top: 8px; font-size: 12px; color: var(--oui-text-3); }
+.tries__key::before { content: ""; display: inline-block; width: 14px; margin-right: 6px; border-top: 2px dashed var(--oui-warn); vertical-align: middle; }

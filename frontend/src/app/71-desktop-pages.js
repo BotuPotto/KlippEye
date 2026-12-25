@@ -284,13 +284,14 @@ function DesktopDevicePage({ printStatus, printControls, status, capabilities, m
 /* ---------------------------------------------------------------------------
    Calibration
    ------------------------------------------------------------------------- */
-function DesktopCalibrationPage({ capabilities, lockReason, homedAxes, phaseLive, busy, printState, onGcode, onMacroSettings, onRestartKlipper }) {
+function DesktopCalibrationPage({ capabilities, lockReason, homedAxes, phaseLive, busy, printState, onGcode, onMacroSettings, onRestartKlipper, hotend, z, entries, onSaveConfig, onEmergencyStop }) {
   useLayout(); // 1.66: the computer's own layout
   const cards = {
     bedmesh: capabilities.bedMesh && h(BedMeshCard, { onGcode, lockReason, homedAxes }),
     macros: h(MacroCards, { printState, onGcode, onSettings: onMacroSettings }),
     endstops: h(EndstopsCard, { capabilities, lockReason }),
     shaper: h(ShaperCard, { capabilities, lockReason, homedAxes, onGcode, onRestartKlipper, busy }),
+    probe: h(ProbeCard, { capabilities, lockReason, homedAxes, hotend, z, busy, entries, onSaveConfig, onEmergencyStop }),
     drivers: h(MotorDriversCard, { capabilities, lockReason, phaseLive, busy, onRestartKlipper }),
     phase: h(PhaseCorrectionCard, { capabilities, lockReason, homedAxes, phaseLive, busy }),
   };

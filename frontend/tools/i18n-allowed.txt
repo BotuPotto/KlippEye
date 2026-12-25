@@ -189,3 +189,6 @@
 "sudo apt install -y python3-waitress && klippeye "
 "sudo zerotier-cli join NETWORK_ID"
 "timelapse-camera"
+"CARTOGRAPHER_SCAN_CALIBRATE METHOD=manual MODEL="
+"CARTOGRAPHER_SCAN_CALIBRATE METHOD=touch MODEL="
+"Cartographer"

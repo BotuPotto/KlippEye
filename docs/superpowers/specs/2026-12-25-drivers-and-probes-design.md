@@ -85,8 +85,10 @@ One card, «Probe», for the first of these the printer has:
 
 - A row per way of measuring: Cartographer «Scan» and «Touch» (threshold and speed), Beacon «Scan», eddy «Scan» (drive
   current) and «Touch» (threshold; only when Klipper has `PROBE_EDDY_CURRENT_TAP_CALIBRATE`). «Never calibrated» where so.
-- Cartographer and Beacon keep several models (one per plate). With more than one, a menu on the row uses another at once;
-  the plugin goes back to «default» when Klipper restarts, and the menu says so.
+- Cartographer and Beacon keep several models (one per plate). With more than one, or with models and none loaded, a menu
+  on the row uses another at once. At every start Cartographer's plugin loads only the model called `default`: with
+  another name nothing is loaded after a restart (`current_model: "none"`). The menu says so, the calibration dialog says it under
+  «Model name» while that name is not `default`, and with none loaded the row says to choose one. «Calibrated» means a model in use.
 - The last precision test: the range in mm, a verdict (up to 0.010 mm Good, which is Cartographer's own limit; up to 0.025
   Acceptable, what Klipper's guide asks at least; above, Poor), a bar with the two marks, how many measurements and when. It
   comes from the console through the backend, which keeps it (`tune_results.json`), so it is there after a reload and on
@@ -95,7 +97,7 @@ One card, «Probe», for the first of these the printer has:
 
 ### Calibrate
 
-A dialog with numbered steps, each with its state: Done, To do, To save.
+A dialog with numbered steps, each with its state: Done, To do, Running, To save.
 
 | | Step | Command | Before it |
 |---|---|---|---|
@@ -110,7 +112,10 @@ A dialog with numbered steps, each with its state: Done, To do, To save.
 
 - «Start» asks first: what will happen, clean nozzle and bed, stay near the printer. Missing homing goes first in the same
   script (`G28 X Y`, or `G28` where Z is needed). With Z homed below 10 mm the nozzle goes up to 10 before it moves in X and
-  Y. Each eddy step needs a restart before the next: its button becomes «Save and restart» when Klipper has something to
+  Y. Cartographer's scan with touch and its touch precision need Z homed, and on a new printer `G28 Z` needs the scan model
+  that is not there yet: they send `CARTOGRAPHER_TOUCH_HOME`. The paper test with Z not homed starts from the height the
+  nozzle has, and the question says so. While a step runs and no paper test is open, the dialog has the emergency stop. Each
+  eddy step needs a restart before the next: its button becomes «Save and restart» when Klipper has something to
   save.
 - With paper Klipper opens its paper test: the dashboard's own sheet for it comes up by itself, over this dialog.
 - The nozzle's limit is `UNSAFE_max_touch_temperature` of `[cartographer touch]` (150) and `contact_max_hotend_temperature`
