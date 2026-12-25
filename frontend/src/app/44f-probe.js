@@ -449,15 +449,12 @@ function ProbeCard({ capabilities, lockReason, homedAxes, hotend, z, busy, entri
       () => {},
     );
   };
-  // read again after every restart of Klipper, which ends whatever ran, and after a short loss of the connection, which
-  // does not: a busy Klipper keeps its run
+  // also runs after a short loss of the connection: a busy Klipper keeps its run, and `seen` stays so that a search that
+  // ended meanwhile says how (after a restart the console's «Klipper state:» takes the search away)
   useEffect(() => {
-    if (busy !== true) {
-      setRun(null);
-      setAsk(null);
-      setSeen(false);
-      setStopped(false);
-    }
+    setAsk(null);
+    setStopped(false);
+    if (busy !== true) setRun(null);
     reload();
   }, [capabilities, guest]);
   useBusyEnded(busy, reload);

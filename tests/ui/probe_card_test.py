@@ -379,6 +379,20 @@ with sync_playwright() as p:
     ok("... lost and back during a search that finds nothing: «No threshold found» opens", read_again and mode(P) == "failed", (read_again, mode(P)))
     P.close()
 
+    # … and one that ends while the connection is down still says how it ended
+    for lines, end, button in ((NOT_FOUND, "failed", "Prova fino a 1800"), (FOUND[1:], "found", "Salva e riavvia")):
+        P = start(b, **printer(gcode_502=["CARTOGRAPHER_TOUCH_CALIBRATE"]))
+        open_dialog(P); run(P, "touch"); mock.set(level_busy_until=time.time() + 600)
+        search(P).wait_for()
+        if end == "found": say(FOUND[0])
+        P.pg.wait_for_timeout(2000)
+        P.ctx.set_offline(True)
+        say(*lines); mock.set(level_busy_until=0.0)
+        read_again = away(P)
+        P.poll(lambda: mode(P) == end, 15000); P.pg.wait_for_timeout(1500)
+        ok("... a search that ends while the connection is down: «%s»" % end, read_again and mode(P) == end and button in text(P, "[data-probe-search]"), (read_again, mode(P)))
+        P.close()
+
     P = start(b, **printer())
     open_dialog(P)
     ok("... nothing moves: no stop button", P.pg.locator("[data-probe-stop]").count() == 0)

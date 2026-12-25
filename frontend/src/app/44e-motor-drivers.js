@@ -294,6 +294,7 @@ function MotorDriversCard({ capabilities, lockReason, phaseLive, busy, onRestart
       await saveConfigSections(review.sections);
       // what waits for SAVE_CONFIG (a probe's calibration, a mesh) is only in Klipper's memory: a plain restart would lose it
       const waiting = (await moonraker.configfile("save_config_pending")).save_config_pending;
+      if (waiting === undefined) throw new Error(tx("Klipper does not answer")); // an HTTP error: fetchJson does not throw
       setReview(null);
       setEdits({});
       if (waiting) onSaveConfig();

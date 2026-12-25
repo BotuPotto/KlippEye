@@ -1,7 +1,7 @@
 """1.204.0: the motor drivers card (TMC Autotune) on the Control page (Calibration on the computer): the rows, the motor's
 dialog, the sheet «What changes», what is written in the config, the lock and the note for phase correction.
 Usage: motor_drivers_test.py <html> <outdir> <port>"""
-import sys, os, json, urllib.request
+import sys, os, re, json, urllib.request
 from playwright.sync_api import sync_playwright
 from lib import *
 
@@ -279,6 +279,23 @@ with sync_playwright() as p:
     choose(P, "stepper_x", "2504ac"); review(P); P.pg.locator("[data-drv-save]").click()
     P.poll(lambda: "SAVE_CONFIG" in mock.gcode() or restarts(P)); P.idle()
     ok("... something waits for SAVE_CONFIG: one SAVE_CONFIG, no restart, the sections in the file", mock.gcode().count("SAVE_CONFIG") == 1 and not restarts(P) and "[autotune_tmc stepper_x]" in cfg("printer.cfg"), (mock.gcode(), len(restarts(P)), cfg("printer.cfg")))
+    P.close()
+
+    # … and when that read gets an HTTP error, nothing restarts: the sheet stays for another try
+    P = start(b, 390, files={"printer.cfg": BODY}, motor_db=MOTORS, pending={"probe": {"z_offset": "1.2"}}, **printer())
+    choose(P, "stepper_x", "2504ac"); review(P)
+    failed = []
+    def bad_gateway(route):
+        if failed: return route.continue_()
+        failed.append(1); route.fulfill(status=502, content_type="application/json", body='{"error": "Moonraker did not answer in time"}')
+    P.pg.route(re.compile(r"query\?configfile=save_config_pending$"), bad_gateway)
+    P.pg.locator("[data-drv-save]").click()
+    P.poll(lambda: "Klipper non risponde" in P.pg.locator("body").inner_text() or restarts(P))
+    ok("... the read of what waits fails: no restart, no SAVE_CONFIG, the words said, the sheet stays", failed and "Klipper non risponde" in P.pg.locator("body").inner_text()
+       and not restarts(P) and "SAVE_CONFIG" not in mock.gcode() and P.pg.locator("[data-drv-review]").count() == 1, (failed, mock.gcode(), len(restarts(P))))
+    if not restarts(P):
+        P.pg.locator("[data-drv-save]").click(); P.poll(lambda: "SAVE_CONFIG" in mock.gcode())
+    ok("... pressed again, it goes through", mock.gcode().count("SAVE_CONFIG") == 1 and not restarts(P), (mock.gcode(), len(restarts(P))))
     P.close()
 
     # B3: while the files are written the sheet cannot be closed
