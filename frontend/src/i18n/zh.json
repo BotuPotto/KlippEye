@@ -3383,7 +3383,6 @@
  "Acceptable": "尚可",
  "Poor": "较差",
  "today at {time}": "今天 {time}",
- "{n} touches on the same spot, {when}": "同一点触碰 {n} 次，{when}",
  "{n} measurements on the same spot, {when}": "同一点测量 {n} 次，{when}",
  "Calibrate the probe": "校准探针",
  "probe step|Running": "进行中",
@@ -3414,7 +3413,7 @@
  "Calibrate the touch?": "校准触碰？",
  "The nozzle touches the middle of the bed many times, for a few minutes. Nozzle and bed must be clean. Stay near the printer: only the emergency stop ends the search.": "喷嘴将在几分钟内多次触碰热床中央。喷嘴和热床必须干净。请留在打印机旁：只有紧急停止能结束搜索。",
  "Verify the probe?": "验证探针？",
- "The nozzle touches the middle of the bed 5 times.": "喷嘴触碰热床中央 5 次。",
+ "The nozzle touches the middle of the bed 15 times or more.": "喷嘴触碰热床中央 15 次或更多。",
  "The probe measures the middle of the bed 10 times.": "探针测量热床中央 10 次。",
  "The nozzle starts from the height it has now: bring it near the bed by hand first.": "喷嘴从当前高度开始：请先手动将它靠近热床。",
  "Contact": "接触",
@@ -3432,5 +3431,6 @@
  "Calibrate the coil current?": "校准线圈电流？",
  "The probe stops 20 mm above the middle of the bed for a few seconds.": "探针将在热床中央上方 20 mm 处停留几秒。",
  "The nozzle touches the middle of the bed about seven times. Nozzle and bed must be clean. Stay near the printer: if the nozzle keeps pushing on the bed, use the emergency stop.": "喷嘴将触碰热床中央约七次。喷嘴和热床必须干净。请留在打印机旁：如果喷嘴持续顶住热床，请使用紧急停止。",
- "position_min in [stepper_z] must be below 0, for example -1.": "[stepper_z] 中的 position_min 必须小于 0，例如 -1。"
+ "{option} in [{section}] must be below 0, for example -1.": "[{section}] 中的 {option} 必须小于 0，例如 -1。",
+ "The Z offset saved in this model starts again: check the first layer.": "此模型中保存的 Z 偏移会重新开始：请检查首层。"
 }

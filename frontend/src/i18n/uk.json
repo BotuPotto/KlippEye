@@ -3383,7 +3383,6 @@
  "Acceptable": "Прийнятна",
  "Poor": "Погана",
  "today at {time}": "сьогодні о {time}",
- "{n} touches on the same spot, {when}": "Дотиків в одній точці: {n}, {when}",
  "{n} measurements on the same spot, {when}": "Вимірювань в одній точці: {n}, {when}",
  "Calibrate the probe": "Калібрування зонда",
  "probe step|Running": "Виконується",
@@ -3414,7 +3413,7 @@
  "Calibrate the touch?": "Відкалібрувати дотик?",
  "The nozzle touches the middle of the bed many times, for a few minutes. Nozzle and bed must be clean. Stay near the printer: only the emergency stop ends the search.": "Сопло багато разів торкається центру стола протягом кількох хвилин. Сопло і стіл мають бути чистими. Будьте біля принтера: пошук перериває лише аварійна зупинка.",
  "Verify the probe?": "Перевірити зонд?",
- "The nozzle touches the middle of the bed 5 times.": "Сопло 5 разів торкається центру стола.",
+ "The nozzle touches the middle of the bed 15 times or more.": "Сопло торкається центру стола 15 разів або більше.",
  "The probe measures the middle of the bed 10 times.": "Зонд 10 разів вимірює центр стола.",
  "The nozzle starts from the height it has now: bring it near the bed by hand first.": "Сопло починає з тієї висоти, на якій воно зараз: спочатку вручну підведіть його до стола.",
  "Contact": "Контакт",
@@ -3432,5 +3431,6 @@
  "Calibrate the coil current?": "Відкалібрувати струм котушки?",
  "The probe stops 20 mm above the middle of the bed for a few seconds.": "Зонд на кілька секунд зупиняється за 20 мм над центром стола.",
  "The nozzle touches the middle of the bed about seven times. Nozzle and bed must be clean. Stay near the printer: if the nozzle keeps pushing on the bed, use the emergency stop.": "Сопло близько семи разів торкається центру стола. Сопло і стіл мають бути чистими. Будьте біля принтера: якщо сопло й далі тисне на стіл, натисніть аварійну зупинку.",
- "position_min in [stepper_z] must be below 0, for example -1.": "position_min у [stepper_z] має бути менше 0, наприклад -1."
+ "{option} in [{section}] must be below 0, for example -1.": "{option} у [{section}] має бути менше 0, наприклад -1.",
+ "The Z offset saved in this model starts again: check the first layer.": "Z-offset, збережений у цій моделі, починається спочатку: перевірте перший шар."
 }

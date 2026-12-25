@@ -3383,7 +3383,6 @@
  "Acceptable": "Accettabile",
  "Poor": "Scarsa",
  "today at {time}": "oggi alle {time}",
- "{n} touches on the same spot, {when}": "{n} tocchi nello stesso punto, {when}",
  "{n} measurements on the same spot, {when}": "{n} misure nello stesso punto, {when}",
  "Calibrate the probe": "Calibra la sonda",
  "probe step|Running": "In corso",
@@ -3414,7 +3413,7 @@
  "Calibrate the touch?": "Calibrare il tocco?",
  "The nozzle touches the middle of the bed many times, for a few minutes. Nozzle and bed must be clean. Stay near the printer: only the emergency stop ends the search.": "L'ugello tocca il centro del piatto molte volte, per qualche minuto. Ugello e piatto devono essere puliti. Resta vicino alla stampante: solo l'arresto di emergenza ferma la ricerca.",
  "Verify the probe?": "Verificare la sonda?",
- "The nozzle touches the middle of the bed 5 times.": "L'ugello tocca il centro del piatto 5 volte.",
+ "The nozzle touches the middle of the bed 15 times or more.": "L'ugello tocca il centro del piatto 15 volte o più.",
  "The probe measures the middle of the bed 10 times.": "La sonda misura il centro del piatto 10 volte.",
  "The nozzle starts from the height it has now: bring it near the bed by hand first.": "L'ugello parte dall'altezza che ha adesso: prima avvicinalo al piatto a mano.",
  "Contact": "Contatto",
@@ -3432,5 +3431,6 @@
  "Calibrate the coil current?": "Calibrare la corrente della bobina?",
  "The probe stops 20 mm above the middle of the bed for a few seconds.": "La sonda si ferma a 20 mm sopra il centro del piatto per pochi secondi.",
  "The nozzle touches the middle of the bed about seven times. Nozzle and bed must be clean. Stay near the printer: if the nozzle keeps pushing on the bed, use the emergency stop.": "L'ugello tocca il centro del piatto circa sette volte. Ugello e piatto devono essere puliti. Resta vicino alla stampante: se l'ugello continua a spingere sul piatto, usa l'arresto di emergenza.",
- "position_min in [stepper_z] must be below 0, for example -1.": "position_min in [stepper_z] deve essere sotto 0, per esempio -1."
+ "{option} in [{section}] must be below 0, for example -1.": "{option} in [{section}] deve essere sotto 0, per esempio -1.",
+ "The Z offset saved in this model starts again: check the first layer.": "L'offset Z salvato in questo modello riparte da capo: controlla il primo strato."
 }

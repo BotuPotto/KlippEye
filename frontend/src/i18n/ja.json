@@ -3383,7 +3383,6 @@
  "Acceptable": "許容範囲",
  "Poor": "不良",
  "today at {time}": "今日 {time}",
- "{n} touches on the same spot, {when}": "同じ点で{n}回タッチ、{when}",
  "{n} measurements on the same spot, {when}": "同じ点で{n}回測定、{when}",
  "Calibrate the probe": "プローブのキャリブレーション",
  "probe step|Running": "実行中",
@@ -3414,7 +3413,7 @@
  "Calibrate the touch?": "タッチをキャリブレーションしますか？",
  "The nozzle touches the middle of the bed many times, for a few minutes. Nozzle and bed must be clean. Stay near the printer: only the emergency stop ends the search.": "ノズルが数分間、ベッド中央に何度も触れます。ノズルとベッドは清掃しておいてください。プリンターのそばにいてください。検索を止められるのは緊急停止だけです。",
  "Verify the probe?": "プローブを検証しますか？",
- "The nozzle touches the middle of the bed 5 times.": "ノズルがベッド中央に5回触れます。",
+ "The nozzle touches the middle of the bed 15 times or more.": "ノズルがベッド中央に15回以上触れます。",
  "The probe measures the middle of the bed 10 times.": "プローブがベッド中央を10回測定します。",
  "The nozzle starts from the height it has now: bring it near the bed by hand first.": "ノズルは現在の高さから始まります。先に手でベッドに近づけてください。",
  "Contact": "コンタクト",
@@ -3432,5 +3431,6 @@
  "Calibrate the coil current?": "コイル電流をキャリブレーションしますか？",
  "The probe stops 20 mm above the middle of the bed for a few seconds.": "プローブがベッド中央の 20 mm 上で数秒止まります。",
  "The nozzle touches the middle of the bed about seven times. Nozzle and bed must be clean. Stay near the printer: if the nozzle keeps pushing on the bed, use the emergency stop.": "ノズルがベッド中央に約 7 回触れます。ノズルとベッドは清掃しておいてください。プリンターのそばにいてください。ノズルがベッドを押し続ける場合は、緊急停止を使ってください。",
- "position_min in [stepper_z] must be below 0, for example -1.": "[stepper_z] の position_min は 0 より小さくする必要があります（例：-1）。"
+ "{option} in [{section}] must be below 0, for example -1.": "[{section}] の {option} は 0 より小さくする必要があります（例：-1）。",
+ "The Z offset saved in this model starts again: check the first layer.": "このモデルに保存されたZオフセットは最初の状態に戻ります。1層目を確認してください。"
 }

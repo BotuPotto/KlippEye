@@ -510,6 +510,7 @@ function ManualProbeSheet({ controller }) {
   const [busy, setBusy] = useState("");
   const [accepted, setAccepted] = useState(0);
   const lastActive = useRef(Date.now());
+  const accepting = useRef(false); // «Accept» sent from here: the probe may measure next to the bed, under this sheet
 
   useEffect(() => {
     let cancelled = false;
@@ -520,7 +521,8 @@ function ManualProbeSheet({ controller }) {
       const next = status.manual_probe || null;
       if (next && next.is_active) lastActive.current = Date.now();
       // opened by itself: done when Klipper stops asking (accepted or aborted here, or on another device)
-      else if (generic && Date.now() - lastActive.current > MANUAL_PROBE_GONE_MS) return controller.closeManualProbe();
+      // or «Accept» was sent from here: closed at once, so as not to cover the emergency stop
+      else if (generic && ((accepting.current && next) || Date.now() - lastActive.current > MANUAL_PROBE_GONE_MS)) return controller.closeManualProbe();
       setProbe(next);
     };
     const stopTimer = startPolling(poll, MANUAL_PROBE_POLL_MS);
@@ -542,10 +544,13 @@ function ManualProbeSheet({ controller }) {
   const send = async (command) => {
     if (busy) return;
     setBusy(command);
+    if (command === "ACCEPT") accepting.current = true; // marked when sent: Beacon answers only when it has measured
     const sent = await sendLongGcode(command);
     setBusy("");
-    if (!sent.ok) toast.action(tool.short + ": " + String(sent.message || tx("unknown error")).replace(/^\s*!!\s*/, "").slice(0, BED_TOOL_ERROR_MAX_CHARS));
-    else if (command === "ACCEPT") {
+    if (!sent.ok) {
+      accepting.current = false;
+      toast.action(tool.short + ": " + String(sent.message || tx("unknown error")).replace(/^\s*!!\s*/, "").slice(0, BED_TOOL_ERROR_MAX_CHARS));
+    } else if (command === "ACCEPT") {
       setAccepted((n) => n + 1);
       setProbe((current) => current && { ...current, is_active: false }); // Klipper goes on to the next point: wait for it
     }

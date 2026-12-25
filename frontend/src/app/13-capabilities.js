@@ -161,6 +161,8 @@ function maxTempFrom(settings) {
 /** 1.204.0: the drivers TMC Autotune can tune, X and Y first, then Z, the extruders and the others. `object` is Klipper's
  *  name in its own case (the 1 s read asks for it), `stepper` the section autotune takes. */
 function driversFrom(settings, objects) {
+  // Klipper lets the pin be written with spaces, and takes ^ ~ ! in front of it
+  const pinOf = (section) => String(section.endstop_pin || "").replace(/\s+/g, "").replace(/^[\^~!]+/, "").toLowerCase();
   const rank = (name) => (/^(stepper_[xyabc]\d*|dual_carriage)$/.test(name) ? 0 : /^stepper_z\d*$/.test(name) ? 1 : /^extruder\d*$/.test(name) ? 2 : 3);
   const number = (value) => (Number.isFinite(Number(value)) ? Number(value) : null);
   return Object.keys(settings)
@@ -172,9 +174,12 @@ function driversFrom(settings, objects) {
       const tmc = settings[key];
       const section = settings[name];
       const tune = settings["autotune_tmc " + name];
-      // the sensitivity of the homing without endstops, which autotune would overwrite: it goes to its section
+      // the sensitivity of the homing without endstops, which autotune would overwrite: it goes to its section. The driver
+      // may be the endstop of another section (a [carriage …] of a generic_cartesian)
+      const pin = chip + "_" + name.split(/\s+/).pop() + ":virtual_endstop";
+      const endstop = Object.values(settings).find((one) => pinOf(one) === pin);
       let stall = null;
-      if (/tmc.*:virtual_endstop/.test(String(section.endstop_pin || ""))) {
+      if (endstop) {
         stall = {};
         if (tmc.driver_sgthrs !== undefined) stall.sg4_thrs = tmc.driver_sgthrs;
         if (tmc.driver_sgt !== undefined) stall.sgt = tmc.driver_sgt;
@@ -187,9 +192,9 @@ function driversFrom(settings, objects) {
         object,
         family: rank(name) === 0 ? "xy" : rank(name) === 1 ? "z" : stepper,
         current: number(tmc.run_current),
-        tune: tune ? { motor: String(tune.motor), goal: String(tune.tuning_goal || "auto").toLowerCase(), voltage: number(tune.voltage) || 24 } : null,
+        tune: tune ? { motor: String(tune.motor), goal: String(tune.tuning_goal || "auto").toLowerCase(), voltage: number(tune.voltage) || 24, overvoltage: number(tune.overvoltage_vth) } : null,
         stall,
-        homing: { speed: number(section.homing_speed), rotation: number(section.rotation_distance) },
+        homing: { speed: number((endstop || section).homing_speed), rotation: number(section.rotation_distance) },
       };
     })
     .sort((a, b) => rank(a.stepper.toLowerCase()) - rank(b.stepper.toLowerCase()) || a.stepper.localeCompare(b.stepper));
@@ -237,6 +242,8 @@ function scanProbeFrom(settings, commands, limits, objects) {
       scan: models("beacon model ").map(([name]) => name), // lower case: all a guest, who cannot read `config`, has
     };
   const section = settings[eddy.toLowerCase()] || {};
+  const z = zSection(settings);
+  const lowest = z ? { option: "position_min", section: z } : { option: "minimum_z_position", section: "printer" }; // a delta has no Z section
   return {
     kind,
     point,
@@ -247,13 +254,20 @@ function scanProbeFrom(settings, commands, limits, objects) {
     tap: Number(section.tap_threshold) || 0,
     canTap: "PROBE_EDDY_CURRENT_TAP_CALIBRATE" in commands,
     homesZ: homesZOnProbe(settings),
-    belowZero: Number((settings.stepper_z || {}).position_min) < 0, // the nozzle must be able to press on the bed
+    belowZero: Number((z ? settings[z] : settings.printer || {})[lowest.option]) < 0, // the nozzle must be able to press on the bed
+    lowest,
   };
+}
+
+/** The section Klipper reads Z from: [stepper_z], else the [carriage …] of the z axis (lookup_z_endstop_config). */
+function zSection(settings) {
+  if (settings.stepper_z) return "stepper_z";
+  return Object.keys(settings).find((key) => key.startsWith("carriage ") && String(settings[key].axis || key.split(/\s+/).pop()).toLowerCase() === "z") || null;
 }
 
 /** Z is homed on the probe ("probe:z_virtual_endstop") or on a physical switch. */
 function homesZOnProbe(settings) {
-  return String((settings.stepper_z && settings.stepper_z.endstop_pin) || "").replace(/\s+/g, "").includes("probe:z_virtual_endstop");
+  return String((settings[zSection(settings)] || {}).endstop_pin || "").replace(/\s+/g, "").includes("probe:z_virtual_endstop");
 }
 
 /**

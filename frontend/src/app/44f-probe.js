@@ -180,7 +180,7 @@ const PROBE_KINDS = {
               text: tx("Three tries in a row: guess, refine, verify."),
               methods: [["tap", null, null, "clean"]],
               closed: !probe.calibrated || !probe.belowZero,
-              why: !probe.belowZero && tx("position_min in [stepper_z] must be below 0, for example -1."),
+              why: !probe.belowZero && tx("{option} in [{section}] must be below 0, for example -1.", probe.lowest),
             },
           ]
         : []),
@@ -194,7 +194,7 @@ const PROBE_QUESTIONS = {
   scanPaper: () => [tx("Calibrate the scan?"), tx("Klipper asks for the paper test at the middle of the bed, then the probe measures by itself. Stay near the printer.")],
   scanTouch: () => [tx("Calibrate the scan?"), tx("The nozzle touches the middle of the bed, then the probe measures by itself. Nozzle and bed must be clean. Stay near the printer.")],
   touch: () => [tx("Calibrate the touch?"), tx("The nozzle touches the middle of the bed many times, for a few minutes. Nozzle and bed must be clean. Stay near the printer: only the emergency stop ends the search.")],
-  verifyTouch: () => [tx("Verify the probe?"), tx("The nozzle touches the middle of the bed 5 times.")],
+  verifyTouch: () => [tx("Verify the probe?"), tx("The nozzle touches the middle of the bed 15 times or more.")],
   verifyScan: () => [tx("Verify the probe?"), tx("The probe measures the middle of the bed 10 times.")],
   coil: (stuck) => [tx("Calibrate the coil current?"), stuck ? tx("Put the toolhead by hand over the middle of the bed, about 20 mm up.") : tx("The probe stops 20 mm above the middle of the bed for a few seconds.")],
   tap: () => [tx("Calibrate the touch?"), tx("The nozzle touches the middle of the bed about seven times. Nozzle and bed must be clean. Stay near the printer: if the nozzle keeps pushing on the bed, use the emergency stop.")],
@@ -229,6 +229,7 @@ function parseTouchRun(lines) {
 }
 
 window.parseTouchRun = parseTouchRun; // the browser tests call it from the page
+window.probeScript = (kind, what, at) => PROBE_KINDS[kind].script(what, at); // and this one
 
 /** The thresholds tried: how far apart the touches were (mm), against what is allowed. */
 function ProbeTries({ search }) {
@@ -417,7 +418,7 @@ function ProbeResult({ result }) {
       ),
       h("div", { className: "spread__ticks oui-num" }, [PROBE_LIMITS.good, PROBE_LIMITS.acceptable].map((mm) => h("span", { key: mm, style: { left: at(mm) } }, probeFigure(mm)))),
     ),
-    h("div", { className: "oui-caption" }, result.samples ? (touch ? tx("{n} touches on the same spot, {when}", { n: result.samples, when }) : tx("{n} measurements on the same spot, {when}", { n: result.samples, when })) : when),
+    h("div", { className: "oui-caption" }, result.samples ? tx("{n} measurements on the same spot, {when}", { n: result.samples, when }) : when),
   );
 }
 
@@ -448,12 +449,15 @@ function ProbeCard({ capabilities, lockReason, homedAxes, hotend, z, busy, entri
       () => {},
     );
   };
-  // read again after every restart of Klipper, which ends whatever ran
+  // read again after every restart of Klipper, which ends whatever ran, and after a short loss of the connection, which
+  // does not: a busy Klipper keeps its run
   useEffect(() => {
-    setRun(null);
-    setAsk(null);
-    setSeen(false);
-    setStopped(false);
+    if (busy !== true) {
+      setRun(null);
+      setAsk(null);
+      setSeen(false);
+      setStopped(false);
+    }
     reload();
   }, [capabilities, guest]);
   useBusyEnded(busy, reload);
@@ -532,7 +536,7 @@ function ProbeCard({ capabilities, lockReason, homedAxes, hotend, z, busy, entri
       setSeen(false); // «Try up to» comes from the last search's dialog
       setRun({ step, since, answered: false, after: 0, error: "", closed: false });
       sendLongGcode(scriptOf(what, from).join("\n")).then((sent) =>
-        setRun((was) => (was && was.since === since ? { ...was, answered: true, ...(sent.ok ? {} : { error: probeWords(sent.message), closed: true }) } : was)),
+        setRun((was) => (was && was.since === since ? { ...was, answered: true, ...(sent.ok ? {} : { error: failureText(probeWords(sent.message)), closed: true }) } : was)),
       );
     } finally {
       sending.current = false;
@@ -560,6 +564,8 @@ function ProbeCard({ capabilities, lockReason, homedAxes, hotend, z, busy, entri
   const question = ask && PROBE_QUESTIONS[ask.what](eddyStuck(probe));
   const script = ask ? scriptOf(ask.what, ask.from) : [];
   const homes = script.some((line) => line.startsWith("G28") || line === "CARTOGRAPHER_TOUCH_HOME");
+  // a new model starts with its Z offset at the start: the one saved for this name is gone
+  const replaces = Boolean(ask && kind.models && ask.step !== "verify" && state && state[ask.step].models.includes(name));
   const searchUp = running || (seen && ended && !stopped);
   const verifyWhat = kind.search && ways.some((way) => way.id === "touch" && way.current) ? "verifyTouch" : "verifyScan";
 
@@ -627,7 +633,7 @@ function ProbeCard({ capabilities, lockReason, homedAxes, hotend, z, busy, entri
                 defaultModel: probe.defaultModel,
                 name,
                 onName: setNamed,
-                stopText: active && !manual && run.step !== "verify" ? tx("Stay near the printer.") : null,
+                stopText: (active || busy === true) && !manual && !lockReason ? tx("Stay near the printer.") : null,
                 onStart: tap,
                 onSave: save,
                 onStop: stop,
@@ -639,7 +645,7 @@ function ProbeCard({ capabilities, lockReason, homedAxes, hotend, z, busy, entri
             open: Boolean(ask),
             icon: h(Icons.Wave),
             title: question ? question[0] : "",
-            message: question ? [question[1], ask.what === "scanPaper" && !zHomed && !script.includes("G28") && tx("The nozzle starts from the height it has now: bring it near the bed by hand first."), homes && tx("The printer homes first.")].filter(Boolean).join(" ") : "",
+            message: question ? [question[1], ask.what === "scanPaper" && !zHomed && !script.includes("G28") && tx("The nozzle starts from the height it has now: bring it near the bed by hand first."), homes && tx("The printer homes first."), replaces && tx("The Z offset saved in this model starts again: check the first layer.")].filter(Boolean).join(" ") : "",
             confirmLabel: ask && ask.step === "verify" ? tx("Verify") : tx("Start"),
             onConfirm: start,
             onCancel: () => setAsk(null),

@@ -3383,7 +3383,6 @@
  "Acceptable": "Ausreichend",
  "Poor": "Schlecht",
  "today at {time}": "heute um {time}",
- "{n} touches on the same spot, {when}": "{n} Berührungen an derselben Stelle, {when}",
  "{n} measurements on the same spot, {when}": "{n} Messungen an derselben Stelle, {when}",
  "Calibrate the probe": "Sonde kalibrieren",
  "probe step|Running": "Läuft",
@@ -3414,7 +3413,7 @@
  "Calibrate the touch?": "Berührung kalibrieren?",
  "The nozzle touches the middle of the bed many times, for a few minutes. Nozzle and bed must be clean. Stay near the printer: only the emergency stop ends the search.": "Die Düse berührt die Bettmitte viele Male, einige Minuten lang. Düse und Bett müssen sauber sein. Bleib in der Nähe des Druckers: Nur der Not-Aus beendet die Suche.",
  "Verify the probe?": "Sonde prüfen?",
- "The nozzle touches the middle of the bed 5 times.": "Die Düse berührt die Bettmitte 5-mal.",
+ "The nozzle touches the middle of the bed 15 times or more.": "Die Düse berührt die Bettmitte 15-mal oder öfter.",
  "The probe measures the middle of the bed 10 times.": "Die Sonde misst die Bettmitte 10-mal.",
  "The nozzle starts from the height it has now: bring it near the bed by hand first.": "Die Düse startet von ihrer jetzigen Höhe: Bringe sie zuerst von Hand nahe ans Bett.",
  "Contact": "Kontakt",
@@ -3432,5 +3431,6 @@
  "Calibrate the coil current?": "Spulenstrom kalibrieren?",
  "The probe stops 20 mm above the middle of the bed for a few seconds.": "Die Sonde bleibt ein paar Sekunden 20 mm über der Bettmitte stehen.",
  "The nozzle touches the middle of the bed about seven times. Nozzle and bed must be clean. Stay near the printer: if the nozzle keeps pushing on the bed, use the emergency stop.": "Die Düse berührt die Bettmitte etwa sieben Mal. Düse und Bett müssen sauber sein. Bleib in der Nähe des Druckers: Wenn die Düse weiter auf das Bett drückt, nutze den Not-Aus.",
- "position_min in [stepper_z] must be below 0, for example -1.": "position_min in [stepper_z] muss unter 0 liegen, zum Beispiel -1."
+ "{option} in [{section}] must be below 0, for example -1.": "{option} in [{section}] muss unter 0 liegen, zum Beispiel -1.",
+ "The Z offset saved in this model starts again: check the first layer.": "Das in diesem Modell gespeicherte Z-Offset beginnt von vorn: Prüfe die erste Schicht."
 }
