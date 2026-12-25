@@ -365,7 +365,8 @@ def _access_guard():
         if not access.host_allowed(request.host, settings.get("allowed_hosts")):
             return _refuse(403, "host", bt("KlippEye only answers when called by the Raspberry's IP address or a home-network name. To use the name '{host}', run on the Raspberry:  klippeye access host-add {host}", _lang(), host=access.split_host(request.host)))
         origin = request.headers.get("Origin")
-        if method not in ("GET", "HEAD", "OPTIONS") and origin and origin not in _CORS_ORIGINS and not access.origin_matches(origin, request.host):
+        # 1.203.1: the WebSocket is a GET that commands, and Moonraker is no longer told where it comes from (web_front.py)
+        if (method not in ("GET", "HEAD", "OPTIONS") or path == "/websocket") and origin and origin not in _CORS_ORIGINS and not access.origin_matches(origin, request.host):
             return _refuse(403, "origin", bt("Command refused: it comes from a page that is not the KlippEye dashboard ({origin}).", _lang(), origin=origin[:80]))
         if request.headers.get("Sec-Fetch-Site") == "cross-site" and not path.startswith(ACCESS_CROSS_SITE_OK):
             navigation = method == "GET" and request.headers.get("Sec-Fetch-Mode") == "navigate"
@@ -822,7 +823,8 @@ SMALL_SCRIPT = 65536  # a G-code script up to this size is read whole to see wha
 # Headers that describe one connection, not the content: never copied from one side of a proxy to the other (RFC 9110).
 HOP_BY_HOP = {"connection", "keep-alive", "proxy-authenticate", "proxy-authorization", "te", "trailer", "transfer-encoding", "upgrade"}
 PROXY_REQUEST_SKIP = HOP_BY_HOP | {"host", "content-length", "x-api-key", "cookie", access.HEADER_INTERNAL.lower(),
-                                     "x-forwarded-for", "x-real-ip", "x-forwarded-proto"}   # 1.201.11: Moonraker would check that address against its trusted_clients
+                                     "x-forwarded-for", "x-real-ip", "x-forwarded-proto",   # 1.201.11: Moonraker would check that address against its trusted_clients
+                                     "origin", "sec-fetch-site"}   # 1.203.1: judged by _access_guard; Moonraker refuses (403) a page that is not at its own address
 
 
 def relay(upstream):

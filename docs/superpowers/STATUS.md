@@ -11,10 +11,10 @@ Last update: 24 December 2026, release 1.203.0, app 1.10.5. No plan is running.
   per-printer learning below.
 - How the monitor behaves with the current model (a trial since 1.135.0): ask after some prints. If it misses failures,
   put 20261116-1408 back from git in a patch release.
-- After updating to 1.201.22 or later: on port 80 run `klippeye web main` once (the site file changed, `/printer/` goes through
-  KlippEye). With HTTPS on, the certificate is new: accept it in the browser, and in the app open Addresses and save.
-  Install app 1.10.5 when it asks (a printer removed with an older app keeps notifying: add it and remove it again). Run
-  the camera check from the calibration page once: an old «moved» state keeps masks and zones off until a good look.
+- After updating to 1.203.1 or later: on port 80 run `klippeye web main` once (the site file changed). With HTTPS on, the
+  certificate is new: accept it in the browser, and in the app open Addresses and save. Install app 1.10.5 when it asks (a
+  printer removed with an older app keeps notifying: add it and remove it again). Run the camera check from the
+  calibration page once: an old «moved» state keeps masks and zones off until a good look.
 - A native reader for the nl, cs, ja and tr translations, which are machine-made.
 - Someone who never saw KlippEye following the install chapter on a real Raspberry.
 - Not KlippEye: the Logitech C920 case (claude.ai chat, Fusion 360 script C920_M12_progetto.py) needs the lens holder's

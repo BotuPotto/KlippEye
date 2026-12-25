@@ -180,7 +180,7 @@ class World:
                        "brain_url": BACKEND, "fcm_url": "http://127.0.0.1:7391/v1/projects/{project}/messages:send"}, open(os.path.join(self.data, "notifier.json"), "w"))
         # Moonraker (real)
         conf = ("[server]\nhost: 127.0.0.1\nport: 7125\nklippy_uds_address: %s/klippy_uds\n\n[machine]\nprovider: systemd_cli\n\n"
-                "[authorization]\ntrusted_clients:\n  127.0.0.0/8\ncors_domains:\n  *\n\n" % self.root)
+                "[authorization]\ntrusted_clients:\n  127.0.0.0/8\n\n" % self.root)
         if update_manager:
             conf += "[update_manager]\nenable_auto_refresh: False\nenable_system_updates: False\n"
         open(os.path.join(self.pd, "config", "moonraker.conf"), "w").write(conf)
@@ -241,10 +241,10 @@ class World:
                 pass
 
 
-def http(method, url, body=None, timeout=15):
+def http(method, url, body=None, timeout=15, headers=None):
     """-> (status, json or text), or (None, error)"""
     data = json.dumps(body).encode() if body is not None else (b"" if method == "POST" else None)
-    req = urllib.request.Request(url, data=data, method=method, headers={"Content-Type": "application/json"} if data is not None else {})
+    req = urllib.request.Request(url, data=data, method=method, headers=dict({"Content-Type": "application/json"} if data is not None else {}, **(headers or {})))
     try:
         with urllib.request.urlopen(req, timeout=timeout) as resp:
             raw = resp.read().decode("utf-8", "replace")
@@ -344,6 +344,10 @@ if scenario("install") or scenario("update") or scenario("undo"):
     ok("[install] Moonraker restarted by the installer", any(c.startswith("restart moonraker") for c in w.calls()), w.calls())
     entry = mr_program()
     ok("[install] Moonraker sees KlippEye: valid, clean, version known", bool(entry) and entry.get("is_valid") and not entry.get("is_dirty") and entry.get("version"), entry)
+    # the real Moonraker refuses a command from a page that is not at its own address: KlippEye must not pass the browser's on
+    page = {"Host": "raspberrypi.local:8085", "Origin": "http://raspberrypi.local:8085"}
+    answer = http("POST", BACKEND + "/server/database/item", {"namespace": "klippeye_e2e", "key": "a", "value": 1}, headers=page)
+    ok("1.203.1: a command of the dashboard opened at raspberrypi.local gets past Moonraker's check of the page", answer[0] == 200, answer)
     ok("[install] the Raspberry's repository is clean", tree_clean(w) == "", tree_clean(w))
     ok("[install] commands installed", os.path.isfile(os.path.join(w.bin, "klippeye")))
     ok("1.198.3: no old script names", not os.path.exists(os.path.join(w.repo, "scripts", "ripara.sh")) and not os.path.exists(os.path.join(w.bin, "klippeye-notifiche")))

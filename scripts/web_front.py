@@ -195,7 +195,9 @@ def site_text(cameras, https=None):
     # 1.133.1: these go past the KlippEye service, so nginx asks it first (password, guests look only, other sites)
     # 1.201.11: empty X-Forwarded-* also drop what the client sent: Moonraker would check that address against its
     # trusted_clients, and a phone on the VPN is not in them although KlippEye has let it in
-    to_moonraker = ("        proxy_pass http://%s;\n        proxy_http_version 1.1;\n        proxy_set_header Host $http_host;\n"
+    # 1.203.1: no Origin, and no Host line (nginx then sends Moonraker's own address): Moonraker refuses the rest
+    to_moonraker = ("        proxy_pass http://%s;\n        proxy_http_version 1.1;\n"
+                    '        proxy_set_header Origin "";\n        proxy_set_header Sec-Fetch-Site "";\n'
                     '        proxy_set_header X-Real-IP "";\n        proxy_set_header X-Forwarded-For "";\n'
                     '        proxy_set_header X-Forwarded-Proto "";\n'
                     "        proxy_set_header Cookie $klippeye_cookie;\n") % MOONRAKER
