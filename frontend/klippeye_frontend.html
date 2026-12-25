@@ -21530,6 +21530,10 @@ function ProbeCard({ capabilities, lockReason, homedAxes, hotend, z, busy, entri
   useEffect(() => {
     if (running) setSeen(true);
   }, [running]);
+  // a refused run leaves no search of its own: an older one in the console must not open once `run` is gone
+  useEffect(() => {
+    if (run && run.error && !search) setSeen(false);
+  }, [run && run.error]);
 
   if (!present) return null;
 

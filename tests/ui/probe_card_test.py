@@ -393,6 +393,15 @@ with sync_playwright() as p:
         ok("... a search that ends while the connection is down: «%s»" % end, read_again and mode(P) == end and button in text(P, "[data-probe-search]"), (read_again, mode(P)))
         P.close()
 
+    # a refused touch leaves nothing behind: an older search in the console stays closed when the connection comes back
+    P = start(b, **printer(gcode_fail={"CARTOGRAPHER_TOUCH_CALIBRATE": "Nozzle temperature must be below 150C"}))
+    say(*NOT_FOUND); P.pg.wait_for_timeout(3000)
+    before = search(P).count()
+    open_dialog(P); run(P, "touch"); P.idle()
+    read_again = away(P)
+    ok("... a refused touch, the connection lost and back: the older search does not open", before == 0 and read_again and search(P).count() == 0, (before, read_again, mode(P)))
+    P.close()
+
     P = start(b, **printer())
     open_dialog(P)
     ok("... nothing moves: no stop button", P.pg.locator("[data-probe-stop]").count() == 0)
