@@ -732,9 +732,8 @@ def gcode_script():
     failing = S["gcode_fail"].get(cmd)   # 1.201.2: {COMMAND: Klipper's words, or a bare status}
     if isinstance(failing, int):
         return jsonify(error={"code": failing, "message": "Bad Gateway (mock)"}), failing
-    if failing:   # as Moonraker with Tornado 6.5.3: a message with a line break is «Unknown», the words stay in the traceback
-        trace = "Traceback (most recent call last):\nmoonraker.utils.exceptions.ServerError: %s\n\n\nThe above exception was the direct cause of the following exception:\n..." % failing
-        return jsonify(error={"code": 400, "message": "Unknown" if "\n" in failing else failing, "traceback": trace}), 400
+    if failing:   # 1.204.1: as Moonraker since December 2026: the message is the status' own name, the words are in the traceback
+        return jsonify(error={"code": 400, "message": "Bad Request", "traceback": "Traceback (most recent call last):\n\nmoonraker.utils.exceptions.ServerError: %s\n" % failing}), 400
     if S.get("light_proxy_gives_up") and cmd == "LUCI_ON":   # the proxy's own 502 after its wait, Klipper still busy
         time.sleep(S["light_proxy_gives_up"])
         return jsonify(error="Moonraker did not answer in time"), 502

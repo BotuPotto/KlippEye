@@ -868,6 +868,12 @@ for _call in (lambda: _rv._klipper_gcode("G1 E5", 5), lambda: _rv._schedule_star
     except Exception as _e:
         _why.append(str(getattr(_e, "values", None) or _e))
 check("... the calibration and a scheduled print say them too", len(_why) == 2 and all("min_extrude_temp" in w for w in _why), _why)
+# 1.204.1: since December 2026 Moonraker calls every refusal by the status' own name; the words are only in the traceback
+fake.state["gcode_fail"] = {"code": 400, "message": "Bad Request", "traceback": "Traceback (most recent call last):\n\n  File \"x.py\"\n\nmoonraker.utils.exceptions.ServerError: Must home axis first: 10.000 0.000 0.000 [0.000]\n"}
+_p = _rc.post("/printer/gcode/script", json={"script": "G1 X10"})
+_g = _rc.post("/api/gcode", json={"script": "G1 X10"})
+check("1.204.1: a refusal Moonraker calls «Bad Request» reaches the page with Klipper's words",
+      _p.get_json()["error"]["message"] == _g.get_json()["error"] == "Must home axis first: 10.000 0.000 0.000 [0.000]" and _p.status_code == _g.status_code == 400, (_p.get_json(), _g.get_json()))
 # 1.201.8: a start Moonraker answers late (Klipper heating, homing) is a print that started, not a missed one
 _sched = _rv.print_schedule.PrintSchedule(tmp(), lambda path, data: open(path, "w").write(json.dumps(data)), lambda: 1000)
 _sched.add("a.gcode", 1000)
