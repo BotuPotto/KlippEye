@@ -9837,6 +9837,9 @@ const parseDecimal = (text) => {
   return clean === "" ? NaN : Number(clean);
 };
 
+/** True when the main pointer is a finger: a text field that takes the focus there opens the keyboard. */
+const touchScreen = () => typeof matchMedia === "function" && matchMedia("(pointer: coarse)").matches;
+
 const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 
 /** Sign-prefixed number: 5 -> "+5", -5 -> "-5". */
@@ -12266,7 +12269,7 @@ function usePrinterFunctions() {
    ========================================================================== */
 
 /** Written by build.py from the VERSION file of the release; stays as it is when the page is built by hand. */
-const DASHBOARD_RELEASE = "1.206.0";
+const DASHBOARD_RELEASE = "1.206.1";
 const dashboardRelease = () => (DASHBOARD_RELEASE.startsWith("__") ? "development" : DASHBOARD_RELEASE);
 
 /** The interface level this page needs from the backend (the backend says its own in /api/version). */
@@ -13731,8 +13734,8 @@ function UploadAnswer({ over, where }) {
 /* ============================================================================
    21 · DROPDOWN MENU
    A small glass menu that opens under its trigger button, or above it when
-   the screen has no room below (the floating tab bar is never covered). A tap
-   outside, Escape or scrolling the page closes it.
+   the screen has no room below (the floating tab bar is covered only in a very
+   low window). A tap outside, Escape or scrolling the page closes it.
      const menu = useDropdown();
      h("button", { ref: menu.anchorRef, onClick: menu.toggle }, "Open")
      h(DropdownMenu, { menu }, h(MenuItem, { ... }))
@@ -13743,6 +13746,7 @@ const MENU_EDGE_PX = 12; // minimum distance from the left and right screen edge
 const MENU_TOP_CLEARANCE_PX = 76; // the fixed top bar
 const MENU_BOTTOM_CLEARANCE_PX = 100; // the floating tab bar and its margin
 const MENU_MIN_WIDTH_PX = 280;
+const MENU_MIN_ROOM_PX = 240; // with less than this above and below, a menu that needs more goes over the trigger
 const MENU_SEARCH_FROM = 11; // more choices than 10: a search field at the top
 const MENU_ITEMS = ".oui-menu__item:not(:disabled):not([hidden])";
 const MENU_SCROLL_GUARD_MS = 250; // a browser that scrolls the trigger into view reports it just after the tap opened the menu
@@ -13753,17 +13757,25 @@ function useDropdown() {
   return { open, anchorRef, toggle: () => setOpen((value) => !value), close: () => setOpen(false) };
 }
 
-/** Where the menu goes: left or right aligned with the trigger, below it or above it, whichever fits. */
+/**
+ * Where the menu goes: left or right aligned with the trigger, below it or above it, whichever fits. When neither has room (a phone
+ * with its keyboard open or on its side) or the trigger is out of sight: at the top of the window, over the trigger.
+ */
 function placeMenu(anchor, menu) {
   const trigger = anchor.getBoundingClientRect();
+  const view = window.visualViewport; // what a phone's keyboard leaves of the window
+  const viewEnd = view.offsetTop + view.height;
   const width = Math.min(Math.max(trigger.width, MENU_MIN_WIDTH_PX), window.innerWidth - 2 * MENU_EDGE_PX);
   const alignRight = trigger.left + trigger.width / 2 > window.innerWidth / 2;
   const left = clamp(alignRight ? trigger.right - width : trigger.left, MENU_EDGE_PX, window.innerWidth - width - MENU_EDGE_PX);
 
-  const roomBelow = window.innerHeight - trigger.bottom - MENU_GAP_PX - MENU_BOTTOM_CLEARANCE_PX;
-  const roomAbove = trigger.top - MENU_GAP_PX - MENU_TOP_CLEARANCE_PX;
+  const roomBelow = viewEnd - trigger.bottom - MENU_GAP_PX - MENU_BOTTOM_CLEARANCE_PX;
+  const roomAbove = trigger.top - view.offsetTop - MENU_GAP_PX - MENU_TOP_CLEARANCE_PX;
   const below = menu.scrollHeight <= roomBelow || roomBelow >= roomAbove;
-  const room = Math.max(120, below ? roomBelow : roomAbove);
+  const room = below ? roomBelow : roomAbove;
+  const outOfSight = trigger.top > viewEnd || trigger.bottom < view.offsetTop;
+  if (outOfSight || room < Math.min(menu.scrollHeight, MENU_MIN_ROOM_PX))
+    return { left, width, top: view.offsetTop + MENU_EDGE_PX, bottom: "auto", maxHeight: view.height - 2 * MENU_EDGE_PX, transformOrigin: "top" };
   return {
     left,
     width,
@@ -13789,13 +13801,8 @@ function DropdownMenu({ menu, children }) {
     setSearching(menuRef.current.querySelectorAll(".oui-menu__item").length >= MENU_SEARCH_FROM);
   }, [open]);
 
-  useLayoutEffect(() => {
-    if (!open || !anchorRef.current || !menuRef.current) {
-      setPosition(null);
-      return;
-    }
-    setPosition(placeMenu(anchorRef.current, menuRef.current));
-  }, [open, searching]);
+  const place = () => setPosition(open && anchorRef.current && menuRef.current ? placeMenu(anchorRef.current, menuRef.current) : null);
+  useLayoutEffect(place, [open, searching]);
 
   // the search hides the choices that do not match (a hidden item is skipped by the arrows)
   useEffect(() => {
@@ -13822,22 +13829,28 @@ function DropdownMenu({ menu, children }) {
       close();
       if (anchorRef.current) anchorRef.current.focus({ preventScroll: true });
     };
-    const closeOnPageScroll = (event) => Date.now() - openedAt > MENU_SCROLL_GUARD_MS && !(menuRef.current && menuRef.current.contains(event.target)) && close();
+    // 1.206.1: a phone's keyboard makes the window lower and can scroll the page. The menu is placed again: it used to close, and
+    // nothing could be chosen from a list with a search. A finger that scrolls the page closes it from the scrim
+    const onPageScroll = (event) => {
+      if (!event.target.contains(anchorRef.current)) return; // the menu's own list, or a box elsewhere (the console following its last line)
+      if (touchScreen()) place();
+      else if (Date.now() - openedAt > MENU_SCROLL_GUARD_MS) close();
+    };
     document.addEventListener("keydown", closeOnEscape);
-    window.addEventListener("scroll", closeOnPageScroll, true);
-    window.addEventListener("resize", close);
+    window.addEventListener("scroll", onPageScroll, true);
+    window.visualViewport.addEventListener("resize", place);
     return () => {
       document.removeEventListener("keydown", closeOnEscape);
-      window.removeEventListener("scroll", closeOnPageScroll, true);
-      window.removeEventListener("resize", close);
+      window.removeEventListener("scroll", onPageScroll, true);
+      window.visualViewport.removeEventListener("resize", place);
     };
   }, [open]);
 
-  // the keys work from the first one: focus goes to the search field, or to the menu itself
+  // the keys work from the first one: focus goes to the search field, or to the menu itself (on a touch screen too: the field would open the keyboard)
   const placed = !!position;
   useEffect(() => {
     if (!open || !placed) return;
-    const target = searchRef.current || menuRef.current;
+    const target = (!touchScreen() && searchRef.current) || menuRef.current;
     if (target) target.focus({ preventScroll: true });
   }, [open, placed]);
 
@@ -13873,7 +13886,7 @@ function DropdownMenu({ menu, children }) {
         h(
           React.Fragment,
           null,
-          h("div", { className: "oui-menu-scrim", onClick: close, onContextMenu: (event) => event.preventDefault() }),
+          h("div", { className: "oui-menu-scrim", onClick: close, onTouchMove: close, onContextMenu: (event) => event.preventDefault() }),
           h(
             "div",
             { ref: menuRef, className: "oui-menu", role: "menu", tabIndex: -1, onKeyDown, "data-flip": position && position.top === "auto" ? "up" : "down", style: position || { visibility: "hidden" } },
@@ -23317,7 +23330,6 @@ function ConsoleLog({ entries, onPick, className }) {
 const CONSOLE_HISTORY_KEY = "klippeye.console.history";
 const CONSOLE_HISTORY_MAX = 100;
 const CONSOLE_SUGGESTIONS_MAX = 8;
-const CONSOLE_TOUCH = () => typeof matchMedia === "function" && matchMedia("(pointer: coarse)").matches;
 
 function readConsoleHistory() {
   try {
@@ -23465,7 +23477,7 @@ function useConsoleInput(inputRef, afterSend) {
       onChange: (event) => {
         browse.current.index = -1;
         setCommand(event.target.value);
-        if (CONSOLE_TOUCH()) suggestWhileTyping(event.target.value);
+        if (touchScreen()) suggestWhileTyping(event.target.value);
         else setSuggestions([]);
       },
       onKeyDown,
