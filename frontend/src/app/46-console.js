@@ -556,7 +556,6 @@ function ConsoleLog({ entries, onPick, className }) {
 const CONSOLE_HISTORY_KEY = "klippeye.console.history";
 const CONSOLE_HISTORY_MAX = 100;
 const CONSOLE_SUGGESTIONS_MAX = 8;
-const CONSOLE_TOUCH = () => typeof matchMedia === "function" && matchMedia("(pointer: coarse)").matches;
 
 function readConsoleHistory() {
   try {
@@ -704,7 +703,7 @@ function useConsoleInput(inputRef, afterSend) {
       onChange: (event) => {
         browse.current.index = -1;
         setCommand(event.target.value);
-        if (CONSOLE_TOUCH()) suggestWhileTyping(event.target.value);
+        if (touchScreen()) suggestWhileTyping(event.target.value);
         else setSuggestions([]);
       },
       onKeyDown,

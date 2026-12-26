@@ -155,10 +155,10 @@ BARS_SAID = """() => { const all = [...document.querySelectorAll('.oui-progress,
 
 
 class Page:
-    def __init__(self, browser, mock, vw=390, vh=844, tall=2600, locale="it-IT", offer_setup=False, auto_updates=False, wide_font=False):
+    def __init__(self, browser, mock, vw=390, vh=844, tall=2600, locale="it-IT", offer_setup=False, auto_updates=False, wide_font=False, touch=False):
         self.mock = mock; self.vw = vw; self.vh = vh; self.tall = tall
         self.ctx = browser.new_context(viewport={"width": vw, "height": vh}, device_scale_factor=1, timezone_id="Europe/Rome", locale=locale,
-                                       permissions=[], accept_downloads=True)
+                                       permissions=[], accept_downloads=True, has_touch=touch, is_mobile=touch)
         # the guided set-up opens by itself on a new installation (1.22): these tests start from an empty database, so it is
         # marked as already offered on this device; setup_test.py removes the mark to test it
         if offer_setup is False:

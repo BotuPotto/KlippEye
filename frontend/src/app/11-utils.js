@@ -12,6 +12,9 @@ const parseDecimal = (text) => {
   return clean === "" ? NaN : Number(clean);
 };
 
+/** True when the main pointer is a finger: a text field that takes the focus there opens the keyboard. */
+const touchScreen = () => typeof matchMedia === "function" && matchMedia("(pointer: coarse)").matches;
+
 const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 
 /** Sign-prefixed number: 5 -> "+5", -5 -> "-5". */

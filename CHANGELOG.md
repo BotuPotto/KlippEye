@@ -1,5 +1,13 @@
 # Changelog
 
+## 1.206.1
+
+On a phone a long list closed as soon as it opened, so in the app you could not choose the motor of a driver. A list with more than 10 entries opened with the cursor in its search field. That brought up the keyboard, the keyboard made the window lower, and the list closed.
+
+The list now opens without the keyboard, which comes up when you tap «Search». With the keyboard open, the list moves into the part of the screen that is left.
+
+On a computer, a menu no longer closes when another box of the page scrolls, such as the console at a new line.
+
 ## 1.206.0
 
 The **Probe** card now works with Beacon and with Klipper's own eddy current probes, so you can calibrate them from the dashboard too.

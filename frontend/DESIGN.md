@@ -43,7 +43,9 @@ keeps it readable).
 - **Dropdowns (1.159.0, rule R2)**: one component, `useDropdown` + `DropdownMenu` + `MenuItem` in `app/21-dropdown.js`, and
   `DropdownSelect` (a choice field that opens it: `options` [{id, label}], `value`, `onChange`) for a pick from a list. It flips upward
   when there is no room, arrows / Home / End / Enter work, Escape and Tab give the focus back to the trigger, more than 10 items
-  adds a search field (`MENU_SEARCH_FROM`), 150 ms (`--oui-dur-fast`). A new menu uses it; never a second one. Native `<select>`
+  adds a search field (`MENU_SEARCH_FROM`), 150 ms (`--oui-dur-fast`). A window that changes size never closes it (1.206.1: a phone's
+  keyboard does that): it is placed again, over the trigger when neither side has room, and on a touch screen the search waits
+  for a tap. A new menu uses it; never a second one. Native `<select>`
   stay only where tests and many call sites rely on them (AI services and models, other settings); they have not been moved.
   The top bar's printer switch (`.app-header__switch`) has no outline (1.163.3, the owner's choice). Test: `tests/ui/dropdown_test.py`.
 - **Components** (use them, do not invent classes): `Card` (with `cardId` it can fold to its header), `CardHeader`,

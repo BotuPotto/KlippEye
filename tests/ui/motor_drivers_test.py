@@ -53,12 +53,12 @@ def with_files(files):
     tree = state()["cfg"]
     for path, text in files.items(): tree["files"][path] = {"size": len(text), "modified": 1700000000, "content": text}
     return tree
-def start(b, width, files=None, role=None, wide_font=False, **kw):
+def start(b, width, files=None, role=None, wide_font=False, touch=False, **kw):
     mock.reset()
     if files: kw["cfg"] = with_files(files)
     if role: kw["role"] = role
     mock.set(**kw)
-    P = Page(b, mock, width, 844 if width < 1000 else 900, wide_font=wide_font); P.goto("controllo", 2600); return P
+    P = Page(b, mock, width, 844 if width < 1000 else 900, wide_font=wide_font, touch=touch); P.goto("controllo", 2600); return P
 def card(P): return P.pg.locator(".drivers-card")
 def rows(P): return [r.replace("\n", " | ") for r in P.pg.locator("[data-drv-row]").all_inner_texts()]
 def badge(P): return P.pg.locator("[data-drv-badge]").inner_text()
@@ -107,7 +107,7 @@ with sync_playwright() as p:
         P.pg.locator(".oui-menu__search").fill("42sth48"); P.idle()
         items = P.pg.locator(".oui-menu__item:not([hidden])").all_inner_texts()
         ok("... " + tag + "a search finds a motor by part of its model, its figures under it", len(items) == 3 and "LDO 42STH48-2504AC" in items[2] and "2,5 A · 1,8° · 0,55 Nm" in items[2] and "0,9°" in items[1], items)
-        P.shot_vp(out + "/list_%d.png" % width, P.vh)   # a resize would close the menu
+        P.shot_vp(out + "/list_%d.png" % width, P.vh)
         P.pg.locator(".oui-menu__item:not([hidden])").nth(2).click(); P.idle()
         ok("... " + tag + "the figures under the model; auto on X means performance", "2,5 A · 1,8° · 0,55 Nm. Il modello" in dialog.inner_text() and "Qui vuol dire prestazioni." in dialog.inner_text(), dialog.inner_text())
         voltage(P, 5)
@@ -212,6 +212,31 @@ with sync_playwright() as p:
         P = start(b, width, role="guest", motor_db=MOTORS, **printer(all_tuned))
         ok("... " + tag + "a guest sees the rows and has no button", len(rows(P)) == 3 and card(P).locator("button.drv-row, .drv-row__go, [data-drv-open-review]").count() == 0, card(P).inner_html()[:400])
         P.close()
+
+    # 1.206.1: the keyboard of a phone makes the app's window lower (460 px are left of 816). That closed the list at once, so no
+    # motor could be chosen there
+    P = start(b, 393, files={"printer.cfg": BODY}, motor_db=MOTORS, touch=True, **printer())
+    model, search = P.pg.locator("[data-drv-model]"), P.pg.locator(".oui-menu__search")
+    def window(height): P.pg.set_viewport_size({"width": 393, "height": height}); P.settle(400)   # time for the list to close, if it does
+    def seen(): return P.pg.evaluate("() => { const m = document.querySelector('.oui-menu'); if (!m) return [0, 0, 0]; const r = m.getBoundingClientRect(); return [r.top, r.bottom, innerHeight] }")
+    def fits(): return P.poll(lambda: 0 <= seen()[0] <= seen()[1] - 240 and seen()[1] <= seen()[2])
+    def typing(): return search.count() == 1 and search.evaluate("e => e === document.activeElement")
+    window(816)
+    open_row(P, "stepper_x")
+    model.tap(); P.idle()
+    ok("1.206.1: a finger opens the list of motors, without the keyboard", fits() and not typing(), (seen(), typing()))
+    if seen()[1]: search.tap()
+    window(460)
+    ok("... the search opens the keyboard: the list stays, in the part of the window that is left", fits() and typing(), seen())
+    P.pg.screenshot(path=out + "/list_keyboard.png")
+    if seen()[1]: search.fill("2504ac"); P.pg.locator(".oui-menu__item:visible").tap(); P.idle()
+    window(816)
+    ok("... and the motor found is chosen with a tap", "LDO 42STH48-2504AC" in model.inner_text() and not seen()[1], model.inner_text())
+    P.pg.locator("[data-drv-voltage]").tap(); window(460); P.settle(700)   # the dialog has scrolled to the box that is typed in
+    model.tap(); P.idle()
+    window(816)
+    ok("... opened while the keyboard of the voltage closes, the list stays too", fits(), seen())
+    P.close()
 
     # Klipper's own block has the section, and the file ends without a newline: nothing else changes
     saved = "[printer]\nkinematics: corexy\n\n#*# <---------------------- SAVE_CONFIG ---------------------->\n#*# [autotune_tmc stepper_x]\n#*# motor = ldo-42sth48-1684ac\n#*# voltage = 24"

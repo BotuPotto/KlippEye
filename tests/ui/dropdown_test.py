@@ -53,6 +53,9 @@ with sync_playwright() as p:
         ok(tag + ": more than 10 choices: a search field, and the focus is in it", pg.locator(".oui-menu__search").count() == 1 and "oui-menu__search" in focused(pg), focused(pg))
         P.settle(300)
         pg.screenshot(path=os.path.join(out, tag + "-search.png"))
+        if tag == "desktop":
+            pg.evaluate("() => { document.querySelector('.desk-side').scrollTop += 10 }"); P.settle(300)
+            ok("1.206.1: desktop: a box that scrolls elsewhere (a console that follows its last line) leaves the menu open", pg.evaluate("() => document.querySelector('.desk-side').scrollTop") > 0 and pg.locator(".oui-menu").count() == 1)
         pg.keyboard.type("printer 07"); pg.wait_for_timeout(150)
         ok(tag + ": typing filters the list", pg.locator(".oui-menu__item:visible").count() == 1 and "Printer 07" in pg.locator(".oui-menu__item:visible").inner_text(), pg.locator(".oui-menu__item:visible").count())
         pg.keyboard.type("zzz"); pg.wait_for_timeout(150)
@@ -89,10 +92,46 @@ with sync_playwright() as p:
         ok(tag + ": no room below: it opens upward, above the trigger", pg.locator(".oui-menu").get_attribute("data-flip") == "up" and box["m"][3] <= box["t"][0] + 1, box)
         ok(tag + ": ... and stays inside the screen", box["m"][0] >= 0 and box["m"][2] <= box["w"] and box["m"][1] >= 0, box)
         pg.screenshot(path=os.path.join(out, tag + "-flipped.png"))
-        pg.keyboard.press("Escape")
-        pg.wait_for_timeout(300)
+        pg.set_viewport_size({"width": vw, "height": 360})
+        P.settle(300)
+        box = lambda: pg.evaluate("() => { const m = document.querySelector('.oui-menu'); if (!m) return [0, 0, 0]; const r = m.getBoundingClientRect(); return [r.top, r.bottom, innerHeight] }")
+        ok("1.206.1: " + tag + ": the window ends above its trigger (a phone's keyboard): the menu stays, inside the window", P.poll(lambda: 0 <= box()[0] < box()[1] <= box()[2]), box())
+        more.evaluate("(el) => { let box = el.parentElement; while (box && !(box.scrollHeight > box.clientHeight + 4 && /auto|scroll/.test(getComputedStyle(box).overflowY))) box = box.parentElement; (box || document.scrollingElement).scrollBy(0, -20) }")
+        ok("... " + tag + ": scrolling what holds the trigger closes it", P.poll(lambda: pg.locator(".oui-menu").count() == 0))
         ok(tag + ": no page errors", not P.errors, P.errors[:3])
         P.close()
+
+    # --- 1.206.1: a finger instead of a mouse. The search waits for a tap (its focus opens the keyboard). The page can scroll by
+    # itself with the keyboard: the menu stays open. A finger that scrolls the page closes it
+    mock.reset()
+    seed_printers(12)
+    P = Page(b, mock, 390, 844, touch=True)
+    pg = P.pg
+    P.goto("home", 2200)
+    pg.locator(".app-header__switch").tap()
+    pg.wait_for_selector(".oui-menu")
+    P.idle()
+    ok("1.206.1: touch: the search is there and the focus is on the menu", pg.locator(".oui-menu__search").count() == 1 and "oui-menu|" in focused(pg), focused(pg))
+    cdp = P.ctx.new_cdp_session(pg)
+    cdp.send("Emulation.setPageScaleFactor", {"pageScaleFactor": 1.6})   # what is seen gets lower and the window does not, as with the keyboard in Chrome
+    ends = lambda: pg.evaluate("() => [document.querySelector('.oui-menu').getBoundingClientRect().bottom, visualViewport.height, innerHeight]")
+    ok("... a keyboard that covers the window without making it lower: the menu ends above it", P.poll(lambda: ends()[0] <= ends()[1] < ends()[2]), ends())
+    cdp.send("Emulation.setPageScaleFactor", {"pageScaleFactor": 1})
+    pg.touchscreen.tap(195, 800)
+    ok("... a tap outside closes it", P.poll(lambda: pg.locator(".oui-menu").count() == 0))
+    pg.locator('[aria-haspopup="menu"]').last.tap()
+    pg.wait_for_selector(".oui-menu")
+    pg.evaluate("() => window.scrollTo(0, 2000)")
+    P.settle(300)
+    box = lambda: pg.evaluate("() => { const m = document.querySelector('.oui-menu'); if (!m) return [0, 0, 0]; const r = m.getBoundingClientRect(); return [r.top, r.bottom, innerHeight, scrollY] }")
+    ok("... the page scrolls by itself, and the trigger with it out of sight: the menu stays, inside the window", P.poll(lambda: 0 <= box()[0] < box()[1] <= box()[2]) and box()[3] > 900, box())
+    cdp.send("Input.dispatchTouchEvent", {"type": "touchStart", "touchPoints": [{"x": 195, "y": 800}]})
+    for y in (780, 740, 700):
+        cdp.send("Input.dispatchTouchEvent", {"type": "touchMove", "touchPoints": [{"x": 195, "y": y}]})
+    cdp.send("Input.dispatchTouchEvent", {"type": "touchEnd", "touchPoints": []})
+    ok("... a finger that scrolls it closes the menu", P.poll(lambda: pg.locator(".oui-menu").count() == 0))
+    ok("... no page errors (touch)", not P.errors, P.errors[:3])
+    P.close()
 
     # --- a menu of few choices: the focus goes to the menu, the keys work, no search; the choice field looks clickable
     mock.reset()

@@ -34,6 +34,8 @@ address does not answer there as it does elsewhere. CI passes it.
 
 ## Writing them
 
+- `Page` has a mouse even at 390 px. What a finger or the keyboard of a phone does is seen only with `Page(…, touch=True)`, and
+  the keyboard is a lower window (`set_viewport_size`): that is how 1.206.1 was missed.
 - A test that measures a layer or a panel waits for its animation: `P.idle()` in `tests/ui/lib.py`, which leaves out the
   ones that loop forever (the progress sweep, the AI badge).
 - CI draws text in DejaVu Sans, wider than the fonts here, and its Chromium has no hyphenation dictionaries. A check that
