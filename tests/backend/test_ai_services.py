@@ -249,6 +249,11 @@ check("GET /api/ai/config with nothing saved: every service, no use, says how to
 r = client.post("/api/ai/config", json={"key": {"provider": "groq", "api_key": "gsk_" + "k" * 40}})
 check("POST a key: saved in ai.json, mode 600, the answer is the summary", r.status_code == 200 and r.get_json()["logs"]["provider"] == "groq" and oct(os.stat(bk.AI_CONFIG_PATH).st_mode & 0o777) == "0o600"
       and json.load(open(bk.AI_CONFIG_PATH))["keys"]["groq"] == "gsk_" + "k" * 40, r.get_json())
+_det = bk.monitor.detector
+_det.ai_quota = {"groq/" + ai.PROVIDERS["groq"]["monitor"]: 9e12}
+_resting = _det._online_ai_usable()
+client.post("/api/ai/config", json={"key": {"provider": "groq", "api_key": "gsk_" + "k" * 40}})
+check("1.207.0: a service left alone after a refused key is asked again as soon as the key is saved, not after 10 minutes", _resting is False and _det._online_ai_usable() is True, (_resting, _det.ai_quota))
 check("POST bad values: 400 with a reason", client.post("/api/ai/config", json={"key": {"provider": "groq", "api_key": "x"}}).status_code == 400
       and client.post("/api/ai/config", json={"logs": {"model": "no spaces allowed"}}).status_code == 400)
 requests.get = fake_get(Resp(200, {"data": [{"id": "qwen/qwen3.8-27b"}]}))

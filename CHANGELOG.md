@@ -15,7 +15,7 @@ The question for the AI is new, for the online services and for a model on a com
 
 «Minimum AI confidence» is «Automatic»: 90% for Gemini Decision, 70% for the other models. If you ever changed one of the monitor's settings, the value you had stays: tap «Automatic» to use the new one. Layer shift and warping are no longer among the defects, because there was no picture of one to measure how often the AI is right.
 
-An alarm answered in the list of the alarms is no longer asked again on the print card. The note about Google's free plan now says that in the European Economic Area, Switzerland and the United Kingdom the pictures are not used to improve Google's products. Mistral is no longer listed among the free services: its free plan is not for programs like KlippEye.
+A service that refused the key was left alone for ten minutes even after you put the key right. Now it is asked again at the next look. An alarm answered in the list of the alarms is no longer asked again on the print card. The note about Google's free plan now says that in the European Economic Area, Switzerland and the United Kingdom the pictures are not used to improve Google's products. Mistral is no longer listed among the free services: its free plan is not for programs like KlippEye.
 
 ## 1.206.1
 

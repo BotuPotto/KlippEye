@@ -1523,6 +1523,7 @@ def api_ai_config():
             write_json_atomic(AI_CONFIG_PATH, cfg, private=True)   # readable only by the service user: it holds passwords
         except OSError as e:
             return jsonify({"ok": False, "error": bt("cannot save the key in {path}: {error}", _lang(), path=AI_CONFIG_PATH, error=e)}), 500
+    monitor.detector.ai_quota = {}   # 1.207.0: a key put right is tried at the next look, not when the rest of a failed service ends
     return jsonify(dict(ai_services.summary(cfg), ok=True, saved_to=[AI_CONFIG_PATH]))
 
 

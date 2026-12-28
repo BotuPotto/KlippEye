@@ -92,7 +92,7 @@ Raspberry does when it watches.
    - `_ask_chain` asks the services of the chain in order (`ai_services.py`). An error or an answer without a verdict
      moves on to the next service; «answer not readable» is written only when none gave a verdict. A service is left
      alone for 10 minutes at once on 401, 403, 404 or no connection, otherwise at the second failure in a row
-     (`_count_failure`); a 429 says its own time.
+     (`_count_failure`); a 429 says its own time. Saving anything about the services ends every rest.
    - The question and the rules on the answer are in `ai_verdict.py`, one for every service (see below). The code turns the
      probability into the action: at or above the minimum a PAUSE, from `CANCEL_FROM` (90) with a known kind of failure a
      CANCEL. `detached_doubt` lets a «detached» go when the head covers the part, the print is under 2 mm, the part under
