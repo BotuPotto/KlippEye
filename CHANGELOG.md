@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.207.1
+
+A chat model that looks at the print, online or on a computer of yours, now judges the picture in English and translates its sentence into your language at the end. 1.207.0 asked for the sentence in your language first, and a small model judged a little worse that way. On 72 pictures of other people's printers, with the sentence in Italian, Qwen3.5-4B now recognises 17 failures of 27 (16 before) and disturbs 1 good print of 45 (2 before). On a computer without a graphics card its answer takes about 5 seconds more.
+
+Nothing changes with Gemini Decision, which answers with numbers only, or with the dashboard in English.
+
 ## 1.207.0
 
 The online AI can now watch the whole print. *Settings → AI monitor* starts with «Who watches the print»:

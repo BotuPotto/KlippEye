@@ -136,7 +136,8 @@ Raspberry does when it watches.
 
 One picture and a fixed question, for a look and for a doubt, for a computer at home and for an online service. Gemini
 Decision takes it as two questions (a yes/no with its probability, a choice of kind); a chat model answers with a JSON:
-`seen` (what it sees, first), `kind` (fine, tangle, detached, blob, unclear) and `failing` (0 to 100).
+`seen` (what it sees, first), `kind` (fine, tangle, detached, blob, unclear), `failing` (0 to 100) and, when the dashboard
+is not in English, `translation` (the sentence in the person's language, last: 1.207.1).
 
 - `ai_min_confidence` 0 is «automatic»: `alarm_from` gives 90 for Gemini Decision and 70 for the chat models.
 - Two defects only, `spaghetti` (tangle and blob) and `empty_bed` (detached). Layer shift and warping went in 1.207.0: no
@@ -148,7 +149,7 @@ Measured on 28 Dec 2026. Public photos of other people's prints, one look each:
 |---|---|---|---|
 | Gemini Decision 2 | 90% | 13 of 16 | 1 of 23 |
 | Gemini Decision 2 | 70% | 13 of 16 | 4 of 23 |
-| Qwen3.5-4B, this question | 70% | 10 of 15 | 2 of 22 |
+| Qwen3.5-4B, this question in English | 70% | 10 of 15 | 2 of 22 |
 | Qwen3.5-4B, the question until 1.206.1 | 70% | 3 of 15 | 1 of 22 |
 
 The old question listed four defects with a confidence each, the picture of a minute before and the state of the print. The
@@ -156,6 +157,12 @@ short one also takes half the time and a third of the answer. On 24 judged print
 2 from 90% tells 9 of 10 failures and disturbs 1 of 14 good ones (8 and 1 when a second look must agree). Of the 6
 failures the local model never saw in training it catches 5, the local model alone 1. `ml/try_decision.py` measures it again
 on the recordings of a printer.
+
+The language: Qwen3.5-4B on Ollama, for a person who reads Italian, from 70%, on 72 public photos (27 failed, 45 good; the 39
+of the table are among them). With `seen` in Italian (1.207.0) 16 failures and 2 good prints disturbed, area under the curve
+0.85; judged in English and translated at the end 17 and 1, area 0.92, 36 s an answer in place of 31. Small models vary: the
+same question on the same 39 photos through two programs landed on the other side of 70% for 6 of them, so one or two photos
+of difference say nothing. Compare areas, on as many photos as there are.
 
 Tried and left out: the picture of a minute before (Gemma 4 12B lost 4 of 6 failures with it), a JSON template in the
 question (Gemma filled it in wrongly: the keys are listed in words), a rise from the looks before (no better).
