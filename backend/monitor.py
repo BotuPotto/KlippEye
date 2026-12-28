@@ -23,7 +23,7 @@ import requests
 import ai_services
 import atomic
 import monitor_core
-from ai_verdict import AI_CONFIRM_DELAY_S, DECISION_QUESTIONS, bed_rect, build_ai_prompt, confirm_stop, crop_rect, largest_side, progress_pair, read_look, real_print_check, same_place, verdict_of
+from ai_verdict import AI_CONFIRM_DELAY_S, HEIGHT_CHECKS, bed_rect, build_ai_prompt, confirm_stop, crop_rect, decision_questions, height_reached, largest_side, progress_pair, read_look, real_print_check, same_place, verdict_of
 from monitor_config import LOCAL_DOUBT_DEFAULT, LOCAL_SURE_DEFAULT
 from monitor_core import FrameJudge, OPENCV_HEIGHT, OPENCV_WIDTH
 from texts import bt
@@ -226,6 +226,7 @@ class LightDetector(FrameJudge):
         self.last_analysis = None  # last AI result, formatted; None again at the start and at the end of every print (1.25)
         self.in_print = False  # a print (printing or paused) was running at the last look
         self.meta = {}  # what the printer was doing at the last round (layer, position, progress): goes with the recorded picture
+        self.heights = []  # 1.207.2: the nozzle's height at the last checks of this print, from the first extrusion on
         self.next_cool_frame = 0.0
         self.print_seen = None   # 1.198.10: (file, total_duration) at the last look
         self.next_state_read = 0.0
@@ -268,7 +269,7 @@ class LightDetector(FrameJudge):
             self.trigger_count = 0
             self.cooldown_until = 0   # 1.198.22: the rest after an alarm was the print before's: a queued print is watched at once
             self.print_real_at = None   # the warm-up, the objects and the background are the new print's own
-            self.zone, self.zone_reading = {}, None
+            self.zone, self.zone_reading, self.heights = {}, None, []
             self.ask_waiting = self.ask_local = None   # 1.201.3: a question put off is the print before's too
             self.alarm = self.stats["look"] = None
             self._reset_reference()
@@ -482,6 +483,8 @@ class LightDetector(FrameJudge):
 
                     if self.print_real_at is None:
                         self.print_real_at = self.next_look = time.time()
+                    if (ps.get("print_duration") or 0) > 1:   # Klipper counts it from the first extrusion
+                        self.heights = (self.heights + [self._height_now()])[-HEIGHT_CHECKS:]
 
                 except Exception as e:
                     self.check_error = re.sub(r"0x[0-9a-f]+", "", str(e))   # the object's address changes every time
@@ -600,27 +603,18 @@ class LightDetector(FrameJudge):
     @staticmethod
     def _outlines(objects, z):
         """print_zone.outlines of `objects` at height z ("expected": where they are, "watched": the bed), in fractions of
-        the picture; None when the camera is not calibrated and saved (the three helpers below need the same checks)."""
+        the picture; None when the camera is not calibrated and saved (the two helpers below need the same checks)."""
         known = host.camera_cal.bed_area()[0]
         if not known or not host.camera_cal.usable() or not host.camera_cal.saved:
             return None
         return print_zone.outlines(host.camera_cal.calibration(), objects, z, known[0], known[1])
-
-    @staticmethod
-    def _box_of(polygons):
-        """The box (x, y, w, h in fractions, kept inside the picture) round the points of these polygons; None without points."""
-        points = [p for polygon in polygons for p in (polygon or [])]
-        if not points:
-            return None
-        xs, ys = [min(max(p[0], 0.0), 1.0) for p in points], [min(max(p[1], 0.0), 1.0) for p in points]
-        return (min(xs), min(ys), max(xs) - min(xs), max(ys) - min(ys))
 
     def _part_box(self):
         """Where the printed objects are in the picture (x, y, w, h in fractions), from the camera calibration; or None."""
         try:
             objects, z = self.zone.get("objects"), self._height_now()
             outlines = self._outlines(objects, z) if objects and z is not None else None
-            return self._box_of(outlines["expected"]) if outlines else None
+            return print_zone.box_of(outlines["expected"]) if outlines else None
         except Exception as error:  # a help only
             print("[LOCAL] where the part is: %s" % error)
             return None
@@ -631,7 +625,7 @@ class LightDetector(FrameJudge):
         try:
             z = self._height_now() if z is None else z
             outlines = self._outlines([], z if z is not None else 0.0)
-            box = self._box_of(outlines["watched"]) if outlines else None
+            box = print_zone.box_of(outlines["watched"]) if outlines else None
             return box if box and box[2] > 0.05 and box[3] > 0.05 else None
         except Exception as error:  # a help only
             print("[LOCAL] where the bed is: %s" % error)
@@ -942,13 +936,13 @@ class LightDetector(FrameJudge):
         answer cannot be read, "answer": its text} or {"ok": False, "status", "error"}."""
         with open(img_path, "rb") as handle:
             picture = base64.b64encode(handle.read()).decode("ascii")
-        z, side, hidden = self._height_now(), largest_side(self.zone.get("objects")), self._hides_part()
+        z, side, hidden, height = self._height_now(), largest_side(self.zone.get("objects")), self._hides_part(), height_reached(self.heights)
 
         def ask():
             if ai_services.decides(target):
-                return ai_services.decide(target, picture, DECISION_QUESTIONS)
+                return ai_services.decide(target, picture, decision_questions(height))
             return ai_services.chat(target, [{"role": "user", "content": [
-                {"type": "text", "text": build_ai_prompt(language)},
+                {"type": "text", "text": build_ai_prompt(language, height)},
                 {"type": "image_url", "image_url": {"url": "data:image/jpeg;base64," + picture}}]}], temperature=0.1, max_tokens=900, json_mode=True)
 
         quota_key = target["provider"] + "/" + target["model"]

@@ -134,11 +134,16 @@ Raspberry does when it watches.
 
 ## The question to the online AI
 
-One picture and a fixed question, for a look and for a doubt, for a computer at home and for an online service. Gemini
-Decision takes it as two questions (a yes/no with its probability, a choice of kind); a chat model answers with a JSON:
-`seen` (what it sees, first), `kind` (fine, tangle, detached, blob, unclear), `failing` (0 to 100) and, when the dashboard
-is not in English, `translation` (the sentence in the person's language, last: 1.207.1).
+One picture and a fixed question, for a look and for a doubt, for a computer at home and for an online service. The only
+thing it says of this print is the height. Gemini Decision takes it as two questions (a yes/no with its probability, a
+choice of kind); a chat model answers with a JSON: `seen` (what it sees, first), `kind` (fine, tangle, detached, blob,
+unclear), `failing` (0 to 100) and, when the dashboard is not in English, `translation` (the sentence in the person's
+language, last: 1.207.1).
 
+- An empty bed is normal only at the start. From `EMPTY_BED_ASK_Z` (5 mm) up the question says how high the print is and
+  calls an empty bed a failure (1.207.2). `height_reached` is the lowest nozzle of the last 20 checks (a minute), counted
+  from the first extrusion, because the nozzle heats, parks and hops higher than the print. With one object printed at a
+  time it goes back to zero at each object, and the question with it.
 - `ai_min_confidence` 0 is «automatic»: `alarm_from` gives 90 for Gemini Decision and 70 for the chat models.
 - Two defects only, `spaghetti` (tangle and blob) and `empty_bed` (detached). Layer shift and warping went in 1.207.0: no
   judged picture shows one, so nobody could say how often the answer is right.

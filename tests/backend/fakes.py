@@ -68,7 +68,8 @@ class Fake:
                 if self.path.startswith("/printer/objects/query"):
                     fake.status_calls += 1
                     doc = {"result": {"status": {
-                        "print_stats": {"state": s["print_state"], "total_duration": s["total_duration"], "filename": s.get("filename", "test.gcode"),
+                        "print_stats": {"state": s["print_state"], "total_duration": s["total_duration"], "print_duration": s.get("print_duration", s["total_duration"]),
+                                        "filename": s.get("filename", "test.gcode"),
                                         "info": {"current_layer": s.get("layer", 3), "total_layer": 40}},
                         "extruder": {"temperature": s["hotend"], "target": s["hotend_target"]},
                         "heater_bed": {"temperature": s["bed"], "target": s["bed_target"]},

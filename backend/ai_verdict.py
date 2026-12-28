@@ -154,33 +154,56 @@ def real_print_check(status, min_progress, hotend_tol, warmup, metadata=None):
 # printers (.claude/rules/ai-monitor.md has the numbers): measure again before changing them.
 VIEW = "This is the view of a camera watching a 3D printer. "
 FAILING = ("filament tangled like spaghetti, loose strands in the air or piled on the bed or on the part, a nest or a blob "
-           "around the nozzle, or the part torn off the bed.")
-GOING_WELL = ("the print is going well, or nothing is printed yet. These are normal: the print head with its fan, wires and "
-              "tubes, the gantry, a skirt, a brim, a purge line, supports, visible infill, thin hairs, reflections, objects "
-              "around the printer.")
-# the same question for a Gemini Decision model, which answers with probabilities instead of words
-DECISION_QUESTIONS = {
-    "failing": {"type": "noul", "instructions": VIEW + "Is the print failing?", "criteria": {
-        "true_description": FAILING[0].upper() + FAILING[1:], "false_description": GOING_WELL[0].upper() + GOING_WELL[1:]}},
-    "kind": {"type": "choice", "instructions": VIEW + "What does it show?", "criteria": {
-        "fine": "A print going well, or an empty bed.",
-        "tangle": "Filament tangled like spaghetti, loose strands in the air or piled on the bed or on the part.",
-        "detached": "The part torn off the bed, moved or fallen over.",
-        "blob": "A nest or a blob of plastic around the nozzle.",
-        "unclear": "A view too dark, blurred or covered to tell."}},
-}
+           "around the nozzle, or the part torn off the bed")
+NORMAL = (" These are normal: the print head with its fan, wires and tubes, the gantry, a skirt, a brim, a purge line, "
+          "supports, visible infill, thin hairs, reflections, objects around the printer.")
+EMPTY_BED_ASK_Z = 5.0  # 1.207.2: a print this high (mm) stands on the bed: an empty one is a failure, not the start
+HEIGHT_CHECKS = 20     # 1.207.2: a minute, with a check every 3 s
+
+
+def height_reached(heights):
+    """1.207.2: the height (mm) a print has surely reached: the lowest of the nozzle's at its last HEIGHT_CHECKS checks, because it
+    heats, parks and hops higher than the print. None until they are known."""
+    last = heights[-HEIGHT_CHECKS:]
+    return min(last) if len(last) == HEIGHT_CHECKS and None not in last else None
+
+
+def _words(height):
+    """(the view, what is a failure, what is not, whether an empty bed is one) for a print that has reached `height` mm."""
+    if height is None or height < EMPTY_BED_ASK_Z:
+        return VIEW, FAILING + ".", "the print is going well, or nothing is printed yet." + NORMAL, False
+    return (VIEW + "The print has already reached %d mm of height. " % height, FAILING + " or gone, with the bed empty.",
+            "the print is going well." + NORMAL, True)
+
+
+def decision_questions(height=None):
+    """The same question for a Gemini Decision model, which answers with probabilities instead of words."""
+    view, failing, going_well, gone = _words(height)
+    return {
+        "failing": {"type": "noul", "instructions": view + "Is the print failing?", "criteria": {
+            "true_description": failing[0].upper() + failing[1:], "false_description": going_well[0].upper() + going_well[1:]}},
+        "kind": {"type": "choice", "instructions": view + "What does it show?", "criteria": {
+            "fine": "A print going well." if gone else "A print going well, or an empty bed.",
+            "tangle": "Filament tangled like spaghetti, loose strands in the air or piled on the bed or on the part.",
+            "detached": "The part torn off the bed, moved or fallen over" + (", or an empty bed." if gone else "."),
+            "blob": "A nest or a blob of plastic around the nozzle.",
+            "unclear": "A view too dark, blurred or covered to tell."}},
+    }
+
+
 # what a kind of failure is among the defects of the settings («Defects to consider»); «unclear», or a word of the
 # service's own, counts with the commonest one
 DEFECTS = {"tangle": "spaghetti", "blob": "spaghetti", "detached": "empty_bed"}
 CANCEL_FROM = 90   # from this probability a failure of a known kind is a CANCEL, below it a PAUSE
 
 
-def build_ai_prompt(language="en"):
+def build_ai_prompt(language="en", height=None):
     """The question for a chat model. 1.207.1: it looks and judges in English, where a small model is right more often, and
     puts its sentence in `language` at the end."""
     name = LANGUAGE_NAMES.get(language, "English")
     translated = name != "English"
-    return (VIEW + "Is the print failing?\n\nFailing: " + FAILING + "\nNot failing: " + GOING_WELL
+    view, failing, going_well, _gone = _words(height)
+    return (view + "Is the print failing?\n\nFailing: " + failing + "\nNot failing: " + going_well
             + "\n\nAnswer ONLY with a JSON object with these " + ("four" if translated else "three") + " keys:\n"
             + '"seen": one short sentence in English, what is on the bed and around the nozzle;\n'
             + '"kind": one word among fine, tangle, detached, blob, unclear;\n'

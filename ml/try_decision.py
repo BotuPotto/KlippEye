@@ -2,20 +2,31 @@
 """
 Tries Google's Gemini Decision 2 as the eye of the AI monitor, on pictures whose answer is known: one look a minute and,
 when it suspects a failure, a second look at a new picture. It says how many failures it would have caught, how late,
-and how many good prints it would have disturbed.
+and how many good prints it would have disturbed, for four questions:
 
-    python3 try_decision.py                  on the Raspberry, with the Gemini key saved in KlippEye's settings
-    python3 try_decision.py --every 30       two looks a minute
-    python3 try_decision.py --limit 3000     more questions in one go (the free plan gives 10,000 a day)
+  plain       the same words for the whole print (KlippEye until 1.207.1)
+  height      from 5 mm up, also how high the print is, and an empty bed is a failure (KlippEye now)
+  + objects   also how many objects are printed and where they are in the picture
+  + close-up  also a second picture, a closer view of them
 
-The pictures: 39 public ones of four other printers, from Hugging Face (PUBLIC), then the prints of this printer that the
-person judged, the recordings first and then the answers to «How did the print go?». Google receives the pictures and
-the monitor's questions, nothing else. KlippEye's folder is only read, and the printer is never talked to.
-Every answer is kept in ~/try_decision.jsonl: stopped with Ctrl+C or by the limit, it goes on from there the next time.
-Standard library; the public pictures also need OpenCV, which KlippEye installs.
+    python3 ~/klippeye/ml/try_decision.py                  on the Raspberry, with the Gemini key saved in KlippEye's settings
+    python3 ~/klippeye/ml/try_decision.py --every 30       two looks a minute
+    python3 ~/klippeye/ml/try_decision.py --limit 5000     more questions in one go (the free plan gives 10,000 a day)
+
+The tables: «caught» are the failures it warned of, «after» how long after the moment the person chose, «disturbed» the good
+prints with a wrong warning or more, «wrong» all the wrong warnings.
+
+The pictures: 44 public ones of four other printers, from Hugging Face (PUBLIC), then the prints of this printer that the
+person judged, the recordings first and then the answers to «How did the print go?». The height comes from the recordings;
+the objects and the close-up also need the camera's calibration, and a recording made with the camera where it is now.
+Google receives the pictures and the questions, nothing else. KlippEye's folder is only read, and the printer is never
+talked to. Every answer is kept in ~/try_decision.jsonl: stopped with Ctrl+C or by the limit, it goes on from there the
+next time, and a question already asked about a picture is not asked again.
+Needs OpenCV, which KlippEye installs.
 """
 import argparse
 import base64
+import functools
 import hashlib
 import http.client
 import itertools
@@ -30,28 +41,32 @@ import urllib.error
 import urllib.parse
 import urllib.request
 
-sys.path[:0] = [os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "backend"), os.path.expanduser("~/klippeye/backend")]
+sys.path[:0] = [os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", name) for name in ("backend", "scripts")]
 import access  # noqa: E402
+import camera_watch  # noqa: E402
 import labelled_prints  # noqa: E402
-from ai_verdict import DECISION_QUESTIONS as QUESTIONS  # noqa: E402  (the monitor's own)
+import print_zone  # noqa: E402
+import replay  # noqa: E402
+from ai_verdict import VIEW, crop_rect, decision_questions, height_reached  # noqa: E402  (the monitor's own)
+from monitor_core import HAS_CV2, cv2, np  # noqa: E402
 
 URL = "https://generativelanguage.googleapis.com/v1beta/decisions"
-ASKED = hashlib.sha256(json.dumps(QUESTIONS).encode()).hexdigest()[:8]   # answers to other questions are not mixed with these
+WAYS = ("plain", "height", "+ objects", "+ close-up")
 BLOCKED = ("safety", "prohibited_content", "blocklist", "image_safety", "content_blocked")
 OUT = os.path.expanduser("~/try_decision.jsonl")
 TOKENS_A_MINUTE = 45000   # the free plan gives 50,000
 SUSPECT = 0.3             # from here on a second look is asked for
 SECOND_AFTER = 20         # seconds from a look to its second one
-RISE = 2.0                # in log-odds, over what the same print gave before: from 12% to 50%, or from 55% to 90%
 MOST_LOOKS = 60           # of the good part of a print, spread evenly, and as many after the failure
-RULES = (("one look", False, False), ("a second look too", True, False), ("... and a rise", True, True))
 CUTS = (0.5, 0.7, 0.9)
 
 HUB = "https://huggingface.co/datasets/"
 FILMS = "v2thegreat/bambu-timelapse-dataset/resolve/d53baa782e6924d17cd1f689ab7272a479cbe3fc/train/timelapses/"   # CC BY 4.0
 PHOTOS = ("DasKunststoffZentrumSKZ/Errors_Additive_Manufacturing_Plattform_Cam/resolve/"
           "ca192db90b68cd5df4f8a0adcd7dbb9c1b8699fa/images/")   # CC BY-SA 4.0
-# 1 failed or 0 fine, the file and, for a film, which of its pictures
+FILM_BOX, PHOTO_BOX = (.06, .28, .94, .69), (.13, .18, .53, .82)   # the bed and the nozzle there, for the close-up: x, y, width, height
+PUBLIC_HEIGHT = 35   # mm, what the question says of the public pictures: their real height is not known
+# 1 failed or 0 fine, the file and, for a film, which of its pictures. A film's picture 0 is the empty bed before the print
 PUBLIC = """
 1 test/Profile_220.0_0.8_80.0_0_60.0_0.2_0.0_(2)__5d780ba6-frame_00698.png
 1 train/Profile_200.0_1.1_50.0_25_80.0_0.1_180.0_(1)__ebf843cc-frame_00908.png
@@ -92,6 +107,11 @@ PUBLIC = """
 0 Borillion/video_2023-10-30_20-07-26.mp4 213
 0 Similar-Ad-1223/video_2024-08-31_22-17-23.mp4 428
 0 Similar-Ad-1223/video_2024-09-26_21-06-46.mp4 407
+1 Borillion/video_2023-09-17_22-04-11.mp4 0
+1 Borillion/video_2023-09-25_19-40-43.mp4 0
+1 Borillion/video_2023-11-05_16-12-10.mp4 0
+1 Similar-Ad-1223/video_2024-10-27_22-32-02.mp4 0
+1 v2thegreat/video_2024-12-07_19-32-47.avi 0
 """
 too_many = []   # when Google said that a limit was reached
 
@@ -138,10 +158,31 @@ def fetch(request):
         time.sleep(wait)
 
 
-def ask(key, picture):
-    """What Decision 2 says of one picture (JPEG bytes)."""
-    body = {"model": "gemini-decision-2", "questions": QUESTIONS, "input": [
-        {"type": "image", "data": base64.b64encode(picture).decode(), "mime_type": "image/jpeg", "resolution": "high"}]}
+def questions_of(way, now):
+    """What one of the WAYS asks about a picture, from what KlippEye knew then (known_of). What is not known is not said: the
+    question is then that of the way before."""
+    questions = decision_questions(None if way == "plain" else now.get("height"))
+    said = ""
+    if way == "+ objects" and now.get("box"):
+        x, y, w, h = now["box"]
+        said = "%s being printed, between %d%% and %d%% of the width of the picture and between %d%% and %d%% of its height. " % (
+            "1 object is" if now["objects"] == 1 else "%d objects are" % now["objects"], 100 * x, 100 * (x + w), 100 * y, 100 * (y + h))
+    elif way == "+ close-up" and now.get("crop"):
+        said = "The second picture is a closer view of the printed part. "
+    for question in questions.values():
+        question["instructions"] = question["instructions"].replace(VIEW, VIEW + said)
+    return questions
+
+
+def mark(questions):
+    """The name of a question among the kept answers: an answer to other words is another one."""
+    return hashlib.sha256(json.dumps(questions).encode()).hexdigest()[:8]
+
+
+def ask(key, questions, pictures):
+    """What Decision 2 says of one look (JPEG bytes: the picture and, for one of the ways, its close-up)."""
+    body = {"model": "gemini-decision-2", "questions": questions, "input": [
+        {"type": "image", "data": base64.b64encode(picture).decode(), "mime_type": "image/jpeg", "resolution": "high"} for picture in pictures]}
     request = urllib.request.Request(URL, json.dumps(body).encode(), {"Content-Type": "application/json"})
     request.add_unredirected_header("x-goog-api-key", key)
     try:
@@ -158,11 +199,15 @@ def ask(key, picture):
         raise Stop("an answer this script cannot read: %s" % said[:500].decode("utf-8", "replace")) from None
 
 
-def public_picture(path, frame):
-    """A public picture as KlippEye sends one, at most 1080 wide and JPEG 85; None when this OpenCV cannot read it."""
-    import cv2
-    import numpy
-    cv2.setNumThreads(1)
+def jpeg(image):
+    """A picture as KlippEye sends one: at most 1080 on the longer side, JPEG 85."""
+    scale = min(1.0, 1080 / max(image.shape[:2]))
+    image = cv2.resize(image, None, fx=scale, fy=scale, interpolation=cv2.INTER_AREA)
+    return cv2.imencode(".jpg", image, [cv2.IMWRITE_JPEG_QUALITY, 85])[1].tobytes()
+
+
+def public_pictures(path, frame):
+    """A public picture and its close-up; None when this OpenCV cannot read it."""
     data = fetch(HUB + urllib.parse.quote((FILMS if frame else PHOTOS) + path))[0]
     if frame:
         with tempfile.NamedTemporaryFile(suffix=os.path.splitext(path)[1]) as film:
@@ -173,12 +218,43 @@ def public_picture(path, frame):
             image = reader.read()[1]
             reader.release()
     else:
-        image = cv2.imdecode(numpy.frombuffer(data, numpy.uint8), cv2.IMREAD_COLOR)
+        image = cv2.imdecode(np.frombuffer(data, np.uint8), cv2.IMREAD_COLOR)
     if image is None:
         return None
-    scale = min(1.0, 1080 / max(image.shape[:2]))
-    image = cv2.resize(image, None, fx=scale, fy=scale, interpolation=cv2.INTER_AREA)
-    return cv2.imencode(".jpg", image, [cv2.IMWRITE_JPEG_QUALITY, 85])[1].tobytes()
+    height, width = image.shape[:2]
+    x, y, w, h = FILM_BOX if frame else PHOTO_BOX
+    return jpeg(image), jpeg(image[int(y * height):int((y + h) * height), int(x * width):int((x + w) * width)])
+
+
+def known_of(one, data):
+    """What KlippEye knew of a print, as a function of the place of a picture: {"height": the one reached, "objects": how many,
+    "box": where they are in the picture, "crop": the corners of their close-up, in pixels}. An answer to «How did the print go?»
+    keeps none of it; the objects need a good calibration, and the camera where it was then or moved as little as KlippEye corrects."""
+    if one["kind"] != "recording":
+        return lambda i: {}
+    folder = os.path.dirname(one["pictures"][0][2])
+    rows = {row.get("n"): row for row in labelled_prints._json_lines(os.path.join(folder, "frames.jsonl"))}
+    nozzle = [(rows[n].get("live") or rows[n].get("pos") or [None] * 3)[2] for n, _t, _path in one["pictures"]]
+    objects = ((replay.read_json(os.path.join(folder, "session.json")) or {}).get("zone") or {}).get("objects")
+    masks, reference, first = replay.load_masks(data), cv2.imread(os.path.join(data, "camera_reference.jpg")), cv2.imread(one["pictures"][0][2])
+    calibration = None
+    if objects and masks and masks["limits"] and reference is not None and first is not None:
+        size = first.shape[1], first.shape[0]
+        moved = camera_watch.compare(cv2, np, cv2.resize(reference, size, interpolation=cv2.INTER_AREA), first)
+        if moved["state"] == "ok":
+            calibration = dict(masks["calibration"], correction=None)
+        elif camera_watch.agree(moved, masks["calibration"].get("shift_fix")):
+            calibration = masks["calibration"]
+
+    @functools.lru_cache(maxsize=None)
+    def known(i):
+        now, z = {"height": height_reached(nozzle[:i + 1])}, nozzle[i]
+        box = calibration and z is not None and print_zone.box_of(print_zone.outlines(calibration, objects, z, *masks["limits"])["expected"])
+        if box:
+            rect = crop_rect(box, *size)
+            now.update(objects=len(objects), box=box, crop=rect if rect and rect[2] - rect[0] < 0.95 * min(size) else None)
+        return now
+    return known
 
 
 def moment(one):
@@ -213,53 +289,39 @@ def follow(one, every, look):
     return rows
 
 
-def odds(p):
-    p = min(max(p, 0.001), 0.999)
-    return math.log(p / (1 - p))
-
-
-def warnings_of(rows, cut, second, rise):
-    """When a rule would warn: a look at `cut` or more; with `second`, its second look; with `rise`, only when that is well
-    above the middle of the looks before (at least three)."""
-    times, before = [], []
-    for t, p, again in rows:
-        when, sure = (again or (t, 0.0)) if second else (t, p)
-        if sure >= cut and (not rise or (len(before) >= 3 and odds(sure) - statistics.median(before) >= RISE)):
-            times.append(when)
-        before.append(odds(p))
-    return times
+def warnings_of(rows, cut, second):
+    """When a rule would warn: a look at `cut` or more or, with `second`, its second look."""
+    return [again[0] if second else t for t, p, again in rows if ((again or (t, 0.0))[1] if second else p) >= cut]
 
 
 def line_of(one, rows):
-    good, bad = [r[1] for r in rows if r[0] < moment(one)], [r[1] for r in rows if r[0] >= moment(one)]
-    zero = moment(one) if one["outcome"] == "failed" else one["pictures"][0][1]
-    said = ["%d looks while fine, highest %.0f%%" % (len(good), 100 * max(good))] if good else []
-    said += ["%d after the failure, middle %.0f%%" % (len(bad), 100 * statistics.median(bad))] if bad else []
-    warned = warnings_of(rows, CUTS[0], True, False)
-    if warned:
-        minutes = ", ".join("%.0f" % ((t - zero) / 60) for t in warned[:5])
-        said.append("two looks warn at minute %s%s" % (minutes, " (0 is the failure)" if one["outcome"] == "failed" else ""))
-    return "%-6s %s: %s" % (one["outcome"], one["id"], "; ".join(said))
+    """One print, a number for each way: the highest probability while it was fine, the middle one after the failure."""
+    said = []
+    for name, pick, looks in (("highest while fine", max, lambda t: t < moment(one)), ("middle after the failure", statistics.median, lambda t: t >= moment(one))):
+        cells = [[p for t, p, _again in each if looks(t)] for each in rows.values()]
+        if any(cells):
+            said.append(name + " " + " ".join("%.0f%%" % (100 * pick(cell)) if cell else "-" for cell in cells))
+    return "%-6s %s: %s" % (one["outcome"], one["id"], ", ".join(said))
 
 
 def table(followed):
-    """What each rule would have done on [(print, its rows)]."""
+    """What each way would have done on [(print, {way: its rows})]: failures caught, good prints disturbed."""
+    form = "%-10s %4s  %-8s %-9s %-10s %-6s %-8s %s"
+    lines = ["%17s%-37s%s" % ("", "one look", "a second look too"), form % ("question", "from", "caught", "after", "disturbed", "wrong", "caught", "disturbed")]
     good = sum(one["outcome"] == "ok" for one, _rows in followed)
-    failed = sum(any(r[0] >= moment(one) for r in rows) for one, rows in followed)
-    looks = sum(r[0] < moment(one) for one, rows in followed for r in rows)
-    form = "%-19s %-9s %-15s %-12s %-22s %s"
-    lines = [form % ("warns after", "yes from", "failures caught", "after", "good prints disturbed", "wrong warnings")]
-    for name, second, rise in RULES:
+    for way in followed[0][1]:
+        failed = sum(any(r[0] >= moment(one) for r in rows[way]) for one, rows in followed)
         for cut in CUTS:
-            late, disturbed, wrong = [], 0, 0
-            for one, rows in followed:
-                times = warnings_of(rows, cut, second, rise)
-                late += [t - moment(one) for t in times if t >= moment(one)][:1]
-                disturbed += one["outcome"] == "ok" and bool(times)
-                wrong += sum(t < moment(one) for t in times)
-            lines.append(form % (name, "%.0f%%" % (100 * cut), "%d of %d" % (len(late), failed),
-                                 "%.1f min" % (statistics.median(late) / 60) if late else "-",
-                                 "%d of %d" % (disturbed, good), "%d in %d looks" % (wrong, looks)))
+            cells = []
+            for second in (False, True):
+                late, disturbed, wrong = [], 0, 0
+                for one, rows in followed:
+                    times = warnings_of(rows[way], cut, second)
+                    late += [t - moment(one) for t in times if t >= moment(one)][:1]
+                    disturbed += one["outcome"] == "ok" and bool(times)
+                    wrong += sum(t < moment(one) for t in times)
+                cells += ["%d of %d" % (len(late), failed), "%.1f min" % (statistics.median(late) / 60) if late else "-", "%d of %d" % (disturbed, good), wrong]
+            lines.append((form % (way, "%.0f%%" % (100 * cut), *cells[:5], cells[6])).rstrip())
     return "\n".join(lines)
 
 
@@ -269,7 +331,10 @@ def main():
     parser.add_argument("--every", type=float, default=60, help="seconds between two looks (60)")
     parser.add_argument("--limit", type=int, default=1200, help="questions in this run (1200)")
     args = parser.parse_args()
+    if not HAS_CV2:
+        sys.exit("OpenCV is missing: bash ~/klippeye/scripts/install.sh installs it.")
     os.nice(19)   # a print going on comes first
+    cv2.setNumThreads(1)
     try:
         with open(os.path.join(args.data, "ai.json"), encoding="utf-8") as handle:
             key = str((json.load(handle).get("keys") or {}).get("gemini") or "").strip()
@@ -286,71 +351,95 @@ def main():
     for kind in ("recording", "review"):   # a failed one and a good one in turn, the newest first
         pairs = itertools.zip_longest(*([p for p in prints if (p["kind"], p["outcome"]) == (kind, outcome)] for outcome in ("failed", "ok")))
         order += [p for pair in pairs for p in pair if p]
-    answers = {(row["print"], row["n"]): row for row in (labelled_prints._json_lines(OUT) if os.path.isfile(OUT) else []) if row.get("asked") == ASKED}
+    answers = {(row.get("asked"), row["print"], row["n"]): row for row in (labelled_prints._json_lines(OUT) if os.path.isfile(OUT) else [])}
     public = [(int(line.split()[0]), line.split()[1], "".join(line.split()[2:])) for line in PUBLIC.split("\n") if line]
-    looks = sum(1 for p in order for i in looks_of(p, args.every) if (p["id"], p["pictures"][i][0]) not in answers)
-    looks += sum((path, 0) not in answers for _label, path, _frame in public)
+    public_ways = {way: questions_of(way, {"height": PUBLIC_HEIGHT, "crop": True}) for way in WAYS if way != "+ objects"}
+
+    def name_of(path, frame):
+        return path + " (empty)" * (frame == "0")
+
+    print("Reading %d judged prints, a minute or two..." % len(order), flush=True)
+    known = {one["id"]: known_of(one, args.data) for one in order}
+    ways = {}   # by print: a recording also gives the height and, with a calibration, where the objects are
+    missing = {(mark(questions), name_of(path, frame), 0): way for _label, path, frame in public for way, questions in public_ways.items()}
+    for one in order:
+        looks = [(one["pictures"][i][0], known[one["id"]](i)) for i in looks_of(one, args.every)]
+        ways[one["id"]] = WAYS if any("box" in now for _number, now in looks) else WAYS[:2] if one["kind"] == "recording" else WAYS[:1]
+        missing.update({(mark(questions_of(way, now)), one["id"], number): way for number, now in looks for way in ways[one["id"]]})
+    costs = [2600 if way == "+ close-up" else 1450 for asked, way in missing.items() if asked not in answers]
     print("%d public pictures and %d judged prints: %d questions to ask, at least %d minutes. Ctrl+C stops it; run again, it goes on from there."
-          % (len(public), len(order), looks, math.ceil(min(looks, args.limit) * 1400 / TOKENS_A_MINUTE)), flush=True)
+          % (len(public), len(order), min(len(costs), args.limit), math.ceil(sum(costs[:args.limit]) / TOKENS_A_MINUTE)), flush=True)
 
     new = []
 
-    def learn(name, number, label, picture):
-        if len(new) >= args.limit:
-            raise Stop("%d questions asked. Run it again to go on" % args.limit)
-        said = ask(key, picture)
-        row = dict({"asked": ASKED, "print": name, "n": number, "label": label}, **said)
-        with open(OUT, "a", encoding="utf-8") as handle:
-            handle.write(json.dumps(row) + "\n")
-        new.append(row)
-        answers[name, number] = row
-        print("\r%d questions" % len(new), end="", flush=True)
-        time.sleep(max(0.0, said["tokens"] * 60 / TOKENS_A_MINUTE - said["s"]))
+    def learn(name, number, label, way, questions, pictures):
+        """The answer about one look, asked only the first time."""
+        found = mark(questions), name, number
+        if found not in answers:
+            if len(new) >= args.limit:
+                raise Stop("%d questions asked. Run it again to go on" % args.limit)
+            said = ask(key, questions, pictures)
+            answers[found] = row = dict({"asked": found[0], "way": way, "print": name, "n": number, "label": label}, **said)
+            with open(OUT, "a", encoding="utf-8") as handle:
+                handle.write(json.dumps(row) + "\n")
+            new.append(row)
+            print("\r%d questions" % len(new), end="", flush=True)
+            time.sleep(max(0.0, said["tokens"] * 60 / TOKENS_A_MINUTE - said["s"]))
+        return answers[found]
 
-    def saved(one, i):
-        return answers.get((one["id"], one["pictures"][i][0]))
-
-    def look(one, i):
-        if saved(one, i) is None:
+    def look(way):
+        def one_look(one, i):
             number, t, path = one["pictures"][i]
+            now = known[one["id"]](i)
+            crop = now.get("crop")
             with open(path, "rb") as handle:
-                learn(one["id"], number, labelled_prints.label_at(one, t), handle.read())
-        return saved(one, i)
+                pictures = [handle.read()]
+            if way == "+ close-up" and crop:
+                pictures.append(jpeg(cv2.imread(path)[crop[1]:crop[3], crop[0]:crop[2]]))
+            return learn(one["id"], number, labelled_prints.label_at(one, t), way, questions_of(way, now), pictures)
+        return one_look
 
+    followed, seen = [], []
     try:
         for label, path, frame in public:
-            if (path, 0) in answers:
-                continue
-            try:
-                picture = public_picture(path, frame)
-            except (Stop, ImportError) as error:
-                say("The public pictures are left out: %s" % error)
-                break
-            if picture:
-                learn(path, 0, label, picture)
+            name, pictures = name_of(path, frame), None
+            if any((mark(questions), name, 0) not in answers for questions in public_ways.values()):
+                try:
+                    pictures = public_pictures(path, frame)
+                except Stop as error:
+                    say("The public pictures are left out: %s" % error)
+                    break
+                if not pictures:
+                    continue
+            seen.append((label, frame, {way: learn(name, 0, label, way, questions, pictures and pictures[:2 if way == "+ close-up" else 1])["failing"]
+                                        for way, questions in public_ways.items()}))
+        if order:
+            say("The prints, a number for each question (%s):" % ", ".join(WAYS))
         for one in order:
-            say(line_of(one, follow(one, args.every, look)))
+            followed.append((one, {way: follow(one, args.every, look(way)) for way in ways[one["id"]]}))
+            say(line_of(*followed[-1]))
     except Stop as error:
         say("Stopped: %s." % error)
     except KeyboardInterrupt:
         say("Stopped. Run it again to go on.")
 
-    seen = [[answers[path, 0]["failing"] for label, path, _frame in public if label == wanted and (path, 0) in answers] for wanted in (1, 0)]
-    if any(seen):
-        print("\npublic pictures, one look each:")
-        for cut in CUTS:
-            print("yes from %.0f%%: failures seen %d of %d, good ones taken for a failure %d of %d"
-                  % (100 * cut, sum(p >= cut for p in seen[0]), len(seen[0]), sum(p >= cut for p in seen[1]), len(seen[1])))
-    for kind, name in (("recording", "recordings"), ("review", "answers to «How did the print go?», with their small pictures")):
-        followed = [(one, rows) for one, rows in ((one, follow(one, args.every, saved)) for one in order if one["kind"] == kind) if rows]
-        if followed:
-            seconds = sum(r[2] is not None for _one, rows in followed for r in rows)
-            print("\n%s, a look every %.0f s (%d second looks):\n%s" % (name, args.every, seconds, table(followed)))
+    if seen:
+        failed, fine, empty = ([told for label, frame, told in seen if kind == (2 if frame == "0" else label)] for kind in (1, 0, 2))
+        form = "%-10s %4s  %-14s %-22s %s"
+        print("\nthe public pictures, said to be of a print %d mm high:\n%s" % (PUBLIC_HEIGHT, form % ("question", "from", "failures seen", "good ones disturbed", "empty beds seen")))
+        for way in public_ways:
+            for cut in CUTS:
+                print(form % ((way, "%.0f%%" % (100 * cut)) + tuple("%d of %d" % (sum(told[way] >= cut for told in group), len(group)) for group in (failed, fine, empty))))
+    for title, chosen in (("the recordings", [(one, {way: rows[way] for way in WAYS[:2]}) for one, rows in followed if one["kind"] == "recording"]),
+                          ("the recordings with the objects known and the camera where it is now", [(one, rows) for one, rows in followed if len(rows) == len(WAYS)]),
+                          ("the answers to «How did the print go?», with their small pictures", [(one, rows) for one, rows in followed if one["kind"] == "review"])):
+        if chosen:
+            print("\n%s, %d prints, a look every %.0f s:\n%s" % (title, len(chosen), args.every, table(chosen)))
     if new:
         print("\n%d questions in this run, %.0f tokens each, %.1f s each, the slowest %.1f s. Google said «too many» %d times."
               % (len(new), statistics.mean(r["tokens"] for r in new), statistics.median(r["s"] for r in new), max(r["s"] for r in new), len(too_many)))
     if answers:
-        print("All the answers are in %s" % OUT)
+        print("\nAll the answers are in %s" % OUT)
 
 
 if __name__ == "__main__":

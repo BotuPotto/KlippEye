@@ -673,7 +673,7 @@ and everything the local model learned stay in `~/printer_data/klippeye`. This i
 
 | What | Where to | When |
 |---|---|---|
-| a picture from the camera with a fixed question, the same for everyone (no file name, no data of the printer) | the online AI service you chose | when *The online AI* watches: at every look, for the whole print. When *The Raspberry* watches: only when it is in doubt, and on the second look. Never with *Ask the online AI when in doubt* off |
+| a picture from the camera with a fixed question, the same for everyone, and how high the print is once it passes 5 mm (no file name, nothing else about the printer) | the online AI service you chose | when *The online AI* watches: at every look, for the whole print. When *The Raspberry* watches: only when it is in doubt, and on the second look. Never with *Ask the online AI when in doubt* off |
 | the end of a log, or of all of them | the AI service chosen for logs | only when you press **Error analysis and suggestions** in System |
 | each notification's text, with a picture from the camera | Telegram, Discord, Pushover, or the server of your e-mail | with every notification, the test too, if you set the service up, whoever watches the print |
 | the text of a notification (file name, progress, Klipper's error message), and the dashboard address if you set one for the tap | ntfy.sh, or the ntfy server you set | with every notification, if ntfy is on. Anyone who knows your private address can read them |

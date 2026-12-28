@@ -1,5 +1,15 @@
 # Changelog
 
+## 1.207.2
+
+The online AI now notices a part that came off and is no longer on the bed. The question told it that an empty bed is normal, because at the start of a print it is, and it told it so for the whole print. A service that saw an empty bed after two hours answered that all was well.
+
+From 5 mm up the question now says how high the print is, and that an empty bed is a failure. On five pictures of an empty bed a small model (Qwen3.5-4B) now reports all five. Without the height it reported none of the three we asked it about. On six good prints with a part that is hard to see, it wrongly reported one.
+
+The height is the lowest the nozzle has been in the last minute, so heating or parking the head high above the bed does not count. If you print one object at a time, the height starts again from zero at each object, and up to 5 mm an empty bed is normal again.
+
+The service now receives that height too, besides the picture and the question.
+
 ## 1.207.1
 
 A chat model that looks at the print, online or on a computer of yours, now judges the picture in English and translates its sentence into your language at the end. 1.207.0 asked for the sentence in your language first, and a small model judged a little worse that way. On 72 pictures of other people's printers, with the sentence in Italian, Qwen3.5-4B now recognises 17 failures of 27 (16 before) and disturbs 1 good print of 45 (2 before). On a computer without a graphics card its answer takes about 5 seconds more.

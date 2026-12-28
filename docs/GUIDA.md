@@ -694,7 +694,7 @@ esce:
 
 | Cosa | Dove va | Quando |
 |---|---|---|
-| una foto della telecamera con una domanda fissa, uguale per tutti (niente nome del file, nessun dato della stampante) | il servizio di IA online che hai scelto | quando sorveglia *L'IA online*: a ogni sguardo, per tutta la stampa. Quando sorveglia *Il Raspberry*: solo quando ha un dubbio, e per il secondo sguardo. Mai con *Chiedi all'IA online in caso di dubbio* spento |
+| una foto della telecamera con una domanda fissa, uguale per tutti, e l'altezza della stampa quando supera i 5 mm (niente nome del file, nient'altro sulla stampante) | il servizio di IA online che hai scelto | quando sorveglia *L'IA online*: a ogni sguardo, per tutta la stampa. Quando sorveglia *Il Raspberry*: solo quando ha un dubbio, e per il secondo sguardo. Mai con *Chiedi all'IA online in caso di dubbio* spento |
 | la fine di un log, o di tutti | il servizio di IA scelto per i log | solo quando premi **Analisi errori e suggerimenti** in Sistema |
 | il testo di ogni notifica, con una foto della telecamera | Telegram, Discord, Pushover, o il server della tua e-mail | con ogni notifica, anche quella di prova, se hai impostato il servizio, chiunque sorvegli la stampa |
 | il testo di una notifica (nome del file, avanzamento, messaggio di errore di Klipper) e l'indirizzo della dashboard, se ne hai scritto uno per il tocco | ntfy.sh, o il server ntfy che imposti | con ogni notifica, se ntfy è acceso. Chi conosce il tuo indirizzo privato può leggerle |
