@@ -31,7 +31,8 @@ AUDIT_JS = r"""
   const root = document.querySelector('.drawer') || document.body;
   const out = [];
   const label = (el) => (el.innerText || el.getAttribute('aria-label') || el.className || el.tagName).toString().trim().replace(/\s+/g, ' ').slice(0, 90);
-  const visible = (el) => { const r = el.getBoundingClientRect(); const s = getComputedStyle(el); return r.width > 0 && r.height > 0 && s.visibility !== 'hidden' && s.display !== 'none' && Number(s.opacity) > 0.05; };
+  // checkVisibility: what is inside a closed <details> has a box for this browser, but is not on the page
+  const visible = (el) => { if (!el.checkVisibility()) return false; const r = el.getBoundingClientRect(); const s = getComputedStyle(el); return r.width > 0 && r.height > 0 && s.visibility !== 'hidden' && s.display !== 'none' && Number(s.opacity) > 0.05; };
   // 1. the page scrolls sideways
   if (document.documentElement.scrollWidth > window.innerWidth + 1) out.push({ kind: 'page-scrolls-sideways', text: '', detail: document.documentElement.scrollWidth + ' > ' + window.innerWidth });
   const vw = window.innerWidth;
