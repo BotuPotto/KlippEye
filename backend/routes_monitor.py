@@ -114,7 +114,7 @@ def api_alert_history():
 
 @bp.route("/api/print/alerts/image/<name>", methods=["GET"])
 def api_alert_image(name):
-    if not re.fullmatch(r"\d{8}-\d{6}-(now|before)\.jpg", name):
+    if not re.fullmatch(r"\d{8}-\d{6}-now\.jpg", name):
         return jsonify({"ok": False, "error": "invalid name"}), 404
     path = os.path.join(monitor.ALERT_HISTORY_DIR, name)
     if not os.path.isfile(path):
@@ -135,6 +135,7 @@ def last_analysis_payload():
         "progress": la.get("progress"),
         "filename": la.get("filename"),
         "analysis": la.get("analysis"),
+        "look": la.get("look"),   # 1.207.0: the online AI watches: 1 = the first look (told, never acted on), 2 = looked at twice
         "min_confidence": la.get("min_confidence"),
         "raw": (la.get("raw") or "")[:1000],
         "alert_id": la.get("alert_id"),
@@ -182,6 +183,9 @@ def api_alert_label(alert_id):
     entry = monitor.label_alert(alert_id, label, session)
     if entry is None:
         return jsonify({"ok": False, "error": "no such alarm"}), 404
+    la = monitor.detector.last_analysis
+    if la and la.get("alert_id") == alert_id:
+        la["answer"] = label   # 1.207.0: the alarm of this print, answered from the history and not from the print card
     return jsonify({"ok": True, "alert": entry})
 
 
@@ -382,7 +386,7 @@ def api_alert_precision():
     and what each minimum confidence would have given (ai_precision.py)."""
     sessions = [monitor.recorder.load(sid) for sid in monitor.recorder.ids()]
     alerts = ai_precision.merge(monitor.read_alert_history(monitor.ALERT_HISTORY_KEEP), [s for s in sessions if s])
-    return host._no_store(jsonify(dict(ai_precision.precision(alerts, monitor.detector.ai_min_confidence), ok=True)))
+    return host._no_store(jsonify(dict(ai_precision.precision(alerts, monitor.detector.minimum_confidence()), ok=True)))
 
 
 # === RECORDINGS: the pictures of the prints, to measure the monitor (recorder.py, scripts/replay.py) ================
@@ -414,7 +418,7 @@ def api_recording(sid):
     for alert in session.get("alerts") or []:
         known = history.get(alert.get("id")) or {}
         merged = dict(alert, image=known.get("image") or alert.get("image"), label=known.get("label", alert.get("label")))
-        for key in ("summary", "observation", "action", "original_action", "confidence", "outcome", "error"):
+        for key in ("summary", "action", "original_action", "confidence", "confirmed", "second_look", "outcome", "error"):
             if merged.get(key) in (None, "") and known.get(key) not in (None, ""):
                 merged[key] = known[key]
         if merged.get("image"):

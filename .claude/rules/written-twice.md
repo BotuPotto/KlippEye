@@ -1,6 +1,5 @@
 ---
 paths:
-  - "backend/ai_verdict.py"
   - "backend/camera_calibration.py"
   - "backend/camera_snapshot.py"
   - "backend/klippeye_backend.py"
@@ -37,7 +36,6 @@ commit. The last column is the test that compares them; where it is empty, nothi
 
 | One side | The other | What | Compared by |
 |---|---|---|---|
-| `normalize_action` in `backend/ai_verdict.py` | `Watcher._level` in `notifier/klippeye_notifier.py` | the first word of a verdict is its action | |
 | `backend/printer_lights.py` | `deriveParts` in `13-capabilities.js`; `detectLights`, `resolveLightItem`, `lightCommands`, `lightIsOn` in `16a-printer-functions.js` | which lights the printer has, their commands, whether they are on | |
 | `gcode_name` in `backend/printer_lights.py` | `gcodeName` in `13-capabilities.js` | the word Klipper knows a section by | |
 | `backend/camera_snapshot.py` | `defaultSnapshot` in `16-settings.js` | the address of the single photo | `tests/backend/test_services.py` |
@@ -48,6 +46,7 @@ commit. The last column is the test that compares them; where it is empty, nothi
 | `moonraker_error` in `backend/klippeye_backend.py` | `moonrakerError` in `12-api.js` | Moonraker's own words in a refusal | |
 | `CONFIG_SPEC` in `backend/monitor_config.py` | the page in `59a-detector-settings.js` and the dictionaries | the monitor's settings, labels and helps | `frontend/tools/i18n.py check` (the texts) |
 | `stats["status"]` in `klippeye_backend.py`, `monitor.py`, `monitor_core.py` | `DETECTOR_STATUS_TEXTS` in `55-ai-monitor.js` | the monitor's status lines | `tests/backend/test_status_texts.py` |
+| the values of `DEFECTS` in `backend/ai_verdict.py` | `AI_DEFECTS` in `16-settings.js`; `DASH_DEFECTS` in the notifier | the defects a person can leave out | |
 | `PROBLEMS` in `backend/print_review.py` | `REVIEW_PROBLEMS` in `45a-print-review.js` | the answers to «How did the print go?», ids and order | |
 | `SERVICES` in `backend/notify_channels.py` | `NOTIFY_SERVICES` in `59i-notification-channels.js`; `SENDERS` in the notifier | the notification services and their fields | |
 | `MESSAGES` in `notifier/klippeye_notifier.py` | the default texts in `16-settings.js` | the words of each notification | `tests/notifier/test_watcher.py` |

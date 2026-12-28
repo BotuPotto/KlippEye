@@ -6,6 +6,7 @@ import json
 import math
 import os
 import random
+import re
 import sys
 import shutil
 import tempfile
@@ -20,6 +21,7 @@ import evaluate  # noqa: E402
 import hard_cases  # noqa: E402
 import local_model  # noqa: E402
 import synthetic  # noqa: E402
+import try_decision  # noqa: E402
 
 FAILS = []
 
@@ -413,5 +415,33 @@ check("1.198.19: paste() gives each new row the group of its target picture",
 _unknown = {"outcome": "failed", "failed_at": None, "scored": [(0, .9), (3600, .1)]}
 check("1.201.10: a failed print without the moment is left out of the count: caught or not cannot be said",
       evaluate.count([_unknown], lambda scored: [5]) == (0.0, 0, 0.0, 0, 0, None), evaluate.count([_unknown], lambda scored: [5]))
+# the trial of Gemini Decision 2: four prints of 30 minutes with a picture every 10 s, whose counts are worked out by hand
+_likely = {"flash": lambda k: .8 if k == 60 else .02, "always": lambda k: .85, "caught": lambda k: .05 if k < 120 else .6 if k < 132 else .95, "missed": lambda k: .1}
+_prints = [{"id": name, "outcome": outcome, "failed_at": failed_at, "pictures": [(k, 1000 + 10 * k, None) for k in range(180)]}
+           for name, outcome, failed_at in (("flash", "ok", None), ("always", "ok", None), ("caught", "failed", 2200), ("missed", "failed", 2200))]
+_asked = []
+
+
+def _look(one, i):
+    _asked.append((one["id"], i))
+    return {"failing": _likely[one["id"]](i)}
+
+
+_rows = [re.split(r"  +", line)[1:] for line in try_decision.table([(one, try_decision.follow(one, 60, _look)) for one in _prints]).split("\n")[1:]]
+check("try_decision: one look, a second look too, and a rise over the looks before", _rows == [
+    ["50%", "1 of 2", "0.0 min", "2 of 2", "31 in 100 looks"], ["70%", "1 of 2", "2.0 min", "2 of 2", "31 in 100 looks"], ["90%", "1 of 2", "2.0 min", "0 of 2", "0 in 100 looks"],
+    ["50%", "1 of 2", "0.3 min", "1 of 2", "30 in 100 looks"], ["70%", "1 of 2", "2.3 min", "1 of 2", "30 in 100 looks"], ["90%", "1 of 2", "2.3 min", "0 of 2", "0 in 100 looks"],
+    ["50%", "1 of 2", "0.3 min", "0 of 2", "0 in 100 looks"], ["70%", "1 of 2", "2.3 min", "0 of 2", "0 in 100 looks"], ["90%", "1 of 2", "2.3 min", "0 of 2", "0 in 100 looks"]], _rows)
+check("... the second look is asked only after a suspicion, 20 s later", ("flash", 62) in _asked and len([a for a in _asked if a[0] == "flash"]) == 31 and len([a for a in _asked if a[0] == "missed"]) == 30, len(_asked))
+_long = dict(_prints[3], failed_at=1000 + 36000, pictures=[(k, 1000 + 10 * k, None) for k in range(3780)])
+_looks = try_decision.looks_of(_long, 60)
+check("... ten good hours are thinned to 60 looks, the half hour after the failure is not", (len([i for i in _looks if i < 3600]), len([i for i in _looks if i >= 3600])) == (60, 30), len(_looks))
+_sent = []
+try_decision.fetch = lambda request: (_sent.append(request), (b'{"answers": {"failing": {"type": "noul", "noul": 0.97, "confidence": 0.97}, "kind": {"type": "choice", "choice": "tangle", '
+                                                              b'"probabilities": {"fine": 0.1, "tangle": 0.9}, "confidence": 0.9}}, "usage": {"total_tokens": 1371}}', 0.5))[1]
+_said, _body = try_decision.ask("the-key", b"\xff\xd8picture"), json.loads(_sent[0].data)
+check("... the question goes in the documented form, with the key in its own header only", _said == {"failing": .97, "kind": {"fine": .1, "tangle": .9}, "tokens": 1371, "s": .5}
+      and _body["input"] == [{"type": "image", "data": "/9hwaWN0dXJl", "mime_type": "image/jpeg", "resolution": "high"}] and b"the-key" not in _sent[0].data
+      and _sent[0].unredirected_hdrs == {"X-goog-api-key": "the-key"} and "the-key" not in _sent[0].full_url, (_said, _body["input"]))
 print("%d FAIL" % len(FAILS))
 sys.exit(1 if FAILS else 0)

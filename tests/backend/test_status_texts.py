@@ -62,7 +62,7 @@ check("1.188.1: the panel does not cut the status line", ".slice(0, 30)" not in 
 
 sys.path.insert(0, os.path.join(ROOT, "frontend", "tools"))
 import i18n  # noqa: E402
-check("1.196.3: i18n.py sees the bt() texts of ai_verdict.py", "No defect is sure enough (threshold {threshold}%)." in i18n.backend_texts())
+check("1.196.3: i18n.py sees the bt() texts of ai_verdict.py", "The print looks fine." in i18n.backend_texts())
 
 print("\n%d failed" % len(FAILS))
 raise SystemExit(1 if FAILS else 0)

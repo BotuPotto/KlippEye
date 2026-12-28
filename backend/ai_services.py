@@ -4,11 +4,12 @@ The AI services KlippEye can use (roadmap phase 6a, part 3, release 1.27.0).
 Every service here speaks the OpenAI "chat completions" protocol (POST <base>/chat/completions, GET <base>/models), so one
 way of calling covers them all; what differs is written in PROVIDERS (address, where to get a key, the models used when
 none is chosen, a few quirks). "custom" is any other OpenAI-compatible server (a model on the home network, LM Studio,
-Ollama...), with its own address and an optional key.
+Ollama...), with its own address and an optional key. 1.207.0: Google's Gemini Decision models do not chat: they answer
+questions about a picture with probabilities (decide, decision_look), and only the monitor can use them.
 
 Two uses, each with its own service and model:
     logs     the analysis of the system logs (text only);
-    monitor  the AI print monitor and «Analyse the print» (it must see pictures).
+    monitor  the AI print monitor (it must see pictures).
 
 ai.json (data folder, mode 600: it holds passwords), version 2:
     {"version": 2, "keys": {"groq": "gsk_...", "gemini": "AIza..."},
@@ -25,9 +26,10 @@ import requests
 
 PROVIDERS = {
     "groq": {"name": "Groq", "base": "https://api.groq.com/openai/v1", "key_url": "https://console.groq.com/keys", "prefix": "gsk_",
-             "free": True, "logs": "openai/gpt-oss-20b", "monitor": "qwen/qwen3.8-27b", "room": 0},   # its free plan counts the room asked
+             "free": True, "free_looks": 100,   # 1.207.0: pictures a day the free plan allows with the monitor's default model (December 2026)
+             "logs": "openai/gpt-oss-20b", "monitor": "qwen/qwen3.8-27b", "room": 0},   # its free plan counts the room asked
     "gemini": {"name": "Google Gemini", "base": "https://generativelanguage.googleapis.com/v1beta/openai", "key_url": "https://aistudio.google.com/apikey",
-               "prefix": "AIza", "free": True, "logs": "gemini-3.8-flash", "monitor": "gemini-3.8-flash", "json_mode": False},
+               "prefix": "AIza", "free": True, "free_looks": 10000, "logs": "gemini-3.8-flash", "monitor": "gemini-decision-2", "json_mode": False},
     "openai": {"name": "OpenAI", "base": "https://api.openai.com/v1", "key_url": "https://platform.openai.com/api-keys", "prefix": "sk-",
                "free": False, "logs": "gpt-6-luna", "monitor": "gpt-6-luna",
                "limit": "max_completion_tokens", "temperature": False},   # 1.201.4: its models refuse max_tokens and a temperature
@@ -35,9 +37,9 @@ PROVIDERS = {
                   "prefix": "sk-ant-", "free": False, "logs": "claude-haiku-5-5", "monitor": "claude-haiku-5-5",
                   "json_mode": False, "temperature": False},   # its OpenAI layer refuses json_object and a temperature below 1
     "mistral": {"name": "Mistral", "base": "https://api.mistral.ai/v1", "key_url": "https://console.mistral.ai/api-keys", "prefix": "",
-                "free": True, "logs": "mistral-small-latest", "monitor": "mistral-small-latest"},
+                "free": False, "logs": "mistral-small-latest", "monitor": "mistral-small-latest"},   # 1.207.0: its free plan has no API any more
     "openrouter": {"name": "OpenRouter", "base": "https://openrouter.ai/api/v1", "key_url": "https://openrouter.ai/keys", "prefix": "sk-or-",
-                   "free": True, "logs": "meta-llama/llama-3.3-70b-instruct", "monitor": "google/gemma-4-31b-it:free",
+                   "free": True, "free_looks": 50, "logs": "meta-llama/llama-3.3-70b-instruct", "monitor": "google/gemma-4-31b-it:free",
                    "headers": {"HTTP-Referer": "https://klippeye.local", "X-Title": "KlippEye"}},
     "meta": {"name": "Meta", "base": "https://api.meta.ai/v1", "key_url": "https://dev.meta.ai", "prefix": "LLM_",
              "free": False, "logs": "muse-ember-1.1", "monitor": "muse-ember-1.1"},
@@ -46,8 +48,11 @@ PROVIDERS = {
     "fireworks": {"name": "Fireworks AI", "base": "https://api.fireworks.ai/inference/v1", "key_url": "https://app.fireworks.ai/settings/users/api-keys", "prefix": "fw_",
                   "free": False, "logs": "accounts/fireworks/models/glm-5p3-flash", "monitor": "accounts/fireworks/models/glm-5p3-flash",
                   "room": 2000},   # without a stream it refuses more than 4096 tokens: the logs ask 2000 + this
-    "custom": {"name": "Other (OpenAI-compatible)", "base": "", "key_url": "", "prefix": "", "free": True, "logs": "", "monitor": "", "key_optional": True, "room": 0},
+    "custom": {"name": "Other (OpenAI-compatible)", "base": "", "key_url": "", "prefix": "", "free": True, "logs": "", "monitor": "", "key_optional": True, "room": 0,
+               # 1.207.0: a model on a home computer: without a graphics card it takes up to a minute a picture, and minutes if it thinks first
+               "timeout": 120, "extra": {"reasoning_effort": "none"}},
 }
+DECISION_MODEL, DECISIONS_URL = "gemini-decision-2", "https://generativelanguage.googleapis.com/v1beta/decisions"
 ORDER = ["groq", "gemini", "openai", "anthropic", "mistral", "openrouter", "meta", "together", "fireworks", "custom"]
 ALIASES = {"llama": "meta", "llama.com": "meta", "google": "gemini", "claude": "anthropic"}
 USES = ("logs", "monitor")
@@ -195,27 +200,57 @@ def headers_for(provider, key):
     return headers
 
 
-def chat(target, messages, temperature=None, max_tokens=1000, json_mode=False, timeout=40):
+def decides(target):
+    """Whether the model of `target` answers with probabilities instead of words."""
+    return target["provider"] == "gemini" and target["model"].startswith("gemini-decision")
+
+
+def alarm_from(target):
+    """From which probability (%) an answer of this service is a problem, when the person leaves the choice to KlippEye.
+    1.207.0: measured on judged pictures (.claude/rules/ai-monitor.md); the same number does not mean the same for both."""
+    return 90 if target and decides(target) else 70
+
+
+def decide(target, picture, questions, timeout=40):
+    """1.207.0: the questions about one picture (JPEG, base64) to a Gemini Decision model. -> the requests Response."""
+    return requests.post(DECISIONS_URL, headers={"x-goog-api-key": target["key"]}, timeout=timeout, json={
+        "model": target["model"], "questions": questions,
+        "input": [{"type": "image", "data": picture, "mime_type": "image/jpeg", "resolution": "high"}]})
+
+
+def decision_look(response):
+    """The answer of decide() to ai_verdict.DECISION_QUESTIONS -> {"kind", "failing" (0-100), "seen": ""}, or None when it cannot be read."""
+    try:
+        answers = response.json()["answers"]
+        failing = 100 * float(answers["failing"]["noul"])
+        kinds = (answers.get("kind") or {}).get("probabilities") or {"unclear": 1}
+        return {"kind": max(kinds, key=kinds.get), "failing": failing, "seen": ""} if 0 <= failing <= 100 else None
+    except (AttributeError, KeyError, TypeError, ValueError):
+        return None
+
+
+def chat(target, messages, temperature=None, max_tokens=1000, json_mode=False, timeout=None):
     """One request to the service of `target` (from resolve). -> the requests Response. A service that refuses the JSON mode,
     the temperature or the name "max_tokens" (400) is asked once more in the plainest form. `max_tokens` is the room for the
     answer itself: a model that thinks first counts that in the same number, so it gets the service's "room" on top."""
     spec = PROVIDERS[target["provider"]]
+    timeout = timeout or spec.get("timeout", 40)
     limit = spec.get("limit", "max_tokens")
-    payload = {"model": target["model"], "messages": messages, limit: max_tokens + spec.get("room", 3000)}
+    extras = dict(spec.get("extra", {}))   # what a service may refuse
     if temperature is not None and spec.get("temperature", True):
-        payload["temperature"] = temperature
+        extras["temperature"] = temperature
     if json_mode and spec.get("json_mode", True):
-        payload["response_format"] = {"type": "json_object"}
+        extras["response_format"] = {"type": "json_object"}
+    payload = dict(extras, **{"model": target["model"], "messages": messages, limit: max_tokens + spec.get("room", 3000)})
     headers = headers_for(target["provider"], target["key"])
     response = requests.post(target["endpoint"], headers=headers, json=payload, timeout=timeout)
     refused = (response.text or "").lower() if response.status_code == 400 else ""
     rename = "max_completion_tokens" in refused and "max_tokens" in payload
-    extras = any(word in refused for word in ("response_format", "json", "temperature")) and ("response_format" in payload or "temperature" in payload)
-    if rename or extras:
+    if rename or (extras and any(word in refused for word in ("response_format", "json", "temperature", "reasoning"))):
         if rename:
             payload["max_completion_tokens"] = payload.pop("max_tokens")
-        payload.pop("response_format", None)
-        payload.pop("temperature", None)
+        for name in extras:
+            del payload[name]
         response = requests.post(target["endpoint"], headers=headers, json=payload, timeout=timeout)
     return response
 
@@ -280,6 +315,8 @@ def list_models(cfg, provider, now=None):
         if info.get("active") is False:
             continue
         models[model_id] = {"id": model_id, "vision": sees_pictures(model_id, info)}
+    if provider == "gemini":   # 1.207.0: this list is of the models that chat; `monitor_only`: it cannot read the logs
+        models[DECISION_MODEL] = {"id": DECISION_MODEL, "vision": True, "monitor_only": True}
     result = sorted(models.values(), key=lambda m: m["id"].lower())
     _models_cache[cache_key] = (now, result)
     return result
@@ -309,7 +346,7 @@ def summary(cfg):
         spec = PROVIDERS[pid]
         key = cfg["keys"].get(pid, "")
         services.append({"id": pid, "name": spec["name"], "key_set": bool(key), "key_preview": ("…" + key[-4:]) if key else "",
-                         "key_url": spec["key_url"], "free": spec["free"], "key_optional": bool(spec.get("key_optional")),
+                         "key_url": spec["key_url"], "free": spec["free"], "free_looks": spec.get("free_looks", 0), "key_optional": bool(spec.get("key_optional")),
                          "defaults": {"logs": spec["logs"], "monitor": spec["monitor"]}})
     uses = {}
     for use in USES:
@@ -317,6 +354,7 @@ def summary(cfg):
         spec = PROVIDERS.get(one["provider"]) if one["provider"] else None
         usable = bool(one["provider"]) and (bool(cfg["keys"].get(one["provider"])) or bool(spec and spec.get("key_optional")))
         uses[use] = {"provider": one["provider"], "model": one["model"], "default_model": spec[use] if spec else "", "usable": usable}
+    uses["monitor"]["alarm_from"] = alarm_from({"provider": cfg["monitor"]["provider"], "model": cfg["monitor"]["model"] or uses["monitor"]["default_model"]})
     backups = []
     for one in cfg["monitor_backups"]:
         spec = PROVIDERS[one["provider"]]

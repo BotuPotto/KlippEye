@@ -89,8 +89,8 @@ with sync_playwright() as p:
     # --- the guides
     P = open_ai_page(b, ai_cfg={"keys": {}})
     guide = P.pg.locator('[data-ai-guide="gemini"]')
-    ok("«How to get a free key» under Gemini, Groq, OpenRouter, Mistral (not under the paid ones)",
-       guide.count() == 1 and P.pg.locator("[data-ai-guide]").count() == 4 and P.pg.locator('[data-ai-guide="openai"]').count() == 0)
+    ok("«How to get a free key» under Gemini, Groq, OpenRouter (not under the paid ones, nor Mistral, whose free plan is not for programs)",
+       guide.count() == 1 and P.pg.locator("[data-ai-guide]").count() == 3 and P.pg.locator('[data-ai-guide="openai"]').count() == 0)
     guide.locator("summary").click()
     P.settle(200)
     ok("... opened: the steps and what the free plan means", "aistudio.google.com/apikey" in guide.inner_text() and "Create API key" in guide.inner_text() and "migliorare" in guide.inner_text(), guide.inner_text())

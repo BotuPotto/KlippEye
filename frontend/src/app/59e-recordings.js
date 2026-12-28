@@ -195,8 +195,8 @@ function alertSummary(alert) {
   const look = alert.second_look || {};
   // 1.124: the second opinion saw nothing, the local model was sure on the same new picture: the stop held
   if (look.local_decided && Number.isFinite(look.local_score))
-    return (alert.summary || alert.observation || outcome) + " " + tx("The second opinion saw nothing, but the local model was sure ({score}%) on the same picture: the stop holds.", { score: Math.round(look.local_score) });
-  return alert.summary || alert.observation || outcome;
+    return (alert.summary || outcome) + " " + tx("The second opinion saw nothing, but the local model was sure ({score}%) on the same picture: the stop holds.", { score: Math.round(look.local_score) });
+  return alert.summary || outcome;
 }
 
 function AlertRow({ alert, session, onLabelled, onShow }) {
@@ -217,7 +217,8 @@ function AlertRow({ alert, session, onLabelled, onShow }) {
   };
   const action = aiAction(alert.action);
   const picture = alert.picture || (alert.image ? "/api/print/alerts/image/" + alert.image : null);
-  const proposed = aiAction(alert.original_action); // the AI wanted to stop, the threshold made it "continue"
+  // the AI wanted to stop the print and did not confirm it: "continue" with the first proposal, or (1.207.0: the online AI watches, the person was told at the first look) the action with confirmed: false
+  const doubted = aiAction(alert.original_action) || (alert.confirmed === false && action);
   const summary = alertSummary(alert);
   return h(
     "div",
@@ -233,11 +234,11 @@ function AlertRow({ alert, session, onLabelled, onShow }) {
           "div",
           { className: "rec-alert__when" },
           alert.time || "",
-          proposed && proposed !== action
-            ? h("span", { className: "oui-badge oui-badge--warn", "data-under": "1" }, tx("{action} proposed, under the threshold", { action: aiActionLabel(proposed) }))
+          doubted
+            ? h("span", { className: "oui-badge oui-badge--warn", "data-under": "1" }, tx("{action} proposed, not confirmed", { action: aiActionLabel(doubted) }))
             : action && h("span", { className: cx("oui-badge", action === "CONTINUE" ? "oui-badge--ok" : action === "PAUSE" ? "oui-badge--warn" : "oui-badge--danger") }, aiActionLabel(action)),
         ),
-        proposed && proposed !== action && Number.isFinite(alert.confidence) && h("div", { className: "rec-alert__under" }, tx("Highest confidence of a defect: {confidence}%", { confidence: alert.confidence })),
+        Number.isFinite(alert.confidence) && h("div", { className: "oui-caption", "data-failing": alert.confidence }, tx("How likely a failure is: {percent}%", { percent: alert.confidence })),
         h("div", { className: "rec-alert__summary" }, summary),
       ),
     ),

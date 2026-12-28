@@ -159,7 +159,7 @@ _r2 = _rec.Recorder(_ro, _core.cv2, "1.19.0")
 _s = _r2.load(_sid)
 check("a recording left open by a power cut is closed at the next start (no more 'recording' for ever)", _s["ended"] == 9006.0 and _s["end_state"].startswith("interrupted") and _s["frames"] == 3, _s)
 _spec = {c["key"]: c for c in load_brain(NEW_BRAIN, tmp(), fake, brain_json={"values": {"enabled": False}}).monitor_config.CONFIG_SPEC}["ai_min_confidence"]
-check("one confidence threshold, 30..95 (100 let no failure through)", _spec["min"] == 30 and _spec["max"] == 95 and _spec["default"] == 70)
+check("one confidence threshold, up to 95 (100 let no failure through); 1.207.0: 0, from the factory, is the one measured for the service", _spec["min"] == 0 and _spec["max"] == 95 and _spec["default"] == 0)
 _dk = tmp()
 _bk = load_brain(NEW_BRAIN, _dk, fake, brain_json={"values": {"enabled": False}})
 _ck = _bk.app.test_client()

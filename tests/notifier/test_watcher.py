@@ -156,7 +156,7 @@ ok("AI: then CANCEL right away is announced (different notice)", s.step(ai=ai("v
 ok("AI: another PAUSE within 3 minutes: not repeated", s.step(ai=ai("v4", "PAUSE"), dt=10) == [])
 ok("AI: ... and after 3 minutes it is", s.step(ai=ai("v5", "PAUSE"), dt=200) == ["ai_pause"])
 s = started(); s.ai = ai("v0", "CONTINUE"); s.step()
-ok("1.198.5: an Italian verdict word is not an action", s.step(ai=ai("v1", "PAUSA")) == [])
+ok("1.198.5: only the backend's own words are an action", s.step(ai=ai("v1", "PAUSA")) == [])
 s = Sim(); s.ai = ai("v0", "CONTINUE"); s.step(); s.step()
 ok("AI: a verdict while no print is running is ignored", s.step(ai=ai("v1", "CANCEL")) == [])
 s = started(); s.ai = ai("none", ""); s.step(); ok("AI: no verdict yet, then a first one during the print -> announced", s.step(ai=ai("t|{...}", "PAUSE")) == ["ai_pause"])
@@ -279,7 +279,7 @@ ok("the dashboard's choices are cleaned (not a list, empty, too long)", vn.dash_
 ok("settings: nothing stored -> every notification as in notifier.json, automatic actions off, 1 verdict, no filters",
    vn.dash_settings({}) == {"events": {}, "ai": {"auto_pause": False, "auto_cancel": False, "confirmations": 1, "defects": {k: True for k in vn.DASH_DEFECTS}}, "language": None,
                             "filament": {"sensor": True, "phrases": []}, "notify": {"texts": {}, "pause_delay": None, "rules": [], "printer": ""}, "stamp": 0})
-for junk in (None, "x", 5, [], {"ai": "x", "notifications": 3}, {"ai": {"autoPause": "yes", "autoCancel": 1, "confirmations": "2", "minConfidence": 60, "defects": {"warping": 0}}}):
+for junk in (None, "x", 5, [], {"ai": "x", "notifications": 3}, {"ai": {"autoPause": "yes", "autoCancel": 1, "confirmations": "2", "minConfidence": 60, "defects": {"spaghetti": 0}}}):
     d = vn.dash_settings(junk)
     ok("settings: garbage %r changes nothing (no automatic action, defaults)" % (junk,), not d["ai"]["auto_pause"] and not d["ai"]["auto_cancel"] and d["ai"]["confirmations"] == 1 and all(d["ai"]["defects"].values()) and d["events"] == {}, d)
 ok("settings: only a real true switches an automatic action on (not 1, not 'true')", vn.dash_settings({"ai": {"autoPause": True}})["ai"]["auto_pause"] is True and not vn.dash_settings({"ai": {"autoPause": 1}})["ai"]["auto_pause"] and not vn.dash_settings({"ai": {"autoCancel": "true"}})["ai"]["auto_cancel"])
@@ -311,20 +311,19 @@ ok("switch: the document emptied -> back to notifier.json (on)", s.step(state="c
 
 # ---- the filters on the AI verdict: nothing changes while they are at their defaults
 s = printing2(); s.settings = doc()
-ok("filters at their defaults: a PAUSE verdict notifies, whatever its details", s.step(ai=verdict("a", "PAUSE", warping=(False, 0))) == ["ai_pause"])
+ok("filters at their defaults: a PAUSE verdict notifies, whatever its details", s.step(ai=verdict("a", "PAUSE", empty_bed=(False, 0))) == ["ai_pause"])
 s = printing2(); s.settings = doc(minConfidence=70)
-ok("1.19: an old minConfidence of the dashboard no longer hides a PAUSE (the backend's threshold already decided)", s.step(ai=verdict("a", "PAUSE", warping=(True, 61), spaghetti=(False, 10))) == ["ai_pause"])
-s = printing2(); s.settings = doc(defects={"warping": False})
-ok("defect off: a PAUSE caused only by warping is ignored", s.step(ai=verdict("a", "PAUSE", warping=(True, 90), spaghetti=(False, 5))) == [])
-ok("... but spaghetti at the same time counts", s.step(ai=verdict("b", "CANCEL", warping=(True, 90), spaghetti=(True, 80))) == ["ai_cancel"])
-s = printing2(); s.settings = doc(defects={"empty_bed": False, "warping": False})
-ok("defects off together: only enabled defects count", s.step(ai=verdict("a", "PAUSE", empty_bed=(True, 99), warping=(True, 99))) == [] and s.step(ai=verdict("b", "PAUSE", layer_shift=(True, 50))) == ["ai_pause"])
+ok("1.19: an old minConfidence of the dashboard no longer hides a PAUSE (the backend's threshold already decided)", s.step(ai=verdict("a", "PAUSE", empty_bed=(True, 61), spaghetti=(False, 10))) == ["ai_pause"])
+s = printing2(); s.settings = doc(defects={"empty_bed": False})
+ok("defect off: a PAUSE caused only by the empty bed is ignored", s.step(ai=verdict("a", "PAUSE", empty_bed=(True, 90), spaghetti=(False, 5))) == [])
+ok("... but spaghetti at the same time counts", s.step(ai=verdict("b", "CANCEL", empty_bed=(True, 90), spaghetti=(True, 80))) == ["ai_cancel"])
+s = printing2(); s.settings = doc(defects={"empty_bed": False, "spaghetti": False})
+ok("both defects off: neither is told", s.step(ai=verdict("a", "PAUSE", empty_bed=(True, 99), spaghetti=(True, 99))) == [])
 s = printing2(); s.settings = doc(defects={"empty_bed": False})
 low = vn.AiVerdict(key="a", action="PAUSE", defects={"spaghetti": (True, 30.0), "empty_bed": (True, 90.0)}, min_confidence=50)
 ok("1.198.9: empty bed filtered out, spaghetti at 30 % under the minimum 50: the stop is ignored", s.step(ai=low) == [])
 ok("... spaghetti at the minimum counts", s.step(ai=vn.AiVerdict(key="b", action="PAUSE", defects={"spaghetti": (True, 50.0)}, min_confidence=50)) == ["ai_pause"])
 ok("1.198.9: the minimum is read from the backend's answer (none: 0)", vn.ai_min_confidence({"min_confidence": 70}) == 70 and vn.ai_min_confidence({}) == 0)
-ok("1.198.9: «CONTINUE (do not cancel)» is level 0, «PAUSE (do not cancel)» is 1", s.w._level(ai("c", "CONTINUE (do not cancel)")) == 0 and s.w._level(ai("d", "PAUSE (do not cancel)")) == 1)
 
 # ---- verdicts in a row
 s = printing2(); s.settings = doc(confirmations=2)
@@ -344,6 +343,23 @@ s.step(ai=verdict("a", "PAUSE")); s.step(state="complete"); s.step(state="printi
 ok("2 in a row: the verdicts of the last print do not carry over to a new one", s.step(ai=verdict("b", "PAUSE")) == [])
 s = printing2(); s.settings = doc(confirmations=2); s.step(ai=verdict("a", "PAUSE"))
 ok("2 in a row: the same verdict seen again is not a second one", s.step(ai=verdict("a", "PAUSE")) == [] and s.step() == [])
+
+# ---- 1.207.0: the online AI watches the print: its first look is told, only its second can act
+def look(n, action, alarm="A"): return vn.AiVerdict(key="%s%d%s" % (alarm, n, action), action=action, look=n, alarm=alarm)
+s = printing2(); s.settings = doc(confirmations=3)
+ok("1.207.0: the first look is told at once, whatever the verdicts in a row", s.step(ai=look(1, "CANCEL")) == ["ai_cancel"])
+ok("... the second agrees: nothing new to tell, nothing done (both automatic actions are off)", s.step(ai=look(2, "CANCEL"), dt=200) == [] and s.actions == [])
+ok("... another alarm is told", s.step(ai=look(1, "PAUSE", "B"), dt=200) == ["ai_pause"])
+s = printing2(); s.settings = doc(autoPause=True, autoCancel=True)
+ok("1.207.0: automatic pause and cancel on: the first look is told and not acted on", s.step(ai=look(1, "CANCEL")) == ["ai_cancel"] and s.actions == [], s.actions)
+s.step(ai=look(2, "CANCEL")); ok("... the second acts", s.actions == ["cancel"], s.actions)
+s = printing2(); s.step(ai=look(1, "PAUSE")); s.step(ai=look(2, "CONTINUE"))
+ok("1.207.0: not confirmed, and confirmed a minute later: told again, though the same notice went out a moment ago", s.step(ai=look(2, "PAUSE"), dt=60) == ["ai_pause"], s.log)
+ok("... another alarm soon after: its first look waits, not to disturb twice in three minutes", s.step(ai=look(1, "PAUSE", "C"), dt=60) == [], s.log)
+ok("... and its second look, that confirms it, is told", s.step(ai=look(2, "PAUSE", "C"), dt=20) == ["ai_pause"], s.log)
+s = printing2(); s.settings = doc(defects={"empty_bed": False})
+ok("1.207.0: a defect switched off is not told at the first look either", s.step(ai=vn.AiVerdict(key="d", action="CANCEL", look=1, alarm="D", defects={"empty_bed": (True, 95.0)})) == [])
+ok("... and the second look tells what the first did not", s.step(ai=vn.AiVerdict(key="d2", action="PAUSE", look=2, alarm="D", defects={"spaghetti": (True, 95.0)})) == ["ai_pause"])
 
 # ---- automatic pause / cancel
 s = printing2(); s.settings = doc(autoPause=True)
@@ -403,9 +419,9 @@ s = printing2(); s.settings = doc(autoPause=True, autoCancel=True, confirmations
 s.step(ai=verdict("a", "CANCEL"))
 ok("automatic actions also wait for the verdicts in a row", s.actions == [])
 s.step(ai=verdict("b", "CANCEL")); ok("... and happen on the second", s.actions == ["cancel"], s.actions)
-s = printing2(); s.settings = doc(autoPause=True, autoCancel=True, defects={"warping": False})
-s.step(ai=verdict("a", "CANCEL", warping=(True, 99)))
-ok("automatic actions respect the defect filter (warping switched off -> nothing)", s.actions == [])
+s = printing2(); s.settings = doc(autoPause=True, autoCancel=True, defects={"empty_bed": False})
+s.step(ai=verdict("a", "CANCEL", empty_bed=(True, 99)))
+ok("automatic actions respect the defect filter (empty bed switched off -> nothing)", s.actions == [])
 
 s = Sim2(); s.settings = doc(autoPause=True, autoCancel=True); s.step(); s.step(ai=verdict("x", "CANCEL"))
 s.step(ai=verdict("a", "CANCEL")); ok("no print running (standby): a verdict never pauses or cancels anything", s.actions == [] and s.log == [], (s.actions, s.log))
@@ -421,11 +437,11 @@ s.step(ai=verdict("a", "PAUSE")); s.step(state="paused", dt=0.1); s.w.report_act
 ok("auto pause with the 'IA: difetti' notification switched off: it pauses, and says nothing", s.actions == ["pause"] and k == [] and s.log == [], (s.actions, s.log))
 
 # ---- reading the details of a verdict, as the Brain delivers it (see the dashboard mock)
-inner = json.dumps({"spaghetti": {"detected": False, "confidence": 12, "note": "ok"}, "empty_bed": {"detected": False, "confidence": 3}, "layer_shift": {"detected": False, "confidence": 5}, "warping": {"detected": True, "confidence": 61}, "action": "PAUSE", "summary": "x"})
-want = {"spaghetti": (False, 12.0), "empty_bed": (False, 3.0), "layer_shift": (False, 5.0), "warping": (True, 61.0)}
+inner = json.dumps({"spaghetti": {"detected": False, "confidence": 12}, "empty_bed": {"detected": True, "confidence": 61}, "failing": 61, "kind": "detached", "action": "PAUSE", "summary": "x"})
+want = {"spaghetti": (False, 12.0), "empty_bed": (True, 61.0)}
 ok("details: the analysis is already the object", vn.ai_defects({"analysis": json.loads(inner)}) == want)
 ok("details: plain words -> None", vn.ai_defects({"analysis": "All fine."}) is None and vn.ai_defects({}) is None and vn.ai_defects({"analysis": {"action": "PAUSE"}}) is None)
-ok("details: a confidence that is not a number counts as 0, 'detected' must be a real true", vn.ai_defects({"analysis": {"warping": {"detected": "yes", "confidence": "high"}}}) == {"warping": (False, 0.0)})
+ok("details: a confidence that is not a number counts as 0, 'detected' must be a real true", vn.ai_defects({"analysis": {"spaghetti": {"detected": "yes", "confidence": "high"}}}) == {"spaghetti": (False, 0.0)})
 
 # ---- version 1.2: the service notices that an update replaced its own file
 import tempfile, threading, time

@@ -310,7 +310,7 @@ const FINE_GROUPS = [
   { id: "avvio", title: tx("When it starts checking"), keys: ["warmup_seconds", "min_progress", "hotend_tolerance"] },
 ];
 
-const DETECTOR_ELSEWHERE = ["enabled", "ai_min_confidence", "ai_send_reference", "ai_online", "machine_masks", "expected_zone", "inside_parts", "persistent_filter", "local_enabled", "local_filter", "personal_learning"];
+const DETECTOR_ELSEWHERE = ["enabled", "ai_min_confidence", "ai_watch", "ai_every", "ai_online", "machine_masks", "expected_zone", "inside_parts", "persistent_filter", "local_enabled", "local_filter", "personal_learning"];
 /** Used only when the camera is not calibrated (or the whole-bed watching is off): the rectangle and its outer band. */
 const FALLBACK_KEYS = ["roi", "border"];
 
@@ -337,7 +337,7 @@ function DetectorPage({ active }) {
   const fallback = thresholds.filter((spec) => FALLBACK_KEYS.includes(spec.key));
   const changed = thresholds.some((spec) => JSON.stringify(values[spec.key]) !== JSON.stringify(data.defaults ? data.defaults[spec.key] : spec.default));
   const watching = data.running && values.enabled !== false;
-  const online = values.ai_online !== false;
+  const online = values.ai_online !== false && !values.ai_watch;
   const localReady = localModel.phase === "ok" && localModel.data.available && values.local_enabled !== false;
   const level = watchLevel(values, modelLevels);
   const levelInfo = WATCH_LEVELS.find((item) => item.id === level);
@@ -352,7 +352,7 @@ function DetectorPage({ active }) {
       "div",
       { className: cx("set-status", watching ? "set-status--ok" : "set-status--warn") },
       h("span", { className: "set-status__dot" }),
-      watching ? tx("The monitor is on: it watches the camera during prints.") : tx("The monitor is off: it does not watch the camera and does not call the AI."),
+      watching ? (values.ai_watch ? tx("The online AI watches the prints: these numbers are used only while it cannot answer.") : tx("The monitor is on: it watches the camera during prints.")) : tx("The monitor is off: it does not watch the camera and does not call the AI."),
     ),
     data.has_cv2 === false && h("div", { className: "set-status set-status--warn" }, h("span", { className: "set-status__dot" }), h("span", null, tx("OpenCV is missing on the Raspberry: the monitor cannot compare the pictures. Install it with"), " ", h("code", null, "sudo apt install python3-opencv"), ".")),
     config.problem && h("div", { className: "set-status set-status--warn", role: "alert" }, h("span", { className: "set-status__dot" }), config.problem),

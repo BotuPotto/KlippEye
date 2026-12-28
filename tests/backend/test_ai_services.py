@@ -109,7 +109,9 @@ requests.get = fake_get(Resp(200, {"data": [{"id": "meta-llama/llama-4-scout", "
 cfg_or, _ = ai.apply({}, {"key": {"provider": "openrouter", "api_key": "sk-or-" + "r" * 40}})
 check("OpenRouter says which models see pictures", {m["id"]: m["vision"] for m in ai.list_models(cfg_or, "openrouter")} == {"meta-llama/llama-4-scout": True, "deepseek/r1": False})
 requests.get = fake_get(Resp(200, {"data": [{"id": "models/gemini-3.8-flash"}, {"id": "models/gemini-2.5-flash-image"}, {"id": "models/gemini-embedding-001"}]}))
-check("Gemini: 'models/' taken away, image makers and embeddings left out", [m["id"] for m in ai.list_models(cfg, "gemini")] == ["gemini-3.8-flash"])
+_listed = ai.list_models(cfg, "gemini")
+check("Gemini: 'models/' taken away, image makers and embeddings left out", [m["id"] for m in _listed] == ["gemini-3.8-flash", "gemini-decision-2"])
+check("1.207.0: ... and Decision added, which this list does not have: for the monitor only", _listed[1] == {"id": "gemini-decision-2", "vision": True, "monitor_only": True} and "monitor_only" not in _listed[0], _listed)
 requests.get = fake_get(Resp(200, {"data": [{"id": "claude-haiku-5-5", "type": "model"}]}))
 cfg_an, _ = ai.apply({}, {"key": {"provider": "anthropic", "api_key": "sk-ant-" + "z" * 40}})
 ai.list_models(cfg_an, "anthropic")
@@ -130,6 +132,13 @@ check("a request: model, temperature, JSON mode, the key", CALLS[-1]["json"]["mo
 ai.chat(ai.resolve(cfg_an, "monitor"), [{"role": "user", "content": "x"}], temperature=0.1, json_mode=True)
 check("Anthropic: no JSON mode and no temperature (its OpenAI layer refuses them)", "response_format" not in CALLS[-1]["json"] and "temperature" not in CALLS[-1]["json"]
       and CALLS[-1]["url"] == "https://api.anthropic.com/v1/chat/completions", CALLS[-1]["json"])
+ai.chat(ai.resolve(custom, "monitor"), [{"role": "user", "content": "x"}], temperature=0.1, max_tokens=900, json_mode=True)
+check("1.207.0: a model on a home computer is asked not to think first, which takes minutes there", CALLS[-1]["json"]["reasoning_effort"] == "none" and CALLS[-1]["json"]["max_tokens"] == 900
+      and "reasoning_effort" not in CALLS[0]["json"], CALLS[-1]["json"])
+del CALLS[:]
+requests.post = fake_post([Resp(400, {"error": {"message": "this model has no reasoning_effort"}}), Resp(200, {"choices": [{"message": {"content": "{}"}}]})])
+r = ai.chat(ai.resolve(custom, "monitor"), [{"role": "user", "content": "x"}], temperature=0.1, json_mode=True)
+check("... and once more without it by a server that refuses it", r.ok and len(CALLS) == 2 and set(CALLS[1]["json"]) == {"model", "messages", "max_tokens"}, CALLS)
 del CALLS[:]
 requests.post = fake_post([Resp(400, {"error": {"message": "response_format json_object is not supported"}}), Resp(200, {"choices": [{"message": {"content": "{}"}}]})])
 r = ai.chat(ai.resolve(cfg2, "monitor"), [{"role": "user", "content": "x"}], temperature=0.1, json_mode=True)
@@ -187,6 +196,24 @@ check("... every default model of the monitor sees pictures", all(ai.sees_pictur
       {p: ai.PROVIDERS[p]["monitor"] for p in ai.ORDER if ai.sees_pictures(ai.PROVIDERS[p]["monitor"]) is not True})
 check("the answer's text, also when it comes in parts", ai.answer_text(Resp(200, {"choices": [{"message": {"content": [{"type": "text", "text": "a"}, {"type": "text", "text": "b"}]}}]})) == "ab")
 
+print("== ai_services: Gemini Decision, which answers with probabilities")
+_dt = ai.resolve({"keys": {"gemini": "AIza" + "g" * 35}, "monitor": {"provider": "gemini"}}, "monitor")
+check("1.207.0: Gemini watches with Decision unless another model is chosen; the logs keep a model that writes", _dt["model"] == "gemini-decision-2" and ai.decides(_dt)
+      and not ai.decides(dict(_dt, model="gemini-3.8-flash")) and not ai.decides(dict(_dt, provider="custom")) and not ai.decides(ai.resolve({"keys": {"gemini": "AIza" + "g" * 35}, "logs": {"provider": "gemini"}}, "logs")))
+_from = lambda provider, model="": ai.summary({"keys": {}, "monitor": {"provider": provider, "model": model}})["monitor"]["alarm_from"]
+check("1.207.0: from where an answer is a problem, for the page: 90% with Decision, 70% with a model that chats", (_from("gemini"), _from("gemini", "gemini-3.8-flash"), _from("groq")) == (90, 70, 70))
+check("... and how many pictures a day the free plans allow (0: not known, or no free plan)",
+      {s["id"]: s["free_looks"] for s in ai.summary({})["services"] if s["free_looks"]} == {"groq": 100, "gemini": 10000, "openrouter": 50})
+del CALLS[:]
+ai.decide(_dt, "QUJD", {"failing": {"type": "noul"}})
+check("... its own address, the key in its header and not in the address, one picture", CALLS[-1]["url"] == ai.DECISIONS_URL and CALLS[-1]["headers"] == {"x-goog-api-key": "AIza" + "g" * 35}
+      and CALLS[-1]["json"] == {"model": "gemini-decision-2", "questions": {"failing": {"type": "noul"}}, "input": [{"type": "image", "data": "QUJD", "mime_type": "image/jpeg", "resolution": "high"}]}, CALLS[-1:])
+check("... its answer: how likely, and the likeliest kind", ai.decision_look(Resp(200, {"answers": {"failing": {"noul": 0.93}, "kind": {"probabilities": {"fine": 0.1, "blob": 0.7, "tangle": 0.2}}}}))
+      == {"kind": "blob", "failing": 93.0, "seen": ""})
+check("... without the kind it still counts; without the probability, out of range or not JSON it cannot be read",
+      ai.decision_look(Resp(200, {"answers": {"failing": {"noul": 0.2}}}))["kind"] == "unclear"
+      and [ai.decision_look(Resp(200, d)) for d in ({"answers": {}}, {"answers": {"failing": {"noul": 7}}}, {"answers": {"failing": {"noul": None}}}, {"error": "x"}, [], None)] == [None] * 6)
+
 print("== ai_precision: the AI's response against the real print")
 import ai_precision as ap  # noqa: E402
 A = [{"id": "1", "action": "PAUSE", "confidence": 85, "label": "right"}, {"id": "2", "action": "PAUSE", "confidence": 72, "label": "false"},
@@ -222,6 +249,11 @@ check("GET /api/ai/config with nothing saved: every service, no use, says how to
 r = client.post("/api/ai/config", json={"key": {"provider": "groq", "api_key": "gsk_" + "k" * 40}})
 check("POST a key: saved in ai.json, mode 600, the answer is the summary", r.status_code == 200 and r.get_json()["logs"]["provider"] == "groq" and oct(os.stat(bk.AI_CONFIG_PATH).st_mode & 0o777) == "0o600"
       and json.load(open(bk.AI_CONFIG_PATH))["keys"]["groq"] == "gsk_" + "k" * 40, r.get_json())
+_det = bk.monitor.detector
+_det.ai_quota = {"groq/" + ai.PROVIDERS["groq"]["monitor"]: 9e12}
+_resting = _det._online_ai_usable()
+client.post("/api/ai/config", json={"key": {"provider": "groq", "api_key": "gsk_" + "k" * 40}})
+check("1.207.0: a service left alone after a refused key is asked again as soon as the key is saved, not after 10 minutes", _resting is False and _det._online_ai_usable() is True, (_resting, _det.ai_quota))
 check("POST bad values: 400 with a reason", client.post("/api/ai/config", json={"key": {"provider": "groq", "api_key": "x"}}).status_code == 400
       and client.post("/api/ai/config", json={"logs": {"model": "no spaces allowed"}}).status_code == 400)
 requests.get = fake_get(Resp(200, {"data": [{"id": "qwen/qwen3.8-27b"}]}))

@@ -151,12 +151,31 @@ def fresh_ai(post):
     b_ai.requests.post = post
     b_ai.AI_CONFIG_PATH = os.path.join(dd, "ai.json")
     json.dump({"keys": {"groq": "k" * 30}}, open(b_ai.AI_CONFIG_PATH, "w"))
-    cur, prev = os.path.join(dd, "a.jpg"), os.path.join(dd, "a_prima.jpg")
+    cur = os.path.join(dd, "a.jpg")
     open(cur, "wb").write(fakes.jpeg(fakes.frame(BLOB)))
-    open(prev, "wb").write(fakes.jpeg(fakes.frame()))
     b_ai.monitor.detector.last_ai_call = 0
     b_ai.monitor.AI_CONFIRM_DELAY_S = 0  # 1.102: the second look of a stop, at once in the tests
-    return b_ai, cur, prev
+    return b_ai, cur
+
+
+def ai_look(failing, kind="tangle", seen="", url=""):
+    """A service's answer to the monitor's question (1.207.0): the chat services' JSON, or Gemini Decision's probabilities."""
+    if url.endswith("/decisions"):
+        body = {"answers": {"failing": {"noul": failing / 100.0}, "kind": {"probabilities": {kind: 0.9, "unclear": 0.1}}}}
+    else:
+        body = {"choices": [{"message": {"content": json.dumps({"seen": seen, "kind": kind, "failing": failing})}}]}
+
+    class R:
+        ok = True
+        status_code = 200
+        text = json.dumps(body)
+
+        def json(self):
+            return body
+    return R()
+
+
+FAILING = {"CONTINUE": 5, "PAUSE": 80, "CANCEL": 95}   # the probability each action comes from, with the minimum of the factory (70%)
 
 
 def _chain_post(plan):
@@ -195,27 +214,19 @@ def _chain_post(plan):
                     return {"choices": [{"message": {"content": "I cannot tell from this picture."}}]}
             return J()
 
-        class R:
-            ok = True
-            status_code = 200
-            text = ""
-
-            def json(self_inner):
-                return {"choices": [{"message": {"content": __import__("json").dumps({"observation": "x", "spaghetti": {"detected": answer != "CONTINUE", "confidence": 90},
-                                                                                        "action": answer, "summary": who})}}]}
-        return R()
+        return ai_look(FAILING[answer], "fine" if answer == "CONTINUE" else "tangle", who, url)
     return _post, calls
 
 
 def _two_services(post, second_opinion=True):
-    b, c, p = fresh_ai(post)
+    b, c = fresh_ai(post)
     json.dump({"version": 2, "keys": {"groq": "g" * 30, "gemini": "AIza" + "x" * 30}, "monitor": {"provider": "groq", "model": ""},
                "logs": {"provider": "groq", "model": ""}, "monitor_backups": [{"provider": "gemini", "model": ""}], "second_opinion": second_opinion},
               open(b.AI_CONFIG_PATH, "w"))
     b.monitor.detector._ai_picture = lambda suffix, _c=c: _c
     b.monitor.detector._local_on_file = lambda path: None   # 1.124: no local opinion of the new picture unless a test gives one
     b.moonraker_status = lambda query, timeout=3: {"print_stats": {"state": "printing", "filename": "x.gcode"}}
-    return b, c, p
+    return b, c
 
 
 def finish():

@@ -285,13 +285,42 @@ open KlippEye from outside your home, see [8](#8-using-it-away-from-home).
 
 ## 5. The AI monitor
 
-The monitor works as soon as KlippEye is installed: the local model needs no key and no internet. A free key for an online
-AI is optional and makes its verdicts more precise. The automatic pause and cancel are off until you switch them on.
+The monitor works as soon as KlippEye is installed, with no key and no internet: the Raspberry watches the print. With a
+key, which can be free, an online AI can watch it instead; in our test it recognised more failures. When something is
+wrong you get a notification. The automatic pause and cancel are off until you switch them on.
 
-### How it works
+### Who watches the print
 
-While a print runs, KlippEye looks at the camera every few seconds, on the Raspberry itself. Two things look at each
-picture:
+You choose it in **Settings → AI monitor → Who watches the print**:
+
+- **The Raspberry** (at first): every few seconds it compares the picture with the ones before and rates it with its
+  local model. With **Ask the online AI when in doubt** on, a picture where it sees something odd goes to the online AI,
+  if you gave it a key, and the online AI decides. With that switch off no picture goes to an online AI, and the local
+  model decides alone: it reports a problem after three sure looks in a row.
+- **The online AI**: one picture of the camera goes to the service you choose every minute, or every 30 seconds, 2 minutes
+  or 5 minutes. The service answers how likely the print is failing, from 0 to 100%. It needs a key and a connection, and
+  the page says how long the service's free plan lasts at that pace. While no service can answer, the Raspberry watches.
+
+<p align="center"><img src="images/ai-watch-en.jpg" alt="Settings, AI monitor: who watches the print, with the online AI chosen" width="340"></p>
+
+We compared them on the recordings of one printer. Gemini Decision 2, the model KlippEye uses with a Google Gemini key,
+looked at 24 prints once a minute: it reported 9 of the 10 failed ones and raised a false alarm on 1 of the 14 good ones.
+Of the six failures the local model had never been trained on, Gemini reported five and the local model alone one. On
+another printer, or with another service, the numbers will differ.
+
+The **AI** badge at the top of the dashboard tells you how it is going: grey with no print, green when all is well, amber
+or red with an alarm. Tap it to see the last picture and what the AI said.
+
+#### It waits for the real print
+
+Whoever watches starts only when the nozzle is at its temperature, the print has progressed at least 2% and 90 seconds
+have passed since it began. The heating, the mesh and a purge line in your start G-code come before that, so they are not
+judged. If your start G-code is long, raise **Wait after the print starts** and **Minimum progress** (**Monitor thresholds
+→ Fine adjustments → When it starts checking**).
+
+### How the Raspberry looks
+
+Two things look at each picture:
 
 - a motion detection (OpenCV) that notices when something on the bed changes and stays changed (ignoring the light and
   the toolhead going by);
@@ -312,9 +341,9 @@ the camera's picture there and then: put something in front of the camera and se
 Mark an alarm as *False alarm* (on the print card or in the alarm list) and the local model remembers that scene: a
 similar picture no longer counts as a doubt, so there is no alarm, no pause and no online question. When the online AI
 finds nothing where the local model had a doubt, the scene is remembered for ten minutes. What it learned is kept apart
-from the recordings (deleting them forgets nothing) and
-survives a new local model. *Real problem* on the same alarm forgets the scene; **Settings → AI monitor → Local model →
-Forget the false alarms it learned** forgets them all.
+from the recordings (deleting them forgets nothing) and survives a new local model. *Real problem* on the same alarm
+forgets the scene; **Settings → AI monitor → Local model → Forget the false alarms it learned** forgets them all. An online
+AI that watches the print learns nothing from your answers: it judges each picture by itself.
 
 #### The purge is hidden
 
@@ -322,76 +351,81 @@ With a calibrated camera, KlippEye compares the bed when the print starts with t
 appeared outside the parts (a purge line, also an adaptive one next to the print area, a blob)
 is covered with the empty bed before the local model looks, and OpenCV ignores it.
 
-#### It waits for the real print
-
-The monitor starts checking only when the nozzle is at its temperature, the print has progressed at least 2% and 90
-seconds have passed since it began. The heating, the mesh and a purge line in your start G-code come before that, so they
-are not judged. If your start G-code is long, raise **Wait after the print starts** and
-**Minimum progress** (**Fine adjustments → When it starts checking**).
-
-What happens next depends on your choice in **Settings → AI monitor → The AI service → Who judges the pictures**:
-
-- **Online AI and local model** (recommended): when the local model has a doubt, or is sure there is a problem, the
-  picture goes to an online AI (Google Gemini, Groq, OpenAI and others) that gives the final word. It is more precise,
-  and with a free key it costs nothing. Only the pictures of an alarm are sent, never the whole print.
-- **Local model only**: no picture goes to an online AI. The local model decides alone: when it is sure for three looks in
-  a row, it proposes a pause. Telegram, Discord, Pushover and e-mail notifications, if you set them up, still carry a
-  picture (see [10](#what-leaves-the-raspberry)).
-
-<p align="center"><img src="images/ai-service-en.jpg" alt="Settings, AI monitor, The AI service: who judges the pictures" width="340"></p>
-
-The **AI** badge at the top of the dashboard tells you how it is going: grey with no print, green when all is well, amber
-or red with an alarm. Tap it to see the last picture and the AI's verdict.
-
 ### Getting a free key for the online AI
 
-You need it only for *Online AI and local model*. Google Gemini and Groq have a free plan; check each service's page for its
-current limits, because they change.
+The online AI needs a key, both to watch the print and to answer the Raspberry's doubts. Google Gemini, Groq and
+OpenRouter have a free plan. In December 2026 Google allowed 10,000 questions a day to Gemini Decision 2, and one look a
+minute all day long is 1,440. Groq allowed 100, enough for the doubts but for less than two hours of watching. Check the
+service's page for the limits of today, because they change. On the free plan Google may use the pictures it gets to
+improve its products, except in the European Economic Area, Switzerland and the United Kingdom.
 
 1. Open **Settings → AI monitor → The AI service**.
 2. Under *Keys of the AI services*, tap **Get a key** next to the service (Google Gemini is a good start). Groq, Gemini,
-   OpenAI and Anthropic show first, with any service you already use. **More services** lists Mistral, OpenRouter, Meta,
+   OpenAI, Anthropic, Mistral and OpenRouter show first, with any service you already use. **More services** lists Meta,
    Together, Fireworks and a *custom* one for any service that speaks the OpenAI format.
 3. Sign in on the service's website, create a key and copy it.
 4. Paste it in KlippEye and save. The page only shows its last 4 characters.
 5. Choose the model: *Default* is one KlippEye knows works. The monitor needs a model that *sees pictures* (they are
    listed first).
+6. To let it watch the whole print, choose **The online AI** under *Who watches the print*.
 
-The key stays on the Raspberry, in a file only the KlippEye service can read. Free plans have a daily limit: when it is
-used up, KlippEye waits until the service allows it again. To keep the monitor working in the meantime, add up to three
-**Backup services** on the same page.
+The key stays on the Raspberry, in a file only the KlippEye service can read. When the limit of a service is used up,
+KlippEye asks the next of the **Backup services** (up to three, on the same page). With none left the Raspberry watches
+until the first one can answer again.
+
+#### A model on a computer of yours
+
+A program that runs AI models on a computer of your network, such as Ollama or LM Studio, works too, and then no picture
+leaves your network. Under *More services* find *Other (OpenAI-compatible)*, tap **Set the address** and type it (for
+Ollama something like `http://192.168.1.20:11434/v1`). Then choose it as the service, with a model that sees pictures.
+
+Qwen3.5 4B (`qwen3.5:4b` in Ollama, about 3 GB) was tried and works. With no graphics card a picture takes it about half a
+minute. Ollama answers only the computer it runs on until it is started with `OLLAMA_HOST=0.0.0.0`.
 
 ### What happens when it sees a problem
 
-Under **When it sees a problem** (same page) you choose:
+Under **When it sees a problem** (same page) you choose what KlippEye does:
 
-- **Minimum AI confidence**: how sure the online AI must be. 70% is a good start. If it bothers you with doubtful
-  problems, raise it to 80%. Above 85% it may let a real failure go;
-- which defects count: spaghetti, empty bed (the part came off), layer shift, warping;
-- **Checks in a row**: how many verdicts in a row must agree before you are warned;
-- **Pause by itself** and **Cancel by itself**: both off at first. The AI can be wrong, and a cancelled print can't be
-  resumed, so start with notifications only and switch on the pause once you trust it. They act on the verdict of the
-  online AI.
+- **Only a notification** (at first): it tells you and the print goes on.
+- **Automatic pause**: the print stops where it is and waits for you.
+- **Automatic pause and cancel**: when both looks say 90% or more and the AI recognises the kind of failure, the print is
+  cancelled. Otherwise it is paused. A cancelled print can't be resumed.
 
-Before it pauses or cancels, the AI looks twice. It is asked again 40 seconds later on a new picture, and the print stops
-only if it sees the problem again. A reflection or the toolhead passing by is gone by then; a real failure is still there.
+The AI can be wrong. Start with the notifications, and switch on the pause once you trust it. On the same page:
+
+- **Minimum AI confidence**: from how many percent an answer of the online AI is a problem. *Automatic* is the value we
+  measured for each kind of service: 90% for Gemini Decision, 70% for the others. A higher number gives fewer false alarms
+  and may let a real failure go;
+- **Defects to consider**: *Spaghetti* (loose filament that piles up, also around the nozzle) and *Part off the bed* (it
+  came off, moved or fell over);
+- **Checks in a row**, when the Raspberry watches: how many verdicts in a row must agree before you are warned.
+
+When the online AI watches, you are told at the first look that sees a problem. You then hear nothing more until five
+looks in a row have been fine, also after you answered *False alarm*: on a print the AI keeps getting wrong, have a look
+yourself now and then. When the Raspberry asks it, you are told after the second look.
+
+Before a pause or a cancel the AI always looks twice. It is asked again on a new picture, 20 seconds later when it watches
+and 40 seconds later when the Raspberry asked it, and the print stops only if it sees the problem again. A reflection or
+the toolhead passing by is gone by then; a real failure is still there.
 
 - With a backup service, the second look goes to the other service, as a second opinion. If its answer can't be read, the
   next service is asked.
-- If the second opinion sees nothing but the local model is sure of the failure on that same new picture, the stop holds.
+- If the Raspberry asked and the second opinion sees nothing, but the local model is sure of the failure on that same new
+  picture, the stop holds.
 - If the print ends during the wait, nothing is stopped.
-- An «empty bed» verdict (the part came off) is the easiest to get wrong. It counts only when the AI saw the part on the
-  earlier picture, sees it gone on the new one and is at least 85% sure.
-- While the toolhead is in front of the part, the AI is not asked until the head moves away, or for 90 seconds at most.
+- *Part off the bed* is the easiest to get wrong, because a part that came off and one the camera cannot see look the
+  same. It counts only from 85%, on a print at least 2 mm tall and on a part at least 20 mm wide, with the toolhead out
+  of the way.
+- While the toolhead is in front of the part, the AI is not asked until the head moves away. It waits at most 90 seconds
+  when the Raspberry asks, and half the time between two looks when the online AI watches.
 
 #### The local model alone
 
 While the online AI answers, a verdict of the local model alone never pauses or cancels: you get the notification and the
-print goes on. The local model judges alone in two cases: the online AI is switched
-off (*Local model only*), or no service in your chain can answer (no key, daily limit used up, no connection, a model
-that is gone, two failed questions in a row). Then three «sure» looks in
-a row count as a verdict, and the automatic pause and cancel treat it as they treat the online AI's: they act if you
-switched them on, and only notify you if not.
+print goes on. The local model judges alone in two cases: you chose *The Raspberry* and switched *Ask the online AI when in
+doubt* off, or no service in your chain can answer (no key, daily limit used up, no connection, a model that is gone, two
+failed questions in a row). Then three «sure» looks in a row count as a verdict, and the automatic pause and cancel treat
+it as they treat the online AI's: they act if you switched them on, and only notify you if not.
 
 #### When the monitor cannot see
 
@@ -405,7 +439,8 @@ the alarm and helps measure the monitor.
 
 ### How watchful it is
 
-**Settings → AI monitor → Monitor thresholds** starts with one choice that moves OpenCV and the local model together:
+**Settings → AI monitor → Monitor thresholds** is about the Raspberry's own looks. It starts with one choice that moves
+OpenCV and the local model together:
 
 - **Few false alarms**: only clear problems, a small defect may be noticed late;
 - **Balanced** (recommended): a good balance between noticing problems early and avoiding false alarms;
@@ -483,10 +518,10 @@ prints and tells you how many alarms per hour you'd get, how many were false and
 | the local model rates a fine print high (spaghetti) | mark its alarms *False alarm*: it learns the scene; calibrate the camera so the purge is hidden |
 | OpenCV shows 0% with an obvious failure | normal once the failure stops moving: look at *highest* and at the local model's tile, or press *Try the local model now* |
 | alarms when the light changes | fix the camera's exposure; soften a bright LED; leave *Light change* at 30 |
-| the AI reports doubtful problems | raise *Minimum AI confidence* from 70% to 80% |
-| a real failure goes unnoticed | calibrate the camera; in *Monitor thresholds* choose *Notices more*; in *Recordings* look at the alarms: an orange one means the confidence was too high |
+| the online AI reports doubtful problems | raise *Minimum AI confidence* a little above the automatic value |
+| a real failure goes unnoticed | let the online AI watch (*Who watches the print*); or calibrate the camera; in *Monitor thresholds* choose *Notices more*; in *Recordings* look at the alarms: an orange one means the confidence was too high |
 | the strip says «no picture from the camera» | the snapshot address does not answer: **Settings → Camera → Snapshot → Try: take a photo** |
-| «AI error 429» on an alarm | the online service is refusing more requests (its limit per minute or per day). Raise *Pause between two AI analyses*, switch off *Also send the earlier picture*, add a backup service, or use *Local model only* |
+| «AI error 429» on an alarm | the online service is refusing more requests (its limit per minute or per day). Add a backup service, or let it look less often: *How often the online AI looks* when it watches, *Pause between two AI analyses* when the Raspberry does |
 | the monitor never calls the AI | check the key and the model; check that OpenCV is installed (`sudo apt install python3-opencv`) and that *Monitor on* is switched on |
 
 ## 6. Notifications on your phone
@@ -638,9 +673,9 @@ and everything the local model learned stay in `~/printer_data/klippeye`. This i
 
 | What | Where to | When |
 |---|---|---|
-| the picture of an alarm (and the one from a minute earlier, if *Also send the earlier picture* is on), with the file name, the progress, the nozzle temperature and what the Raspberry saw | the online AI service you chose | only with *Online AI and local model*, on an alarm and on the second look before a pause or a cancel. With *Local model only*, never |
+| a picture from the camera with a fixed question, the same for everyone (no file name, no data of the printer) | the online AI service you chose | when *The online AI* watches: at every look, for the whole print. When *The Raspberry* watches: only when it is in doubt, and on the second look. Never with *Ask the online AI when in doubt* off |
 | the end of a log, or of all of them | the AI service chosen for logs | only when you press **Error analysis and suggestions** in System |
-| each notification's text, with a picture from the camera | Telegram, Discord, Pushover, or the server of your e-mail | with every notification, the test too, if you set the service up. With *Local model only* as well |
+| each notification's text, with a picture from the camera | Telegram, Discord, Pushover, or the server of your e-mail | with every notification, the test too, if you set the service up, whoever watches the print |
 | the text of a notification (file name, progress, Klipper's error message), and the dashboard address if you set one for the tap | ntfy.sh, or the ntfy server you set | with every notification, if ntfy is on. Anyone who knows your private address can read them |
 | the text of a notification, no picture | your Gotify server | with every notification, if you set it up |
 | the text of a notification, no picture | Firebase (Google) | only if Firebase is set up for the app (see [Your own build of the Android app](#your-own-build-of-the-android-app)) |
@@ -715,8 +750,9 @@ backup.
 **Does it need internet?** To install and update, yes. The dashboard, the camera and the local AI work without it. The
 notifications and the online AI need it.
 
-**Does it send pictures of my prints somewhere?** To the online AI you choose, only the pictures of an alarm, and none with
-*Local model only*. If you set up Telegram, Discord, Pushover or e-mail notifications, each one carries a picture from the
+**Does it send pictures of my prints somewhere?** To an online AI, only if you give KlippEye a key for one: a picture when
+the Raspberry is in doubt, or one every minute if you let the online AI watch the print. With *The Raspberry* chosen and
+*Ask the online AI when in doubt* off, none. If you set up Telegram, Discord, Pushover or e-mail notifications, each one carries a picture from the
 camera. The full list is in [10](#what-leaves-the-raspberry).
 
 **Is it free?** Yes, KlippEye is free software. Online AI services have free plans with daily limits; paid plans are up to

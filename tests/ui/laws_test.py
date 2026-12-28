@@ -77,10 +77,9 @@ with sync_playwright() as p:
     open_settings(P, "ai")
     where = P.pg.evaluate("""() => { const line = document.querySelector('[data-service="missing"]'); if (!line) return null;
       const group = line.closest('.set-group'); return { inGroup: Boolean(group), text: group ? group.innerText : '', top: line.getBoundingClientRect().top,
-        autoTop: [...document.querySelectorAll('.set-field__label')].find(e => /Automatic actions/.test(e.textContent)).getBoundingClientRect().top,
-        switchTop: [...document.querySelectorAll('.oui-list')].find(e => /Pause by itself/.test(e.textContent)).getBoundingClientRect().top }; }""")
-    ok("banners: the «notification service missing» line is inline with the automatic actions, not a banner at the top of the page",
-       where and where["inGroup"] and "Pause by itself" in where["text"] and where["autoTop"] < where["top"] < where["switchTop"], where)
+        choiceTop: [...document.querySelectorAll('.set-choice')].find(e => /Automatic pause/.test(e.textContent)).getBoundingClientRect().top }; }""")
+    ok("banners: the «notification service missing» line is right under the automatic actions, not a banner at the top of the page",
+       where and where["inGroup"] and "Automatic pause" in where["text"] and where["choiceTop"] < where["top"], where)
     P.ctx.close()
 
     # ---- Parkinson's law: forms open with what is known

@@ -87,16 +87,17 @@ below).
 
 | Method | Path | What |
 |---|---|---|
-| GET | `/api/print/detector/status` | is it watching, the last checks. `?with=last_analysis` adds the last AI analysis under `last`, so one call is enough |
-| GET | `/api/print/last_analysis` | the last AI analysis |
+| GET | `/api/print/detector/status` | is it watching, the last checks. `stats.watch` is null when the Raspberry was chosen; with the online AI it is `online`, or `reserve` while no service can answer and the Raspberry watches (`stats.watch_back` is the time a service is asked again). `stats.look` is the last look of the online AI: `at`, `count`, `service`, `model`, `failing` (0-100), `minimum`, `action`, `summary`, or `error`. `?with=last_analysis` adds the last AI analysis under `last`, so one call is enough |
+| GET | `/api/print/last_analysis` | the last AI analysis. `look` is 1 for an alarm of the online AI that watches, told and not acted on, and 2 once its second look confirmed it or not. `min_confidence` is the confidence that was asked |
 | POST | `/api/print/last_analysis/answer` | `{answer: "right" \| "false" \| "ignore"}` |
 | GET | `/api/print/alerts/history` | the last alerts, newest first |
 | GET | `/api/print/alerts/image/<name>` | the picture of an alert |
-| POST | `/api/print/alerts/<id>/label` | `{label: "false" \| "right" \| null}` |
+| POST | `/api/print/alerts/<id>/label` | `{label: "false" \| "right" \| null}`; for the alarm that is still open it is also its answer |
 | GET | `/api/print/alerts/precision` | how right the alarms were |
 | POST | `/api/logs/analyze` | ask the AI about a log (uses the AI service) |
 | GET/POST | `/api/backend/config`, POST `/api/backend/config/reset` | the monitor's thresholds |
-| GET/POST | `/api/ai/config`, GET `/api/ai/models?provider=` | the AI services (keys are never returned) |
+| GET/POST | `/api/ai/config` | the AI services (keys are never returned). `free_looks` of a service is how many questions a day its free plan allows (0: not known), `monitor.alarm_from` the confidence used when the person set none |
+| GET | `/api/ai/models?provider=` | the models of a service; `monitor_only` marks one that only the monitor can use |
 | GET/POST/DELETE | `/api/recordings…` | the pictures kept of the prints, their labels and the measurement of the monitor |
 | GET/POST | `/api/camera/…` | camera calibration, overlay, snapshot, check (used by Settings → Camera) |
 

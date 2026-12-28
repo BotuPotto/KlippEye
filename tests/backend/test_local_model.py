@@ -206,14 +206,14 @@ for _why, _post in (("the connection is refused", lambda *a, **k: (_ for _ in ()
     _det.ai_quota, _det.last_analysis, _det.last_ai_call = {}, None, 0
     _chain = _ais.resolve_chain(_lb._read_ai_file(), "monitor")
     _lb.requests.post = _post
-    _det._ask_chain(_chain, _jpg, None, None, 50, "printing", "x.gcode", 10, 210, "en", None)
+    _det._ask_chain(_chain, _jpg, "en")
     _with_scores([0.95, 0.95, 0.95])
     _r = [_det._local_look(_frame, 12000.0 + 15 * k, False) for k in range(3)]
     check("1.198.9: %s: the service is left alone, three sure looks give a local PAUSE «unavailable»" % _why,
           _det._online_ai_usable() is False and _r == [False, False, False] and ((_det.last_analysis or {}).get("analysis") or {}).get("local_reason") == "unavailable", (_r, _det.last_analysis, _det.ai_quota))
 _det.ai_quota = {}
 _lb.requests.post = lambda *a, **k: (_ for _ in ()).throw(_lb.requests.ReadTimeout("slow"))
-_det._ask_chain(_chain, _jpg, None, None, 50, "printing", "x.gcode", 10, 210, "en", None)
+_det._ask_chain(_chain, _jpg, "en")
 check("1.198.9: a read timeout does not rest the service (asked again at the next question)", _det.ai_quota == {} and _det._online_ai_usable() is True, _det.ai_quota)
 _det.ai_quota = {}
 check("... after the pause the service is asked again", _det._online_ai_usable() is True)
@@ -293,10 +293,10 @@ def _ask(answer):
             raise answer
         return answer
     _lb.requests.post = post
-    _det._ask_chain(_chain, _jpg, None, None, 50, "printing", "x.gcode", 10, 210, "en", None)
+    _det._ask_chain(_chain, _jpg, "en")
 
 
-_good = _Says(200, json.dumps({"spaghetti": {"detected": False}, "action": "CONTINUE", "summary": "fine"}))
+_good = _Says(200, json.dumps({"seen": "fine", "kind": "fine", "failing": 3}))
 _det.ai_quota, _det.ai_fails = {}, {}
 _ask(_Says(404, "no such model"))
 check("1.201.3: every service answers 404: nobody is usable, at once", _det._online_ai_usable() is False and set(_det.ai_quota) == set(_keys), _det.ai_quota)
@@ -337,10 +337,6 @@ _det.ai_online = True
 _det.cooldown_until = 0
 _spec = {s["key"]: s for s in _lc.get("/api/backend/config").get_json()["spec"]}
 check("1.119: «Use the online AI» is a setting of the AI group, on by default", _spec.get("ai_online", {}).get("group") == "ia" and _spec["ai_online"]["default"] is True)
-_p = _lb.monitor.build_ai_prompt(12, "printing", "x.gcode", 40, 210, None, "en", {"score": 91, "why": "local_sure"})
-_p2 = _lb.monitor.build_ai_prompt(12, "printing", "x.gcode", 40, 210, None, "en", {"score": 55, "why": "motion+local"})
-check("1.106: the prompt tells the online AI the local model's rating (asked by it, or with an alarm of the motion detection)",
-      "rates this picture 91% likely" in _p and "change that stays" not in _p and "change that stays" in _p2 and "55% likely" in _p2)
 _with_scores([0.4])
 _det._local_look(_frame, 9000.0, False)
 _g = _lc.get("/api/local_model").get_json()
@@ -622,20 +618,20 @@ check("... «Forget» empties it, the small pictures too", _r.get_json().get("fo
 
 # the online AI's «fine» teaches it for a while
 post, calls = _chain_post({"groq": ["CONTINUE"]})
-b_ai, cur, prev = _two_services(post)
+b_ai, cur = _two_services(post)
 b_ai.monitor.false_memory.forget()
 b_ai.monitor.detector.local_doubt = 35
-b_ai.monitor.detector.call_ai_analysis(cur, prev, 60, local={"score": 72.0, "why": "local_doubt", "vector": _scene, "model": "test-1"})
+b_ai.monitor.detector.call_ai_analysis(cur, local={"score": 72.0, "why": "local_doubt", "vector": _scene, "model": "test-1"})
 check("1.125: the online AI answers «fine» to a doubt of the local model: that scene is learned (online, for some hours)",
       b_ai.monitor.false_memory.info("test-1") == {"person": 0, "online": 1} and b_ai.monitor.false_memory.items[-1]["until"] is not None, b_ai.monitor.false_memory.items)
 b_ai.monitor.false_memory.forget()
-b_ai.monitor.detector.call_ai_analysis(cur, prev, 60, local={"score": 20.0, "why": None, "vector": _scene, "model": "test-1"})
+b_ai.monitor.detector.call_ai_analysis(cur, local={"score": 20.0, "why": None, "vector": _scene, "model": "test-1"})
 check("... not when the local model had no doubt (20%)", b_ai.monitor.false_memory.info("test-1") == {"person": 0, "online": 0})
 post, calls = _chain_post({"groq": ["PAUSE"], "gemini": ["CONTINUE"]})
-b_ai, cur, prev = _two_services(post)
+b_ai, cur = _two_services(post)
 b_ai.monitor.false_memory.forget()
 b_ai.monitor.detector.local_doubt = 35
-b_ai.monitor.detector.call_ai_analysis(cur, prev, 60, local={"score": 95.0, "why": "local_sure", "vector": _scene, "model": "test-1"})
+b_ai.monitor.detector.call_ai_analysis(cur, local={"score": 95.0, "why": "local_sure", "vector": _scene, "model": "test-1"})
 check("1.132.4: a stop the second look did not confirm is no «fine» to learn: the first look saw a problem there",
       (b_ai.monitor.detector.last_analysis.get("analysis") or {}).get("original_action") == "PAUSE" and b_ai.monitor.false_memory.info("test-1") == {"person": 0, "online": 0},
       (b_ai.monitor.detector.last_analysis.get("analysis"), b_ai.monitor.false_memory.info()))

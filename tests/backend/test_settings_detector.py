@@ -450,7 +450,7 @@ check("... and says so in the status", any("preparing the comparison" in str(t[5
 m, _ = run_scenario(NEW_BRAIN, fake, still, 24, interval=1, brain_json=dict(FILTER, persistent_filter=False))
 check("filter off: the old detection is back (no background picture kept)", len(m.monitor.detector.ref_small) == 0 and m.monitor.detector.bg is None)
 m, _ = run_scenario(NEW_BRAIN, fake, still, 30, interval=1, brain_json=FILTER)
-check("limited memory: at most 7 background pictures (and 7 pictures from the camera)", 0 < len(m.monitor.detector.ref_small) <= 7 and len(m.monitor.detector.ref_jpegs) <= 7, (len(m.monitor.detector.ref_small), len(m.monitor.detector.ref_jpegs)))
+check("limited memory: at most 7 background pictures", 0 < len(m.monitor.detector.ref_small) <= 7, len(m.monitor.detector.ref_small))
 m, _ = run_scenario(NEW_BRAIN, fake, still, 4, interval=1, brain_json=FILTER, state={"print_state": "standby"})
 check("with no print running the background resets (a new print starts from scratch)", len(m.monitor.detector.ref_small) == 0 and m.monitor.detector.bg is None)
 
@@ -495,7 +495,7 @@ class AIResp:
     status_code = 200
 
     def json(self):
-        return {"choices": [{"message": {"content": json.dumps({"spaghetti": {"detected": False, "confidence": 10}, "action": "CONTINUE", "summary": "tutto bene"})}}]}
+        return {"choices": [{"message": {"content": json.dumps({"seen": "tutto bene", "kind": "fine", "failing": 4})}}]}
 
 
 def fake_post(url, headers=None, json=None, timeout=None):

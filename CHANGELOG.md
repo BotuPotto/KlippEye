@@ -1,5 +1,22 @@
 # Changelog
 
+## 1.207.0
+
+The online AI can now watch the whole print. *Settings → AI monitor* starts with «Who watches the print»:
+
+- «The online AI» gets a picture of the camera every minute (or every 30 seconds, 2 or 5 minutes) and says how likely the print is failing. While no service can answer, the Raspberry watches.
+- «The Raspberry» works as before: it compares the pictures, rates them with its local model and asks the online AI when in doubt, if you allow it. It stays the choice until you change it, because the other one sends a picture a minute to an online service.
+
+KlippEye still only tells you, until you choose otherwise. «When it sees a problem» has three choices in place of two switches: «Only a notification», «Automatic pause», «Automatic pause and cancel». With the online AI the notification comes at the first look that sees a problem. A pause or a cancel waits for a second look, at a new picture 20 seconds later. After «False alarm» you hear nothing more until five looks in a row are fine.
+
+With a Google key the monitor now uses Gemini Decision 2, a model that answers questions like «is the print failing?» with a probability. The free plan allows about 10,000 looks a day, enough for printing day and night. On 24 prints of one printer, with a look every minute, it noticed 9 failures of 10 and disturbed 1 good print of 14.
+
+The question for the AI is new, for the online services and for a model on a computer of yours. It goes with one picture, so the switch «Also send the earlier picture to the AI» is gone. It asks what the AI sees, which kind of problem it is and how likely the print is failing. On pictures of other people's printers a small model (Qwen3.5-4B) recognised 10 failures of 15 with it, and 3 with the old question.
+
+«Minimum AI confidence» is «Automatic»: 90% for Gemini Decision, 70% for the other models. If you ever changed one of the monitor's settings, the value you had stays: tap «Automatic» to use the new one. Layer shift and warping are no longer among the defects, because there was no picture of one to measure how often the AI is right.
+
+A service that refused the key was left alone for ten minutes even after you put the key right. Now it is asked again at the next look. An alarm answered in the list of the alarms is no longer asked again on the print card. The note about Google's free plan now says that in the European Economic Area, Switzerland and the United Kingdom the pictures are not used to improve Google's products. Mistral is no longer listed among the free services: its free plan is not for programs like KlippEye.
+
 ## 1.206.1
 
 On a phone a long list closed as soon as it opened, so in the app you could not choose the motor of a driver. A list with more than 10 entries opened with the cursor in its search field. That brought up the keyboard, the keyboard made the window lower, and the list closed.

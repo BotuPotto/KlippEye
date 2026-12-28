@@ -628,9 +628,8 @@ def _git_info():
     return value
 # === end BASE ==========================================================================================================
 
-# The pictures sent to the AI: 1080x720, JPEG quality 85 (enough detail of the bed, a small upload).
-AI_IMAGE_WIDTH = 1080
-AI_IMAGE_HEIGHT = 720
+# The pictures sent to the AI: at most 1080 pixels on the longer side, JPEG quality 85 (enough detail of the bed, a small upload).
+AI_IMAGE_SIDE = 1080
 AI_IMAGE_QUALITY = 85
 
 FRONTEND_PATH = os.path.join(REPO_DIR, "frontend", "klippeye_frontend.html")
@@ -1524,6 +1523,7 @@ def api_ai_config():
             write_json_atomic(AI_CONFIG_PATH, cfg, private=True)   # readable only by the service user: it holds passwords
         except OSError as e:
             return jsonify({"ok": False, "error": bt("cannot save the key in {path}: {error}", _lang(), path=AI_CONFIG_PATH, error=e)}), 500
+    monitor.detector.ai_quota = {}   # 1.207.0: a key put right is tried at the next look, not when the rest of a failed service ends
     return jsonify(dict(ai_services.summary(cfg), ok=True, saved_to=[AI_CONFIG_PATH]))
 
 

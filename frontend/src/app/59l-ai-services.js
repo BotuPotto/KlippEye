@@ -1,7 +1,7 @@
 /* ============================================================================
    59l · THE AI SERVICES (1.27, roadmap phase 6a part 3)
    Which AI service and model KlippEye uses, for two jobs on their own:
-     · the AI monitor and «Analyse the print» (the model must see pictures)  → Settings → AI monitor → The AI service;
+     · the AI monitor (the model must see pictures)                           → Settings → AI monitor → The AI service;
      · the analysis of the system logs (text only)                            → the gear of the System logs card.
    The keys are one list for both (a key per service, kept on the Raspberry in ai.json, never sent back whole); the models
    are read from the service itself with that key (/api/ai/models), so the list is always the current one. The service
@@ -81,7 +81,7 @@ function AiUseSettings({ use, ai }) {
     setProblem(reply.ok ? "" : tx("Not saved: ") + reply.message);
     return reply.ok;
   };
-  const list = models.models;
+  const list = models.models.filter((m) => use === "monitor" || !m.monitor_only);
   // the monitor needs a model that sees pictures: those first, then the ones nobody knows, then text only
   const groups =
     use === "monitor"
@@ -160,15 +160,11 @@ const AI_KEY_GUIDES = {
   },
   gemini: {
     steps: () => [tx("Open aistudio.google.com/apikey and sign in with a Google account."), tx("Press «Create API key» (a project is made for you if needed)."), tx("Copy the key and paste it here.")],
-    note: () => tx("On the free plan Google may use what is sent (the pictures of the printer) to improve its products."),
+    note: () => tx("On the free plan Google may use what is sent (the pictures of the printer) to improve its products. It does not in the European Economic Area, Switzerland and the United Kingdom."),
   },
   openrouter: {
     steps: () => [tx("Open openrouter.ai and sign in."), tx("Open «Keys» and press «Create API Key»."), tx("Copy the key and paste it here; as model choose one whose name ends with «:free» and that sees pictures.")],
     note: () => tx("The free models allow 50 requests a day (1,000 once 10 dollars of credit have been bought)."),
-  },
-  mistral: {
-    steps: () => [tx("Open console.mistral.ai and sign in."), tx("In «Subscription» choose the free «Experiment» plan: it asks to verify a phone number."), tx("Open «API Keys», press «Create new key», copy it and paste it here.")],
-    note: () => tx("On the Experiment plan Mistral may use the requests to train its models."),
   },
 };
 
@@ -342,8 +338,8 @@ function AiKeyRow({ service, ai, customBase }) {
   );
 }
 
-/** 1.162.0: the services most people use (the four with a free plan, then the two paid ones) stay up front; the others open with «More services» (a service with a key or in use is always up front). */
-const AI_COMMON_SERVICES = ["groq", "gemini", "openrouter", "mistral", "openai", "anthropic"];
+/** 1.162.0: the services most people use (the three with a free plan, then three paid ones) stay up front; the others open with «More services» (a service with a key or in use is always up front). */
+const AI_COMMON_SERVICES = ["groq", "gemini", "openrouter", "openai", "anthropic", "mistral"];
 
 /** The keys of every service, folded (open when there is none yet). */
 function AiKeysList({ ai }) {
@@ -358,7 +354,7 @@ function AiKeysList({ ai }) {
     "details",
     { className: "ai-keys", open: saved === 0 || undefined, "data-ai-keys": saved },
     h("summary", null, saved === 1 ? tx("Keys of the AI services (1 saved)") : tx("Keys of the AI services ({count} saved)", { count: saved })),
-    h("p", { className: "set-group__note" }, tx("A key is like a password of your account at that service: it stays on the Raspberry. Groq, Google Gemini, OpenRouter and Mistral have a free plan; with a free plan there are limits per minute and per day: add a second service as a backup.")),
+    h("p", { className: "set-group__note" }, tx("A key is like a password of your account at that service: it stays on the Raspberry. Groq, Google Gemini and OpenRouter have a free plan, with limits per minute and per day: add a second service as a backup.")),
     services.filter(upFront).map(row),
     rest.length > 0 &&
       (more
@@ -382,7 +378,7 @@ function AiServicesPanel({ use, ai }) {
       current.usable
         ? tx("In use: {service} • {model}", { service: (ai.data.services.find((s) => s.id === current.provider) || {}).name || current.provider, model: current.model || current.default_model || "?" })
         : use === "monitor"
-          ? tx("No AI key: the monitor sees the problems but nobody judges them. Groq and Google Gemini have a free key.")
+          ? tx("No AI key: only the Raspberry watches. Groq and Google Gemini have a free key.")
           : tx("No AI key: the logs cannot be analysed. Groq and Google Gemini have a free key."),
     ),
     h(AiUseSettings, { use, ai }),

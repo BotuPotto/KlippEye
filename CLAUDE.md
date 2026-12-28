@@ -39,10 +39,11 @@ On a printer the program is in `~/klippeye` and the person's data in `~/printer_
 
 ## 2. The AI monitor
 
-The core of KlippEye: read its note and the code before changing it. While a real print runs, one check every 3 s
-(`LightDetector.loop` in `backend/monitor.py`): motion detection, masks of toolhead, gantry and purge, local model,
-memory of false alarms, online AI. The verdict goes to the alert history and to `last_analysis`, read by the notifier and
-the dashboard.
+The core of KlippEye: read its note and the code before changing it. The person chooses who watches a print
+(`LightDetector.loop` in `backend/monitor.py`). The Raspberry, the default: one check every 3 s with motion detection, masks
+of toolhead, gantry and purge, local model, memory of false alarms, and the online AI when in doubt. Or the online AI: one
+picture a minute, with the Raspberry taking over while no service can answer. The verdict goes to the alert history and to
+`last_analysis`, read by the notifier and the dashboard.
 
 What the owner decided: while an online service can answer, the local model alone never pauses or cancels, it only
 notifies. With the online AI off or no service able to answer, three «sure» looks of the local model are a verdict. A

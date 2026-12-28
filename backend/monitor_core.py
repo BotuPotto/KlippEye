@@ -103,14 +103,13 @@ class FrameJudge:
         self.inside_parts = True  # 1.70: inside the zone, the part already printed is watched too (print_zone.py, "settled")
         self.reference_seconds = 60
         self.global_change = 30.0
-        self.ai_min_confidence = 70
-        self.ai_send_reference = True
+        self.ai_min_confidence = 0   # 1.207.0: 0 = the value measured for each kind of service (ai_services.alarm_from)
         self.ai_online = True   # 1.119: off = the local model alone, no picture goes to an online service
+        self.ai_watch, self.ai_every = False, 60   # 1.207.0: the online AI watches by itself, one look every ai_every seconds
         self.local_enabled, self.local_filter = True, True   # 1.106: the local model
         self.local_every, self.local_doubt, self.local_sure = 15, 35, 80
         self.recent_masks = deque(maxlen=2 * 3)  # (changed, seen) of the last checks: twice persist_checks (see _persistent)
         self.ref_small = deque(maxlen=REFERENCE_SAMPLES)  # (time, small grey picture) for the background
-        self.ref_jpegs = deque(maxlen=REFERENCE_SAMPLES)  # (time, picture as the camera sent it) to show the AI "how it was before"
         self.ref_ignore = deque(maxlen=REFERENCE_SAMPLES)  # the machine mask of each background picture (or None)
         self.bg = None
         self.bg_unknown = None  # points that no background picture saw free of the toolhead (not compared)
@@ -160,8 +159,9 @@ class FrameJudge:
         self.reference_seconds = get("reference_seconds", self.reference_seconds)
         self.global_change = get("global_change", self.global_change)
         self.ai_min_confidence = get("ai_min_confidence", self.ai_min_confidence)
-        self.ai_send_reference = get("ai_send_reference", self.ai_send_reference)
-        self.ai_online = get("ai_online", self.ai_online)
+        self.ai_watch = get("ai_watch", self.ai_watch)
+        self.ai_every = get("ai_every", self.ai_every)
+        self.ai_online = get("ai_online", self.ai_online) or self.ai_watch   # «only when in doubt» is a choice of the other method
         self.local_enabled = get("local_enabled", self.local_enabled)
         self.local_filter = get("local_filter", self.local_filter)
         self.local_every = get("local_every", self.local_every)
@@ -175,13 +175,13 @@ class FrameJudge:
             x, y, w, h = values["roi"]  # in % of the picture -> pixels of the resized picture (1080x720)
             self.roi = (int(OPENCV_WIDTH * x / 100), int(OPENCV_HEIGHT * y / 100), int(OPENCV_WIDTH * w / 100), int(OPENCV_HEIGHT * h / 100))
 
-    def judge(self, frame, raw, now, ignore=None, zone=None):
-        """One check of one picture (`frame` decoded by OpenCV, `raw` as the camera sent it) taken at `now` (seconds).
+    def judge(self, frame, now, ignore=None, zone=None):
+        """One check of one picture (`frame`, decoded by OpenCV) taken at `now` (seconds).
         `ignore`: the machine mask of this picture (uint8, any size, 255 = leave out) or None.
         `zone`: (watched, expected) pictures of the expected zone (print_zone.masks) or None (the outer band, as before).
         -> (score in % or None when there is nothing to count yet, True when this check triggers the alarm).
         After a trigger the monitor rests until `cooldown_until`: the caller does not judge pictures before then."""
-        score = self._persistent_score(frame, raw, now, ignore, zone) if self.persistent_filter else self._motion_score(frame, ignore)
+        score = self._persistent_score(frame, now, ignore, zone) if self.persistent_filter else self._motion_score(frame, ignore)
         if score is None:  # the comparison is not ready yet, or this check is to be ignored (light change)
             return None, False
         self.stats["last_score"] = round(score, 2)
@@ -290,7 +290,6 @@ class FrameJudge:
 
     def _reset_reference(self):
         self.ref_small.clear()
-        self.ref_jpegs.clear()
         self.ref_ignore.clear()
         self.recent_masks.clear()
         self.bg = None
@@ -298,7 +297,7 @@ class FrameJudge:
         self.last_ignore = None
         self.global_streak = 0
 
-    def _persistent_score(self, frame, raw, now=None, ignore=None, zone=None):
+    def _persistent_score(self, frame, now=None, ignore=None, zone=None):
         """
         The filter against false alarms. Instead of comparing two pictures in a row (the passing print head is enough to trigger):
           1. the BACKGROUND is the median of 7 pictures spread over the last `reference_seconds`: what stays in a place only
@@ -329,7 +328,6 @@ class FrameJudge:
         step = max(self.check_interval, self.reference_seconds / REFERENCE_SAMPLES)
         if not self.ref_small or now - self.ref_small[-1][0] >= step:
             self.ref_small.append((now, gray))
-            self.ref_jpegs.append((now, raw))
             self.ref_ignore.append(ignore)
             if len(self.ref_small) >= REFERENCE_MIN:
                 self._make_background()

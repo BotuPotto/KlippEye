@@ -41,12 +41,13 @@ function SetupIntro({ children }) {
   return h("p", { className: "setup-intro" }, children);
 }
 
-/** The AI step: switch, key and the way to the camera calibration (the whole AI page is too much for a first set-up). */
+/** The AI step: switch, who watches, key and the way to the camera calibration (the whole AI page is too much for a first set-up). */
 function SetupAi({ onCalibrate }) {
   const config = useBackendConfig(true);
   const aiServices = useAiServices(true);
   const data = useMemo(() => (config.data ? localizeBackendSchema(config.data) : null), [config.data]);
   const spec = data ? data.spec.find((item) => item.key === "enabled") : null;
+  const localModel = useBackendJson("/api/local_model", true, BACKEND_POLL_MS);
   const calibration = useBackendJson("/api/camera/calibration", true, BACKEND_POLL_MS);
   const calibrated = calibration.phase === "ok" && calibration.data.saved && calibration.data.usable;
   return h(
@@ -54,6 +55,7 @@ function SetupAi({ onCalibrate }) {
     null,
     config.phase !== "ok" && h(BackendNotice, { phase: config.phase }),
     spec && config.values.enabled !== undefined && h("div", { className: "oui-list" }, h(BackendSettingControl, { spec, config })),
+    data && config.phase === "ok" && h(SettingsGroup, { title: tx("Who watches the print"), help: ["ai", "what"] }, h(WatcherChoice, { config, data, localModel, aiServices })),
     h(
       SettingsGroup,
       { title: tx("The AI service"), help: ["ai", "start"] },
