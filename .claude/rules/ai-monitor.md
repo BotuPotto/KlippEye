@@ -178,8 +178,9 @@ of the good prints there are flat, so the height said is false for them. Not mea
 
 Tried and left out: the picture of a minute before (Gemma 4 12B lost 4 of 6 failures with it), a JSON template in the
 question (Gemma filled it in wrongly: the keys are listed in words), a rise from the looks before (no better). Also a closer
-picture of the bed (Qwen3.5-4B on the 39 photos: area 0.904, 0.898 with the whole one), and «empty» as one more kind with the
-height kept by the code (the bed of 2 good prints of 3 came out empty).
+picture of the bed (Qwen3.5-4B on the 39 photos: area 0.904, 0.898 with the whole one), «empty» as one more kind with the
+height kept by the code (the bed of 2 good prints of 3 came out empty), and the height said only among the failures («The print
+is already 35 mm high, so an empty bed is a failure too»: 5 empty beds of 5, but 3 of the 6 good prints disturbed).
 
 ## Online AI services
 
