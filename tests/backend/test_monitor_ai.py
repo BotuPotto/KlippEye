@@ -16,13 +16,16 @@ import ai_verdict  # noqa: E402
 prompt1, prompt2 = ai_verdict.build_ai_prompt(), ai_verdict.build_ai_prompt("it")
 check("1.207.0: the question names no printer, says what a failure is and what is normal, and asks for three keys",
       "VzBot" not in prompt1 and "Not failing:" in prompt1 and "print head" in prompt1 and all(k in prompt1 for k in ('"seen"', '"kind"', '"failing"')), prompt1)
-check("... the sentence comes in the chosen language: English by default, Italian if asked", "in English," in prompt1 and "in Italian," in prompt2)
+check("1.207.1: the model looks and judges in English, and only then puts its sentence in the person's language", "in English," in prompt2
+      and prompt2.index('"failing"') < prompt2.index('"translation"') < prompt2.index("in Italian") and "translation" not in prompt1, prompt2)
 _q = ai_verdict.DECISION_QUESTIONS
 check("... Gemini Decision gets the same words", _q["failing"]["criteria"]["true_description"].lower() in prompt1.lower() and _q["failing"]["criteria"]["false_description"].lower() in prompt1.lower()
       and [k for k in _q["kind"]["criteria"]] == ["fine", "tangle", "detached", "blob", "unclear"])
 _rl = ai_verdict.read_look
 check("1.207.0: an answer inside a code block, after a thought that has brackets too, with a percent sign or as a fraction",
       _rl('<think>{maybe}</think> ```json\n{"seen": "a nest", "kind": "Tangle", "failing": "95%"}\n```') == {"seen": "a nest", "kind": "tangle", "failing": 95.0} and _rl('{"failing": 0.8}')["failing"] == 80.0)
+check("1.207.1: the person reads the translation, or the English sentence when there is none",
+      [_rl('{"seen": "a nest", "kind": "tangle", "failing": 95%s}' % more)["seen"] for more in (', "translation": "un nido"', "")] == ["un nido", "a nest"])
 check("... words, no number, a number out of range, nothing: not readable", [_rl(x) for x in ("I cannot tell", '{"kind": "tangle"}', '{"failing": "high"}', '{"failing": 400}', "", None)] == [None] * 6)
 
 
