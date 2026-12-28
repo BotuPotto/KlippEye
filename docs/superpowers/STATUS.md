@@ -3,11 +3,19 @@
 What is open, what the owner decided, what was never tried. The history of every change is in `CHANGELOG.md` and in the
 plans. Update this at the end of each piece of work, and take out what is closed.
 
-Last update: 26 December 2026, release 1.206.1, app 1.10.5. `plans/2026-12-25-drivers-and-probes.md` is finished (three
-cards, 1.204.0 to 1.206.0: TMC Autotune, Cartographer, Beacon and Klipper's eddy probes). No plan is running.
+Last update: 28 December 2026, release 1.207.0, app 1.10.5. The online AI can watch a print
+(`specs/2026-12-28-online-method-design.md`; the measured numbers are in `.claude/rules/ai-monitor.md`). No plan is running.
 
 ## Waiting for the owner
 
+- How the online AI does on real prints, one look a minute with Gemini Decision 2 (1.207.0). The minimum confidence saved on
+  the owner's Raspberry is the old one until «Automatic» is tapped.
+- What the pictures of the recording `20261124-194453` show from minute 8: Decision 2 says up to 99% on a print judged good,
+  the only good one it disturbs from 90%.
+- Google's rules for the Gemini API (in force since 23 March 2026) allow «only Paid Services when making API Clients available
+  to users» in the European Economic Area, Switzerland and the United Kingdom, and say the API is «not for consumer use». In
+  KlippEye each person uses a key of their own; whether that is allowed on the free plan is not clear. To settle before
+  KlippEye is given to others with Gemini as the first service it suggests.
 - About 10 more judged prints with the new camera («How did the print go?»). Then the choice for the motion layer and the
   per-printer learning below.
 - How the monitor behaves with the current model (a trial since 1.135.0): ask after some prints. If it misses failures,
@@ -23,6 +31,8 @@ cards, 1.204.0 to 1.206.0: TMC Autotune, Cartographer, Beacon and Klipper's eddy
 
 ## What the owner decided
 
+- A print is watched by the online AI or by the Raspberry, as each person chooses, and pausing or cancelling by itself is
+  their choice too: from the factory only a notification (28 Dec, 1.207.0).
 - The mockups of the driver and probe cards are approved (25 Dec); LED Effect stays out for now.
 - The same motions everywhere (1.202.0) and all six new looks (1.203.0) stay (24 Dec). A whole new UI does not: he turned
   down the three proposals of 24 Dec (the printer in 3D with each value on its part, the print as a video editor's timeline,
@@ -88,7 +98,9 @@ The optional tasks of `plans/2026-12-01-missing-features.md`:
   whether a swipe can start on the Home camera (an iframe takes the touch), the 3D view of a large G-code file, scrolling
   on a slow phone with the textures of the Layer and Alloy looks.
 - An iPhone; a screen reader (TalkBack included); the disabled main button in the soft look.
-- Services: Home Assistant itself (a real mosquitto broker was used); real answers of the AI services; real Telegram,
+- The online AI watching a real print (1.207.0): tried with pretend services. Its question was tried with the real Gemini
+  Decision 2 on the owner's judged prints and with open models on a computer, not through Ollama or LM Studio.
+- Services: Home Assistant itself (a real mosquitto broker was used); real answers of the other AI services; real Telegram,
   Discord, Pushover, Gotify and encrypted e-mail (only stand-ins).
 
 ## Known and left as they are
@@ -109,6 +121,7 @@ All done. The plan has the tasks and what was left out, the audit the findings.
 
 | Date | What | Plan (`plans/`) | Audit (`docs/audits/`) | Releases |
 |---|---|---|---|---|
+| 25 Dec | the motor drivers and the probe cards | `2026-12-25-drivers-and-probes.md` | | 1.204.0 to 1.206.0 |
 | 22 Dec | full audit, 105 findings | `2026-12-22-full-audit-fixes.md` | `2026-12-22-full-audit.md` | 1.201.2 to 1.201.22, app 1.10.5 |
 | 17 Dec | full audit, 70 findings, the backend split in parts | `2026-12-17-full-audit-fixes.md` | `2026-12-17-full-audit.md` | 1.198.9 to 1.198.23, app 1.10.4 |
 | 17 Dec | the compatibility with old releases removed | `2026-12-17-remove-old-release-compat.md` | | 1.198.3 to 1.198.8, app 1.10.3 |

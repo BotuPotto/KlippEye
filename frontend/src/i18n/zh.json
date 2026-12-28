@@ -1365,7 +1365,7 @@
  "On the Raspberry": "在 Raspberry 上",
  "On the Raspberry, in a terminal (SSH). With KIAUH you can install it from its menu instead.": "在 Raspberry 上的终端中（SSH）。也可以用 KIAUH 从它的菜单中安装。",
  "On the Raspberry: klippeye password remove.": "在 Raspberry 上：klippeye password remove。",
- "On the free plan Google may use what is sent (the pictures of the printer) to improve its products.": "在免费方案下，Google 可能会使用收到的内容（打印机的图片）来改进其产品。",
+ "On the free plan Google may use what is sent (the pictures of the printer) to improve its products. It does not in the European Economic Area, Switzerland and the United Kingdom.": "在免费方案下，Google 可能会使用收到的内容（打印机的图片）来改进其产品。在欧洲经济区、瑞士和英国则不会。",
  "On this device": "在本设备上",
  "On your alarms the minimum in use ({value}%) is as good as any other: no change needed.": "就你的警报而言，当前使用的最低值（{value}%）与其他值一样好：无需更改。",
  "On your alarms {value}% would have given {missed} problems missed and {false} false stops: better than the one in use.": "就你的警报而言，{value}% 会产生 {missed} 次漏报和 {false} 次错误停止：比当前值更好。",

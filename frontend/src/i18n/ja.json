@@ -1391,7 +1391,7 @@
  "On the Raspberry": "Raspberry で",
  "On the Raspberry, in a terminal (SSH). With KIAUH you can install it from its menu instead.": "Raspberry のターミナル(SSH)で行います。KIAUH を使えば、そのメニューからインストールすることもできます。",
  "On the Raspberry: klippeye password remove.": "Raspberry で:klippeye password remove。",
- "On the free plan Google may use what is sent (the pictures of the printer) to improve its products.": "無料プランでは、Google が送信内容(プリンターの写真)を製品の改善に使うことがあります。",
+ "On the free plan Google may use what is sent (the pictures of the printer) to improve its products. It does not in the European Economic Area, Switzerland and the United Kingdom.": "無料プランでは、Google が送信内容(プリンターの写真)を製品の改善に使うことがあります。欧州経済領域、スイス、英国では使いません。",
  "On this device": "この端末で",
  "On your Gotify server: Apps, Create Application, then copy its token.": "Gotify サーバーで、Apps → Create Application の順に進み、そのトークンをコピーします。",
  "On your alarms the minimum in use ({value}%) is as good as any other: no change needed.": "あなたのアラームでは、現在使用中の最小値({value}%)で問題ありません。変更の必要はありません。",

@@ -160,7 +160,7 @@ const AI_KEY_GUIDES = {
   },
   gemini: {
     steps: () => [tx("Open aistudio.google.com/apikey and sign in with a Google account."), tx("Press «Create API key» (a project is made for you if needed)."), tx("Copy the key and paste it here.")],
-    note: () => tx("On the free plan Google may use what is sent (the pictures of the printer) to improve its products."),
+    note: () => tx("On the free plan Google may use what is sent (the pictures of the printer) to improve its products. It does not in the European Economic Area, Switzerland and the United Kingdom."),
   },
   openrouter: {
     steps: () => [tx("Open openrouter.ai and sign in."), tx("Open «Keys» and press «Create API Key»."), tx("Copy the key and paste it here; as model choose one whose name ends with «:free» and that sees pictures.")],

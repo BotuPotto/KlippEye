@@ -357,7 +357,7 @@ The online AI needs a key, both to watch the print and to answer the Raspberry's
 OpenRouter have a free plan. In December 2026 Google allowed 10,000 questions a day to Gemini Decision 2, and one look a
 minute all day long is 1,440. Groq allowed 100, enough for the doubts but for less than two hours of watching. Check the
 service's page for the limits of today, because they change. On the free plan Google may use the pictures it gets to
-improve its products.
+improve its products, except in the European Economic Area, Switzerland and the United Kingdom.
 
 1. Open **Settings → AI monitor → The AI service**.
 2. Under *Keys of the AI services*, tap **Get a key** next to the service (Google Gemini is a good start). Groq, Gemini,

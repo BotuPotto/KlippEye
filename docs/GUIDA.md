@@ -371,7 +371,7 @@ L'IA online vuole una chiave, sia per sorvegliare la stampa sia per rispondere a
 OpenRouter hanno un piano gratuito. A dicembre 2026 Google permetteva 10.000 domande al giorno a Gemini Decision 2, e uno
 sguardo al minuto per tutto il giorno ne fa 1.440. Groq ne permetteva 100: bastano per i dubbi, ma per meno di due ore di
 sorveglianza. Guarda la pagina del servizio per i limiti di adesso, perché cambiano. Con il piano gratuito Google può usare
-le foto che riceve per migliorare i suoi prodotti.
+le foto che riceve per migliorare i suoi prodotti, tranne nello Spazio economico europeo, in Svizzera e nel Regno Unito.
 
 1. Apri **Impostazioni → Monitor IA → Il servizio IA**.
 2. In *Chiavi dei servizi IA* tocca **Ottieni una chiave** accanto al servizio (Google Gemini va bene per cominciare).
