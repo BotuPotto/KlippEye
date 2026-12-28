@@ -3400,7 +3400,7 @@
  "Loose filament that piles up, also around the nozzle": "Loses Filament, das sich anhäuft, auch um die Düse",
  "No AI key: only the Raspberry watches. Groq and Google Gemini have a free key.": "Kein KI-Schlüssel: Nur der Raspberry überwacht. Groq und Google Gemini haben einen kostenlosen Schlüssel.",
  "No problem seen": "Kein Problem gesehen",
- "On: a picture goes to the online AI only when the Raspberry sees something odd, and the AI decides. Off: no picture leaves the Raspberry and the local model judges alone: after three sure looks in a row it proposes a pause.": "Ein: Ein Bild geht nur dann an die Online-KI, wenn der Raspberry etwas Auffälliges sieht, und die KI entscheidet. Aus: Kein Bild verlässt den Raspberry und das lokale Modell urteilt allein: Nach drei sicheren Blicken in Folge schlägt es eine Pause vor.",
+ "On: a picture goes to the online AI only when the Raspberry sees something odd, and the AI decides. Off: no picture goes to an online AI and the local model judges alone: after three sure looks in a row it proposes a pause.": "Ein: Ein Bild geht nur dann an die Online-KI, wenn der Raspberry etwas Auffälliges sieht, und die KI entscheidet. Aus: Kein Bild geht an eine Online-KI und das lokale Modell urteilt allein: Nach drei sicheren Blicken in Folge schlägt es eine Pause vor.",
  "Only a notification": "Nur eine Benachrichtigung",
  "Part off the bed": "Teil vom Bett gelöst",
  "Service": "Dienst",
@@ -3437,5 +3437,6 @@
  "the answer could not be read": "die Antwort war nicht lesbar",
  "last at {time}": "zuletzt um {time}",
  "watching online": "überwacht online",
- "{action} proposed, not confirmed": "{action} vorgeschlagen, nicht bestätigt"
+ "{action} proposed, not confirmed": "{action} vorgeschlagen, nicht bestätigt",
+ "On a problem: {action}": "Bei einem Problem: {action}"
 }

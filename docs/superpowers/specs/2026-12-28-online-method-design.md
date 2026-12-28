@@ -28,7 +28,8 @@ model was never trained on, Decision caught 5 and the local model alone 1.
 
 1. One look every `ai_every` seconds (60, from 30 to 300), from the moment the real print starts. No motion detection, no
    local model, no rest after an alarm.
-2. A look at or above `ai_min_confidence` is an alarm: written in the alert history and told at once, never acted on.
+2. A look at or above the minimum confidence is an alarm: written in the alert history and told at once, never acted on.
+   The minimum is automatic, 90% for Gemini Decision and 70% for the chat models, unless the person sets a number.
 3. After 20 s a second look, on a new picture, by another service when there is one.
    - It agrees: the alarm is confirmed. The notifier pauses or cancels if the person switched that on; otherwise it says
      nothing more, the person already knows.
@@ -58,4 +59,6 @@ tangle, a blob or a detached part from 90% is a CANCEL, the rest a PAUSE. The nu
 
 - The pace does not adapt to a service's daily limit: the page says how long a free plan lasts, and the local model takes
   over when it ends.
-- Gemini Decision is not asked about layer shifts and warping: no judged picture shows one, so it could not be measured.
+- No service is asked about layer shifts and warping any more: no judged picture shows one, so it could not be measured.
+- After «false alarm» a real failure of the same print is told again only once five looks in a row were fine. The guide
+  says to have a look oneself on a print the AI keeps getting wrong.

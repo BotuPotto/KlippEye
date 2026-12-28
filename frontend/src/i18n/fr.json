@@ -3400,7 +3400,7 @@
  "Loose filament that piles up, also around the nozzle": "Du filament libre qui s'entasse, même autour de la buse",
  "No AI key: only the Raspberry watches. Groq and Google Gemini have a free key.": "Pas de clé IA : seul le Raspberry surveille. Groq et Google Gemini ont une clé gratuite.",
  "No problem seen": "Aucun problème vu",
- "On: a picture goes to the online AI only when the Raspberry sees something odd, and the AI decides. Off: no picture leaves the Raspberry and the local model judges alone: after three sure looks in a row it proposes a pause.": "Activé : une image part vers l'IA en ligne seulement quand le Raspberry voit quelque chose d'anormal, et c'est l'IA qui décide. Désactivé : aucune image ne quitte le Raspberry et le modèle local juge seul : après trois regards sûrs d'affilée, il propose une pause.",
+ "On: a picture goes to the online AI only when the Raspberry sees something odd, and the AI decides. Off: no picture goes to an online AI and the local model judges alone: after three sure looks in a row it proposes a pause.": "Activé : une image part vers l'IA en ligne seulement quand le Raspberry voit quelque chose d'anormal, et c'est l'IA qui décide. Désactivé : aucune image ne part vers une IA en ligne et le modèle local juge seul : après trois regards sûrs d'affilée, il propose une pause.",
  "Only a notification": "Seulement une notification",
  "Part off the bed": "Pièce décollée du plateau",
  "Service": "Service",
@@ -3437,5 +3437,6 @@
  "the answer could not be read": "la réponse était illisible",
  "last at {time}": "dernier à {time}",
  "watching online": "surveille en ligne",
- "{action} proposed, not confirmed": "{action} proposée, non confirmée"
+ "{action} proposed, not confirmed": "{action} proposée, non confirmée",
+ "On a problem: {action}": "En cas de problème : {action}"
 }

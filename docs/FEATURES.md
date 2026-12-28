@@ -30,8 +30,9 @@ You can move, hide and fold the cards: see [Cards](#cards-and-the-order-of-the-p
 
 - **The printer's name** (with the arrow): with more than one printer, a tap lists them and switches between them.
 - **AI**: the state of the AI monitor. Grey with no print, green when all is well, amber or red with an alarm. A tap opens
-  the AI monitoring panel: the local model's and OpenCV's scores (the last and the highest of the print), the last
-  picture and the last verdict.
+  the AI monitoring panel, with the last picture and the last verdict. When the Raspberry watches it shows the local
+  model's and OpenCV's scores (the last and the highest of the print); when the online AI watches, its last answer, how
+  many times it looked and which service it is.
 - **The state of the printer**: printing, paused, ready, error.
 - **⏻ (power)**: restart Klipper (normal or firmware restart), restart, start or stop the services Moonraker manages
   (klipper, moonraker, crowsnest…), restart or shut down the Raspberry. It asks first while a print runs, and always before
@@ -124,8 +125,9 @@ The camera settings are in [Settings → Camera](#camera-1).
 *Phone: Home, under the camera. Computer: Device, under the camera panel.*
 
 A strip that says what the AI monitor is doing: watching, paused, cannot see the print, off, or waiting for a print. While
-it watches, a small bar shows the local model's last score with its «in doubt» and «sure» marks, and the last verdict of the
-online AI appears next to it. A tap opens the AI monitoring panel. There is no separate AI card on the System page.
+it watches, a small bar shows the last score of who is watching: the local model, with its «in doubt» and «sure» marks, or
+the online AI, with the time of its look and the confidence from which it is a problem. The last alarm of the online AI
+appears next to it. A tap opens the AI monitoring panel. There is no separate AI card on the System page.
 
 <p align="center"><img src="images/ai-strip-en.jpg" alt="The camera and the AI strip during a print" width="300"></p>
 
@@ -555,11 +557,14 @@ as the Raspberry gets it. Each camera of the printer has its own page, with its 
 
 The page runs from top to bottom through these groups:
 
-- **On or off**, and how it looks at the print, with links to *Camera calibration*, *Monitor thresholds* and *Recordings*.
-- **When it sees a problem**: minimum confidence, which defects count, checks in a row, automatic pause and cancel.
-- **The AI service**: who judges the pictures (online AI and local model, or the local model only), the service, the model,
-  the keys and the backup services. The keys show Groq, Gemini, OpenAI and Anthropic first, with the services you already
-  use; **More services** has the rest.
+- **On or off.**
+- **Who watches the print**: the online AI, with how often it looks and how long the service's free plan lasts at that
+  pace, or the Raspberry, which asks the online AI when in doubt if you let it.
+- **The AI service**: the service, the model, the keys and the backup services. The keys show Groq, Gemini, OpenAI and
+  Anthropic first, with the services you already use; **More services** has the rest.
+- **When it sees a problem**: only a notification, an automatic pause, or an automatic pause and cancel. Below it the
+  minimum confidence, which defects count and, when the Raspberry watches, the checks in a row.
+- **How the Raspberry looks at the print**, with links to *Camera calibration*, *Monitor thresholds* and *Recordings*.
 - **The local model**: its switches, learning
   from your prints, the false alarms it learned and how to forget them, and *Try the local model now* on the camera's picture.
 

@@ -3400,7 +3400,7 @@
  "Loose filament that piles up, also around the nozzle": "ばらけて積み上がるフィラメント(ノズル周りも含む)",
  "No AI key: only the Raspberry watches. Groq and Google Gemini have a free key.": "AIキーがありません。Raspberry だけが見張ります。Groq と Google Gemini には無料のキーがあります。",
  "No problem seen": "問題は見つかりませんでした",
- "On: a picture goes to the online AI only when the Raspberry sees something odd, and the AI decides. Off: no picture leaves the Raspberry and the local model judges alone: after three sure looks in a row it proposes a pause.": "オン:Raspberry が何かおかしいと気づいたときだけオンラインAIに写真を送り、AIが判断します。オフ:写真は Raspberry の外に出ず、ローカルモデルだけで判定します。3回続けて確信すると、一時停止を提案します。",
+ "On: a picture goes to the online AI only when the Raspberry sees something odd, and the AI decides. Off: no picture goes to an online AI and the local model judges alone: after three sure looks in a row it proposes a pause.": "オン:Raspberry が何かおかしいと気づいたときだけオンラインAIに写真を送り、AIが判断します。オフ:写真はオンラインAIに送られず、ローカルモデルだけで判定します。3回続けて確信すると、一時停止を提案します。",
  "Only a notification": "通知だけ",
  "Part off the bed": "ベッドから外れたパーツ",
  "Service": "サービス",
@@ -3437,5 +3437,6 @@
  "the answer could not be read": "回答を読み取れませんでした",
  "last at {time}": "直近 {time}",
  "watching online": "オンラインで監視中",
- "{action} proposed, not confirmed": "{action} を提案しましたが、確認できませんでした"
+ "{action} proposed, not confirmed": "{action} を提案しましたが、確認できませんでした",
+ "On a problem: {action}": "問題があるとき:{action}"
 }

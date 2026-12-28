@@ -3400,7 +3400,7 @@
  "Loose filament that piles up, also around the nozzle": "Nozulun çevresinde de biriken gevşek filament",
  "No AI key: only the Raspberry watches. Groq and Google Gemini have a free key.": "AI anahtarı yok: yalnızca Raspberry izler. Groq ve Google Gemini ücretsiz anahtar verir.",
  "No problem seen": "Sorun görülmedi",
- "On: a picture goes to the online AI only when the Raspberry sees something odd, and the AI decides. Off: no picture leaves the Raspberry and the local model judges alone: after three sure looks in a row it proposes a pause.": "Açık: Raspberry garip bir şey gördüğünde çevrimiçi AI'a bir görüntü gider ve kararı AI verir. Kapalı: hiçbir görüntü Raspberry'den çıkmaz ve yerel model tek başına karar verir: üst üste üç emin bakıştan sonra duraklatma önerir.",
+ "On: a picture goes to the online AI only when the Raspberry sees something odd, and the AI decides. Off: no picture goes to an online AI and the local model judges alone: after three sure looks in a row it proposes a pause.": "Açık: Raspberry garip bir şey gördüğünde çevrimiçi AI'a bir görüntü gider ve kararı AI verir. Kapalı: çevrimiçi AI'a hiçbir görüntü gitmez ve yerel model tek başına karar verir: üst üste üç emin bakıştan sonra duraklatma önerir.",
  "Only a notification": "Yalnızca bildirim",
  "Part off the bed": "Parça tabladan koptu",
  "Service": "Hizmet",
@@ -3437,5 +3437,6 @@
  "the answer could not be read": "yanıt okunamadı",
  "last at {time}": "sonuncusu {time}",
  "watching online": "çevrimiçi izliyor",
- "{action} proposed, not confirmed": "{action} önerildi, doğrulanmadı"
+ "{action} proposed, not confirmed": "{action} önerildi, doğrulanmadı",
+ "On a problem: {action}": "Sorun olduğunda: {action}"
 }

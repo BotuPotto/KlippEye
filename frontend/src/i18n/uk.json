@@ -3400,7 +3400,7 @@
  "Loose filament that piles up, also around the nozzle": "Вільний філамент, що накопичується, зокрема навколо сопла",
  "No AI key: only the Raspberry watches. Groq and Google Gemini have a free key.": "Немає ключа ШІ: стежить лише Raspberry. Groq і Google Gemini мають безкоштовний ключ.",
  "No problem seen": "Проблем не видно",
- "On: a picture goes to the online AI only when the Raspberry sees something odd, and the AI decides. Off: no picture leaves the Raspberry and the local model judges alone: after three sure looks in a row it proposes a pause.": "Увімкнено: знімок надсилається онлайн-ШІ, лише коли Raspberry помічає щось дивне, і вирішує ШІ. Вимкнено: знімки не залишають Raspberry, і локальна модель оцінює сама: після трьох упевнених поглядів поспіль вона пропонує паузу.",
+ "On: a picture goes to the online AI only when the Raspberry sees something odd, and the AI decides. Off: no picture goes to an online AI and the local model judges alone: after three sure looks in a row it proposes a pause.": "Увімкнено: знімок надсилається онлайн-ШІ, лише коли Raspberry помічає щось дивне, і вирішує ШІ. Вимкнено: знімки не надсилаються онлайн-ШІ, і локальна модель оцінює сама: після трьох упевнених поглядів поспіль вона пропонує паузу.",
  "Only a notification": "Лише сповіщення",
  "Part off the bed": "Деталь відірвалася від столу",
  "Service": "Сервіс",
@@ -3437,5 +3437,6 @@
  "the answer could not be read": "відповідь не вдалося прочитати",
  "last at {time}": "остання о {time}",
  "watching online": "стежить онлайн",
- "{action} proposed, not confirmed": "запропоновано {action}, не підтверджено"
+ "{action} proposed, not confirmed": "запропоновано {action}, не підтверджено",
+ "On a problem: {action}": "У разі проблеми: {action}"
 }

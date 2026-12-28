@@ -30,8 +30,9 @@ Le card si possono spostare, nascondere e chiudere: vedi [Card](#card-e-ordine-d
 
 - **Il nome della stampante** (con la freccia): con più stampanti, un tocco le elenca e passa dall'una all'altra.
 - **IA**: lo stato del monitor IA. Grigio senza stampa, verde se è tutto a posto, arancione o rosso con un allarme. Un tocco
-  apre il pannello del monitoraggio IA: i punteggi del modello locale e di OpenCV (l'ultimo e il massimo della stampa),
-  l'ultima foto e l'ultimo giudizio.
+  apre il pannello del monitoraggio IA, con l'ultima foto e l'ultimo giudizio. Quando sorveglia il Raspberry mostra i
+  punteggi del modello locale e di OpenCV (l'ultimo e il massimo della stampa); quando sorveglia l'IA online, la sua ultima
+  risposta, quante volte ha guardato e quale servizio è.
 - **Lo stato della stampante**: in stampa, in pausa, pronta, errore.
 - **⏻ (accensione)**: riavvia Klipper (normale o riavvio del firmware), riavvia, avvia o ferma i servizi gestiti da Moonraker
   (klipper, moonraker, crowsnest…), riavvia o spegne il Raspberry. Chiede conferma durante una stampa, e sempre prima di
@@ -126,9 +127,9 @@ Le impostazioni della telecamera sono in [Impostazioni → Telecamera](#telecame
 *Telefono: Home, sotto la telecamera. Computer: Dispositivo, sotto il pannello della telecamera.*
 
 Una striscia che dice cosa fa il monitor IA: guarda, in pausa, non vede la stampa, spento, in attesa di una stampa. Mentre
-guarda, una piccola barra mostra l'ultimo punteggio del modello locale con i suoi segni «dubbio» e «sicuro», e accanto
-compare l'ultimo giudizio dell'IA online. Un tocco apre il pannello del monitoraggio IA. Nella pagina Sistema non c'è più
-una card IA a parte.
+guarda, una piccola barra mostra l'ultimo punteggio di chi sorveglia: il modello locale, con i suoi segni «dubbio» e
+«sicuro», oppure l'IA online, con l'ora del suo sguardo e la fiducia da cui è un problema. Accanto compare l'ultimo allarme
+dell'IA online. Un tocco apre il pannello del monitoraggio IA. Nella pagina Sistema non c'è più una card IA a parte.
 
 <p align="center"><img src="images/ai-strip-it.jpg" alt="La telecamera e la striscia dell'IA durante una stampa" width="300"></p>
 
@@ -568,12 +569,15 @@ con i suoi ribaltamenti. Qui c'è anche il **Timelapse**.
 
 La pagina scorre dall'alto in basso questi gruppi:
 
-- **Acceso o spento**, e come guarda la stampa, con i collegamenti a *Calibrazione della telecamera*, *Soglie del monitor* e
+- **Acceso o spento.**
+- **Chi sorveglia la stampa**: l'IA online, con ogni quanto guarda e quanto dura il piano gratuito del servizio a quel
+  ritmo, oppure il Raspberry, che nel dubbio chiede all'IA online se glielo permetti.
+- **Il servizio IA**: il servizio, il modello, le chiavi e i servizi di riserva. Le chiavi mostrano per prime Groq, Gemini,
+  OpenAI e Anthropic, con i servizi che usi già; **Altri servizi** ha il resto.
+- **Quando vede un problema**: solo una notifica, la pausa automatica, oppure pausa e annullamento automatici. Sotto, la
+  fiducia minima, quali difetti contano e, quando sorveglia il Raspberry, i controlli di fila.
+- **Come guarda la stampa il Raspberry**, con i collegamenti a *Calibrazione della telecamera*, *Soglie del monitor* e
   *Registrazioni*.
-- **Quando vede un problema**: fiducia minima, quali difetti contano, controlli di fila, pausa e annullamento automatici.
-- **Il servizio IA**: chi giudica le foto (IA online e modello locale, oppure solo il modello locale), il servizio, il
-  modello, le chiavi e i servizi di riserva. Le chiavi mostrano per prime Groq, Gemini, OpenAI e Anthropic, con i servizi che
-  usi già; **Altri servizi** ha il resto.
 - **Il modello locale**: i suoi interruttori, l'apprendimento dalle tue stampe, i falsi allarmi imparati e come
   dimenticarli, e *Prova adesso il modello
   locale* sulla foto della telecamera.

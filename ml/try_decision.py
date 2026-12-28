@@ -10,7 +10,7 @@ and how many good prints it would have disturbed.
 
 The pictures: 39 public ones of four other printers, from Hugging Face (PUBLIC), then the prints of this printer that the
 person judged, the recordings first and then the answers to «How did the print go?». Google receives the pictures and
-the questions below, nothing else. KlippEye's folder is only read, and the printer is never talked to.
+the monitor's questions, nothing else. KlippEye's folder is only read, and the printer is never talked to.
 Every answer is kept in ~/try_decision.jsonl: stopped with Ctrl+C or by the limit, it goes on from there the next time.
 Standard library; the public pictures also need OpenCV, which KlippEye installs.
 """
@@ -33,23 +33,9 @@ import urllib.request
 sys.path[:0] = [os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "backend"), os.path.expanduser("~/klippeye/backend")]
 import access  # noqa: E402
 import labelled_prints  # noqa: E402
+from ai_verdict import DECISION_QUESTIONS as QUESTIONS  # noqa: E402  (the monitor's own)
 
 URL = "https://generativelanguage.googleapis.com/v1beta/decisions"
-VIEW = "This is the view of a camera watching a 3D printer. "
-QUESTIONS = {
-    "failing": {"type": "noul", "instructions": VIEW + "Is the print failing?", "criteria": {
-        "true_description": "Filament tangled like spaghetti, loose strands in the air or piled on the bed or on the part, a nest or a "
-                            "blob around the nozzle, or the part torn off the bed.",
-        "false_description": "The print is going well, or nothing is printed yet. These are normal: the print head with its fan, wires "
-                             "and tubes, the gantry, a skirt, a brim, a purge line, supports, visible infill, thin hairs, reflections, "
-                             "objects around the printer."}},
-    "kind": {"type": "choice", "instructions": VIEW + "What does it show?", "criteria": {
-        "fine": "A print going well, or an empty bed.",
-        "tangle": "Filament tangled like spaghetti, loose strands in the air or piled on the bed or on the part.",
-        "detached": "The part torn off the bed, moved or fallen over.",
-        "blob": "A nest or a blob of plastic around the nozzle.",
-        "unclear": "A view too dark, blurred or covered to tell."}},
-}
 ASKED = hashlib.sha256(json.dumps(QUESTIONS).encode()).hexdigest()[:8]   # answers to other questions are not mixed with these
 BLOCKED = ("safety", "prohibited_content", "blocklist", "image_safety", "content_blocked")
 OUT = os.path.expanduser("~/try_decision.jsonl")

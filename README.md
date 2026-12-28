@@ -5,7 +5,7 @@
 KlippEye runs on the Raspberry Pi of your printer, next to Klipper and Moonraker. You open it in the browser of your phone
 or computer, and from there you control the printer, watch the camera and get a notification on your phone when a print
 finishes, fails or runs out of filament. While a print runs, an AI monitor looks at the camera and can pause the print
-when it sees spaghetti, a part torn off the bed or a layer shift.
+when it sees spaghetti or a part torn off the bed.
 
 *Leggi in italiano: [docs/GUIDA.md](docs/GUIDA.md).*
 
@@ -20,10 +20,10 @@ when it sees spaghetti, a part torn off the bed or a layer shift.
 
 - The whole printer at hand: temperatures, fans, moves and Z-offset, files and print queue, console and macros,
   configuration editor, bed mesh, calibrations, history, timelapse and Spoolman. It works on a phone and on a big screen.
-- A print monitor with AI. A small model runs on the Raspberry and needs no internet. If you want, an online AI (Google
-  Gemini and Groq have free plans) checks the doubtful pictures. You decide whether it only warns you or also pauses the
-  print. The online AI gets only the pictures of an alarm, and none with the local model alone. Notifications by Telegram,
-  Discord, Pushover or e-mail, if you set them up, each carry a picture from the camera.
+- A print monitor with AI. A small model runs on the Raspberry and needs no internet. With a key, which can be free, an
+  online AI can check its doubtful pictures, or watch the whole print with one picture a minute. You decide whether the
+  monitor only warns you or also pauses the print. Without a key no picture goes to an online AI. Notifications by
+  Telegram, Discord, Pushover or e-mail, if you set them up, each carry a picture from the camera.
 - Notifications on your phone: print finished, error, pause, filament runout, AI alarms, and a warning when the monitor
   cannot see the print. They arrive through the KlippEye Android app or the free ntfy app (Android and iPhone), with no
   account and no key.

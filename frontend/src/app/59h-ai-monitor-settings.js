@@ -383,4 +383,7 @@ function PersonalLayerPart({ personal, reload, control, on }) {
 }
 
 /** One line for the menu list. */
-const aiMonitorSummary = (settings) => AI_ACTIONS.find((one) => one.id === aiActionChosen(settings.ai)).label;
+function aiMonitorSummary(settings) {
+  const { label } = AI_ACTIONS.find((one) => one.id === aiActionChosen(settings.ai));
+  return tx("On a problem: {action}", { action: label[0].toLowerCase() + label.slice(1) });
+}

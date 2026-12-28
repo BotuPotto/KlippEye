@@ -95,13 +95,14 @@ def run(browser, lang):
     save(P.pg.screenshot(), "settings", lang)
     P.close()
 
-    # 3. Settings → AI monitor → The AI service: who judges the pictures
-    P = page(browser, lang, h=1000, local_model=MODEL)   # tall enough for the group under the page's large title
-    settings(P, "ai")
-    group = P.pg.locator(".set-group").filter(has=P.pg.locator("[data-judge]")).first
+    # 3. Settings → AI monitor: who watches the print, with the online AI chosen
+    P = page(browser, lang, h=1100, local_model=MODEL, ai_cfg={"keys": {"gemini": "demo"}, "monitor": {"provider": "gemini", "model": ""}})
+    settings(P, "ai")   # the page is tall enough for the group under its large title
+    P.pg.locator(".drawer .set-choice").first.click()
+    group = P.pg.locator(".set-group").filter(has=P.pg.locator("[data-watch-every]")).first
     group.evaluate("el => el.scrollIntoView({ block: 'end' })")
     P.settle(400)
-    save(shot(P, group), "ai-service", lang)
+    save(shot(P, group), "ai-watch", lang)
     P.close()
 
     # 4. an alarm of the AI during a print: the print card asks

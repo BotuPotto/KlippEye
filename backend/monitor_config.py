@@ -82,7 +82,7 @@ CONFIG_SPEC = [
      "label": "Minimum AI confidence to report a problem",
      "help": "The online AI says how likely the print is failing: from this value on it is a problem. Higher = fewer false alarms, but a real failure may be let through. 0 = the value measured for each kind of service."},
     {"key": "ai_online", "type": "bool", "default": True, "group": "ia", "label": "Ask the online AI when in doubt",
-     "help": "On: a picture goes to the online AI only when the Raspberry sees something odd, and the AI decides. Off: no picture leaves the Raspberry and the local model judges alone: after three sure looks in a row it proposes a pause."},
+     "help": "On: a picture goes to the online AI only when the Raspberry sees something odd, and the AI decides. Off: no picture goes to an online AI and the local model judges alone: after three sure looks in a row it proposes a pause."},
     {"key": "local_enabled", "type": "bool", "default": True, "group": "local", "label": "Use the local model",
      "help": "Off: the monitor works as without it (the motion detection alone decides when to ask the online AI)."},
     {"key": "local_filter", "type": "bool", "default": True, "group": "local", "label": "The local model filters the alarms",

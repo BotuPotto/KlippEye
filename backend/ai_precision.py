@@ -3,7 +3,7 @@ How often the AI's verdict matches the real state of the print (roadmap phase 6a
 
 Every alarm the person judged (Recordings, or the print card) says whether the print really had a problem ("right") or not
 ("false"); the alarm also keeps what the AI answered ("action", after the minimum confidence; "original_action", what it
-proposed before that; "confidence", the highest confidence of a defect). Put together:
+proposed before that; "confidence", how likely it said the print was failing). Put together:
 
     the AI said             the print had a problem   the print was fine
     pause / cancel          stop, right               stop, wrong (a false stop)

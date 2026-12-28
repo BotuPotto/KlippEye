@@ -295,13 +295,43 @@ dalla stampante*. Se apri KlippEye da fuori casa, vedi il capitolo [8](#8-usarla
 
 ## 5. Il monitor IA
 
-Il monitor funziona appena KlippEye è installato: il modello locale non vuole né chiavi né internet. Una chiave gratuita
-per un'IA online è facoltativa e rende più precisi i giudizi. La pausa e l'annullamento automatici restano spenti finché non
-li accendi tu.
+Il monitor funziona appena KlippEye è installato, senza chiavi e senza internet: la stampa la sorveglia il Raspberry. Con una
+chiave, anche gratuita, al suo posto può sorvegliarla un'IA online; nella nostra prova ha riconosciuto più guasti. Quando
+qualcosa non va ricevi una notifica. La pausa e l'annullamento automatici restano spenti finché non li accendi tu.
 
-### Come funziona
+### Chi sorveglia la stampa
 
-Durante una stampa KlippEye guarda la telecamera ogni pochi secondi, sul Raspberry stesso. Ogni foto la guardano in due:
+Lo scegli in **Impostazioni → Monitor IA → Chi sorveglia la stampa**:
+
+- **Il Raspberry** (all'inizio): ogni pochi secondi confronta la foto con quelle di prima e la valuta con il suo modello
+  locale. Con **Chiedi all'IA online in caso di dubbio** acceso, la foto in cui vede qualcosa di strano va all'IA online, se
+  le hai dato una chiave, e decide l'IA online. Con quell'interruttore spento nessuna foto va a un'IA online e decide da solo
+  il modello locale: segnala un problema dopo tre sguardi sicuri di fila.
+- **L'IA online**: una foto della telecamera va al servizio che scegli ogni minuto, oppure ogni 30 secondi, 2 minuti o 5
+  minuti. Il servizio risponde quanto è probabile che la stampa stia fallendo, da 0 a 100%. Servono una chiave e internet, e
+  la pagina dice quanto dura il piano gratuito del servizio a quel ritmo. Finché nessun servizio può rispondere, sorveglia
+  il Raspberry.
+
+<p align="center"><img src="images/ai-watch-it.jpg" alt="Impostazioni, Monitor IA: chi sorveglia la stampa, con l'IA online scelta" width="340"></p>
+
+Li abbiamo confrontati sulle registrazioni di una stampante. Gemini Decision 2, il modello che KlippEye usa con una chiave
+di Google Gemini, ha guardato 24 stampe una volta al minuto: ha segnalato 9 delle 10 fallite e ha dato un falso allarme su 1
+delle 14 riuscite. Dei sei guasti su cui il modello locale non era mai stato addestrato, Gemini ne ha segnalati cinque e il
+modello locale da solo uno. Su un'altra stampante, o con un altro servizio, i numeri saranno diversi.
+
+L'indicatore **IA** in alto nella dashboard ti dice come va: grigio senza stampa, verde se è tutto a posto, arancione o rosso
+con un allarme. Toccalo per vedere l'ultima foto e cosa ha detto l'IA.
+
+#### Aspetta la stampa vera
+
+Chiunque sorvegli comincia solo quando l'ugello è alla sua temperatura, la stampa è avanzata almeno del 2% e sono passati 90
+secondi dall'inizio. Il riscaldamento, la mesh e una linea di spurgo nel tuo start G-code vengono prima, quindi non vengono
+giudicati. Se il tuo start G-code è lungo, alza **Attesa dopo l'inizio della stampa** e **Avanzamento minimo** (**Soglie del
+monitor → Regolazioni fini → Quando comincia a controllare**).
+
+### Come guarda il Raspberry
+
+Ogni foto la guardano in due:
 
 - un rilevamento del movimento (OpenCV), che si accorge quando qualcosa sul piatto cambia e resta cambiato (senza badare
   alla luce e alla testina che passa);
@@ -322,11 +352,11 @@ riconosce.
 
 Segna un allarme come *Falso allarme* (sulla card della stampa o nell'elenco degli allarmi) e il modello locale si ricorda
 quella scena: una foto simile non conta più come dubbio, quindi niente allarme, niente pausa e niente domanda all'IA
-online. Quando l'IA online non trova
-niente dove il modello locale aveva un dubbio, la scena viene ricordata per dieci minuti. Quello che ha imparato è salvato a
-parte dalle registrazioni (cancellarle non fa dimenticare niente) e resta anche con un modello locale nuovo. *Problema
-reale* sullo stesso allarme dimentica la scena; **Impostazioni → Monitor IA → Modello locale → Dimentica i falsi allarmi
-imparati** li dimentica tutti.
+online. Quando l'IA online non trova niente dove il modello locale aveva un dubbio, la scena viene ricordata per dieci
+minuti. Quello che ha imparato è salvato a parte dalle registrazioni (cancellarle non fa dimenticare niente) e resta anche
+con un modello locale nuovo. *Problema reale* sullo stesso allarme dimentica la scena; **Impostazioni → Monitor IA → Modello
+locale → Dimentica i falsi allarmi imparati** li dimentica tutti. Un'IA online che sorveglia la stampa non impara niente dalle
+tue risposte: giudica ogni foto da sola.
 
 #### Lo spurgo viene nascosto
 
@@ -335,31 +365,13 @@ vera. Quello che è comparso fuori dai pezzi (una linea di spurgo, anche quella 
 accanto all'area di stampa, un blob) viene coperto con il piatto vuoto prima che il modello locale guardi, e OpenCV lo
 ignora.
 
-#### Aspetta la stampa vera
-
-Il monitor comincia a controllare solo quando l'ugello è alla sua temperatura, la stampa è avanzata almeno del 2% e sono
-passati 90 secondi dall'inizio. Il riscaldamento, la mesh e una linea di spurgo nel tuo start G-code vengono prima, quindi
-non vengono giudicati. Se il tuo start G-code è lungo, alza **Attesa dopo l'inizio della
-stampa** e **Avanzamento minimo** (**Regolazioni fini → Quando comincia a controllare**).
-
-Cosa succede dopo dipende dalla tua scelta in **Impostazioni → Monitor IA → Il servizio IA → Chi giudica le foto**:
-
-- **IA online e modello locale** (consigliato): quando il modello locale ha un dubbio, o è sicuro che ci sia un
-  problema, la foto va a un'IA online (Google Gemini, Groq, OpenAI e altre) che dà l'ultima parola. È più precisa, e con
-  una chiave gratuita non costa niente. Partono solo le foto di un allarme, mai tutta la stampa.
-- **Solo il modello locale**: nessuna foto va a un'IA online. Decide da solo il modello locale: quando è sicuro per tre
-  sguardi di fila, propone una pausa. Le notifiche Telegram, Discord, Pushover ed e-mail, se le hai impostate, portano
-  comunque una foto (vedi [10](#cosa-esce-dal-raspberry)).
-
-<p align="center"><img src="images/ai-service-it.jpg" alt="Impostazioni, Monitor IA, Il servizio IA: chi giudica le foto" width="340"></p>
-
-L'indicatore **IA** in alto nella dashboard ti dice come va: grigio senza stampa, verde se è tutto a posto, arancione o rosso
-con un allarme. Toccalo per vedere l'ultima foto e il giudizio dell'IA.
-
 ### Una chiave gratuita per l'IA online
 
-Serve solo con *IA online e modello locale*. Google Gemini e Groq hanno un piano gratuito; guarda la pagina di ogni servizio
-per i limiti di adesso, perché cambiano.
+L'IA online vuole una chiave, sia per sorvegliare la stampa sia per rispondere ai dubbi del Raspberry. Google Gemini, Groq e
+OpenRouter hanno un piano gratuito. A dicembre 2026 Google permetteva 10.000 domande al giorno a Gemini Decision 2, e uno
+sguardo al minuto per tutto il giorno ne fa 1.440. Groq ne permetteva 100: bastano per i dubbi, ma per meno di due ore di
+sorveglianza. Guarda la pagina del servizio per i limiti di adesso, perché cambiano. Con il piano gratuito Google può usare
+le foto che riceve per migliorare i suoi prodotti.
 
 1. Apri **Impostazioni → Monitor IA → Il servizio IA**.
 2. In *Chiavi dei servizi IA* tocca **Ottieni una chiave** accanto al servizio (Google Gemini va bene per cominciare).
@@ -369,43 +381,64 @@ per i limiti di adesso, perché cambiano.
 4. Incollala in KlippEye e salva. La pagina mostra solo gli ultimi 4 caratteri.
 5. Scegli il modello: *Predefinito* è uno che KlippEye sa che funziona. Al monitor serve un modello che *vede le immagini*
    (sono in cima all'elenco).
+6. Per fargli sorvegliare tutta la stampa, scegli **L'IA online** in *Chi sorveglia la stampa*.
 
-La chiave resta sul Raspberry, in un file che può leggere solo il servizio KlippEye. I piani gratuiti hanno un limite al
-giorno: quando è finito, KlippEye aspetta che il servizio lo permetta di nuovo. Per non lasciare scoperto il monitor nel
-frattempo, aggiungi fino a tre **Servizi di riserva** nella stessa pagina.
+La chiave resta sul Raspberry, in un file che può leggere solo il servizio KlippEye. Quando il limite di un servizio è
+finito, KlippEye chiede al successivo dei **Servizi di riserva** (fino a tre, nella stessa pagina). Se non ne resta nessuno
+sorveglia il Raspberry, finché il primo non può rispondere di nuovo.
+
+#### Un modello su un tuo computer
+
+Va bene anche un programma che fa girare modelli di IA su un computer della tua rete, come Ollama o LM Studio, e allora
+nessuna foto esce dalla tua rete. In *Altri servizi* cerca *Other (OpenAI-compatible)*, tocca **Imposta l'indirizzo** e
+scrivilo (per Ollama qualcosa come `http://192.168.1.20:11434/v1`). Poi scegli quello come servizio, con un modello che vede
+le immagini.
 
 ### Cosa fa quando vede un problema
 
-In **Quando vede un problema** (stessa pagina) scegli:
+In **Quando vede un problema** (stessa pagina) scegli cosa fa KlippEye:
 
-- **Fiducia minima dell'IA**: quanto deve essere sicura l'IA online. 70% è un buon inizio. Se ti disturba con problemi
-  dubbi, alzala all'80%. Sopra l'85% può lasciar correre un guasto vero;
-- quali difetti contano: spaghetti, piatto vuoto (il pezzo si è staccato), layer spostati, warping;
-- **Controlli di fila**: quanti giudizi di fila devono essere d'accordo prima di avvisarti;
-- **Metti in pausa da solo** e **Annulla da solo**: all'inizio sono spenti tutti e due. L'IA può sbagliare e una stampa
-  annullata non si riprende, quindi comincia con le sole notifiche e accendi la pausa quando ti fidi. Agiscono sul giudizio
-  dell'IA online.
+- **Solo una notifica** (all'inizio): ti avvisa e la stampa continua.
+- **Pausa automatica**: la stampa si ferma dov'è e ti aspetta.
+- **Pausa e annullamento automatici**: quando tutti e due gli sguardi dicono 90% o più e l'IA riconosce il tipo di guasto, la
+  stampa viene annullata. Altrimenti va in pausa. Una stampa annullata non si riprende.
 
-Prima di mettere in pausa o annullare, l'IA guarda due volte. 40 secondi dopo le si chiede di nuovo su una foto nuova, e
-la stampa si ferma solo se vede di nuovo il problema. Un riflesso o la testina che passa sono spariti nel frattempo; un
-guasto vero è ancora lì.
+L'IA può sbagliare. Comincia con le sole notifiche e accendi la pausa quando ti fidi. Nella stessa pagina:
+
+- **Fiducia minima dell'IA**: da quanti per cento in su la risposta dell'IA online è un problema. *Automatico* è il valore che
+  abbiamo misurato per ogni tipo di servizio: 90% per Gemini Decision, 70% per gli altri. Un numero più alto dà meno falsi
+  allarmi e può lasciar correre un guasto vero;
+- **Difetti da considerare**: *Spaghetti* (filamento sciolto che si ammassa, anche attorno all'ugello) e *Pezzo staccato dal
+  piatto* (si è staccato, spostato o rovesciato);
+- **Controlli di fila**, quando sorveglia il Raspberry: quanti giudizi di fila devono essere d'accordo prima di avvisarti.
+
+Quando sorveglia l'IA online, ti avvisa al primo sguardo che vede un problema. Poi non senti più niente finché cinque sguardi
+di fila non sono andati bene, anche dopo che hai risposto *Falso allarme*: su una stampa che l'IA continua a sbagliare, dai
+un'occhiata tu ogni tanto. Quando è il Raspberry a chiedere, ti avvisa dopo il secondo sguardo.
+
+Prima di una pausa o di un annullamento l'IA guarda sempre due volte. Le si chiede di nuovo su una foto nuova, 20 secondi dopo
+quando sorveglia lei e 40 secondi dopo quando ha chiesto il Raspberry, e la stampa si ferma solo se vede di nuovo il
+problema. Un riflesso o la testina che passa sono spariti nel frattempo; un guasto vero è ancora lì.
 
 - Con un servizio di riserva, la seconda occhiata va all'altro servizio, come secondo parere. Se la sua risposta non si
   legge, si chiede al successivo.
-- Se il secondo parere non vede niente ma il modello locale è sicuro del guasto su quella stessa foto nuova, lo stop resta.
+- Se ha chiesto il Raspberry e il secondo parere non vede niente, ma il modello locale è sicuro del guasto su quella stessa
+  foto nuova, lo stop resta.
 - Se la stampa finisce durante l'attesa, non si ferma niente.
-- Il giudizio «piatto vuoto» (il pezzo si è staccato) è il più facile da sbagliare. Conta solo se l'IA ha visto il pezzo
-  nella foto di prima, lo vede sparito in quella nuova e ne è sicura almeno all'85%.
-- Finché la testina sta davanti al pezzo l'IA non viene interpellata: si aspetta che si sposti, al massimo per 90 secondi.
+- *Pezzo staccato dal piatto* è il giudizio più facile da sbagliare, perché un pezzo che si è staccato e uno che la
+  telecamera non riesce a vedere sembrano uguali. Conta solo dall'85%, su una stampa alta almeno 2 mm e su un pezzo largo
+  almeno 20 mm, con la testina che non lo copre.
+- Finché la testina sta davanti al pezzo l'IA non viene interpellata: si aspetta che si sposti, al massimo 90 secondi quando
+  chiede il Raspberry, e metà del tempo tra due sguardi quando sorveglia l'IA online.
 
 #### Il modello locale da solo
 
 Finché l'IA online risponde, il giudizio del solo modello locale non mette mai in pausa né annulla: ricevi la notifica e la
-stampa continua. Il modello locale giudica da solo in due casi: l'IA online è spenta (*Solo
-il modello locale*), oppure nessun servizio della tua catena può rispondere (niente chiave, limite del giorno finito,
-niente connessione, un modello che non esiste più, due domande fallite di fila). Allora
-tre sguardi «sicuro» di fila valgono come un giudizio, e la pausa e l'annullamento automatici lo trattano come quello
-dell'IA online: agiscono se li hai accesi, altrimenti ti avvisano e basta.
+stampa continua. Il modello locale giudica da solo in due casi: hai scelto *Il Raspberry* e spento *Chiedi all'IA online in
+caso di dubbio*, oppure nessun servizio della tua catena può rispondere (niente chiave, limite del giorno finito, niente
+connessione, un modello che non esiste più, due domande fallite di fila). Allora tre sguardi «sicuro» di fila valgono come un
+giudizio, e la pausa e l'annullamento automatici lo trattano come quello dell'IA online: agiscono se li hai accesi,
+altrimenti ti avvisano e basta.
 
 #### Quando il monitor non vede
 
@@ -419,7 +452,8 @@ risposta chiude l'allarme e aiuta a misurare il monitor.
 
 ### Quanto è attento
 
-**Impostazioni → Monitor IA → Soglie del monitor** comincia con una scelta che regola insieme OpenCV e il modello locale:
+**Impostazioni → Monitor IA → Soglie del monitor** riguarda gli sguardi del Raspberry. Comincia con una scelta che regola
+insieme OpenCV e il modello locale:
 
 - **Pochi falsi allarmi**: solo problemi chiari, un piccolo difetto può essere notato tardi;
 - **Equilibrato** (consigliato): un buon equilibrio tra notare presto i problemi ed evitare i falsi allarmi;
@@ -498,10 +532,10 @@ monitor su quelle stampe e ti dice quanti allarmi all'ora avresti, quanti erano 
 | il modello locale dà voti alti a una stampa riuscita (spaghetti) | segna i suoi allarmi *Falso allarme*: impara la scena; calibra la telecamera così lo spurgo viene nascosto |
 | OpenCV segna 0% con un guasto evidente | normale quando il guasto smette di muoversi: guarda il *massimo* e il riquadro del modello locale, oppure premi *Prova adesso il modello locale* |
 | allarmi quando cambia la luce | sistema l'esposizione della telecamera; attenua un LED troppo forte; lascia il cambio di luce a 30 |
-| l'IA segnala problemi dubbi | alza *Fiducia minima dell'IA* dal 70% all'80% |
-| un guasto vero passa inosservato | calibra la telecamera; in *Soglie del monitor* scegli *Nota di più*; in *Registrazioni* guarda gli allarmi: uno arancione vuol dire che la fiducia era troppo alta |
+| l'IA online segnala problemi dubbi | alza un poco *Fiducia minima dell'IA* rispetto al valore automatico |
+| un guasto vero passa inosservato | fai sorvegliare l'IA online (*Chi sorveglia la stampa*); oppure calibra la telecamera; in *Soglie del monitor* scegli *Nota di più*; in *Registrazioni* guarda gli allarmi: uno arancione vuol dire che la fiducia era troppo alta |
 | la striscia dice «nessuna immagine dalla telecamera» | l'indirizzo dello snapshot non risponde: **Impostazioni → Telecamera → Snapshot → Prova: scatta una foto** |
-| «AI error 429» su un allarme | il servizio online rifiuta altre richieste (il suo limite al minuto o al giorno). Alza *Pausa tra due analisi dell'IA*, spegni *Manda all'IA anche la foto di prima*, aggiungi un servizio di riserva, oppure usa *Solo il modello locale* |
+| «AI error 429» su un allarme | il servizio online rifiuta altre richieste (il suo limite al minuto o al giorno). Aggiungi un servizio di riserva, oppure fallo guardare meno spesso: *Ogni quanto guarda l'IA online* quando sorveglia lei, *Pausa tra due analisi dell'IA* quando sorveglia il Raspberry |
 | il monitor non chiama mai l'IA | controlla la chiave e il modello; controlla che OpenCV sia installato (`sudo apt install python3-opencv`) e che *Monitor attivo* sia acceso |
 
 ## 6. Le notifiche sul telefono
@@ -657,9 +691,9 @@ esce:
 
 | Cosa | Dove va | Quando |
 |---|---|---|
-| la foto di un allarme (e quella di un minuto prima, se *Manda all'IA anche la foto di prima* è acceso), con il nome del file, l'avanzamento, la temperatura dell'ugello e quello che ha visto il Raspberry | il servizio di IA online che hai scelto | solo con *IA online e modello locale*, per un allarme e per il secondo sguardo prima di mettere in pausa o annullare. Con *Solo il modello locale*, mai |
+| una foto della telecamera con una domanda fissa, uguale per tutti (niente nome del file, nessun dato della stampante) | il servizio di IA online che hai scelto | quando sorveglia *L'IA online*: a ogni sguardo, per tutta la stampa. Quando sorveglia *Il Raspberry*: solo quando ha un dubbio, e per il secondo sguardo. Mai con *Chiedi all'IA online in caso di dubbio* spento |
 | la fine di un log, o di tutti | il servizio di IA scelto per i log | solo quando premi **Analisi errori e suggerimenti** in Sistema |
-| il testo di ogni notifica, con una foto della telecamera | Telegram, Discord, Pushover, o il server della tua e-mail | con ogni notifica, anche quella di prova, se hai impostato il servizio. Anche con *Solo il modello locale* |
+| il testo di ogni notifica, con una foto della telecamera | Telegram, Discord, Pushover, o il server della tua e-mail | con ogni notifica, anche quella di prova, se hai impostato il servizio, chiunque sorvegli la stampa |
 | il testo di una notifica (nome del file, avanzamento, messaggio di errore di Klipper) e l'indirizzo della dashboard, se ne hai scritto uno per il tocco | ntfy.sh, o il server ntfy che imposti | con ogni notifica, se ntfy è acceso. Chi conosce il tuo indirizzo privato può leggerle |
 | il testo di una notifica, senza foto | il tuo server Gotify | con ogni notifica, se l'hai impostato |
 | il testo di una notifica, senza foto | Firebase (Google) | solo se Firebase è impostato per l'app (vedi [Una tua versione dell'app Android](#una-tua-versione-dellapp-android)) |
@@ -736,8 +770,9 @@ copia di sicurezza.
 **Serve internet?** Per installare e aggiornare sì. La dashboard, la telecamera e l'IA locale funzionano anche senza. Le
 notifiche e l'IA online ne hanno bisogno.
 
-**Manda da qualche parte le foto delle mie stampe?** All'IA online che scegli vanno solo le foto di un allarme, e nessuna
-con *Solo il modello locale*. Se imposti le notifiche Telegram, Discord, Pushover o e-mail, ognuna porta una foto della
+**Manda da qualche parte le foto delle mie stampe?** A un'IA online, solo se dai a KlippEye una chiave per usarla: una foto
+quando il Raspberry ha un dubbio, oppure una al minuto se fai sorvegliare la stampa all'IA online. Con *Il Raspberry* scelto e
+*Chiedi all'IA online in caso di dubbio* spento, nessuna. Se imposti le notifiche Telegram, Discord, Pushover o e-mail, ognuna porta una foto della
 telecamera. L'elenco completo è in [10](#cosa-esce-dal-raspberry).
 
 **È gratis?** Sì, KlippEye è software libero. I servizi di IA online hanno piani gratuiti con un limite al giorno; quelli a

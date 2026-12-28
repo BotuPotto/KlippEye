@@ -3400,7 +3400,7 @@
  "Loose filament that piles up, also around the nozzle": "松散堆积的耗材，也包括喷嘴周围",
  "No AI key: only the Raspberry watches. Groq and Google Gemini have a free key.": "没有 AI 密钥：只由 Raspberry 监视。Groq 和 Google Gemini 提供免费密钥。",
  "No problem seen": "未发现问题",
- "On: a picture goes to the online AI only when the Raspberry sees something odd, and the AI decides. Off: no picture leaves the Raspberry and the local model judges alone: after three sure looks in a row it proposes a pause.": "开启：只有当 Raspberry 看到异常时才把图片发给在线 AI，由 AI 决定。关闭：图片不会离开 Raspberry，由本地模型单独判断：连续三次确定后，它会建议暂停。",
+ "On: a picture goes to the online AI only when the Raspberry sees something odd, and the AI decides. Off: no picture goes to an online AI and the local model judges alone: after three sure looks in a row it proposes a pause.": "开启：只有当 Raspberry 看到异常时才把图片发给在线 AI，由 AI 决定。关闭：不会把图片发给在线 AI，由本地模型单独判断：连续三次确定后，它会建议暂停。",
  "Only a notification": "仅通知",
  "Part off the bed": "零件脱离热床",
  "Service": "服务",
@@ -3437,5 +3437,6 @@
  "the answer could not be read": "无法读取回答",
  "last at {time}": "最近一次 {time}",
  "watching online": "在线监视中",
- "{action} proposed, not confirmed": "建议 {action}，未确认"
+ "{action} proposed, not confirmed": "建议 {action}，未确认",
+ "On a problem: {action}": "出现问题时：{action}"
 }
