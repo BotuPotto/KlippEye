@@ -104,7 +104,7 @@ def main():
                     P.ctx.add_init_script("try { localStorage.setItem('ke_lang', %s); localStorage.setItem('ke_layout', %s); } catch (e) {}"
                                           % (json.dumps(lang), json.dumps(json.dumps({"look": look, "mode": mode, "collapsed": {}, "devices": {}}))))
                     P.goto("home", 1500)
-                    P.pg.evaluate("() => { const b = [...document.querySelectorAll('button[aria-label]')].find((x) => /settings|impostazioni|einstellungen|ajustes|réglages|ustawienia|configura|настрой|налашт|设置/i.test(x.getAttribute('aria-label'))); b && b.click(); }")
+                    P.pg.locator(".header-btn--menu").first.click()
                     P.pg.wait_for_selector(".drawer", timeout=5000); P.settle(500)
                     for page in PAGES:
                         try:
@@ -117,7 +117,8 @@ def main():
                         problems = P.pg.evaluate(AUDIT_JS)
                         english = []
                         if lang not in ("en",):
-                            english = P.pg.evaluate("""(lang) => [...document.querySelectorAll('.drawer *')].filter((e) => [...e.childNodes].some((n) => n.nodeType === 3 && /\\b(the|and|with|when|this|your|not|of|is|are)\\b/.test(n.textContent)) && !e.closest('code, pre, .cm-editor, input, textarea')).map((e) => e.innerText.trim().slice(0, 100)).slice(0, 10)""", lang)
+                            words = "the|and|with|when|this|your|not|are" + ("" if lang == "nl" else "|of|is")   # «of» and «is» are Dutch too
+                            english = P.pg.evaluate("""(words) => [...document.querySelectorAll('.drawer *')].filter((e) => e.checkVisibility() && [...e.childNodes].some((n) => n.nodeType === 3 && new RegExp(`(?<!\\\\p{L})(${words})(?!\\\\p{L})`, "u").test(n.textContent)) && !e.closest('code, pre, .cm-editor, input, textarea')).map((e) => e.innerText.trim().slice(0, 100)).slice(0, 10)""", words)
                         problems += [{"kind": "english-text", "text": t, "detail": ""} for t in english]
                         if problems:
                             report.setdefault(combo, {})[page] = problems
