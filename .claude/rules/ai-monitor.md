@@ -170,7 +170,8 @@ question (Gemma filled it in wrongly: the keys are listed in words), a rise from
 - Gemini Decision (`DECISION_MODEL`, `gemini-decision-2`) is the default of a Google key for the monitor, and answers
   nothing but this question: the logs use `gemini-3.8-flash`. One look is 1,406 tokens and about a second.
 - Ollama and LM Studio go through «custom» (`/v1/chat/completions`). `extras` (JSON mode, no thinking) are tried again
-  without when the server refuses them. Ollama's context size is set in its Modelfile, not in the request.
+  without when the server refuses them. Ollama's context size is set in its Modelfile, not in the request. Tried with
+  Ollama 0.40.26 and `qwen3.5:4b` (28 Dec 2026): it takes the request as it is and answers without thinking first.
 - `room` in `PROVIDERS` is what is added to the answer's tokens for models that think first: 3000, but 2000 for Fireworks
   (it refuses over 4096 without a stream) and 0 for Groq (its free plan counts the room asked) and «custom».
 - Models retire: check the provider's page before trusting a name in `PROVIDERS`.

@@ -98,8 +98,10 @@ The optional tasks of `plans/2026-12-01-missing-features.md`:
   whether a swipe can start on the Home camera (an iframe takes the touch), the 3D view of a large G-code file, scrolling
   on a slow phone with the textures of the Layer and Alloy looks.
 - An iPhone; a screen reader (TalkBack included); the disabled main button in the soft look.
-- The online AI watching a real print (1.207.0): tried with pretend services. Its question was tried with the real Gemini
-  Decision 2 on the owner's judged prints and with open models on a computer, not through Ollama or LM Studio.
+- The online AI watching a real print (1.207.0). On the simulated printer, with the real Klipper and Moonraker, it was tried
+  with a pretend service (the notice, the second look, the automatic pause and cancel, the Raspberry taking over when the
+  service stops) and with Qwen3.5-4B on Ollama (the notice and the second look). Its question was tried with the real Gemini
+  Decision 2 on the owner's judged prints and with open models on a computer, not through LM Studio.
 - Services: Home Assistant itself (a real mosquitto broker was used); real answers of the other AI services; real Telegram,
   Discord, Pushover, Gotify and encrypted e-mail (only stand-ins).
 

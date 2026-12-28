@@ -394,6 +394,9 @@ nessuna foto esce dalla tua rete. In *Altri servizi* cerca *Other (OpenAI-compat
 scrivilo (per Ollama qualcosa come `http://192.168.1.20:11434/v1`). Poi scegli quello come servizio, con un modello che vede
 le immagini.
 
+Qwen3.5 4B (`qwen3.5:4b` in Ollama, circa 3 GB) è stato provato e funziona. Senza scheda grafica gli serve circa mezzo minuto
+per foto. Ollama risponde solo al computer su cui gira, finché non lo avvii con `OLLAMA_HOST=0.0.0.0`.
+
 ### Cosa fa quando vede un problema
 
 In **Quando vede un problema** (stessa pagina) scegli cosa fa KlippEye:

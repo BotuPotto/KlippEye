@@ -379,6 +379,9 @@ A program that runs AI models on a computer of your network, such as Ollama or L
 leaves your network. Under *More services* find *Other (OpenAI-compatible)*, tap **Set the address** and type it (for
 Ollama something like `http://192.168.1.20:11434/v1`). Then choose it as the service, with a model that sees pictures.
 
+Qwen3.5 4B (`qwen3.5:4b` in Ollama, about 3 GB) was tried and works. With no graphics card a picture takes it about half a
+minute. Ollama answers only the computer it runs on until it is started with `OLLAMA_HOST=0.0.0.0`.
+
 ### What happens when it sees a problem
 
 Under **When it sees a problem** (same page) you choose what KlippEye does:
