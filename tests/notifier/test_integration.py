@@ -340,4 +340,5 @@ vn.http_json, vn.time = _real_http, _real_time
 
 print("\nFAILED: %d %s" % (len(FAILS), FAILS) if FAILS else "\nALL PASS")
 sys.stdout.flush()   # os._exit skips the flush: piped (CI), the PASS / FAIL lines were lost and only the exit code was left
+mock.stop()   # ... and atexit: the mock stayed on, and the next run on this computer talked to the old one
 os._exit(1 if FAILS else 0)

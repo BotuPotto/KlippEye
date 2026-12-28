@@ -176,12 +176,16 @@ CANCEL_FROM = 90   # from this probability a failure of a known kind is a CANCEL
 
 
 def build_ai_prompt(language="en"):
-    """The question for a chat model; its sentence comes back in `language`."""
+    """The question for a chat model. 1.207.1: it looks and judges in English, where a small model is right more often, and
+    puts its sentence in `language` at the end."""
+    name = LANGUAGE_NAMES.get(language, "English")
+    translated = name != "English"
     return (VIEW + "Is the print failing?\n\nFailing: " + FAILING + "\nNot failing: " + GOING_WELL
-            + "\n\nAnswer ONLY with a JSON object with these three keys:\n"
-            + '"seen": one short sentence in ' + LANGUAGE_NAMES.get(language, "English") + ", what is on the bed and around the nozzle;\n"
+            + "\n\nAnswer ONLY with a JSON object with these " + ("four" if translated else "three") + " keys:\n"
+            + '"seen": one short sentence in English, what is on the bed and around the nozzle;\n'
             + '"kind": one word among fine, tangle, detached, blob, unclear;\n'
-            + '"failing": a number from 0 to 100, how likely the print is failing.')
+            + '"failing": a number from 0 to 100, how likely the print is failing'
+            + (';\n"translation": the sentence of "seen" in ' + name + "." if translated else "."))
 
 
 def read_look(text):
@@ -195,7 +199,7 @@ def read_look(text):
         failing *= 100   # 0.95 is 95%
     if not 0 <= failing <= 100:
         return None
-    return {"kind": str(data.get("kind") or "").strip().lower(), "failing": failing, "seen": str(data.get("seen") or "").strip()}
+    return {"kind": str(data.get("kind") or "").strip().lower(), "failing": failing, "seen": str(data.get("translation") or data.get("seen") or "").strip()}
 
 
 def kind_text(kind, language="en"):
