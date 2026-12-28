@@ -170,7 +170,7 @@ def replay_session(folder, session, settings, masks=None):
                                                    monitor_core.OPENCV_WIDTH // 2, monitor_core.OPENCV_HEIGHT // 2)
             zone = zone_cache[key]
             zoned += 1
-        _, triggered = judge.judge(frame, raw, t, ignore, zone)
+        _, triggered = judge.judge(frame, t, ignore, zone)
         spent += time.perf_counter() - started
         judged += 1
         if triggered:

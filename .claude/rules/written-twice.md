@@ -1,6 +1,5 @@
 ---
 paths:
-  - "backend/ai_verdict.py"
   - "backend/camera_calibration.py"
   - "backend/camera_snapshot.py"
   - "backend/klippeye_backend.py"
@@ -37,7 +36,6 @@ commit. The last column is the test that compares them; where it is empty, nothi
 
 | One side | The other | What | Compared by |
 |---|---|---|---|
-| `normalize_action` in `backend/ai_verdict.py` | `Watcher._level` in `notifier/klippeye_notifier.py` | the first word of a verdict is its action | |
 | `backend/printer_lights.py` | `deriveParts` in `13-capabilities.js`; `detectLights`, `resolveLightItem`, `lightCommands`, `lightIsOn` in `16a-printer-functions.js` | which lights the printer has, their commands, whether they are on | |
 | `gcode_name` in `backend/printer_lights.py` | `gcodeName` in `13-capabilities.js` | the word Klipper knows a section by | |
 | `backend/camera_snapshot.py` | `defaultSnapshot` in `16-settings.js` | the address of the single photo | `tests/backend/test_services.py` |

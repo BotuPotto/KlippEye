@@ -1,5 +1,6 @@
-"""The AI monitor's pure rules: the boxes of the views, the prompt, how the verdict is read, downgraded and confirmed.
+"""The AI monitor's pure rules: the boxes of the views, the question, how the answer is read, judged and confirmed.
 Moved out of klippeye_backend.py (1.196.3) as they were; no Flask, no module state."""
+import json
 import re
 
 from printers_peek import print_fraction
@@ -65,7 +66,7 @@ def started_by_progress(progress, file_progress, minimum):
     return progress >= minimum / 100.0 or file_progress >= minimum / 200.0
 
 
-EMPTY_BED_MIN_CONFIDENCE = 85   # 1.121: «empty bed» needs this much at least, whatever the threshold of the other defects
+EMPTY_BED_MIN_CONFIDENCE = 85   # 1.121: a detached part needs this much at least, whatever the threshold of the other defects
 EMPTY_BED_SMALL_MM = 20.0       # 1.121: a part whose longest side is shorter than this is too small to be judged missing
 
 
@@ -82,89 +83,31 @@ def largest_side(objects):
     return best
 
 
-def empty_bed_doubt(z, with_reference, side, confidence, language="en", hidden=False):
-    """Why «empty bed» is not trusted for this answer, or None when it is (1.121, before only the height counted).
-    A part that came off and a part the camera cannot see look the same on ONE picture: the AI must see it gone, so
-    the earlier picture is needed. A low or small part is hard to see at all; and the AI must be quite sure."""
+def detached_doubt(z, side, failing, language="en", hidden=False):
+    """Why a «detached part» is not trusted for this answer, or None when it is (1.121, before only the height counted):
+    a part that came off and a part the camera cannot see look the same."""
     if hidden:
-        return bt("The print head covers the part in this picture: «empty bed» is not trusted.", language)
+        return bt("The print head covers the part in this picture: «detached part» is not trusted.", language)
     if z is not None and z < EMPTY_BED_MIN_Z:
-        return bt("The print is still lower than {height} mm: the camera can hardly see it, «empty bed» is not trusted.", language, height="%g" % EMPTY_BED_MIN_Z)
-    if not with_reference:
-        return bt("With one picture the AI cannot tell a part that came off from one it cannot see: «empty bed» is not trusted.", language)
+        return bt("The print is still lower than {height} mm: the camera can hardly see it, «detached part» is not trusted.", language, height="%g" % EMPTY_BED_MIN_Z)
     if side is not None and side < EMPTY_BED_SMALL_MM:
-        return bt("The part is smaller than {size} mm: too small for the camera to say it is gone, «empty bed» is not trusted.", language, size="%g" % EMPTY_BED_SMALL_MM)
-    if not isinstance(confidence, (int, float)) or isinstance(confidence, bool) or confidence < EMPTY_BED_MIN_CONFIDENCE:
-        return bt("The AI is not sure enough of an empty bed (it needs {threshold}%).", language, threshold=EMPTY_BED_MIN_CONFIDENCE)
+        return bt("The part is smaller than {size} mm: too small for the camera to say it is gone, «detached part» is not trusted.", language, size="%g" % EMPTY_BED_SMALL_MM)
+    if failing < EMPTY_BED_MIN_CONFIDENCE:
+        return bt("The AI is not sure enough that the part came off (it needs {threshold}%).", language, threshold=EMPTY_BED_MIN_CONFIDENCE)
     return None
 
 
-def distrust_empty_bed(parsed, minimum, language="en", z=None, with_reference=True, side=None, hidden=False):
-    """«Empty bed» is the most frequent false alarm: a first layer or a flat part is a film the camera hardly sees, a small
-    or far part is a few pixels, the print head hides it... and the AI took it for an empty bed (1.102: a false CANCEL at
-    76% of a 0.2 mm print). When empty_bed_doubt has a reason, the defect is set to not detected (`distrusted`), and a stop
-    that rested on it alone becomes CONTINUE. The other defects stay as they are. -> (verdict, changed)"""
-    if not isinstance(parsed, dict):
-        return parsed, False
-    empty = parsed.get("empty_bed")
-    if not (isinstance(empty, dict) and empty.get("detected") is True):
-        return parsed, False
-    reason = empty_bed_doubt(z, with_reference, side, empty.get("confidence"), language, hidden)
-    if reason is None:
-        return parsed, False
-    out = dict(parsed, empty_bed=dict(empty, detected=False, distrusted=True, why_distrusted=reason))
-    action = normalize_action(parsed.get("action"))
-    others = [v for k, v in out.items() if k in AI_DEFECT_KEYS and isinstance(v, dict) and v.get("detected") is True
-              and isinstance(v.get("confidence"), (int, float)) and v.get("confidence") >= minimum]
-    if action in ("PAUSE", "CANCEL") and not others:
-        out["original_action"] = out.get("original_action") or action
-        out["action"] = "CONTINUE"
-        out["summary"] = reason + " " + str(parsed.get("summary", ""))
-    return out, True
-
-
-def part_hint(objects, z, picture_places=None):
-    """One line for the AI about the part (1.121): how many objects, how big, how tall now, and where they are in the
-    picture when the camera is calibrated. Without it the AI judged «empty bed» without knowing what to look for."""
-    side = largest_side(objects)
-    parts = []
-    if objects and side is not None:
-        parts.append("%d object(s) on the bed, the biggest about %.0f mm across" % (len(objects), side))
-    if z is not None:
-        parts.append("printed up to about %.1f mm high now" % z)
-    if not parts:
-        return ""
-    text = "THE PART: " + "; ".join(parts) + "."
-    if picture_places:
-        names = []
-        for u, v in picture_places[:4]:
-            across = "left" if u < 0.36 else "right" if u > 0.64 else "middle"
-            down = "top" if v < 0.36 else "bottom" if v > 0.64 else "middle"
-            names.append("the %s %s" % (down, across) if across != down else "the middle")
-        text += " In the picture it should be in " + ", ".join(dict.fromkeys(names)) + " (from the camera calibration)."
-    if side is not None and side < EMPTY_BED_SMALL_MM or (z is not None and z < 5):
-        text += " It is small or low: it may be only a few pixels, or hidden by the print head."
-    return text
-
-
-def confirm_stop(first, second, language="en"):
-    """A stop proposed by the AI holds only if a second look, AI_CONFIRM_DELAY_S later on a new picture, proposes a stop
+def confirm_stop(first, second, language="en", seconds=AI_CONFIRM_DELAY_S):
+    """A stop proposed by the AI holds only if a second look, `seconds` later on a new picture, proposes a stop
     too (1.102): a real failure stays (spaghetti grows, a part stays off the bed), a reflection, a shadow or the head
     passing over do not. `second` None: the second look could not be made (an error of the service): the first stands,
     so a real failure is never let go for that; a CANCEL becomes PAUSE (1.198.9: nobody looked at it twice). -> the verdict that counts."""
     if second is None:
-        out = dict(first, confirmed=None)
-        if normalize_action(first.get("action")) == "CANCEL":
-            out["action"] = "PAUSE"
-        return out
-    if normalize_action(second.get("action")) in ("PAUSE", "CANCEL"):
-        out = dict(first, confirmed=True)
-        if normalize_action(second.get("action")) == "PAUSE" and normalize_action(first.get("action")) == "CANCEL":
-            out["action"] = "PAUSE"  # the milder of the two
-        return out
-    out = dict(first, confirmed=False, original_action=first.get("original_action") or normalize_action(first.get("action")), action="CONTINUE")
-    out["summary"] = bt("Not confirmed: {seconds} s later, on a new picture, the AI sees no problem.", language, seconds=AI_CONFIRM_DELAY_S) + " " + str(second.get("summary") or "")
-    return out
+        return dict(first, confirmed=None, action="PAUSE")
+    if second["action"] != "CONTINUE":   # the milder of the two
+        return dict(first, confirmed=True, action="CANCEL" if first["action"] == second["action"] == "CANCEL" else "PAUSE")
+    return dict(first, confirmed=False, original_action=first["action"], action="CONTINUE",
+                summary=bt("Not confirmed: {seconds} s later, on a new picture, the AI sees no problem.", language, seconds=seconds) + " " + second["summary"])
 
 
 def progress_pair(status, metadata=None):
@@ -207,84 +150,71 @@ def real_print_check(status, min_progress, hotend_tol, warmup, metadata=None):
     return started, reasons
 
 
-AI_DEFECT_KEYS = ("spaghetti", "empty_bed", "layer_shift", "warping")
+# 1.207.0: one question for every service, about one picture. The words were measured on judged pictures of several
+# printers (.claude/rules/ai-monitor.md has the numbers): measure again before changing them.
+VIEW = "This is the view of a camera watching a 3D printer. "
+FAILING = ("filament tangled like spaghetti, loose strands in the air or piled on the bed or on the part, a nest or a blob "
+           "around the nozzle, or the part torn off the bed.")
+GOING_WELL = ("the print is going well, or nothing is printed yet. These are normal: the print head with its fan, wires and "
+              "tubes, the gantry, a skirt, a brim, a purge line, supports, visible infill, thin hairs, reflections, objects "
+              "around the printer.")
+# the same question for a Gemini Decision model, which answers with probabilities instead of words
+DECISION_QUESTIONS = {
+    "failing": {"type": "noul", "instructions": VIEW + "Is the print failing?", "criteria": {
+        "true_description": FAILING[0].upper() + FAILING[1:], "false_description": GOING_WELL[0].upper() + GOING_WELL[1:]}},
+    "kind": {"type": "choice", "instructions": VIEW + "What does it show?", "criteria": {
+        "fine": "A print going well, or an empty bed.",
+        "tangle": "Filament tangled like spaghetti, loose strands in the air or piled on the bed or on the part.",
+        "detached": "The part torn off the bed, moved or fallen over.",
+        "blob": "A nest or a blob of plastic around the nozzle.",
+        "unclear": "A view too dark, blurred or covered to tell."}},
+}
+# what a kind of failure is among the defects of the settings («Defects to consider»); «unclear», or a word of the
+# service's own, counts with the commonest one
+DEFECTS = {"tangle": "spaghetti", "blob": "spaghetti", "detached": "empty_bed"}
+CANCEL_FROM = 90   # from this probability a failure of a known kind is a CANCEL, below it a PAUSE
 
 
-def normalize_action(value):
-    """The AI's advice as CONTINUE / PAUSE / CANCEL; "" when there is none."""
-    text = str(value or "").upper()
-    # 1.198.22: PAUSE spelled out on both sides («PAUSED» counts; an Italian «PAUSA» or «PAUSING» is no action, 1.198.5).
-    # 1.198.9: written twice: Watcher._level in notifier/klippeye_notifier.py reads the first word the same way.
-    # 1.149.0: the first word only: a copied template («CONTINUE|PAUSE|CANCEL») or a negation («PAUSE (do not cancel)») is no stop
-    word = re.match(r"\W*(CANCEL|PAUSE|CONTIN)", text)
-    if word:
-        return {"CANCEL": "CANCEL", "PAUSE": "PAUSE"}.get(word.group(1), "CONTINUE")
-    return "CONTINUE" if text.strip() else ""
+def build_ai_prompt(language="en"):
+    """The question for a chat model; its sentence comes back in `language`."""
+    return (VIEW + "Is the print failing?\n\nFailing: " + FAILING + "\nNot failing: " + GOING_WELL
+            + "\n\nAnswer ONLY with a JSON object with these three keys:\n"
+            + '"seen": one short sentence in ' + LANGUAGE_NAMES.get(language, "English") + ", what is on the bed and around the nozzle;\n"
+            + '"kind": one word among fine, tangle, detached, blob, unclear;\n'
+            + '"failing": a number from 0 to 100, how likely the print is failing.')
 
 
-def build_ai_prompt(score, state, filename, progress, hotend, ref_age=None, language="en", local=None, part=""):
-    """The text for the AI: neutral (it does not say "it is spaghetti"), it explains what the camera sees, what a defect is
-    and what is not, and asks to describe before deciding. The free texts come back in `language`. `local` (1.106): the
-    local model's rating and why the AI is asked ({"score": %, "why": "motion+local" | "local_sure" | "local_doubt"}).
-    `part` (1.121): the line of part_hint about the size and the place of the part."""
-    if local and local.get("score") is not None and local.get("why") in ("local_sure", "local_doubt"):
-        noticed = ("A small image model on the printer rates this picture %.0f%% likely to show a failed print (it can be wrong both ways). "
-                   "We do NOT know whether there is a problem." % local["score"])
-    else:
-        noticed = ("The local check noticed a change that stays in the picture (score %s%%), but it is usually harmless: print head, the part growing, "
-                   "shadows, reflections. We do NOT know whether there is a problem." % score)
-        if local and local.get("score") is not None:
-            noticed += " A small image model on the printer rates the picture %.0f%% likely to show a failed print (it can be wrong both ways)." % local["score"]
-    pictures = ("I am sending TWO pictures: the first is BEFORE (about %d seconds ago), the second is NOW. Compare them: what counts is what changed and stays." % (ref_age or 0)
-                if ref_age is not None else "I am sending ONE picture (now).")
-    return f"""You are watching a 3D print (a Klipper printer). The camera is fixed: the print head, its cables and parts of the gantry may appear in the picture.
-
-{noticed}
-
-{pictures}
-
-TELEMETRY: state {state}; file {filename}; progress {progress:.1f}%; nozzle {hotend:.0f} C.
-{part}
-
-REAL PROBLEMS (only if you see them clearly):
-- spaghetti: tangled filament or filament detached from the part, strands in the air, a nest on the bed or around the nozzle;
-- part detached from the bed, moved or fallen;
-- layer shift (the part has a sharp sideways step);
-- obvious warping (corners lifted from the bed);
-- empty bed (the part came off): ONLY when the part is clearly visible in the BEFORE picture and missing or moved in the NOW picture. A part you cannot see is NOT an empty bed: it may be small, low, far, out of the picture or behind the print head. With one picture, never report an empty bed.
-
-NOT PROBLEMS: the print head and its wiring, the gantry, skirt, brim and purge line, supports, visible infill, the part rising layer after layer, reflections, shadows, thin hairs (stringing).
-
-How to proceed: 1) describe in one sentence what you see; 2) report a defect only if it is obvious; when in doubt the answer is CONTINUE. Confidence is the probability in % that the defect is real: below 50 if you are not sure.
-
-Write "observation", "note" and "summary" in {LANGUAGE_NAMES.get(language, "English")}; keep the keys and the action words in English.
-
-Answer ONLY with valid JSON:
-{{
-  "observation": "what you see, one sentence",
-  "spaghetti": {{"detected": true/false, "confidence": 0-100, "note": "detail"}},
-  "empty_bed": {{"detected": true/false, "confidence": 0-100}},
-  "layer_shift": {{"detected": true/false, "confidence": 0-100}},
-  "warping": {{"detected": true/false, "confidence": 0-100}},
-  "action": "CONTINUE|PAUSE|CANCEL",
-  "summary": "short sentence, at most 20 words"
-}}
-"""
+def read_look(text):
+    """A chat model's answer to build_ai_prompt -> {"kind", "failing" (0-100), "seen"}, or None when it cannot be read."""
+    try:
+        data = json.loads(re.findall(r"\{[^{}]*\}", text)[-1])   # the last object: some think aloud first, or put it between ```
+        failing = float(str(data["failing"]).strip(" %"))
+    except (IndexError, KeyError, TypeError, ValueError):
+        return None
+    if 0 < failing < 1:
+        failing *= 100   # 0.95 is 95%
+    if not 0 <= failing <= 100:
+        return None
+    return {"kind": str(data.get("kind") or "").strip().lower(), "failing": failing, "seen": str(data.get("seen") or "").strip()}
 
 
-def apply_min_confidence(parsed, minimum, language="en"):
-    """If the AI suggests PAUSE/CANCEL but no defect has the minimum confidence, the verdict becomes CONTINUE (the original
-    stays written in "original_action"). -> (verdict, downgraded)"""
-    action = normalize_action(parsed.get("action"))
-    if minimum <= 0 or action not in ("PAUSE", "CANCEL"):
-        return parsed, False
-    defects = [v for k, v in parsed.items() if k in AI_DEFECT_KEYS and isinstance(v, dict)]
-    for d in defects:
-        confidence = d.get("confidence")
-        if d.get("detected") is True and isinstance(confidence, (int, float)) and not isinstance(confidence, bool) and confidence >= minimum:
-            return parsed, False
-    out = dict(parsed)
-    out["original_action"] = action
-    out["action"] = "CONTINUE"
-    out["summary"] = bt("No defect is sure enough (threshold {threshold}%).", language, threshold=minimum) + " " + str(parsed.get("summary", ""))
-    return out, True
+def kind_text(kind, language="en"):
+    """What a look saw, for a service that answers without words."""
+    return {"fine": bt("The print looks fine.", language),
+            "tangle": bt("The filament looks tangled, like spaghetti.", language),
+            "detached": bt("The part looks torn off the bed, moved or fallen over.", language),
+            "blob": bt("There is a nest or a blob of plastic around the nozzle.", language)}.get(kind) or bt("Something looks wrong with the print.", language)
+
+
+def verdict_of(look, minimum, language="en", z=None, side=None, hidden=False):
+    """One look -> the verdict the notifier and the dashboard read. The action comes from the probability, never from the
+    service: from `minimum` % on it is a stop. A detached part the camera could not have seen well is not (detached_doubt)."""
+    kind, failing = look["kind"], int(round(look["failing"]))
+    stop, defect = failing >= minimum, DEFECTS.get(kind, "spaghetti")
+    action = "CONTINUE" if not stop else "CANCEL" if failing >= CANCEL_FROM and kind in DEFECTS else "PAUSE"
+    summary = look["seen"] or kind_text(kind if stop else "fine", language)
+    verdict = {"action": action, "failing": failing, "kind": kind, "summary": summary, defect: {"detected": stop, "confidence": failing}}
+    doubt = detached_doubt(z, side, failing, language, hidden) if stop and defect == "empty_bed" else None
+    if doubt:
+        verdict.update(action="CONTINUE", original_action=action, summary=doubt + " " + summary, empty_bed={"detected": False, "confidence": failing})
+    return verdict

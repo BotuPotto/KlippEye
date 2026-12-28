@@ -193,7 +193,7 @@ def monitor_cost(repo, rounds=12):
         raw = encoded.tobytes()
         started = time.perf_counter()  # as the monitor does: decode the camera's picture, then judge it
         decoded = cv2.imdecode(np.frombuffer(raw, np.uint8), cv2.IMREAD_COLOR)
-        judge.judge(decoded, raw, now + i * judge.check_interval)
+        judge.judge(decoded, now + i * judge.check_interval)
         spent.append((time.perf_counter() - started) * 1000)
     spent = sorted(spent[2:]) or spent  # the first ones warm up
     per_check = spent[len(spent) // 2]

@@ -114,7 +114,7 @@ def api_alert_history():
 
 @bp.route("/api/print/alerts/image/<name>", methods=["GET"])
 def api_alert_image(name):
-    if not re.fullmatch(r"\d{8}-\d{6}-(now|before)\.jpg", name):
+    if not re.fullmatch(r"\d{8}-\d{6}-now\.jpg", name):
         return jsonify({"ok": False, "error": "invalid name"}), 404
     path = os.path.join(monitor.ALERT_HISTORY_DIR, name)
     if not os.path.isfile(path):
@@ -135,6 +135,7 @@ def last_analysis_payload():
         "progress": la.get("progress"),
         "filename": la.get("filename"),
         "analysis": la.get("analysis"),
+        "look": la.get("look"),   # 1.207.0: the online AI watches: 1 = the first look (told, never acted on), 2 = looked at twice
         "min_confidence": la.get("min_confidence"),
         "raw": (la.get("raw") or "")[:1000],
         "alert_id": la.get("alert_id"),

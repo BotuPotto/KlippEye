@@ -530,7 +530,7 @@ def run_masks(masks, failure_from=None):
         if now < judge.cooldown_until:
             continue
         ignore = _mm.mask(_core.cv2, _core.np, MCAM, SET_SHAPE, [before, after], 540, 360) if masks else None
-        _, trig = judge.judge(render_machine(before, failure_from is not None and i >= failure_from), b"", now, ignore)
+        _, trig = judge.judge(render_machine(before, failure_from is not None and i >= failure_from), now, ignore)
         if trig:
             alarms.append(i)
     return alarms, judge
@@ -652,7 +652,7 @@ for _i in range(60):
     _ign = _core.np.zeros((360, 540), _core.np.uint8)
     if _i % 2:
         _core.cv2.rectangle(_ign, (110, 70), (240, 190), 255, -1)   # every other check the toolhead covers it
-    if _i * 3.0 >= _jb.cooldown_until and _jb.judge(_img, b"", _i * 3.0, _ign)[1]:
+    if _i * 3.0 >= _jb.cooldown_until and _jb.judge(_img, _i * 3.0, _ign)[1]:
         _hit.append(_i)
 check("a failure covered by the toolhead every other check is still caught", _hit and 30 < _hit[0] <= 36, _hit)
 
@@ -691,7 +691,7 @@ def run_zone(use_zone, failure_from=None):
             continue
         ignore = _mm.mask(_core.cv2, _core.np, MCAM, SET_SHAPE, [before, after], 540, 360)
         zone = _pz.masks(_core.cv2, _core.np, MCAM, _OBJ, before[2], [0, 0], [350, 350], 540, 360) if use_zone else None
-        if judge.judge(render_print(before, height, failure_from is not None and i >= failure_from), b"", now, ignore, zone)[1]:
+        if judge.judge(render_print(before, height, failure_from is not None and i >= failure_from), now, ignore, zone)[1]:
             alarms.append(i)
     return alarms
 
@@ -737,7 +737,7 @@ def run_inside(inside, string_from=None):
             continue
         ignore = _mm.mask(_core.cv2, _core.np, MCAM, SET_SHAPE, [before, after], 540, 360)
         zone = _pz.masks(_core.cv2, _core.np, MCAM, _WOBJ, before[2], [0, 0], [350, 350], 540, 360)
-        if judge.judge(render_string(before, height, string_from is not None and i >= string_from), b"", now, ignore, zone)[1]:
+        if judge.judge(render_string(before, height, string_from is not None and i >= string_from), now, ignore, zone)[1]:
             alarms.append(i)
     return alarms
 

@@ -628,9 +628,8 @@ def _git_info():
     return value
 # === end BASE ==========================================================================================================
 
-# The pictures sent to the AI: 1080x720, JPEG quality 85 (enough detail of the bed, a small upload).
-AI_IMAGE_WIDTH = 1080
-AI_IMAGE_HEIGHT = 720
+# The pictures sent to the AI: at most 1080 pixels on the longer side, JPEG quality 85 (enough detail of the bed, a small upload).
+AI_IMAGE_SIDE = 1080
 AI_IMAGE_QUALITY = 85
 
 FRONTEND_PATH = os.path.join(REPO_DIR, "frontend", "klippeye_frontend.html")

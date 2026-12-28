@@ -156,7 +156,7 @@ ok("AI: then CANCEL right away is announced (different notice)", s.step(ai=ai("v
 ok("AI: another PAUSE within 3 minutes: not repeated", s.step(ai=ai("v4", "PAUSE"), dt=10) == [])
 ok("AI: ... and after 3 minutes it is", s.step(ai=ai("v5", "PAUSE"), dt=200) == ["ai_pause"])
 s = started(); s.ai = ai("v0", "CONTINUE"); s.step()
-ok("1.198.5: an Italian verdict word is not an action", s.step(ai=ai("v1", "PAUSA")) == [])
+ok("1.198.5: only the backend's own words are an action", s.step(ai=ai("v1", "PAUSA")) == [])
 s = Sim(); s.ai = ai("v0", "CONTINUE"); s.step(); s.step()
 ok("AI: a verdict while no print is running is ignored", s.step(ai=ai("v1", "CANCEL")) == [])
 s = started(); s.ai = ai("none", ""); s.step(); ok("AI: no verdict yet, then a first one during the print -> announced", s.step(ai=ai("t|{...}", "PAUSE")) == ["ai_pause"])
@@ -324,7 +324,6 @@ low = vn.AiVerdict(key="a", action="PAUSE", defects={"spaghetti": (True, 30.0), 
 ok("1.198.9: empty bed filtered out, spaghetti at 30 % under the minimum 50: the stop is ignored", s.step(ai=low) == [])
 ok("... spaghetti at the minimum counts", s.step(ai=vn.AiVerdict(key="b", action="PAUSE", defects={"spaghetti": (True, 50.0)}, min_confidence=50)) == ["ai_pause"])
 ok("1.198.9: the minimum is read from the backend's answer (none: 0)", vn.ai_min_confidence({"min_confidence": 70}) == 70 and vn.ai_min_confidence({}) == 0)
-ok("1.198.9: «CONTINUE (do not cancel)» is level 0, «PAUSE (do not cancel)» is 1", s.w._level(ai("c", "CONTINUE (do not cancel)")) == 0 and s.w._level(ai("d", "PAUSE (do not cancel)")) == 1)
 
 # ---- verdicts in a row
 s = printing2(); s.settings = doc(confirmations=2)
@@ -344,6 +343,21 @@ s.step(ai=verdict("a", "PAUSE")); s.step(state="complete"); s.step(state="printi
 ok("2 in a row: the verdicts of the last print do not carry over to a new one", s.step(ai=verdict("b", "PAUSE")) == [])
 s = printing2(); s.settings = doc(confirmations=2); s.step(ai=verdict("a", "PAUSE"))
 ok("2 in a row: the same verdict seen again is not a second one", s.step(ai=verdict("a", "PAUSE")) == [] and s.step() == [])
+
+# ---- 1.207.0: the online AI watches the print: its first look is told, only its second can act
+def look(n, action, alarm="A"): return vn.AiVerdict(key="%s%d%s" % (alarm, n, action), action=action, look=n, alarm=alarm)
+s = printing2(); s.settings = doc(confirmations=3)
+ok("1.207.0: the first look is told at once, whatever the verdicts in a row", s.step(ai=look(1, "CANCEL")) == ["ai_cancel"])
+ok("... the second agrees: nothing new to tell, nothing done (both automatic actions are off)", s.step(ai=look(2, "CANCEL"), dt=200) == [] and s.actions == [])
+ok("... another alarm is told", s.step(ai=look(1, "PAUSE", "B"), dt=200) == ["ai_pause"])
+s = printing2(); s.settings = doc(autoPause=True, autoCancel=True)
+ok("1.207.0: automatic pause and cancel on: the first look is told and not acted on", s.step(ai=look(1, "CANCEL")) == ["ai_cancel"] and s.actions == [], s.actions)
+s.step(ai=look(2, "CANCEL")); ok("... the second acts", s.actions == ["cancel"], s.actions)
+s = printing2(); s.step(ai=look(1, "PAUSE")); s.step(ai=look(2, "CONTINUE"))
+ok("1.207.0: not confirmed, and confirmed at a later look: told again", s.step(ai=look(2, "PAUSE"), dt=200) == ["ai_pause"], s.log)
+s = printing2(); s.settings = doc(defects={"empty_bed": False})
+ok("1.207.0: a defect switched off is not told at the first look either", s.step(ai=vn.AiVerdict(key="d", action="CANCEL", look=1, alarm="D", defects={"empty_bed": (True, 95.0)})) == [])
+ok("... and the second look tells what the first did not", s.step(ai=vn.AiVerdict(key="d2", action="PAUSE", look=2, alarm="D", defects={"spaghetti": (True, 95.0)})) == ["ai_pause"])
 
 # ---- automatic pause / cancel
 s = printing2(); s.settings = doc(autoPause=True)

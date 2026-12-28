@@ -23,7 +23,7 @@ import requests
 import ai_services
 import atomic
 import monitor_core
-from ai_verdict import AI_CONFIRM_DELAY_S, AI_DEFECT_KEYS, apply_min_confidence, bed_rect, build_ai_prompt, confirm_stop, crop_rect, distrust_empty_bed, largest_side, normalize_action, part_hint, progress_pair, real_print_check, same_place
+from ai_verdict import AI_CONFIRM_DELAY_S, DECISION_QUESTIONS, bed_rect, build_ai_prompt, confirm_stop, crop_rect, largest_side, progress_pair, read_look, real_print_check, same_place, verdict_of
 from monitor_config import LOCAL_DOUBT_DEFAULT, LOCAL_SURE_DEFAULT
 from monitor_core import FrameJudge, OPENCV_HEIGHT, OPENCV_WIDTH
 from texts import bt
@@ -48,6 +48,8 @@ AI_QUOTA_PAUSE_S = 600  # 1.102: a 429 with no time given: the AI is left alone 
 PART_HIDDEN = 0.6        # 1.123: the toolhead and the gantry cover this much of the part in the picture: it is hidden
 HIDDEN_WAIT_S = 90       # 1.123: a question to the AI put off because the part is hidden waits at most this long
 CONFIRM_HIDDEN_WAIT_S = 30  # 1.123: the second look waits up to this long for the toolhead to leave the part
+WATCH_CONFIRM_DELAY_S = 20  # 1.207.0: when the online AI watches, its second look comes this much after the first
+ALARM_FINE_LOOKS = 5        # 1.207.0: ... and its alarm is over after so many fine looks in a row
 LOCAL_CHANGE_MEMORY_S = 300  # 1.124: a change the motion detection saw is looked at closer by the local model for 5 minutes,
                              # also once the background has absorbed it (a part come off does not move any more)
 LOCAL_SOON_S = 3             # 1.124: a new change: the local model looks at once, at most this often
@@ -72,18 +74,16 @@ def _retry_after_s(response):
 _ai_error_detail = ai_services.error_detail  # the service's own words about an error (1.26.1)
 
 
-def record_alert(event, image_path=None, reference_path=None):
-    """Adds an event to <data>/alerts/history.jsonl and copies the pictures next to it. Must never make the monitor fail."""
+def record_alert(event, image_path=None):
+    """Adds an event to <data>/alerts/history.jsonl and copies its picture next to it. Must never make the monitor fail."""
     try:
         with _history_lock:
             os.makedirs(ALERT_HISTORY_DIR, exist_ok=True)
             stamp = time.strftime("%Y%m%d-%H%M%S")
             event = dict(event, time=time.strftime("%Y-%m-%d %H:%M:%S"), id=stamp)
-            for key, path, suffix in (("image", image_path, "now"), ("reference", reference_path, "before")):
-                if path and os.path.isfile(path):
-                    name = "%s-%s.jpg" % (stamp, suffix)
-                    shutil.copyfile(path, os.path.join(ALERT_HISTORY_DIR, name))
-                    event[key] = name
+            if image_path and os.path.isfile(image_path):
+                event["image"] = stamp + "-now.jpg"
+                shutil.copyfile(image_path, os.path.join(ALERT_HISTORY_DIR, event["image"]))
             try:
                 # the recording of the print this alarm belongs to, if it is being recorded; it keeps its own copy of the
                 # picture (1.26.1: the history keeps only the last ALERT_HISTORY_KEEP, the recording all of them)
@@ -103,8 +103,7 @@ def record_alert(event, image_path=None, reference_path=None):
             keep = set()
             for line in lines:
                 try:
-                    entry = json.loads(line)
-                    keep.update(n for n in (entry.get("image"), entry.get("reference")) if n)
+                    keep.add(json.loads(line).get("image"))
                 except ValueError:
                     pass
             for name in os.listdir(ALERT_HISTORY_DIR):
@@ -133,7 +132,7 @@ def read_alert_history(limit=20):
         return []
 
 
-# The pictures on their way to the AI (now, before, the second look), until record_alert() copies them into the history.
+# The pictures on their way to the AI (the first look, the second), until record_alert() copies them into the history.
 # In the data folder, which only the service user can read (they were in /tmp, open to every user, before the 1.116 review).
 ALERT_PENDING_DIR = os.path.join(ALERT_HISTORY_DIR, "pending")
 
@@ -157,8 +156,9 @@ def alert_picture_path(suffix=""):
 
 
 def ai_jpeg(frame):
-    """`frame` at the size the AI gets it, as JPEG bytes."""
-    resized = cv2.resize(frame, (host.AI_IMAGE_WIDTH, host.AI_IMAGE_HEIGHT), interpolation=cv2.INTER_AREA)
+    """`frame` at the size the AI gets it, as JPEG bytes. 1.207.0: with the camera's own proportions (it was squashed to 3:2)."""
+    scale = min(1.0, host.AI_IMAGE_SIDE / max(frame.shape[:2]))
+    resized = cv2.resize(frame, None, fx=scale, fy=scale, interpolation=cv2.INTER_AREA)
     done, encoded = cv2.imencode(".jpg", resized, [int(cv2.IMWRITE_JPEG_QUALITY), host.AI_IMAGE_QUALITY])
     if not done:
         raise ValueError("the picture could not be encoded")
@@ -237,6 +237,8 @@ class LightDetector(FrameJudge):
         self.zone_reading = None  # the file whose G-code is being read for the zone
         self._zone_cache = (None, None)  # ((objects id, Z), masks)
         self.ask_waiting = None  # 1.123: when a question to the AI was put off because the toolhead hid the part
+        self.next_look = 0.0     # 1.207.0: when the online AI looks next, while it watches
+        self.alarm = None        # 1.207.0: its alarm still open (the last_analysis it made), or None
 
     def _measure(self, judge_seconds):
         """How heavy the monitor is: the time of one check (decoding + judging, averaged) and the CPU the whole backend used
@@ -268,6 +270,7 @@ class LightDetector(FrameJudge):
             self.print_real_at = None   # the warm-up, the objects and the background are the new print's own
             self.zone, self.zone_reading = {}, None
             self.ask_waiting = self.ask_local = None   # 1.201.3: a question put off is the print before's too
+            self.alarm = self.stats["look"] = None
             self._reset_reference()
             self._local_stats()
         if printing != self.in_print:
@@ -478,7 +481,7 @@ class LightDetector(FrameJudge):
                         continue
 
                     if self.print_real_at is None:
-                        self.print_real_at = time.time()
+                        self.print_real_at = self.next_look = time.time()
 
                 except Exception as e:
                     self.check_error = re.sub(r"0x[0-9a-f]+", "", str(e))   # the object's address changes every time
@@ -487,6 +490,18 @@ class LightDetector(FrameJudge):
                     if isinstance(e, requests.RequestException):
                         self.stats["status"] = "Moonraker does not answer"   # 1.148.0
                     self._nap(generation, 3)
+                    continue
+
+                # 1.207.0: the online AI watches (the person's choice, while a service can answer): between two of its
+                # looks the camera is read only for a recording
+                watch = self.ai_watch and self._online_ai_usable()
+                self.stats["watch"] = None if not self.ai_watch else "online" if watch else "reserve"
+                busy = self._ai_busy.locked()
+                due = watch and not busy and time.time() >= self.next_look
+                if watch and not busy:
+                    self.stats["status"] = "the online AI watches"
+                if watch and not due and recorder.session is None:
+                    self._nap(generation, self.check_interval)
                     continue
 
                 # the camera's picture
@@ -519,12 +534,17 @@ class LightDetector(FrameJudge):
                 ignore = self._machine_mask()
                 zone = self._zone_masks()
                 self._purge_find(frame, zone)
+                if watch:
+                    self._watch(frame, now, due)
+                    self._measure(time.time() - now + decode_seconds)
+                    self._nap(generation, self.check_interval)
+                    continue
                 marks = (self.purge or {}).get("marks")
                 ignore = monitor_core.prepare_check(ignore, marks)   # 1.125: the purge is no change for the motion detection either
                 # 1.124: while the local model has a doubt, the motion detection raises an alarm sooner
                 self.boost = bool(self.local_enabled and now < self.local_state.get("doubt_until", 0))
                 self.stats["boost"] = self.boost
-                score, triggered = self.judge(frame, r.content, now, ignore, zone)
+                score, triggered = self.judge(frame, now, ignore, zone)
                 ask = self._local_look(frame, now, triggered)   # 1.106: the local model's opinion and whether to ask online
                 ask = self._put_off_when_hidden(ask, now)        # 1.123: not while the toolhead hides the part
                 recorder.add_frame(frame, now, dict(self.meta, score=None if score is None else round(score, 2), trig=triggered,
@@ -541,11 +561,8 @@ class LightDetector(FrameJudge):
                     recorder.note_ask(now)   # 1.198.10: the alert is linked to this frame, motion or not
                     # the picture just judged goes to the AI, in the background (the loop does not wait)
                     try:
-                        prune_alert_images(keep=20)  # now + before of the last alarms
-                        full_path = write_ai_picture(frame, alert_picture_path())
-                        ref_path, ref_age = self._save_reference(full_path)
                         local = self._local_dict(now) or self.ask_local   # 1.198.10: a put-off question keeps its original look
-                        threading.Thread(target=self.call_ai_analysis, args=(full_path, ref_path, ref_age), kwargs={"local": local}, daemon=True).start()
+                        self._send_to_ai(frame, local)
                     except Exception as e:
                         print(f"[OPENCV] save alert fail: {e}")
 
@@ -556,6 +573,24 @@ class LightDetector(FrameJudge):
             except Exception as e:
                 print(f"[OPENCV] loop error: {e}")
                 self._nap(generation, 3)
+
+    def _send_to_ai(self, frame, local=None, watch=False):
+        prune_alert_images(keep=20)
+        path = write_ai_picture(frame, alert_picture_path())
+        threading.Thread(target=self.call_ai_analysis, args=(path, local, watch), daemon=True).start()
+
+    def _watch(self, frame, now, due):
+        """1.207.0: a check while the online AI watches. `due`: it is time for its look, which waits for the toolhead to
+        leave the part, for half the time between two looks at most. The motion detection and the local model rest: their
+        background starts anew when they take over."""
+        self._reset_reference()
+        recorder.add_frame(frame, now, dict(self.meta, score=None, trig=False))
+        reviews.add_frame(frame, now, self.meta)
+        if not due or (now < self.next_look + self.ai_every / 2 and self._hides_part()):
+            return
+        self.next_look = now + self.ai_every
+        recorder.note_ask(now)
+        self._send_to_ai(frame, watch=True)
 
     def _local_stats(self):
         state = self.local_state
@@ -791,26 +826,12 @@ class LightDetector(FrameJudge):
         self.last_analysis = {"timestamp": time.strftime("%Y-%m-%d %H:%M:%S"), "model": "local:" + ((local_ai.model and local_ai.model.version) or ""),
                               "progress": (self.meta or {}).get("progress"), "analysis": verdict, "raw": ""}
         recorded = record_alert({"outcome": "local model", "action": "PAUSE", "confidence": int(score), "summary": summary,
-                                 "model": self.last_analysis["model"], "local_score": score, "trigger": "local_alone"}, path, None) if path else None
+                                 "model": self.last_analysis["model"], "local_score": score, "trigger": "local_alone"}, path) if path else None
         if recorded:
             self.last_analysis["alert_id"] = recorded.get("id")
             self.last_analysis["image"] = recorded.get("image")
         self.stats["status"] = "local model: PAUSE proposed (%.0f%%)%s" % (score, ", no online AI" if self.ai_online else "")
         print("[LOCAL] sure (%.0f%%), no online AI: a pause proposed by the local model" % score)
-
-    def _save_reference(self, now_path):
-        """The "before" picture for the AI: the oldest of the background ones (~reference_seconds ago). -> (path, age in seconds) or (None, None)."""
-        if not (self.ai_send_reference and self.persistent_filter and self.ref_jpegs):
-            return None, None
-        try:
-            taken, raw = self.ref_jpegs[0]
-            frame = cv2.imdecode(np.frombuffer(raw, np.uint8), cv2.IMREAD_COLOR)
-            if frame is None:
-                return None, None
-            return write_ai_picture(frame, now_path[:-4] + "_before.jpg"), int(time.time() - taken)
-        except Exception as error:
-            print(f"[OPENCV] earlier picture not saved: {error}")
-            return None, None
 
     def _ai_picture(self, suffix):
         """A new camera picture, sized as the AI gets them, saved for the AI (1.102: the second look). -> path or None."""
@@ -847,7 +868,7 @@ class LightDetector(FrameJudge):
         return hidden is not None and hidden >= PART_HIDDEN
 
     def _local_dict(self, now):
-        """What the local model said at this check (for the prompt), or None when it did not look now."""
+        """What the local model said at this check (for the history and its memory), or None when it did not look now."""
         return ({"score": self.local_state.get("score"), "why": self.local_state.get("why"), "vector": self.local_vec,
                  "model": memory_version()} if self.local_state.get("at") == now else None)
 
@@ -880,17 +901,6 @@ class LightDetector(FrameJudge):
             return True
         return False
 
-    def _part_places(self, objects, z):
-        """Where the objects are in the picture (centres, fractions 0..1), when the camera is calibrated; else None."""
-        try:
-            outlines = self._outlines(objects, z) if objects and z is not None else None
-            places = [(sum(p[0] for p in polygon) / len(polygon), sum(p[1] for p in polygon) / len(polygon))
-                      for polygon in (outlines["expected"] if outlines else []) if polygon]
-            return places or None
-        except Exception as error:  # a hint only: never in the way of the question
-            print("[OPENCV] where the part is in the picture: %s" % error)
-            return None
-
     def _height_now(self):
         """The nozzle's height (mm) at the last round, or None."""
         for key in ("live", "pos"):
@@ -908,37 +918,23 @@ class LightDetector(FrameJudge):
             print(f"[OPENCV] {target['name']}: the question failed: {error}")
             return {"ok": False, "status": 0, "error": "%s: %s" % (target["name"], str(error)[:200])}
 
-    def _ask_ai_once(self, target, img_path, ref_path, ref_age, score, state, filename, progress, temp_h, language, local=None):
-        """One question to the AI about a picture (and the one before it, if any).
-        -> {"ok": True, "parsed": dict | None, "answer": text, "with_reference": bool} or {"ok": False, "status", "error"}."""
-        def read(path):
-            if path and os.path.exists(path):
-                with open(path, "rb") as f:
-                    return base64.b64encode(f.read()).decode("ascii")
-            return None
-        img_b64, ref_b64 = read(img_path), read(ref_path)
-        if not img_b64:
-            return {"ok": False, "status": 0, "error": "picture not found"}
-        objects, z = self.zone.get("objects"), self._height_now()
-        part = part_hint(objects, z, self._part_places(objects, z))
-        hidden = self._hides_part()
-        if hidden:
-            part += " The print head is in front of the part in this picture: it may hide it."
+    def _ask_ai_once(self, target, img_path, language):
+        """One question to a service about a picture. -> {"ok": True, "parsed": the verdict (verdict_of) or None when the
+        answer cannot be read, "answer": its text} or {"ok": False, "status", "error"}."""
+        with open(img_path, "rb") as handle:
+            picture = base64.b64encode(handle.read()).decode("ascii")
+        z, side, hidden = self._height_now(), largest_side(self.zone.get("objects")), self._hides_part()
 
-        def ask(with_reference):
-            prompt = build_ai_prompt(score, state, filename, progress, temp_h, ref_age if with_reference else None, language, local, part)
-            content = [{"type": "text", "text": prompt}]
-            for b64 in ([ref_b64, img_b64] if with_reference else [img_b64]):
-                content.append({"type": "image_url", "image_url": {"url": f"data:image/jpeg;base64,{b64}"}})
-            return ai_services.chat(target, [
-                {"role": "system", "content": "You are a careful 3D printing expert: you report a defect only when you see it clearly. Answer ONLY with valid JSON as asked."},
-                {"role": "user", "content": content},
-            ], temperature=0.1, max_tokens=900, json_mode=True, timeout=40)
+        def ask():
+            if ai_services.decides(target):
+                return ai_services.decide(target, picture, DECISION_QUESTIONS)
+            return ai_services.chat(target, [{"role": "user", "content": [
+                {"type": "text", "text": build_ai_prompt(language)},
+                {"type": "image_url", "image_url": {"url": "data:image/jpeg;base64," + picture}}]}], temperature=0.1, max_tokens=900, json_mode=True)
 
-        used_reference = bool(ref_b64)
         quota_key = target["provider"] + "/" + target["model"]
         try:
-            r = ask(used_reference)
+            r = ask()
         except requests.RequestException as error:   # 1.104: down, too slow: the next service of the chain is asked
             print(f"[OPENCV] {target['name']} does not answer: {error}")
             return {"ok": False, "status": 0, "down": isinstance(error, requests.ConnectionError), "error": "%s: %s" % (target["name"], str(error)[:200])}
@@ -950,45 +946,18 @@ class LightDetector(FrameJudge):
             if wait is not None and wait <= AI_RATE_RETRY_MAX_S:
                 print(f"[OPENCV] the AI service asks to wait {wait:.0f}s (429): asking again")
                 time.sleep(wait + 1)
-                r = ask(used_reference)
+                r = ask()
             else:
                 self.ai_quota[quota_key] = time.time() + (wait if wait is not None else AI_QUOTA_PAUSE_S)
                 print("[OPENCV] %s: the limit is used up, not asked again until %s" % (quota_key, time.strftime("%H:%M", time.localtime(self.ai_quota[quota_key]))))
-        if not r.ok and used_reference and r.status_code in (400, 413, 422):
-            # some services/models accept one picture only (or have a data limit): try again with the current picture only
-            print(f"[OPENCV] the AI refused two pictures ({r.status_code}): trying with one")
-            used_reference = False
-            try:
-                r = ask(False)
-            except requests.RequestException as error:
-                return {"ok": False, "status": 0, "down": isinstance(error, requests.ConnectionError), "error": "%s: %s" % (target["name"], str(error)[:200])}
         if not r.ok:
             print(f"[OPENCV] IA error {r.status_code}: {r.text[:500]}")
             return {"ok": False, "status": r.status_code, "error": ai_services.error_detail(r)}
-        answer = ai_services.answer_text(r)
-        print(f"[OPENCV] AI answer: {answer[:500]}")
-        parsed = None
-        try:
-            parsed = json.loads(answer)
-            if isinstance(parsed, dict) and "spaghetti" not in parsed:
-                for v in parsed.values():  # sometimes the answer is inside another object
-                    if isinstance(v, dict) and "spaghetti" in v:
-                        parsed = v
-                        break
-        except Exception:
-            try:
-                m = re.search(r'\{[\s\S]*"spaghetti"[\s\S]*\}', answer)
-                if m:
-                    parsed = json.loads(m.group(0))
-            except Exception:
-                parsed = None
-        if not isinstance(parsed, dict):
-            parsed = None
-        else:
-            parsed = dict(parsed, action=normalize_action(parsed.get("action")) or "CONTINUE")
-            parsed, _ = apply_min_confidence(parsed, self.ai_min_confidence, language)
-            parsed, _ = distrust_empty_bed(parsed, self.ai_min_confidence, language, z=z, with_reference=used_reference, side=largest_side(objects), hidden=hidden)
-        return {"ok": True, "parsed": parsed, "answer": answer, "with_reference": used_reference}
+        decision = ai_services.decides(target)
+        answer = r.text if decision else ai_services.answer_text(r)
+        look = ai_services.decision_look(r) if decision else read_look(answer)
+        print(f"[OPENCV] {target['name']}: {answer[:300]}")
+        return {"ok": True, "answer": answer, "parsed": verdict_of(look, self.ai_min_confidence, language, z, side, hidden) if look else None}
 
     def _local_on_file(self, path):
         """The local model's score (0..100) of a saved picture, or None (no model, switched off, not readable)."""
@@ -1046,180 +1015,194 @@ class LightDetector(FrameJudge):
             return unreadable[0], unreadable[1], errors
         return result, target, errors
 
-    def call_ai_analysis(self, *args, **kwargs):
-        """One analysis at a time (1.149.0): an alarm that comes while one is running (a second look takes up to a minute,
-        `ai_cooldown` can be 30 s) is covered by it, instead of a second paid question and a verdict that goes back."""
+    def call_ai_analysis(self, img_path, local=None, watch=False):
+        """Asks the online AI about a picture, with nobody involved: a doubt of the Raspberry (_analyse_with_ai) or, when the
+        online AI watches, a timed look (_look_with_ai). One at a time (1.149.0): an alarm that comes while one is running
+        (a second look takes up to a minute, `ai_cooldown` can be 30 s) is covered by it, instead of a second paid question
+        and a verdict that goes back."""
+        if not self.ai_online:  # switched off while the question was on its way: nothing leaves the Raspberry
+            return
         if not self._ai_busy.acquire(blocking=False):
             print("[OPENCV] an AI analysis is already running: this alarm waits for its verdict")
             return
         try:
-            self._analyse_with_ai(*args, **kwargs)
-        finally:
-            self._ai_busy.release()
-
-    def _analyse_with_ai(self, img_path, ref_path=None, ref_age=None, local=None):
-        """Asks the AI to look at the picture (and, if there is one, at how it was before) when the monitor triggers, with
-        nobody involved. 1.102: a stop it proposes is looked at again AI_CONFIRM_DELAY_S later on a new picture, and
-        holds only if that look proposes a stop too. 1.104: the services of the chain (the monitor's, then its backups)
-        are asked in order until one answers; the second look asks another of them when there is one (second opinion)."""
-        score = self.stats.get("last_score", 0)
-        if not self.ai_online:  # switched off while the question was on its way: nothing leaves the Raspberry
-            return
-        try:
-            now = time.time()
-            try:
-                ai_cfg = host._read_ai_file()
-                chain = ai_services.resolve_chain(ai_cfg, "monitor")
-            except ai_services.AiError:
-                print("[OPENCV] No API key for the AI call")
-                record_alert({"outcome": "skipped: no AI key", "score": score}, img_path, ref_path)
-                return
-            free = self._free_targets(chain, now)
-            if not free:
-                # every service's limit is used up (429): no question until the first is back, no alarm for each check
-                back = time.strftime("%H:%M", time.localtime(min(self.ai_quota.get(t["provider"] + "/" + t["model"], now) for t in chain)))
-                unreachable = all(t["provider"] + "/" + t["model"] in self.ai_down for t in chain)
-                self.stats["status"] = f"AI: the service cannot answer, trying again at {back}" if unreachable else f"AI: the service's limit is used up, back at {back}"
-                print(f"[OPENCV] AI not asked: the limit of every service is used up until {back}")
-                return
-            if now - self.last_ai_call < self.ai_cooldown:
-                # the AI is resting (pause between two analyses): this alarm is not lost, the monitor rests until the AI can
-                # look again and then checks afresh (before 1.19 the alarm was written as "skipped" and the monitor rested
-                # its own pause on top: a real failure could wait three or four minutes for its analysis)
-                free_at = min(self.last_ai_call, now) + self.ai_cooldown   # a clock that went back cannot freeze the monitor
-                self.cooldown_until = max(self.cooldown_until, free_at)
-                print(f"[OPENCV] AI resting, the monitor waits {int(free_at - now)}s and looks again")
-                return
-            self.last_ai_call = now
-            print(f"[OPENCV] calling the AI for {img_path}")
-            if not os.path.exists(img_path):
-                print(f"[OPENCV] picture not found {img_path}")
-                return
-
-            telemetry = {}
-            try:
-                telemetry = host.moonraker_status("print_stats&extruder&heater_bed&display_status&virtual_sdcard")
-            except Exception:
-                telemetry = {}
-            print_stats = telemetry.get("print_stats", {})
-            state = print_stats.get("state", "unknown")
-            filename = print_stats.get("filename", "")
-            progress = progress_pair(telemetry, host.print_metadata(filename, (telemetry.get("virtual_sdcard") or {}).get("file_size")))[0] * 100
-            temp_h = telemetry.get("extruder", {}).get("temperature", 0)
-
-            language = host.shared_language()
-            first, target, errors = self._ask_chain(free, img_path, ref_path, ref_age, score, state, filename, progress, temp_h, language, local)
-            if (not first["ok"] or first["parsed"] is None) and not self._online_ai_usable():
-                # 1.201.3: nobody answered this question: its rest ends, so the local model can judge alone now
-                self.cooldown_until = min(self.cooldown_until, time.time())
-            final_model = target["model"] if target else ""
-            if not first["ok"]:
-                record_alert({"outcome": f"AI error {first['status']}", "score": score, "model": final_model, "error": first["error"],
-                              "tried": errors if len(errors) > 1 else None}, img_path, ref_path)
-                return
-            backup = target is not chain[0]
-            parsed, answer, used_reference = first["parsed"], first["answer"], first["with_reference"]
-            if parsed is None:
-                # An answer that is not the JSON asked for says nothing about the print: it is written in the history
-                # and no verdict comes of it. (Before the 1.116 review it counted as a PAUSE: the notifications said
-                # «defects found», and the automatic pause could stop a good print for a badly written answer.)
-                self.stats["status"] = "AI: the answer could not be read"
-                record_alert({"outcome": "AI answer not readable", "score": score, "model": final_model, "summary": answer[:200]}, img_path, ref_path)
-                return
-
-            confirm = None
-            if parsed.get("action") in ("PAUSE", "CANCEL"):
-                # 1.102: the second look. The dashboard and the notifications hear nothing until it is done.
-                self.stats["status"] = "AI: a problem is being checked again"
-                print(f"[OPENCV] the AI proposes {parsed.get('action')}: looking again in {AI_CONFIRM_DELAY_S}s")
-                time.sleep(AI_CONFIRM_DELAY_S)
-                waited = 0
-                while waited < CONFIRM_HIDDEN_WAIT_S and self._hides_part():  # 1.123: not on a picture where the part is hidden
-                    time.sleep(3)
-                    waited += 3
-                second = None
-                try:
-                    still = (host.moonraker_status("print_stats").get("print_stats") or {}).get("state")
-                except Exception:
-                    still = None
-                if still in ("complete", "cancelled", "error"):
-                    # 1.124: the print ended while waiting: there is nothing left to stop, no alarm is raised for it
-                    print(f"[OPENCV] second look not made: the print is {still}")
-                    record_alert({"outcome": "print ended before the second look", "score": score, "model": final_model,
-                                  "action": parsed.get("action"), "summary": parsed.get("summary")}, img_path, ref_path)
-                    return
-                if still == "paused":
-                    # 1.198.9: the person paused it meanwhile: nothing left to pause, and a CANCEL must not follow
-                    print("[OPENCV] second look not made: the print is paused")
-                    record_alert({"outcome": "print paused before the second look", "score": score, "model": final_model,
-                                  "action": parsed.get("action"), "summary": parsed.get("summary")}, img_path, ref_path)
-                    return
-                again = self._ai_picture("confirm") if still == "printing" else None
-                if again:
-                    # 1.124: the local model's opinion of the new picture goes with the question (not the old one's)
-                    fresh_local = self._local_on_file(again)
-                    asked_local = dict(local or {}, score=fresh_local) if fresh_local is not None else local
-                    # 1.104: a second opinion, from another service of the chain when there is one (and it is wanted);
-                    # the first one if that cannot answer. 1.124: an answer that cannot be read is no answer: the next one
-                    others = [t for t in self._free_targets(chain) if t is not target]
-                    order = (others + [target]) if (ai_cfg.get("second_opinion") is not False and others) else ([target] + others)
-                    look, second_target = {"ok": False}, None
-                    for candidate in order:
-                        look, second_target, _ = self._ask_chain([candidate], again, img_path, AI_CONFIRM_DELAY_S, score, state, filename, progress, temp_h, language, asked_local)
-                        if look["ok"] and look["parsed"] is not None:
-                            break
-                    self.last_ai_call = time.time()
-                    if look["ok"] and look["parsed"] is not None:
-                        second = look["parsed"]
-                        confirm = {"action": second.get("action"), "summary": second.get("summary"), "observation": second.get("observation"),
-                                   "model": second_target["model"], "service": second_target["name"], "local_score": fresh_local}
-                        # 1.124: another service that sees nothing does not let a failure go when the local model is sure
-                        # of it on the same new picture: the two looks that agree win
-                        if (second_target is not target and normalize_action(second.get("action")) not in ("PAUSE", "CANCEL")
-                                and fresh_local is not None and self.local_enabled and fresh_local >= self.local_sure):
-                            second = dict(second, action=parsed.get("action"))
-                            confirm["local_decided"] = True
-                            print(f"[OPENCV] the second opinion sees nothing, the local model is sure ({fresh_local:.0f}%): the stop holds")
-                parsed = confirm_stop(parsed, second, language)
-                print(f"[OPENCV] second look: {'confirmed' if parsed.get('confirmed') else 'not confirmed' if parsed.get('confirmed') is False else 'not made'}")
-
-            self.last_analysis = {
-                "timestamp": time.strftime("%Y-%m-%d %H:%M:%S"),
-                "model": final_model,
-                "progress": progress,
-                "filename": filename,
-                "image_path": img_path,
-                "with_reference": used_reference,
-                "analysis": parsed,
-                "min_confidence": self.ai_min_confidence,  # 1.198.9: the notifier counts a defect only at or above it
-                "raw": answer
-            }
-            self.stats["status"] = f"AI: {parsed.get('action','?')} - {str(parsed.get('summary',''))[:40]}"
-            print(f"[OPENCV] AI analysis saved: {parsed}")
-            confidences = [d.get("confidence") for k, d in parsed.items() if k in AI_DEFECT_KEYS and isinstance(d, dict) and d.get("detected") is True]
-            downgraded = bool(parsed.get("original_action")) and parsed.get("action") == "CONTINUE"
-            recorded = record_alert({
-                "outcome": "analysed" + (" (downgraded)" if downgraded else ""),
-                "score": score, "progress": round(progress, 1), "filename": filename, "model": final_model,
-                "service": target["name"], "backup": backup or None,
-                "action": parsed.get("action"), "original_action": parsed.get("original_action"),
-                "confidence": max([c for c in confidences if isinstance(c, (int, float))] or [0]),
-                "summary": parsed.get("summary"), "observation": parsed.get("observation"),
-                "with_reference": used_reference, "filter": self.persistent_filter,
-                "confirmed": parsed.get("confirmed"), "second_look": confirm,
-                "local_score": (local or {}).get("score"), "trigger": (local or {}).get("why") or "motion",
-            }, img_path, ref_path if used_reference else None)
-            if recorded:  # the dashboard asks the person about this alarm (right / false / ignore) with its picture
-                self.last_analysis["alert_id"] = recorded.get("id")
-                self.last_analysis["image"] = recorded.get("image")
-            # 1.125: the online AI sees no problem where the local model had a doubt: the local model learns it, for a while
-            # 1.132.4: not a stop the second look did not confirm: the first look saw a problem there
-            if (normalize_action(parsed.get("action")) == "CONTINUE" and not parsed.get("original_action") and local
-                    and local.get("vector") is not None and (local.get("score") or 0) >= self.local_doubt):
-                false_memory.add(local["vector"], local["score"], "online", (recorded or {}).get("id") or round(time.time()), local.get("model"))
+            if watch:
+                self._look_with_ai(img_path)
+            else:
+                self._analyse_with_ai(img_path, local)
         except Exception as e:
             print(f"[OPENCV] AI call fail: {e}")
             traceback.print_exc()
+        finally:
+            self._ai_busy.release()
+
+    def _look_again(self, first, target, chain, ai_cfg, language, delay, with_local=True):
+        """1.102: a stop the AI proposes is looked at again `delay` seconds later on a new picture, and holds only if that
+        look proposes a stop too. 1.104: by another service of the chain when there is one (a second opinion).
+        -> (the verdict that counts, what the second look said or None); (None, the print's state) when it no longer runs."""
+        self.stats["status"] = "AI: a problem is being checked again"
+        print(f"[OPENCV] the AI proposes {first['action']}: looking again in {delay}s")
+        time.sleep(delay)
+        waited = 0
+        while waited < CONFIRM_HIDDEN_WAIT_S and self._hides_part():  # 1.123: not on a picture where the part is hidden
+            time.sleep(3)
+            waited += 3
+        second = said = None
+        try:
+            still = (host.moonraker_status("print_stats").get("print_stats") or {}).get("state")
+        except Exception:
+            still = None
+        if still in ("complete", "cancelled", "error", "paused"):
+            # 1.124: the print ended: there is nothing left to stop. 1.198.9: the person paused it meanwhile: nothing left to
+            # pause, and a CANCEL must not follow
+            print(f"[OPENCV] second look not made: the print is {still}")
+            return None, still
+        again = self._ai_picture("confirm") if still == "printing" else None
+        if again:
+            fresh_local = self._local_on_file(again) if with_local else None   # 1.124: the local model's opinion of the new picture
+            # 1.104: a second opinion, from another service of the chain when there is one (and it is wanted);
+            # the first one if that cannot answer. 1.124: an answer that cannot be read is no answer: the next one
+            others = [t for t in self._free_targets(chain) if t is not target]
+            order = (others + [target]) if (ai_cfg.get("second_opinion") is not False and others) else ([target] + others)
+            for candidate in order:
+                look, second_target, _ = self._ask_chain([candidate], again, language)
+                second = look["parsed"] if look["ok"] else None
+                if second is not None:
+                    break
+            self.last_ai_call = time.time()
+            if second is not None:
+                said = {"action": second["action"], "summary": second["summary"], "failing": second["failing"],
+                        "model": second_target["model"], "service": second_target["name"], "local_score": fresh_local}
+                # 1.124: another service that sees nothing does not let a failure go when the local model is sure
+                # of it on the same new picture: the two looks that agree win
+                if (second_target is not target and second["action"] == "CONTINUE"
+                        and fresh_local is not None and self.local_enabled and fresh_local >= self.local_sure):
+                    second = dict(second, action=first["action"])
+                    said["local_decided"] = True
+                    print(f"[OPENCV] the second opinion sees nothing, the local model is sure ({fresh_local:.0f}%): the stop holds")
+        final = confirm_stop(first, second, language, delay)
+        print(f"[OPENCV] second look: {'confirmed' if final['confirmed'] else 'not confirmed' if final['confirmed'] is False else 'not made'}")
+        return final, said
+
+    def _publish(self, verdict, answer, target, img_path, look=None, **event):
+        """Writes the verdict in the alert history and hands it to the dashboard and the notifier. -> self.last_analysis"""
+        filename, progress = (self.print_seen or ("",))[0], (self.meta or {}).get("progress")
+        downgraded = bool(verdict.get("original_action")) and verdict["action"] == "CONTINUE"
+        recorded = record_alert(dict({
+            "outcome": "analysed" + (" (downgraded)" if downgraded else ""), "progress": progress, "filename": filename,
+            "model": target["model"], "service": target["name"], "action": verdict["action"], "original_action": verdict.get("original_action"),
+            "confidence": verdict["failing"], "summary": verdict["summary"]}, **event), img_path) or {}
+        self.last_analysis = {
+            "timestamp": time.strftime("%Y-%m-%d %H:%M:%S"), "model": target["model"], "progress": progress, "filename": filename,
+            "analysis": verdict, "min_confidence": self.ai_min_confidence,  # 1.198.9: the notifier counts a defect only at or above it
+            "raw": answer, "look": look,   # 1.207.0: 1 tells and never acts, 2 may act; None: asked in doubt, already looked at twice
+            "alert_id": recorded.get("id"), "image": recorded.get("image")}   # the dashboard asks the person about this alarm with its picture
+        self.stats["status"] = f"AI: {verdict['action']} - {verdict['summary'][:40]}"
+        return self.last_analysis
+
+    def _look_with_ai(self, img_path):
+        """1.207.0: a look of the online AI that watches the print. A problem is told at once; a second look on a new picture
+        allows the automatic pause or cancel. The alarm stays open, and is not told again, until ALARM_FINE_LOOKS looks in
+        a row are fine; the person's «false alarm» or «ignore» settles it."""
+        this_print, ai_cfg, language = self.print_real_at, host._read_ai_file(), host.shared_language()
+        chain = ai_services.resolve_chain(ai_cfg, "monitor")
+        first, target, _ = self._ask_chain(self._free_targets(chain), img_path, language)
+        if target is None or self.print_real_at != this_print:
+            return   # no service was left, or the print it was about has ended
+        verdict = first["parsed"] if first["ok"] else None
+        look = {"at": time.strftime("%Y-%m-%d %H:%M:%S"), "service": target["name"], "model": target["model"]}
+        if verdict is None:
+            self.stats["look"] = dict(look, error=first.get("error") or "answer not readable")
+            return
+        self.stats["look"] = dict(look, failing=verdict["failing"], action=verdict["action"], summary=verdict["summary"])
+        alarm = self.alarm
+        if verdict["action"] == "CONTINUE":
+            if alarm:
+                alarm["fine"] = alarm.get("fine", 0) + 1
+                if alarm["fine"] >= ALARM_FINE_LOOKS:
+                    self.alarm = self.last_analysis = None
+            return
+        if alarm is None:
+            alarm = self.alarm = self._publish(verdict, first["answer"], target, img_path, look=1, trigger="watch")
+        alarm["fine"] = 0
+        settled = ("false", "ignore")
+        if alarm["analysis"].get("confirmed") or alarm.get("answer") in settled:
+            return
+        final, said = self._look_again(verdict, target, chain, ai_cfg, language, WATCH_CONFIRM_DELAY_S, with_local=False)
+        now = time.strftime("%Y-%m-%d %H:%M:%S")
+        if said and final:
+            self.stats["look"] = dict(said, at=now)
+        if final is None or final["confirmed"] is None or self.print_real_at != this_print or alarm.get("answer") in settled:
+            return   # nothing changes: the next look tries again
+        alarm.update(analysis=final, look=2, timestamp=now)
+        self.last_analysis = alarm
+        update_alert(alarm.get("alert_id"), confirmed=final["confirmed"], second_look=said)
+
+    def _analyse_with_ai(self, img_path, local=None):
+        """A doubt of the Raspberry (the motion detection, the local model) for the online AI. 1.104: the services of the
+        chain (the monitor's, then its backups) are asked in order until one answers. 1.102: a stop it proposes is looked
+        at again (_look_again), and the dashboard and the notifications hear nothing until that is done."""
+        score, now = self.stats.get("last_score", 0), time.time()
+        try:
+            ai_cfg = host._read_ai_file()
+            chain = ai_services.resolve_chain(ai_cfg, "monitor")
+        except ai_services.AiError:
+            print("[OPENCV] No API key for the AI call")
+            record_alert({"outcome": "skipped: no AI key", "score": score}, img_path)
+            return
+        free = self._free_targets(chain, now)
+        if not free:
+            # every service's limit is used up (429): no question until the first is back, no alarm for each check
+            back = time.strftime("%H:%M", time.localtime(min(self.ai_quota.get(t["provider"] + "/" + t["model"], now) for t in chain)))
+            unreachable = all(t["provider"] + "/" + t["model"] in self.ai_down for t in chain)
+            self.stats["status"] = f"AI: the service cannot answer, trying again at {back}" if unreachable else f"AI: the service's limit is used up, back at {back}"
+            print(f"[OPENCV] AI not asked: the limit of every service is used up until {back}")
+            return
+        if now - self.last_ai_call < self.ai_cooldown:
+            # the AI is resting (pause between two analyses): this alarm is not lost, the monitor rests until the AI can
+            # look again and then checks afresh (before 1.19 the alarm was written as "skipped" and the monitor rested
+            # its own pause on top: a real failure could wait three or four minutes for its analysis)
+            free_at = min(self.last_ai_call, now) + self.ai_cooldown   # a clock that went back cannot freeze the monitor
+            self.cooldown_until = max(self.cooldown_until, free_at)
+            print(f"[OPENCV] AI resting, the monitor waits {int(free_at - now)}s and looks again")
+            return
+        self.last_ai_call = now
+        print(f"[OPENCV] calling the AI for {img_path}")
+        language = host.shared_language()
+        first, target, errors = self._ask_chain(free, img_path, language)
+        verdict = first["parsed"] if first["ok"] else None
+        if verdict is None and not self._online_ai_usable():
+            # 1.201.3: nobody answered this question: its rest ends, so the local model can judge alone now
+            self.cooldown_until = min(self.cooldown_until, time.time())
+        asked = {"score": score, "model": target["model"] if target else ""}
+        if not first["ok"]:
+            record_alert(dict(asked, outcome=f"AI error {first['status']}", error=first["error"], tried=errors if len(errors) > 1 else None), img_path)
+            return
+        if verdict is None:
+            # An answer that is not the JSON asked for says nothing about the print: it is written in the history
+            # and no verdict comes of it. (Before the 1.116 review it counted as a PAUSE: the notifications said
+            # «defects found», and the automatic pause could stop a good print for a badly written answer.)
+            self.stats["status"] = "AI: the answer could not be read"
+            record_alert(dict(asked, outcome="AI answer not readable", summary=first["answer"][:200]), img_path)
+            return
+        said = None
+        if verdict["action"] != "CONTINUE":
+            final, said = self._look_again(verdict, target, chain, ai_cfg, language, AI_CONFIRM_DELAY_S)
+            if final is None:
+                record_alert(dict(asked, outcome="print %s before the second look" % ("paused" if said == "paused" else "ended"),
+                                  action=verdict["action"], summary=verdict["summary"]), img_path)
+                return
+            verdict = final
+        published = self._publish(verdict, first["answer"], target, img_path, score=score, backup=target is not chain[0] or None,
+                                  filter=self.persistent_filter, confirmed=verdict.get("confirmed"), second_look=said,
+                                  local_score=(local or {}).get("score"), trigger=(local or {}).get("why") or "motion")
+        # 1.125: the online AI sees no problem where the local model had a doubt: the local model learns it, for a while
+        # 1.132.4: not a stop the second look did not confirm: the first look saw a problem there
+        # 1.207.0: nor a picture the AI finds more likely failing than not, under the minimum confidence
+        if (verdict["action"] == "CONTINUE" and not verdict.get("original_action") and verdict["failing"] < 50 and local
+                and local.get("vector") is not None and (local.get("score") or 0) >= self.local_doubt):
+            false_memory.add(local["vector"], local["score"], "online", published["alert_id"] or round(time.time()), local.get("model"))
+
 
 RECORDINGS_DIR = os.path.join(host.DATA_DIR, "recordings")
 recorder = Recorder(RECORDINGS_DIR, cv2 if HAS_CV2 else None, host.RELEASE)
@@ -1429,18 +1412,15 @@ ALERT_LABELS = ("false", "right")
 ALERT_ANSWERS = ("right", "false", "ignore")
 
 
-def label_alert(alert_id, label, session=None):
-    """The person's verdict on an alarm: "false" (false alarm), "right" (there was a problem) or None (not said).
-    Written in the alert history and in the recording of that print. -> the entry, or None when there is no such alarm.
-    1.26.2: an alarm that already left the history (it keeps the last ALERT_HISTORY_KEEP) is labelled in its recording
-    (`session`, or the recording that has it)."""
+def update_alert(alert_id, **changes):
+    """Changes an entry of the alert history (None takes a value away). -> the entry, or None when it is not there (any more)."""
     with _history_lock:
         log = os.path.join(ALERT_HISTORY_DIR, "history.jsonl")
         try:
             with open(log, encoding="utf-8") as fh:
                 lines = [l for l in fh.read().splitlines() if l.strip()]
         except OSError:
-            lines = []
+            return None
         found = None
         for index, line in enumerate(lines):
             try:
@@ -1448,19 +1428,25 @@ def label_alert(alert_id, label, session=None):
             except ValueError:
                 continue
             if entry.get("id") == alert_id:
-                if label is None:
-                    entry.pop("label", None)
-                else:
-                    entry["label"] = label
-                lines[index] = json.dumps(entry, ensure_ascii=False)
-                found = entry
-        if found is None:
-            for sid in ([session] if session else []) + [i for i in reversed(recorder.ids()) if i != session]:
-                entry = recorder.label_alert(sid, alert_id, label)
-                if entry is not None:
-                    return entry
-            return None
-        atomic.write_text(log, "\n".join(lines) + "\n")
+                found = {k: v for k, v in dict(entry, **changes).items() if v is not None or k not in changes}
+                lines[index] = json.dumps(found, ensure_ascii=False)
+        if found is not None:
+            atomic.write_text(log, "\n".join(lines) + "\n")
+        return found
+
+
+def label_alert(alert_id, label, session=None):
+    """The person's verdict on an alarm: "false" (false alarm), "right" (there was a problem) or None (not said).
+    Written in the alert history and in the recording of that print. -> the entry, or None when there is no such alarm.
+    1.26.2: an alarm that already left the history (it keeps the last ALERT_HISTORY_KEEP) is labelled in its recording
+    (`session`, or the recording that has it)."""
+    found = update_alert(alert_id, label=label)
+    if found is None:
+        for sid in ([session] if session else []) + [i for i in reversed(recorder.ids()) if i != session]:
+            entry = recorder.label_alert(sid, alert_id, label)
+            if entry is not None:
+                return entry
+        return None
     if found.get("session"):
         recorder.label_alert(found["session"], alert_id, label)
     _learn_from_label(found, label)

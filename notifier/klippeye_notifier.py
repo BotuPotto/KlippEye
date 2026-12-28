@@ -340,6 +340,8 @@ class AiVerdict:
     local: Optional[str] = None  # 1.141.0: None for an online AI's verdict; for the local model's alone, why no online AI judged ("off", "unavailable", "" if not said)
     min_confidence: int = 0  # 1.198.9: the backend's minimum confidence when the verdict was made; a defect counts only at or above it
     age: Optional[float] = None  # 1.198.13: seconds since the backend made it (None: not known)
+    look: int = 0  # 1.207.0: the online AI watches the print: 1 = its first look (told, never acted on), 2 = looked at twice; 0: another way
+    alarm: Optional[str] = None  # 1.207.0: the alarm the looks belong to
 
 
 @dataclass
@@ -492,6 +494,7 @@ class Watcher:
         self.ai_levels: List[Tuple[int, bool]] = []  # what the last verdicts of this print recommended (0 none, 1 pause, 2 cancel), and whether each may act by itself
         self.print_file = ""  # the file of the print now, to see the job queue go on to the next one
         self.last_info: Dict[str, Any] = {}  # the reading before this one (the text of a print that has just ended)
+        self.ai_told: Optional[str] = None  # 1.207.0: the alarm of the online AI's first look the person was told about
         self.auto_done = {"pause": False, "cancel": False}  # each automatic action happens at most once per print
         self.auto_at: Dict[str, float] = {}  # when the service paused / cancelled by itself
         self.last_action: Optional[Dict[str, Any]] = None  # for the dashboard: {"kind", "ok", "at"}
@@ -850,8 +853,7 @@ class Watcher:
     def _level(self, verdict: AiVerdict) -> int:
         """0 nothing, 1 pause, 2 cancel: what the verdict recommends once the dashboard's filters have been applied."""
         action = verdict.action.upper()
-        first = re.match(r"\W*(CANCEL|PAUSE)", action)  # 1.198.9: the first word only; written twice with normalize_action in backend/ai_verdict.py
-        level = {"CANCEL": 2, "PAUSE": 1}.get(first.group(1), 0) if first else 0
+        level = {"CANCEL": 2, "PAUSE": 1}.get(action, 0)
         ai = self.dash["ai"]
         if level and not all(ai["defects"].values()) and verdict.defects:  # without details (plain words): nothing to filter on
             counts = [name for name, (detected, confidence) in verdict.defects.items()
@@ -874,6 +876,7 @@ class Watcher:
                 level = self._level(verdict)
                 if level:
                     self._emit("ai_cancel" if level == 2 else "ai_pause", now, out)
+                    self.ai_told = verdict.alarm
             return
         if verdict.key == self.ai_key:
             return
@@ -882,8 +885,12 @@ class Watcher:
             self.ai_levels = []
             return  # a verdict that arrives when no print is running is of no use
         # 1.141.0: the local model alone may stop the print only when no online AI could judge (switched off, or no service can answer)
-        self.ai_levels = (self.ai_levels + [(self._level(verdict), verdict.local is None or verdict.local in LOCAL_MAY_ACT)])[-3:]
-        need = self.dash["ai"]["confirmations"]
+        # 1.207.0: nor may the first look of the online AI that watches; its second look needs no other verdict in a row
+        level = self._level(verdict)
+        self.ai_levels = (self.ai_levels + [(level, verdict.look != 1 and (verdict.local is None or verdict.local in LOCAL_MAY_ACT))])[-3:]
+        if verdict.look == 2 and not level:
+            self.ai_told = None  # not confirmed: if it is later on, the person hears it again
+        need = 1 if verdict.look else self.dash["ai"]["confirmations"]
         recent = self.ai_levels[-need:]
         if len(recent) < need or min(level for level, _ in recent) == 0:
             return  # not enough verdicts in a row yet
@@ -896,7 +903,9 @@ class Watcher:
         elif ai["auto_pause"] and not self.auto_done["pause"] and self.print_state == "printing" and not (level == 2 and ai["auto_cancel"]):
             act = "pause"  # also for a CANCEL verdict while the automatic cancel is off: pausing is the careful half
         if act is None or not all(may for _, may in recent):
-            self._emit(kind, now, out)  # told, not done: the person decides
+            if verdict.look != 2 or self.ai_told != verdict.alarm:
+                self._emit(kind, now, out)  # told, not done: the person decides
+            self.ai_told = verdict.alarm
             return
         LOG.info("AI verdict '%s' confirmed (%d in a row): doing '%s' by myself", "CANCEL" if level == 2 else "PAUSE", need, act)
         self.auto_done[act] = True
@@ -1204,7 +1213,7 @@ class PrinterReader:
             return AiVerdict(key="none", action="")
         key = str(response.get("timestamp")) + "|" + json.dumps(response.get("analysis"), sort_keys=True, ensure_ascii=False)
         return AiVerdict(key=key, action=ai_action(response), defects=ai_defects(response), local=ai_local(response),
-                         min_confidence=ai_min_confidence(response), age=ai_age(response))
+                         min_confidence=ai_min_confidence(response), age=ai_age(response), look=response.get("look") or 0, alarm=response.get("alert_id"))
 
 
 # ---------------------------------------------------------------------------------------------------------------------

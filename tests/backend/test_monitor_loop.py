@@ -189,7 +189,7 @@ for k in range(80):
     t += judge.check_interval
     if t < judge.cooldown_until:
         continue
-    _, triggered = judge.judge(base_picture if k < 40 else lit, b"", t)
+    _, triggered = judge.judge(base_picture if k < 40 else lit, t)
     if triggered and k >= 40:
         triggers.append(k)
 check("1.148.0: a lamp that lights half the scene and stays on is no alarm (the streak follows the background)", not triggers and judge.global_streak_max >= 13, (triggers, judge.global_streak_max))
@@ -250,7 +250,7 @@ check("1.157.1: the live loop, the replay and evaluate.py call the shared functi
 import ai_verdict  # noqa: E402
 import texts  # noqa: E402
 check("1.196.3: the AI verdict rules live in ai_verdict.py and the backend uses the same functions",
-      kb.monitor.build_ai_prompt is ai_verdict.build_ai_prompt and kb.monitor.normalize_action is ai_verdict.normalize_action
+      kb.monitor.build_ai_prompt is ai_verdict.build_ai_prompt and kb.monitor.verdict_of is ai_verdict.verdict_of
       and kb.monitor.confirm_stop is ai_verdict.confirm_stop and kb.bt is texts.bt and kb.LANGUAGES is texts.LANGUAGES)
 
 print("\n%d check(s) failed" % len(FAILS) if FAILS else "\nall checks passed")
