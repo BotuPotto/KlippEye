@@ -4,7 +4,7 @@
 
 The online AI now notices a part that came off and is no longer on the bed. The question told it that an empty bed is normal, because at the start of a print it is. It said so for the whole print, so an empty bed after two hours of printing was normal too.
 
-From 5 mm up the question now says how high the print is, and that an empty bed is a failure. On five pictures of an empty bed a small model (Qwen3.5-4B) now reports all five. Without the height it reported none of the three we asked it about. On six good prints with a part that is hard to see, it wrongly reported one. On 39 public photos of other people's prints it reports 12 failures of 16 (11 before) and wrongly reports 3 good prints of 23 (2 before). Gemini Decision has not been asked the new question yet.
+From 5 mm up the question now says how high the print is, and that an empty bed is a failure. On five pictures of an empty bed a small model (Qwen3.5-4B) now reports all five. Without the height it reported none of the three we asked it about. On six good prints with a part that is hard to see, it wrongly reported one. On 39 public photos of other people's prints it reports 12 failures of 16 when told that they are 35 mm high, and 10 when told 6 mm (11 before). Either way it wrongly reports 3 good prints of 23 (2 before). Gemini Decision has not been asked the new question yet.
 
 The height is the lowest the nozzle has been in the last minute, so heating or parking the head high above the bed does not count. If you print one object at a time, the height starts again from zero at each object, and up to 5 mm an empty bed is normal again.
 
