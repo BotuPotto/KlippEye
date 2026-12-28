@@ -560,8 +560,8 @@ The page runs from top to bottom through these groups:
 - **On or off.**
 - **Who watches the print**: the online AI, with how often it looks and how long the service's free plan lasts at that
   pace, or the Raspberry, which asks the online AI when in doubt if you let it.
-- **The AI service**: the service, the model, the keys and the backup services. The keys show Groq, Gemini, OpenAI and
-  Anthropic first, with the services you already use; **More services** has the rest.
+- **The AI service**: the service, the model, the keys and the backup services. The keys show Groq, Gemini, OpenAI,
+  Anthropic, Mistral and OpenRouter first, with the services you already use; **More services** has the rest.
 - **When it sees a problem**: only a notification, an automatic pause, or an automatic pause and cancel. Below it the
   minimum confidence, which defects count and, when the Raspberry watches, the checks in a row.
 - **How the Raspberry looks at the print**, with links to *Camera calibration*, *Monitor thresholds* and *Recordings*.

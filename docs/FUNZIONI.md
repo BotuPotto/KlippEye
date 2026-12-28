@@ -573,7 +573,7 @@ La pagina scorre dall'alto in basso questi gruppi:
 - **Chi sorveglia la stampa**: l'IA online, con ogni quanto guarda e quanto dura il piano gratuito del servizio a quel
   ritmo, oppure il Raspberry, che nel dubbio chiede all'IA online se glielo permetti.
 - **Il servizio IA**: il servizio, il modello, le chiavi e i servizi di riserva. Le chiavi mostrano per prime Groq, Gemini,
-  OpenAI e Anthropic, con i servizi che usi già; **Altri servizi** ha il resto.
+  OpenAI, Anthropic, Mistral e OpenRouter, con i servizi che usi già; **Altri servizi** ha il resto.
 - **Quando vede un problema**: solo una notifica, la pausa automatica, oppure pausa e annullamento automatici. Sotto, la
   fiducia minima, quali difetti contano e, quando sorveglia il Raspberry, i controlli di fila.
 - **Come guarda la stampa il Raspberry**, con i collegamenti a *Calibrazione della telecamera*, *Soglie del monitor* e

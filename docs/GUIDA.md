@@ -375,8 +375,8 @@ le foto che riceve per migliorare i suoi prodotti, tranne nello Spazio economico
 
 1. Apri **Impostazioni → Monitor IA → Il servizio IA**.
 2. In *Chiavi dei servizi IA* tocca **Ottieni una chiave** accanto al servizio (Google Gemini va bene per cominciare).
-   Per prime compaiono Groq, Gemini, OpenAI e Anthropic, con i servizi che usi già. **Altri servizi** elenca Mistral,
-   OpenRouter, Meta, Together, Fireworks e uno *personalizzato* per qualsiasi servizio che parla il formato OpenAI.
+   Per prime compaiono Groq, Gemini, OpenAI, Anthropic, Mistral e OpenRouter, con i servizi che usi già. **Altri servizi**
+   elenca Meta, Together, Fireworks e uno *personalizzato* per qualsiasi servizio che parla il formato OpenAI.
 3. Accedi al sito del servizio, crea una chiave e copiala.
 4. Incollala in KlippEye e salva. La pagina mostra solo gli ultimi 4 caratteri.
 5. Scegli il modello: *Predefinito* è uno che KlippEye sa che funziona. Al monitor serve un modello che *vede le immagini*

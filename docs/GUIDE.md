@@ -361,7 +361,7 @@ improve its products, except in the European Economic Area, Switzerland and the 
 
 1. Open **Settings → AI monitor → The AI service**.
 2. Under *Keys of the AI services*, tap **Get a key** next to the service (Google Gemini is a good start). Groq, Gemini,
-   OpenAI and Anthropic show first, with any service you already use. **More services** lists Mistral, OpenRouter, Meta,
+   OpenAI, Anthropic, Mistral and OpenRouter show first, with any service you already use. **More services** lists Meta,
    Together, Fireworks and a *custom* one for any service that speaks the OpenAI format.
 3. Sign in on the service's website, create a key and copy it.
 4. Paste it in KlippEye and save. The page only shows its last 4 characters.
