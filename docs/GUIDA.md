@@ -430,7 +430,8 @@ problema. Un riflesso o la testina che passa sono spariti nel frattempo; un guas
 - Se la stampa finisce durante l'attesa, non si ferma niente.
 - *Pezzo staccato dal piatto* è il giudizio più facile da sbagliare, perché un pezzo che si è staccato e uno che la
   telecamera non riesce a vedere sembrano uguali. Conta solo dall'85%, su una stampa alta almeno 2 mm e su un pezzo largo
-  almeno 20 mm, con la testina che non lo copre.
+  almeno 20 mm, con la testina che non lo copre. Un piatto vuoto conta solo quando la stampa ha superato i 5 mm: prima
+  potrebbe essere appena cominciata.
 - Finché la testina sta davanti al pezzo l'IA non viene interpellata: si aspetta che si sposti, al massimo 90 secondi quando
   chiede il Raspberry, e metà del tempo tra due sguardi quando sorveglia l'IA online.
 

@@ -415,7 +415,7 @@ the toolhead passing by is gone by then; a real failure is still there.
 - If the print ends during the wait, nothing is stopped.
 - *Part off the bed* is the easiest to get wrong, because a part that came off and one the camera cannot see look the
   same. It counts only from 85%, on a print at least 2 mm tall and on a part at least 20 mm wide, with the toolhead out
-  of the way.
+  of the way. An empty bed counts only once the print has passed 5 mm: before that it may have just begun.
 - While the toolhead is in front of the part, the AI is not asked until the head moves away. It waits at most 90 seconds
   when the Raspberry asks, and half the time between two looks when the online AI watches.
 

@@ -143,7 +143,7 @@ language, last: 1.207.1).
 - An empty bed is normal only at the start. From `EMPTY_BED_ASK_Z` (5 mm) up the question says how high the print is and
   calls an empty bed a failure (1.207.2). `height_reached` is the lowest nozzle of the last 20 checks (a minute), counted
   from the first extrusion, because the nozzle heats, parks and hops higher than the print. With one object printed at a
-  time it goes back to zero at each object, and the question with it.
+  time it goes back to zero at each object, and the question with it. A print that ends under 5 mm keeps the first question.
 - `ai_min_confidence` 0 is «automatic»: `alarm_from` gives 90 for Gemini Decision and 70 for the chat models.
 - Two defects only, `spaghetti` (tangle and blob) and `empty_bed` (detached). Layer shift and warping went in 1.207.0: no
   judged picture shows one, so nobody could say how often the answer is right.
@@ -169,8 +169,13 @@ of the table are among them). With `seen` in Italian (1.207.0) 16 failures and 2
 same question on the same 39 photos through two programs landed on the other side of 70% for 6 of them, so one or two photos
 of difference say nothing. Compare areas, on as many photos as there are.
 
+The height, with Qwen3.5-4B on public pictures: of 5 empty beds it reports 5 (0 of the 3 asked without the height). Of 6 good
+prints said to be 5 mm high, with a part that is hard to see, it disturbs 1.
+
 Tried and left out: the picture of a minute before (Gemma 4 12B lost 4 of 6 failures with it), a JSON template in the
-question (Gemma filled it in wrongly: the keys are listed in words), a rise from the looks before (no better).
+question (Gemma filled it in wrongly: the keys are listed in words), a rise from the looks before (no better). Also a closer
+picture of the bed (Qwen3.5-4B on the 39 photos: area 0.904, 0.898 with the whole one), and «empty» as one more kind with the
+height kept by the code (the bed of 2 good prints of 3 came out empty).
 
 ## Online AI services
 

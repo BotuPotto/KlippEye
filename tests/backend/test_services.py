@@ -955,7 +955,7 @@ _br = _mb.Bridge(_mset, lambda objects: _status, lambda: {"state": "watching", "
                  lambda script: _sent.append(script) or True, lambda: {"identifiers": ["klippeye_test"], "name": "Voron"}, node="voron", say=lambda t: {"State": "Stato"}.get(t, t))
 _br.INTERVAL = 0.2
 _br.start()
-wait_for(lambda: "klippeye/voron/status/state" in _broker.retained, 10)
+wait_for(lambda: "klippeye/voron/state" in _broker.retained, 10)   # the last one it publishes in a round
 _cfg = {t: json.loads(v) for t, v in _broker.retained.items() if t.endswith("/config")}
 check("1.100: connected: online, the values on their topics, the JSON state", _br.status()["connected"] and _broker.retained.get("klippeye/voron/availability") == b"online"
       and _broker.retained["klippeye/voron/status/progress"] == b"50.0" and _broker.retained["klippeye/voron/status/remaining"] == b"600"
