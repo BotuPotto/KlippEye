@@ -141,26 +141,27 @@ with sync_playwright() as p:
     ok("... the imported ones removed", {"forget_imported": True} in state()["personal_posts"] and P.pg.locator("[data-personal-imported]").count() == 0)
     P.close()
 
-    # 1.119: «Who judges the pictures»: the online AI (usual) or the local model alone
+    # 1.207.0: the Raspberry watches; it asks the online AI when in doubt (from the factory), or the local model judges alone
+    ask_online = '.set-switch:has-text("Chiedi all\'IA online in caso di dubbio")'
     P = open_page(b, "ai", local_model=model)
-    judge = P.pg.locator("[data-judge]")
-    ok("1.119: the online AI is the usual judge: its service and keys shown", judge.get_attribute("data-judge") == "online"
-       and P.pg.locator("[data-ai-ready]").count() == 1 and "Chiedi all'IA online solo se il modello locale ha un dubbio" in P.pg.locator(".drawer__body").inner_text())
-    P.pg.locator('.oui-chip:has-text("Solo il modello locale")').click()
+    page = P.pg.locator(".drawer__body").inner_text()
+    ok("1.207.0: the Raspberry asks the online AI when in doubt: its service and keys shown", P.pg.locator(ask_online).get_attribute("aria-checked") == "true"
+       and P.pg.locator("[data-ai-ready]").count() == 1 and "Il modello locale filtra gli allarmi" in page and "Fiducia minima dell'IA" in page, page[-1500:])
+    P.pg.locator(ask_online).click()
     P.settle(1200)
     page = P.pg.locator(".drawer__body").inner_text()
-    ok("... «Local model only»: saved (ai_online off), the service and its keys hidden, the switches about the online AI too",
-       any(c.get("ai_online") is False for c in state()["brain_cfg_log"]) and P.pg.locator("[data-judge]").get_attribute("data-judge") == "local"
-       and P.pg.locator("[data-ai-ready]").count() == 0 and "Chiedi all'IA online solo" not in page and "Ferma col solo modello locale" not in page
-       and "Nessuna foto va a un'IA online" in page and "Usa il modello locale" in page, page[-1500:])
+    ok("... switched off: saved (ai_online off), the service, its keys and what is about the online AI hidden",
+       any(c.get("ai_online") is False for c in state()["brain_cfg_log"]) and P.pg.locator("[data-ai-ready]").count() == 0
+       and "Il modello locale filtra gli allarmi" not in page and "Fiducia minima dell'IA" not in page and P.pg.locator('[data-confidence="local"]').count() == 1
+       and P.pg.locator("[data-judge]").count() == 0 and "Usa il modello locale" in page, page[-1500:])
     P.shot(os.path.join(out, "local_only.png"))
     P.close()
     P = open_page(b, "ai")   # no local model installed
-    P.pg.locator('.oui-chip:has-text("Solo il modello locale")').click()
+    P.pg.locator(ask_online).click()
     P.settle(1200)
-    judge = P.pg.locator("[data-judge]")
-    ok("... with no local model: a warning that nothing can judge", judge.get_attribute("data-judge") == "nobody"
-       and "set-group__note--warn" in judge.get_attribute("class") and "non può giudicare nulla" in judge.inner_text(), judge.inner_text())
+    judge = P.pg.locator('[data-judge="nobody"]')
+    ok("... with no local model: a warning that nothing can judge", judge.count() == 1
+       and "set-group__note--warn" in judge.get_attribute("class") and "non può giudicare nulla" in judge.inner_text(), P.pg.locator(".drawer__body").inner_text()[:900])
     P.close()
 
     P = open_page(b, "ai", local_model=dict(model, personal=dict(personal, enabled=True, trained=True, examples=31, failed=9, fine=22, measured=None)))

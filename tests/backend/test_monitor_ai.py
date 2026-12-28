@@ -568,6 +568,9 @@ b, det, look, asked = watching([80, lambda: b.app.test_client().post("/api/print
 look(3)
 check("1.207.0: «false alarm» settles it, also when it comes during the second look: the bad looks after it are silent",
       det.last_analysis["look"] == 1 and len(asked) == 4 and len(b.monitor.read_alert_history()) == 1 and b.monitor.read_alert_history()[0]["label"] == "false", (asked, det.last_analysis))
+b, det, look, asked = watching([80, lambda: b.app.test_client().post("/api/print/alerts/%s/label" % det.alarm["alert_id"], json={"label": "false"}) and 95])
+look(2)
+check("... also when it is said in the history of the alarms", det.last_analysis["look"] == 1 and det.last_analysis.get("answer") == "false" and len(asked) == 3, (asked, det.last_analysis))
 
 for _answer in ("500", "junk"):
     b, det, look, asked = watching([_answer])

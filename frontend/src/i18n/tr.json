@@ -210,7 +210,7 @@
  "As in use now": "Şu an kullanıldığı gibi",
  "As the device": "Cihaza göre",
  "Ask how each print went": "Her baskının nasıl gittiğini sor",
- "Ask the online AI only if the local model has a doubt": "Çevrimiçi AI'a yalnızca yerel model kararsızsa sor",
+ "The local model filters the alarms": "Yerel model alarmları süzer",
  "Asked by a macro": "Bir makro tarafından soruldu",
  "Asking Moonraker whether there is something new…": "Moonraker'a yeni bir şey olup olmadığı soruluyor…",
  "Asking the KlippEye service whether there is an app…": "KlippEye hizmetine uygulama olup olmadığı soruluyor…",

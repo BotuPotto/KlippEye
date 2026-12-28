@@ -210,7 +210,7 @@
  "As in use now": "現在の使用状態のまま",
  "As the device": "端末に合わせる",
  "Ask how each print went": "各印刷がどうだったかを尋ねる",
- "Ask the online AI only if the local model has a doubt": "ローカルモデルが迷うときだけオンラインAIに尋ねる",
+ "The local model filters the alarms": "ローカルモデルがアラームを絞り込む",
  "Asked by a macro": "マクロからの要求",
  "Asking Moonraker whether there is something new…": "Moonraker に新しいものがないか確認中…",
  "Asking the KlippEye service whether there is an app…": "KlippEye サービスにアプリがあるか確認中…",

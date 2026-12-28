@@ -85,7 +85,7 @@ CONFIG_SPEC = [
      "help": "On: a picture goes to the online AI only when the Raspberry sees something odd, and the AI decides. Off: no picture leaves the Raspberry and the local model judges alone: after three sure looks in a row it proposes a pause."},
     {"key": "local_enabled", "type": "bool", "default": True, "group": "local", "label": "Use the local model",
      "help": "Off: the monitor works as without it (the motion detection alone decides when to ask the online AI)."},
-    {"key": "local_filter", "type": "bool", "default": True, "group": "local", "label": "Ask the online AI only if the local model has a doubt",
+    {"key": "local_filter", "type": "bool", "default": True, "group": "local", "label": "The local model filters the alarms",
      "help": "An alarm of the motion detection goes to the online AI only when the local model rates the picture at least «In doubt from»: fewer calls and fewer false alarms. Off: every alarm goes to the online AI, with the local model's opinion."},
     {"key": "local_every", "type": "int", "default": 15, "min": 5, "max": 120, "step": 5, "unit": "s", "group": "local",
      "label": "How often the local model looks by itself",

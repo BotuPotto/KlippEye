@@ -200,6 +200,10 @@ print("== ai_services: Gemini Decision, which answers with probabilities")
 _dt = ai.resolve({"keys": {"gemini": "AIza" + "g" * 35}, "monitor": {"provider": "gemini"}}, "monitor")
 check("1.207.0: Gemini watches with Decision unless another model is chosen; the logs keep a model that writes", _dt["model"] == "gemini-decision-2" and ai.decides(_dt)
       and not ai.decides(dict(_dt, model="gemini-3.8-flash")) and not ai.decides(dict(_dt, provider="custom")) and not ai.decides(ai.resolve({"keys": {"gemini": "AIza" + "g" * 35}, "logs": {"provider": "gemini"}}, "logs")))
+_from = lambda provider, model="": ai.summary({"keys": {}, "monitor": {"provider": provider, "model": model}})["monitor"]["alarm_from"]
+check("1.207.0: from where an answer is a problem, for the page: 90% with Decision, 70% with a model that chats", (_from("gemini"), _from("gemini", "gemini-3.8-flash"), _from("groq")) == (90, 70, 70))
+check("... and how many pictures a day the free plans allow (0: not known, or no free plan)",
+      {s["id"]: s["free_looks"] for s in ai.summary({})["services"] if s["free_looks"]} == {"groq": 100, "gemini": 10000, "openrouter": 50})
 del CALLS[:]
 ai.decide(_dt, "QUJD", {"failing": {"type": "noul"}})
 check("... its own address, the key in its header and not in the address, one picture", CALLS[-1]["url"] == ai.DECISIONS_URL and CALLS[-1]["headers"] == {"x-goog-api-key": "AIza" + "g" * 35}

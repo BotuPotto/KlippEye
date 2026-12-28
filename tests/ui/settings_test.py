@@ -155,7 +155,7 @@ with sync_playwright() as p:
     titles = pg.locator(".set-entry .oui-row__name").all_inner_texts()
     ok("the guided set-up first, then the pages in five groups (1.60: printer / camera and AI / notifications and appearance / go to / system)", titles == ["Configurazione guidata", "Le tue stampanti", "Funzioni della stampante", "Macro", "Movimento e Z-offset", "Materiali", "Telecamera", "Monitor IA", "Notifiche", "Aspetto", "Lingua", "Indirizzi", "Accesso", "Home Assistant / MQTT", "Aggiornamenti"], titles)
     summaries = pg.locator(".set-entry__meta").all_inner_texts()
-    ok("each page says what it is set to now (addresses not set: the address of this page)", summaries[1] == "Solo questa" and summaries[2] in ("Tutte le macro", "1 gruppo") and summaries[3] == "Z: automatico • XY 1·10 • Z 1·10 mm • Z-offset 0,01 · 0,025 · 0,05 · 0,1" and summaries[4] == "PLA · PETG · ABS · ASA · TPU" and summaries[5] == "WebRTC" and "Pausa automatica: no" in summaries[6] and summaries[7] == "7 su 7 attive" and summaries[8] == "KlippEye • Ordine predefinito" and summaries[10] == "Automatico (l'indirizzo di questa pagina)", summaries)
+    ok("each page says what it is set to now (addresses not set: the address of this page)", summaries[1] == "Solo questa" and summaries[2] in ("Tutte le macro", "1 gruppo") and summaries[3] == "Z: automatico • XY 1·10 • Z 1·10 mm • Z-offset 0,01 · 0,025 · 0,05 · 0,1" and summaries[4] == "PLA · PETG · ABS · ASA · TPU" and summaries[5] == "WebRTC" and summaries[6] == "Solo una notifica" and summaries[7] == "7 su 7 attive" and summaries[8] == "KlippEye • Ordine predefinito" and summaries[10] == "Automatico (l'indirizzo di questa pagina)", summaries)
     ok("the page behind cannot scroll while it is open", pg.evaluate("() => document.body.style.overflow") == "hidden")
     ok("the state line says the Raspberry keeps the settings", wait_until(lambda: "Salvate sul Raspberry" in pg.locator(".set-status").first.inner_text()), pg.locator(".set-status").first.inner_text())
     P.shot_vp(f"{out}/menu_home_390.png")
@@ -238,7 +238,7 @@ with sync_playwright() as p:
     # damaged documents
     GARBAGE = {"camera": {"method": "hack", "urls": {"webrtc": "javascript:alert(1)", "mjpeg": 5, "adaptive": "ftp://x/y", "iframe": "http://ok.example/cam"}, "fps": "999", "flipH": "yes"},
                "network": {"localIp": "<script>", "externalIp": "10.1.2.3:99999", "route": "sideways"}, "zOffset": {"steps": ["x", 5, 0.0004, "0,2"]},
-               "notifications": {"complete": "no", "error": 0}, "ai": {"autoPause": "true", "autoCancel": 1, "confirmations": 7, "minConfidence": 60, "defects": {"warping": 0, "spaghetti": False}}, "_t": NOW_MS() + 9999}
+               "notifications": {"complete": "no", "error": 0}, "ai": {"autoPause": "true", "autoCancel": 1, "confirmations": 7, "minConfidence": 60, "defects": {"empty_bed": 0, "spaghetti": False}}, "_t": NOW_MS() + 9999}
     mock.reset(); db_write("settings", GARBAGE)
     P = Page(b, mock, 390, 844); camera_routes(P); CUR[0] = P; P.goto("home", 1600)
     s = settings_now(P)
@@ -246,7 +246,7 @@ with sync_playwright() as p:
     ok("... an address that is fine is kept", s["camera"]["urls"]["iframe"] == "http://ok.example/cam")
     ok("... addresses of the Raspberry that are not addresses become the defaults", s["network"] == {"localIp": "", "externalIp": "", "route": "auto"}, s["network"])
     ok("... step sizes with nothing usable become the defaults", s["zOffset"]["steps"] == [0.01, 0.025, 0.05, 0.1], s["zOffset"])
-    ok("... switches that are not real booleans are ignored (notifications on, automatic actions OFF)", all(s["notifications"].values()) and s["ai"]["autoPause"] is False and s["ai"]["autoCancel"] is False and s["ai"]["confirmations"] == 1 and s["ai"]["defects"] == {"spaghetti": False, "empty_bed": True, "layer_shift": True, "warping": True}, s["ai"])
+    ok("... switches that are not real booleans are ignored (notifications on, automatic actions OFF)", all(s["notifications"].values()) and s["ai"]["autoPause"] is False and s["ai"]["autoCancel"] is False and s["ai"]["confirmations"] == 1 and s["ai"]["defects"] == {"spaghetti": False, "empty_bed": True}, s["ai"])
     src = P.pg.locator(".camera-frame iframe").get_attribute("src")
     ok("... and the page shows the camera as usual", src == P.pg.evaluate("location.origin") + "/webcam/webrtc", src)  # 1.134.1: from the dashboard's own address
     ok("... without errors", not P.errors, P.errors[:3])
@@ -517,29 +517,39 @@ with sync_playwright() as p:
     pg = P.pg
     open_menu(P); go(P, "ai")
     P.shot_vp(f"{out}/menu_ai_390.png")
-    ok("automatic actions are OFF at first", not checked(P, "Metti in pausa da solo") and not checked(P, "Annulla da solo"))
-    ok("1 verdict, 70% confidence (the backend's one threshold), every defect counts at first", pg.locator('.set-chips[aria-label="Controlli di fila"] .oui-chip.is-selected').inner_text() == "1 controllo" and wait_until(lambda: pg.locator('.set-chips[aria-label="Fiducia minima dell\'IA"] .oui-chip.is-selected').inner_text() == "70%") and all(checked(P, t) for t in ("Spaghetti", "Piatto vuoto", "Layer spostati", "Warping")))
+    chosen = lambda title: choice(pg, title).get_attribute("aria-checked") == "true"
+    chips = lambda label: pg.locator('.set-chips[aria-label="%s"]' % label)
+    selected = lambda label: chips(label).locator(".oui-chip.is-selected").inner_text()
+    backend_got = lambda key: [e[key] for e in json.loads(urllib.request.urlopen(mock.base + "/__mock/state").read())["brain_cfg_log"] if key in e][-1:]
+    ok("1.207.0: at first the Raspberry watches the print, and a problem is only told", chosen("Il Raspberry") and chosen("Solo una notifica"))
+    ok("1 verdict, the automatic confidence (the backend's one threshold), both defects count at first", selected("Controlli di fila") == "1 controllo" and wait_until(lambda: selected("Fiducia minima dell'IA") == "Automatico") and all(checked(P, t) for t in ("Spaghetti", "Pezzo staccato dal piatto")))
     ok("the service not being there is said (it does the work)", "non risulta ancora attivo" in pg.locator('[data-service="missing"]').inner_text())  # 1.162.0: the line sits with the automatic actions
-    switch(P, "Metti in pausa da solo").click(); P.settle(200)
-    ok("auto pause: on at once, no question asked", checked(P, "Metti in pausa da solo") and pg.locator(".confirm-overlay").count() == 0 and wait_until(lambda: stored()["ai"]["autoPause"] is True), stored()["ai"])
-    switch(P, "Annulla da solo").click(); pg.wait_for_selector(".confirm-overlay"); P.settle(400)
-    ok("auto cancel: asks first, with the warning", "Annullare le stampe da solo?" in pg.locator(".confirm-card").inner_text() and "non si recupera" in pg.locator(".confirm-card").inner_text())
+    choice(pg, "Pausa automatica").click(); P.settle(200)
+    ok("automatic pause: on at once, no question asked", chosen("Pausa automatica") and pg.locator(".confirm-overlay").count() == 0 and wait_until(lambda: stored()["ai"]["autoPause"] is True and stored()["ai"]["autoCancel"] is False), stored()["ai"])
+    choice(pg, "Pausa e annullamento automatici").click(); pg.wait_for_selector(".confirm-overlay"); P.settle(400)
+    ok("automatic cancel: asks first, with the warning", "Annullare le stampe da solo?" in pg.locator(".confirm-card").inner_text() and "non si recupera" in pg.locator(".confirm-card").inner_text())
     cx_, cy_ = pg.locator(".confirm-card").bounding_box()["x"] + 40, pg.locator(".confirm-card").bounding_box()["y"] + 40
     ok("... the question lies above the menu", pg.evaluate("([x, y]) => !!document.elementFromPoint(x, y).closest('.confirm-card')", [cx_, cy_]))
     P.shot_vp(f"{out}/menu_ai_confirm_390.png")
     pg.locator(".confirm-card button:has-text('Annulla')").click(); P.settle(400)
-    ok("'Annulla': stays off, nothing saved", not checked(P, "Annulla da solo") and stored()["ai"]["autoCancel"] is False)
-    switch(P, "Annulla da solo").click(); pg.wait_for_selector(".confirm-overlay"); pg.locator(".confirm-card button:has-text('Attiva')").click(); P.settle(500)
-    ok("'Attiva': on, and sent to the Raspberry", checked(P, "Annulla da solo") and wait_until(lambda: stored()["ai"]["autoCancel"] is True), stored()["ai"])
-    switch(P, "Annulla da solo").click(); P.settle(300)
-    ok("switching it off needs no question", not checked(P, "Annulla da solo") and pg.locator(".confirm-overlay").count() == 0 and wait_until(lambda: stored()["ai"]["autoCancel"] is False))
-    pg.locator('.set-chips[aria-label="Controlli di fila"] .oui-chip', has_text="2 di fila").click(); pg.locator('.set-chips[aria-label="Fiducia minima dell\'IA"] .oui-chip', has_text="90%").click(); switch(P, "Warping").click(); P.settle(1500)
-    ok("verdicts in a row, defects: each one is a choice that is kept (shared settings)", wait_until(lambda: stored()["ai"]["confirmations"] == 2 and stored()["ai"]["defects"]["warping"] is False and stored()["ai"]["defects"]["spaghetti"] is True), stored()["ai"])
-    ok("1.19: the ONE confidence threshold is the backend's (ai_min_confidence), with a warning above 85%", wait_until(lambda: any(e.get("ai_min_confidence") == 90 for e in json.loads(urllib.request.urlopen(mock.base + "/__mock/state").read())["brain_cfg_log"]), 4)
-       and "potrebbe NON essere fermata" in pg.locator(".fn-confidence").inner_text(), pg.locator(".drawer__body").inner_text()[:600])
-    ok("... and the chips show the choice", pg.locator('.set-chips[aria-label="Controlli di fila"] .oui-chip.is-selected').inner_text() == "2 di fila" and pg.locator('.set-chips[aria-label="Fiducia minima dell\'IA"] .oui-chip.is-selected').inner_text() == "90%")
+    ok("'Annulla': the pause stays, nothing saved", chosen("Pausa automatica") and stored()["ai"]["autoCancel"] is False)
+    choice(pg, "Pausa e annullamento automatici").click(); pg.wait_for_selector(".confirm-overlay"); pg.locator(".confirm-card button:has-text('Attiva')").click(); P.settle(500)
+    ok("'Attiva': on, and sent to the Raspberry", chosen("Pausa e annullamento automatici") and wait_until(lambda: stored()["ai"]["autoCancel"] is True and stored()["ai"]["autoPause"] is True), stored()["ai"])
+    choice(pg, "Solo una notifica").click(); P.settle(300)
+    ok("back to a notification only: no question", chosen("Solo una notifica") and pg.locator(".confirm-overlay").count() == 0 and wait_until(lambda: stored()["ai"]["autoCancel"] is False and stored()["ai"]["autoPause"] is False), stored()["ai"])
+    choice(pg, "Pausa automatica").click()
+    chips("Controlli di fila").locator(".oui-chip", has_text="2 di fila").click(); chips("Fiducia minima dell'IA").locator(".oui-chip", has_text="90%").click(); switch(P, "Pezzo staccato dal piatto").click(); P.settle(1500)
+    ok("verdicts in a row, defects: each one is a choice that is kept (shared settings)", wait_until(lambda: stored()["ai"]["confirmations"] == 2 and stored()["ai"]["defects"] == {"spaghetti": True, "empty_bed": False}), stored()["ai"])
+    ok("1.19: the ONE confidence threshold is the backend's (ai_min_confidence), with a warning when it is far over the measured one", wait_until(lambda: backend_got("ai_min_confidence") == [90], 4)
+       and "può passare inosservata" in pg.locator(".fn-confidence").inner_text(), pg.locator(".drawer__body").inner_text()[:600])
+    ok("... and the chips show the choice", selected("Controlli di fila") == "2 di fila" and selected("Fiducia minima dell'IA") == "90%")
+    choice(pg, "L'IA online").click(); P.settle(300)
+    ok("1.207.0: the online AI watches: how often it looks, how long the free plan lasts, no checks in a row", wait_until(lambda: backend_got("ai_watch") == [True], 4) and selected("Ogni quanto guarda l'IA online") == "1 min"
+       and pg.locator("[data-free-hours]").get_attribute("data-free-hours") == "2" and chips("Controlli di fila").count() == 0 and "serve solo mentre nessun servizio può rispondere" in pg.locator("[data-watch-rest]").inner_text(), pg.locator(".drawer__body").inner_text()[:900])
+    chips("Ogni quanto guarda l'IA online").locator(".oui-chip", has_text="5 min").click()
+    ok("... every five minutes: five times as long", wait_until(lambda: backend_got("ai_every") == [300] and pg.locator("[data-free-hours]").get_attribute("data-free-hours") == "8", 4), pg.locator("[data-watch-every]").inner_text())
     back(P)
-    ok("the list shows the automatic actions", pg.locator('.set-entry[data-page="ai"] .set-entry__meta').inner_text() == "Solo la fascia esterna • Pausa automatica: sì", pg.locator('.set-entry[data-page="ai"] .set-entry__meta').inner_text())
+    ok("the list shows what happens on a problem", pg.locator('.set-entry[data-page="ai"] .set-entry__meta').inner_text() == "Pausa automatica", pg.locator('.set-entry[data-page="ai"] .set-entry__meta').inner_text())
     close_menu(P)
     db_write("notifier", {"version": "1.1", "seen": int(time.time()) - 5, "lastAction": {"kind": "pause", "ok": True, "at": int(time.time()) - 60}})
     open_menu(P); go(P, "ai")

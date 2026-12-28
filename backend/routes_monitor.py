@@ -183,6 +183,9 @@ def api_alert_label(alert_id):
     entry = monitor.label_alert(alert_id, label, session)
     if entry is None:
         return jsonify({"ok": False, "error": "no such alarm"}), 404
+    la = monitor.detector.last_analysis
+    if la and la.get("alert_id") == alert_id:
+        la["answer"] = label   # 1.207.0: the alarm of this print, answered from the history and not from the print card
     return jsonify({"ok": True, "alert": entry})
 
 

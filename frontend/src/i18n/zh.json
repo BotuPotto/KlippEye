@@ -208,7 +208,7 @@
  "As in use now": "与当前使用的一致",
  "As the device": "跟随设备",
  "Ask how each print went": "每次打印后询问结果",
- "Ask the online AI only if the local model has a doubt": "仅在本地模型存疑时询问在线 AI",
+ "The local model filters the alarms": "由本地模型筛选警报",
  "Asked by a macro": "由宏请求",
  "Asking Moonraker whether there is something new…": "正在询问 Moonraker 是否有新内容…",
  "Asking the KlippEye service whether there is an app…": "正在询问 KlippEye 服务是否有应用…",
