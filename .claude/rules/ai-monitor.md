@@ -170,7 +170,9 @@ same question on the same 39 photos through two programs landed on the other sid
 of difference say nothing. Compare areas, on as many photos as there are.
 
 The height, with Qwen3.5-4B on public pictures: of 5 empty beds it reports 5 (0 of the 3 asked without the height). Of 6 good
-prints said to be 5 mm high, with a part that is hard to see, it disturbs 1.
+prints said to be 5 mm high, with a part that is hard to see, it disturbs 1. On the 39 photos, all said to be of a print 35 mm
+high, it catches 12 of 16 failures from 70% and disturbs 3 of 23 good prints (11 and 2 without the height), area 0.833 (0.898).
+Most of those good prints are flat, so for them 35 mm is false. Not measured with Gemini Decision: `ml/try_decision.py` does it.
 
 Tried and left out: the picture of a minute before (Gemma 4 12B lost 4 of 6 failures with it), a JSON template in the
 question (Gemma filled it in wrongly: the keys are listed in words), a rise from the looks before (no better). Also a closer
