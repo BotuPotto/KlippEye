@@ -163,7 +163,7 @@ check("1.26.2 ... an alarm that is nowhere: 404", cr.post("/api/print/alerts/209
 cr.post("/api/print/alerts/%s/label" % _ev["id"], json={"label": "right", "session": sid})
 _pr = cr.get("/api/print/alerts/precision").get_json()
 check("1.28 /api/print/alerts/precision: the judged alarms of history and recordings, an AI error counted apart, the table of the minimum confidence",
-      _pr["ok"] and _pr["no_verdict"] >= 1 and isinstance(_pr["thresholds"], list) and _pr["current"] == mr.monitor.detector.ai_min_confidence, _pr)
+      _pr["ok"] and _pr["no_verdict"] >= 1 and isinstance(_pr["thresholds"], list) and _pr["current"] == 70 and mr.monitor.detector.ai_min_confidence == 0, _pr)   # 1.207.0: 0 is «automatic»: the value in use
 cr.post("/api/print/alerts/%s/label" % _ev["id"], json={"label": None, "session": sid})
 class _R429:
     def __init__(self, headers, text):
