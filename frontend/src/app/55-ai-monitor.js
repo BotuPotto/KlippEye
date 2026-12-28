@@ -16,8 +16,7 @@ const AI_MONITOR_POLL_MS = 4000;
 
 /** The action ("CONTINUE" | "PAUSE" | "CANCEL") a verdict recommends, or "". */
 function recommendedAction(verdict) {
-  if (!verdict) return "";
-  return aiAction(verdict.analysis && verdict.analysis.action ? verdict.analysis.action : verdict.action);
+  return verdict ? aiAction(verdict.action) : "";
 }
 
 /* ---------------------------------------------------------------------------
@@ -32,7 +31,7 @@ function headerBadgeFor(stats, action, answer) {
   if (idle) return AI_BADGES.idle;
   if (BLIND_STATUSES.includes(status)) return { ...AI_BADGES.pause, title: detectorStatusText(status) }; // 1.148.0: the monitor cannot see
   if (answer === "false" || answer === "ignore") return AI_BADGES.monitoring; // a false alarm, or one to ignore: green until the next one
-  const printingNow = /^(scanning|triggered)/.test(lower) || stats.frames_checked > 0;
+  const printingNow = /^(scanning|triggered)/.test(lower) || stats.frames_checked > 0 || stats.watch === "online";
   const recommended = aiAction(action);
   if (!recommended) return printingNow ? AI_BADGES.monitoring : undefined;
   if (recommended === "CANCEL") return AI_BADGES.critical;
@@ -70,6 +69,7 @@ const DETECTOR_STATUS_TEXTS = [
   [/^AI: the service cannot answer, trying again at (.+)$/, (m) => tx("AI: the service cannot answer, trying again at {time}", { time: m[1] })],
   [/^AI: the answer could not be read$/, () => tx("AI: the answer could not be read")],
   [/^AI: a problem is being checked again$/, () => tx("AI: a problem is being checked again")],
+  [/^the online AI watches$/, () => tx("watching online")],
   [/^AI: (\S+) - (.*)$/, (m) => tx("AI: {action} - {summary}", { action: m[1], summary: m[2] })], // the service's own words stay
   [/^scanning \(large lasting change\)$/, () => tx("scanning") + " (" + tx("large lasting change") + ")"],
   [/^scanning \(whole bed, and the parts below the layer being printed\)$/, () => tx("watching the bed and the parts")],
@@ -86,6 +86,12 @@ function detectorStatusText(status) {
   }
   return status;
 }
+
+/** 1.207.0: why the Raspberry watches although the online AI was chosen, and until when. */
+const reserveText = (back) => (back ? tx("The online AI cannot answer now: the Raspberry watches, and asks it again at {time}.", { time: back }) : tx("The online AI has no key: only the Raspberry watches."));
+/** 1.207.0: what the last look of the online AI said, or why it said nothing. */
+const lookText = (look) => (look.error ? tx("The last look had no answer: {error}", { error: look.error === "answer not readable" ? tx("the answer could not be read") : look.error }) : look.summary || "");
+const lookTime = (look) => String(look.at || "").slice(11, 16);
 
 /** Card header pill + dot for the detector status. */
 function describeDetector(json) {
@@ -110,6 +116,10 @@ function describeDetector(json) {
     // 1.124: the local model, next to OpenCV: null = not in use (no model, or switched off)
     local: json.local_available && json.local_enabled !== false ? { score: Number.isFinite(local.score) ? local.score : null, peak: Number(local.peak) || 0, best: local.best || "", known: local.known || null } : null,
     levels: { doubt: Number(json.local_doubt) || 0, sure: Number(json.local_sure) || 0 }, // 1.198.10: the model's two levels, for the Home strip
+    // 1.207.0: "online": the online AI watches; "reserve": it should, and no service can answer (watchBack: when it is asked again)
+    watch: stats.watch || "",
+    watchBack: stats.watch_back || "",
+    look: isPlainObject(stats.look) ? stats.look : null, // its last look: { at, count, service, model, minimum } and { failing, action, summary } or { error }
     purge: Number(stats.purge) || 0, // 1.125: the share of the bed the purge marks take (hidden from the local model)
     localMissing: json.local_available === false,
     checks: stats.frames_checked || 0,
@@ -133,7 +143,7 @@ function stripKind(enabled, status) {
 /* ---------------------------------------------------------------------------
    Polling
    ------------------------------------------------------------------------- */
-const IDLE_DETECTOR = { kind: "waiting", state: "idle", score: "0%", peak: 0, local: null, checks: 0, dot: "idle", pill: { text: tx("Waiting for a print"), tone: "waiting" }, realStarted: undefined, realReason: "", levels: { doubt: 0, sure: 0 } };
+const IDLE_DETECTOR = { kind: "waiting", state: "idle", score: "0%", peak: 0, local: null, checks: 0, watch: "", look: null, dot: "idle", pill: { text: tx("Waiting for a print"), tone: "waiting" }, realStarted: undefined, realReason: "", levels: { doubt: 0, sure: 0 } };
 
 function verdictOf(response) {
   return { verdict: response.analysis, model: response.model, progress: response.progress, timestamp: response.timestamp, alertId: response.alert_id || "", image: response.image || "", answer: response.answer || "" };
@@ -290,16 +300,27 @@ function LocalTry() {
   );
 }
 
+/** 1.207.0: the three tiles of the online AI that watches: its looks, how likely the last one says a failure is, who looks. */
+function LookTiles({ look }) {
+  return h(
+    React.Fragment,
+    null,
+    h(MonitorTile, { label: tx("Looks"), name: "checks", foot: look && tx("last at {time}", { time: lookTime(look) }) }, look ? look.count : 0),
+    h(MonitorTile, { label: tx("How likely a failure is"), name: "failing", foot: look && tx("a problem from {percent}%", { percent: look.minimum }) }, look && Number.isFinite(look.failing) ? look.failing + "%" : "—"),
+    h(MonitorTile, { label: tx("Service"), name: "service", foot: look && look.model }, look ? look.service : "—"),
+  );
+}
+
 /** Banner for a verdict that recommends stopping or pausing. */
 function VerdictAlert({ latest }) {
   const action = aiAction(latest.verdict.action);
   const proposed = aiAction(latest.verdict.original_action);
   if (action === "CONTINUE" && proposed && proposed !== "CONTINUE") {
-    // the AI wanted to stop the print, the minimum confidence made it "continue": said, not hidden behind a green verdict
+    // the AI wanted to stop the print and the second look (or a part too small to see) made it "continue": said, not hidden behind a green verdict
     return h(
       "div",
       { className: "ai-alert ai-alert--warn", "data-under": "1" },
-      h("div", { className: "flex items-center justify-between gap-2" }, h("span", { className: "ai-alert__title" }, tx("{action} proposed, under the threshold", { action: aiActionLabel(proposed) })), h("span", { className: "oui-caption" }, latest.timestamp || "")),
+      h("div", { className: "flex items-center justify-between gap-2" }, h("span", { className: "ai-alert__title" }, tx("{action} proposed, not confirmed", { action: aiActionLabel(proposed) })), h("span", { className: "oui-caption" }, latest.timestamp || "")),
       h("div", { className: "ai-alert__text" }, latest.verdict.summary || ""),
     );
   }
@@ -325,7 +346,8 @@ function AiMonitorCard({ monitor, bare }) {
     shownVerdict.current = serialized;
   }, [latest]);
 
-  const verdictText = latest ? latest.verdict.analysis || JSON.stringify(latest.verdict) : "";
+  const online = detector.watch === "online";
+  const look = detector.look;
   return h(
     bare ? "div" : Card,
     bare ? { className: "ai-panel__card" } : null,
@@ -345,18 +367,23 @@ function AiMonitorCard({ monitor, bare }) {
       "div",
       { className: "monitor-grid" },
       h(MonitorTile, { label: tx("Status"), name: "status" }, detector.state),
-      h(MonitorTile, { label: tx("Checks"), name: "checks" }, detector.checks),
-      h(
-        MonitorTile,
-        { label: tx("Local model"), name: "local", foot: detector.local && detector.local.peak ? tx("highest: {score}%", { score: decimalText(detector.local.peak) }) : detector.local ? tx("rates every picture") : null },
-        detector.local ? (detector.local.score === null ? "—" : decimalText(detector.local.score) + "%") : detector.localMissing ? tx("none") : tx("off"),
-      ),
-      h(
-        MonitorTile,
-        { label: tx("Changes (OpenCV)"), name: "opencv", foot: detector.peak ? tx("highest: {score}%", { score: decimalText(detector.peak) }) : tx("counts what appears and stays") },
-        detector.score,
-      ),
+      online && h(LookTiles, { look }),
+      !online && h(MonitorTile, { label: tx("Checks"), name: "checks" }, detector.checks),
+      !online &&
+        h(
+          MonitorTile,
+          { label: tx("Local model"), name: "local", foot: detector.local && detector.local.peak ? tx("highest: {score}%", { score: decimalText(detector.local.peak) }) : detector.local ? tx("rates every picture") : null },
+          detector.local ? (detector.local.score === null ? "—" : decimalText(detector.local.score) + "%") : detector.localMissing ? tx("none") : tx("off"),
+        ),
+      !online &&
+        h(
+          MonitorTile,
+          { label: tx("Changes (OpenCV)"), name: "opencv", foot: detector.peak ? tx("highest: {score}%", { score: decimalText(detector.peak) }) : tx("counts what appears and stays") },
+          detector.score,
+        ),
     ),
+    online && look && h("p", { className: "oui-caption", "data-look": look.error ? "error" : "ok" }, lookText(look)),
+    detector.watch === "reserve" && h("div", { className: "set-status set-status--warn", "data-watch": "reserve" }, h("span", { className: "set-status__dot" }), reserveText(detector.watchBack)),
     detector.boost && h("p", { className: "oui-caption", "data-boost": "" }, tx("The local model has a doubt: OpenCV raises an alarm sooner for a minute.")),
     detector.local &&
       detector.local.known &&
@@ -368,12 +395,12 @@ function AiMonitorCard({ monitor, bare }) {
           : tx("The local model recognises a scene the online AI found fine: it does not count it."),
       ),
     detector.purge > 0 && h("p", { className: "oui-caption", "data-purge": "" }, tx("Purge recognised on the bed: the local model and OpenCV ignore it.")),
-    detector.local && h(LocalTry),
+    detector.local && !online && h(LocalTry),
     latest && h(VerdictAlert, { latest }),
     latest && alarmPhoto(latest) && h(ZoomablePhoto, { src: alarmPhoto(latest), title: tx("What the AI monitor saw") + (latest.timestamp ? " • " + latest.timestamp : ""), className: "ai-panel__photo" }),
     isAlarm(latest) && latest.answer && h("p", { className: "oui-caption", "data-ai-answered": latest.answer }, AI_ANSWER_TEXT[latest.answer]),
     !latest && h("p", { className: "oui-caption ai-panel__empty" }, tx("No alarm in this print.")),
-    latest && h("div", { ref: resultRef, className: "ai-result" }, h(PrintAnalysis, { text: verdictText, progress: latest.progress, detector })),
+    latest && h("div", { ref: resultRef, className: "ai-result" }, h(PrintAnalysis, { verdict: latest.verdict })),
   );
 }
 
@@ -471,8 +498,9 @@ function AiPanelLayer({ monitor, onSettings }) {
 }
 
 /* ---------------------------------------------------------------------------
-   The strip under the camera on Home (1.163.0): the monitor's state, the local model's last score against its
-   doubt / sure levels, the last verdict of the online AI. A tap opens the AI monitor panel.
+   The strip under the camera on Home (1.163.0): the monitor's state, the last verdict of the online AI and a bar: the
+   local model's last score against its doubt / sure levels or (1.207.0), when the online AI watches, how likely its last
+   look says a failure is. A tap opens the AI monitor panel.
    ------------------------------------------------------------------------- */
 const AI_STRIP_TEXTS = () => ({
   off: { label: tx("AI monitor off"), detail: tx("Switched off in the settings"), tone: "idle" },
@@ -486,14 +514,15 @@ const DEFAULT_LOCAL_LEVELS = { doubt: 35, sure: 80 };
 function AiStrip({ monitor }) {
   const { detector, latest } = monitor;
   const text = AI_STRIP_TEXTS()[detector.kind] || AI_STRIP_TEXTS().waiting;
-  const local = detector.local;
-  const doubt = detector.levels.doubt || DEFAULT_LOCAL_LEVELS.doubt;
-  const sure = detector.levels.sure || DEFAULT_LOCAL_LEVELS.sure;
-  const score = local && local.score !== null ? clamp(local.score, 0, 100) : null;
-  const level = score === null ? "" : score >= sure ? "danger" : score >= doubt ? "warn" : "ok";
-  const showScore = Boolean(local) && (detector.kind === "watching" || detector.kind === "paused");
+  const look = detector.watch === "online" ? detector.look : null;
+  const judge = detector.watch === "online" ? look && { score: look.failing } : detector.local;
+  const doubt = look ? null : detector.levels.doubt || DEFAULT_LOCAL_LEVELS.doubt;
+  const sure = look ? look.minimum : detector.levels.sure || DEFAULT_LOCAL_LEVELS.sure;
+  const score = judge && Number.isFinite(judge.score) ? clamp(judge.score, 0, 100) : null;
+  const level = score === null ? "" : score >= sure ? "danger" : doubt !== null && score >= doubt ? "warn" : "ok";
+  const showScore = Boolean(judge) && (detector.kind === "watching" || detector.kind === "paused");
   const action = latest && latest.verdict ? recommendedAction(latest.verdict) : "";
-  const detail = detector.kind === "blind" ? detectorStatusText(detector.realReason || "") : text.detail;
+  const detail = detector.kind === "blind" ? detectorStatusText(detector.realReason || "") : detector.kind !== "watching" ? text.detail : detector.watch === "reserve" ? reserveText(detector.watchBack) : look && look.error ? lookText(look) : "";
   return h(
     "button",
     { type: "button", className: "oui-tile home-ai home-ai--" + text.tone, "data-ai-strip": detector.kind, onClick: openAiPanel },
@@ -511,12 +540,12 @@ function AiStrip({ monitor }) {
       h(
         "span",
         { className: "home-ai__score", "data-ai-strip-score": score === null ? "" : Math.round(score) },
-        h("span", { className: "oui-caption home-ai__caption" }, tx("Local model") + " " + (score === null ? "—" : decimalText(score) + "%")),
+        h("span", { className: "oui-caption home-ai__caption" }, (look ? tx("Online AI") : tx("Local model")) + " " + (score === null ? "—" : decimalText(score) + "%") + (look ? " • " + lookTime(look) : "")),
         h(
           "span",
           { className: "home-ai__bar", "aria-hidden": "true" },
           score !== null && h("span", { className: "home-ai__fill home-ai__fill--" + level, style: progressStyle(score) }),
-          h("i", { className: "home-ai__mark", "data-mark": "doubt", style: { left: doubt + "%" } }),
+          doubt !== null && h("i", { className: "home-ai__mark", "data-mark": "doubt", style: { left: doubt + "%" } }),
           h("i", { className: "home-ai__mark", "data-mark": "sure", style: { left: sure + "%" } }),
         ),
       ),

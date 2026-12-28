@@ -232,7 +232,7 @@ const HELP = {
   ai: {
     title: tx("AI monitor"),
     sections: [
-      { id: "what", title: tx("What it does"), figure: "watched", text: [tx("During a print KlippEye looks at the camera every few seconds. OpenCV notices what changes on the bed and a small local model rates how likely the picture shows a failed print. When one of them has a doubt, an online AI service (if you set one up) looks at the picture. KlippEye tells you and, if you want, pauses the print by itself.")] },
+      { id: "what", title: tx("What it does"), figure: "watched", text: [tx("During a print KlippEye watches the camera and tells you when the print is failing. You choose who watches. The online AI judges a photo every minute, or as often as you want. The Raspberry looks every few seconds: OpenCV notices what changes on the bed, a small local model rates the picture and, when in doubt, they ask the online AI (if you let them)."), tx("When the online AI watches and no service can answer (no internet, the limit of the day used up), the Raspberry takes over until one can.")] },
       {
         id: "start",
         title: tx("To start"),
@@ -242,10 +242,11 @@ const HELP = {
         id: "service",
         title: tx("Service and model"),
         steps: [
-          tx("«Who judges the pictures»: «Local model only» sends no picture to an online AI. Only the local model judges, so it must be installed; the online AI keys stay saved for when you switch back."),
+          tx("At each look the service gets one photo of the camera and a question. To send no photo at all, choose «The Raspberry» and switch «Ask the online AI when in doubt» off: only the local model judges then, so it must be installed."),
           tx("«Service for the monitor»: the AI service that looks at the pictures. Every service needs its own key; the keys are one list, also used by the logs."),
           tx("«Model for the monitor»: the list is read from the service with your key. The monitor needs a model that sees pictures: they are listed first. «Default» is a model KlippEye knows works."),
-          tx("With a free plan there are limits per minute and per day (the «AI error 429» of the alarms): a lighter model, a longer pause between two analyses or another service helps."),
+          tx("A free plan has limits per minute and per day (the «AI error 429» of the alarms). Under «How often the online AI looks» you read how long the plan of your service lasts; looking less often, another model or a backup service helps."),
+          tx("A model on a computer of yours (Ollama, LM Studio) works too: choose «Other (OpenAI-compatible)», set its address and choose a model that sees pictures."),
           tx("The logs have their own service and model: the gear of the System logs card."),
         ],
       },
@@ -266,8 +267,8 @@ const HELP = {
           tx("«How watchful it is» moves both together. «Try the local model now», with a defect in front of the camera, shows whether it recognises it."),
         ],
       },
-      { id: "confidence", title: tx("Minimum AI confidence"), text: [tx("How sure the AI must be to propose a pause. 70% is the recommended value; above 85% a failed print may not be stopped, because the AI is rarely that sure.")] },
-      { id: "actions", title: tx("Automatic actions"), text: [tx("Off by default: you are told and you decide. «Pause by itself» stops the print when the AI is sure; a cancelled print cannot be recovered, so «Cancel by itself» is for when you really trust it.")] },
+      { id: "confidence", title: tx("Minimum AI confidence"), text: [tx("The AI says how likely a failure is, from 0 to 100%, and from this value on it is a problem. «Automatic» uses the value measured for each kind of service: 90% for Gemini Decision, 70% for the others. A higher value gives fewer false alarms and may let a failed print go unnoticed.")] },
+      { id: "actions", title: tx("Automatic actions"), text: [tx("At first you are only told, and you decide. Before an automatic pause or cancel the AI looks again at a new picture, and KlippEye acts only if it still sees the problem. A cancelled print cannot be recovered: choose it when the monitor has proved right on your printer.")] },
     ],
   },
   camcal: {
@@ -292,7 +293,7 @@ const HELP = {
   detector: {
     title: tx("Monitor thresholds"),
     sections: [
-      { id: "what", title: tx("The fine numbers"), text: [tx("How sensitive the monitor is, how many checks in a row are needed before asking the AI, the pause between two analyses, when it starts during a print. The recommended values work for most printers: change one at a time and watch the result in Recordings.")] },
+      { id: "what", title: tx("The fine numbers"), text: [tx("How sensitive the Raspberry is when it watches, how many checks in a row are needed before asking the AI, the pause between two analyses, when the monitor starts during a print. The recommended values work for most printers: change one at a time and watch the result in Recordings.")] },
       { id: "fallback", title: tx("Without camera calibration"), text: [tx("Only then the rectangle and its outer band are used: the middle, where the part is, is not watched. Calibrate the camera to watch the whole bed.")] },
     ],
   },

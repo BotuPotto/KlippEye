@@ -113,7 +113,7 @@ def default_state():
         "deleted": [], "delete_error": "",
         "detector_status": "scanning",
         "has_analysis": True,
-        "analysis_action": "CONTINUE",
+        "analysis_action": "CONTINUE", "analysis_look": None, "analysis_extra": {},   # 1.207.0: which look of the online AI that watches; more of the verdict
         "ai_answer": None, "ai_answers": [],   # the person's answers to the alarm (/api/print/last_analysis/answer, 1.25)
         "review": None, "review_answers": [],
         "personal_posts": [],       # 1.107: what the page sent to /api/local_model/personal*
@@ -1696,7 +1696,7 @@ def mock_alert_image(name):
 def mock_alert_precision():
     """1.28: the same computation as the backend (ai_precision.py) on the mock's alarms and recordings."""
     import ai_precision
-    current = (S.get("brain_cfg") or {}).get("ai_min_confidence", 70)
+    current = (S.get("brain_cfg") or {}).get("ai_min_confidence") or ai_services.summary(ai_cfg())["monitor"]["alarm_from"]
     return jsonify(dict(ai_precision.precision(ai_precision.merge(S["alerts"], S["recordings"]), current), ok=True))
 
 
@@ -1926,7 +1926,7 @@ import ai_services  # noqa: E402  (the same rules as the real backend)
 
 AI_MODELS = {
     "groq": [{"id": "qwen/qwen3.8-27b", "vision": True}, {"id": "openai/gpt-oss-20b", "vision": None}, {"id": "llama-3.1-8b-instant", "vision": False}],
-    "gemini": [{"id": "gemini-3.8-flash", "vision": True}, {"id": "gemini-3.8-flash-lite", "vision": True}],
+    "gemini": [{"id": "gemini-3.8-flash", "vision": True}, {"id": "gemini-3.8-flash-lite", "vision": True}, {"id": "gemini-decision-2", "vision": True, "monitor_only": True}],
 }
 
 
@@ -1970,11 +1970,10 @@ def last_analysis():
 def last_analysis_body():
     if not S["has_analysis"]:
         return dict(ok=True, has_analysis=False)
-    inner = json.dumps({"spaghetti": {"detected": False, "confidence": 12, "note": "layers regolari"}, "empty_bed": {"detected": False, "confidence": 3},
-                        "layer_shift": {"detected": False, "confidence": 5}, "warping": {"detected": S["analysis_action"] != "CONTINUE", "confidence": 61},
-                        "action": S["analysis_action"], "summary": "Stampa regolare, nessun difetto rilevato."})
-    return dict(ok=True, has_analysis=True, timestamp="2026-10-20 14:00:00", model="qwen/qwen3.8-27b", progress=42,
-                analysis={"analysis": inner, "action": S["analysis_action"], "summary": "Stampa regolare." if S["analysis_action"] == "CONTINUE" else "Spaghetti sul piatto, il pezzo si è staccato."},
+    stop = S["analysis_action"] != "CONTINUE"
+    return dict(ok=True, has_analysis=True, timestamp="2026-10-20 14:00:00", model="qwen/qwen3.8-27b", progress=42, min_confidence=70, look=S["analysis_look"],
+                analysis=dict({"action": S["analysis_action"], "failing": 88 if stop else 4, "kind": "tangle" if stop else "fine", "spaghetti": {"detected": stop, "confidence": 88 if stop else 4},
+                               "summary": "Spaghetti sul piatto, il pezzo si è staccato." if stop else "Stampa regolare."}, **S["analysis_extra"]),
                 alert_id="20261020-140000", image="20261020-140000-now.jpg", answer=S["ai_answer"])
 @app.route("/api/print/last_analysis/answer", methods=["POST"])
 def last_analysis_answer():

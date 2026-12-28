@@ -103,7 +103,7 @@ class FrameJudge:
         self.inside_parts = True  # 1.70: inside the zone, the part already printed is watched too (print_zone.py, "settled")
         self.reference_seconds = 60
         self.global_change = 30.0
-        self.ai_min_confidence = 70
+        self.ai_min_confidence = 0   # 1.207.0: 0 = the value measured for each kind of service (ai_services.alarm_from)
         self.ai_online = True   # 1.119: off = the local model alone, no picture goes to an online service
         self.ai_watch, self.ai_every = False, 60   # 1.207.0: the online AI watches by itself, one look every ai_every seconds
         self.local_enabled, self.local_filter = True, True   # 1.106: the local model

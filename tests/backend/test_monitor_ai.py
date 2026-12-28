@@ -417,8 +417,8 @@ except Exception as e:
     _alert_error = e
 check("history folder not writable: no exception (the monitor does not stop)", _alert_error is None, _alert_error)
 
-check("new settings: default values (filter on, 3 checks, 60 s, 30%, confidence 70%; the Raspberry watches, a look a minute when the online AI does)",
-      (lambda v: v["persistent_filter"] is True and v["persist_checks"] == 3 and v["reference_seconds"] == 60 and v["global_change"] == 30 and v["ai_min_confidence"] == 70 and v["ai_watch"] is False and v["ai_every"] == 60)(mm.backend_config.snapshot()))
+check("new settings: default values (filter on, 3 checks, 60 s, 30%, the confidence left to KlippEye; the Raspberry watches, a look a minute when the online AI does)",
+      (lambda v: v["persistent_filter"] is True and v["persist_checks"] == 3 and v["reference_seconds"] == 60 and v["global_change"] == 30 and v["ai_min_confidence"] == 0 and v["ai_watch"] is False and v["ai_every"] == 60)(mm.backend_config.snapshot()))
 r = mm.app.test_client().post("/api/backend/config", json={"values": {"persist_checks": 5, "reference_seconds": 90, "ai_min_confidence": 55, "persistent_filter": False}})
 check("... they change from the menu and reach the detector", r.status_code == 200 and mm.monitor.detector.persist_checks == 5 and mm.monitor.detector.recent_masks.maxlen == 10 and mm.monitor.detector.reference_seconds == 90
       and mm.monitor.detector.ai_min_confidence == 55 and mm.monitor.detector.persistent_filter is False, r.get_json())
@@ -576,6 +576,18 @@ for _answer in ("500", "junk"):
           det.last_analysis is None and b.monitor.read_alert_history() == [] and det.stats["look"].get("error") and "failing" not in det.stats["look"], det.stats.get("look"))
 b, det, look, asked = watching([lambda: setattr(det, "print_real_at", 2000.0) or 95])
 check("1.207.0: the print ended while the AI looked: nothing is told", look() is None and b.monitor.read_alert_history() == [] and len(asked) == 1)
+
+b, det, look, asked = watching([69, 70, 70])
+look(2)
+check("1.207.0: the minimum confidence left to KlippEye: 70% for a service that chats, and the looks are counted",
+      det.last_analysis["min_confidence"] == 70 and det.last_analysis["analysis"]["failing"] == 70 and det.stats["look"]["count"] == 2 and det.stats["look"]["minimum"] == 70, det.stats["look"])
+_kinds = [{"provider": "gemini", "model": "gemini-decision-2"}, {"provider": "gemini", "model": "gemini-3.8-flash"}]
+_auto = [det.minimum_confidence(t) for t in _kinds]
+b.monitor.set_backend_config({"ai_min_confidence": 60})
+check("... 90% for Gemini Decision; the person's own number holds for all", _auto == [90, 70] and [det.minimum_confidence(t) for t in _kinds] == [60, 60], _auto)
+det.ai_quota = {"groq/qwen/qwen3.8-27b": time.time() + 3600}
+check("1.207.0: when the online AI can be asked again, for the dashboard; with no key, no time", len(det._online_back()) == 5
+      and b.app.test_client().post("/api/ai/config", json={"key": {"provider": "groq", "delete": True}}).status_code == 200 and det._online_back() == "", det._online_back())
 
 _sent = []
 det._send_to_ai = lambda frame, local=None, watch=False: _sent.append(watch)

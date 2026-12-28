@@ -1,21 +1,30 @@
 /* ============================================================================
    59h · SETTINGS → AI MONITOR (1.19)
-   Everything the AI print monitor does, from one entry of the menu (before 1.19 it was spread over four: "AI monitor",
-   "Monitor thresholds", "Camera calibration", "Recordings", with two different confidence thresholds). The page answers,
-   top to bottom:
-     1. is it on?                      the switch, the notification service, the AI key;
-     2. how does it look at the print?  all the bed outside the parts (calibrated camera) or the old rectangle;
-     3. what happens when it sees a problem?  ONE confidence threshold, the defects, checks in a row, automatic actions;
-     4. the AI service: who judges the pictures (1.119: the online AI, or the local model alone), which service and
-        model (1.27: any of several, the model chosen from the service's own list), the keys, the earlier picture
-        (59l-ai-services.js);
-   and leads to the three pages inside it: Camera calibration, Monitor thresholds (the fine numbers), Recordings.
+   Everything the AI print monitor does, from one entry of the menu. The page answers, top to bottom:
+     1. is it on?
+     2. who watches the print (1.207.0)?  the online AI, a photo every so often, or the Raspberry, which may ask the
+        online AI when in doubt;
+     3. which AI service answers, with which model and key (59l-ai-services.js);
+     4. what happens when it sees a problem?  a notification (from the factory), an automatic pause, an automatic pause
+        and cancel; ONE confidence threshold, the defects, checks in a row;
+     5. how the Raspberry looks at the print, with the three pages inside this one: Camera calibration, Monitor
+        thresholds (the fine numbers), Recordings;
+     6. the local model.
    The values live where they are used: the backend's thresholds (monitor.json, useBackendConfig) and the dashboard's shared
    settings (automatic actions, defects, checks in a row: read by the notification service).
    ========================================================================== */
 
-const CONFIDENCE_CHOICES = [50, 60, 70, 80, 90, 95];
+const WATCH_PACES = [30, 60, 120, 300]; // seconds between two looks of the online AI
+const CONFIDENCE_CHOICES = [0, 50, 60, 70, 80, 90, 95]; // 0: the value measured for the service in use
 const CONFIDENCE_WARN_ABOVE = 85;
+
+/** What KlippEye does when the AI sees a problem: one choice, two of the shared settings. */
+const AI_ACTIONS = [
+  { id: "tell", label: tx("Only a notification"), detail: tx("KlippEye tells you and the print goes on: you decide.") },
+  { id: "pause", label: tx("Automatic pause"), detail: tx("The print stops where it is and waits for you.") },
+  { id: "cancel", label: tx("Automatic pause and cancel"), detail: tx("When the AI is almost certain of the failure the print is cancelled, and it cannot be recovered.") },
+];
+const aiActionChosen = (ai) => (ai.autoCancel ? "cancel" : ai.autoPause ? "pause" : "tell");
 
 /** The AI key: { phase, configured }, read from the backend; reload() after a change. */
 function useAiKey(active) {
@@ -69,116 +78,142 @@ function AiPage({ active, menu }) {
   const aiServices = useAiServices(active);
   const localModel = useBackendJson("/api/local_model", active, BACKEND_POLL_MS);
   const data = useMemo(() => (config.data ? localizeBackendSchema(config.data) : null), [config.data]);
-  const spec = (key) => (data ? data.spec.find((item) => item.key === key) : null);
-  const control = (key) => (spec(key) && config.values[key] !== undefined ? h(BackendSettingControl, { key, spec: spec(key), config }) : null);
+  const values = config.phase === "ok" ? config.values : null;
+  const control = (key) => {
+    const spec = data && data.spec.find((item) => item.key === key);
+    return spec && values && values[key] !== undefined ? h(BackendSettingControl, { key, spec, config }) : null;
+  };
   const last = lastActionText(status);
   const looking = lookingText(calibration, config.values || {});
-  const confidence = config.values ? config.values.ai_min_confidence : undefined;
-  const choices = [...new Set([...CONFIDENCE_CHOICES, ...(Number.isFinite(confidence) ? [confidence] : [])])].sort((a, b) => a - b);
-  const pauseSeconds = config.values && config.values.ai_cooldown;
-  const online = !config.values || config.values.ai_online !== false; // 1.119: off = the local model alone
+  const watching = Boolean(values && values.ai_watch); // the online AI watches
+  const online = !values || watching || values.ai_online !== false; // 1.119: false = no picture goes to an online AI
+  const act = (id) => {
+    if (id === "cancel") return ai.autoCancel || menu.ask("autoCancel");
+    update((draft) => Object.assign(draft.ai, { autoPause: id === "pause", autoCancel: false }));
+  };
   return h(
     React.Fragment,
     null,
     config.phase !== "ok" && h(BackendNotice, { phase: config.phase }),
-    config.phase === "ok" && h("div", { className: "oui-list" }, control("enabled")),
+    values && h("div", { className: "oui-list" }, control("enabled")),
+    values && h(SettingsGroup, { title: tx("Who watches the print"), help: ["ai", "what"] }, h(WatcherChoice, { config, data, localModel, aiServices })),
+    online && h(SettingsGroup, { title: tx("The AI service"), help: ["ai", "service"] }, h(AiServicesPanel, { use: "monitor", ai: aiServices })),
     h(
       SettingsGroup,
-      { title: tx("How it looks at the print"), help: ["ai", "what"] },
-      h("div", { className: cx("set-status", looking.ok ? "set-status--ok" : "set-status--warn"), "data-looking": looking.ok ? "zone" : "band" }, h("span", { className: "set-status__dot" }), looking.text),
-      h(
-        "div",
-        { className: "oui-list" },
-        h(SubpageRow, { entry: AI_SUBPAGES[0], meta: cameraCalibrationSummary(calibration), menu }),
-        h(SubpageRow, { entry: AI_SUBPAGES[1], meta: config.phase === "ok" && config.values ? tx("How watchful: {level}", { level: watchLevelName(config.values, modelLevelsOf(localModel)) }) : tx("How watchful it is, fine adjustments"), menu }),
-        h(SubpageRow, { entry: AI_SUBPAGES[2], meta: recordingsSummary(recordings), menu }),
-      ),
-    ),
-    h(
-      SettingsGroup,
-      { title: tx("When it sees a problem"), help: ["ai", "confidence"] },
-      config.phase === "ok" &&
-        !online &&
-        h("p", { className: "set-group__note", "data-confidence": "local" }, tx("With the local model alone, its own threshold decides: «Sure from», in Monitor thresholds → Fine adjustments.")),
-      config.phase === "ok" &&
-        online &&
-        Number.isFinite(confidence) &&
-        h(
-          "div",
-          { className: "fn-confidence", "data-confidence": confidence },
-          h("div", { className: "set-field__label" }, tx("Minimum AI confidence")),
-          h(ChipChoice, { label: tx("Minimum AI confidence"), options: choices.map((value) => ({ id: value, label: value + "%" })), value: confidence, onChange: (value) => config.set({ ai_min_confidence: value }) }),
-          h(
-            "p",
-            { className: cx("set-group__note", confidence > CONFIDENCE_WARN_ABOVE && "fn-warn") },
-            confidence > CONFIDENCE_WARN_ABOVE
-              ? tx("High: the AI is rarely this sure, so a failed print may NOT be stopped. 70% is the recommended value.")
-              : tx("If the AI suggests to pause or cancel but no defect reaches this, the verdict becomes «continue» and stays in the history in orange. This is the only threshold."),
-          ),
-        ),
+      { title: tx("When it sees a problem"), help: ["ai", "actions"] },
+      h(ChoiceRows, { label: tx("When it sees a problem"), options: AI_ACTIONS, value: aiActionChosen(ai), onChange: act }),
+      h("p", { className: "set-group__note" }, tx("Before a pause or a cancel the AI looks again, at a new picture: if it no longer sees the problem, the print goes on. The Raspberry does it all by itself, also with the phone off.")),
+      h(ServiceLine, { status }), // 1.162.0: next to the choice it is about (the service does it), not at the top of the page
+      last && h("p", { className: "set-group__note" }, last),
+      h("button", { type: "button", className: "oui-btn oui-btn--quiet oui-btn--sm set-inline-btn", "data-go": "notifications", onClick: () => menu.goTo("notifications") }, h(Icons.Bell, { size: 16 }), tx("Choose the notifications")),
+      values && !online && h("p", { className: "set-group__note", "data-confidence": "local" }, tx("With the local model alone, its own threshold decides: «Sure from», in Monitor thresholds → Fine adjustments.")),
+      values && online && h(ConfidenceChoice, { config, measured: aiServices.data && aiServices.data.monitor.alarm_from }),
       h("div", { className: "set-field__label fn-subtitle" }, tx("Defects to consider")),
       h(
         "div",
         { className: "oui-list" },
         AI_DEFECTS.map((defect) => h(SwitchRow, { key: defect.id, title: defect.title, detail: defect.detail, checked: ai.defects[defect.id], onChange: (value) => update((draft) => (draft.ai.defects[defect.id] = value)) })),
       ),
-      h("div", { className: "set-field__label fn-subtitle" }, tx("Checks in a row")),
-      h(ChipChoice, { label: tx("Checks in a row"), options: CONFIRMATION_OPTIONS, value: ai.confirmations, onChange: (id) => update((draft) => (draft.ai.confirmations = id)) }),
-      h(
-        "p",
-        { className: "set-group__note" },
-        tx("How many AI analyses in a row must report the problem before you are told or something is done.") +
-          (Number.isFinite(pauseSeconds) ? " " + tx("Between two analyses there are at least {seconds} s: each extra check makes the warning that much later.", { seconds: pauseSeconds }) : ""),
-      ),
-      h("div", { className: "set-field__label fn-subtitle" }, tx("Automatic actions")),
-      h(ServiceLine, { status }), // 1.162.0: next to the switches it is about (it does them), not at the top of the page
-      h(
-        "div",
-        { className: "oui-list" },
-        h(SwitchRow, { title: tx("Pause by itself"), detail: tx("When the AI suggests PAUSE (or CANCEL, if automatic cancel is off)"), checked: ai.autoPause, onChange: (value) => update((draft) => (draft.ai.autoPause = value)) }),
-        h(SwitchRow, { title: tx("Cancel by itself"), detail: tx("When the AI suggests CANCEL. A cancelled print cannot be recovered"), danger: true, checked: ai.autoCancel, onChange: (value) => (value ? menu.ask("autoCancel") : update((draft) => (draft.ai.autoCancel = false))) }),
-      ),
-      h("p", { className: "set-group__note" }, tx("The Raspberry does them by itself, also with the phone off. The AI can be wrong: a cancel cannot be undone.")),
-      h("button", { type: "button", className: "oui-btn oui-btn--quiet oui-btn--sm set-inline-btn", "data-go": "notifications", onClick: () => menu.goTo("notifications") }, h(Icons.Bell, { size: 16 }), tx("Choose the notifications")),
-      last && h("p", { className: "set-group__note" }, last),
+      // the online AI that watches tells at the first look and acts after the second: nothing to choose
+      !watching && h("div", { className: "set-field__label fn-subtitle" }, tx("Checks in a row")),
+      !watching && h(ChipChoice, { label: tx("Checks in a row"), options: CONFIRMATION_OPTIONS, value: ai.confirmations, onChange: (id) => update((draft) => (draft.ai.confirmations = id)) }),
+      !watching &&
+        h(
+          "p",
+          { className: "set-group__note" },
+          tx("How many AI analyses in a row must report the problem before you are told or something is done.") +
+            (values ? " " + tx("Between two analyses there are at least {seconds} s: each extra check makes the warning that much later.", { seconds: values.ai_cooldown }) : ""),
+        ),
     ),
     h(
       SettingsGroup,
-      { title: tx("The AI service"), help: ["ai", "service"] },
-      config.phase === "ok" && h(JudgeChoice, { config, localModel }),
-      online && h(AiServicesPanel, { use: "monitor", ai: aiServices }),
-      online && config.phase === "ok" && h("div", { className: "oui-list" }, control("ai_send_reference")),
+      { title: tx("How the Raspberry looks at the print"), help: ["ai", "alarm"] },
+      watching && h("p", { className: "set-group__note", "data-watch-rest": "1" }, tx("The online AI watches: this is used only while no service can answer.")),
+      h("div", { className: cx("set-status", looking.ok ? "set-status--ok" : "set-status--warn"), "data-looking": looking.ok ? "zone" : "band" }, h("span", { className: "set-status__dot" }), looking.text),
+      h(
+        "div",
+        { className: "oui-list" },
+        h(SubpageRow, { entry: AI_SUBPAGES[0], meta: cameraCalibrationSummary(calibration), menu }),
+        h(SubpageRow, { entry: AI_SUBPAGES[1], meta: values ? tx("How watchful: {level}", { level: watchLevelName(values, modelLevelsOf(localModel)) }) : tx("How watchful it is, fine adjustments"), menu }),
+        h(SubpageRow, { entry: AI_SUBPAGES[2], meta: recordingsSummary(recordings), menu }),
+      ),
     ),
     localModel.phase === "ok" && h(LocalModelGroup, { info: localModel.data, reload: localModel.reload, control, config, menu, online }),
   );
 }
 
 /**
- * Who judges the pictures (1.119): the online AI (with the local model before it, when there is one) or the local model
- * alone, so that no picture goes to an online AI. Saved as the backend's `ai_online`.
+ * Who watches the print (1.207.0, the backend's `ai_watch`). The online AI: how often it looks, and how long the free
+ * plan of the service lasts at that pace. The Raspberry: whether it asks the online AI when in doubt (`ai_online`).
  */
-function JudgeChoice({ config, localModel }) {
-  const online = config.values.ai_online !== false;
+function WatcherChoice({ config, data, localModel, aiServices }) {
+  const values = config.values;
+  const spec = (key) => data.spec.find((item) => item.key === key);
   const model = localModel.phase === "ok" ? localModel.data : null;
-  const modelReady = Boolean(model && model.available) && config.values.local_enabled !== false;
-  let note;
-  if (online) note = tx("The pictures of an alarm go to the online AI service chosen below; the local model, when there is one, judges them first.");
-  else if (modelReady) note = tx("No picture goes to an online AI. The local model judges alone: when it is sure for three looks in a row it proposes a pause, and «Pause by itself» does it.");
-  else note = tx("No picture goes to an online AI, but there is no local model in use: the monitor cannot judge anything. Install the local model or use the online AI.");
+  const nobody = values.ai_online === false && !(model && model.available && values.local_enabled !== false);
+  const paces = [...new Set([...WATCH_PACES, values.ai_every])].sort((a, b) => a - b);
   return h(
     React.Fragment,
     null,
-    h("div", { className: "set-field__label" }, tx("Who judges the pictures")),
-    h(ChipChoice, {
-      label: tx("Who judges the pictures"),
+    h(ChoiceRows, {
+      label: tx("Who watches the print"),
       options: [
-        { id: "online", label: tx("Online AI and local model") },
-        { id: "local", label: tx("Local model only") },
+        { id: "online", label: tx("The online AI"), detail: spec("ai_watch").help },
+        { id: "raspberry", label: tx("The Raspberry"), detail: tx("Every few seconds it compares the picture with the ones before and rates it with its local model. It needs no internet.") },
       ],
-      value: online ? "online" : "local",
-      onChange: (id) => config.set({ ai_online: id === "online" }),
+      value: values.ai_watch ? "online" : "raspberry",
+      onChange: (id) => config.set({ ai_watch: id === "online" }),
     }),
-    h("p", { className: cx("set-group__note", !online && !modelReady && "set-group__note--warn"), "data-judge": online ? "online" : modelReady ? "local" : "nobody" }, note),
+    values.ai_watch
+      ? h(
+          "div",
+          { className: "set-form", "data-watch-every": values.ai_every },
+          h("div", { className: "set-field__label fn-subtitle" }, spec("ai_every").label),
+          h(ChipChoice, { label: spec("ai_every").label, options: paces.map((seconds) => ({ id: seconds, label: seconds < 60 ? seconds + " s" : decimalText(seconds / 60) + " min" })), value: values.ai_every, onChange: (value) => config.set({ ai_every: value }) }),
+          h("p", { className: "set-group__note" }, spec("ai_every").help),
+          h(FreePlanLine, { ai: aiServices.data, every: values.ai_every }),
+        )
+      : h("div", { className: "oui-list" }, h(BackendSettingControl, { spec: spec("ai_online"), config })),
+    !values.ai_watch && nobody && h("p", { className: "set-group__note set-group__note--warn", "data-judge": "nobody" }, tx("No picture goes to an online AI, but there is no local model in use: the monitor cannot judge anything. Install the local model or use the online AI.")),
+  );
+}
+
+/** How long the free plan of the service in use lasts at this pace; nothing when its limit is not known. */
+function FreePlanLine({ ai, every }) {
+  const service = ai && ai.services.find((one) => one.id === ai.monitor.provider);
+  const looks = service && (!ai.monitor.model || ai.monitor.model === service.defaults.monitor) ? service.free_looks : 0;
+  if (!looks) return null;
+  const hours = (looks * every) / 3600;
+  const words = { service: service.name, count: looks.toLocaleString(LOCALE), hours: decimalText(Math.round(hours * 10) / 10) };
+  return h(
+    "p",
+    { className: cx("set-group__note", hours < 24 && "set-group__note--warn"), "data-free-hours": Math.round(hours) },
+    hours < 24
+      ? tx("The free plan of {service} allows about {count} looks a day: {hours} hours of printing at this pace. Then the backup services are asked, or the Raspberry watches.", words)
+      : tx("The free plan of {service} allows about {count} looks a day: enough for printing day and night at this pace.", words),
+  );
+}
+
+/** The only confidence threshold (the backend's `ai_min_confidence`). `measured`: what 0, the automatic one, is for the service in use. */
+function ConfidenceChoice({ config, measured }) {
+  const confidence = config.values.ai_min_confidence;
+  const choices = [...new Set([...CONFIDENCE_CHOICES, confidence])].sort((a, b) => a - b);
+  const high = measured && confidence > Math.max(CONFIDENCE_WARN_ABOVE, measured);
+  return h(
+    "div",
+    { className: "fn-confidence", "data-confidence": confidence },
+    h("div", { className: "set-field__label" }, tx("Minimum AI confidence")),
+    h(ChipChoice, { label: tx("Minimum AI confidence"), options: choices.map((value) => ({ id: value, label: value ? value + "%" : tx("Automatic") })), value: confidence, onChange: (value) => config.set({ ai_min_confidence: value }) }),
+    measured &&
+      h(
+        "p",
+        { className: cx("set-group__note", high && "fn-warn") },
+        !confidence
+          ? tx("The AI says how likely a failure is. It is a problem from {percent}% on, the value measured for this kind of service.", { percent: measured })
+          : high
+            ? tx("High: the AI is rarely this sure, so a failed print may go unnoticed. The value measured for this kind of service is {percent}%.", { percent: measured })
+            : tx("The AI says how likely a failure is: from this value on it is a problem. The value measured for this kind of service is {percent}%.", { percent: measured }),
+      ),
   );
 }
 
@@ -203,7 +238,7 @@ function LocalModelGroup({ info, reload, control, config, menu, online }) {
     info.available && h("button", { type: "button", className: "oui-btn oui-btn--quiet oui-btn--sm set-inline-btn", "data-go": "detector", onClick: () => menu.goTo("detector") }, h(Icons.Sliders, { size: 16 }), tx("Its thresholds: Monitor thresholds → Fine adjustments")),
     info.available && h(FalseAlarmsPart, { learned: info.false_alarms, reload }),
     info.available && info.personal && config.phase === "ok" && h(PersonalLayerPart, { personal: info.personal, reload, control, on: config.values.personal_learning === true }),
-    h("p", { className: "set-group__note" }, tx("A small image model that runs on the Raspberry, without internet: it looks at the print by itself and judges the alarms before the online AI is asked.")),
+    h("p", { className: "set-group__note" }, tx("A small image model that runs on the Raspberry, without internet. When the Raspberry watches, it looks at the print by itself and judges the alarms before the online AI is asked.")),
   );
 }
 
@@ -348,7 +383,4 @@ function PersonalLayerPart({ personal, reload, control, on }) {
 }
 
 /** One line for the menu list. */
-function aiMonitorSummary(settings, backendState) {
-  const calibrated = backendState.camcal && backendState.camcal.phase === "ok" && backendState.camcal.data.saved && backendState.camcal.data.usable;
-  return (calibrated ? tx("Whole bed") : tx("Outer band only")) + " • " + tx("Auto pause: {pause}", { pause: ON_OFF(settings.ai.autoPause) });
-}
+const aiMonitorSummary = (settings) => AI_ACTIONS.find((one) => one.id === aiActionChosen(settings.ai)).label;

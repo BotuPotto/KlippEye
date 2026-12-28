@@ -496,6 +496,7 @@ class LightDetector(FrameJudge):
                 # looks the camera is read only for a recording
                 watch = self.ai_watch and self._online_ai_usable()
                 self.stats["watch"] = None if not self.ai_watch else "online" if watch else "reserve"
+                self.stats["watch_back"] = self._online_back() if self.stats["watch"] == "reserve" else None
                 busy = self._ai_busy.locked()
                 due = watch and not busy and time.time() >= self.next_look
                 if watch and not busy:
@@ -807,6 +808,24 @@ class LightDetector(FrameJudge):
         except ai_services.AiError:
             return False
 
+    def _online_back(self):
+        """When the first online service can be asked again, "HH:MM"; "" when none has a key."""
+        try:
+            chain = ai_services.resolve_chain(host._read_ai_file(), "monitor")
+        except ai_services.AiError:
+            return ""
+        return time.strftime("%H:%M", time.localtime(min(self.ai_quota.get(t["provider"] + "/" + t["model"], time.time()) for t in chain)))
+
+    def minimum_confidence(self, target=None):
+        """From which probability the online AI's answer is a problem: the person's number, or the one measured for that
+        kind of service (1.207.0). No `target`: the monitor's first service."""
+        if target is None and not self.ai_min_confidence:
+            try:
+                target = ai_services.resolve_chain(host._read_ai_file(), "monitor")[0]
+            except ai_services.AiError:
+                pass
+        return self.ai_min_confidence or ai_services.alarm_from(target)
+
     def _local_verdict(self, score, frame):
         """The local model is sure and no online AI can answer or the online AI is switched off: a pause
         proposed by the local model alone, as the AI's verdicts are (the notifier and the automatic pause act on it)."""
@@ -820,7 +839,7 @@ class LightDetector(FrameJudge):
             path = write_ai_picture(frame, alert_picture_path("local"))
         except Exception:
             path = None
-        verdict = {"action": "PAUSE", "summary": summary, "observation": summary, "local_only": True,
+        verdict = {"action": "PAUSE", "summary": summary, "local_only": True,
                    "local_reason": "unavailable" if self.ai_online else "off",  # 1.141.0: the notifier acts on it only for these two reasons
                    "spaghetti": {"detected": True, "confidence": int(score)}}
         self.last_analysis = {"timestamp": time.strftime("%Y-%m-%d %H:%M:%S"), "model": "local:" + ((local_ai.model and local_ai.model.version) or ""),
@@ -957,7 +976,7 @@ class LightDetector(FrameJudge):
         answer = r.text if decision else ai_services.answer_text(r)
         look = ai_services.decision_look(r) if decision else read_look(answer)
         print(f"[OPENCV] {target['name']}: {answer[:300]}")
-        return {"ok": True, "answer": answer, "parsed": verdict_of(look, self.ai_min_confidence, language, z, side, hidden) if look else None}
+        return {"ok": True, "answer": answer, "parsed": verdict_of(look, self.minimum_confidence(target), language, z, side, hidden) if look else None}
 
     def _local_on_file(self, path):
         """The local model's score (0..100) of a saved picture, or None (no model, switched off, not readable)."""
@@ -1072,7 +1091,8 @@ class LightDetector(FrameJudge):
             self.last_ai_call = time.time()
             if second is not None:
                 said = {"action": second["action"], "summary": second["summary"], "failing": second["failing"],
-                        "model": second_target["model"], "service": second_target["name"], "local_score": fresh_local}
+                        "model": second_target["model"], "service": second_target["name"], "minimum": self.minimum_confidence(second_target),
+                        "local_score": fresh_local}
                 # 1.124: another service that sees nothing does not let a failure go when the local model is sure
                 # of it on the same new picture: the two looks that agree win
                 if (second_target is not target and second["action"] == "CONTINUE"
@@ -1094,7 +1114,7 @@ class LightDetector(FrameJudge):
             "confidence": verdict["failing"], "summary": verdict["summary"]}, **event), img_path) or {}
         self.last_analysis = {
             "timestamp": time.strftime("%Y-%m-%d %H:%M:%S"), "model": target["model"], "progress": progress, "filename": filename,
-            "analysis": verdict, "min_confidence": self.ai_min_confidence,  # 1.198.9: the notifier counts a defect only at or above it
+            "analysis": verdict, "min_confidence": self.minimum_confidence(target),  # 1.198.9: the notifier counts a defect only at or above it
             "raw": answer, "look": look,   # 1.207.0: 1 tells and never acts, 2 may act; None: asked in doubt, already looked at twice
             "alert_id": recorded.get("id"), "image": recorded.get("image")}   # the dashboard asks the person about this alarm with its picture
         self.stats["status"] = f"AI: {verdict['action']} - {verdict['summary'][:40]}"
@@ -1110,7 +1130,8 @@ class LightDetector(FrameJudge):
         if target is None or self.print_real_at != this_print:
             return   # no service was left, or the print it was about has ended
         verdict = first["parsed"] if first["ok"] else None
-        look = {"at": time.strftime("%Y-%m-%d %H:%M:%S"), "service": target["name"], "model": target["model"]}
+        look = {"at": time.strftime("%Y-%m-%d %H:%M:%S"), "count": (self.stats.get("look") or {}).get("count", 0) + 1,
+                "service": target["name"], "model": target["model"], "minimum": self.minimum_confidence(target)}
         if verdict is None:
             self.stats["look"] = dict(look, error=first.get("error") or "answer not readable")
             return
@@ -1131,7 +1152,7 @@ class LightDetector(FrameJudge):
         final, said = self._look_again(verdict, target, chain, ai_cfg, language, WATCH_CONFIRM_DELAY_S, with_local=False)
         now = time.strftime("%Y-%m-%d %H:%M:%S")
         if said and final:
-            self.stats["look"] = dict(said, at=now)
+            self.stats["look"] = dict(look, at=now, **{k: said[k] for k in ("service", "model", "minimum", "failing", "action", "summary")})
         if final is None or final["confirmed"] is None or self.print_real_at != this_print or alarm.get("answer") in settled:
             return   # nothing changes: the next look tries again
         alarm.update(analysis=final, look=2, timestamp=now)
@@ -1153,7 +1174,7 @@ class LightDetector(FrameJudge):
         free = self._free_targets(chain, now)
         if not free:
             # every service's limit is used up (429): no question until the first is back, no alarm for each check
-            back = time.strftime("%H:%M", time.localtime(min(self.ai_quota.get(t["provider"] + "/" + t["model"], now) for t in chain)))
+            back = self._online_back()
             unreachable = all(t["provider"] + "/" + t["model"] in self.ai_down for t in chain)
             self.stats["status"] = f"AI: the service cannot answer, trying again at {back}" if unreachable else f"AI: the service's limit is used up, back at {back}"
             print(f"[OPENCV] AI not asked: the limit of every service is used up until {back}")

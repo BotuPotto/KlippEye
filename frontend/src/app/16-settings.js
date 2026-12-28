@@ -81,10 +81,8 @@ const NOTIFY_PLACEHOLDERS = ["file", "progress", "layer", "total_layers", "elaps
 
 /** What the AI print monitor looks for (the keys of its verdict, see app/53-ai-views.js). */
 const AI_DEFECTS = [
-  { id: "spaghetti", title: "Spaghetti", detail: tx("The filament does not stick and piles up") },
-  { id: "empty_bed", title: tx("Empty bed"), detail: tx("The part came off or is gone") },
-  { id: "layer_shift", title: tx("Layer shift"), detail: tx("The layers shift") },
-  { id: "warping", title: tx("Warping"), detail: tx("The corners lift from the bed") },
+  { id: "spaghetti", title: "Spaghetti", detail: tx("Loose filament that piles up, also around the nozzle") },
+  { id: "empty_bed", title: tx("Part off the bed"), detail: tx("It came off, moved or fell over") },
 ];
 const AI_CONFIRMATIONS = [1, 2, 3];
 

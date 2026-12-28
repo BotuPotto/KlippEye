@@ -383,7 +383,7 @@ def api_alert_precision():
     and what each minimum confidence would have given (ai_precision.py)."""
     sessions = [monitor.recorder.load(sid) for sid in monitor.recorder.ids()]
     alerts = ai_precision.merge(monitor.read_alert_history(monitor.ALERT_HISTORY_KEEP), [s for s in sessions if s])
-    return host._no_store(jsonify(dict(ai_precision.precision(alerts, monitor.detector.ai_min_confidence), ok=True)))
+    return host._no_store(jsonify(dict(ai_precision.precision(alerts, monitor.detector.minimum_confidence()), ok=True)))
 
 
 # === RECORDINGS: the pictures of the prints, to measure the monitor (recorder.py, scripts/replay.py) ================
@@ -415,7 +415,7 @@ def api_recording(sid):
     for alert in session.get("alerts") or []:
         known = history.get(alert.get("id")) or {}
         merged = dict(alert, image=known.get("image") or alert.get("image"), label=known.get("label", alert.get("label")))
-        for key in ("summary", "observation", "action", "original_action", "confidence", "outcome", "error"):
+        for key in ("summary", "action", "original_action", "confidence", "confirmed", "second_look", "outcome", "error"):
             if merged.get(key) in (None, "") and known.get(key) not in (None, ""):
                 merged[key] = known[key]
         if merged.get("image"):

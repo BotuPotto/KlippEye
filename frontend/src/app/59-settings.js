@@ -18,7 +18,6 @@ const SWIPE_CLOSE_MAX_MS = 600;
 /** The notification service writes its sign of life this often; one not seen for longer than this is not running. */
 const NOTIFIER_ALIVE_S = 360;
 
-const ON_OFF = (value) => (value ? tx("yes") : tx("no"));
 
 /* ---------------------------------------------------------------------------
    State of the menu
@@ -160,7 +159,7 @@ function settingsSummary(page, settings, backendState) {
     case "notifications":
       return tx("{count} of {total} on", { count: shownNotificationKinds().filter((kind) => notifications[kind.id]).length, total: shownNotificationKinds().length });
     default:
-      return aiMonitorSummary(settings, backendState);
+      return aiMonitorSummary(settings);
   }
 }
 
@@ -504,11 +503,11 @@ function SettingsMenuLayer({ menu, updates, printing, lockReason, homedAxes, bus
       icon: h(Icons.Warning),
       title: tx("Cancel prints by itself?"),
       subtitle: tx("Automatic action of the AI monitor"),
-      message: tx("If the AI suggests CANCEL, the Raspberry stops the print right away. The AI can be wrong and a cancelled print cannot be recovered. Turn it on?"),
+      message: tx("When the AI is almost certain of a failure, on two pictures one after the other, the Raspberry cancels the print. The AI can be wrong and a cancelled print cannot be recovered. Turn it on?"),
       confirmLabel: tx("Turn on"),
       onConfirm: () => {
         menu.ask(null);
-        update((draft) => (draft.ai.autoCancel = true));
+        update((draft) => Object.assign(draft.ai, { autoPause: true, autoCancel: true }));
       },
       onCancel: () => menu.ask(null),
     }),

@@ -377,7 +377,7 @@ FILAMENT_TAG = "KlippEye: filament change"  # written by the wrappers of backend
 # ---- the dashboard's settings (Moonraker database, namespace "klippeye", key "settings")
 DASH_NAMESPACE = "klippeye"
 DASH_EVENTS = ("error", "complete", "cancelled", "paused", "runout", "ai_pause", "ai_cancel", "phase_done", "phase_off")
-DASH_DEFECTS = ("spaghetti", "empty_bed", "layer_shift", "warping")
+DASH_DEFECTS = ("spaghetti", "empty_bed")
 AI_CONFIRMATIONS = (1, 2, 3)
 
 
