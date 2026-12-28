@@ -48,6 +48,8 @@ of points 1 to 5 below, so motion detection and local model rest and their backg
   (`WATCH_CONFIRM_DELAY_S`) a second look on a new picture, by another service when there is one, publishes it again as
   `look: 2` with `confirmed` true or false; only a confirmed one can pause or cancel. A second look that could not be made
   changes nothing: the next timed look tries again.
+- The notifier does not send the same kind of notice twice in 3 minutes (`cooldown_seconds`), so a first look can go untold.
+  A confirmed one never does: it is told once, unless its first look was.
 - The alarm stays open (`self.alarm`), and is not told again, until `ALARM_FINE_LOOKS` (5) looks in a row are fine. The
   person's «false» or «ignore», from the print card or from the history, settles it.
 - With no service able to answer `stats["watch"]` is `reserve` and the Raspberry watches as below, until one can.

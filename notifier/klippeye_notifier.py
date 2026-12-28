@@ -903,9 +903,9 @@ class Watcher:
         elif ai["auto_pause"] and not self.auto_done["pause"] and self.print_state == "printing" and not (level == 2 and ai["auto_cancel"]):
             act = "pause"  # also for a CANCEL verdict while the automatic cancel is off: pausing is the careful half
         if act is None or not all(may for _, may in recent):
-            if verdict.look != 2 or self.ai_told != verdict.alarm:
-                self._emit(kind, now, out)  # told, not done: the person decides
-            self.ai_told = verdict.alarm
+            # told, not done: the person decides. A confirmed alarm is told once, however close the notice before (repeat)
+            if (verdict.look != 2 or self.ai_told != verdict.alarm) and self._emit(kind, now, out, repeat=verdict.look == 2):
+                self.ai_told = verdict.alarm
             return
         LOG.info("AI verdict '%s' confirmed (%d in a row): doing '%s' by myself", "CANCEL" if level == 2 else "PAUSE", need, act)
         self.auto_done[act] = True
