@@ -3433,5 +3433,13 @@
  "last at {time}": "остання о {time}",
  "watching online": "стежить онлайн",
  "{action} proposed, not confirmed": "запропоновано {action}, не підтверджено",
- "On a problem: {action}": "У разі проблеми: {action}"
+ "On a problem: {action}": "У разі проблеми: {action}",
+ "1 effect": "1 ефект",
+ "and of its effect": "і його ефекту",
+ "Runs your G-code (1 line).": "Запускає ваш G-code (1 рядок).",
+ "Nothing chosen yet: the button is not shown.": "Ще нічого не вибрано: кнопка не показується.",
+ "not chosen yet": "ще не вибрано",
+ "1 backup file": "1 файл резервної копії",
+ "1 model of {name}, read from the service now.": "1 модель {name}, щойно прочитана зі служби.",
+ "1 example imported": "Імпортовано 1 приклад"
 }

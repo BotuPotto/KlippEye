@@ -185,7 +185,7 @@ with sync_playwright() as p:
     P = open_page(b, "localmodel", local_model=model, false_alarms={"person": 3, "online": 1})
     learned = P.pg.locator(learned_group)
     ok("1.125: it says how many it learned (yours, the online AI's) and that they are kept apart from the recordings",
-       "3 segnati da te" in learned.inner_text() and "1 giudicati a posto" in learned.inner_text() and "a parte" in learned.inner_text(), learned.inner_text())
+       "Segnati da te: 3." in learned.inner_text() and "Giudicati a posto dall'IA online: 1 " in learned.inner_text() and "a parte" in learned.inner_text(), learned.inner_text())
     learned.locator("button").click()
     P.settle(300)
     ok("... «Forget» asks first", P.pg.locator(learned_group + " .set-confirm").count() == 1 and state().get("false_alarms_forgotten") is None)

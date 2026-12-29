@@ -137,7 +137,7 @@ function AiUseSettings({ use, ai }) {
         ),
         models.phase === "loading" && h("span", { className: "set-field__hint" }, tx("Reading the models of {name}…", { name: service.name })),
         models.phase === "error" && h("span", { className: "set-field__error", role: "alert", "data-ai-models-error": "1" }, tx("The list of models could not be read: {error}", { error: models.message })),
-        models.phase === "ok" && h("span", { className: "set-field__hint" }, tx("{count} models of {name}, read from the service now.", { count: list.length, name: service.name })),
+        models.phase === "ok" && h("span", { className: "set-field__hint" }, list.length === 1 ? tx("1 model of {name}, read from the service now.", { name: service.name }) : tx("{count} models of {name}, read from the service now.", { count: list.length, name: service.name })),
       ),
     typing &&
       h(

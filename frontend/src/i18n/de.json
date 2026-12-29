@@ -3433,5 +3433,13 @@
  "last at {time}": "zuletzt um {time}",
  "watching online": "überwacht online",
  "{action} proposed, not confirmed": "{action} vorgeschlagen, nicht bestätigt",
- "On a problem: {action}": "Bei einem Problem: {action}"
+ "On a problem: {action}": "Bei einem Problem: {action}",
+ "1 effect": "1 Effekt",
+ "and of its effect": "und seines Effekts",
+ "Runs your G-code (1 line).": "Führt deinen G-Code aus (1 Zeile).",
+ "Nothing chosen yet: the button is not shown.": "Noch nichts gewählt: die Taste wird nicht angezeigt.",
+ "not chosen yet": "noch nicht gewählt",
+ "1 backup file": "1 Sicherungsdatei",
+ "1 model of {name}, read from the service now.": "1 Modell von {name}, gerade vom Dienst gelesen.",
+ "1 example imported": "1 Beispiel importiert"
 }

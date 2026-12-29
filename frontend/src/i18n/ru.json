@@ -3433,5 +3433,13 @@
  "last at {time}": "последняя в {time}",
  "watching online": "следит онлайн",
  "{action} proposed, not confirmed": "предложено {action}, не подтверждено",
- "On a problem: {action}": "При проблеме: {action}"
+ "On a problem: {action}": "При проблеме: {action}",
+ "1 effect": "1 эффект",
+ "and of its effect": "и его эффекта",
+ "Runs your G-code (1 line).": "Запускает ваш G-code (1 строка).",
+ "Nothing chosen yet: the button is not shown.": "Пока ничего не выбрано: кнопка не показывается.",
+ "not chosen yet": "ещё не выбрано",
+ "1 backup file": "1 файл резервной копии",
+ "1 model of {name}, read from the service now.": "1 модель {name}, только что прочитана из службы.",
+ "1 example imported": "Импортирован 1 пример"
 }

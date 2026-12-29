@@ -121,7 +121,7 @@ function ConfigFilesCard({ onEditFile, onViewImage }) {
       h(
         "button",
         { type: "button", className: "cfg-left", "data-left": "1", onClick: () => configViewStore.set({ backups: folder.view.backups || folder.left.backups > 0, hidden: folder.view.hidden || folder.left.hidden > 0 }) },
-        [folder.left.backups && tx("{count} backup files", { count: folder.left.backups }), folder.left.hidden && tx("{count} hidden", { count: folder.left.hidden })].filter(Boolean).join(" · ") + " — " + tx("show"),
+        [folder.left.backups && (folder.left.backups === 1 ? tx("1 backup file") : tx("{count} backup files", { count: folder.left.backups })), folder.left.hidden && tx("{count} hidden", { count: folder.left.hidden })].filter(Boolean).join(" · ") + " — " + tx("show"),
       ),
     h(UploadAnswer, { over: dnd.filesOver, where: tx("Into {folder}", { folder: showPath(folder.currentPath) }) }),
     h("input", manager.fileInput),
