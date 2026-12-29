@@ -9,6 +9,7 @@ The windows on a phone, looked at in every language on a small screen (320 px wi
 - *Details* of a file or of a past print shows the whole name, and a long label no longer squeezes the values: a date stays on one line.
 - The layers of a running print, the timelapse and the pictures: the name takes up to three lines. Beside «Follow the print» only its start was left.
 - *AI monitoring*: a long status such as «the service's limit is used up, back at 14:05» shows whole. On a phone nothing opened the dots that cut it.
+- *Settings → Notifications* and *Macros*: the title of an alert, or of a group of macros, goes on a second line instead of ending with dots.
 - *Exclude an object*: the list no longer touches the buttons, and a name breaks after a dash, a dot or an underscore.
 
 ## 1.208.5

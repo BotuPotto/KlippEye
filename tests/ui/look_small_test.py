@@ -228,6 +228,13 @@ with sync_playwright() as p:
     r = P.pg.evaluate("() => document.querySelector('.exclude-card .oui-btn-row').getBoundingClientRect().top - document.querySelector('.exclude-list').getBoundingClientRect().bottom")
     ok("... «Exclude an object»: the list does not touch the buttons", r >= 8, r)
     P.close()
+    P = fresh(b, 320, 568, locale="ru-RU")
+    open_drawer(P, "notifications")
+    P.pg.locator("[data-add-rule=temp]").click(); P.pg.wait_for_selector("[data-rule-kind=temp]"); P.idle()
+    P.pg.evaluate("() => { document.querySelector('.macro-group-edit__title').style.maxWidth = '150px'; }")   # a wider font than this one
+    r = whole(".macro-group-edit__title")
+    ok("... the title of an alert, or of a group of macros, goes below instead of ending with dots", fits(r), r)
+    P.close()
 
     b.close()
 
