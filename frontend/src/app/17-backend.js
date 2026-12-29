@@ -124,7 +124,7 @@ async function backendPost(url, body) {
   }
 }
 
-// 1.208.7: a page opened right after a change made on another one read the old value before the change was saved, and showed
+// 1.208.8: a page opened right after a change made on another one read the old value before the change was saved, and showed
 // it until its next read. Now every page that shows the thresholds reads again when a change is saved.
 const backendConfigReaders = new Set();
 let backendConfigSaves = 0;

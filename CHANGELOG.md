@@ -1,6 +1,6 @@
 # Changelog
 
-## 1.208.7
+## 1.208.8
 
 - In Settings, a page opened right after a change made on another one could show the old value for up to 15 seconds. For
   example: you switch off «Ask the online AI when in doubt», open Local model at once, and find there the switch that only

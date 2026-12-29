@@ -224,7 +224,7 @@ with sync_playwright() as p:
     P.pg.locator(ask_online).click()
     P.pg.locator('.set-entry[data-page="localmodel"]').click()
     old_first = wait_until(lambda: P.pg.locator('.set-switch:has-text("filtra gli allarmi")').count() == 1, 1.4)
-    ok("1.208.7: a page opened before the change made on another one is saved shows it as soon as it is, not 15 s later", old_first
+    ok("1.208.8: a page opened before the change made on another one is saved shows it as soon as it is, not 15 s later", old_first
        and wait_until(lambda: P.pg.locator('.set-switch:has-text("filtra gli allarmi")').count() == 0), old_first)
     P.close()
     P = open_page(b, "localmodel", local_model=model)

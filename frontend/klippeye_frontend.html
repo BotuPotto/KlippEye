@@ -12258,7 +12258,7 @@ function usePrinterFunctions() {
    ========================================================================== */
 
 /** Written by build.py from the VERSION file of the release; stays as it is when the page is built by hand. */
-const DASHBOARD_RELEASE = "1.208.7";
+const DASHBOARD_RELEASE = "1.208.8";
 const dashboardRelease = () => (DASHBOARD_RELEASE.startsWith("__") ? "development" : DASHBOARD_RELEASE);
 
 /** The interface level this page needs from the backend (the backend says its own in /api/version). */
@@ -12373,7 +12373,7 @@ async function backendPost(url, body) {
   }
 }
 
-// 1.208.7: a page opened right after a change made on another one read the old value before the change was saved, and showed
+// 1.208.8: a page opened right after a change made on another one read the old value before the change was saved, and showed
 // it until its next read. Now every page that shows the thresholds reads again when a change is saved.
 const backendConfigReaders = new Set();
 let backendConfigSaves = 0;
