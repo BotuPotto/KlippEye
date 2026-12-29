@@ -685,7 +685,7 @@ function EditorScreen({ session, onClose, inline, onDirtyChange }) {
       h(
         "div",
         { className: "editor-heading" },
-        h("div", { className: "editor-title-row" }, h("span", { className: "editor-title" }, isGcode ? root + "/" + path : path), readOnly && h("span", { className: "oui-badge" }, tx("Read-only")), dirty && h("span", { className: "oui-badge oui-badge--warn" }, tx("Changed"))),
+        h("div", { className: "editor-title-row" }, h("span", { className: "editor-title", title: path }, breakableName(isGcode ? root + "/" + path : path)), readOnly && h("span", { className: "oui-badge" }, tx("Read-only")), dirty && h("span", { className: "oui-badge oui-badge--warn" }, tx("Changed"))),
         h("span", { className: "editor-status" }, gone ? tx("Deleted: it is not saved") : dirty && savedStatuses.includes(status) ? "" : status), // typing again after a save: "Saved ✓" no longer applies
       ),
       h(

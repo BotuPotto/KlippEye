@@ -1602,7 +1602,7 @@ body:has(.modal, .confirm-overlay, .sheet-overlay, .screen) .bottom-nav { opacit
 .oui-hold.is-holding .oui-hold__fill { transform: scaleX(1); transition: transform var(--oui-hold-ms) linear; }
 .oui-hold.is-holding { color: var(--oui-white); }
 .oui-hold__label { position: relative; }
-.oui-hold__hint { position: absolute; top: calc(100% + 8px); right: 0; z-index: 2; width: max-content; max-width: 80vw; font-size: 13px; font-weight: 400; color: var(--oui-text-2); text-align: right; pointer-events: none; }
+.oui-hold__hint { position: absolute; bottom: calc(100% + 6px); right: 0; z-index: 2; width: max-content; max-width: 80vw; padding: 8px 14px; background: var(--oui-glass-solid); border: 1px solid var(--oui-stroke-strong); border-radius: var(--oui-r-field); box-shadow: var(--oui-shadow-float); font-size: 13px; font-weight: 400; color: var(--oui-text); text-align: right; pointer-events: none; } /* 1.208.5: over the button, on a surface of its own: under it, it was written over the links (phone) or the card's edge (computer) */
 /* the hold is timed in code; with reduced motion the fill just follows without the slow sweep */
 @media (prefers-reduced-motion: reduce) { .oui-hold.is-holding .oui-hold__fill { transition-duration: var(--oui-dur-exit); } }
 
@@ -5217,7 +5217,7 @@ button.ai-header-badge { cursor: pointer; font: inherit; color: inherit; }
 
 /* ---- Appearance: the order of the cards (1.50, app/59o-appearance.js) ---- */
 .layout-row { display: flex; align-items: center; gap: 4px; min-height: 52px; padding: 4px 8px 4px 16px; }
-.layout-row__name { flex: 1; min-width: 0; overflow: hidden; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; font-size: 15px; font-weight: 600; line-height: 1.25; overflow-wrap: anywhere; } /* 1.119: two lines before cutting (long names in German, Polish...) */
+.layout-row__name { flex: 1; min-width: 0; overflow: hidden; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; font-size: 15px; font-weight: 600; line-height: 1.25; hyphens: auto; overflow-wrap: anywhere; } /* 1.119: two lines before cutting (long names in German, Polish...) */
 .layout-row.is-hidden .layout-row__name { color: var(--oui-text-3); }
 .layout-row__btn { display: grid; place-items: center; width: 40px; height: 40px; padding: 0; border: 0; border-radius: 12px; background: transparent; color: var(--oui-text-2); cursor: pointer; }
 .layout-row__btn:hover { background: var(--oui-surface-3); }
@@ -5396,7 +5396,6 @@ html:not([data-mode="light"]) .look-choice__preview--paper > span:first-child { 
 /* ---- 1.66: the cards' layout, a drawing of the page (59o-appearance.js LayoutEditor) ---- */
 .layout-board { display: grid; gap: 12px; }
 .layout-board--columns { grid-template-columns: 1fr 1fr; }
-.layout-board--computer.layout-board--columns { grid-template-columns: 1.4fr 1fr; }
 .layout-col { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
 .layout-col__title { margin: 0 6px; color: var(--oui-text-3); font-size: 12px; font-weight: 600; letter-spacing: 0.04em; }
 .layout-col .layout-list { min-height: 56px; }
@@ -5410,7 +5409,7 @@ html:not([data-mode="light"]) .look-choice__preview--paper > span:first-child { 
 .layout-board--columns .layout-row__name { font-size: 14px; white-space: normal; }
 /* 1.195.1: on a phone two columns side by side leave no room for the names: one under the other, the arrow to the other column points down or up */
 @media (max-width: 600px) {
-  .layout-board--columns, .layout-board--computer.layout-board--columns { grid-template-columns: 1fr; }
+  .layout-board--columns { grid-template-columns: 1fr; }
   .layout-board--columns .layout-row__btn svg { transform: rotate(90deg); }
 }
 
@@ -6182,6 +6181,7 @@ input[type="range"] { touch-action: pan-y; }
 .screen--inline .screen-bar { align-items: center; padding: 14px 16px 8px; }
 .screen--inline .editor-status:empty { display: none; }
 .screen--inline .editor-title-row { flex-wrap: wrap; gap: 2px 8px; } /* 1.208.4: «Modified» goes under the name rather than cutting it */
+.screen--inline .editor-title { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow-wrap: anywhere; white-space: normal; } /* 1.208.5: beside long buttons (Russian) the name takes two lines */
 .screen--inline .editor-tools { margin: 0 16px 8px; }
 .screen--inline .editor-body { margin: 0 16px 16px; }
 .desk-drawer .desk-drawer__heading { margin-left: 0; display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 14px; min-width: 0; }
@@ -12259,7 +12259,7 @@ function usePrinterFunctions() {
    ========================================================================== */
 
 /** Written by build.py from the VERSION file of the release; stays as it is when the page is built by hand. */
-const DASHBOARD_RELEASE = "1.208.4";
+const DASHBOARD_RELEASE = "1.208.5";
 const dashboardRelease = () => (DASHBOARD_RELEASE.startsWith("__") ? "development" : DASHBOARD_RELEASE);
 
 /** The interface level this page needs from the backend (the backend says its own in /api/version). */
@@ -22587,7 +22587,7 @@ function NextPrintsCard({ onPrint }) {
       open: starting && Boolean(next),
       icon: h(Icons.Play),
       title: startLabel,
-      subtitle: next ? baseName(next.filename) : "",
+      subtitle: next ? breakableName(baseName(next.filename)) : "",
       message: tx("The next job of the queue prints now."),
       confirmLabel: startLabel,
       onConfirm: () => {
@@ -24135,7 +24135,7 @@ function PrintConfirmDialog({ job, onConfirm, onCancel }) {
         "div",
         { className: "dialog-text" },
         tx("Start printing "),
-        h("b", null, job.fileName || job.path || ""),
+        h("b", null, breakableName(job.fileName || job.path)),
         "?",
       ),
       h(PrintChecks, { path: job.path }), // 1.83: what would spoil the print
@@ -24727,7 +24727,7 @@ function HistoryJobSheet({ job, history, onClose, onPrint }) {
       overScreen: true,
       icon: h(Icons.Trash),
       title: tx("Remove from the history?"),
-      subtitle: jobName(job),
+      subtitle: breakableName(jobName(job)),
       message: tx("Only this entry of the list goes: the G-code file stays, and so do the totals of the statistics."),
       confirmLabel: tx("Remove"),
       onConfirm: remove,
@@ -26332,7 +26332,7 @@ function QueueAddDialog({ item, onClose }) {
     h(
       "div",
       { className: "confirm-card queue-add", onClick: (e) => e.stopPropagation() },
-      h("div", { className: "dialog-head" }, h("div", { className: "dialog-head__icon" }, h(Icons.Queue, { size: 22 })), h("div", null, h("div", { className: "dialog-title" }, tx("Add to the queue")), h("div", { className: "dialog-sub" }, item.fileName))),
+      h("div", { className: "dialog-head" }, h("div", { className: "dialog-head__icon" }, h(Icons.Queue, { size: 22 })), h("div", null, h("div", { className: "dialog-title" }, tx("Add to the queue")), h("div", { className: "dialog-sub" }, breakableName(item.fileName)))),
       h(
         "div",
         { className: "queue-add__count" },
@@ -26858,7 +26858,7 @@ function ScheduleDialog({ item, onClose }) {
     h(
       "div",
       { className: "confirm-card schedule-add", onClick: (e) => e.stopPropagation() },
-      h("div", { className: "dialog-head" }, h("div", { className: "dialog-head__icon" }, h(Icons.Clock, { size: 22 })), h("div", null, h("div", { className: "dialog-title" }, tx("Schedule the print")), h("div", { className: "dialog-sub" }, item.fileName))),
+      h("div", { className: "dialog-head" }, h("div", { className: "dialog-head__icon" }, h(Icons.Clock, { size: 22 })), h("div", null, h("div", { className: "dialog-title" }, tx("Schedule the print")), h("div", { className: "dialog-sub" }, breakableName(item.fileName)))),
       h(
         "div",
         { className: "set-chips schedule-add__quick", role: "group", "aria-label": tx("Quick choices") },
@@ -27445,7 +27445,7 @@ function FileActionSheet({ item, controller }) {
         "div",
         { className: "file-sheet__head" },
         h("div", { className: "file-sheet__thumb oui-well" }, thumbnail ? h("img", { src: thumbnail, className: "file-thumb", alt: "", draggable: false }) : h(PrintPlaceholder)),
-        h("div", { className: "file-sheet__info" }, h("div", { className: "file-sheet__name" }, fileName), details && h("div", { className: "oui-caption oui-num" }, details)),
+        h("div", { className: "file-sheet__info" }, h("div", { className: "file-sheet__name" }, breakableName(fileName)), details && h("div", { className: "oui-caption oui-num" }, details)),
       ),
       h(
         "div",
@@ -27580,7 +27580,7 @@ function FileActionDialogs({ controller, onPrint }) {
       tone: "danger",
       icon: h(Icons.Trash),
       title: tx("Delete the file?"),
-      subtitle: pendingDelete ? pendingDelete.fileName : "",
+      subtitle: pendingDelete ? breakableName(pendingDelete.fileName) : "",
       message: tx("The file will be deleted from the Raspberry for good. This cannot be undone."),
       confirmLabel: tx("Delete"),
       onConfirm: controller.confirmDelete,
@@ -28855,7 +28855,7 @@ function ConfigActionSheet({ manager }) {
         "div",
         { className: "file-sheet__head" },
         h("div", { className: "file-sheet__thumb" }, h(FileGlyph, { kind: configFileKind(item), large: true })),
-        h("div", { className: "file-sheet__info" }, h("div", { className: "file-sheet__name" }, item.name), details && h("div", { className: "oui-caption oui-num" }, details), h("div", { className: "oui-caption oui-mono cfg-sheet__where" }, "in " + showPath(parentPath(item.path)))),
+        h("div", { className: "file-sheet__info" }, h("div", { className: "file-sheet__name" }, breakableName(item.name)), details && h("div", { className: "oui-caption oui-num" }, details), h("div", { className: "oui-caption oui-mono cfg-sheet__where" }, "in " + showPath(parentPath(item.path)))),
       ),
       h(
         "div",
@@ -29000,7 +29000,7 @@ function ConfigMoveSheet({ manager }) {
       h(
         "div",
         { className: "sheet-header" },
-        h("div", { className: "dialog-head cfg-pick__head" }, h("div", { className: "dialog-head__icon" }, h(Icons.Move)), h("div", null, h("div", { className: "dialog-title" }, tx("Move to…")), h("div", { className: "dialog-sub cfg-pick__item" }, item.name))),
+        h("div", { className: "dialog-head cfg-pick__head" }, h("div", { className: "dialog-head__icon" }, h(Icons.Move)), h("div", null, h("div", { className: "dialog-title" }, tx("Move to…")), h("div", { className: "dialog-sub cfg-pick__item" }, breakableName(item.name)))),
         h("div", { className: "oui-label" }, tx("Destination")),
         h("div", { className: "cfg-pick__path oui-mono" }, showPath(browse)),
         isCriticalConfigFile(item) && h("div", { className: "oui-tile oui-tile--warn cfg-warning" }, CRITICAL_WARNING),
@@ -29038,7 +29038,7 @@ function ConfigManagerDialogs({ manager }) {
       tone: "danger",
       icon: h(Icons.Trash),
       title: deletingFolder ? tx("Delete the folder?") : tx("Delete the file?"),
-      subtitle: deleteItem ? deleteItem.name : "",
+      subtitle: deleteItem ? breakableName(deleteItem.name) : "",
       message: deleteMessage,
       confirmLabel: tx("Delete"),
       onConfirm: manager.confirmDelete,
@@ -30027,7 +30027,7 @@ function EditorScreen({ session, onClose, inline, onDirtyChange }) {
       h(
         "div",
         { className: "editor-heading" },
-        h("div", { className: "editor-title-row" }, h("span", { className: "editor-title" }, isGcode ? root + "/" + path : path), readOnly && h("span", { className: "oui-badge" }, tx("Read-only")), dirty && h("span", { className: "oui-badge oui-badge--warn" }, tx("Changed"))),
+        h("div", { className: "editor-title-row" }, h("span", { className: "editor-title", title: path }, breakableName(isGcode ? root + "/" + path : path)), readOnly && h("span", { className: "oui-badge" }, tx("Read-only")), dirty && h("span", { className: "oui-badge oui-badge--warn" }, tx("Changed"))),
         h("span", { className: "editor-status" }, gone ? tx("Deleted: it is not saved") : dirty && savedStatuses.includes(status) ? "" : status), // typing again after a save: "Saved ✓" no longer applies
       ),
       h(
@@ -35832,8 +35832,8 @@ function SettingsHome({ menu }) {
       "button",
       { type: "button", className: "set-entry set-entry--guide", "data-page": "setup", onClick: menu.startSetup },
       h("span", { className: "oui-row__icon oui-row__icon--accent" }, h(Icons.Sparkle)),
-      h("span", { className: "oui-row__text" }, h("span", { className: "oui-row__name" }, tx("Guided set-up")), h("span", { className: "oui-row__meta set-entry__meta" }, settings.setup.done ? tx("Everything KlippEye needs, step by step: repeat it whenever you want") : tx("Not done yet: everything KlippEye needs, step by step"))),
-      !settings.setup.done && h("span", { className: "set-entry__badge" }, tx("Start")),
+      h("span", { className: "oui-row__text" }, h("span", { className: "oui-row__name" }, tx("Guided set-up")), h("span", { className: "oui-row__meta set-entry__meta" }, settings.setup.done ? tx("Everything KlippEye needs, step by step: repeat it whenever you want") : tx("Not done yet: everything KlippEye needs, step by step")),
+        !settings.setup.done && h("span", null, h("span", { className: "set-entry__badge set-entry__badge--inline" }, tx("Start")))), // under the text, as «To check»: beside it «Configurazione» broke in the middle
       h("span", { className: "set-entry__go", "aria-hidden": "true" }, h(Icons.Forward)),
     ),
     h(

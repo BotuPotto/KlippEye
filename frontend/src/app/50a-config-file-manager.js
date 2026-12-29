@@ -327,7 +327,7 @@ function ConfigActionSheet({ manager }) {
         "div",
         { className: "file-sheet__head" },
         h("div", { className: "file-sheet__thumb" }, h(FileGlyph, { kind: configFileKind(item), large: true })),
-        h("div", { className: "file-sheet__info" }, h("div", { className: "file-sheet__name" }, item.name), details && h("div", { className: "oui-caption oui-num" }, details), h("div", { className: "oui-caption oui-mono cfg-sheet__where" }, "in " + showPath(parentPath(item.path)))),
+        h("div", { className: "file-sheet__info" }, h("div", { className: "file-sheet__name" }, breakableName(item.name)), details && h("div", { className: "oui-caption oui-num" }, details), h("div", { className: "oui-caption oui-mono cfg-sheet__where" }, "in " + showPath(parentPath(item.path)))),
       ),
       h(
         "div",
@@ -472,7 +472,7 @@ function ConfigMoveSheet({ manager }) {
       h(
         "div",
         { className: "sheet-header" },
-        h("div", { className: "dialog-head cfg-pick__head" }, h("div", { className: "dialog-head__icon" }, h(Icons.Move)), h("div", null, h("div", { className: "dialog-title" }, tx("Move to…")), h("div", { className: "dialog-sub cfg-pick__item" }, item.name))),
+        h("div", { className: "dialog-head cfg-pick__head" }, h("div", { className: "dialog-head__icon" }, h(Icons.Move)), h("div", null, h("div", { className: "dialog-title" }, tx("Move to…")), h("div", { className: "dialog-sub cfg-pick__item" }, breakableName(item.name)))),
         h("div", { className: "oui-label" }, tx("Destination")),
         h("div", { className: "cfg-pick__path oui-mono" }, showPath(browse)),
         isCriticalConfigFile(item) && h("div", { className: "oui-tile oui-tile--warn cfg-warning" }, CRITICAL_WARNING),
@@ -510,7 +510,7 @@ function ConfigManagerDialogs({ manager }) {
       tone: "danger",
       icon: h(Icons.Trash),
       title: deletingFolder ? tx("Delete the folder?") : tx("Delete the file?"),
-      subtitle: deleteItem ? deleteItem.name : "",
+      subtitle: deleteItem ? breakableName(deleteItem.name) : "",
       message: deleteMessage,
       confirmLabel: tx("Delete"),
       onConfirm: manager.confirmDelete,

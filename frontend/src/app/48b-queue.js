@@ -133,7 +133,7 @@ function QueueAddDialog({ item, onClose }) {
     h(
       "div",
       { className: "confirm-card queue-add", onClick: (e) => e.stopPropagation() },
-      h("div", { className: "dialog-head" }, h("div", { className: "dialog-head__icon" }, h(Icons.Queue, { size: 22 })), h("div", null, h("div", { className: "dialog-title" }, tx("Add to the queue")), h("div", { className: "dialog-sub" }, item.fileName))),
+      h("div", { className: "dialog-head" }, h("div", { className: "dialog-head__icon" }, h(Icons.Queue, { size: 22 })), h("div", null, h("div", { className: "dialog-title" }, tx("Add to the queue")), h("div", { className: "dialog-sub" }, breakableName(item.fileName)))),
       h(
         "div",
         { className: "queue-add__count" },

@@ -60,6 +60,9 @@ def tests(P, label, sel):
     pg.wait_for_timeout(500)
     ok("1.189.0: %sa short tap on Cancel print sends nothing" % label, len(cancels()) == n and pg.locator(".confirm-card").count() == 0, mock.gcode()[-3:])
     ok("... %sand says to hold it" % label, pg.get_by_text("Tieni premuto per annullare la stampa").first.is_visible())
+    r = pg.evaluate("""(sel) => { const btn = document.querySelector(sel), hint = btn.querySelector('.oui-hold__hint'), h = hint.getBoundingClientRect(), c = btn.closest('.oui-card, .desk-print').getBoundingClientRect(), s = getComputedStyle(hint);
+      return { inside: h.top >= c.top && h.bottom <= c.bottom && h.left >= c.left && h.right <= c.right, clear: h.bottom <= btn.getBoundingClientRect().top, alpha: (s.backgroundColor.match(/[\\d.]+/g) || [])[3] || '1' }; }""", sel)
+    ok("1.208.5: %sthe hint is over the button, inside its card, on a solid surface" % label, r == {"inside": True, "clear": True, "alpha": "1"}, r)
     pg.wait_for_timeout(3300)
     box = btn.bounding_box()
     pg.mouse.move(box["x"] + box["width"] / 2, box["y"] + box["height"] / 2)

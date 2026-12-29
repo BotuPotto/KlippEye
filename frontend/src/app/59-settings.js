@@ -311,8 +311,8 @@ function SettingsHome({ menu }) {
       "button",
       { type: "button", className: "set-entry set-entry--guide", "data-page": "setup", onClick: menu.startSetup },
       h("span", { className: "oui-row__icon oui-row__icon--accent" }, h(Icons.Sparkle)),
-      h("span", { className: "oui-row__text" }, h("span", { className: "oui-row__name" }, tx("Guided set-up")), h("span", { className: "oui-row__meta set-entry__meta" }, settings.setup.done ? tx("Everything KlippEye needs, step by step: repeat it whenever you want") : tx("Not done yet: everything KlippEye needs, step by step"))),
-      !settings.setup.done && h("span", { className: "set-entry__badge" }, tx("Start")),
+      h("span", { className: "oui-row__text" }, h("span", { className: "oui-row__name" }, tx("Guided set-up")), h("span", { className: "oui-row__meta set-entry__meta" }, settings.setup.done ? tx("Everything KlippEye needs, step by step: repeat it whenever you want") : tx("Not done yet: everything KlippEye needs, step by step")),
+        !settings.setup.done && h("span", null, h("span", { className: "set-entry__badge set-entry__badge--inline" }, tx("Start")))), // under the text, as «To check»: beside it «Configurazione» broke in the middle
       h("span", { className: "set-entry__go", "aria-hidden": "true" }, h(Icons.Forward)),
     ),
     h(

@@ -575,7 +575,7 @@ function HistoryJobSheet({ job, history, onClose, onPrint }) {
       overScreen: true,
       icon: h(Icons.Trash),
       title: tx("Remove from the history?"),
-      subtitle: jobName(job),
+      subtitle: breakableName(jobName(job)),
       message: tx("Only this entry of the list goes: the G-code file stays, and so do the totals of the statistics."),
       confirmLabel: tx("Remove"),
       onConfirm: remove,

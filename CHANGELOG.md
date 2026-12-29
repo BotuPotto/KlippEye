@@ -1,5 +1,15 @@
 # Changelog
 
+## 1.208.5
+
+The windows on a computer that had not been looked at in every language yet, and the pages of the settings with their forms open.
+
+- A short press on «Cancel print» shows «Hold to cancel the print». On the phone it was written over «See the layers», on the computer over the edge of the card. It is now above the button, on a background of its own.
+- In the configuration editor a name such as `moonraker.conf` ended with dots in Russian on a narrow window. It now takes two lines.
+- *Settings*: with a wide font «Configurazione guidata» broke in the middle of the word, and so did the French and the Ukrainian name. «Start» is now under the text, as «To check» already was.
+- *Settings → Appearance*, on a computer: the two columns of cards have the same width. In the second one «Unità multimateriale» and other long names broke in the middle of a word.
+- The windows that name a file («Confirm print», its actions, *Delete the file?*) break a long name after a dash, a dot or an underscore, as the list of the files does.
+
 ## 1.208.4
 
 The pages and the windows on a computer, looked at in every language and in every state of a print, from 1100 px to a full HD screen.

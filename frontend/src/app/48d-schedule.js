@@ -137,7 +137,7 @@ function ScheduleDialog({ item, onClose }) {
     h(
       "div",
       { className: "confirm-card schedule-add", onClick: (e) => e.stopPropagation() },
-      h("div", { className: "dialog-head" }, h("div", { className: "dialog-head__icon" }, h(Icons.Clock, { size: 22 })), h("div", null, h("div", { className: "dialog-title" }, tx("Schedule the print")), h("div", { className: "dialog-sub" }, item.fileName))),
+      h("div", { className: "dialog-head" }, h("div", { className: "dialog-head__icon" }, h(Icons.Clock, { size: 22 })), h("div", null, h("div", { className: "dialog-title" }, tx("Schedule the print")), h("div", { className: "dialog-sub" }, breakableName(item.fileName)))),
       h(
         "div",
         { className: "set-chips schedule-add__quick", role: "group", "aria-label": tx("Quick choices") },

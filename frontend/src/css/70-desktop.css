@@ -289,6 +289,7 @@
 .screen--inline .screen-bar { align-items: center; padding: 14px 16px 8px; }
 .screen--inline .editor-status:empty { display: none; }
 .screen--inline .editor-title-row { flex-wrap: wrap; gap: 2px 8px; } /* 1.208.4: «Modified» goes under the name rather than cutting it */
+.screen--inline .editor-title { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow-wrap: anywhere; white-space: normal; } /* 1.208.5: beside long buttons (Russian) the name takes two lines */
 .screen--inline .editor-tools { margin: 0 16px 8px; }
 .screen--inline .editor-body { margin: 0 16px 16px; }
 .desk-drawer .desk-drawer__heading { margin-left: 0; display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 14px; min-width: 0; }
