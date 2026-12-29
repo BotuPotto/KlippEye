@@ -589,7 +589,7 @@ function GcodeViewer({ path, onClose }) {
     h(
       "div",
       { className: "screen-bar viewer-bar" },
-      h("span", { className: "viewer-title" }, name),
+      h("span", { className: "viewer-title" }, breakableName(name)),
       printing && h("button", { type: "button", className: cx("oui-chip gcode-follow", follow && "is-selected"), "aria-pressed": follow, onClick: () => setFollow(!follow) }, h("span", { className: "oui-dot gcode-follow__dot" }), tx("Follow the print")),
       h("button", { className: "oui-btn oui-btn--icon", "aria-label": tx("Close"), onClick: onClose }, "✕"),
     ),

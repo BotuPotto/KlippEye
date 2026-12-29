@@ -309,7 +309,7 @@ function TimelapseVideoViewer({ video, onClose }) {
   return h(
     "div",
     { className: "screen screen--viewer timelapse-viewer", role: "dialog", "aria-label": video.path },
-    h("div", { className: "screen-bar viewer-bar" }, h("span", { className: "viewer-title" }, video.path), h("button", { className: "oui-btn oui-btn--icon", "aria-label": tx("Close"), onClick: onClose }, "✕")),
+    h("div", { className: "screen-bar viewer-bar" }, h("span", { className: "viewer-title" }, breakableName(video.path)), h("button", { className: "oui-btn oui-btn--icon", "aria-label": tx("Close"), onClick: onClose }, "✕")),
     h("div", { className: "viewer-stage" }, h("video", { className: "timelapse-video", src: timelapseUrl(video.path), poster: video.preview || undefined, controls: true, autoPlay: true, playsInline: true })),
   );
 }

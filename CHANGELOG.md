@@ -1,5 +1,16 @@
 # Changelog
 
+## 1.208.6
+
+The windows on a phone, looked at in every language on a small screen (320 px wide).
+
+- *Move to…* for `printer.cfg`: the warning pushed «Cancel» and «Move here» out of the window. It now scrolls with the folders and the buttons stay.
+- *Change spool* cut the name of the spool and hid its number, so two spools of the same filament looked the same. Both now show whole.
+- *Details* of a file or of a past print shows the whole name, and a long label no longer squeezes the values: a date stays on one line.
+- The layers of a running print, the timelapse and the pictures: the name takes up to three lines. Beside «Follow the print» only its start was left.
+- *AI monitoring*: a long status such as «the service's limit is used up, back at 14:05» shows whole. On a phone nothing opened the dots that cut it.
+- *Exclude an object*: the list no longer touches the buttons, and a name breaks after a dash, a dot or an underscore.
+
 ## 1.208.5
 
 The windows on a computer that had not been looked at in every language yet, and the pages of the settings with their forms open.

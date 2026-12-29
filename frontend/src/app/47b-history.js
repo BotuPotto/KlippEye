@@ -537,7 +537,7 @@ function HistoryJobSheet({ job, history, onClose, onPrint }) {
     h(
       "div",
       { className: "sheet-card sheet-card--column file-details history-job" },
-      h("div", { className: "sheet-header sheet-header--bar" }, h("div", { className: "dialog-title file-details__title" }, jobName(job)), h("button", { className: "dialog-close", onClick: onClose, "aria-label": tx("Close") }, "✕")),
+      h("div", { className: "sheet-header sheet-header--bar" }, h("div", { className: "dialog-title" }, breakableName(jobName(job))), h("button", { className: "dialog-close", onClick: onClose, "aria-label": tx("Close") }, "✕")),
       h(
         "div",
         { className: "file-details__body" },
