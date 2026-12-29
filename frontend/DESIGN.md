@@ -171,8 +171,9 @@ keeps it readable).
 - **Layouts**: phone below **1100 px** (pages + floating tab bar; never scroll sideways; fits 320–360 px wide: five tabs,
   brand, AI badge and three round buttons); desktop from 1100 px (`useIsDesktop()`, `is-wide`, `desk-*` classes in
   `70-desktop.css`): the same cards arranged in columns, fixed-height pages with columns scrolling on their own, files
-  and config with a detail panel / in-page editor, a console bar at the bottom. A change to the phone layout must not
-  change the desktop one and vice versa.
+  and config with a detail panel / in-page editor, a console bar at the bottom. The page itself never scrolls: a card
+  goes in a column (`desk-col`, `desk-side`), else what goes past the window is lost under the console (1.208.4). A
+  change to the phone layout must not change the desktop one and vice versa.
   The card layout editor (Settings → Appearance → Cards, `LayoutEditor`) shows the computer's two columns one under the
   other below 600 px (1.195.1), so the names fit on a phone; a drag picks the column nearest the pointer's height.
 - **Texts in the page**: short, plain, the user's words (`/humanizer`); explanations go in a setting's note or the help

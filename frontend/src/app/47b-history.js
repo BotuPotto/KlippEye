@@ -630,7 +630,7 @@ function FilesPage({ desktop, files, belts }) {
   const timelapse = useHasTimelapse();
   let content;
   if (section === "history") content = h(HistoryPage, { desktop, onPrint: files.onPrint, belts });
-  else if (section === "timelapse") content = timelapse === null ? h("div", { className: "oui-caption files-notice" }, tx("Loading...")) : timelapse ? h(TimelapsePage, { desktop }) : h(TimelapseMissingCard);
-  else content = h(React.Fragment, null, h(ScheduleCard), h(QueueCard, { printing: files.printing }), files.content);
+  else if (section === "timelapse") content = timelapse === null ? h("div", { className: "oui-caption files-notice" }, tx("Loading...")) : timelapse ? h(TimelapsePage, { desktop }) : desktop ? h("div", { className: "desk-col" }, h(TimelapseMissingCard)) : h(TimelapseMissingCard);
+  else content = desktop ? files.content : h(React.Fragment, null, h(ScheduleCard), h(QueueCard, { printing: files.printing }), files.content);
   return h(React.Fragment, null, h("div", { className: "files-section-bar" }, h(FilesSectionSwitch, { section })), content);
 }

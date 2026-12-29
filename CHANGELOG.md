@@ -1,5 +1,18 @@
 # Changelog
 
+## 1.208.4
+
+The pages and the windows on a computer, looked at in every language and in every state of a print, from 1100 px to a full HD screen.
+
+- *Files* with prints in the queue: the queue took the place of the files. At 1100 × 680 two prints left 135 px for them, and with ten the queue went on under the console, where it could not be reached. The queue and the scheduled print now scroll together with the files.
+- *Files → Timelapse* without the plugin: the end of the instructions was under the console, with no way to scroll to it. Now they scroll.
+- After a print a hidden label made the *Device* page taller than the window. It had no visible effect; the page now has the window's height.
+- On a window about 1100 px wide the name of the file ended with dots in the card of the print, running or finished. It now goes on below.
+- In the configuration editor «Modified» left no room for the file's name on a narrow window, in Russian, German, French, Polish and Ukrainian. It now goes under the name.
+- The window that chooses the macros of a group cut «Done» and «Deselect all» on a low window and on a small phone. The list is now shorter there.
+- The title of the open console was in the middle instead of on the left, and the table of «More details» touched «Pause» and «Cancel print».
+- A file's layer height is written «0,2 mm» where the comma is used, and its weight «12 g» with a space, as in the file's details.
+
 ## 1.208.3
 
 The windows that ask a question and the pages of a running print, looked at in every language on a small phone.

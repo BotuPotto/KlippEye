@@ -115,8 +115,8 @@ with sync_playwright() as p:
     P.close()
 
     # 1.201.5: grams: the slicer's total, else the sum of its tools, else 2.98 g per metre of 1.75 mm filament
-    for extra, shown, what in (({"filament_weight_total": 4.2}, "4g", "the slicer's total"), ({"filament_weight_total": 0, "filament_weights": [2, 3], "filament_total": 10000}, "5g", "the sum of the tools"),
-                               ({"filament_weight_total": 0, "filament_total": 1000}, "3g", "from the length")):
+    for extra, shown, what in (({"filament_weight_total": 4.2}, "4 g", "the slicer's total"), ({"filament_weight_total": 0, "filament_weights": [2, 3], "filament_total": 10000}, "5 g", "the sum of the tools"),
+                               ({"filament_weight_total": 0, "filament_total": 1000}, "3 g", "from the length")):
         mock.reset()
         mock.set(meta_extra=extra)
         for width, fact in ((390, ".file-card__fact"), (1440, ".desk-detail")):
@@ -124,7 +124,7 @@ with sync_playwright() as p:
             CUR[0] = P
             P.goto("files", 2400)
             text = lambda: " ".join(P.pg.locator(fact).all_inner_texts())
-            ok("1.201.5: %s, %d px: %s" % (what, width, shown), wait_until(lambda: shown in text().split()), text())
+            ok("1.201.5: %s, %d px: %s" % (what, width, shown), wait_until(lambda: " " + shown in " " + " ".join(text().split())), text())
             P.close()
     mock.reset()
 

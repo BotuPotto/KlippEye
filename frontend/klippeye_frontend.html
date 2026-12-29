@@ -4663,7 +4663,7 @@ button.ai-header-badge { cursor: pointer; font: inherit; color: inherit; }
 .picker-stats { margin-top: 10px; font-size: 12px; color: var(--oui-text-3); font-variant-numeric: tabular-nums; }
 .picker-list {
   flex: 1;
-  min-height: 360px;
+  min-height: min(360px, 30vh); /* 1.208.4: on a low window the buttons under it stay in the card */
   max-height: 58vh;
   margin: 0 14px;
   overflow-x: hidden;
@@ -5953,6 +5953,8 @@ input[type="range"] { touch-action: pan-y; }
 .header-state { min-height: 34px; padding: 0 14px; font-size: 13px; }
 
 /* ---- columns: each one scrolls by itself, its cards keep their natural height ---- */
+/* 1.208.4: relative, so that a hidden label (.sr-only is absolute) stays in its column: outside, it made the page taller than the window */
+.desk-col, .desk-side, .desk-side__group, .desk-device__main { position: relative; }
 .desk-col { display: flex; flex-direction: column; gap: 16px; min-width: 0; min-height: 0; overflow-y: auto; }
 .desk-col > * { flex: none; }
 .desk-split { display: grid; flex: 1; grid-template-columns: minmax(0, 1fr) 440px; gap: 16px; min-height: 0; }
@@ -6031,7 +6033,7 @@ input[type="range"] { touch-action: pan-y; }
 .desk-print__thumb--small { width: 96px; height: 96px; border-radius: 16px; }
 .desk-print__body { display: flex; flex: 1; flex-direction: column; justify-content: space-between; gap: 10px; min-width: 0; }
 .desk-print__top { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
-.desk-print__file { min-width: 0; margin: 0; font-size: 17px; letter-spacing: -0.01em; }
+.desk-print__file { min-width: 0; margin: 0; font-size: 17px; line-height: 1.25; letter-spacing: -0.01em; white-space: normal; overflow-wrap: anywhere; } /* 1.208.4: the whole name */
 /* 1.67: the six figures on one line (three on a narrow column) */
 .desk-print__stats { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; }
 .desk-print__big { flex: none; margin-bottom: 0; }
@@ -6059,7 +6061,6 @@ input[type="range"] { touch-action: pan-y; }
 .desk-print__run { display: flex; gap: 8px; margin-left: auto; }
 .desk-print__gap { flex: 1 1 0; }
 .desk-print__pause, .desk-print__cancel { flex: none; min-width: 120px; }
-.desk-print .print-details { margin: 0; }
 .desk-print--idle { align-items: center; }
 .desk-print__body--idle { justify-content: center; gap: 4px; }
 .desk-print__ctas { display: flex; flex: none; flex-direction: column; gap: 8px; }
@@ -6133,6 +6134,7 @@ input[type="range"] { touch-action: pan-y; }
 
 /* ---- File ---- */
 .desk-col--files .files-hint { display: none; }
+.desk-col--files > .queue-card, .desk-col--files > .schedule-card { margin-bottom: 0; } /* the column has its own gap */
 .desk-col--files .file-card .oui-btn { display: none; } /* the detail panel prints; a tile only selects */
 .desk-col--files .file-card { cursor: pointer; }
 .desk-col--files .files-grid { grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); }
@@ -6179,9 +6181,10 @@ input[type="range"] { touch-action: pan-y; }
 }
 .screen--inline .screen-bar { align-items: center; padding: 14px 16px 8px; }
 .screen--inline .editor-status:empty { display: none; }
+.screen--inline .editor-title-row { flex-wrap: wrap; gap: 2px 8px; } /* 1.208.4: «Modified» goes under the name rather than cutting it */
 .screen--inline .editor-tools { margin: 0 16px 8px; }
 .screen--inline .editor-body { margin: 0 16px 16px; }
-.desk-drawer__heading { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 14px; min-width: 0; }
+.desk-drawer .desk-drawer__heading { margin-left: 0; display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 14px; min-width: 0; }
 .desk-dock__msg br { display: none; }
 
 /* 1.163.0: the cards the moment sets aside wait at the end of the side column, under a label */
@@ -12256,7 +12259,7 @@ function usePrinterFunctions() {
    ========================================================================== */
 
 /** Written by build.py from the VERSION file of the release; stays as it is when the page is built by hand. */
-const DASHBOARD_RELEASE = "1.208.3";
+const DASHBOARD_RELEASE = "1.208.4";
 const dashboardRelease = () => (DASHBOARD_RELEASE.startsWith("__") ? "development" : DASHBOARD_RELEASE);
 
 /** The interface level this page needs from the backend (the backend says its own in /api/version). */
@@ -23776,7 +23779,7 @@ function filamentGrams(meta) {
 function formatFilamentWeight(meta) {
   const grams = filamentGrams(meta);
   if (grams <= 0) return "--";
-  return grams >= 1000 ? formatNumber(grams / 1000, 2) + "kg" : Math.round(grams) + "g";
+  return grams >= 1000 ? formatNumber(grams / 1000, 2) + " kg" : Math.round(grams) + " g";
 }
 
 /**
@@ -24779,8 +24782,8 @@ function FilesPage({ desktop, files, belts }) {
   const timelapse = useHasTimelapse();
   let content;
   if (section === "history") content = h(HistoryPage, { desktop, onPrint: files.onPrint, belts });
-  else if (section === "timelapse") content = timelapse === null ? h("div", { className: "oui-caption files-notice" }, tx("Loading...")) : timelapse ? h(TimelapsePage, { desktop }) : h(TimelapseMissingCard);
-  else content = h(React.Fragment, null, h(ScheduleCard), h(QueueCard, { printing: files.printing }), files.content);
+  else if (section === "timelapse") content = timelapse === null ? h("div", { className: "oui-caption files-notice" }, tx("Loading...")) : timelapse ? h(TimelapsePage, { desktop }) : desktop ? h("div", { className: "desk-col" }, h(TimelapseMissingCard)) : h(TimelapseMissingCard);
+  else content = desktop ? files.content : h(React.Fragment, null, h(ScheduleCard), h(QueueCard, { printing: files.printing }), files.content);
   return h(React.Fragment, null, h("div", { className: "files-section-bar" }, h(FilesSectionSwitch, { section })), content);
 }
 
@@ -44927,7 +44930,7 @@ function DesktopPrintCard({ status, controls, monitor }) {
       h(
         "div",
         { className: "desk-print__top" },
-        h("div", { className: "print-file desk-print__file" }, status.filename),
+        h("div", { className: "print-file desk-print__file" }, breakableName(status.filename)),
         h(PrintBigFigures, { status, className: "desk-print__big" }),
       ),
       h(
@@ -44988,7 +44991,7 @@ function IdlePrintCard({ status, onOpenFiles, onPrint }) {
         ? h(
             React.Fragment,
             null,
-            h("div", { className: "print-file desk-print__file" }, tx("Last print: ") + status.filename),
+            h("div", { className: "print-file desk-print__file" }, tx("Last print: "), breakableName(status.filename)),
             h("div", { className: "oui-caption" }, tx("Print ") + outcome + tx(" · duration ") + status.time),
           )
         : h("div", { className: "oui-caption" }, tx("Choose a file from the list to start it")),
@@ -45187,7 +45190,7 @@ function FileDetail({ file, list, fileActions, onPrint }) {
   const thumbnail = list.thumbs[file.path] || (fetched ? thumbnailUrl(file.path, fetched) : null);
   const item = { file, fileName, meta, thumbnail };
   const queue = useJobQueue();
-  const chips = [metaText(meta.filament_type), meta.layer_height ? meta.layer_height + " mm" : "", meta.object_height ? "h " + Math.round(meta.object_height) + " mm" : ""].filter(Boolean);
+  const chips = [metaText(meta.filament_type), mm(meta.layer_height, 3), meta.object_height ? "h " + Math.round(meta.object_height) + " mm" : ""].filter(Boolean);
 
   return h(
     Card,
@@ -45218,7 +45221,7 @@ function FileDetail({ file, list, fileActions, onPrint }) {
   );
 }
 
-function DesktopFilesPage({ list, onPrint, fileActions }) {
+function DesktopFilesPage({ list, onPrint, fileActions, printing }) {
   const [selectedPath, setSelectedPath] = useState(null);
   const view = useGcodeView();
   const shown = orderedFiles(list, view);
@@ -45227,7 +45230,13 @@ function DesktopFilesPage({ list, onPrint, fileActions }) {
   return h(
     "div",
     { className: "desk-split desk-split--files" },
-    h("div", { className: "desk-col desk-col--files" }, h(FilesCard, { list, onPrint, onMenu: fileActions.openMenu, selectedPath: current && current.path, onSelect: setSelectedPath })),
+    h(
+      "div",
+      { className: "desk-col desk-col--files" },
+      h(ScheduleCard), // 1.208.4: in the column that scrolls: above it, a long queue left the files no height
+      h(QueueCard, { printing }),
+      h(FilesCard, { list, onPrint, onMenu: fileActions.openMenu, selectedPath: current && current.path, onSelect: setSelectedPath }),
+    ),
     h("div", { className: "desk-col" }, current ? h(FileDetail, { key: current.path, file: current, list, fileActions, onPrint }) : null),
   );
 }
@@ -45493,7 +45502,7 @@ function App() {
     files: h(FilesPage, {
       desktop,
       belts: { lockReason, homedAxes: status.homedAxes, busy: status.busy },
-      files: { onPrint: setPrintJob, printing: printStatus.printing || !printStatus.loaded, content: desktop ? h(DesktopFilesPage, { list: files, onPrint: setPrintJob, fileActions }) : h(FilesCard, { list: files, onPrint: setPrintJob, onMenu: fileActions.openMenu, onQueue: fileActions.openQueueItem, printing: printStatus.printing }) },
+      files: { onPrint: setPrintJob, printing: printStatus.printing || !printStatus.loaded, content: desktop ? h(DesktopFilesPage, { list: files, onPrint: setPrintJob, fileActions, printing: printStatus.printing || !printStatus.loaded }) : h(FilesCard, { list: files, onPrint: setPrintJob, onMenu: fileActions.openMenu, onQueue: fileActions.openQueueItem, printing: printStatus.printing }) },
     }),
     config: desktop
       ? h(DesktopConfigPage, {
