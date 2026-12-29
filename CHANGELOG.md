@@ -1,5 +1,13 @@
 # Changelog
 
+## 1.208.7
+
+- In Settings, a page opened right after a change made on another one could show the old value for up to 15 seconds. For
+  example: you switch off «Ask the online AI when in doubt», open Local model at once, and find there the switch that only
+  makes sense with the online AI. The change itself was saved. Now the page shows it as soon as it is saved.
+- The guides, `SECURITY.md` and the notes say what the AI monitor does today: the online AI can watch the whole print, and
+  the local model alone only ever proposes a pause.
+
 ## 1.208.6
 
 The windows on a phone, looked at in every language on a small screen (320 px wide).
