@@ -41,6 +41,8 @@ address does not answer there as it does elsewhere. CI passes it.
 - CI draws text in DejaVu Sans, wider than the fonts here, and its Chromium has no hyphenation dictionaries. A check that
   something fits opens its `Page` with `wide_font=True`, which draws the page that way (the check of the Outfit brand
   font then fails: ignore that one). Never clamp a name that must stay whole.
+- A window or a page with new text is looked at in every language, 320 px wide and on a computer: most of the faults mended
+  from 1.208.1 to 1.208.6 were texts cut, or buttons pushed out, in one language or at one width only.
 - CI's browser is older (Chromium 141, `playwright` 1.56.0 in `tests.yml`; here 1.63.0). When the focused box becomes
   disabled it sends no `blur` or `focusout`, and old phones do the same: a box that sends its value on leaving must not
   wait for that event once it is locked.

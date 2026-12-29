@@ -42,12 +42,17 @@ On a printer the program is in `~/klippeye` and the person's data in `~/printer_
 The core of KlippEye: read its note and the code before changing it. The person chooses who watches a print
 (`LightDetector.loop` in `backend/monitor.py`). The Raspberry, the default: one check every 3 s with motion detection, masks
 of toolhead, gantry and purge, local model, memory of false alarms, and the online AI when in doubt. Or the online AI: one
-picture a minute, with the Raspberry taking over while no service can answer. The verdict goes to the alert history and to
-`last_analysis`, read by the notifier and the dashboard.
+picture a minute, told at the first look that sees a problem and acted on only when a second look 20 s later agrees, with
+the Raspberry taking over while no service can answer. The verdict goes to the alert history and to `last_analysis`, read
+by the notifier and the dashboard.
 
-What the owner decided: while an online service can answer, the local model alone never pauses or cancels, it only
-notifies. With the online AI off or no service able to answer, three «sure» looks of the local model are a verdict. A
-verdict pauses or cancels only if the person switched that on. When in doubt the print goes on.
+What the owner decided: from the factory the monitor only notifies, and a verdict pauses or cancels only if the person
+switched that on. While an online service can answer, the local model alone never pauses or cancels, it only notifies. With
+the online AI off or no service able to answer, three «sure» looks of the local model are a verdict: a pause, never a
+cancel. When in doubt the print goes on.
+
+The words of the question to the online AI and the numbers around it (90% and 70%, 5 mm, 85%) were measured on judged
+pictures: measure again before changing one (`ml/try_decision.py`; the results are in the note).
 
 ## 3. Rules (always)
 
@@ -117,7 +122,7 @@ verdict pauses or cancels only if the person switched that on. When in doubt the
 |---|---|
 | the AI monitor, masks, recordings | `tests/backend/`: `test_settings_detector.py`, `test_monitor_ai.py`, `test_monitor_loop.py`, `test_recorder_masks.py`, `test_status_texts.py` |
 | the local model, what the person taught it | `tests/backend/`: `test_local_model.py`, `test_personal_layer.py`; `ml/tests/test_tools.py`, `ml/tests/smoke_train.py` (needs torch) |
-| the online AI services | `tests/backend/`: `test_ai_services.py`, `test_monitor_ai.py` |
+| the online AI services, the question they get | `tests/backend/`: `test_ai_services.py`, `test_monitor_ai.py`; `ml/tests/test_tools.py` for `ml/try_decision.py` |
 | the camera and its calibration | `tests/backend/`: `test_calibration_auto.py`, `test_bed_and_shift.py`, `test_recorder_masks.py`; `tests/ui/camcal_test.py` |
 | access, guests, HTTPS, port 80 | `tests/backend/`: `test_app_access.py`, `test_access_network.py`; `tests/ui/access_test.py` |
 | macros, lights, MQTT, shaper, files, other routes | `tests/backend/`: `test_services.py` and the module's own (`test_macro_catalog.py`, `test_print_schedule.py`, …); `tests/test_mock_routes.py` |

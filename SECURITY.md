@@ -26,8 +26,8 @@ Only the latest release receives security fixes. Update from the dashboard (*Set
 - What the AI monitor sends to the online service you configured depends on who watches the print. With *The online AI*, a
   picture at every look (one a minute unless you change it) for the whole print. With *The Raspberry*, only the pictures it
   is in doubt about and the second looks, and none with *Ask the online AI when in doubt* off. Past 5 mm the question also
-  says how high the print is. With no AI service set up nothing is sent. Notifications by Telegram, Discord, Pushover and e-mail, if you
-  set them up, carry a picture from the camera either way. Everything that goes out is listed in the
+  says how high the print is. With no AI service set up nothing is sent. Notifications by Telegram, Discord, Pushover and
+  e-mail, if you set them up, carry a picture from the camera either way. Everything that goes out is listed in the
   [guide, chapter 10](docs/GUIDE.md#what-leaves-the-raspberry).
 - With the password on, a guest can only look: the camera address of the snapshot test, repeated or typed query keys and
   the printer's configuration file (`configfile` alone or its `config` text) through `/printer/objects/` are refused for
