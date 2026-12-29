@@ -29,7 +29,6 @@
 .probe-step__row .oui-segmented > button:disabled { opacity: 0.4; pointer-events: none; }
 .probe-why { overflow-wrap: anywhere; }
 .probe-tick { display: flex; align-items: center; gap: 8px; font-size: 13px; color: var(--oui-warn); }
-.probe-tick > svg { flex-shrink: 0; }
 .probe-tick.is-ok { color: var(--oui-ok); }
 .probe-tick > span { color: var(--oui-text-2); }
 .probe-name { display: flex; align-items: center; gap: 8px; margin-top: 18px; padding: 6px 16px; border-radius: var(--oui-r-field); background: var(--oui-surface-2); font-size: 14px; }

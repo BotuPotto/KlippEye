@@ -51,8 +51,6 @@ button.ai-header-badge { cursor: pointer; font: inherit; color: inherit; }
 .ai-question__title { font-weight: 700; font-size: 14px; }
 .ai-question__summary { margin-top: 4px; font-size: 13px; line-height: 1.45; color: var(--oui-text-2); }
 .ai-question__ask { font-size: 13px; font-weight: 600; }
-.ai-question__buttons { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
-.ai-question__buttons .oui-btn { min-width: 0; }
 .ai-question__done { margin: 0; font-size: 13px; color: var(--oui-text-2); }
 
 /* a picture that opens in the photo viewer */

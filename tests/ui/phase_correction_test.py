@@ -165,6 +165,12 @@ with sync_playwright() as p:
     ok("1.178.0: verify afterwards is a second line", cmd("calibrate", {"verifyAfter": True, "model": "static"}) == "PHASE_CORRECTION_CALIBRATE MODEL=static\nPHASE_CORRECTION_VERIFY", cmd("calibrate", {"verifyAfter": True, "model": "static"}))
     P.close()
 
+    P = start(b, 320, phase_correction=status())
+    P.pg.locator("[data-phase-calibrate]").click(); P.idle()
+    size = P.pg.locator("[data-phase-dialog] .dialog-close").evaluate("(e) => [getComputedStyle(e).width, getComputedStyle(e).height]")
+    ok("1.208.3: on a narrow phone the close button beside a long title stays round", size == ["36px", "36px"], size)
+    P.close()
+
     for width in (390, 1280):
         tag = f"[{width}] "
         P = start(b, width, phase_correction=status())

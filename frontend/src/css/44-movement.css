@@ -51,11 +51,12 @@
 /* ---- X / Y / Z position tiles: the axis letter lights up once the axis is homed ---- */
 .axis-tile {
   display: flex;
+  flex-wrap: wrap; /* 320 px: a long value goes under its letter */
   align-items: baseline;
   justify-content: center;
-  gap: 6px;
+  gap: 0 6px;
   min-width: 0;
-  padding: 12px 8px;
+  padding: 12px 2px;
   border: 0;
   border-radius: var(--oui-r-field);
   background: var(--oui-surface-2);

@@ -110,6 +110,8 @@ with sync_playwright() as p:
     pg.route("**/printer/gcode/script", refuse)
     cancel = pg.get_by_role("button", name="Annulla stampa").first; cancel.focus(); pg.keyboard.press("Enter")  # 1.189.0: a hold cancels, the keyboard asks
     pg.wait_for_selector(".confirm-card")
+    words = pg.locator(".confirm-card").inner_text()
+    ok("1.208.3: the question before a cancel says that the file stays and who turns the heaters off", "Il file resta" in words and "CANCEL_PRINT" in words, words)
     pg.locator(".confirm-card").get_by_role("button", name="Annulla stampa").click()
     ok("1.138.0: a cancel Klipper refuses shows Klipper's words", wait_until(lambda: "Klipper says no (mock)" in toasts(P)), toasts(P))
     ok("1.138.0: ... and does not say CANCEL_PRINT was sent", "CANCEL_PRINT" not in toasts(P), toasts(P))

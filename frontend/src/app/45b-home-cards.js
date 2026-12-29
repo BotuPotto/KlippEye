@@ -228,7 +228,7 @@ function DoneCard({ job, state, review, thumbnail, onPrint, onGcode, onDismiss }
       "div",
       { className: "home-next home-done__what" },
       h("span", { className: "home-next__name", "data-done-file": "" }, baseName(job.file)),
-      h("div", { className: "oui-caption" }, tx("Printed in") + " " + formatDuration(job.duration)),
+      h("div", { className: "oui-caption" }, finished ? tx("Printed in") + " " + formatDuration(job.duration) : tx("Stopped after {time}", { time: formatDuration(job.duration) })),
     ),
     finished && review && h("button", { type: "button", className: "oui-btn oui-btn--primary oui-btn--block mb-4", "data-done-review": "", onClick: toReview }, tx("How did it go?")),
     h(

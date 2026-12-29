@@ -297,6 +297,25 @@ def part_narrow_look():
                 wide += [(w, tab) + tuple(x) for x in P.pg.evaluate(WIDE)]
             P.close()
         ok("1.201.16: in German at 360 and 1100 px no button has words wider than itself", not wide, wide)
+        # 1.208.3: paused by an alarm (its question, the Movement card), and a file's actions on a small phone
+        wide, tall = [], []
+        for loc in ("it-IT", "de-DE", "pl-PL", "ru-RU"):
+            mock.reset()
+            mock.set(printing=True, paused=True, analysis_action="PAUSE")
+            P = Page(b, mock, 320, 568, locale=loc, wide_font=True)
+            P.goto("home", 1800)
+            asked = P.pg.locator("[data-ai-question] button.oui-btn").count()
+            wide += [(loc,) + tuple(x) for x in P.pg.evaluate(WIDE) if not x[0].startswith("bottom-nav")] + ([] if asked == 3 else [(loc, "no question", asked)])
+            P.goto("files", 1500)
+            P.pg.locator("text=Bracket.gcode").first.click(button="right")
+            P.pg.wait_for_selector(".sheet-overlay--actions"); P.settle(500)
+            last = P.pg.locator(".file-sheet__actions > :last-child"); last.scroll_into_view_if_needed()
+            r = P.pg.evaluate("() => [document.querySelector('.sheet-overlay--actions .sheet-card'), document.querySelector('.file-sheet__actions > :last-child'), document.querySelector('.sheet-footer')].map((e) => { const q = e.getBoundingClientRect(); return [Math.round(q.top), Math.round(q.bottom)]; })")
+            if r[0][0] < 0 or r[0][1] > 568 or r[1][1] > r[2][0]:
+                tall.append((loc, r))
+            P.close()
+        ok("1.208.3: paused by an AI alarm, no button has words wider than itself at 320 px", not wide, wide)
+        ok("1.208.3: on a small phone (320 x 568) a file's actions stay on the screen, the last one within reach", not tall, tall)
         b.close()
 
 

@@ -100,7 +100,7 @@ function SpoolFacts({ spool }) {
     "div",
     { className: "spool-facts" },
     h("div", { className: "spool-facts__name" }, spoolName(spool), h("span", { className: "spool-facts__id" }, "#" + spool.id)),
-    h("div", { className: "spool-facts__meta" }, [filament.material, filament.diameter ? filament.diameter + " mm" : "", spool.location].filter(Boolean).join(" · ")),
+    h("div", { className: "spool-facts__meta" }, [filament.material, filament.diameter ? formatNumber(filament.diameter) + " mm" : "", spool.location].filter(Boolean).join(" · ")),
     left !== null && h("div", { className: "spool-bar", role: "img", "aria-label": tx("{percent}% left", { percent: Math.round(left * 100) }) }, h("span", { className: "spool-bar__fill", style: { width: left * 100 + "%", background: spoolColor(spool) || "var(--oui-accent)" } })),
     h("div", { className: "spool-facts__left" }, h("b", null, grams(spool.remaining_weight)), " " + tx("left"), spool.remaining_length > 0 ? " · " + formatFilamentLength(spool.remaining_length) : "", left !== null ? " · " + Math.round(left * 100) + "%" : ""),
   );

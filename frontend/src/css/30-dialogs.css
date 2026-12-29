@@ -69,6 +69,7 @@
 .dialog-text code { font-family: var(--oui-font-mono); font-size: 14px; }
 .dialog-unit { font-size: 17px; font-weight: 600; color: var(--oui-text-2); }
 .dialog-close {
+  flex: none; /* a long title wraps beside it */
   display: flex;
   align-items: center;
   justify-content: center;
