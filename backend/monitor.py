@@ -968,7 +968,7 @@ class LightDetector(FrameJudge):
             return {"ok": False, "status": r.status_code, "error": ai_services.error_detail(r)}
         decision = ai_services.decides(target)
         answer = r.text if decision else ai_services.answer_text(r)
-        look = ai_services.decision_look(r) if decision else read_look(answer)
+        look = ai_services.decision_look(r, height) if decision else read_look(answer)
         print(f"[OPENCV] {target['name']}: {answer[:300]}")
         return {"ok": True, "answer": answer, "parsed": verdict_of(look, self.minimum_confidence(target), language, z, side, hidden) if look else None}
 

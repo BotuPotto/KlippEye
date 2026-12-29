@@ -1,5 +1,17 @@
 # Changelog
 
+## 1.207.3
+
+Gemini Decision now recognises an empty bed better, with fewer false alarms than 1.207.2. That release told it the height of the print in both of its questions, and it then wrongly reported 3 good public prints of 23 instead of 1. Now only the second question, «what does it show?», says the height and that an empty bed is a failure. From 5 mm up, when the answer is «a part that came off» with a probability of 85% or more, KlippEye counts it as a failure of at least 90%, which is where it starts to warn you with the minimum confidence on «Automatic».
+
+Counted on the answers Decision had already given, that makes 5 empty beds of 5 (3 with 1.207.2), 1 good print of 23 wrongly reported, and at least 13 failures of 16 as before. The 85% was chosen on those same pictures, so on others it may do a little worse. The two questions as they are sent now have not been tried with Google yet.
+
+One of the 14 good prints counted in 1.207.0 had failed after all, at minute 14, and Decision was warning from minute 11. So on those 24 prints it noticed 10 failures of 11 and disturbed none of the 13 good ones.
+
+`ml/try_decision.py` now counts the answers as the monitor does. It also asks about 18 good prints and 9 empty beds of other people's printers that Decision has never seen, and no longer tries the closer picture, which did not help.
+
+Nothing changes for the other online services or for a model on a computer of yours.
+
 ## 1.207.2
 
 The online AI now notices a part that came off and is no longer on the bed. The question told it that an empty bed is normal, because at the start of a print it is. It said so for the whole print, so an empty bed after two hours of printing was normal too.

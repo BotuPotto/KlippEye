@@ -24,6 +24,8 @@ import time
 
 import requests
 
+from ai_verdict import decision_failing
+
 PROVIDERS = {
     "groq": {"name": "Groq", "base": "https://api.groq.com/openai/v1", "key_url": "https://console.groq.com/keys", "prefix": "gsk_",
              "free": True, "free_looks": 100,   # 1.207.0: pictures a day the free plan allows with the monitor's default model (December 2026)
@@ -218,12 +220,12 @@ def decide(target, picture, questions, timeout=40):
         "input": [{"type": "image", "data": picture, "mime_type": "image/jpeg", "resolution": "high"}]})
 
 
-def decision_look(response):
-    """The answer of decide() to ai_verdict.decision_questions -> {"kind", "failing" (0-100), "seen": ""}, or None when it cannot be read."""
+def decision_look(response, height=None):
+    """The answer of decide() to ai_verdict.decision_questions(height) -> {"kind", "failing" (0-100), "seen": ""}, or None when it cannot be read."""
     try:
         answers = response.json()["answers"]
-        failing = 100 * float(answers["failing"]["noul"])
         kinds = (answers.get("kind") or {}).get("probabilities") or {"unclear": 1}
+        failing = 100 * decision_failing(float(answers["failing"]["noul"]), kinds, height)
         return {"kind": max(kinds, key=kinds.get), "failing": failing, "seen": ""} if 0 <= failing <= 100 else None
     except (AttributeError, KeyError, TypeError, ValueError):
         return None

@@ -177,10 +177,12 @@ def _words(height):
 
 
 def decision_questions(height=None):
-    """The same question for a Gemini Decision model, which answers with probabilities instead of words."""
-    view, failing, going_well, gone = _words(height)
+    """The same question for a Gemini Decision model, which answers with probabilities instead of words. 1.207.3: only the kind says
+    the height, because in the yes/no it disturbed more good prints; decision_failing puts the two answers together."""
+    view, _failing, _going_well, gone = _words(height)
+    _view, failing, going_well, _gone = _words(None)
     return {
-        "failing": {"type": "noul", "instructions": view + "Is the print failing?", "criteria": {
+        "failing": {"type": "noul", "instructions": VIEW + "Is the print failing?", "criteria": {
             "true_description": failing[0].upper() + failing[1:], "false_description": going_well[0].upper() + going_well[1:]}},
         "kind": {"type": "choice", "instructions": view + "What does it show?", "criteria": {
             "fine": "A print going well." if gone else "A print going well, or an empty bed.",
@@ -189,6 +191,15 @@ def decision_questions(height=None):
             "blob": "A nest or a blob of plastic around the nozzle.",
             "unclear": "A view too dark, blurred or covered to tell."}},
     }
+
+
+def decision_failing(failing, kinds, height):
+    """1.207.3: how likely (0-1) a print that has reached `height` mm is failing, from Decision's yes/no and the probability of each
+    kind. An empty bed is normal for the yes/no; from EMPTY_BED_ASK_Z up a «detached» that is sure enough is a sure failure."""
+    gone = kinds.get("detached", 0)
+    if _words(height)[3] and 100 * gone >= EMPTY_BED_MIN_CONFIDENCE:
+        return max(failing, gone, CANCEL_FROM / 100)
+    return failing
 
 
 # what a kind of failure is among the defects of the settings («Defects to consider»); «unclear», or a word of the

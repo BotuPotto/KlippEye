@@ -425,7 +425,7 @@ _asked = []
 
 def _look(one, i):
     _asked.append((one["id"], i))
-    return {"failing": _likely[one["id"]](i)}
+    return _likely[one["id"]](i)
 
 
 _rows = [re.split(r"  +", line) for line in try_decision.table([(one, {"plain": try_decision.follow(one, 60, _look)}) for one in _prints]).split("\n")[2:]]
@@ -439,13 +439,13 @@ check("... ten good hours are thinned to 60 looks, the half hour after the failu
 _sent = []
 try_decision.fetch = lambda request: (_sent.append(request), (b'{"answers": {"failing": {"type": "noul", "noul": 0.97, "confidence": 0.97}, "kind": {"type": "choice", "choice": "tangle", '
                                                               b'"probabilities": {"fine": 0.1, "tangle": 0.9}, "confidence": 0.9}}, "usage": {"total_tokens": 1371}}', 0.5))[1]
-_said, _body = try_decision.ask("the-key", {}, [b"\xff\xd8picture"]), json.loads(_sent[0].data)
+_said, _body = try_decision.ask("the-key", {}, b"\xff\xd8picture"), json.loads(_sent[0].data)
 check("... the question goes in the documented form, with the key in its own header only", _said == {"failing": .97, "kind": {"fine": .1, "tangle": .9}, "tokens": 1371, "s": .5}
       and _body["input"] == [{"type": "image", "data": "/9hwaWN0dXJl", "mime_type": "image/jpeg", "resolution": "high"}] and b"the-key" not in _sent[0].data
       and _sent[0].unredirected_hdrs == {"X-goog-api-key": "the-key"} and "the-key" not in _sent[0].full_url, (_said, _body["input"]))
 
 # the whole trial on a pretend printer: its camera looks straight down from 600 mm, one print fails after 4 minutes, the other goes
-# well but for a flash; and a pretend Google that sees a failure in a bright picture and, once the question says the height, in a dark one
+# well but for a flash; and a pretend Google that sees a failure in a bright picture and calls a dark one, once it knows the height, an empty bed
 _data, _day = os.path.join(root, "trial"), 1000000
 _scene = cv2.resize(np.random.default_rng(1).integers(60, 150, (90, 160, 3), np.uint8), (1280, 720), interpolation=cv2.INTER_CUBIC)
 _seen = {name: cv2.imencode(".jpg", cv2.resize(cv2.convertScaleAbs(_scene, alpha=share, beta=more), (540, 360), interpolation=cv2.INTER_AREA))[1].tobytes()
@@ -469,7 +469,7 @@ for _name, _label, _bright in (("bad", {"outcome": "failed", "failed_at": _day +
         _put("recordings/%s/%06d.jpg" % (_name, k), _seen["bright" if k in _bright else "fine"])
 _put("film.avi", b"")
 _film = cv2.VideoWriter(os.path.join(_data, "film.avi"), cv2.VideoWriter_fourcc(*"MJPG"), 5, (540, 360))
-for _name in ("dark", "fine", "bright"):
+for _name in ("dark", "fine", "bright", "dark"):
     _film.write(cv2.imdecode(np.frombuffer(_seen[_name], np.uint8), cv2.IMREAD_COLOR))
 _film.release()
 _words = []
@@ -480,10 +480,10 @@ def _google(request):
         with open(os.path.join(_data, "film.avi"), "rb") as film:
             return (film.read() if request.endswith(".avi") else _seen["fine"]), 0.1
     body = json.loads(request.data)
-    _words.append((body["questions"]["failing"]["instructions"], len(body["input"])))
+    _words.append(body["questions"]["kind"]["instructions"])
     light = cv2.imdecode(np.frombuffer(base64.b64decode(body["input"][0]["data"]), np.uint8), cv2.IMREAD_COLOR).mean()
-    failing = light > 160 or (light < 40 and "mm of height" in _words[-1][0])
-    return json.dumps({"answers": {"failing": {"noul": .95 if failing else .05}}, "usage": {"total_tokens": 1}}).encode(), 0.1
+    gone = .9 if light < 40 and "mm of height" in _words[-1] else .1
+    return json.dumps({"answers": {"failing": {"noul": .95 if light > 160 else .05}, "kind": {"probabilities": {"fine": 1 - gone, "detached": gone}}}, "usage": {"total_tokens": 1}}).encode(), 0.1
 
 
 def _trial():
@@ -494,26 +494,26 @@ def _trial():
 
 
 try_decision.fetch, try_decision.OUT = _google, os.path.join(_data, "answers.jsonl")
-try_decision.PUBLIC = "0 a/photo.png\n1 b/film.avi 2\n1 b/film.avi 0\n"
+try_decision.PUBLIC = "0 a/photo.png\n1 b/film.avi 2\n1 b/film.avi 0\n0 c/film.avi 3\n"
 sys.argv = ["try_decision.py", "--data", _data]
 _first, _many = _trial(), len(_words)
 _public, _all, _placed = (part.split("\n") for part in _first.split("\n\n")[1:4])
-check("1.207.2: try_decision: an empty bed is a failure only for the questions that say the height",
-      [re.split(r"  +", line)[2:] for line in _public[2:]] == [["1 of 1", "0 of 1", "0 of 1"]] * 3 + [["1 of 1", "0 of 1", "1 of 1"]] * 6, _public)
-check("... the prints, with a row for each question and each level", [line[:15].split("  ")[0] for line in _placed[3::3]] == list(try_decision.WAYS)
-      and (len(_all), len(_placed)) == (9, 15) and {tuple(re.split(r"  +", line)[2:]) for line in _all[3:] + _placed[3:]}
+check("1.207.3: try_decision: an empty bed is a failure once «what does it show?» counts too, as in the monitor; one question for both ways",
+      [re.split(r"  +", line)[2:] for line in _public[2:8]] == [["1 of 1", "0 of 2", "0 of 1"]] * 3 + [["1 of 1", "1 of 2", "1 of 1"]] * 3
+      and _public[8] == "«height» from 90% is wrong about: c/film.avi" and sum("reached %d mm" % try_decision.PUBLIC_HEIGHT in words for words in _words) == 4, _public)
+check("... the prints, with a row for each way of counting and each level", [line[:15].split("  ")[0] for line in _placed[3::3]] == list(try_decision.WAYS)
+      and (len(_all), len(_placed)) == (9, 12) and {tuple(re.split(r"  +", line)[2:]) for line in _all[3:] + _placed[3:]}
       == {("1 of 1", "0.0 min", "1 of 1", "1", "1 of 1", "0 of 1")}, (_all, _placed))
 _known = try_decision.known_of(next(p for p in try_decision.labelled_prints.prints_of(_data) if p["id"] == "good"), _data)
-_box, _crop = _known(100)["box"], _known(100)["crop"]
+_box = _known(100)["box"]
 check("... the height is the lowest of the nozzle's last 20 checks, not known before", (_known(18)["height"], _known(19)["height"], _known(100)["height"]) == (None, 0.0, 8.4), _known(100))
 # the object is 40 x 60 mm, at 100-140 mm in X and 100-160 in Y: seen from 600 mm above the bed it is at 43-47% of the width and 52-62% of the height
-check("... where the object is in the picture, with a little room around, and its close-up", .40 < _box[0] < .432 and .467 < _box[0] + _box[2] < .50 and .48 < _box[1] < .524
-      and .621 < _box[1] + _box[3] < .66 and _crop[0] < 540 * _box[0] and _crop[2] > 540 * (_box[0] + _box[2]) and _crop[2] - _crop[0] < 200, _known(100))
-_said = {(re.sub(r"\d+", "#", words.split(". ")[1]), pictures) for words, pictures in _words if "mm of height" in words}
-check("... and the question says so, with the close-up as a second picture; below 5 mm no height is said", _said == {
-    ("The print has already reached # mm of height", 1), ("The second picture is a closer view of the printed part", 2),
-    ("# object is being printed, between #% and #% of the width of the picture and between #% and #% of its height", 1)}
-    and min(int(mm) for words, _pictures in _words for mm in re.findall(r"(\d+) mm", words)) >= 5, _said)
+check("... where the object is in the picture, with a little room around", .40 < _box[0] < .432 and .467 < _box[0] + _box[2] < .50 and .48 < _box[1] < .524
+      and .621 < _box[1] + _box[3] < .66, _known(100))
+_said = {re.sub(r"\d+", "#", words.split(". ")[1]) for words in _words if "mm of height" in words}
+check("... and the question says so; below 5 mm no height is said", _said == {"The print has already reached # mm of height",
+    "# object is being printed, between #% and #% of the width of the picture and between #% and #% of its height"}
+    and min(int(mm) for words in _words for mm in re.findall(r"(\d+) mm", words)) >= 5, _said)
 check("... a second run asks nothing and says the same", _trial().split("\n\n")[1:4] == _first.split("\n\n")[1:4] and len(_words) == _many, len(_words) - _many)
 _put("camera_reference.jpg", cv2.imencode(".jpg", _scene[::-1])[1].tobytes())
 _moved = try_decision.known_of(next(p for p in try_decision.labelled_prints.prints_of(_data) if p["id"] == "good"), _data)(100)
