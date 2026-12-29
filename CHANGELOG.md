@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.208.1
+
+In *Settings → Printer functions* the line under each function is no longer cut on a phone. A longer one, such as «Macro · LUCI_ON / LUCI_OFF · round button», ended with dots in almost every language. It now goes on below.
+
 ## 1.208.0
 
 The pages of *Settings → AI monitor* are clearer, and several sentences that were wrong are right. The monitor itself judges prints exactly as before.

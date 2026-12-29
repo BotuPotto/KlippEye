@@ -3,7 +3,7 @@
 What is open, what the owner decided, what was never tried. The history of every change is in `CHANGELOG.md` and in the
 plans. Update this at the end of each piece of work, and take out what is closed.
 
-Last update: 29 December 2026, release 1.208.0, app 1.10.5. The online AI can watch a print
+Last update: 29 December 2026, release 1.208.1, app 1.10.5. The online AI can watch a print
 (`specs/2026-12-28-online-method-design.md`; the measured numbers are in `.claude/rules/ai-monitor.md`). No plan is running.
 
 ## Waiting for the owner

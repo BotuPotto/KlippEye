@@ -99,6 +99,8 @@ with sync_playwright() as p:
     ok("the page asks to check; every function is a closed row with what it does in a few words", "controlla ogni funzione" in text and P.pg.locator('.fn-fold__head[aria-expanded="true"]').count() == 0
        and P.pg.locator("[data-fold]").count() == 6 and "LUCI_ON / LUCI_OFF" in group(P, "light-m-luci-on").inner_text() and "CLEAN_NOZZLE" in P.pg.locator('[data-summary="wipe"]').inner_text()
        and "non trovata" in P.pg.locator('[data-summary="park"]').inner_text(), text[:900])
+    cut = P.pg.evaluate("() => [...document.querySelectorAll('.fn-fold__summary')].filter((e) => e.scrollWidth > e.clientWidth + 1).map((e) => e.textContent)")
+    ok("1.208.1: ... and those words are never cut on a phone", not cut, cut)
     P.shot(out + "/functions_page.png")
     unfold(P, "light-m-luci-on")
     ok("... the light opened: what it found, read on neopixel LUCI and its effect", "neopixel LUCI" in group(P, "light-m-luci-on").inner_text() and "effetti (1)" in group(P, "light-m-luci-on").inner_text(), group(P, "light-m-luci-on").inner_text())

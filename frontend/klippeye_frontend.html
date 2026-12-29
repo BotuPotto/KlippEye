@@ -5711,7 +5711,7 @@ body:has(.modal, .confirm-overlay, .sheet-overlay, .screen, .drawer) .nt-invite 
 .fn-fold__icon--light { background: rgba(var(--oui-gold-rgb), 0.18); color: rgb(var(--oui-gold-rgb)); }
 .fn-fold__text { display: flex; flex: 1; flex-direction: column; gap: 2px; min-width: 0; }
 .fn-fold__title { font-size: 15px; font-weight: 600; }
-.fn-fold__summary { overflow: hidden; color: var(--oui-text-3); font-size: 13px; text-overflow: ellipsis; white-space: nowrap; }
+.fn-fold__summary { overflow-wrap: anywhere; color: var(--oui-text-3); font-size: 13px; line-height: 1.35; }
 .fn-fold__chevron { flex: none; color: var(--oui-text-3); }
 .fn-fold__body { display: flex; flex-direction: column; gap: 10px; padding: 4px 14px 16px; }
 .fn-light-tools { display: flex; align-items: center; gap: 8px; }
@@ -12257,7 +12257,7 @@ function usePrinterFunctions() {
    ========================================================================== */
 
 /** Written by build.py from the VERSION file of the release; stays as it is when the page is built by hand. */
-const DASHBOARD_RELEASE = "1.208.0";
+const DASHBOARD_RELEASE = "1.208.1";
 const dashboardRelease = () => (DASHBOARD_RELEASE.startsWith("__") ? "development" : DASHBOARD_RELEASE);
 
 /** The interface level this page needs from the backend (the backend says its own in /api/version). */
