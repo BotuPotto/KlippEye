@@ -78,7 +78,7 @@ function NextPrintsCard({ onPrint }) {
       open: starting && Boolean(next),
       icon: h(Icons.Play),
       title: startLabel,
-      subtitle: next ? baseName(next.filename) : "",
+      subtitle: next ? breakableName(baseName(next.filename)) : "",
       message: tx("The next job of the queue prints now."),
       confirmLabel: startLabel,
       onConfirm: () => {

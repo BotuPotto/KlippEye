@@ -341,6 +341,11 @@ with sync_playwright() as p:
     P.pg.locator("[data-page=appearance]").first.click(); P.pg.wait_for_selector(".layout-row__name"); P.idle()
     r = P.pg.evaluate(SPLIT, ".layout-row__name")
     ok("... nor in the names of the cards to arrange («Unità multimateriale»)", r[0] > 5 and r[1] == [], r)
+    P.pg.keyboard.press("Escape"); P.idle(); P.goto("files", 1500)
+    P.pg.locator(".file-card", has_text="Calibration").first.locator(".file-card__more").click(); P.pg.wait_for_selector(".file-sheet__name"); P.idle()
+    r = P.pg.evaluate(SPLIT, ".file-sheet__name"); P.pg.locator(".sheet-overlay--actions button", has_text="Elimina").click(); P.pg.wait_for_selector(".confirm-card .dialog-sub"); P.idle()
+    r += P.pg.evaluate(SPLIT, ".confirm-card .dialog-sub")
+    ok("1.208.5: a long file name breaks after a dash, a dot or an underscore, in its actions and in «Delete the file?»", r == [1, [], 1, []], r)
     P.close()
 
     P = fresh(printing=True)

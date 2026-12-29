@@ -215,7 +215,7 @@ function FileActionSheet({ item, controller }) {
         "div",
         { className: "file-sheet__head" },
         h("div", { className: "file-sheet__thumb oui-well" }, thumbnail ? h("img", { src: thumbnail, className: "file-thumb", alt: "", draggable: false }) : h(PrintPlaceholder)),
-        h("div", { className: "file-sheet__info" }, h("div", { className: "file-sheet__name" }, fileName), details && h("div", { className: "oui-caption oui-num" }, details)),
+        h("div", { className: "file-sheet__info" }, h("div", { className: "file-sheet__name" }, breakableName(fileName)), details && h("div", { className: "oui-caption oui-num" }, details)),
       ),
       h(
         "div",
@@ -350,7 +350,7 @@ function FileActionDialogs({ controller, onPrint }) {
       tone: "danger",
       icon: h(Icons.Trash),
       title: tx("Delete the file?"),
-      subtitle: pendingDelete ? pendingDelete.fileName : "",
+      subtitle: pendingDelete ? breakableName(pendingDelete.fileName) : "",
       message: tx("The file will be deleted from the Raspberry for good. This cannot be undone."),
       confirmLabel: tx("Delete"),
       onConfirm: controller.confirmDelete,

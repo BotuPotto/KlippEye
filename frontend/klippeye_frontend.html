@@ -22587,7 +22587,7 @@ function NextPrintsCard({ onPrint }) {
       open: starting && Boolean(next),
       icon: h(Icons.Play),
       title: startLabel,
-      subtitle: next ? baseName(next.filename) : "",
+      subtitle: next ? breakableName(baseName(next.filename)) : "",
       message: tx("The next job of the queue prints now."),
       confirmLabel: startLabel,
       onConfirm: () => {
@@ -24727,7 +24727,7 @@ function HistoryJobSheet({ job, history, onClose, onPrint }) {
       overScreen: true,
       icon: h(Icons.Trash),
       title: tx("Remove from the history?"),
-      subtitle: jobName(job),
+      subtitle: breakableName(jobName(job)),
       message: tx("Only this entry of the list goes: the G-code file stays, and so do the totals of the statistics."),
       confirmLabel: tx("Remove"),
       onConfirm: remove,
@@ -26332,7 +26332,7 @@ function QueueAddDialog({ item, onClose }) {
     h(
       "div",
       { className: "confirm-card queue-add", onClick: (e) => e.stopPropagation() },
-      h("div", { className: "dialog-head" }, h("div", { className: "dialog-head__icon" }, h(Icons.Queue, { size: 22 })), h("div", null, h("div", { className: "dialog-title" }, tx("Add to the queue")), h("div", { className: "dialog-sub" }, item.fileName))),
+      h("div", { className: "dialog-head" }, h("div", { className: "dialog-head__icon" }, h(Icons.Queue, { size: 22 })), h("div", null, h("div", { className: "dialog-title" }, tx("Add to the queue")), h("div", { className: "dialog-sub" }, breakableName(item.fileName)))),
       h(
         "div",
         { className: "queue-add__count" },
@@ -26858,7 +26858,7 @@ function ScheduleDialog({ item, onClose }) {
     h(
       "div",
       { className: "confirm-card schedule-add", onClick: (e) => e.stopPropagation() },
-      h("div", { className: "dialog-head" }, h("div", { className: "dialog-head__icon" }, h(Icons.Clock, { size: 22 })), h("div", null, h("div", { className: "dialog-title" }, tx("Schedule the print")), h("div", { className: "dialog-sub" }, item.fileName))),
+      h("div", { className: "dialog-head" }, h("div", { className: "dialog-head__icon" }, h(Icons.Clock, { size: 22 })), h("div", null, h("div", { className: "dialog-title" }, tx("Schedule the print")), h("div", { className: "dialog-sub" }, breakableName(item.fileName)))),
       h(
         "div",
         { className: "set-chips schedule-add__quick", role: "group", "aria-label": tx("Quick choices") },
@@ -27445,7 +27445,7 @@ function FileActionSheet({ item, controller }) {
         "div",
         { className: "file-sheet__head" },
         h("div", { className: "file-sheet__thumb oui-well" }, thumbnail ? h("img", { src: thumbnail, className: "file-thumb", alt: "", draggable: false }) : h(PrintPlaceholder)),
-        h("div", { className: "file-sheet__info" }, h("div", { className: "file-sheet__name" }, fileName), details && h("div", { className: "oui-caption oui-num" }, details)),
+        h("div", { className: "file-sheet__info" }, h("div", { className: "file-sheet__name" }, breakableName(fileName)), details && h("div", { className: "oui-caption oui-num" }, details)),
       ),
       h(
         "div",
@@ -27580,7 +27580,7 @@ function FileActionDialogs({ controller, onPrint }) {
       tone: "danger",
       icon: h(Icons.Trash),
       title: tx("Delete the file?"),
-      subtitle: pendingDelete ? pendingDelete.fileName : "",
+      subtitle: pendingDelete ? breakableName(pendingDelete.fileName) : "",
       message: tx("The file will be deleted from the Raspberry for good. This cannot be undone."),
       confirmLabel: tx("Delete"),
       onConfirm: controller.confirmDelete,
@@ -28855,7 +28855,7 @@ function ConfigActionSheet({ manager }) {
         "div",
         { className: "file-sheet__head" },
         h("div", { className: "file-sheet__thumb" }, h(FileGlyph, { kind: configFileKind(item), large: true })),
-        h("div", { className: "file-sheet__info" }, h("div", { className: "file-sheet__name" }, item.name), details && h("div", { className: "oui-caption oui-num" }, details), h("div", { className: "oui-caption oui-mono cfg-sheet__where" }, "in " + showPath(parentPath(item.path)))),
+        h("div", { className: "file-sheet__info" }, h("div", { className: "file-sheet__name" }, breakableName(item.name)), details && h("div", { className: "oui-caption oui-num" }, details), h("div", { className: "oui-caption oui-mono cfg-sheet__where" }, "in " + showPath(parentPath(item.path)))),
       ),
       h(
         "div",
@@ -29000,7 +29000,7 @@ function ConfigMoveSheet({ manager }) {
       h(
         "div",
         { className: "sheet-header" },
-        h("div", { className: "dialog-head cfg-pick__head" }, h("div", { className: "dialog-head__icon" }, h(Icons.Move)), h("div", null, h("div", { className: "dialog-title" }, tx("Move to…")), h("div", { className: "dialog-sub cfg-pick__item" }, item.name))),
+        h("div", { className: "dialog-head cfg-pick__head" }, h("div", { className: "dialog-head__icon" }, h(Icons.Move)), h("div", null, h("div", { className: "dialog-title" }, tx("Move to…")), h("div", { className: "dialog-sub cfg-pick__item" }, breakableName(item.name)))),
         h("div", { className: "oui-label" }, tx("Destination")),
         h("div", { className: "cfg-pick__path oui-mono" }, showPath(browse)),
         isCriticalConfigFile(item) && h("div", { className: "oui-tile oui-tile--warn cfg-warning" }, CRITICAL_WARNING),
@@ -29038,7 +29038,7 @@ function ConfigManagerDialogs({ manager }) {
       tone: "danger",
       icon: h(Icons.Trash),
       title: deletingFolder ? tx("Delete the folder?") : tx("Delete the file?"),
-      subtitle: deleteItem ? deleteItem.name : "",
+      subtitle: deleteItem ? breakableName(deleteItem.name) : "",
       message: deleteMessage,
       confirmLabel: tx("Delete"),
       onConfirm: manager.confirmDelete,
