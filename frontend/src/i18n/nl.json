@@ -2248,7 +2248,7 @@
  "Theme": "Thema",
  "Then «Accept»: Klipper measures the next point, up to the last one.": "Dan «Accepteren»: Klipper meet het volgende punt, tot het laatste.",
  "Then «Accept»: Klipper takes this height.": "Dan «Accepteren»: Klipper neemt deze hoogte.",
- "Then: «Adjusted» if you turned the screw, «Accept» if it was right already.": "Dan: «Bijgesteld» als je de schroef draaide, «Accepteren» als het al goed was.",
+ "Then: «Adjusted» if you turned the screw, «Accept» if it was right already.": "Dan: «Aangepast» als je de schroef draaide, «Accepteren» als het al goed was.",
  "There is no app on the Raspberry yet: it comes with the next «Update KlippEye». To build your own, see android/README.md.": "Er is nog geen app op de Raspberry: hij komt met de volgende «KlippEye bijwerken». Zie android/README.md om je eigen te bouwen.",
  "There is no local model in use": "Er is geen lokaal model in gebruik",
  "There was a problem": "Er was een probleem",
@@ -2389,7 +2389,7 @@
  "Upside down or mirrored?": "Ondersteboven of gespiegeld?",
  "Use it": "Gebruiken",
  "Use the local model": "Het lokale model gebruiken",
- "Use the two switches of «Image»: they turn the picture of the dashboard, not the camera.": "Gebruik de twee schakelaars van «Beeld»: ze draaien het beeld van het dashboard, niet de camera.",
+ "Use the two switches of «Image»: they turn the picture of the dashboard, not the camera.": "Gebruik de twee schakelaars van «Afbeelding»: ze draaien het beeld van het dashboard, niet de camera.",
  "Use the {count} points found": "De {count} gevonden punten gebruiken",
  "Use {value}%": "{value}% gebruiken",
  "Used when no camera is chosen": "Gebruikt als er geen camera is gekozen",
@@ -3433,5 +3433,13 @@
  "last at {time}": "laatste om {time}",
  "watching online": "waakt online",
  "{action} proposed, not confirmed": "{action} voorgesteld, niet bevestigd",
- "On a problem: {action}": "Bij een probleem: {action}"
+ "On a problem: {action}": "Bij een probleem: {action}",
+ "1 effect": "1 effect",
+ "and of its effect": "en van zijn effect",
+ "Runs your G-code (1 line).": "Voert je G-code uit (1 regel).",
+ "Nothing chosen yet: the button is not shown.": "Nog niets gekozen: de knop wordt niet getoond.",
+ "not chosen yet": "nog niet gekozen",
+ "1 backup file": "1 back-upbestand",
+ "1 model of {name}, read from the service now.": "1 model van {name}, nu van de service gelezen.",
+ "1 example imported": "1 voorbeeld geïmporteerd"
 }

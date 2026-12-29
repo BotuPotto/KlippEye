@@ -379,7 +379,7 @@ function FanControl({ fan, locked, onSet, onInteract }) {
         },
       }),
       h(
-        "div",
+        "label", // the whole box can be tapped, its «%» too
         { className: "fan-value" },
         h("input", {
           type: "number",

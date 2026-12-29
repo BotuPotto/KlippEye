@@ -68,7 +68,7 @@ with sync_playwright() as p:
     P.goto("config", 2200)
     ok("by default: folders then files A→Z, no backups, no hidden names", wait_until(lambda: names(P) == ["img", "macros", "moonraker.conf", "notes.txt", "printer.cfg", "README"]), names(P))
     left = P.pg.locator(".cfg-left")
-    ok("... and it says what is left out: 2 backup files, 2 hidden", left.count() == 1 and "2 file di backup" in left.inner_text() and "2 nascosti" in left.inner_text(), left.inner_text() if left.count() else "")
+    ok("... and it says what is left out: 2 backup files, 2 hidden", left.count() == 1 and "2 file di backup" in left.inner_text() and "Nascosti: 2" in left.inner_text(), left.inner_text() if left.count() else "")
     P.pg.locator(".cfg-view-btn").click()
     P.pg.wait_for_selector(".oui-menu")
     P.pg.screenshot(path=out + "/menu.png")

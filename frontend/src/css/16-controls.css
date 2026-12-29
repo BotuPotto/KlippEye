@@ -25,6 +25,7 @@
   touch-action: manipulation;
   transition: background var(--oui-dur-fast) var(--oui-ease), transform var(--oui-press-dur) var(--oui-press-ease), opacity var(--oui-dur-fast) linear, filter var(--oui-dur-fast) var(--oui-ease);
 }
+.oui-btn > svg { flex: none; } /* a long label wraps, its icon keeps its size */
 .oui-btn:hover { background: var(--oui-surface-3); }
 .oui-btn:active { transform: scale(var(--oui-press)); background: var(--oui-surface-3); }
 .oui-btn:disabled { opacity: 0.4; pointer-events: none; }
@@ -51,8 +52,8 @@
 /* round, icon only */
 .oui-btn--icon { width: 44px; min-height: 44px; padding: 0; }
 /* the two buttons at the foot of a dialog or card */
-.oui-btn-row { display: flex; gap: 12px; }
-.oui-btn-row > .oui-btn { flex: 1; min-width: 0; padding-left: 12px; padding-right: 12px; }
+.oui-btn-row { display: flex; flex-wrap: wrap; gap: 12px; } /* side by side only when each longest word fits with its icon */
+.oui-btn-row > .oui-btn { flex: 1; min-width: min-content; padding-left: 12px; padding-right: 12px; }
 
 /* ---- chip: small selectable pill (presets, filters) ---- */
 .oui-chip {

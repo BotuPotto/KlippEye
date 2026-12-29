@@ -176,7 +176,7 @@
  "Always local": "Hep yerel",
  "Amber": "Kehribar",
  "An alarm of OpenCV goes to the online AI only when the local model rates the picture at least «In doubt from»: fewer calls and fewer false alarms. Off: every alarm goes to the online AI, with the local model's opinion.": "OpenCV'nin bir alarmı, yerel model görüntüyü en az «Kararsız başlangıç» olarak puanlarsa çevrimiçi AI'a gider: daha az çağrı ve daha az yanlış alarm. Kapalı: her alarm yerel modelin görüşüyle birlikte çevrimiçi AI'a gider.",
- "An alarm the AI could not judge (an error of the AI service) asks how the print was: «There was a problem» or «No problem».": "AI'ın değerlendiremediği bir alarm (AI hizmetinin hatası) baskının nasıl gittiğini sorar: «Sorun vardı» ya da «Sorun yok».",
+ "An alarm the AI could not judge (an error of the AI service) asks how the print was: «There was a problem» or «No problem».": "AI'ın değerlendiremediği bir alarm (AI hizmetinin hatası) baskının nasıl gittiğini sorar: «Bir sorun vardı» ya da «Sorun yok».",
  "An encrypted entrance next to the usual one. Its certificate is made on the Raspberry and no authority signed it: the first time the browser warns that it does not know it. Compare the fingerprint below with the one the browser shows, then go on. The Android app keeps using the usual address.": "Olağan girişin yanında şifreli bir giriş. Sertifikası Raspberry'de üretilir ve onu hiçbir otorite imzalamamıştır: tarayıcı ilk seferde tanımadığı için uyarır. Aşağıdaki parmak izini tarayıcının gösterdiğiyle karşılaştır, sonra devam et. Android uygulaması olağan adresi kullanmaya devam eder.",
  "An ↑ and a ↓ button for each step.": "Her adım için bir ↑ ve bir ↓ düğmesi.",
  "Analyse automatically": "Otomatik analiz et",
@@ -3433,5 +3433,13 @@
  "last at {time}": "sonuncusu {time}",
  "watching online": "çevrimiçi izliyor",
  "{action} proposed, not confirmed": "{action} önerildi, doğrulanmadı",
- "On a problem: {action}": "Sorun olduğunda: {action}"
+ "On a problem: {action}": "Sorun olduğunda: {action}",
+ "1 effect": "1 efekt",
+ "and of its effect": "ve efekti",
+ "Runs your G-code (1 line).": "G-code'unu çalıştırır (1 satır).",
+ "Nothing chosen yet: the button is not shown.": "Henüz bir şey seçilmedi: düğme gösterilmiyor.",
+ "not chosen yet": "henüz seçilmedi",
+ "1 backup file": "1 yedek dosya",
+ "1 model of {name}, read from the service now.": "{name} için 1 model, şimdi hizmetten okundu.",
+ "1 example imported": "1 örnek içe aktarıldı"
 }

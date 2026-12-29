@@ -40,7 +40,11 @@ async function macrosApi(path, body) {
 /** The one-line description of what a function does now. */
 function functionNow(resolved) {
   if (resolved.mode === "off") return resolved.chosen ? tx("Off: the button is not shown.") : tx("Nothing found on your printer: the button is not shown.");
-  if (resolved.mode === "gcode") return tx("Runs your G-code ({lines} lines).", { lines: resolved.command.split("\n").length });
+  if (!resolved.command) return tx("Nothing chosen yet: the button is not shown.");
+  if (resolved.mode === "gcode") {
+    const lines = resolved.command.split("\n").length;
+    return lines === 1 ? tx("Runs your G-code (1 line).") : tx("Runs your G-code ({lines} lines).", { lines });
+  }
   return resolved.chosen ? tx("Runs the macro {name}.", { name: resolved.command }) : tx("Found on your printer: the macro {name}.", { name: resolved.command });
 }
 
@@ -52,10 +56,10 @@ function lightNow(light, item) {
   }
   const how = light.mode === "object" ? tx("switched directly on {object}", { object: light.object.object }) : light.mode === "macro" ? tx("switched by the macros {on} / {off}", { on: light.on, off: light.off }) : tx("switched by your G-code");
   const state = light.object
-    ? tx("the button shows the state of {object}", { object: light.object.object }) + (light.object.effects.length ? " " + tx("and of its {count} effects", { count: light.object.effects.length }) : "")
+    ? tx("the button shows the state of {object}", { object: light.object.object }) + (light.object.effects.length ? " " + (light.object.effects.length === 1 ? tx("and of its effect") : tx("and of its {count} effects", { count: light.object.effects.length })) : "")
     : tx("the button cannot read the light: it shows what was asked last");
   const extra = light.dim || light.color ? " " + (light.color ? tx("Brightness and colour can be set.") : tx("Brightness can be set.")) : "";
-  return how + "; " + state + "." + extra;
+  return capitalize(how) + "; " + state + "." + extra;
 }
 
 /** A text field with the printer's macros as suggestions. */
@@ -165,7 +169,7 @@ const FUNCTION_ICONS = { park: Icons.Move, wipe: Icons.Sparkle, load: Icons.Arro
 /** The few words under a function's name: how it is done and with what. */
 function functionShort(one, resolved) {
   if (resolved.mode === "off") return one.mode === "off" ? tx("Not used") : tx("Automatic: nothing found");
-  const what = resolved.mode === "gcode" ? tx("your G-code") : resolved.command;
+  const what = !resolved.command ? tx("not chosen yet") : resolved.mode === "gcode" ? tx("your G-code") : resolved.command;
   return ACTION_MODE_LABELS[one.mode] + " · " + what;
 }
 
@@ -214,7 +218,7 @@ function LightItemEditor({ item, index, count, light, capabilities, change, move
         value,
         "data-light-select": withNone ? "state" : "object",
         onChange,
-        options: (withNone ? [{ id: "auto", label: tx("Found by KlippEye") }, { id: "", label: tx("None: show what was asked last") }] : [{ id: "", label: tx("Choose…") }]).concat(outputs.map((output) => ({ id: output.object, label: output.object + (output.effects.length ? " (" + tx("{count} effects", { count: output.effects.length }) + ")" : "") }))),
+        options: (withNone ? [{ id: "auto", label: tx("Found by KlippEye") }, { id: "", label: tx("None: show what was asked last") }] : [{ id: "", label: tx("Choose…") }]).concat(outputs.map((output) => ({ id: output.object, label: output.object + (output.effects.length ? " (" + (output.effects.length === 1 ? tx("1 effect") : tx("{count} effects", { count: output.effects.length })) + ")" : "") }))),
       }),
     );
   return h(

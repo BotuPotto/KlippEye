@@ -128,7 +128,7 @@ function SpoolPicker({ activeId, onChoose, onClose }) {
       h(
         "div",
         { className: "file-details__body" },
-        h("div", { className: "files-search" }, h(Icons.Search, { size: 16 }), h("input", { type: "search", className: "oui-field files-search__input spool-search", value: query, placeholder: tx("Search spools..."), "aria-label": tx("Search spools..."), onChange: (event) => setQuery(event.target.value) })),
+        h("label", { className: "files-search" }, h(Icons.Search, { size: 16 }), h("input", { type: "search", className: "oui-field files-search__input spool-search", value: query, placeholder: tx("Search spools..."), "aria-label": tx("Search spools..."), onChange: (event) => setQuery(event.target.value) })),
         error ? h("div", { className: "oui-caption" }, error) : spools === null ? h("div", { className: "oui-caption" }, tx("Loading...")) : shown.length === 0 ? h("div", { className: "oui-caption" }, tx("No spool")) : null,
         h(
           "div",

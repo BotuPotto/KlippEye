@@ -385,7 +385,7 @@ function PersonalLayerPart({ personal, reload, control, on }) {
       try {
         const response = await fetch("/api/local_model/personal/import", { method: "POST", body: form });
         const data = await response.json().catch(() => null);
-        if (response.ok && data && data.ok) toast.action(tx("{count} examples imported", { count: data.imported }));
+        if (response.ok && data && data.ok) toast.action(data.imported === 1 ? tx("1 example imported") : tx("{count} examples imported", { count: data.imported }));
         else toast.notice(tx("Import failed: {reason}", { reason: (data && data.error) || "HTTP " + response.status }), 5000);
       } catch (error) {
         toast.notice(tx("the KlippEye service does not answer"), 5000);

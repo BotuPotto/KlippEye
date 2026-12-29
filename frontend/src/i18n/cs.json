@@ -2389,7 +2389,7 @@
  "Upside down or mirrored?": "Vzhůru nohama nebo zrcadlově?",
  "Use it": "Použít",
  "Use the local model": "Použít lokální model",
- "Use the two switches of «Image»: they turn the picture of the dashboard, not the camera.": "Použij dva přepínače v části „Obraz“: otáčejí obraz dashboardu, ne kameru.",
+ "Use the two switches of «Image»: they turn the picture of the dashboard, not the camera.": "Použij dva přepínače v části „Obrázek“: otáčejí obraz dashboardu, ne kameru.",
  "Use the {count} points found": "Použít nalezených bodů: {count}",
  "Use {value}%": "Použít {value} %",
  "Used when no camera is chosen": "Použije se, když není vybraná žádná kamera",
@@ -3433,5 +3433,13 @@
  "last at {time}": "poslední v {time}",
  "watching online": "hlídá online",
  "{action} proposed, not confirmed": "{action} navrženo, nepotvrzeno",
- "On a problem: {action}": "Při problému: {action}"
+ "On a problem: {action}": "Při problému: {action}",
+ "1 effect": "1 efekt",
+ "and of its effect": "a jeho efektu",
+ "Runs your G-code (1 line).": "Spustí tvůj G-code (1 řádek).",
+ "Nothing chosen yet: the button is not shown.": "Zatím nic nevybráno: tlačítko se nezobrazuje.",
+ "not chosen yet": "zatím nevybráno",
+ "1 backup file": "1 záložní soubor",
+ "1 model of {name}, read from the service now.": "1 model služby {name}, právě načten ze služby.",
+ "1 example imported": "Importován 1 příklad"
 }

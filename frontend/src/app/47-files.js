@@ -388,7 +388,7 @@ function FilesCard({ list, onPrint, onMenu, onQueue, printing, selectedPath, onS
     ),
     h(UploadRows, { uploads }),
     h(
-      "div",
+      "label",
       { className: "files-search" },
       h(Icons.Search, { size: 16 }),
       h("input", {

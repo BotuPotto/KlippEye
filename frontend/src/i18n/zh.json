@@ -3433,5 +3433,13 @@
  "last at {time}": "最近一次 {time}",
  "watching online": "在线监视中",
  "{action} proposed, not confirmed": "建议 {action}，未确认",
- "On a problem: {action}": "出现问题时：{action}"
+ "On a problem: {action}": "出现问题时：{action}",
+ "1 effect": "1 个效果",
+ "and of its effect": "以及它的效果",
+ "Runs your G-code (1 line).": "运行你的 G-code（1 行）。",
+ "Nothing chosen yet: the button is not shown.": "尚未选择：按钮不显示。",
+ "not chosen yet": "尚未选择",
+ "1 backup file": "1 个备份文件",
+ "1 model of {name}, read from the service now.": "{name} 的 1 个模型，刚从服务读取。",
+ "1 example imported": "已导入 1 个示例"
 }
