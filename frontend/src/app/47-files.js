@@ -434,7 +434,7 @@ function PrintConfirmDialog({ job, onConfirm, onCancel }) {
         "div",
         { className: "dialog-text" },
         tx("Start printing "),
-        h("b", null, job.fileName || job.path || ""),
+        h("b", null, breakableName(job.fileName || job.path)),
         "?",
       ),
       h(PrintChecks, { path: job.path }), // 1.83: what would spoil the print

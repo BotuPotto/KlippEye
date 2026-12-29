@@ -259,7 +259,7 @@
 .oui-hold.is-holding .oui-hold__fill { transform: scaleX(1); transition: transform var(--oui-hold-ms) linear; }
 .oui-hold.is-holding { color: var(--oui-white); }
 .oui-hold__label { position: relative; }
-.oui-hold__hint { position: absolute; top: calc(100% + 8px); right: 0; z-index: 2; width: max-content; max-width: 80vw; font-size: 13px; font-weight: 400; color: var(--oui-text-2); text-align: right; pointer-events: none; }
+.oui-hold__hint { position: absolute; bottom: calc(100% + 6px); right: 0; z-index: 2; width: max-content; max-width: 80vw; padding: 8px 14px; background: var(--oui-glass-solid); border: 1px solid var(--oui-stroke-strong); border-radius: var(--oui-r-field); box-shadow: var(--oui-shadow-float); font-size: 13px; font-weight: 400; color: var(--oui-text); text-align: right; pointer-events: none; } /* 1.208.5: over the button, on a surface of its own: under it, it was written over the links (phone) or the card's edge (computer) */
 /* the hold is timed in code; with reduced motion the fill just follows without the slow sweep */
 @media (prefers-reduced-motion: reduce) { .oui-hold.is-holding .oui-hold__fill { transition-duration: var(--oui-dur-exit); } }
 

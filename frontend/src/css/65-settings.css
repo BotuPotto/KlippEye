@@ -278,7 +278,7 @@
 
 /* ---- Appearance: the order of the cards (1.50, app/59o-appearance.js) ---- */
 .layout-row { display: flex; align-items: center; gap: 4px; min-height: 52px; padding: 4px 8px 4px 16px; }
-.layout-row__name { flex: 1; min-width: 0; overflow: hidden; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; font-size: 15px; font-weight: 600; line-height: 1.25; overflow-wrap: anywhere; } /* 1.119: two lines before cutting (long names in German, Polish...) */
+.layout-row__name { flex: 1; min-width: 0; overflow: hidden; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; font-size: 15px; font-weight: 600; line-height: 1.25; hyphens: auto; overflow-wrap: anywhere; } /* 1.119: two lines before cutting (long names in German, Polish...) */
 .layout-row.is-hidden .layout-row__name { color: var(--oui-text-3); }
 .layout-row__btn { display: grid; place-items: center; width: 40px; height: 40px; padding: 0; border: 0; border-radius: 12px; background: transparent; color: var(--oui-text-2); cursor: pointer; }
 .layout-row__btn:hover { background: var(--oui-surface-3); }
@@ -457,7 +457,6 @@ html:not([data-mode="light"]) .look-choice__preview--paper > span:first-child { 
 /* ---- 1.66: the cards' layout, a drawing of the page (59o-appearance.js LayoutEditor) ---- */
 .layout-board { display: grid; gap: 12px; }
 .layout-board--columns { grid-template-columns: 1fr 1fr; }
-.layout-board--computer.layout-board--columns { grid-template-columns: 1.4fr 1fr; }
 .layout-col { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
 .layout-col__title { margin: 0 6px; color: var(--oui-text-3); font-size: 12px; font-weight: 600; letter-spacing: 0.04em; }
 .layout-col .layout-list { min-height: 56px; }
@@ -471,7 +470,7 @@ html:not([data-mode="light"]) .look-choice__preview--paper > span:first-child { 
 .layout-board--columns .layout-row__name { font-size: 14px; white-space: normal; }
 /* 1.195.1: on a phone two columns side by side leave no room for the names: one under the other, the arrow to the other column points down or up */
 @media (max-width: 600px) {
-  .layout-board--columns, .layout-board--computer.layout-board--columns { grid-template-columns: 1fr; }
+  .layout-board--columns { grid-template-columns: 1fr; }
   .layout-board--columns .layout-row__btn svg { transform: rotate(90deg); }
 }
 
