@@ -10,11 +10,6 @@ Last update: 29 December 2026, release 1.208.0, app 1.10.5. The online AI can wa
 
 - How the online AI does on real prints, one look a minute with Gemini Decision 2 (1.207.0). The minimum confidence saved on
   the owner's Raspberry is the old one until «Automatic» is tapped.
-- `python3 ~/klippeye/ml/try_decision.py` once more on the Raspberry, after the update to 1.207.3: the request as the monitor
-  sends it now, also on 18 good public prints and 9 empty beds that Decision has never seen. The «height» row from 90% says
-  how many of the 14 empty beds it tells and how many of the 41 good prints it disturbs.
-- The mark of the recording `20261124-194453`: judged good, it failed at minute 14 (the owner, 29 Dec). Until the mark says so
-  every measure counts it as a good print, and the ones of 30 Nov below did.
 - Google's rules for the Gemini API (in force since 23 March 2026) allow «only Paid Services when making API Clients available
   to users» in the European Economic Area, Switzerland and the United Kingdom, and say the API is «not for consumer use». In
   KlippEye each person uses a key of their own; whether that is allowed on the free plan is not clear. To settle before
@@ -72,7 +67,7 @@ The optional tasks of `plans/2026-12-01-missing-features.md`:
   the model before it gave 10.5 an hour and 3 of 4. With the motion layer: 0 an hour and 2 of 4, before 4.8 and 2 of 4.
 - The camera changed on 23 Nov 2026 (a wide front fisheye, calibrated with the 6 blobs). Everything measured before is for
   the old one. The new one's recordings are only for measuring, never for training.
-- 30 Nov, 5 judged prints of the new camera (1.6 h, 2 failed): the motion layer gives 20 to 100 false alarms an hour,
+- 30 Nov, 5 judged prints of the new camera (1.6 h, 2 failed; a third, `20261124-194453`, was judged failed only on 29 Dec): the motion layer gives 20 to 100 false alarms an hour,
   because the watched volume (the bed up to the nozzle plus `WATCH_ABOVE_MM`, 40) covers the rear rail, the light strip and
   the frame. The local model asks 0 to 0.7 times an hour and catches 0 of 2. Simulated, not done: `WATCH_ABOVE_MM` about 10
   with a lower score threshold (about 7 an hour, 1 of 2), ignoring the pixels near strong edges of the background (about 9

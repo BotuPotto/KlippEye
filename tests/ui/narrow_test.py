@@ -140,10 +140,11 @@ def part_narrow_small():
             P.pg.wait_for_selector(".drawer")
             P.settle(500)
             pages = [e.get_attribute("data-page") for e in P.pg.locator(".drawer .set-entry[data-page]").all()]
-            cut = []
+            cut, out = [], []
             for name in pages:
                 P.pg.click('.drawer .set-entry[data-page="%s"]' % name)
                 P.settle(500)
+                out += P.pg.evaluate("() => [...document.querySelectorAll('.drawer .help-btn--small')].filter((e) => e.getBoundingClientRect().right > e.parentElement.getBoundingClientRect().right + 1).map((e) => e.parentElement.textContent)")
                 t = P.pg.evaluate("() => { const e = document.querySelector('.drawer__title'); return e ? [e.textContent, e.scrollWidth - e.clientWidth, e.clientHeight > parseFloat(getComputedStyle(e).fontSize) * 1.6] : null; }")
                 if t and (t[1] > 1 or (loc == 'de-DE' and t[2] and ' ' not in t[0])):  # German: one line, no split word
                     cut.append(t)
@@ -151,6 +152,7 @@ def part_narrow_small():
                 P.pg.click('.app-header button[aria-label="%s"]' % label)
                 P.pg.wait_for_selector(".drawer")
             ok("1.188.4: %s at 320 px: no settings title is cut" % loc, pages and not cut, cut)
+            ok("1.208.0: %s at 320 px: the «?» of a group stays within its title" % loc, pages and not out, out)
             P.close()
 
         # 12: inline code breaks only a word that does not fit

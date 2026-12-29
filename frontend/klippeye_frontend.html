@@ -5750,8 +5750,8 @@ body:has(.modal, .confirm-overlay, .sheet-overlay, .screen, .drawer) .nt-invite 
 }
 .help-btn:hover,
 .help-btn:focus-visible { background: var(--oui-surface-3); }
-/* small to look at (22 px), big enough to touch (34 px) */
-.help-btn--small { position: relative; width: 34px; height: 34px; margin: -6px -6px -6px -4px; border: 0; font-size: 12px; text-transform: none; letter-spacing: 0; }
+/* small to look at (22 px), big enough to touch (34 px); it ends its title, and a long one leaves it no room on the right */
+.help-btn--small { position: relative; width: 34px; height: 34px; margin: -6px 0 -6px -4px; border: 0; font-size: 12px; text-transform: none; letter-spacing: 0; }
 .help-btn--small::before { content: ""; position: absolute; inset: 6px; border: 1.2px solid var(--oui-stroke-strong); border-radius: 50%; }
 .help-btn--small:hover,
 .help-btn--small:focus-visible { background: transparent; }

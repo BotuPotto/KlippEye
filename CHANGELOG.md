@@ -26,6 +26,10 @@ What is said now:
 - The line about the notification service calls it that, where it only said «service».
 - «Motion detection» and «OpenCV» were two names for one thing. It is always «OpenCV» now.
 
+Next to a long title of the settings, on a narrow phone, the area to tap of the «?» went 6 px past the title. It stays within it now.
+
+Gemini Decision has now been tried with the two questions of 1.207.3. On public pictures it had never seen it recognised 8 empty beds of 9 and disturbed none of 18 good prints.
+
 ## 1.207.3
 
 Gemini Decision now recognises an empty bed better, with fewer false alarms than 1.207.2. That release told it the height of the print in both of its questions, and it then wrongly reported 3 good public prints of 23 instead of 1. Now only the second question, «what does it show?», says the height and that an empty bed is a failure. From 5 mm up, when the answer is «a part that came off» with a probability of 85% or more, KlippEye counts it as a failure of at least 90%, which is where it starts to warn you with the minimum confidence on «Automatic».

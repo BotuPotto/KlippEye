@@ -199,9 +199,18 @@ mm high:
 | from 70%, without the height | 0 | 13 | 4 |
 | from 70%, with it in both questions | 4 | 14 | 6 |
 
-The row of 1.207.3 is counted on the answers of the other two, given in separate requests: the good prints reach 73% of
-«detached», the empty beds are never under 85%. The 85% was chosen on these same pictures. Google's page says that each
-question of a request is answered by itself; the request with both as the monitor sends it now has not been tried yet.
+The row of 1.207.3 is counted on the answers of the other two, given in separate requests, and the 85% was chosen on these
+same pictures. The request as the monitor sends it was tried the same day, on them and on 27 pictures that nothing was chosen
+on (18 good prints, 9 empty beds). From 90%:
+
+| | Empty beds | Failures | Good prints disturbed |
+|---|---|---|---|
+| the pictures of the table above | 4 of 5 | 13 of 16 | 1 of 23 |
+| the 27 new ones | 8 of 9 | | 0 of 18 |
+| all, without the height | 0 of 14 | 13 of 16 | 1 of 41 |
+
+From 70% it disturbs 4 good prints of 41 and sees no failure more. The judged prints give the numbers above again: 10 failures
+of 11, none of the 13 good ones disturbed, 9 of 11 when a second look must agree.
 
 On the owner's 5 recordings, where the height is the true one (44 looks), none of these ways changes the warnings from 90%.
 The other 19 judged prints keep no height. The number and the place of the objects were not measured: the script did not know
