@@ -60,6 +60,8 @@
 .header-state { min-height: 34px; padding: 0 14px; font-size: 13px; }
 
 /* ---- columns: each one scrolls by itself, its cards keep their natural height ---- */
+/* 1.208.4: relative, so that a hidden label (.sr-only is absolute) stays in its column: outside, it made the page taller than the window */
+.desk-col, .desk-side, .desk-side__group, .desk-device__main { position: relative; }
 .desk-col { display: flex; flex-direction: column; gap: 16px; min-width: 0; min-height: 0; overflow-y: auto; }
 .desk-col > * { flex: none; }
 .desk-split { display: grid; flex: 1; grid-template-columns: minmax(0, 1fr) 440px; gap: 16px; min-height: 0; }
@@ -138,7 +140,7 @@
 .desk-print__thumb--small { width: 96px; height: 96px; border-radius: 16px; }
 .desk-print__body { display: flex; flex: 1; flex-direction: column; justify-content: space-between; gap: 10px; min-width: 0; }
 .desk-print__top { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
-.desk-print__file { min-width: 0; margin: 0; font-size: 17px; letter-spacing: -0.01em; }
+.desk-print__file { min-width: 0; margin: 0; font-size: 17px; line-height: 1.25; letter-spacing: -0.01em; white-space: normal; overflow-wrap: anywhere; } /* 1.208.4: the whole name */
 /* 1.67: the six figures on one line (three on a narrow column) */
 .desk-print__stats { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; }
 .desk-print__big { flex: none; margin-bottom: 0; }
@@ -166,7 +168,6 @@
 .desk-print__run { display: flex; gap: 8px; margin-left: auto; }
 .desk-print__gap { flex: 1 1 0; }
 .desk-print__pause, .desk-print__cancel { flex: none; min-width: 120px; }
-.desk-print .print-details { margin: 0; }
 .desk-print--idle { align-items: center; }
 .desk-print__body--idle { justify-content: center; gap: 4px; }
 .desk-print__ctas { display: flex; flex: none; flex-direction: column; gap: 8px; }
@@ -240,6 +241,7 @@
 
 /* ---- File ---- */
 .desk-col--files .files-hint { display: none; }
+.desk-col--files > .queue-card, .desk-col--files > .schedule-card { margin-bottom: 0; } /* the column has its own gap */
 .desk-col--files .file-card .oui-btn { display: none; } /* the detail panel prints; a tile only selects */
 .desk-col--files .file-card { cursor: pointer; }
 .desk-col--files .files-grid { grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); }
@@ -286,9 +288,10 @@
 }
 .screen--inline .screen-bar { align-items: center; padding: 14px 16px 8px; }
 .screen--inline .editor-status:empty { display: none; }
+.screen--inline .editor-title-row { flex-wrap: wrap; gap: 2px 8px; } /* 1.208.4: «Modified» goes under the name rather than cutting it */
 .screen--inline .editor-tools { margin: 0 16px 8px; }
 .screen--inline .editor-body { margin: 0 16px 16px; }
-.desk-drawer__heading { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 14px; min-width: 0; }
+.desk-drawer .desk-drawer__heading { margin-left: 0; display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 14px; min-width: 0; }
 .desk-dock__msg br { display: none; }
 
 /* 1.163.0: the cards the moment sets aside wait at the end of the side column, under a label */

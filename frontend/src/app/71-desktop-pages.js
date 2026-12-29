@@ -66,7 +66,7 @@ function DesktopPrintCard({ status, controls, monitor }) {
       h(
         "div",
         { className: "desk-print__top" },
-        h("div", { className: "print-file desk-print__file" }, status.filename),
+        h("div", { className: "print-file desk-print__file" }, breakableName(status.filename)),
         h(PrintBigFigures, { status, className: "desk-print__big" }),
       ),
       h(
@@ -127,7 +127,7 @@ function IdlePrintCard({ status, onOpenFiles, onPrint }) {
         ? h(
             React.Fragment,
             null,
-            h("div", { className: "print-file desk-print__file" }, tx("Last print: ") + status.filename),
+            h("div", { className: "print-file desk-print__file" }, tx("Last print: "), breakableName(status.filename)),
             h("div", { className: "oui-caption" }, tx("Print ") + outcome + tx(" · duration ") + status.time),
           )
         : h("div", { className: "oui-caption" }, tx("Choose a file from the list to start it")),
@@ -326,7 +326,7 @@ function FileDetail({ file, list, fileActions, onPrint }) {
   const thumbnail = list.thumbs[file.path] || (fetched ? thumbnailUrl(file.path, fetched) : null);
   const item = { file, fileName, meta, thumbnail };
   const queue = useJobQueue();
-  const chips = [metaText(meta.filament_type), meta.layer_height ? meta.layer_height + " mm" : "", meta.object_height ? "h " + Math.round(meta.object_height) + " mm" : ""].filter(Boolean);
+  const chips = [metaText(meta.filament_type), mm(meta.layer_height, 3), meta.object_height ? "h " + Math.round(meta.object_height) + " mm" : ""].filter(Boolean);
 
   return h(
     Card,
@@ -357,7 +357,7 @@ function FileDetail({ file, list, fileActions, onPrint }) {
   );
 }
 
-function DesktopFilesPage({ list, onPrint, fileActions }) {
+function DesktopFilesPage({ list, onPrint, fileActions, printing }) {
   const [selectedPath, setSelectedPath] = useState(null);
   const view = useGcodeView();
   const shown = orderedFiles(list, view);
@@ -366,7 +366,13 @@ function DesktopFilesPage({ list, onPrint, fileActions }) {
   return h(
     "div",
     { className: "desk-split desk-split--files" },
-    h("div", { className: "desk-col desk-col--files" }, h(FilesCard, { list, onPrint, onMenu: fileActions.openMenu, selectedPath: current && current.path, onSelect: setSelectedPath })),
+    h(
+      "div",
+      { className: "desk-col desk-col--files" },
+      h(ScheduleCard), // 1.208.4: in the column that scrolls: above it, a long queue left the files no height
+      h(QueueCard, { printing }),
+      h(FilesCard, { list, onPrint, onMenu: fileActions.openMenu, selectedPath: current && current.path, onSelect: setSelectedPath }),
+    ),
     h("div", { className: "desk-col" }, current ? h(FileDetail, { key: current.path, file: current, list, fileActions, onPrint }) : null),
   );
 }

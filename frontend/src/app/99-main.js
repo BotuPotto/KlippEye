@@ -204,7 +204,7 @@ function App() {
     files: h(FilesPage, {
       desktop,
       belts: { lockReason, homedAxes: status.homedAxes, busy: status.busy },
-      files: { onPrint: setPrintJob, printing: printStatus.printing || !printStatus.loaded, content: desktop ? h(DesktopFilesPage, { list: files, onPrint: setPrintJob, fileActions }) : h(FilesCard, { list: files, onPrint: setPrintJob, onMenu: fileActions.openMenu, onQueue: fileActions.openQueueItem, printing: printStatus.printing }) },
+      files: { onPrint: setPrintJob, printing: printStatus.printing || !printStatus.loaded, content: desktop ? h(DesktopFilesPage, { list: files, onPrint: setPrintJob, fileActions, printing: printStatus.printing || !printStatus.loaded }) : h(FilesCard, { list: files, onPrint: setPrintJob, onMenu: fileActions.openMenu, onQueue: fileActions.openQueueItem, printing: printStatus.printing }) },
     }),
     config: desktop
       ? h(DesktopConfigPage, {

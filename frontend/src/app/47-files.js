@@ -78,7 +78,7 @@ function filamentGrams(meta) {
 function formatFilamentWeight(meta) {
   const grams = filamentGrams(meta);
   if (grams <= 0) return "--";
-  return grams >= 1000 ? formatNumber(grams / 1000, 2) + "kg" : Math.round(grams) + "g";
+  return grams >= 1000 ? formatNumber(grams / 1000, 2) + " kg" : Math.round(grams) + " g";
 }
 
 /**
