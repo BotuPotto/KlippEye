@@ -8,6 +8,10 @@
 - The guides, `SECURITY.md` and the notes say what the AI monitor does today: the online AI can watch the whole print, and
   the local model alone only ever proposes a pause.
 
+## 1.208.7
+
+- When the AI monitor raises an alarm its badge at the top of the page hops three times. It went up and down at a constant speed and looked stiff. Now it slows down on the way up and speeds up as it falls.
+
 ## 1.208.6
 
 The windows on a phone, looked at in every language on a small screen (320 px wide).

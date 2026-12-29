@@ -1365,7 +1365,8 @@ body:has(.modal, .confirm-overlay, .sheet-overlay, .screen) .bottom-nav { opacit
 @keyframes oui-layer-in { from { transform: translateY(32px); } }
 @keyframes oui-layer-out { to { transform: translateY(24px); } }
 @keyframes oui-rise { from { transform: translateY(14px); } } /* 1.194: from below on every look (1.134 came from the side of the tab) */
-@keyframes oui-hop { 0%, 100% { transform: none; } 12% { transform: translateY(-9px); } 30% { transform: none; } 42% { transform: translateY(-5px); } 58% { transform: none; } 68% { transform: translateY(-2px); } 80% { transform: none; } }
+/* 1.208.7: each jump slows down on its way up (the rule's own curve) and speeds up as it falls, like a thing thrown in the air (`ease-in`: Chromium ignores a var() here) */
+@keyframes oui-hop { 0%, 30%, 58%, 80%, 100% { transform: none; } 12% { transform: translateY(-9px); animation-timing-function: ease-in; } 42% { transform: translateY(-5px); animation-timing-function: ease-in; } 68% { transform: translateY(-2px); animation-timing-function: ease-in; } }
 
 /* ---- layers coming in ---- */
 .modal,
@@ -1560,7 +1561,7 @@ body:has(.modal, .confirm-overlay, .sheet-overlay, .screen) .bottom-nav { opacit
 [data-slot]:empty { display: none; } /* a card with nothing to show (no MMU, no Spoolman) takes no row */
 /* an alarm: what is not the camera or the print steps back, and the AI badge hops three times */
 .home-dim { opacity: 0.45; transition: opacity var(--oui-dur-base) linear; }
-.ai-header-badge--alarm { animation: oui-hop 900ms linear; }
+.ai-header-badge--alarm { animation: oui-hop 900ms var(--oui-ease); }
 /* the camera in a small window above the tab bar (app/41-camera.js) */
 .camera-mini {
   position: fixed;

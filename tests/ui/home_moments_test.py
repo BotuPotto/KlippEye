@@ -78,6 +78,13 @@ with sync_playwright() as p:
     ok("... alarm: the camera goes on top, the rest steps back", alarm[0] == "camera" and P.pg.locator("[data-slot=temps].home-dim").count() == 1, alarm)
     ok("... alarm: the print card stays bright", P.pg.locator("[data-slot=print].home-dim").count() == 0)
     ok("... alarm: the AI badge hops", P.pg.locator(".ai-header-badge--alarm").count() == 1)
+    # how far up the badge is a quarter, half and all of the way into the first jump (0-108 ms), then halfway down (189 ms)
+    hop = P.pg.evaluate("""() => { const e = document.querySelector('.ai-header-badge--alarm');
+      e.style.animation = 'none'; e.offsetWidth; e.style.animation = '';   // it has played by now: again
+      const a = e.getAnimations().find(x => x.animationName === 'oui-hop');
+      a.pause();
+      return [27, 54, 108, 189].map(t => { a.currentTime = t; return -new DOMMatrix(getComputedStyle(e).transform).f; }); }""")
+    ok("1.208.7: the hop leaves fast, slows down at the top and speeds up as it falls", hop[1] > 6 and hop[1] - hop[0] > hop[2] - hop[1] and abs(hop[2] - 9) < 0.1 and hop[3] > 5, hop)
     P.shot(f"{out}/alarm.png", tall=False)
     P.close()
 
