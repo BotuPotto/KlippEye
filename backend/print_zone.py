@@ -175,6 +175,15 @@ def outlines(calibration, objects, z, bed_min, bed_max):
     return {"watched": watched, "expected": expected, "settled": settled, "growing": growing}
 
 
+def box_of(polygons):
+    """The box (x, y, w, h in fractions, kept inside the picture) round the points of these polygons; None without points."""
+    points = [p for polygon in polygons for p in (polygon or [])]
+    if not points:
+        return None
+    xs, ys = [min(max(p[0], 0.0), 1.0) for p in points], [min(max(p[1], 0.0), 1.0) for p in points]
+    return (min(xs), min(ys), max(xs) - min(xs), max(ys) - min(ys))
+
+
 def part_mask(cv2, np, calibration, objects, z, width, height):
     """The part already printed as the camera sees it (uint8, 255 = part) at `width` x `height`: each object's own outline
     (no margin) from the bed up to the nozzle at Z = z. 1.123: to know when the toolhead hides it."""

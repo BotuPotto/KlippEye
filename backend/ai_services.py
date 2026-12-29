@@ -219,7 +219,7 @@ def decide(target, picture, questions, timeout=40):
 
 
 def decision_look(response):
-    """The answer of decide() to ai_verdict.DECISION_QUESTIONS -> {"kind", "failing" (0-100), "seen": ""}, or None when it cannot be read."""
+    """The answer of decide() to ai_verdict.decision_questions -> {"kind", "failing" (0-100), "seen": ""}, or None when it cannot be read."""
     try:
         answers = response.json()["answers"]
         failing = 100 * float(answers["failing"]["noul"])

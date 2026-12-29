@@ -18,9 +18,15 @@ check("1.207.0: the question names no printer, says what a failure is and what i
       "VzBot" not in prompt1 and "Not failing:" in prompt1 and "print head" in prompt1 and all(k in prompt1 for k in ('"seen"', '"kind"', '"failing"')), prompt1)
 check("1.207.1: the model looks and judges in English, and only then puts its sentence in the person's language", "in English," in prompt2
       and prompt2.index('"failing"') < prompt2.index('"translation"') < prompt2.index("in Italian") and "translation" not in prompt1, prompt2)
-_q = ai_verdict.DECISION_QUESTIONS
+_q = ai_verdict.decision_questions()
 check("... Gemini Decision gets the same words", _q["failing"]["criteria"]["true_description"].lower() in prompt1.lower() and _q["failing"]["criteria"]["false_description"].lower() in prompt1.lower()
       and [k for k in _q["kind"]["criteria"]] == ["fine", "tangle", "detached", "blob", "unclear"])
+_tall, _qt = ai_verdict.build_ai_prompt("en", 35.6), ai_verdict.decision_questions(35.6)
+check("1.207.2: a print from 5 mm up: the question says its height, and an empty bed is a failure", "already reached 35 mm" in _tall and "or gone, with the bed empty" in _tall
+      and "nothing is printed yet" in prompt1 and "nothing is printed yet" not in _tall and ai_verdict.build_ai_prompt("en", 4.9) == prompt1, _tall)
+check("... the same for Gemini Decision", all("already reached 35 mm" in _qt[k]["instructions"] for k in _qt) and _qt["failing"]["criteria"]["true_description"].lower() in _tall.lower()
+      and _qt["failing"]["criteria"]["false_description"].lower() in _tall.lower() and "empty" in _q["kind"]["criteria"]["fine"] and "empty" not in _qt["kind"]["criteria"]["fine"]
+      and "empty" in _qt["kind"]["criteria"]["detached"] and ai_verdict.decision_questions(4.9) == _q, _qt)
 _rl = ai_verdict.read_look
 check("1.207.0: an answer inside a code block, after a thought that has brackets too, with a percent sign or as a fraction",
       _rl('<think>{maybe}</think> ```json\n{"seen": "a nest", "kind": "Tangle", "failing": "95%"}\n```') == {"seen": "a nest", "kind": "tangle", "failing": 95.0} and _rl('{"failing": 0.8}')["failing"] == 80.0)
@@ -635,7 +641,35 @@ check("1.207.0: the loop with the AI watching: one photo and one question in sev
       and _rounds[6][2:] == (1, 0) and _rounds[6][1] == "the online AI watches", (_questions, _rounds))
 check("... its limit is used up: the Raspberry watches meanwhile, a photo each round", [r[0] for r in _rounds[7:]] == ["reserve"] * 3 and _rounds[9][2] == 4, _rounds)
 det.running = False
-fake.state["print_state"] = "standby"
+
+# 1.207.2: how high the print has got: the head parked at 50 mm while it heats, then a layer at 12 mm, a hop at every other check and the head parked again
+_heights, _reached = [(50.0, 1e-14)] * 25 + [(12.0, 2.0), (12.6, 4.0)] * 10 + [(40.0, 90.0)] * 15, []
+
+
+def _climb(generation, seconds):
+    _reached.append(ai_verdict.height_reached(det.heights))
+    if len(_reached) < len(_heights):
+        fake.state["z"], fake.state["print_duration"] = _heights[len(_reached)]
+    det.running = len(_reached) < len(_heights)
+
+
+det._nap, det.running, det.enabled = _climb, True, True
+fake.state["z"], fake.state["print_duration"] = _heights[0]
+det._follow_print("standby")
+det.loop()
+det.running = False
+check("1.207.2: the height the print has reached: not known while nothing is extruded nor for the first 20 checks, then the lowest of the last 20",
+      _reached == [None] * 44 + [12.0] * 16, _reached)
+det._follow_print("standby")
+det._follow_print("printing")
+check("... the next print starts from nothing", ai_verdict.height_reached(det.heights) is None, det.heights)
+del _questions[:]
+b, cur = fresh_ai(lambda url, **kw: (_questions.append(kw["json"]), ai_look(5, "fine"))[1])
+b.monitor.detector.heights = [12.4] * 20
+b.monitor.detector.call_ai_analysis(cur)
+check("... and the online AI is told", "already reached 12 mm" in _questions[0]["messages"][0]["content"][0]["text"], _questions)
+fake.state.update({"print_state": "standby", "z": 5.0})
+del fake.state["print_duration"]
 
 
 # ---------------------------------------------------------------------------------------------------------------------

@@ -136,13 +136,18 @@ def run(b, reduced):
     ys = [r.bounding_box()["y"] for r in rows.all()]
     ok(tag + "three jobs queued, none of them moving", len(ys) == 3 and rows.first.evaluate("e => e.getAnimations().length") == 0 and not rows.first.evaluate("e => e.classList.contains('is-leaving')"))
     P.pg.locator(".queue-row").nth(1).get_by_role("button", name="Rimuovi dalla coda").click()
-    P.pg.wait_for_timeout(120 if not reduced else 40)
-    leaving = P.pg.locator(".queue-row.is-leaving")
     if not reduced:
-        ok("Remove: the row is still there, flying out (fading, moving right) and not clickable", leaving.count() == 1 and float(leaving.evaluate("e => getComputedStyle(e).opacity")) < 0.95 and leaving.evaluate("e => getComputedStyle(e).pointerEvents") == "none", leaving.count())
-        h_mid = leaving.bounding_box()["height"] if leaving.count() else None
-        y3 = rows.last.bounding_box()["y"] if rows.count() else None
-        ok("... the gap closes: the next row is already moving up", h_mid is not None and h_mid < 88 and y3 is not None and ys[2] - 120 < y3 < ys[2], (h_mid, y3, ys))
+        # 1.207.2: the row flies once the printer has answered, so its flight is stopped half way and read there, not at a fixed time after the click
+        mid = P.pg.wait_for_function("""() => {
+            const row = document.querySelector('.queue-row.is-leaving'), flight = row && row.getAnimations()[0];
+            if (!flight) return null;
+            flight.pause();
+            flight.currentTime = flight.effect.getTiming().duration / 2;
+            const style = getComputedStyle(row), next = [...document.querySelectorAll('.queue-row')].pop();
+            return { opacity: +style.opacity, right: new DOMMatrix(style.transform).e, events: style.pointerEvents, height: row.getBoundingClientRect().height, next: next.getBoundingClientRect().y };
+        }""", timeout=4000).json_value()
+        ok("Remove: the row is still there, flying out (fading, moving right) and not clickable", mid["opacity"] < 0.95 and mid["right"] > 0 and mid["events"] == "none", mid)
+        ok("... the gap closes: the next row is already moving up", mid["height"] < 88 and ys[2] - 120 < mid["next"] < ys[2], (mid, ys))
         P.pg.screenshot(path=out + "/row_mid.png", animations="allow", clip={"x": 0, "y": ys[0] - 20, "width": 390, "height": 330})
     ok(tag + "... then the row is gone and the third sits where the second was", P.pg.wait_for_function("document.querySelectorAll('.queue-row').length === 2", timeout=4000) is not None and settled(P) and abs(rows.nth(1).bounding_box()["y"] - ys[1]) < 2, [r.bounding_box()["y"] for r in rows.all()])
     if not reduced: P.pg.screenshot(path=out + "/row_after.png", clip={"x": 0, "y": ys[0] - 20, "width": 390, "height": 330})

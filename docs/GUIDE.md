@@ -415,7 +415,7 @@ the toolhead passing by is gone by then; a real failure is still there.
 - If the print ends during the wait, nothing is stopped.
 - *Part off the bed* is the easiest to get wrong, because a part that came off and one the camera cannot see look the
   same. It counts only from 85%, on a print at least 2 mm tall and on a part at least 20 mm wide, with the toolhead out
-  of the way.
+  of the way. An empty bed counts only once the print has passed 5 mm: before that it may have just begun.
 - While the toolhead is in front of the part, the AI is not asked until the head moves away. It waits at most 90 seconds
   when the Raspberry asks, and half the time between two looks when the online AI watches.
 
@@ -673,7 +673,7 @@ and everything the local model learned stay in `~/printer_data/klippeye`. This i
 
 | What | Where to | When |
 |---|---|---|
-| a picture from the camera with a fixed question, the same for everyone (no file name, no data of the printer) | the online AI service you chose | when *The online AI* watches: at every look, for the whole print. When *The Raspberry* watches: only when it is in doubt, and on the second look. Never with *Ask the online AI when in doubt* off |
+| a picture from the camera with a fixed question, the same for everyone, and how high the print is once it passes 5 mm (no file name, nothing else about the printer) | the online AI service you chose | when *The online AI* watches: at every look, for the whole print. When *The Raspberry* watches: only when it is in doubt, and on the second look. Never with *Ask the online AI when in doubt* off |
 | the end of a log, or of all of them | the AI service chosen for logs | only when you press **Error analysis and suggestions** in System |
 | each notification's text, with a picture from the camera | Telegram, Discord, Pushover, or the server of your e-mail | with every notification, the test too, if you set the service up, whoever watches the print |
 | the text of a notification (file name, progress, Klipper's error message), and the dashboard address if you set one for the tap | ntfy.sh, or the ntfy server you set | with every notification, if ntfy is on. Anyone who knows your private address can read them |

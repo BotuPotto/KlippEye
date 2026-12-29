@@ -134,11 +134,16 @@ Raspberry does when it watches.
 
 ## The question to the online AI
 
-One picture and a fixed question, for a look and for a doubt, for a computer at home and for an online service. Gemini
-Decision takes it as two questions (a yes/no with its probability, a choice of kind); a chat model answers with a JSON:
-`seen` (what it sees, first), `kind` (fine, tangle, detached, blob, unclear), `failing` (0 to 100) and, when the dashboard
-is not in English, `translation` (the sentence in the person's language, last: 1.207.1).
+One picture and a fixed question, for a look and for a doubt, for a computer at home and for an online service. The only
+thing it says of this print is the height. Gemini Decision takes it as two questions (a yes/no with its probability, a
+choice of kind); a chat model answers with a JSON: `seen` (what it sees, first), `kind` (fine, tangle, detached, blob,
+unclear), `failing` (0 to 100) and, when the dashboard is not in English, `translation` (the sentence in the person's
+language, last: 1.207.1).
 
+- An empty bed is normal only at the start. From `EMPTY_BED_ASK_Z` (5 mm) up the question says how high the print is and
+  calls an empty bed a failure (1.207.2). `height_reached` is the lowest nozzle of the last 20 checks (a minute), counted
+  from the first extrusion, because the nozzle heats, parks and hops higher than the print. With one object printed at a
+  time it goes back to zero at each object, and the question with it. A print that ends under 5 mm keeps the first question.
 - `ai_min_confidence` 0 is «automatic»: `alarm_from` gives 90 for Gemini Decision and 70 for the chat models.
 - Two defects only, `spaghetti` (tangle and blob) and `empty_bed` (detached). Layer shift and warping went in 1.207.0: no
   judged picture shows one, so nobody could say how often the answer is right.
@@ -164,8 +169,18 @@ of the table are among them). With `seen` in Italian (1.207.0) 16 failures and 2
 same question on the same 39 photos through two programs landed on the other side of 70% for 6 of them, so one or two photos
 of difference say nothing. Compare areas, on as many photos as there are.
 
+The height, with Qwen3.5-4B on public pictures: of 5 empty beds it reports 5 (0 of the 3 asked without the height). Of 6 good
+prints said to be 5 mm high, with a part that is hard to see, it disturbs 1. On the 39 photos, all said to be of a print 35 mm
+high, it catches 12 of 16 failures from 70% and disturbs 3 of 23 good prints (11 and 2 without the height), area 0.833 (0.898).
+All said to be 6 mm high: 10 and 3, area 0.825. Both times it loses the same two failures and disturbs the same flat print; most
+of the good prints there are flat, so the height said is false for them. Not measured with Gemini Decision:
+`ml/try_decision.py` does it.
+
 Tried and left out: the picture of a minute before (Gemma 4 12B lost 4 of 6 failures with it), a JSON template in the
-question (Gemma filled it in wrongly: the keys are listed in words), a rise from the looks before (no better).
+question (Gemma filled it in wrongly: the keys are listed in words), a rise from the looks before (no better). Also a closer
+picture of the bed (Qwen3.5-4B on the 39 photos: area 0.904, 0.898 with the whole one), «empty» as one more kind with the
+height kept by the code (the bed of 2 good prints of 3 came out empty), and the height said only among the failures («The print
+is already 35 mm high, so an empty bed is a failure too»: 5 empty beds of 5, but 3 of the 6 good prints disturbed).
 
 ## Online AI services
 
