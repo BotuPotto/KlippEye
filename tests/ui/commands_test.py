@@ -200,7 +200,8 @@ with sync_playwright() as p:
     pg.wait_for_timeout(600)
     ok("1.201.8: a drag the browser interrupts, then a tap elsewhere: nothing sent", mock.gcode()[before:] == [], mock.gcode()[before:])
     field = pg.locator(".fan-value__input").first
-    field.click()
+    pg.locator(".fan-value").first.click(position={"x": 66, "y": 20})
+    ok("1.208.2: a tap on the «%» of a fan's box writes in it", field.evaluate("(e) => e === document.activeElement"))
     pg.keyboard.type("80")
     pg.wait_for_timeout(400)
     ok("... typing 80 sends nothing yet", mock.gcode()[before:] == [], mock.gcode()[before:])

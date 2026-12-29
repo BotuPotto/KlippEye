@@ -73,6 +73,8 @@ with sync_playwright() as p:
     sort(P, "oldest")
     ok("Più vecchi prima", wait_until(lambda: names(P) == [N, BR, V, C, B]), names(P))
     search = pg.locator(".files-search__input")
+    pg.locator(".files-search svg").click()
+    ok("1.208.2: a tap on the lens writes in the search", search.evaluate("(e) => e === document.activeElement"))
     search.fill("cal")
     ok("search 'cal': only the calibration cube, the count says 1 / 5", wait_until(lambda: names(P) == [C]) and "1 / 5" in pg.locator(".files-sort .oui-badge").inner_text())
     search.fill("test/")

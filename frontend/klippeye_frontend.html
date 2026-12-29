@@ -2215,6 +2215,7 @@ body.is-pulling { overscroll-behavior-y: none; }
   background: var(--oui-surface-2);
   border-radius: var(--oui-r-pill);
   font-variant-numeric: tabular-nums;
+  cursor: text;
 }
 .fan-value:focus-within { box-shadow: inset 0 0 0 2px var(--oui-accent); }
 .fan-value__input {
@@ -5700,6 +5701,7 @@ body:has(.modal, .confirm-overlay, .sheet-overlay, .screen, .drawer) .nt-invite 
 
 /* ---- 1.37: the page in three parts; the lights list ---- */
 .fn-section { display: flex; align-items: center; gap: 10px; margin: 18px 4px 2px; font-size: 13px; font-weight: 700; letter-spacing: 0.06em; color: var(--oui-accent-text); }
+.fn-section > svg { flex: none; }
 .fn-light-add { display: flex; flex-direction: column; gap: 8px; }
 .fn-light-add .oui-btn--quiet { justify-content: flex-start; text-align: left; } /* 1.119: a long label that wraps reads from the left, by its icon */
 
@@ -17466,7 +17468,7 @@ function FanControl({ fan, locked, onSet, onInteract }) {
         },
       }),
       h(
-        "div",
+        "label", // the whole box can be tapped, its «%» too
         { className: "fan-value" },
         h("input", {
           type: "number",
@@ -24088,7 +24090,7 @@ function FilesCard({ list, onPrint, onMenu, onQueue, printing, selectedPath, onS
     ),
     h(UploadRows, { uploads }),
     h(
-      "div",
+      "label",
       { className: "files-search" },
       h(Icons.Search, { size: 16 }),
       h("input", {
@@ -24599,7 +24601,7 @@ function HistoryListCard({ history, onOpen, selectedId }) {
     { className: "history-list-card" },
     h(CardHeader, { title: tx("Print history") }, h("span", { className: "oui-badge" }, history.loading ? "..." : (jobs.length !== history.jobs.length ? jobs.length + " / " : "") + history.jobs.length)),
     h(
-      "div",
+      "label",
       { className: "files-search" },
       h(Icons.Search, { size: 16 }),
       h("input", { type: "search", className: "oui-field files-search__input history-search", value: query, placeholder: tx("Search prints..."), "aria-label": tx("Search prints..."), onChange: (event) => setQuery(event.target.value) }),
@@ -26632,7 +26634,7 @@ function SpoolPicker({ activeId, onChoose, onClose }) {
       h(
         "div",
         { className: "file-details__body" },
-        h("div", { className: "files-search" }, h(Icons.Search, { size: 16 }), h("input", { type: "search", className: "oui-field files-search__input spool-search", value: query, placeholder: tx("Search spools..."), "aria-label": tx("Search spools..."), onChange: (event) => setQuery(event.target.value) })),
+        h("label", { className: "files-search" }, h(Icons.Search, { size: 16 }), h("input", { type: "search", className: "oui-field files-search__input spool-search", value: query, placeholder: tx("Search spools..."), "aria-label": tx("Search spools..."), onChange: (event) => setQuery(event.target.value) })),
         error ? h("div", { className: "oui-caption" }, error) : spools === null ? h("div", { className: "oui-caption" }, tx("Loading...")) : shown.length === 0 ? h("div", { className: "oui-caption" }, tx("No spool")) : null,
         h(
           "div",

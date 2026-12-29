@@ -448,7 +448,7 @@ function HistoryListCard({ history, onOpen, selectedId }) {
     { className: "history-list-card" },
     h(CardHeader, { title: tx("Print history") }, h("span", { className: "oui-badge" }, history.loading ? "..." : (jobs.length !== history.jobs.length ? jobs.length + " / " : "") + history.jobs.length)),
     h(
-      "div",
+      "label",
       { className: "files-search" },
       h(Icons.Search, { size: 16 }),
       h("input", { type: "search", className: "oui-field files-search__input history-search", value: query, placeholder: tx("Search prints..."), "aria-label": tx("Search prints..."), onChange: (event) => setQuery(event.target.value) }),
