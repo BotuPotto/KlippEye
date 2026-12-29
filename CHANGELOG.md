@@ -5,6 +5,7 @@
 Small faults in the pages, found by looking at each of them in every language.
 
 - The icon of a button no longer shrinks beside a long label. It happened on narrow phones in *Printer functions*, *Appearance*, *Notifications*, *Updates* and on the button that saves an input shaper.
+- Two buttons side by side go one below the other when the longest word of one does not fit. At 320 px, in German, «Zurückziehen» (the extruder) came out of its button; in French and German the button that saves the Z offset had lost its icon.
 - The box with a fan's percentage and the searches of *Files*, the history and the spools can be tapped everywhere. A tap on the «%», on the lens or on the edge did nothing.
 - *Printer functions*: a function set to «Macro» or «G-code» with nothing chosen yet said «Runs the macro .». It now says that nothing is chosen and that the button is not shown. The sentence about a light starts with a capital letter.
 - One thing is counted as one: «1 effect», «1 line», «1 backup file», «1 model», «1 example». In Italian, Spanish, French and Portuguese the numbers of updates, hidden files, broken pictures and learned false alarms are written so that they read well with 1 too.

@@ -847,8 +847,8 @@ button.oui-tile:active { transform: scale(var(--oui-press-large)); background: v
 /* round, icon only */
 .oui-btn--icon { width: 44px; min-height: 44px; padding: 0; }
 /* the two buttons at the foot of a dialog or card */
-.oui-btn-row { display: flex; gap: 12px; }
-.oui-btn-row > .oui-btn { flex: 1; min-width: 0; padding-left: 12px; padding-right: 12px; }
+.oui-btn-row { display: flex; flex-wrap: wrap; gap: 12px; } /* side by side only when each longest word fits with its icon */
+.oui-btn-row > .oui-btn { flex: 1; min-width: min-content; padding-left: 12px; padding-right: 12px; }
 
 /* ---- chip: small selectable pill (presets, filters) ---- */
 .oui-chip {

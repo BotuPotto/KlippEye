@@ -1,6 +1,6 @@
 """A look at every page of the settings, in every language, look and mode, for what a person would see as wrong:
 the page scrolling sideways, a text cut off or running out of its box, two things on top of each other, a text too
-pale on its background, a squeezed icon, a button too small to tap. It does not check what the pages do (settings_test.py does).
+pale on its background, a squeezed icon, a word out of its button, a button too small to tap. It does not check what the pages do (settings_test.py does).
 Usage: settings_audit.py <html> <outdir> <port> [--shots] [--langs it,de] [--looks oneui,glass] [--modes dark,light] [--width 390] [--height 844]
 --shots also saves a picture of each page (in <outdir>/<lang>-<look>-<mode>/<page>.png)."""
 import os, json, argparse
@@ -75,6 +75,14 @@ AUDIT_JS = r"""
       }
       // 6. text too small to read
       if (parseFloat(s.fontSize) < 11) out.push({ kind: 'tiny-text', text: label(el), detail: s.fontSize });
+    }
+    // a word that comes out of its button
+    const button = ownText && s.position !== 'absolute' && el.closest('button, .oui-btn');
+    if (button) for (const node of el.childNodes) {
+      if (node.nodeType !== 3 || !node.textContent.trim()) continue;
+      const range = document.createRange(); range.selectNodeContents(node);
+      const t = range.getBoundingClientRect(), q = button.getBoundingClientRect();
+      if (t.width && s.textOverflow !== 'ellipsis' && (t.left < q.left - 0.5 || t.right > q.right + 0.5)) out.push({ kind: 'out-of-button', text: label(el), detail: Math.round(t.width) + ' in ' + Math.round(q.width) });
     }
   }
   // 7. an icon or a round button squeezed by the text beside it
