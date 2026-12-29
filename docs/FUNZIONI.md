@@ -576,11 +576,12 @@ La pagina scorre dall'alto in basso questi gruppi:
   OpenAI, Anthropic, Mistral e OpenRouter, con i servizi che usi già; **Altri servizi** ha il resto.
 - **Quando vede un problema**: solo una notifica, la pausa automatica, oppure pausa e annullamento automatici. Sotto, la
   fiducia minima, quali difetti contano e, quando sorveglia il Raspberry, i controlli di fila.
-- **Come guarda la stampa il Raspberry**, con i collegamenti a *Calibrazione della telecamera*, *Soglie del monitor* e
-  *Registrazioni*.
-- **Il modello locale**: i suoi interruttori, l'apprendimento dalle tue stampe, i falsi allarmi imparati e come
-  dimenticarli, e *Prova adesso il modello
-  locale* sulla foto della telecamera.
+- **Come il Raspberry guarda la stampa**: che cosa guarda adesso OpenCV, e le pagine *Calibrazione della telecamera*, *Soglie
+  del monitor* e *Modello locale*.
+- **Misura il monitor IA**, con la pagina *Registrazioni*.
+
+Se non è in uso né un'IA online (spenta, o senza chiave) né un modello locale, nessuno può giudicare la stampa: la pagina lo
+dice.
 
 La [guida](GUIDA.md#5-il-monitor-ia) spiega come configurarlo.
 
@@ -588,6 +589,10 @@ La [guida](GUIDA.md#5-il-monitor-ia) spiega come configurarlo.
 OpenCV e il modello locale. In *Regolazioni fini* ci sono i singoli numeri, raggruppati per quello che fanno: cosa conta
 come cambiamento, lo sfondo e la luce, il modello locale, le pause, quando cominciano i controlli, e il rettangolo guardato
 senza calibrazione. Un numero che con la tua configurazione non fa niente non viene mostrato.
+
+**Modello locale** dice quale modello è in uso e come ha valutato l'ultima foto. Ha i suoi interruttori, *Prova adesso il
+modello locale* sulla foto della telecamera, i falsi allarmi imparati e come dimenticarli, e l'apprendimento dalle tue
+stampe.
 
 ### Notifiche
 

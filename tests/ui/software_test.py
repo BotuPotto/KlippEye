@@ -81,7 +81,7 @@ def open_menu(P):
 
 def go(P, name):
     """Opens a page of the menu; 1.19: camcal / detector / recordings are inside "Monitor IA"."""
-    if not P.pg.locator('.set-entry[data-page="%s"]' % name).count() and name in ("camcal", "detector", "recordings"):
+    if not P.pg.locator('.set-entry[data-page="%s"]' % name).count() and name in ("camcal", "detector", "localmodel", "recordings"):
         P.pg.click('.set-entry[data-page="ai"]'); P.settle(600)
     P.pg.click('.set-entry[data-page="%s"]' % name); P.settle(500)
     if name == "detector":   # 1.124: the numbers are under «Fine adjustments»

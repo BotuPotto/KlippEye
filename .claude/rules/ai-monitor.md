@@ -120,6 +120,16 @@ Raspberry does when it watches.
   leaves them out as the live monitor does). `session.json` has the objects (`zone`), `frames.jsonl` the toolhead's
   positions (`live`, `live2`) and the motion triggers (`trig`). Over `record_max_mb` the oldest are deleted.
 
+## Its settings pages
+
+- `59h-ai-monitor-settings.js`: the main page, and Local model (a page of its own since 1.208.0). Camera calibration, Monitor
+  thresholds and Recordings have their files. `AI_SUBPAGES` in `59-settings.js` lists the four.
+- `judgeNow` says who can judge a print with the settings chosen: «online», «local» or «nobody». A sentence that holds for
+  one of them only (the second look, the time between two checks, the minimum confidence) depends on it.
+- The texts say «OpenCV», never «motion detection», and give to OpenCV alone what holds for it alone: the masks of toolhead
+  and gantry, the rectangle, the whole bed watched. The local model looks at the whole picture, or at the calibrated bed.
+- An explanation names a page as the screen does, with its real place (a help said «Settings → Camera calibration»).
+
 ## Known limits
 
 - Marks outside the parts in the first minutes count as purge and stay hidden for the whole print.

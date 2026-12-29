@@ -1,5 +1,31 @@
 # Changelog
 
+## 1.208.0
+
+The pages of *Settings → AI monitor* are clearer, and several sentences that were wrong are right. The monitor itself judges prints exactly as before.
+
+What was wrong:
+
+- With the local model alone the page promised that «the AI looks again at a new picture» before a pause. That second look exists only with the online AI. The page now says what happens instead: three sure looks in a row, and never more than a pause.
+- «Checks in a row» always gave the time between two checks with the online AI (120 seconds). With the local model alone it is 90.
+- «Second opinion from another service» described the rule of when the Raspberry watches also when the online AI does.
+- Without a key and without a local model nobody can judge the print, and nothing said so. The warning came only with the online AI switched off.
+- The page said that a part of the bed «is not watched». That holds for OpenCV: the local model looks at the whole picture, or at the whole bed with a calibrated camera.
+- The «?» of «How the Raspberry looks at the print» opened the guide at the camera calibration, and a few explanations pointed to pages that are somewhere else.
+
+What changed place:
+
+- The local model has a page of its own, next to *Camera calibration* and *Monitor thresholds*, with its switches, what it learned and the learning from your prints. The main page is shorter.
+- *Recordings* is in a group of its own, «Measure the AI monitor»: it measures whoever watches, also the online AI.
+- «The local model filters OpenCV's alarms» shows only when the Raspberry may ask the online AI, because otherwise it does nothing.
+
+What is said now:
+
+- When a defect is switched off you get no notification and nothing is done, but you still see it on the dashboard.
+- The menu says that the AI monitor is off, and *Recordings* says that nothing is recorded while it is.
+- The line about the notification service calls it that, where it only said «service».
+- «Motion detection» and «OpenCV» were two names for one thing. It is always «OpenCV» now.
+
 ## 1.207.3
 
 Gemini Decision now recognises an empty bed better, with fewer false alarms than 1.207.2. That release told it the height of the print in both of its questions, and it then wrongly reported 3 good public prints of 23 instead of 1. Now only the second question, «what does it show?», says the height and that an empty bed is a failure. From 5 mm up, when the answer is «a part that came off» with a probability of 85% or more, KlippEye counts it as a failure of at least 90%, which is where it starts to warn you with the minimum confidence on «Automatic».

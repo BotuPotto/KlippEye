@@ -154,6 +154,7 @@
 "data-camera-now"
 "data-done-file"
 "data-file"
+"data-monitor-off"
 "data-no-swipe"
 "data-phase-no-report"
 "del"

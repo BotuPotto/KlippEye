@@ -1,4 +1,4 @@
-"""Release 1.106: the local model on Settings → AI monitor: none installed (it says the monitor works without, no switches),
+"""Release 1.106: the local model on Settings → AI monitor → Local model (its own page since 1.208.0): none installed (it says the monitor works without, no switches),
 KlippEye's model in use (version, last look, what it did, its switches, the way to its thresholds); its thresholds in their
 own group on Monitor thresholds; 320 px. Release 1.107: the personal layer (off at first: only its switch; on: how many
 examples, learn now, import / export / remove the imported ones). Against the mock.
@@ -49,14 +49,17 @@ def open_page(b, page, w=390, h=844, **st):
     P.pg.locator(".header-btn--menu").click()
     P.pg.wait_for_selector(".drawer")
     P.settle(450)
-    P.pg.click('.set-entry[data-page="%s"]' % page)
-    P.settle(1200)
+    for name in ("ai", page) if page == "localmodel" else (page,):   # 1.208.0: the local model has a page inside the AI monitor's
+        P.pg.click('.set-entry[data-page="%s"]' % name)
+        P.settle(1200)
     return P
 
 
+learned_group = '.set-group:has([data-false-alarms])'
+
 with sync_playwright() as p:
     b = p.chromium.launch()
-    P = open_page(b, "ai")
+    P = open_page(b, "localmodel")
     box = P.pg.locator("[data-local-model]")
     ok("no model installed: it says so, the monitor works without; no switches", box.count() == 1 and box.get_attribute("data-local-model") == "none"
        and "Nessun modello locale" in box.inner_text() and P.pg.locator('.set-switch:has-text("Usa il modello locale")').count() == 0, box.inner_text() if box.count() else "")
@@ -64,7 +67,7 @@ with sync_playwright() as p:
 
     model = {"available": True, "source": "base", "version": "20261120-1015", "threshold": 0.62, "size": 224,
              "last": {"score": 87.4, "checks": 120, "filtered": 9, "asked": 3}}
-    P = open_page(b, "ai", local_model=model)
+    P = open_page(b, "localmodel", local_model=model)
     box = P.pg.locator("[data-local-model]")
     page = P.pg.locator(".drawer__body").inner_text()
     ok("KlippEye's model in use: its version and last look", box.get_attribute("data-local-model") == "base" and "il modello di KlippEye" in box.inner_text()
@@ -73,10 +76,10 @@ with sync_playwright() as p:
        and "Ferma col solo modello locale" not in page and P.pg.locator('[data-go="detector"]').count() >= 1, page[-900:])
     P.shot(os.path.join(out, "local_model_ai.png"))
     ok("1.125: «False alarms it learned»: none yet, what teaches it", P.pg.locator('[data-false-alarms="0"]').count() == 1
-       and "Falso allarme" in P.pg.locator(".set-learned").inner_text() and P.pg.locator(".set-learned button").count() == 0, P.pg.locator(".set-learned").inner_text())
+       and "Falso allarme" in P.pg.locator("[data-false-alarms]").inner_text() and P.pg.locator(learned_group + " button:not(.help-btn)").count() == 0, P.pg.locator(learned_group).inner_text())
     P.pg.locator("[data-local-test]").click()
     P.settle(800)
-    ok("1.124: «Try the local model now» on the AI monitor page: its score, its verdict, the views", "62,5%" in P.pg.locator("[data-local-try]").inner_text()
+    ok("1.124: «Try the local model now» on its page: its score, its verdict, the views", "62,5%" in P.pg.locator("[data-local-try]").inner_text()
        and "in dubbio" in P.pg.locator("[data-local-try]").inner_text() and "sul pezzo" in P.pg.locator("[data-local-try]").inner_text(), P.pg.locator(".monitor-try").inner_text())
     P.pg.locator('[data-go="detector"]').last.click()
     P.settle(1000)
@@ -105,7 +108,7 @@ with sync_playwright() as p:
     P.close()
 
     personal = {"enabled": False, "trained": False, "training": False, "error": "", "imported": [], "have": {"failed": 2, "fine": 8}, "needed": {"failed": 5, "fine": 20}}
-    P = open_page(b, "ai", local_model=dict(model, personal=personal))
+    P = open_page(b, "localmodel", local_model=dict(model, personal=personal))
     switch = P.pg.locator('.set-switch:has-text("Impara dalle stampe di questa stampante")')
     ok("the personal layer: off at first, only its switch", switch.count() == 1 and P.pg.locator("[data-personal]").count() == 0
        and P.pg.locator("[data-personal-train]").count() == 0, P.pg.locator(".drawer__body").inner_text()[-800:])
@@ -146,14 +149,14 @@ with sync_playwright() as p:
     P = open_page(b, "ai", local_model=model)
     page = P.pg.locator(".drawer__body").inner_text()
     ok("1.207.0: the Raspberry asks the online AI when in doubt: its service and keys shown", P.pg.locator(ask_online).get_attribute("aria-checked") == "true"
-       and P.pg.locator("[data-ai-ready]").count() == 1 and "Il modello locale filtra gli allarmi" in page and "Fiducia minima dell'IA" in page, page[-1500:])
+       and P.pg.locator("[data-ai-ready]").count() == 1 and "Fiducia minima dell'IA" in page, page[-1500:])
     P.pg.locator(ask_online).click()
     P.settle(1200)
     page = P.pg.locator(".drawer__body").inner_text()
     ok("... switched off: saved (ai_online off), the service, its keys and what is about the online AI hidden",
        any(c.get("ai_online") is False for c in state()["brain_cfg_log"]) and P.pg.locator("[data-ai-ready]").count() == 0
-       and "Il modello locale filtra gli allarmi" not in page and "Fiducia minima dell'IA" not in page and P.pg.locator('[data-confidence="local"]').count() == 1
-       and P.pg.locator("[data-judge]").count() == 0 and "Usa il modello locale" in page, page[-1500:])
+       and "Fiducia minima dell'IA" not in page and P.pg.locator('[data-confidence="local"]').count() == 1
+       and P.pg.locator("[data-judge]").count() == 0, page[-1500:])
     P.shot(os.path.join(out, "local_only.png"))
     P.close()
     P = open_page(b, "ai")   # no local model installed
@@ -164,13 +167,13 @@ with sync_playwright() as p:
        and "set-group__note--warn" in judge.get_attribute("class") and "non può giudicare nulla" in judge.inner_text(), P.pg.locator(".drawer__body").inner_text()[:900])
     P.close()
 
-    P = open_page(b, "ai", local_model=dict(model, personal=dict(personal, enabled=True, trained=True, examples=31, failed=9, fine=22, measured=None)))
+    P = open_page(b, "localmodel", local_model=dict(model, personal=dict(personal, enabled=True, trained=True, examples=31, failed=9, fine=22, measured=None)))
     P.pg.locator('.set-switch:has-text("Impara dalle stampe di questa stampante")').click()
     P.settle(1200)
     ok("1.201.10: learned from too few prints to measure: it says so instead of a number", "non misurato" in P.pg.locator("[data-personal]").inner_text(), P.pg.locator("[data-personal]").inner_text())
     P.close()
 
-    P = open_page(b, "ai", 320, 700, local_model=dict(model, personal=dict(personal, enabled=True, trained=True, examples=31, failed=9, fine=22,
+    P = open_page(b, "localmodel", 320, 700, local_model=dict(model, personal=dict(personal, enabled=True, trained=True, examples=31, failed=9, fine=22,
                                                                                           imported=[{"origin": "a", "printer": "a-printer-with-a-very-long-name", "pictures": 12}])))
     P.pg.locator('.set-switch:has-text("Impara dalle stampe di questa stampante")').click()
     P.settle(1200)
@@ -179,13 +182,13 @@ with sync_playwright() as p:
     P.close()
 
     # --- 1.125: the false alarms it learned, and «Forget»
-    P = open_page(b, "ai", local_model=model, false_alarms={"person": 3, "online": 1})
-    learned = P.pg.locator(".set-learned")
+    P = open_page(b, "localmodel", local_model=model, false_alarms={"person": 3, "online": 1})
+    learned = P.pg.locator(learned_group)
     ok("1.125: it says how many it learned (yours, the online AI's) and that they are kept apart from the recordings",
        "3 segnati da te" in learned.inner_text() and "1 giudicati a posto" in learned.inner_text() and "a parte" in learned.inner_text(), learned.inner_text())
     learned.locator("button").click()
     P.settle(300)
-    ok("... «Forget» asks first", P.pg.locator(".set-learned .set-confirm").count() == 1 and state().get("false_alarms_forgotten") is None)
+    ok("... «Forget» asks first", P.pg.locator(learned_group + " .set-confirm").count() == 1 and state().get("false_alarms_forgotten") is None)
     P.pg.locator("[data-forget-false]").click()
     ok("... confirmed: forgotten", wait_until(lambda: state().get("false_alarms_forgotten") == 1 and P.pg.locator('[data-false-alarms="0"]').count() == 1), state().get("false_alarms_forgotten"))
     P.shot(os.path.join(out, "false_alarms.png"))
@@ -195,7 +198,58 @@ with sync_playwright() as p:
     P = open_page(b, "ai", calibrated=True, brain_cfg={"machine_masks": False, "expected_zone": True})
     line = P.pg.locator("[data-looking]")
     ok("1.201.3: the whole bed with the masks off: the AI page says so, not that the calibration is unused",
-       line.get_attribute("data-looking") == "zone" and line.inner_text().startswith("Tutto il piatto") and "non sono esclusi" in line.inner_text(), line.inner_text())
+       line.get_attribute("data-looking") == "zone" and line.inner_text().startswith("OpenCV guarda tutto il piatto") and "non sono esclusi" in line.inner_text(), line.inner_text())
+    P.close()
+
+    # --- 1.208.0: the menus say what is true with the settings chosen
+    no_key = dict(ai_key_ok=False)
+    look = lambda page: page.pg.locator("[data-second-look]")
+    P = open_page(b, "ai", local_model=model)
+    row = P.pg.locator('.set-entry[data-page="localmodel"]')
+    ok("1.208.0: the local model has a page of its own; its row says which one is in use and its last look", row.count() == 1 and "il modello di KlippEye" in row.inner_text() and "87%" in row.inner_text()
+       and P.pg.locator("[data-local-model]").count() == 0, row.inner_text() if row.count() else "")
+    ok("... «When it sees a problem»: with the online AI, its second look; 120 s between two checks", look(P).get_attribute("data-second-look") == "online" and "guarda di nuovo" in look(P).inner_text()
+       and "almeno 120 s" in P.pg.locator(".drawer__body").inner_text(), look(P).inner_text())
+    P.pg.locator(ask_online).click()
+    ok("... with the local model alone: three sure looks, never more than a pause; 90 s between two checks", wait_until(lambda: look(P).get_attribute("data-second-look") == "local")
+       and "mai oltre la pausa" in look(P).inner_text() and "guarda di nuovo" not in look(P).inner_text() and "almeno 90 s" in P.pg.locator(".drawer__body").inner_text(), look(P).inner_text())
+    row.click()
+    P.settle(1000)
+    ok("... «The local model filters OpenCV's alarms» is not offered while nobody online is asked", P.pg.locator('.set-switch:has-text("Usa il modello locale")').count() == 1
+       and P.pg.locator('.set-switch:has-text("filtra gli allarmi")').count() == 0)
+    P.close()
+    P = open_page(b, "localmodel", local_model=model)
+    ok("... it is while the Raspberry may ask the online AI", P.pg.locator('.set-switch:has-text("Il modello locale filtra gli allarmi di OpenCV")').count() == 1)
+    P.pg.locator(".drawer__help").click()
+    P.settle(500)
+    ok("... and its «?» opens the guide's part about the local model", P.pg.locator('[data-help-open="localmodel"] .help-section').count() == 1 and "OpenCV" in P.pg.locator(".help-sheet").inner_text(), P.pg.locator(".help-sheet").count())
+    P.close()
+    P = open_page(b, "localmodel", local_model={**model, "last": {"checks": 0}})
+    ok("... a model that has not looked yet: no counts, and no «0» on its own", "0" not in P.pg.locator(".drawer__body").inner_text().split("\n"), P.pg.locator(".drawer__body").inner_text()[:600])
+    P.close()
+    P = open_page(b, "ai", **no_key)
+    ok("1.208.0: no key and no local model: the warning that nothing can judge, and no sentence about who judges", wait_until(lambda: P.pg.locator('[data-judge="nobody"]').count() == 1)
+       and look(P).get_attribute("data-second-look") == "nobody" and "sorveglia solo il Raspberry" not in P.pg.locator(".drawer__body").inner_text(), P.pg.locator(".drawer__body").inner_text()[:1500])
+    P.pg.locator('[role="radio"]', has_text="L'IA online").first.click()
+    P.settle(1000)
+    ok("... the same with the online AI chosen to watch", P.pg.locator('[data-judge="nobody"]').count() == 1)
+    P.close()
+    P = open_page(b, "ai", local_model=model, **no_key)
+    ok("... no key but a local model: it judges alone, no warning", wait_until(lambda: look(P).get_attribute("data-second-look") == "local") and P.pg.locator("[data-judge]").count() == 0)
+    group = P.pg.locator(".set-group", has=P.pg.locator("[data-looking]"))
+    group.locator(".help-btn").first.click()
+    P.pg.wait_for_selector(".help-sheet")
+    P.settle(500)
+    ok("1.208.0: the «?» of «How the Raspberry looks at the print» opens the part about OpenCV and the local model", P.pg.locator('.help-sheet [data-help-section="thresholds"].is-highlight').count() == 1, P.pg.locator(".help-sheet").inner_text()[:300])
+    P.close()
+    P = open_page(b, "ai", local_model=model, brain_cfg={"enabled": False, "record": True})
+    P.pg.click('.set-entry[data-page="recordings"]')
+    P.settle(1000)
+    ok("1.208.0: recording on with the monitor off: the page says that nothing is recorded", P.pg.locator("[data-monitor-off]").count() == 1)
+    for _ in range(2):
+        P.pg.click('.drawer button[aria-label="Indietro"]')
+        P.settle(600)
+    ok("... and the row «AI monitor» of the menu says it is off", P.pg.locator('.set-entry[data-page="ai"] .set-entry__meta').inner_text() == "spento", P.pg.locator('.set-entry[data-page="ai"]').inner_text())
     P.close()
     b.close()
 

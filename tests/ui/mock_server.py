@@ -1433,15 +1433,14 @@ def machine_update(action):
     if release: S["pending_release"] = release   # done, but the backend still runs the old code
     return jsonify(result="ok")
 
-BRAIN_GROUPS, BRAIN_SPEC, BRAIN_COERCE = None, None, None
+BRAIN_SPEC, BRAIN_COERCE = None, None
 def load_brain_spec():
     """The thresholds exactly as the real backend declares them (and its own validation), read from its source."""
-    global BRAIN_GROUPS, BRAIN_SPEC, BRAIN_COERCE
+    global BRAIN_SPEC, BRAIN_COERCE
     path = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", "backend", "monitor_config.py")
     tree = ast.parse(open(path, encoding="utf-8").read())
     for node in tree.body:
         if isinstance(node, ast.Assign) and isinstance(node.targets[0], ast.Name):
-            if node.targets[0].id == "CONFIG_GROUPS": BRAIN_GROUPS = ast.literal_eval(node.value)
             if node.targets[0].id == "CONFIG_SPEC": BRAIN_SPEC = ast.literal_eval(node.value)
         if isinstance(node, ast.FunctionDef) and node.name == "coerce_config_value":
             ns = {"math": math, "re": re}
@@ -1751,7 +1750,7 @@ def app_apk_file():
 @app.route("/api/backend/config", methods=["GET", "POST"])
 def api_brain_config():
     if request.method == "GET":
-        return brain_cfg_reply(defaults={spec["key"]: spec["default"] for spec in BRAIN_SPEC}, groups=BRAIN_GROUPS,
+        return brain_cfg_reply(defaults={spec["key"]: spec["default"] for spec in BRAIN_SPEC},
                                spec=[{k: v for k, v in spec.items() if k != "pattern"} for spec in BRAIN_SPEC], path="/home/pi/printer_data/klippeye/brain.json",
                                running=S["brain_running"], has_cv2=S["brain_has_cv2"])
     if S["brain_cfg_fail"]:

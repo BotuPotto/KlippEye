@@ -17,8 +17,8 @@ defaults = j["defaults"]
 check("the usual values = those of Brain V18", defaults["sensitivity"] == 35 and defaults["score_threshold"] == 2.5 and defaults["trigger_count"] == 3
       and defaults["check_interval"] == 3 and defaults["cooldown"] == 90 and defaults["ai_cooldown"] == 120 and defaults["warmup_seconds"] == 90
       and defaults["min_progress"] == 2 and defaults["hotend_tolerance"] == 8 and defaults["border"] == 25 and defaults["roi"] == [20, 20, 60, 60], defaults)
-check("the answer carries spec, groups and api", j["api"] == 2 and len(j["spec"]) == len(j["defaults"]) and len(j["groups"]) >= 5)
-check("every spec entry has a label and an existing group", all(s["label"] and s["group"] in [g["id"] for g in j["groups"]] for s in j["spec"]))
+check("the answer carries spec and api", j["api"] == 2 and len(j["spec"]) == len(j["defaults"]))
+check("every spec entry has a label and a group", all(s["label"] and s["group"] for s in j["spec"]))
 check("numeric entries give minimum, maximum and unit", all(("min" in s and "max" in s) for s in j["spec"] if s["type"] in ("int", "float")))
 check("the internal pattern does not leak into the spec", all("pattern" not in s for s in j["spec"]))
 check("enabled=false read from monitor.json: the detector does not start", b.monitor.detector.running is False and j["values"]["enabled"] is False)

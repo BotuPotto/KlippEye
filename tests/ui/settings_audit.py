@@ -21,9 +21,9 @@ mock = Mock(args.html, args.port)
 import atexit; atexit.register(mock.stop)
 
 # the pages of the menu, and those inside another page (opened by their row)
-PAGES = ["printers", "functions", "macros", "motion", "materials", "camera", "ai", "camcal", "detector", "recordings",
+PAGES = ["printers", "functions", "macros", "motion", "materials", "camera", "ai", "camcal", "detector", "localmodel", "recordings",
          "notifications", "appearance", "language", "network", "access", "homeauto", "software"]
-INSIDE_AI = ("camcal", "detector", "recordings")
+INSIDE_AI = ("camcal", "detector", "localmodel", "recordings")
 
 # runs in the page: every problem found in the open settings panel, as {kind, text, detail}
 AUDIT_JS = r"""

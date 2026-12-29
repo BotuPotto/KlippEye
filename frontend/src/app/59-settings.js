@@ -120,12 +120,6 @@ function SyncLine({ sync }) {
 function settingsSummary(page, settings, backendState) {
   const { camera, network, zOffset, notifications } = settings;
   switch (page) {
-    case "detector":
-      return detectorSummary(backendState.version);
-    case "recordings":
-      return recordingsSummary(backendState.recordings);
-    case "camcal":
-      return cameraCalibrationSummary(backendState.camcal);
     case "access":
       return accessSummary(backendState.access);
     case "homeauto": {
@@ -159,7 +153,7 @@ function settingsSummary(page, settings, backendState) {
     case "notifications":
       return tx("{count} of {total} on", { count: shownNotificationKinds().filter((kind) => notifications[kind.id]).length, total: shownNotificationKinds().length });
     default:
-      return aiMonitorSummary(settings);
+      return aiMonitorSummary(settings, backendState.monitor);
   }
 }
 
@@ -202,6 +196,7 @@ const PAGES_INSIDE = [
 const AI_SUBPAGES = [
   { id: "camcal", title: tx("Camera calibration"), icon: Icons.Probe },
   { id: "detector", title: tx("Monitor thresholds"), icon: Icons.Sliders },
+  { id: "localmodel", title: tx("Local model"), icon: Icons.Chip },
   { id: "recordings", title: tx("Recordings"), icon: Icons.Image },
 ];
 /** 1.59: the pages inside "Camera" (and one page for each webcam of Moonraker, "webcam:<uid>"). */
@@ -233,6 +228,7 @@ const SETTINGS_WORDS = () => ({
   software: tx("update, version, Klipper, Moonraker, app, Android, restart"),
   camcal: tx("calibration, bed corners, camera position"),
   detector: tx("thresholds, sensitivity, false alarms, motion"),
+  localmodel: tx("local model, learning, examples, false alarms, spaghetti"),
   recordings: tx("recordings, history, alarms, labels, measure"),
   "camera-timelapse": tx("timelapse, video, frames, render"),
 });
@@ -307,7 +303,7 @@ function SettingsHome({ menu }) {
   const shown = (entry) => !entry.component || (components && components.has(entry.component));
   const mqtt = useSyncExternalStore(mqttStore.subscribe, mqttStore.snapshot);
   useEffect(() => void mqttStore.refresh(), []); // the broker may have dropped since that page was open
-  const backendState = { mqtt, version: useBackendVersion(true), update: useProgramUpdate(true), app: useAppRelease(true), access: useAccessStatus(true)[0], recordings: useBackendJson("/api/recordings", true, BACKEND_POLL_MS), camcal: useBackendJson("/api/camera/calibration", true, BACKEND_POLL_MS) };
+  const backendState = { mqtt, version: useBackendVersion(true), update: useProgramUpdate(true), app: useAppRelease(true), access: useAccessStatus(true)[0], monitor: useBackendJson("/api/backend/config", true, BACKEND_POLL_MS) };
   return h(
     React.Fragment,
     null,
@@ -410,6 +406,7 @@ function SettingsDrawer({ menu, updates, printing, lockReason, homedAxes, busy, 
   else if (page === "notifications") body = h(NotificationsPage, { active: true });
   else if (page === "ai") body = h(AiPage, { active: true, menu });
   else if (page === "detector") body = h(DetectorPage, { active: true });
+  else if (page === "localmodel") body = h(LocalModelPage, { active: true, menu });
   else if (page === "recordings") body = h(RecordingsPage, { active: true });
   else if (page === "camcal") body = h(CameraCalibrationPage, { active: true });
   else if (page === "access") body = h(AccessPage, { active: true });

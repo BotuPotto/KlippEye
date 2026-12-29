@@ -1,8 +1,8 @@
 """
 KlippEye - the settings of the AI monitor: what each one is (CONFIG_SPEC) and the file that keeps them (MonitorConfig).
 
-Moved out of klippeye_backend.py (1.198.23). CONFIG_SPEC and CONFIG_GROUPS hold literals only: the browser tests' mock
-server (tests/ui/mock_server.py) and frontend/tools/i18n.py read them from this file as plain data.
+Moved out of klippeye_backend.py (1.198.23). CONFIG_SPEC holds literals only: the browser tests' mock server
+(tests/ui/mock_server.py) and frontend/tools/i18n.py read it from this file as plain data.
 """
 import copy
 import json
@@ -18,23 +18,6 @@ from atomic import write_json_atomic
 # The thresholds of the AI monitor. The backend is the only source of the limits: the dashboard draws the menu from this
 # list (labels, units, minimums and maximums), so a new threshold appears in the menu without touching the dashboard.
 # Labels and help texts are in English; the dashboard shows them in its own language (frontend/src/i18n/*.json).
-CONFIG_GROUPS = [
-    {"id": "monitor", "title": "Monitor", "note": ""},
-    {"id": "rilevamento", "title": "Motion detection",
-     "note": "Every few seconds the KlippEye service compares the camera picture with the earlier ones: if enough of it changes, and it happens several times, it asks the AI to look at the picture. With the camera calibrated it looks at the whole bed outside the parts; without, only at the outer band of a rectangle."},
-    {"id": "filtro", "title": "False alarms",
-     "note": "The filter compares the current picture with a «background» made of several pictures of the last minutes (the passing toolhead is not part of it) and counts only the changes that stay for several checks in a row. It also ignores light changes."},
-    {"id": "area", "title": "Watched area", "note": "The rectangle where the KlippEye service looks for suspicious movement. By default it is the central 60% of the picture. With the camera calibrated and the objects of the print known, the whole bed is watched instead (False alarms → Watch the whole bed)."},
-    {"id": "tempi", "title": "Pauses and usage", "note": "The AI analysis uses an online service: these pauses avoid calling it too often."},
-    {"id": "avvio", "title": "When it starts checking",
-     "note": "During heating, mesh or purge the real print has not started yet: the monitor waits."},
-    {"id": "ia", "title": "AI model", "note": ""},
-    {"id": "local", "title": "Local model",
-     "note": "A small image model that runs on the Raspberry itself (no internet, no cost) and rates how likely each picture shows a failed print: the whole picture, or the bed and, closer, the part when the camera is calibrated, and closer the places where OpenCV saw a change. It looks by itself every few seconds and judges the alarms of the motion detection: the online AI is asked when it is sure or in doubt. Without a model installed these settings have no effect."},
-    {"id": "recording", "title": "Recording",
-     "note": "While a print runs the KlippEye service keeps the pictures the monitor looked at (small, about 30 KB each) with layer, position and score, so that the monitor can be measured afterwards. The oldest prints are deleted when the space is full."},
-]
-
 LOCAL_DOUBT_DEFAULT, LOCAL_SURE_DEFAULT = 35, 80   # the local model's levels by default (1.130: or its own, see model_levels)
 # (CONFIG_SPEC below repeats the numbers: it is read as plain data by the tests' mock server)
 
@@ -59,11 +42,11 @@ CONFIG_SPEC = [
     {"key": "persistent_filter", "type": "bool", "default": True, "group": "filtro", "label": "Ignore passing movements (recommended)",
      "help": "On: only what changes and stays counts (spaghetti, part come off); the passing toolhead, shadows and light changes do not trigger the alarm. Off: the older detection (a movement at the edges is enough)."},
     {"key": "machine_masks", "type": "bool", "default": True, "group": "filtro", "label": "Leave out the toolhead and the gantry",
-     "help": "With a good camera calibration (Settings → Camera calibration) the monitor knows where the toolhead and the gantry are at every check and does not look there. Without a calibration, or when the camera has moved, it has no effect."},
+     "help": "With a good camera calibration OpenCV knows where the toolhead and the gantry are at every check and does not look there. Without a calibration, or when the camera has moved, it has no effect."},
     {"key": "expected_zone", "type": "bool", "default": True, "group": "filtro", "label": "Watch the whole bed, except where the parts are",
-     "help": "With a good camera calibration the monitor knows where the objects of the print are (from Klipper's exclude_object or from the G-code) and watches the whole bed around them, not only the edges of the watched area: plastic that appears where no part should be counts. Without a calibration it has no effect."},
+     "help": "With a good camera calibration OpenCV knows where the objects of the print are (from Klipper's exclude_object or from the G-code) and watches the whole bed around them, not only the edges of a rectangle: plastic that appears where no part should be counts. Without a calibration it has no effect."},
     {"key": "inside_parts", "type": "bool", "default": True, "group": "filtro", "label": "Watch the parts too, below the layer being printed",
-     "help": "With the whole bed watched: what is already printed does not change any more, so a string or spaghetti in front of a part (inside its outline) counts too. Only the layers being printed now are left out. Off: the parts are not looked at, as before 1.70."},
+     "help": "With the whole bed watched: what is already printed does not change any more, so a string or spaghetti in front of a part (inside its outline) counts too. Only the layers being printed now are left out. Off: the parts are not looked at."},
     {"key": "persist_checks", "type": "int", "default": 3, "min": 2, "max": 6, "step": 1, "unit": "", "group": "filtro",
      "label": "Checks in a row the change must stay for",
      "help": "Higher = fewer false alarms but a problem is noticed a few seconds later (checks × interval)."},
@@ -82,20 +65,20 @@ CONFIG_SPEC = [
      "label": "Minimum AI confidence to report a problem",
      "help": "The online AI says how likely the print is failing: from this value on it is a problem. Higher = fewer false alarms, but a real failure may be let through. 0 = the value measured for each kind of service."},
     {"key": "ai_online", "type": "bool", "default": True, "group": "ia", "label": "Ask the online AI when in doubt",
-     "help": "On: a picture goes to the online AI only when the Raspberry sees something odd, and the AI decides. Off: no picture goes to an online AI and the local model judges alone: after three sure looks in a row it proposes a pause."},
+     "help": "On: a picture goes to the online AI only when the Raspberry sees something odd, and the AI decides. Off: no picture goes to an online AI and the local model judges alone: three sure looks in a row are a problem."},
     {"key": "local_enabled", "type": "bool", "default": True, "group": "local", "label": "Use the local model",
-     "help": "Off: the monitor works as without it (the motion detection alone decides when to ask the online AI)."},
-    {"key": "local_filter", "type": "bool", "default": True, "group": "local", "label": "The local model filters the alarms",
-     "help": "An alarm of the motion detection goes to the online AI only when the local model rates the picture at least «In doubt from»: fewer calls and fewer false alarms. Off: every alarm goes to the online AI, with the local model's opinion."},
+     "help": "Off: OpenCV alone decides when to ask the online AI. With no online AI to ask, nobody judges the print."},
+    {"key": "local_filter", "type": "bool", "default": True, "group": "local", "label": "The local model filters OpenCV's alarms",
+     "help": "An alarm of OpenCV goes to the online AI only when the local model rates the picture at least «In doubt from»: fewer calls and fewer false alarms. Off: every alarm goes to the online AI, with the local model's opinion."},
     {"key": "local_every", "type": "int", "default": 15, "min": 5, "max": 120, "step": 5, "unit": "s", "group": "local",
      "label": "How often the local model looks by itself",
      "help": "Besides every change OpenCV sees, which it looks at at once. Each look takes a fraction of a second of the Raspberry."},
     {"key": "local_doubt", "type": "int", "default": 35, "min": 5, "max": 95, "step": 5, "unit": "%", "group": "local",
      "label": "In doubt from",
-     "help": "From this rating the local model has a doubt: an alarm of the motion detection goes to the online AI, three doubtful looks in a row ask it too, and for a minute OpenCV raises an alarm sooner. In the first five minutes of the print the doubtful looks alone do not ask it."},
+     "help": "From this rating the local model has a doubt: an alarm of OpenCV goes to the online AI, three doubtful looks in a row ask it too, and for a minute OpenCV raises an alarm sooner. In the first five minutes of the print the doubtful looks alone do not ask it."},
     {"key": "local_sure", "type": "int", "default": 80, "min": 10, "max": 99, "step": 1, "unit": "%", "group": "local",
      "label": "Sure from",
-     "help": "From this rating the local model is sure there is a failure: two sure looks in a row ask the online AI at once, even without an alarm of the motion detection. In the first five minutes of the print it waits for three: the bed is still almost empty."},
+     "help": "From this rating the local model is sure there is a failure: two sure looks in a row ask the online AI at once, even without an alarm of OpenCV (three in the first five minutes of the print: the bed is still almost empty). With no online AI to ask, three sure looks in a row are a problem."},
     {"key": "personal_learning", "type": "bool", "default": False, "group": "local", "label": "Learn from this printer's prints",
      "help": "The local model also learns from your answers to «How did the print go?» and from the labelled recordings: a small layer of its own, trained on the Raspberry in a few seconds after each answer. The pictures stay on this printer."},
     {"key": "roi", "type": "area", "default": [20, 20, 60, 60], "group": "area", "label": "Watched area",
@@ -116,12 +99,12 @@ CONFIG_SPEC = [
      "label": "Maximum nozzle deviation",
      "help": "If the nozzle is further than this from its target temperature, the real print has not started yet."},
     {"key": "record", "type": "bool", "default": False, "group": "recording", "label": "Record the prints",
-     "help": "Keeps the monitor's pictures of every print in the data folder: with them you mark the alarms and measure how many are false (Settings → Recordings)."},
+     "help": "Keeps the monitor's pictures of every print in the data folder: with them you mark the alarms and measure how many are false."},
     {"key": "record_max_mb", "type": "int", "default": 2000, "min": 200, "max": 50000, "step": 100, "unit": "MB", "group": "recording",
      "label": "Space for the recordings",
      "help": "A four-hour print takes about 150 MB. Over this limit the oldest prints are deleted; with less than 1 GB free on the disk nothing is recorded."},
     {"key": "print_review", "type": "bool", "default": True, "group": "recording", "label": "Ask how each print went",
-     "help": "When a print ends the dashboard asks whether it went fine or had a problem (which, and from when). It keeps a few small pictures of each print: the answers teach the AI monitor what a failure looks like on this printer."},
+     "help": "When a print ends the dashboard asks whether it went fine or had a problem (which, and from when). It keeps a few small pictures of each print: with «Learn from this printer's prints» on, the answers teach the local model what a failure looks like here."},
 ]
 SPEC_BY_KEY = {spec["key"]: spec for spec in CONFIG_SPEC}
 
