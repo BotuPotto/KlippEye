@@ -475,9 +475,9 @@ function ConfigMoveSheet({ manager }) {
         h("div", { className: "dialog-head cfg-pick__head" }, h("div", { className: "dialog-head__icon" }, h(Icons.Move)), h("div", null, h("div", { className: "dialog-title" }, tx("Move to…")), h("div", { className: "dialog-sub cfg-pick__item" }, breakableName(item.name)))),
         h("div", { className: "oui-label" }, tx("Destination")),
         h("div", { className: "cfg-pick__path oui-mono" }, showPath(browse)),
-        isCriticalConfigFile(item) && h("div", { className: "oui-tile oui-tile--warn cfg-warning" }, CRITICAL_WARNING),
       ),
-      h("div", { className: "cfg-pick__body" }, body, listing.entries && !listing.error && subfolders.length === 0 && h("div", { className: "oui-notice" }, tx("No subfolders"))),
+      // 1.208.6: the warning scrolls with the folders: above them it pushed the buttons out of a small phone
+      h("div", { className: "cfg-pick__body" }, isCriticalConfigFile(item) && h("div", { className: "oui-tile oui-tile--warn cfg-warning" }, CRITICAL_WARNING), body, listing.entries && !listing.error && subfolders.length === 0 && h("div", { className: "oui-notice" }, tx("No subfolders"))),
       h("div", { className: "cfg-pick__hint" }, hint),
       h(
         "div",

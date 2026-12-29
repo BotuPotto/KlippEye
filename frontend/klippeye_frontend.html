@@ -2787,7 +2787,7 @@ button.drv-row:disabled { opacity: 0.55; }
 .exclude-map__object.is-current { fill: rgba(var(--oui-blue-rgb), 0.45); stroke: var(--oui-blue); }
 .exclude-map__object.is-chosen { fill: rgba(var(--oui-danger-rgb), 0.55); stroke: var(--oui-danger); stroke-width: 2.5; }
 .exclude-map__object.is-excluded { fill: color-mix(in srgb, var(--oui-text-3) 25%, transparent); stroke: var(--oui-text-3); stroke-dasharray: 4 3; cursor: default; }
-.exclude-list { display: flex; flex-direction: column; gap: 6px; max-height: 26vh; overflow-y: auto; }
+.exclude-list { display: flex; flex-direction: column; gap: 6px; margin-bottom: 14px; max-height: 26vh; overflow-y: auto; }
 .exclude-list__row { display: flex; align-items: center; justify-content: space-between; gap: 10px; min-height: 44px; padding: 8px 12px; border: 0; border-radius: 12px; background: var(--oui-surface-2); color: inherit; font: inherit; text-align: left; cursor: pointer; }
 .exclude-list__row { --pill: transparent; --pill-ring: inset 0 0 0 2px var(--oui-danger); } /* the ring of the chosen one (22-motion.css) */
 .exclude-list__row:disabled { opacity: 0.55; cursor: default; }
@@ -3079,11 +3079,10 @@ button.drv-row:disabled { opacity: 0.55; }
 .files-search:focus-within { box-shadow: inset 0 0 0 2px var(--oui-accent); }
 .files-sort__btn { display: flex; flex: 1; align-items: center; gap: 10px; min-width: 0; min-height: 40px; padding: 0; border: 0; background: transparent; color: inherit; text-align: left; cursor: pointer; }
 .sheet-overlay--details { --sheet-width: 480px; --sheet-max-height: 90vh; }
-.file-details__title { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .file-details__body { flex: 1; min-height: 0; padding: 0 22px 10px; overflow-y: auto; overscroll-behavior: contain; }
 .file-details__thumb { display: grid; place-items: center; height: 170px; margin-bottom: 14px; border-radius: var(--oui-r-tile); overflow: hidden; }
 .file-details__thumb .file-thumb { max-height: 160px; object-fit: contain; }
-.file-details__list { display: grid; grid-template-columns: auto 1fr; gap: 0; margin: 0; }
+.file-details__list { display: grid; grid-template-columns: fit-content(55%) 1fr; gap: 0; margin: 0; } /* 1.208.6: a long label no longer takes the width of the values */
 .file-details__list dt,
 .file-details__list dd { margin: 0; padding: 9px 0; border-top: 1px solid var(--oui-stroke); font-size: 14px; }
 .file-details__list dt { padding-right: 16px; color: var(--oui-text-2); }
@@ -3512,7 +3511,7 @@ button.drv-row:disabled { opacity: 0.55; }
 .spool-offline { font-size: 13px; line-height: 1.4; }
 
 .spool-facts { display: flex; flex: 1; flex-direction: column; gap: 4px; min-width: 0; }
-.spool-facts__name { overflow: hidden; font-size: 15px; font-weight: 600; text-overflow: ellipsis; white-space: nowrap; }
+.spool-facts__name { font-size: 15px; font-weight: 600; overflow-wrap: anywhere; }
 .spool-facts__id { margin-left: 6px; font-size: 12px; font-weight: 500; color: var(--oui-text-3); }
 .spool-facts__meta { font-size: 12px; color: var(--oui-text-3); }
 .spool-facts__left { font-size: 13px; color: var(--oui-text-2); font-variant-numeric: tabular-nums; }
@@ -3824,7 +3823,7 @@ button.drv-row:disabled { opacity: 0.55; }
 .cfg-pick__head { margin-bottom: 14px; }
 .cfg-pick__item { overflow-wrap: anywhere; }
 .cfg-pick__path { margin-top: 4px; font-size: 14px; color: var(--oui-accent-text); overflow-wrap: anywhere; }
-.cfg-pick__body { flex: 1; min-height: 180px; padding: 0 14px; overflow-y: auto; overscroll-behavior: contain; -webkit-overflow-scrolling: touch; }
+.cfg-pick__body { flex: 1; min-height: 120px; padding: 0 14px; overflow-y: auto; overscroll-behavior: contain; -webkit-overflow-scrolling: touch; }
 .cfg-pick__hint { flex-shrink: 0; min-height: 18px; padding: 10px 22px 0; font-size: 12px; color: var(--oui-text-3); }
 .cfg-pick {
   width: 100%;
@@ -4092,7 +4091,7 @@ button.drv-row:disabled { opacity: 0.55; }
 .ai-status { max-width: 100%; margin-bottom: 14px; padding: 6px 12px; white-space: normal; line-height: 1.3; }
 .ai-dot--pulse { animation: oui-pulse var(--oui-loop-pulse) ease-in-out infinite; }
 .monitor-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; margin-bottom: 14px; }
-.monitor-tile[data-tile="status"] .ai-metric { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; } /* 1.188.1: the whole line on one line */
+.monitor-tile[data-tile="status"] .ai-metric { hyphens: auto; overflow-wrap: anywhere; } /* 1.208.6: whole: on a phone nothing showed what the dots hid */
 .monitor-tile { padding: 12px; min-width: 0; }
 .ai-metric { margin-top: 4px; font-size: 15px; font-weight: 600; font-variant-numeric: tabular-nums; overflow-wrap: break-word; }
 
@@ -4468,7 +4467,7 @@ button.ai-header-badge { cursor: pointer; font: inherit; color: inherit; }
 
 /* ---- image viewer ---- */
 .viewer-bar { height: auto; }
-.viewer-title { flex: 1; min-width: 0; overflow: hidden; font-size: 15px; font-weight: 600; text-overflow: ellipsis; white-space: nowrap; }
+.viewer-title { display: -webkit-box; flex: 1; min-width: 0; overflow: hidden; -webkit-box-orient: vertical; -webkit-line-clamp: 3; font-size: 15px; font-weight: 600; line-height: 1.2; overflow-wrap: anywhere; }
 .viewer-stage { display: flex; flex: 1; align-items: center; justify-content: center; margin: 0 12px; padding: 16px; overflow: auto; background: var(--oui-inset); border-radius: var(--oui-r-tile); }
 .viewer-stage img { max-width: 100%; max-height: 100%; object-fit: contain; background: var(--oui-surface); border-radius: var(--oui-r-field); }
 .viewer-footer { flex-wrap: wrap; justify-content: space-between; }
@@ -4698,7 +4697,7 @@ button.ai-header-badge { cursor: pointer; font: inherit; color: inherit; }
 .macro-group-edit { display: flex; flex-direction: column; gap: 10px; padding: 14px; border-radius: var(--oui-r-card); background: var(--oui-surface); box-shadow: inset 4px 0 0 var(--macro-tint); }
 .macro-group-edit__head { display: flex; align-items: center; gap: 8px; }
 .macro-group-edit__swatch { flex: none; width: 12px; height: 12px; border-radius: 50%; background: var(--macro-tint); }
-.macro-group-edit__title { flex: 1; min-width: 0; margin: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.macro-group-edit__title { flex: 1; min-width: 0; margin: 0; overflow-wrap: anywhere; }
 .macro-group-edit__label { margin-top: 4px; }
 .macro-group-edit__empty { margin: 0; }
 .macro-group-edit__row { gap: 6px; }
@@ -12259,7 +12258,7 @@ function usePrinterFunctions() {
    ========================================================================== */
 
 /** Written by build.py from the VERSION file of the release; stays as it is when the page is built by hand. */
-const DASHBOARD_RELEASE = "1.208.5";
+const DASHBOARD_RELEASE = "1.208.6";
 const dashboardRelease = () => (DASHBOARD_RELEASE.startsWith("__") ? "development" : DASHBOARD_RELEASE);
 
 /** The interface level this page needs from the backend (the backend says its own in /api/version). */
@@ -22200,7 +22199,7 @@ function ExcludeObjectDialog({ status, onClose }) {
               "data-object-row": object.name,
               onClick: () => setChosen(object.name),
             },
-            h("span", { className: "exclude-list__name" }, object.name),
+            h("span", { className: "exclude-list__name" }, breakableName(object.name)),
             h("span", { className: cx("oui-badge", object.excluded ? "" : object.current ? "oui-badge--info" : "oui-badge--ok") }, object.excluded ? tx("excluded") : object.current ? tx("printing now") : tx("printing")),
           ),
         ),
@@ -24689,7 +24688,7 @@ function HistoryJobSheet({ job, history, onClose, onPrint }) {
     h(
       "div",
       { className: "sheet-card sheet-card--column file-details history-job" },
-      h("div", { className: "sheet-header sheet-header--bar" }, h("div", { className: "dialog-title file-details__title" }, jobName(job)), h("button", { className: "dialog-close", onClick: onClose, "aria-label": tx("Close") }, "✕")),
+      h("div", { className: "sheet-header sheet-header--bar" }, h("div", { className: "dialog-title" }, breakableName(jobName(job))), h("button", { className: "dialog-close", onClick: onClose, "aria-label": tx("Close") }, "✕")),
       h(
         "div",
         { className: "file-details__body" },
@@ -25098,7 +25097,7 @@ function TimelapseVideoViewer({ video, onClose }) {
   return h(
     "div",
     { className: "screen screen--viewer timelapse-viewer", role: "dialog", "aria-label": video.path },
-    h("div", { className: "screen-bar viewer-bar" }, h("span", { className: "viewer-title" }, video.path), h("button", { className: "oui-btn oui-btn--icon", "aria-label": tx("Close"), onClick: onClose }, "✕")),
+    h("div", { className: "screen-bar viewer-bar" }, h("span", { className: "viewer-title" }, breakableName(video.path)), h("button", { className: "oui-btn oui-btn--icon", "aria-label": tx("Close"), onClick: onClose }, "✕")),
     h("div", { className: "viewer-stage" }, h("video", { className: "timelapse-video", src: timelapseUrl(video.path), poster: video.preview || undefined, controls: true, autoPlay: true, playsInline: true })),
   );
 }
@@ -27531,7 +27530,7 @@ function FileDetailsSheet({ item, controller, onPrint }) {
     h(
       "div",
       { className: "sheet-card sheet-card--column file-details" },
-      h("div", { className: "sheet-header sheet-header--bar" }, h("div", { className: "dialog-title file-details__title" }, fileName), h("button", { className: "dialog-close", onClick: controller.closeDetails, "aria-label": tx("Close") }, "✕")),
+      h("div", { className: "sheet-header sheet-header--bar" }, h("div", { className: "dialog-title" }, breakableName(fileName)), h("button", { className: "dialog-close", onClick: controller.closeDetails, "aria-label": tx("Close") }, "✕")),
       h(
         "div",
         { className: "file-details__body" },
@@ -28180,7 +28179,7 @@ function GcodeViewer({ path, onClose }) {
     h(
       "div",
       { className: "screen-bar viewer-bar" },
-      h("span", { className: "viewer-title" }, name),
+      h("span", { className: "viewer-title" }, breakableName(name)),
       printing && h("button", { type: "button", className: cx("oui-chip gcode-follow", follow && "is-selected"), "aria-pressed": follow, onClick: () => setFollow(!follow) }, h("span", { className: "oui-dot gcode-follow__dot" }), tx("Follow the print")),
       h("button", { className: "oui-btn oui-btn--icon", "aria-label": tx("Close"), onClick: onClose }, "✕"),
     ),
@@ -29003,9 +29002,9 @@ function ConfigMoveSheet({ manager }) {
         h("div", { className: "dialog-head cfg-pick__head" }, h("div", { className: "dialog-head__icon" }, h(Icons.Move)), h("div", null, h("div", { className: "dialog-title" }, tx("Move to…")), h("div", { className: "dialog-sub cfg-pick__item" }, breakableName(item.name)))),
         h("div", { className: "oui-label" }, tx("Destination")),
         h("div", { className: "cfg-pick__path oui-mono" }, showPath(browse)),
-        isCriticalConfigFile(item) && h("div", { className: "oui-tile oui-tile--warn cfg-warning" }, CRITICAL_WARNING),
       ),
-      h("div", { className: "cfg-pick__body" }, body, listing.entries && !listing.error && subfolders.length === 0 && h("div", { className: "oui-notice" }, tx("No subfolders"))),
+      // 1.208.6: the warning scrolls with the folders: above them it pushed the buttons out of a small phone
+      h("div", { className: "cfg-pick__body" }, isCriticalConfigFile(item) && h("div", { className: "oui-tile oui-tile--warn cfg-warning" }, CRITICAL_WARNING), body, listing.entries && !listing.error && subfolders.length === 0 && h("div", { className: "oui-notice" }, tx("No subfolders"))),
       h("div", { className: "cfg-pick__hint" }, hint),
       h(
         "div",
@@ -30370,7 +30369,7 @@ function ImageViewer({ path, onClose }) {
       "div",
       { className: "screen-bar viewer-bar" },
       h("button", { className: "oui-btn oui-btn--icon", title: tx("Close"), "aria-label": tx("Close"), onClick: onClose }, "✕"),
-      h("span", { className: "viewer-title" }, baseName(path) || path),
+      h("span", { className: "viewer-title" }, breakableName(baseName(path) || path)),
     ),
     h(
       "div",

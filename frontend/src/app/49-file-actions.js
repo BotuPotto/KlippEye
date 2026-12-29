@@ -301,7 +301,7 @@ function FileDetailsSheet({ item, controller, onPrint }) {
     h(
       "div",
       { className: "sheet-card sheet-card--column file-details" },
-      h("div", { className: "sheet-header sheet-header--bar" }, h("div", { className: "dialog-title file-details__title" }, fileName), h("button", { className: "dialog-close", onClick: controller.closeDetails, "aria-label": tx("Close") }, "✕")),
+      h("div", { className: "sheet-header sheet-header--bar" }, h("div", { className: "dialog-title" }, breakableName(fileName)), h("button", { className: "dialog-close", onClick: controller.closeDetails, "aria-label": tx("Close") }, "✕")),
       h(
         "div",
         { className: "file-details__body" },

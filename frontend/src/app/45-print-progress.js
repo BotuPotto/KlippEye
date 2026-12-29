@@ -502,7 +502,7 @@ function ExcludeObjectDialog({ status, onClose }) {
               "data-object-row": object.name,
               onClick: () => setChosen(object.name),
             },
-            h("span", { className: "exclude-list__name" }, object.name),
+            h("span", { className: "exclude-list__name" }, breakableName(object.name)),
             h("span", { className: cx("oui-badge", object.excluded ? "" : object.current ? "oui-badge--info" : "oui-badge--ok") }, object.excluded ? tx("excluded") : object.current ? tx("printing now") : tx("printing")),
           ),
         ),

@@ -31,7 +31,7 @@ function ImageViewer({ path, onClose }) {
       "div",
       { className: "screen-bar viewer-bar" },
       h("button", { className: "oui-btn oui-btn--icon", title: tx("Close"), "aria-label": tx("Close"), onClick: onClose }, "✕"),
-      h("span", { className: "viewer-title" }, baseName(path) || path),
+      h("span", { className: "viewer-title" }, breakableName(baseName(path) || path)),
     ),
     h(
       "div",
