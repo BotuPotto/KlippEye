@@ -173,14 +173,28 @@ The height, with Qwen3.5-4B on public pictures: of 5 empty beds it reports 5 (0 
 prints said to be 5 mm high, with a part that is hard to see, it disturbs 1. On the 39 photos, all said to be of a print 35 mm
 high, it catches 12 of 16 failures from 70% and disturbs 3 of 23 good prints (11 and 2 without the height), area 0.833 (0.898).
 All said to be 6 mm high: 10 and 3, area 0.825. Both times it loses the same two failures and disturbs the same flat print; most
-of the good prints there are flat, so the height said is false for them. Not measured with Gemini Decision:
-`ml/try_decision.py` does it.
+of the good prints there are flat, so the height said is false for them.
 
-Tried and left out: the picture of a minute before (Gemma 4 12B lost 4 of 6 failures with it), a JSON template in the
-question (Gemma filled it in wrongly: the keys are listed in words), a rise from the looks before (no better). Also a closer
-picture of the bed (Qwen3.5-4B on the 39 photos: area 0.904, 0.898 with the whole one), «empty» as one more kind with the
-height kept by the code (the bed of 2 good prints of 3 came out empty), and the height said only among the failures («The print
-is already 35 mm high, so an empty bed is a failure too»: 5 empty beds of 5, but 3 of the 6 good prints disturbed).
+The height, with Gemini Decision 2 on the owner's Raspberry (29 Dec 2026, `ml/try_decision.py`), the same photos said to be 35
+mm high:
+
+| | Empty beds, of 5 | Failures, of 16 | Good prints disturbed, of 23 |
+|---|---|---|---|
+| from 90%, without the height | 0 | 13 | 1 |
+| from 90%, with it | 3 | 13 | 3 |
+| from 70%, without the height | 0 | 13 | 4 |
+| from 70%, with it | 4 | 14 | 6 |
+
+On the owner's 5 recordings, where the height is the true one (44 looks), the warnings from 70% up are the same as without it: 2
+failures of 2, and the one good print it disturbed before. The other 19 judged prints keep no height. The number and the place
+of the objects were not measured: the script did not know them on those recordings.
+
+Tried and left out: the picture of a minute before (Gemma 4 12B lost 4 of 6 failures with it), a JSON template in the question
+(Gemma filled it in wrongly: the keys are listed in words), a rise from the looks before (no better). Also a closer picture of
+the bed (Qwen3.5-4B on the 39 photos: area 0.904, 0.898 with the whole one; Gemini Decision with the height, from 90%: 0 empty
+beds of 5 in place of 3, nothing better, 1.8 times the tokens), «empty» as one more kind with the height kept by the code (the
+bed of 2 good prints of 3 came out empty), and the height said only among the failures («The print is already 35 mm high, so an
+empty bed is a failure too»: 5 empty beds of 5, but 3 of the 6 good prints disturbed).
 
 ## Online AI services
 
