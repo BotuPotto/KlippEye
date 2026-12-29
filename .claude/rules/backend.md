@@ -15,7 +15,7 @@ paths:
 - An optional helper fails soft (`except Exception: # a help only`) and never gets in the way of the monitor.
 - Files are written with `atomic.write_text` (`write_json_atomic` uses it), private ones with mode 600. Never a plain
   `open(path, "w")` on a file that holds settings or labels: a power cut would leave it half written.
-- `CONFIG_SPEC` and `CONFIG_GROUPS` (`backend/monitor_config.py`) hold literals only: the browser tests' mock reads them
+- `CONFIG_SPEC` (`backend/monitor_config.py`) holds literals only: the browser tests' mock reads it
   with `ast.literal_eval`, `frontend/tools/i18n.py` as text.
 - The service is made of parts. `klippeye_backend.py` loads `monitor.py` and `routes_*.py` with `_load_part`, which sets
   `host` (the service's own names, read when used). A part writes `host.NAME` for what belongs to the service, and a

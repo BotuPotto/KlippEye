@@ -240,7 +240,6 @@ function BackendNotice({ phase }) {
  */
 const localizeBackendSchema = (data) => ({
   ...data,
-  groups: data.groups.map((group) => ({ ...group, title: tx(group.title), note: group.note && tx(group.note) })),
   spec: data.spec.map((spec) => ({ ...spec, label: tx(spec.label), help: spec.help && tx(spec.help) })),
 });
 
@@ -374,7 +373,7 @@ function DetectorPage({ active }) {
         { className: "set-group__note" },
         localReady
           ? tx("The two work together: OpenCV notices what appears and stays in the picture and shows the local model where to look closer; when the local model has a doubt, OpenCV raises an alarm sooner.")
-          : tx("Without the local model only OpenCV decides when to ask the AI."),
+          : tx("Without the local model only OpenCV looks at the print: it can ask the online AI, not judge by itself."),
       ),
     ),
     data.saved === false && !changed && h("p", { className: "set-group__note" }, tx("These are the default values: until you change something the KlippEye service writes no file.")),
@@ -417,8 +416,8 @@ function DetectorPage({ active }) {
             {
               title: tx("Without camera calibration: the watched rectangle"),
               note: zoneActive
-                ? tx("Not used now: the camera is calibrated, so the monitor watches the whole bed outside the parts. These are used again only if the calibration is lost or the whole-bed watching is switched off.")
-                : tx("Used now: without a camera calibration the monitor watches only the outer band of this rectangle. Calibrate the camera (AI monitor → Camera calibration) to watch the whole bed."),
+                ? tx("Not used now: the camera is calibrated and OpenCV watches the whole bed. They are used again only if the calibration is lost or watching the whole bed is switched off.")
+                : lookingText(calibration, values).text,
             },
             h("div", { className: cx("fn-fallback", zoneActive && "is-unused"), "data-fallback": zoneActive ? "unused" : "used" }, fallback.map((spec) => h(BackendSettingControl, { key: spec.key, spec, config }))),
           ),
@@ -455,8 +454,3 @@ function DetectorPage({ active }) {
   );
 }
 
-/** One line for the menu list: what the monitor is doing, from the backend (null while it is not known). */
-function detectorSummary(version) {
-  if (version.state === "down") return tx("KlippEye service not reachable");
-  return tx("How watchful it is, fine adjustments");
-}

@@ -165,10 +165,10 @@ function ServiceLine({ status, installCommand }) {
     { className: cx("set-status", alive ? "set-status--ok" : "set-status--warn") },
     h("span", { className: "set-status__dot" }),
     alive
-      ? tx("Service running • version {version} • seen {when}", { version: status.version || "?", when })
+      ? tx("Notification service running • version {version} • seen {when}", { version: status.version || "?", when })
       : backendInstance
-        ? tx("The service does not answer (last seen {when}): restart it from Settings → Updates, or check with  klippeye --instance {name} status", { when, name: backendInstance })
-        : tx("The service does not answer (last seen {when}): restart it from Settings → Updates, or check with  klippeye status", { when }),
+        ? tx("The notification service does not answer (last seen {when}): restart it from Settings → Updates, or check with  klippeye --instance {name} status", { when, name: backendInstance })
+        : tx("The notification service does not answer (last seen {when}): restart it from Settings → Updates, or check with  klippeye status", { when }),
   );
 }
 

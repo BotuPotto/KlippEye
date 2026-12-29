@@ -972,7 +972,7 @@ function CameraCalibrationPage({ active }) {
           saved &&
             h(
               SettingsGroup,
-              { title: tx("Toolhead and gantry on the live picture"), note: tx("What is inside the outlines is left out of the AI monitor's checks (Settings → Monitor thresholds → False alarms). Adjust the sizes until the outlines cover the toolhead and the gantry wherever they are.") },
+              { title: tx("Toolhead and gantry on the live picture"), note: tx("With «Leave out the toolhead and the gantry» on, OpenCV does not look inside the outlines. Adjust the sizes until they cover the toolhead and the gantry wherever they are.") },
               h(LiveCheck, { camera, draft: false, editShape: true, onBedChange: reload }),
             ),
           saved && h(BedArea, { state, reload }),

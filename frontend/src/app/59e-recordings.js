@@ -339,7 +339,7 @@ function RecordingDetail({ id, onClose }) {
   if (view === "alarms") {
     return h(
       SettingsGroup,
-      { title: tx("Alarms of this print ({judged} of {count} judged)", { judged, count: alerts.length }), help: ["recordings", "judge"], note: tx("An alarm is a moment when the camera saw something change; the AI then looked and answered continue, pause or cancel. For each one say whether the AI's response matches the real state of the print. «See it among the pictures» goes back to the print, at the moment of the alarm.") },
+      { title: tx("Alarms of this print ({judged} of {count} judged)", { judged, count: alerts.length }), help: ["recordings", "judge"], note: tx("At every alarm the AI looked at a picture and answered continue, pause or cancel. For each one say whether its response matches the real state of the print. «See it among the pictures» goes back to the print, at the moment of the alarm.") },
       alerts.length === 0 ? h("p", { className: "set-group__note" }, tx("No alarm in this print.")) : alerts.map((alert) => h(AlertRow, { key: alert.id, alert, session: id, onLabelled: detail.reload, onShow: frames.length ? () => showAlert(alert) : null })),
     );
   }
@@ -832,6 +832,7 @@ function RecordingsPage({ active }) {
     React.Fragment,
     null,
     h("div", { className: cx("set-status", data.status === "recording" ? "set-status--ok" : data.enabled ? "" : "set-status--warn") }, h("span", { className: "set-status__dot" }), recorderStatusText(data.status)),
+    data.enabled && config.phase === "ok" && config.values.enabled === false && h("div", { className: "set-status set-status--warn", "data-monitor-off": "" }, h("span", { className: "set-status__dot" }), tx("The AI monitor is off: nothing is recorded until it is on.")),
     // 1.26: the prints first; their alarms are judged inside each of them
     h(RecordedPrints, { sessions, enabled: data.enabled, onOpen: setOpenId, onDeleted: list.reload }),
     h(AiPrecisionGroup, { active }),

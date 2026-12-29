@@ -322,8 +322,8 @@ judged. If your start G-code is long, raise **Wait after the print starts** and 
 
 Two things look at each picture:
 
-- a motion detection (OpenCV) that notices when something on the bed changes and stays changed (ignoring the light and
-  the toolhead going by);
+- OpenCV, which compares each picture with the ones before and notices when something on the bed changes and stays
+  changed (ignoring the light and the toolhead going by);
 - a local model, a small image AI trained on photos of failed prints, which comes with KlippEye and runs without
   internet. Every 15 seconds it rates how likely the picture shows a failed print. It looks at the whole picture; with
   a calibrated camera it looks at the bed instead, and closer at the part.
@@ -397,8 +397,9 @@ The AI can be wrong. Start with the notifications, and switch on the pause once 
   measured for each kind of service: 90% for Gemini Decision, 70% for the others. A higher number gives fewer false alarms
   and may let a real failure go;
 - **Defects to consider**: *Spaghetti* (loose filament that piles up, also around the nozzle) and *Part off the bed* (it
-  came off, moved or fell over);
-- **Checks in a row**, when the Raspberry watches: how many verdicts in a row must agree before you are warned.
+  came off, moved or fell over). Of one that is off you get no notification and nothing is done: you only see it on the
+  dashboard. The local model does not tell the defects apart, and what it finds counts as *Spaghetti*;
+- **Checks in a row**, when the Raspberry watches: how many times in a row it must find the problem before you are warned.
 
 When the online AI watches, you are told at the first look that sees a problem. You then hear nothing more until five
 looks in a row have been fine, also after you answered *False alarm*: on a print the AI keeps getting wrong, have a look
@@ -452,10 +453,11 @@ pick a level again to put them back in step. The local model's numbers appear on
 
 ### Calibrating the camera (recommended)
 
-Without a calibration the monitor watches only the outer band of a rectangle of the picture, away from the part. With a
-calibration it knows where every point of the printer appears in the picture: it watches the **whole bed except where the
-parts are**, and leaves out the toolhead and the gantry, which are the main cause of false alarms. It takes about fifteen
-minutes, once; do it again only if you move the camera.
+Without a calibration OpenCV watches only the outer band of a rectangle of the picture, away from the part. With a
+calibration it knows where every point of the printer appears in the picture: it watches the **whole bed**, apart from the
+layers being printed now, and leaves out the toolhead and the gantry, which are the main cause of false alarms. The local
+model then looks at the bed and, closer, at the part, instead of the whole picture. It takes about fifteen minutes, once;
+do it again only if you move the camera.
 
 Before you start: clean bed, the light as during your prints, printer idle. The printer moves by itself during the
 calibration: keep your hands away.
@@ -504,7 +506,8 @@ oldest answers dropping out (the last 60 prints are kept), does not make it forg
 ### Measuring it
 
 To see whether a change of the settings really helps, **Settings → AI monitor → Recordings → Record the prints** keeps the
-pictures the monitor looked at (about 150 MB for a four-hour print; the oldest are deleted when the space is full). After a
+pictures the monitor looked at (about 150 MB for a four-hour print; the oldest are deleted when the space is full). With
+the monitor off nothing is recorded. After a
 print, tell it whether it went fine or failed, and from which picture it failed. A print marked as failed with no picture
 is left out of *Failures caught*. **Measure now** then replays the monitor on those
 prints and tells you how many alarms per hour you'd get, how many were false and whether each failure was caught.

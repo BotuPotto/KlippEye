@@ -257,7 +257,7 @@ function AiBackupsSettings({ ai }) {
     ),
     backups.length < max && h("button", { type: "button", className: "oui-btn oui-btn--block ai-backups__add", disabled: busy, "data-ai-backup-add": "1", onClick: add }, h(Icons.Plus, { size: 18 }), tx("Add a backup service")),
     backups.length > 0 &&
-      h("div", { className: "oui-list" }, h(SwitchRow, { title: tx("Second opinion from another service"), detail: tx("Before a pause or a cancel, the second look is asked of a backup service: the two AIs must agree, unless the local model is sure of the failure on the new picture. Off: the same service looks twice."), checked: data.second_opinion !== false, disabled: busy, onChange: (value) => save({ second_opinion: value }) })),
+      h("div", { className: "oui-list" }, h(SwitchRow, { title: tx("Second opinion from another service"), detail: tx("Before a pause or a cancel, the second look is asked of a backup service: the two AIs must agree or, when the Raspberry watches, the local model must be sure of the failure on the new picture. Off: the same service looks twice."), checked: data.second_opinion !== false, disabled: busy, onChange: (value) => save({ second_opinion: value }) })),
     backups.length > 0 &&
       data.second_opinion !== false &&
       !backups.some((b) => b.usable) &&
@@ -378,7 +378,7 @@ function AiServicesPanel({ use, ai }) {
       current.usable
         ? tx("In use: {service} • {model}", { service: (ai.data.services.find((s) => s.id === current.provider) || {}).name || current.provider, model: current.model || current.default_model || "?" })
         : use === "monitor"
-          ? tx("No AI key: only the Raspberry watches. Groq and Google Gemini have a free key.")
+          ? tx("No AI key: the online AI cannot be asked. Groq and Google Gemini have a free key.")
           : tx("No AI key: the logs cannot be analysed. Groq and Google Gemini have a free key."),
     ),
     h(AiUseSettings, { use, ai }),

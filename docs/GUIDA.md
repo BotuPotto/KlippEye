@@ -334,8 +334,8 @@ monitor → Regolazioni fini → Quando comincia a controllare**).
 
 Ogni foto la guardano in due:
 
-- un rilevamento del movimento (OpenCV), che si accorge quando qualcosa sul piatto cambia e resta cambiato (senza badare
-  alla luce e alla testina che passa);
+- OpenCV, che confronta ogni foto con le precedenti e si accorge quando qualcosa sul piatto cambia e resta cambiato (senza
+  badare alla luce e alla testina che passa);
 - un modello locale, una piccola IA per immagini addestrata su foto di stampe fallite, che arriva con KlippEye e funziona
   senza internet. Ogni 15 secondi valuta quanto è probabile che la foto mostri una stampa fallita. Guarda la foto intera;
   con la telecamera calibrata guarda invece il piatto, e più da vicino il pezzo.
@@ -413,8 +413,9 @@ L'IA può sbagliare. Comincia con le sole notifiche e accendi la pausa quando ti
   abbiamo misurato per ogni tipo di servizio: 90% per Gemini Decision, 70% per gli altri. Un numero più alto dà meno falsi
   allarmi e può lasciar correre un guasto vero;
 - **Difetti da considerare**: *Spaghetti* (filamento sciolto che si ammassa, anche attorno all'ugello) e *Pezzo staccato dal
-  piatto* (si è staccato, spostato o rovesciato);
-- **Controlli di fila**, quando sorveglia il Raspberry: quanti giudizi di fila devono essere d'accordo prima di avvisarti.
+  piatto* (si è staccato, spostato o rovesciato). Di uno spento non ricevi notifiche e non viene fatto nulla: lo vedi solo
+  sulla dashboard. Il modello locale non distingue i difetti, e quello che trova conta come *Spaghetti*;
+- **Controlli di fila**, quando sorveglia il Raspberry: quante volte di fila deve trovare il problema prima di avvisarti.
 
 Quando sorveglia l'IA online, ti avvisa al primo sguardo che vede un problema. Poi non senti più niente finché cinque sguardi
 di fila non sono andati bene, anche dopo che hai risposto *Falso allarme*: su una stampa che l'IA continua a sbagliare, dai
@@ -470,10 +471,11 @@ un modello locale è in uso, e *In dubbio da* resta sempre sotto *Sicuro da*.
 
 ### Calibrare la telecamera (consigliato)
 
-Senza calibrazione il monitor guarda solo la fascia esterna di un rettangolo dell'immagine, lontano dal pezzo. Con la
-calibrazione sa dove appare nell'immagine ogni punto della stampante: guarda **tutto il piatto tranne dove ci sono i pezzi**,
-e lascia fuori testina e gantry, che sono la causa principale dei falsi allarmi. Ci vuole circa un quarto d'ora, una volta
-sola; si rifà solo se sposti la telecamera.
+Senza calibrazione OpenCV guarda solo la fascia esterna di un rettangolo dell'immagine, lontano dal pezzo. Con la
+calibrazione sa dove appare nell'immagine ogni punto della stampante: guarda **tutto il piatto**, tranne i layer in stampa in
+quel momento, e lascia fuori testina e gantry, che sono la causa principale dei falsi allarmi. Il modello locale guarda
+allora il piatto e, più da vicino, il pezzo, invece della foto intera. Ci vuole circa un quarto d'ora, una volta sola; si
+rifà solo se sposti la telecamera.
 
 Prima di cominciare: piatto pulito, la luce come durante le stampe, stampante ferma. Durante la calibrazione la stampante si
 muove da sola: tieni le mani lontane.
@@ -524,7 +526,7 @@ o le risposte più vecchie che escono dall'elenco (si tengono le ultime 60 stamp
 
 Per sapere se un cambio delle impostazioni aiuta davvero, **Impostazioni → Monitor IA → Registrazioni → Registra le stampe**
 tiene le foto che il monitor ha guardato (circa 150 MB per una stampa di quattro ore; le più vecchie si cancellano quando lo
-spazio è pieno). Dopo una stampa, digli se è andata bene o se è fallita, e da quale foto. Una stampa segnata come fallita senza una
+spazio è pieno). Col monitor spento non viene registrato nulla. Dopo una stampa, digli se è andata bene o se è fallita, e da quale foto. Una stampa segnata come fallita senza una
 foto non entra in *Guasti rilevati*. **Misura adesso** fa girare di nuovo il
 monitor su quelle stampe e ti dice quanti allarmi all'ora avresti, quanti erano falsi e se ogni guasto è stato preso.
 **Scegli più registrazioni da eliminare**, sotto *Stampe registrate*, ne elimina tante insieme.

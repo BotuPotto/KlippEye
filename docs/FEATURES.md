@@ -564,9 +564,11 @@ The page runs from top to bottom through these groups:
   Anthropic, Mistral and OpenRouter first, with the services you already use; **More services** has the rest.
 - **When it sees a problem**: only a notification, an automatic pause, or an automatic pause and cancel. Below it the
   minimum confidence, which defects count and, when the Raspberry watches, the checks in a row.
-- **How the Raspberry looks at the print**, with links to *Camera calibration*, *Monitor thresholds* and *Recordings*.
-- **The local model**: its switches, learning
-  from your prints, the false alarms it learned and how to forget them, and *Try the local model now* on the camera's picture.
+- **How the Raspberry looks at the print**: what OpenCV watches now, and the pages *Camera calibration*, *Monitor
+  thresholds* and *Local model*.
+- **Measure the AI monitor**, with the page *Recordings*.
+
+With no online AI in use (switched off, or without a key) and no local model, nobody can judge the print: the page says so.
 
 The [guide](GUIDE.md#5-the-ai-monitor) explains how to set it up.
 
@@ -574,6 +576,9 @@ The [guide](GUIDE.md#5-the-ai-monitor) explains how to set it up.
 the local model together. Under *Fine adjustments* are the single numbers, grouped by what they do: what counts as a
 change, the background and the light, the local model, pauses, when checking starts, and the rectangle watched without a
 calibration. A number that does nothing with your setup is not shown.
+
+**Local model** says which model is in use and how it rated the last picture. It has the model's switches, *Try the local
+model now* on the camera's picture, the false alarms it learned and how to forget them, and learning from your prints.
 
 ### Notifications
 

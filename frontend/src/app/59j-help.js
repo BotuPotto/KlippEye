@@ -268,13 +268,13 @@ const HELP = {
         ],
       },
       { id: "confidence", title: tx("Minimum AI confidence"), text: [tx("The AI says how likely a failure is, from 0 to 100%, and from this value on it is a problem. «Automatic» uses the value measured for each kind of service: 90% for Gemini Decision, 70% for the others. A higher value gives fewer false alarms and may let a failed print go unnoticed.")] },
-      { id: "actions", title: tx("Automatic actions"), text: [tx("At first you are only told, and you decide. Before an automatic pause or cancel the AI looks again at a new picture, and KlippEye acts only if it still sees the problem. A cancelled print cannot be recovered: choose it when the monitor has proved right on your printer.")] },
+      { id: "actions", title: tx("Automatic actions"), text: [tx("At first you are only told, and you decide. Before an automatic pause or cancel the AI looks again at a new picture, and KlippEye acts only if it still sees the problem. When no online AI can be asked, three sure looks of the local model in a row are enough for a pause, never for a cancel. A cancelled print cannot be recovered: choose it when the monitor has proved right on your printer.")] },
     ],
   },
   camcal: {
     title: tx("Camera calibration"),
     sections: [
-      { id: "why", title: tx("Why"), text: [tx("KlippEye learns where the bed, the nozzle and the gantry are in the picture. Then the AI monitor watches the whole bed around the parts and leaves out the moving toolhead and gantry, without false alarms.")] },
+      { id: "why", title: tx("Why"), text: [tx("KlippEye learns where the bed, the nozzle and the gantry are in the picture. Then OpenCV watches the whole bed and leaves out the moving toolhead and gantry, and the local model looks at the bed and, closer, at the part.")] },
       { id: "tap", title: tx("Where to tap"), figure: "tap", text: [tx("The printer moves the nozzle to a few points; at each one tap the very tip of the nozzle on the picture, where it would touch the bed. Not the toolhead, not the green marker. Tap near it first, then tap it again in the magnified view to be precise.")] },
       { id: "before", title: tx("Before starting"), steps: [tx("The bed empty and clean, the light on."), tx("The printer homed (the page does it if needed)."), tx("The camera still: if it moves later, calibrate again.")] },
       { id: "homing", title: tx("Homing with the markers on the bed"), text: [tx("After printing the markers the motors are often switched off, so the page homes again. KlippEye reads where Klipper homes Z and keeps the pyramids of the STL away from there; if a marker could still be under the toolhead or the probe (an older print, a homing macro of yours, no z_hop), «Home the printer» asks first. During the calibration the motors stay on.")] },
@@ -294,7 +294,7 @@ const HELP = {
     title: tx("Monitor thresholds"),
     sections: [
       { id: "what", title: tx("The fine numbers"), text: [tx("How sensitive the Raspberry is when it watches, how many checks in a row are needed before asking the AI, the pause between two analyses, when the monitor starts during a print. The recommended values work for most printers: change one at a time and watch the result in Recordings.")] },
-      { id: "fallback", title: tx("Without camera calibration"), text: [tx("Only then the rectangle and its outer band are used: the middle, where the part is, is not watched. Calibrate the camera to watch the whole bed.")] },
+      { id: "fallback", title: tx("Without camera calibration"), text: [tx("Only then OpenCV uses the rectangle and its outer band: it does not watch the middle, where the part is. The local model looks at the whole picture. With the calibration both look at the bed.")] },
     ],
   },
   recordings: {
@@ -306,7 +306,7 @@ const HELP = {
         title: tx("Judging the alarms"),
         steps: [
           tx("Open a print, then «Alarms of this print»: each alarm with the picture the AI saw (tap it to enlarge) and its verdict (continue, pause, cancel)."),
-          tx("Every alarm is a moment when the camera saw something change; the AI then answered continue, pause or cancel. You judge whether the AI's response matches the real state of the print."),
+          tx("At every alarm the AI looked at a picture and answered continue, pause or cancel. You judge whether its response matches the real state of the print."),
           tx("«Correct result»: the response matches the print (continue and the print was fine, or pause/cancel and there really was a problem). «Wrong result»: it does not (continue while something was going wrong, or pause/cancel for a print that was fine)."),
           tx("An alarm the AI could not judge (an error of the AI service) asks how the print was: «There was a problem» or «No problem»."),
           tx("«See it among the pictures» goes back to the print at the moment of the alarm. «How did the print go?» marks the whole print."),
@@ -381,6 +381,8 @@ const HELP = {
     sections: [{ id: "what", title: tx("Language"), text: [tx("The language of this device only. «Automatic» follows the language of the phone or computer. The language of the notifications is chosen in Notifications.")] }],
   },
 };
+// the local model's page (1.208.0) has the part about it of the AI monitor's guide
+HELP.localmodel = { title: tx("Local model"), sections: HELP.ai.sections.filter((section) => section.id === "thresholds") };
 
 /* ---------------------------------------------------------------------------
    Opening and showing

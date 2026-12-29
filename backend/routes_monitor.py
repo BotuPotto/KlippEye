@@ -15,7 +15,7 @@ import time
 
 from flask import Blueprint, jsonify, request, Response
 
-from monitor_config import config_defaults, CONFIG_GROUPS, CONFIG_SPEC
+from monitor_config import config_defaults, CONFIG_SPEC
 from monitor_core import HAS_CV2
 from print_review import PROBLEMS as REVIEW_PROBLEMS
 from recorder import ID_RE as RECORDING_ID_RE
@@ -41,7 +41,6 @@ def api_backend_config_get():
     """The AI monitor thresholds with all it takes to draw the menu (labels, limits, defaults)."""
     return backend_config_reply(
         defaults=config_defaults(),
-        groups=CONFIG_GROUPS,
         spec=[{k: v for k, v in spec.items() if k != "pattern"} for spec in CONFIG_SPEC],
         path=host.MONITOR_CONFIG_PATH,
         running=monitor.detector.running,

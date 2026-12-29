@@ -153,7 +153,7 @@ with sync_playwright() as p:
     pg.wait_for_timeout(1500)
     pg.click('.set-entry[data-page="ai"]')   # 1.19: inside "Monitor IA"
     pg.wait_for_timeout(1500)
-    ok("Monitor IA says what it looks at: only the outer band until the camera is calibrated", "Solo la fascia esterna" in body(pg), body(pg)[:400])
+    ok("Monitor IA says what it looks at: only the outer band until the camera is calibrated", "guarda solo la fascia esterna" in body(pg), body(pg)[:400])
     entry = pg.locator('.set-entry[data-page="camcal"]')
     ok("'Monitor IA' has 'Calibrazione della telecamera', 'Non calibrata'", entry.count() == 1 and wait(pg, lambda: "Non calibrata" in entry.inner_text()), entry.inner_text() if entry.count() else "")
     old = b.camera_cal.saved

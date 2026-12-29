@@ -98,14 +98,14 @@ def choice(pg, title):
 
 
 def go(P, name):
-    """Opens a page of the menu; 1.19: camcal / detector / recordings are inside "Monitor IA"; 1.60: the Z-offset steps
+    """Opens a page of the menu; 1.19: camcal / detector / localmodel / recordings are inside "Monitor IA"; 1.60: the Z-offset steps
     are on Motion's page, name and logo on Appearance's."""
     name = {"zoffset": "motion", "printer": "appearance"}.get(name, name)
     for _ in range(2):
         if P.pg.locator('.set-entry[data-page="%s"]' % name).count() or P.pg.locator('.set-entry[data-page="ai"]').count():
             break
         back_if(P); P.settle(400)
-    if not P.pg.locator('.set-entry[data-page="%s"]' % name).count() and name in ("camcal", "detector", "recordings"):
+    if not P.pg.locator('.set-entry[data-page="%s"]' % name).count() and name in ("camcal", "detector", "localmodel", "recordings"):
         P.pg.click('.set-entry[data-page="ai"]'); P.settle(600)
     if name == "camera":  # 1.59: Telecamera lists the cameras; the main one has its page
         if not P.pg.locator('.set-entry[data-page="camera"]').count():
@@ -504,7 +504,7 @@ with sync_playwright() as p:
     P.goto("home", 1400)
     db_write("notifier", {"version": "1.1", "seen": int(time.time()) - 10})
     open_menu(P); go(P, "notifications")
-    ok("the service is there: version and 'poco fa'", wait_until(lambda: "Servizio attivo" in pg.locator(".set-status").first.inner_text()) and "versione 1.1" in pg.locator(".set-status").first.inner_text() and "poco fa" in pg.locator(".set-status").first.inner_text(), pg.locator(".set-status").first.inner_text())
+    ok("the service is there: version and 'poco fa'", wait_until(lambda: "Servizio delle notifiche attivo" in pg.locator(".set-status").first.inner_text()) and "versione 1.1" in pg.locator(".set-status").first.inner_text() and "poco fa" in pg.locator(".set-status").first.inner_text(), pg.locator(".set-status").first.inner_text())
     ok("... in green", "set-status--ok" in pg.locator(".set-status").first.get_attribute("class"))
     close_menu(P)
     db_write("notifier", {"version": "1.1", "seen": int(time.time()) - 1500})

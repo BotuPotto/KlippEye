@@ -152,8 +152,8 @@ def backend_texts():
         config = read(MONITOR_CONFIG)
     except OSError:
         return []
-    start, end = config.find("CONFIG_GROUPS = ["), config.find("SPEC_BY_KEY")
-    schema = [unescape(m.group(2)) for m in re.finditer(r'"(title|note|label|help)":\s*"((?:[^"\\]|\\.)*)"', config[start:end]) if m.group(2)]
+    start, end = config.find("CONFIG_SPEC = ["), config.find("SPEC_BY_KEY")
+    schema = [unescape(m.group(2)) for m in re.finditer(r'"(label|help)":\s*"((?:[^"\\]|\\.)*)"', config[start:end]) if m.group(2)]
     # and the messages the backend translates itself with bt("English text", lang) (or marks with btn())
     for part in [AI_VERDICT, NOTIFIER] + BACKEND_PARTS:
         try:
