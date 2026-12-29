@@ -23,8 +23,10 @@ Only the latest release receives security fixes. Update from the dashboard (*Set
   Moonraker. To close both, leave only `127.0.0.1` in `trusted_clients` under `[authorization]` in `moonraker.conf`.
   KlippEye asks Moonraker from there; the other page then asks for a Moonraker login, and a slicer that sends files to port
   7125 needs Moonraker's API key.
-- With the online AI on, the AI monitor sends the pictures of an alarm to the service you configured, and only those. With
-  *Local model only*, no picture goes to an AI service. Notifications by Telegram, Discord, Pushover and e-mail, if you
+- What the AI monitor sends to the online service you configured depends on who watches the print. With *The online AI*, a
+  picture at every look (one a minute unless you change it) for the whole print. With *The Raspberry*, only the pictures it
+  is in doubt about and the second looks, and none with *Ask the online AI when in doubt* off. Past 5 mm the question also
+  says how high the print is. With no AI service set up nothing is sent. Notifications by Telegram, Discord, Pushover and e-mail, if you
   set them up, carry a picture from the camera either way. Everything that goes out is listed in the
   [guide, chapter 10](docs/GUIDE.md#what-leaves-the-raspberry).
 - With the password on, a guest can only look: the camera address of the snapshot test, repeated or typed query keys and

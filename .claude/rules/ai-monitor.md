@@ -33,8 +33,8 @@ How the parts fit, what the owner decided and what is known not to work. The num
 - While an online service can answer, a verdict of the local model alone never pauses or cancels: it is only a notice.
 - When the online AI is switched off («off») or no service of the chain can answer («unavailable»: no key, quota used
   up, no connection), three «sure» looks in a row make a verdict (`_local_verdict`, which writes `local_only` and
-  `local_reason` in `last_analysis`). The notifier treats it like an online one (`AiVerdict.local`, `LOCAL_MAY_ACT`), so
-  the automatic pause or cancel act on it only if the person switched them on. There is no other switch for this. A
+  `local_reason` in `last_analysis`). It is always a PAUSE, never a CANCEL. The notifier treats it like an online one
+  (`AiVerdict.local`, `LOCAL_MAY_ACT`), so it pauses only if the person switched the automatic pause on. There is no other switch for this. A
   local-only verdict never counts towards the confirmations of an online one.
 - When in doubt the print goes on: an answer that cannot be read is never a stop.
 

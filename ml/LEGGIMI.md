@@ -80,5 +80,9 @@ di Colab (compressi e condivisi da Google Drive); gira in background, quindi una
    allarmi e lo strato personale, che il monitor sul Raspberry aggiunge, non ci sono. `model.json` conserva una voce
    `provenance` (commit git, seed, SHA-256 dell'elenco di foto, versione di ogni dataset scaricato).
 
+`ml/try_decision.py` misura invece l'IA online: mostra a Gemini Decision 2 foto pubbliche e le stampe che hai giudicato, uno
+sguardo al minuto, e conta i guasti che prende e le stampe buone che disturba. Gira sul Raspberry con la chiave di Gemini
+salvata in KlippEye: `python3 ~/klippeye/ml/try_decision.py`. Le foto vanno a Google; la stampante non viene toccata.
+
 `ml/tests/test_tools.py` (senza PyTorch, parte di `tests/run_all.sh`) e `ml/tests/smoke_train.py` (il job «Local model»
 della CI) controllano la catena su foto sintetiche.
