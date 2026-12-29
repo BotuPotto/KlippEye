@@ -11,7 +11,7 @@
   --sheet-z: var(--oui-z-layer);
   --sheet-gutter: 16px;
   --sheet-width: 420px;
-  --sheet-max-height: none;
+  --sheet-max-height: calc(100dvh - 2 * var(--sheet-gutter));
 }
 .sheet-overlay {
   position: fixed;
@@ -59,9 +59,8 @@
 /* a long title (a macro name without spaces) wraps instead of pushing the close button out of the card */
 .sheet-header--bar > :first-child { min-width: 0; }
 .sheet-header--bar .dialog-title { overflow-wrap: anywhere; }
-.sheet-header--bar .dialog-close { flex-shrink: 0; }
-.sheet-footer { flex-shrink: 0; display: flex; gap: 12px; padding: 14px 22px 22px; }
-.sheet-footer > .oui-btn { flex: 1; min-width: 0; padding-left: 14px; padding-right: 14px; }
+.sheet-footer { flex-shrink: 0; display: flex; flex-wrap: wrap; gap: 12px; padding: 14px 22px 22px; }
+.sheet-footer > .oui-btn { flex: 1; min-width: min-content; padding-left: 14px; padding-right: 14px; } /* like .oui-btn-row */
 .sheet-footer > .oui-btn--primary { flex: 1.45; }
 .sheet-footer--split > .oui-btn { flex: 0 1 auto; }
 .sheet-footer--split { justify-content: space-between; align-items: center; }

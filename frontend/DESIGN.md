@@ -49,8 +49,8 @@ keeps it readable).
   stay only where tests and many call sites rely on them (AI services and models, other settings); they have not been moved.
   The top bar's printer switch (`.app-header__switch`) has no outline (1.163.3, the owner's choice). Test: `tests/ui/dropdown_test.py`.
 - **Components** (use them, do not invent classes): `Card` (with `cardId` it can fold to its header), `CardHeader`,
-  `SectionTitle`, `PageTitle`, `Layer`, `ConfirmDialog`, `Presence`, `Collapse`, `HelpButton`, `Icons.*` (stroke SVG icons)
-  in `src/app/20-ui-primitives.js` / `22-motion.js`; CSS components in `15-surfaces.css`, `16-controls.css`:
+  `SectionTitle`, `PageTitle`, `Layer`, `ConfirmDialog`, `Presence`, `Collapse`, `HelpButton`, `Icons.*` (stroke SVG icons; none
+  shrinks beside a text: `svg { flex-shrink: 0 }` in `10-base.css`) in `src/app/20-ui-primitives.js` / `22-motion.js`; CSS components in `15-surfaces.css`, `16-controls.css`:
   `oui-card(--flush, __head)`, `oui-tile(--warn/--danger/--ok)`, `oui-list(__row)`, `oui-well`,
   `oui-btn(--primary/--danger/--danger-soft/--accent-soft/--quiet/--sm/--block/--icon)`, `oui-btn-row`,
   `oui-chip(.is-selected)`, `oui-segmented`, `oui-field(--num)`, `oui-badge(--ok/--warn/--danger/--info)`, `oui-dot`,

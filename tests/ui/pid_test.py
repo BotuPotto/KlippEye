@@ -112,6 +112,7 @@ with sync_playwright() as p:
     asked = pg.locator(".confirm-card").inner_text()
     pg.locator(".confirm-card .oui-btn--primary").click()
     ok("1.201.20: PID at 60.5: the question says «60,5», the command TARGET=60.5", "60,5°C" in asked and wait_until(lambda: "PID_CALIBRATE HEATER=heater_bed TARGET=60.5" in pid_log(), pg), (asked, pid_log()))
+    ok("1.208.3: the question begins with a capital letter", "Piatto si scalderà" in asked, asked)
     ok("... and the live line says it too", wait_until(lambda: "60,5°" in pg.locator("[data-pid-live]").inner_text(), pg), pg.locator("[data-pid-dialog]").inner_text())
     P.close()
 

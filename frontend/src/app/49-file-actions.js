@@ -210,7 +210,7 @@ function FileActionSheet({ item, controller }) {
     { className: "sheet-overlay sheet-overlay--actions", onClickCapture: ignoreEarlyClick, label: fileName, onClose: () => controller.closeMenu() },
     h(
       "div",
-      { className: "sheet-card" },
+      { className: "sheet-card sheet-card--column" },
       h(
         "div",
         { className: "file-sheet__head" },

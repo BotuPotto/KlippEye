@@ -581,7 +581,7 @@ function CancelPrintDialog({ open, onConfirm, onCancel }) {
     message: [
       tx("The current print will be "),
       h("b", { key: "warn" }, tx("stopped immediately")),
-      tx(". File, progress and heaters will be reset. Confirm?"),
+      tx(". The file stays. The heaters switch off only if the printer's CANCEL_PRINT macro does it. Confirm?"),
     ],
     confirmLabel: tx("Cancel print"),
     cancelLabel: tx("Back"), // 1.68: «Cancel print» confirms, «Back» leaves it printing

@@ -322,7 +322,7 @@ function ConfigActionSheet({ manager }) {
     { className: "sheet-overlay sheet-overlay--actions", onClickCapture: ignoreEarlyClick, label: item.name, onClose: () => manager.closeMenu() },
     h(
       "div",
-      { className: "sheet-card" },
+      { className: "sheet-card sheet-card--column" },
       h(
         "div",
         { className: "file-sheet__head" },

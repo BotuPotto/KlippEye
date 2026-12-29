@@ -65,6 +65,7 @@ with sync_playwright() as p:
     P = fresh(b, spoolman_on=True)
     pg = P.pg
     card = pg.locator(".spool-card")
+    ok("1.208.3: its diameter is written as the language does", wait_until(lambda: "1,75 mm" in card.inner_text()), card.inner_text())
     ok("the Spool card with the spool in use: Sunlu PETG Orange, 640 g left, 64%", wait_until(lambda: "Sunlu PETG Orange" in card.inner_text()) and "640 g" in card.inner_text() and "64%" in card.inner_text() and "PETG" in card.inner_text(), card.inner_text() if card.count() else "")
     ok("... drawn in its colour", "240, 112, 32" in card.locator(".spool-swatch").get_attribute("style") or "#f07020" in card.locator(".spool-swatch").get_attribute("style").lower(), card.locator(".spool-swatch").get_attribute("style"))
     card.scroll_into_view_if_needed()
@@ -97,6 +98,10 @@ with sync_playwright() as p:
     P.pg.locator(".file-card", has_text="Benchy").locator('button[aria-label="Avvia stampa"]').first.click()
     row = P.pg.locator(".confirm-card .print-spool")
     ok("1.77: the print's confirmation shows the spool in use (PETG Orange, 640 g left)", wait_until(lambda: row.count() == 1 and "Sunlu PETG Orange" in row.inner_text() and "640 g" in row.inner_text()), row.inner_text() if row.count() else "")
+    P.pg.set_viewport_size({"width": 320, "height": 640}); P.settle(300)
+    cut = row.evaluate("(e) => { const n = e.querySelector('.print-spool__name'), q = n.getBoundingClientRect(); return [n.scrollWidth - n.clientWidth, Math.round(q.width), Math.round(e.getBoundingClientRect().right - e.querySelector('.print-spool__change').getBoundingClientRect().right)]; }")
+    ok("1.208.3: ... on a narrow phone the spool's name is whole, «Change» under it", cut[0] <= 0 and cut[1] >= 130 and cut[2] >= 0, cut)
+    P.pg.set_viewport_size({"width": 390, "height": 844}); P.settle(300)
     ok("... and warns: the file is sliced for PLA", wait_until(lambda: "preparato per PLA" in row.inner_text() and "la bobina è PETG" in row.inner_text()), row.inner_text())
     P.pg.screenshot(path=out + "/print-spool.png")
     row.locator(".print-spool__change").click()

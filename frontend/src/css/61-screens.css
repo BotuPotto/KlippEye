@@ -67,7 +67,6 @@
 }
 /* 1.101: words that do not fit (a narrow phone, a long language): the two buttons show their icons, # and #̸ */
 .editor-tools--tight .editor-comment__label { display: none; }
-.editor-tools .editor-comment svg { flex-shrink: 0; }
 .editor-tools--tight .editor-comment svg { display: block; }
 
 /* the code well: CodeMirror (51-config-editor.js), coloured by its own highlight style */

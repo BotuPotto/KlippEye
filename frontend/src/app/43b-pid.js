@@ -200,7 +200,7 @@ function PidDialogs({ pid, heater }) {
       icon: h(Icons.Power),
       title: tx("Calibrate PID"),
       subtitle: spec.label,
-      message: tx("The {heater} will heat to {target}°C and stay there for a few minutes. Start?", { heater: spec.label.toLowerCase(), target: formatNumber(target) }),
+      message: capitalize(tx("The {heater} will heat to {target}°C and stay there for a few minutes. Start?", { heater: spec.label.toLowerCase(), target: formatNumber(target) })), // many languages begin with the heater
       confirmLabel: tx("Start"),
       onConfirm: pid.start,
       onCancel: pid.cancelAsk,

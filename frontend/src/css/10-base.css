@@ -35,6 +35,9 @@ body::before {
     var(--oui-bg);
 }
 
+/* an icon keeps its size beside a long text */
+svg { flex-shrink: 0; }
+
 /* every interactive control shows the pointer cursor, unless disabled */
 [role=button]:not([aria-disabled=true]),
 button:not(:disabled),

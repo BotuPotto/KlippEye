@@ -454,7 +454,7 @@ function AiAlarmQuestion({ monitor }) {
           h("div", { className: "ai-question__ask" }, tx("Is it a real problem?")),
           h(
             "div",
-            { className: "ai-question__buttons" },
+            { className: "oui-btn-row" },
             AI_ANSWERS.map((one) => h("button", { key: one.id, type: "button", className: cx("oui-btn oui-btn--sm", one.id === "right" && "oui-btn--danger-soft"), disabled: busy, title: one.detail, "data-ai-answer": one.id, onClick: () => send(one.id) }, one.label)),
           ),
         ),
@@ -521,7 +521,7 @@ function AiStrip({ monitor }) {
   const score = judge && Number.isFinite(judge.score) ? clamp(judge.score, 0, 100) : null;
   const level = score === null ? "" : score >= sure ? "danger" : doubt !== null && score >= doubt ? "warn" : "ok";
   const showScore = Boolean(judge) && (detector.kind === "watching" || detector.kind === "paused");
-  const action = latest && latest.verdict ? recommendedAction(latest.verdict) : "";
+  const action = latest && latest.verdict && (detector.kind === "watching" || isAlarm(latest)) ? recommendedAction(latest.verdict) : ""; // «Paused · CONTINUE» read as an order
   const detail = detector.kind === "blind" ? detectorStatusText(detector.realReason || "") : detector.kind !== "watching" ? text.detail : detector.watch === "reserve" ? reserveText(detector.watchBack) : look && look.error ? lookText(look) : "";
   return h(
     "button",

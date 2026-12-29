@@ -59,6 +59,11 @@ with sync_playwright() as p:
         got = P.pg.locator("[data-ai-strip]").get_attribute("data-ai-strip")
         ok("1.163.0: the strip says «%s»" % name, got == kind, got)
         if name == "blind": ok("... blind: it gives the reason", "camera" in P.pg.locator("[data-ai-strip]").inner_text().lower(), P.pg.locator("[data-ai-strip]").inner_text())
+        if name == "paused":
+            P.close()
+            P = start(b, local_model=LOCAL, **state)   # the online AI's last word was «Continue»
+            P.settle(4800)
+            ok("1.208.3: ... paused: no «CONTINUE» of a while ago beside it", P.pg.locator("[data-ai-strip]").get_attribute("data-ai-strip") == "paused" and P.pg.locator("[data-ai-strip-verdict]").count() == 0, P.pg.locator("[data-ai-strip]").inner_text())
         if name == "off": ok("... off: no score bar", P.pg.locator("[data-ai-strip-score]").count() == 0)
         P.close()
 
@@ -218,6 +223,8 @@ with sync_playwright() as p:
     P = start(b, done_print=True, print_state="cancelled", wait=3200)
     gap = P.pg.evaluate(ABOVE)
     ok("... also after a cancelled print", 12 <= gap["row"] <= 20, gap)
+    words = P.pg.locator("[data-home-done]").inner_text()
+    ok("1.208.3: a cancelled print was stopped, not printed", "Fermata dopo" in words and "Stampata in" not in words, words)
     P.close()
     P = start(b, done_print=True, review=review, wait=3200)
     ok("... one waiting: the button is there, one review card", P.pg.locator("[data-done-review]").count() == 1 and P.pg.locator("[data-print-review]").count() == 1)

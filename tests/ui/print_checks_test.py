@@ -66,9 +66,11 @@ def open_confirm(b, w=390, hh=844, **st):
 
 with sync_playwright() as p:
     b = p.chromium.launch()
-    P = open_confirm(b)
+    P = open_confirm(b, 320, 640)   # narrow: the line wraps beside its icon
     checks = P.pg.locator(".confirm-card .print-checks")
     ok("a file that suits the printer: one line says it was checked", wait_until(lambda: checks.count() == 1 and checks.get_attribute("data-print-checks") == "ok" and "Controllato" in checks.inner_text(), 8), checks.inner_text() if checks.count() else "")
+    icon = checks.locator("svg").first.evaluate("(e) => [getComputedStyle(e).width, e.getAttribute('width') + 'px']")   # the style's width: the window's opening scales what is drawn
+    ok("1.208.3: its check mark keeps its size beside the long text", icon[0] == icon[1], icon)
     ok("no page errors", not errs(P), errs(P)[:2])
     P.close()
 

@@ -1,5 +1,18 @@
 # Changelog
 
+## 1.208.3
+
+The windows that ask a question and the pages of a running print, looked at in every language on a small phone.
+
+- *Cancel print* said that file, progress and heaters would be reset. The file stays on the Raspberry, and the heaters switch off only if the printer's `CANCEL_PRINT` macro does it. The question now says so.
+- After an alarm of the AI monitor, «Real problem», «False alarm» and «Ignore» came out of their buttons on a 320 px phone in almost every language. The buttons now go one below the other when they need to.
+- The actions of a file were taller than a small screen: the first and the last, «Cancel» included, could not be reached. The list now scrolls between the name and «Cancel».
+- During a pause, or with no print running, the line of the AI monitor on Home still showed the «CONTINUE» of the last look, which reads like an order. It is now shown only while the monitor is watching. An alarm stays.
+- A cancelled or failed print says «Stopped after» and the time. It said «Printed in».
+- The print's question shows the whole name of the spool on a narrow phone, where a few letters were left of it, and «Change» goes under it. The diameter of a spool is written «1,75 mm» where the comma is used.
+- Beside a long title the round button that closes a window was squeezed, and so was the check mark of «Checked: the file suits this printer». Every icon now keeps its size.
+- The titles of the first setup are no longer cut on a narrow phone. The question of the PID calibration begins with a capital letter.
+
 ## 1.208.2
 
 Small faults in the pages, found by looking at each of them in every language.
