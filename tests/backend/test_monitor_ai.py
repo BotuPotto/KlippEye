@@ -24,9 +24,12 @@ check("... Gemini Decision gets the same words", _q["failing"]["criteria"]["true
 _tall, _qt = ai_verdict.build_ai_prompt("en", 35.6), ai_verdict.decision_questions(35.6)
 check("1.207.2: a print from 5 mm up: the question says its height, and an empty bed is a failure", "already reached 35 mm" in _tall and "or gone, with the bed empty" in _tall
       and "nothing is printed yet" in prompt1 and "nothing is printed yet" not in _tall and ai_verdict.build_ai_prompt("en", 4.9) == prompt1, _tall)
-check("... the same for Gemini Decision", all("already reached 35 mm" in _qt[k]["instructions"] for k in _qt) and _qt["failing"]["criteria"]["true_description"].lower() in _tall.lower()
-      and _qt["failing"]["criteria"]["false_description"].lower() in _tall.lower() and "empty" in _q["kind"]["criteria"]["fine"] and "empty" not in _qt["kind"]["criteria"]["fine"]
+check("1.207.3: of Gemini Decision's two questions only the kind says the height, and calls an empty bed «detached»", _qt["failing"] == _q["failing"]
+      and "already reached 35 mm" in _qt["kind"]["instructions"] and "empty" in _q["kind"]["criteria"]["fine"] and "empty" not in _qt["kind"]["criteria"]["fine"]
       and "empty" in _qt["kind"]["criteria"]["detached"] and ai_verdict.decision_questions(4.9) == _q, _qt)
+_df = [ai_verdict.decision_failing(.02, {"detached": gone}, height) for gone, height in ((.85, 5.0), (.93, 40), (.84, 40), (.93, 4.9), (.93, None))]
+check("... from 85% that is a failure the yes/no does not see: a sure one, never less than 90%. Less sure, or under 5 mm, the yes/no decides alone",
+      _df == [.9, .93, .02, .02, .02] and ai_verdict.decision_failing(.97, {"detached": .9}, 40) == .97 and ai_verdict.decision_failing(.4, {}, 40) == .4, _df)
 _rl = ai_verdict.read_look
 check("1.207.0: an answer inside a code block, after a thought that has brackets too, with a percent sign or as a fraction",
       _rl('<think>{maybe}</think> ```json\n{"seen": "a nest", "kind": "Tangle", "failing": "95%"}\n```') == {"seen": "a nest", "kind": "tangle", "failing": 95.0} and _rl('{"failing": 0.8}')["failing"] == 80.0)
@@ -668,6 +671,15 @@ b, cur = fresh_ai(lambda url, **kw: (_questions.append(kw["json"]), ai_look(5, "
 b.monitor.detector.heights = [12.4] * 20
 b.monitor.detector.call_ai_analysis(cur)
 check("... and the online AI is told", "already reached 12 mm" in _questions[0]["messages"][0]["content"][0]["text"], _questions)
+_empty = []
+for _high in ([12.4] * 20, []):   # Gemini Decision looks at an empty bed: 2% failing, 90% «detached»
+    b, cur = fresh_ai(lambda url, **kw: ai_look(2, "detached", url=url))
+    with open(b.AI_CONFIG_PATH, "w") as handle:
+        json.dump({"keys": {"gemini": "AIza" + "g" * 35}}, handle)
+    b.monitor.detector.heights = _high
+    b.monitor.detector.call_ai_analysis(cur)
+    _empty.append([b.monitor.detector.last_analysis["analysis"].get(k) for k in ("action", "failing", "kind")])
+check("1.207.3: an empty bed for Gemini Decision: a problem from 5 mm up, normal before", _empty == [["CANCEL", 90, "detached"], ["CONTINUE", 2, "detached"]], _empty)
 fake.state.update({"print_state": "standby", "z": 5.0})
 del fake.state["print_duration"]
 

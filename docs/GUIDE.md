@@ -304,9 +304,9 @@ You choose it in **Settings → AI monitor → Who watches the print**:
 <p align="center"><img src="images/ai-watch-en.jpg" alt="Settings, AI monitor: who watches the print, with the online AI chosen" width="340"></p>
 
 We compared them on the recordings of one printer. Gemini Decision 2, the model KlippEye uses with a Google Gemini key,
-looked at 24 prints once a minute: it reported 9 of the 10 failed ones and raised a false alarm on 1 of the 14 good ones.
-Of the six failures the local model had never been trained on, Gemini reported five and the local model alone one. On
-another printer, or with another service, the numbers will differ.
+looked at 24 prints once a minute: it reported 10 of the 11 failed ones, one of them three minutes before the failure could
+be seen, and raised no false alarm on the 13 good ones. Of six failures the local model had never been trained on, Gemini
+reported five and the local model alone one. On another printer, or with another service, the numbers will differ.
 
 The **AI** badge at the top of the dashboard tells you how it is going: grey with no print, green when all is well, amber
 or red with an alarm. Tap it to see the last picture and what the AI said.

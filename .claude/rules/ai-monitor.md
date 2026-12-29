@@ -141,7 +141,9 @@ unclear), `failing` (0 to 100) and, when the dashboard is not in English, `trans
 language, last: 1.207.1).
 
 - An empty bed is normal only at the start. From `EMPTY_BED_ASK_Z` (5 mm) up the question says how high the print is and
-  calls an empty bed a failure (1.207.2). `height_reached` is the lowest nozzle of the last 20 checks (a minute), counted
+  calls an empty bed a failure (1.207.2). Of Gemini Decision's two questions only the kind says it (1.207.3), because in the
+  yes/no it disturbed more good prints; `decision_failing` then makes a «detached» from 85% (`EMPTY_BED_MIN_CONFIDENCE`) a
+  failure of at least 90%. `height_reached` is the lowest nozzle of the last 20 checks (a minute), counted
   from the first extrusion, because the nozzle heats, parks and hops higher than the print. With one object printed at a
   time it goes back to zero at each object, and the question with it. A print that ends under 5 mm keeps the first question.
 - `ai_min_confidence` 0 is «automatic»: `alarm_from` gives 90 for Gemini Decision and 70 for the chat models.
@@ -159,9 +161,10 @@ Measured on 28 Dec 2026. Public photos of other people's prints, one look each:
 
 The old question listed four defects with a confidence each, the picture of a minute before and the state of the print. The
 short one also takes half the time and a third of the answer. On 24 judged prints of the owner, one look a minute, Decision
-2 from 90% tells 9 of 10 failures and disturbs 1 of 14 good ones (8 and 1 when a second look must agree). Of the 6
-failures the local model never saw in training it catches 5, the local model alone 1. `ml/try_decision.py` measures it again
-on the recordings of a printer.
+2 from 90% tells 10 of 11 failures (9 when a second look must agree) and disturbs none of the 13 good ones. One of the 10 is
+`20261124-194453`, judged good until 29 Dec: it is told from minute 11, at 96 to 98%, and the owner sees the failure at
+minute 14 and nothing wrong from 8 to 13. Of 6 other failures the local model never saw in training Decision catches 5, the
+local model alone 1. `ml/try_decision.py` measures it again on the recordings of a printer.
 
 The language: Qwen3.5-4B on Ollama, for a person who reads Italian, from 70%, on 72 public photos (27 failed, 45 good; the 39
 of the table are among them). With `seen` in Italian (1.207.0) 16 failures and 2 good prints disturbed, area under the curve
@@ -181,13 +184,18 @@ mm high:
 | | Empty beds, of 5 | Failures, of 16 | Good prints disturbed, of 23 |
 |---|---|---|---|
 | from 90%, without the height | 0 | 13 | 1 |
-| from 90%, with it | 3 | 13 | 3 |
+| from 90%, with it in both questions (1.207.2) | 3 | 13 | 3 |
+| from 90%, with it in the kind only (1.207.3) | 5 | 13 to 15 | 1 |
 | from 70%, without the height | 0 | 13 | 4 |
-| from 70%, with it | 4 | 14 | 6 |
+| from 70%, with it in both questions | 4 | 14 | 6 |
 
-On the owner's 5 recordings, where the height is the true one (44 looks), the warnings from 70% up are the same as without it: 2
-failures of 2, and the one good print it disturbed before. The other 19 judged prints keep no height. The number and the place
-of the objects were not measured: the script did not know them on those recordings.
+The row of 1.207.3 is counted on the answers of the other two, given in separate requests: the good prints reach 73% of
+«detached», the empty beds are never under 85%. The 85% was chosen on these same pictures. Google's page says that each
+question of a request is answered by itself; the request with both as the monitor sends it now has not been tried yet.
+
+On the owner's 5 recordings, where the height is the true one (44 looks), none of these ways changes the warnings from 90%.
+The other 19 judged prints keep no height. The number and the place of the objects were not measured: the script did not know
+them on those recordings.
 
 Tried and left out: the picture of a minute before (Gemma 4 12B lost 4 of 6 failures with it), a JSON template in the question
 (Gemma filled it in wrongly: the keys are listed in words), a rise from the looks before (no better). Also a closer picture of

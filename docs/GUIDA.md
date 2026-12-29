@@ -315,9 +315,10 @@ Lo scegli in **Impostazioni → Monitor IA → Chi sorveglia la stampa**:
 <p align="center"><img src="images/ai-watch-it.jpg" alt="Impostazioni, Monitor IA: chi sorveglia la stampa, con l'IA online scelta" width="340"></p>
 
 Li abbiamo confrontati sulle registrazioni di una stampante. Gemini Decision 2, il modello che KlippEye usa con una chiave
-di Google Gemini, ha guardato 24 stampe una volta al minuto: ha segnalato 9 delle 10 fallite e ha dato un falso allarme su 1
-delle 14 riuscite. Dei sei guasti su cui il modello locale non era mai stato addestrato, Gemini ne ha segnalati cinque e il
-modello locale da solo uno. Su un'altra stampante, o con un altro servizio, i numeri saranno diversi.
+di Google Gemini, ha guardato 24 stampe una volta al minuto: ha segnalato 10 delle 11 fallite, una tre minuti prima che il
+guasto si vedesse, e non ha dato falsi allarmi sulle 13 riuscite. Di sei guasti su cui il modello locale non era mai stato
+addestrato, Gemini ne ha segnalati cinque e il modello locale da solo uno. Su un'altra stampante, o con un altro servizio, i
+numeri saranno diversi.
 
 L'indicatore **IA** in alto nella dashboard ti dice come va: grigio senza stampa, verde se è tutto a posto, arancione o rosso
 con un allarme. Toccalo per vedere l'ultima foto e cosa ha detto l'IA.

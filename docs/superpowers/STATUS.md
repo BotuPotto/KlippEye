@@ -3,18 +3,18 @@
 What is open, what the owner decided, what was never tried. The history of every change is in `CHANGELOG.md` and in the
 plans. Update this at the end of each piece of work, and take out what is closed.
 
-Last update: 29 December 2026, release 1.207.2, app 1.10.5. The online AI can watch a print
+Last update: 29 December 2026, release 1.207.3, app 1.10.5. The online AI can watch a print
 (`specs/2026-12-28-online-method-design.md`; the measured numbers are in `.claude/rules/ai-monitor.md`). No plan is running.
 
 ## Waiting for the owner
 
 - How the online AI does on real prints, one look a minute with Gemini Decision 2 (1.207.0). The minimum confidence saved on
   the owner's Raspberry is the old one until «Automatic» is tapped.
-- Whether the empty bed can be told without the two good public prints more that the height disturbs (3 of 23 from 90%, 1
-  before; measured on 29 Dec 2026, the numbers are in `.claude/rules/ai-monitor.md`): the answers kept in `~/try_decision.jsonl`
-  on the Raspberry may say it without asking Google again.
-- What the pictures of the recording `20261124-194453` show from minute 8: Decision 2 says up to 99% on a print judged good,
-  the only good one it disturbs from 90%.
+- `python3 ~/klippeye/ml/try_decision.py` once more on the Raspberry, after the update to 1.207.3: the request as the monitor
+  sends it now, also on 18 good public prints and 9 empty beds that Decision has never seen. The «height» row from 90% says
+  how many of the 14 empty beds it tells and how many of the 41 good prints it disturbs.
+- The mark of the recording `20261124-194453`: judged good, it failed at minute 14 (the owner, 29 Dec). Until the mark says so
+  every measure counts it as a good print, and the ones of 30 Nov below did.
 - Google's rules for the Gemini API (in force since 23 March 2026) allow «only Paid Services when making API Clients available
   to users» in the European Economic Area, Switzerland and the United Kingdom, and say the API is «not for consumer use». In
   KlippEye each person uses a key of their own; whether that is allowed on the free plan is not clear. To settle before
