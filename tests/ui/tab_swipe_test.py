@@ -68,14 +68,23 @@ SECOND_FINGER = """() => {
 }"""
 
 
+def gesture(P, js, arg):
+    """1.207.3: starts a gesture in the page, then waits for the result it leaves there. One evaluate() for the whole gesture stopped
+    this test once: Playwright calls a navigation any error of the browser it does not know, and only wait_for_function asks again."""
+    P.pg.evaluate("(arg) => { window.__gesture = null; (" + js + ")(arg).then((r) => { window.__gesture = [r]; }); }", arg)
+    r = P.pg.wait_for_function("() => window.__gesture === undefined ? 'gone' : window.__gesture").json_value()
+    assert r != "gone", "the page loaded again in the middle of a gesture"
+    return r[0]
+
+
 def drag(P, pts, end="touchend"):
-    r = P.pg.evaluate(POINTS, [pts, end])
+    r = gesture(P, POINTS, [pts, end])
     P.pg.wait_for_timeout(900)
     return r
 
 
 def swipe(P, sx, sy, ex, ey, ms=200, sel=None):
-    r = P.pg.evaluate(TOUCH, [sx, sy, ex, ey, ms, sel])
+    r = gesture(P, TOUCH, [sx, sy, ex, ey, ms, sel])
     P.pg.wait_for_timeout(900)
     return r
 
