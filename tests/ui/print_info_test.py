@@ -205,6 +205,16 @@ with sync_playwright() as p:
         ok("... no horizontal scrolling, no JavaScript error", pg.evaluate("() => document.documentElement.scrollWidth - document.documentElement.clientWidth") <= 0 and P.errors == [], P.errors)
         P.ctx.close()
 
+    pause_set = {"pause_next_layer": {"enable": False}, "pause_at_layer": {"enable": True, "layer": 12}}
+    P = fresh(b, w=1280, h=720, layer_macros=True, layer_pause=pause_set)
+    button = P.pg.locator(".desk-print [data-layer-pause-open]")
+    wait_until(lambda: button.inner_text() == "Pausa al layer 12")
+    r = P.pg.evaluate("""() => { const q = (s) => document.querySelector(s).getBoundingClientRect();
+        return { cancel: q('.desk-print__cancel').bottom, dock: q('.desk-dock').top, rows: new Set([...document.querySelectorAll('.desk-print__actions button')].map((b) => Math.round(b.getBoundingClientRect().top))).size,
+                 bar: q('.desk-print__bar').height, progress: q('.desk-print__bar .oui-progress').width }; }""")
+    ok("... 1280x720 with a pause set: Cancel print above the console bar, the buttons on one line, the progress bar's row no taller", r["cancel"] <= r["dock"] and r["rows"] == 1 and r["bar"] <= 28 and r["progress"] >= 120, r)
+    P.ctx.close()
+
     P = fresh(b, layer_macros=True, print_info={"current_layer": None, "total_layer": None})
     P.pg.locator("[data-layer-pause-open]").click()
     P.settle(400)

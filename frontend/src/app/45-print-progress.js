@@ -541,14 +541,14 @@ function ExcludeObjectDialog({ status, onClose }) {
 }
 
 /** 1.209.0: «Pause at a layer»: the button, which says what is set, and its dialog. */
-function LayerPauseButton({ status }) {
+function LayerPauseButton({ status, className = "oui-btn oui-btn--sm print-exclude-btn" }) {
   const [open, setOpen] = useState(false);
   const pause = status.layerPause || { next: false, at: null };
   const label = pause.next ? tx("Pause at the next layer") : pause.at !== null ? tx("Pause at layer {layer}", { layer: pause.at }) : tx("Pause at a layer");
   return h(
     React.Fragment,
     null,
-    h("button", { type: "button", className: "oui-btn oui-btn--sm print-exclude-btn", "data-layer-pause-open": "1", onClick: () => setOpen(true) }, label),
+    h("button", { type: "button", className, "data-layer-pause-open": "1", onClick: () => setOpen(true) }, label),
     h(Presence, null, open && h(LayerPauseDialog, { status, onClose: () => setOpen(false) })),
   );
 }

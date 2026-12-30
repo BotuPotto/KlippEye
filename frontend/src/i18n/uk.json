@@ -3443,7 +3443,7 @@
  "1 backup file": "1 файл резервної копії",
  "1 model of {name}, read from the service now.": "1 модель {name}, щойно прочитана зі служби.",
  "1 example imported": "Імпортовано 1 приклад",
- "Pause at the next layer": "Пауза на наступному шарі",
+ "Pause at the next layer": "Пауза: наступний шар",
  "Pause at layer {layer}": "Пауза на шарі {layer}",
  "Pause at a layer": "Пауза на шарі",
  "The print stops when that layer begins, before it is printed.": "Друк зупиниться, коли почнеться цей шар, до того як його буде надруковано.",

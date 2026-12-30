@@ -159,7 +159,7 @@ with sync_playwright() as p:
     for w, wide_w in ((320, 700), (1440, 900)):
         P = fresh(b, "home", w, wide_w, wide=True, printing=True, gcode_delay={"PAUSE": 3, "RESUME": 3, "CANCEL_PRINT": 3})
         pg = P.pg
-        pause = pg.locator("button.oui-btn", has_text="Pausa").first.element_handle()
+        pause = pg.get_by_role("button", name="Pausa", exact=True).first.element_handle()
         cancel = pg.locator("button.oui-hold", has_text="Annulla stampa").first.element_handle()
         pause.click()
         pg.wait_for_timeout(300)
@@ -284,7 +284,7 @@ with sync_playwright() as p:
     P = fresh(b, "home", printing=True)
     pg = P.pg
     pg.route("**/printer/gcode/script", late)
-    pause = pg.locator("button.oui-btn", has_text="Pausa").first.element_handle()
+    pause = pg.get_by_role("button", name="Pausa", exact=True).first.element_handle()
     cancel = pg.locator("button.oui-hold", has_text="Annulla stampa").first.element_handle()
     pause.click()
     ok("1.201.8: Pause frees itself when the answer is «no answer in time»", P.until("e => !e.disabled && e.textContent.trim() === 'Pausa'", pause, 3000), pause.inner_text())
@@ -329,7 +329,7 @@ with sync_playwright() as p:
     for w, h in ((390, 844), (1440, 900)):
         P = fresh(b, "home", w, h, printing=True, no_pause_resume=True)
         pg = P.pg
-        pause = pg.locator("button.oui-btn", has_text="Pausa").first
+        pause = pg.get_by_role("button", name="Pausa", exact=True).first
         cancel = pg.locator("button.oui-hold", has_text="Annulla stampa").first
         pause.click()
         shown = seen(P, 1200)
@@ -349,7 +349,7 @@ with sync_playwright() as p:
         ok("... Resume too", MISSING in shown and "RESUME" not in mock.gcode() and resume.inner_text().strip() == "Riprendi", (shown, mock.gcode()))
         P.close()
     P = fresh(b, "home", printing=True, caps_down=True)
-    P.pg.locator("button.oui-btn", has_text="Pausa").first.click()
+    P.pg.get_by_role("button", name="Pausa", exact=True).first.click()
     ok("1.201.22: the list of commands not read yet: PAUSE goes out as before", P.until("() => true") and seen(P, 800) is not None and mock.gcode().count("PAUSE") == 1, mock.gcode())
     P.close()
 
