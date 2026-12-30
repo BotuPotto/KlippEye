@@ -138,6 +138,7 @@ class Klipper:
         self.calls, self.base = [], []
         self.info = {"total_layer": None, "current_layer": None}
         self.now, self.start = 100.0, 100.0
+        self.rate = 1.0   # how fast the board's clock runs
 
     def new_print(self, after=120):
         """The print on the bed is cancelled or over, and another begins (the same file or another one)."""
@@ -161,7 +162,7 @@ class Klipper:
             return
         printer = {"gcode_macro " + n: dict(v) for n, v in self.variables.items()}
         printer["print_stats"] = {"info": dict(self.info), "total_duration": self.now - self.start}
-        printer["toolhead"] = {"estimated_print_time": self.now + 7.0}
+        printer["toolhead"] = {"estimated_print_time": self.now * self.rate + 7.0}
         printer["virtual_sdcard"] = {"file_size": 1000}   # the same file every time
         out = jinja2.Environment("{%", "%}", "{", "}").from_string(self.body[name]).render(
             self.variables[name], printer=printer, params=params, rawparams=rest)
@@ -265,6 +266,15 @@ k.print_to(6, 8)
 k.now += 3600   # paused for an hour, then resumed: the two clocks drifted a little
 k.start -= 0.5
 check("... paused for an hour and resumed: it still fires", k.print_to(9, 20) == [(12, "PAUSE")], k.calls)
+k = Klipper()
+k.rate = 1.01   # a board on its internal oscillator
+k.run("SET_PRINT_STATS_INFO TOTAL_LAYER=60")
+k.run("SET_PAUSE_AT_LAYER LAYER=50")
+for n in range(1, 41):
+    k.now += 30   # 90 s a layer: about an hour to here
+    k.layer(n)
+k.now += 600   # paused for 10 minutes: this clock gains 6 s
+check("... a clock 1 % fast and a 10-minute pause an hour in: still pauses at 50", k.print_to(41, 55) == [(50, "PAUSE")], k.calls)
 k = printing()
 k.run("SET_PAUSE_NEXT_LAYER ENABLE=1")
 k.new_print()   # cancelled with «next layer» on: the next file's start G-code asks for a layer
