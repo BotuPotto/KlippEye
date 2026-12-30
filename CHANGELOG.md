@@ -1,5 +1,17 @@
 # Changelog
 
+## 1.210.0
+
+- **Folders for print files.** **Files** shows one folder at a time, with **Parent folder** to go back up and **New folder**
+  next to **Upload**. What you upload goes into the folder on screen. A search still looks in every folder.
+- **Rename and move.** A file's menu, and the panel on a computer, have **Rename** and **Move to…**. A folder's ⋯ menu has
+  the same two and **Delete**, which asks first and removes everything inside.
+- A file or folder that is in the print queue or among the scheduled prints cannot be renamed or moved until you take it
+  out of there, and the file being printed cannot either. A new name has to keep the file's ending (`.gcode`), and a name
+  that is already taken is refused.
+- The configuration files are checked the same way now: a rename or a move can no longer replace a file that is already
+  there, also when it appeared after the page listed the folder.
+
 ## 1.209.0
 
 - **Pause at a layer.** The print card has a new button, to put in a nut or a magnet or to change the colour. Pause at the

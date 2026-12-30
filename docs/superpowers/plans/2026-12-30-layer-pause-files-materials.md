@@ -18,7 +18,7 @@ documentation up to date. Each task's «Why» carries its part of it. There is n
 | # | Task | Status |
 |---|---|---|
 | 1 | Pause at a layer | done (1.209.0, branch claude/serene-hopper-9vc8d8) |
-| 2 | G-code folders, rename, move | todo |
+| 2 | G-code folders, rename, move | done (1.210.0, branch claude/serene-hopper-9vc8d8) |
 | 3 | Several G-code files at once | todo |
 | 4 | Materials: chamber and G-code | todo |
 

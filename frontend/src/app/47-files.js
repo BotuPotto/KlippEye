@@ -2,7 +2,8 @@
    47 · FILES
    The G-code library, newest first, with thumbnails, estimated time and
    filament weight, and a confirmation before a print starts. A long press on a
-   file opens its menu (open in the editor, delete): see 49-file-actions.js.
+   file opens its menu (open in the editor, rename, move, delete): see 49-file-actions.js.
+   The card shows one folder at a time (1.210.0); a search looks in all of them.
    ========================================================================== */
 
 const GCODES_ROOT = "gcodes";
@@ -83,9 +84,9 @@ function formatFilamentWeight(meta) {
 
 /**
  * G-code file list, refreshed every 8 s (or `pollMs`) while `active`. Metadata is fetched for
- * the newest `metadataLimit` files only, and only once per file version.
+ * the newest `metadataLimit` files only (of `folder`, when one is given: "" is the root), and only once per file version.
  */
-function useFileList(active, metadataLimit = FILES_METADATA_LIMIT, pollMs = POLL_MS.files) {
+function useFileList(active, metadataLimit = FILES_METADATA_LIMIT, pollMs = POLL_MS.files, folder = null) {
   const [state, setState] = useState({ files: [], loading: true, error: null });
   // 1.40: sorting by print time, filament or last print needs every file's metadata (read a few at a time, once each)
   const [allMeta, setAllMeta] = useState(false);
@@ -134,7 +135,7 @@ function useFileList(active, metadataLimit = FILES_METADATA_LIMIT, pollMs = POLL
         setState({ files, loading: false, error: null });
         if (limit === Infinity) await readFolders(files);
         else
-          for (const file of files.slice(0, limit)) {
+          for (const file of (folder === null ? files : files.filter((one) => parentPath(one.path) === folder)).slice(0, limit)) {
             if (cancelled) break;
             if (fetchedVersion.current[file.path] === file.modified) continue;
             try {
@@ -156,7 +157,7 @@ function useFileList(active, metadataLimit = FILES_METADATA_LIMIT, pollMs = POLL
       cancelled = true;
       stopPolling();
     };
-  }, [active, limit, pollMs]);
+  }, [active, limit, pollMs, folder]);
 
   return {
     ...state,
@@ -172,7 +173,7 @@ function useFileList(active, metadataLimit = FILES_METADATA_LIMIT, pollMs = POLL
 }
 
 /* ---------------------------------------------------------------------------
-   Order and search (1.40): kept on this device (the search is not)
+   Order and search (1.40): the order is kept on this device; the search and the folder shown are not
    ------------------------------------------------------------------------- */
 const GCODE_VIEW_KEY = "ke_gcode_view";
 const GCODE_SORTS = [
@@ -188,7 +189,7 @@ const GCODE_SORTS = [
 ];
 const gcodeViewStore = (() => {
   const saved = storage.getJson(GCODE_VIEW_KEY) || {};
-  let view = { sort: GCODE_SORTS.some((sort) => sort.id === saved.sort) ? saved.sort : "newest", query: "" };
+  let view = { sort: GCODE_SORTS.some((sort) => sort.id === saved.sort) ? saved.sort : "newest", query: "", folder: "" };
   const listeners = new Set();
   return {
     snapshot: () => view,
@@ -204,11 +205,50 @@ const gcodeViewStore = (() => {
   };
 })();
 const useGcodeView = () => useSyncExternalStore(gcodeViewStore.subscribe, gcodeViewStore.snapshot);
+/** The folder whose files are on screen, null while a search shows those of every folder. */
+const shownGcodeFolder = () => (gcodeViewStore.snapshot().query.trim() ? null : gcodeViewStore.snapshot().folder);
 
-/** The files as the view says: searched by name (and folder), in the chosen order; files with no figure for it go last. */
+/**
+ * The folders inside the one shown, by name, hidden ones left out: those the files' paths name, and those of one read of the
+ * folder when it is opened or `version` says something changed (an empty folder has no paths). No polling.
+ */
+function useGcodeFolders(list, folder, version) {
+  const [read, setRead] = useState({ folder: null, folders: [] });
+  const said = useRef(false); // a folder that cannot be read is said once, until a read works again
+  useEffect(() => {
+    let current = true;
+    configFilesApi.listDirectory(folder, GCODES_ROOT).then(
+      (entries) => {
+        said.current = false;
+        if (current) setRead({ folder, folders: entries.folders });
+      },
+      () => {
+        if (current && !said.current) toast.notice(tx("Cannot read the folder"));
+        said.current = true;
+      },
+    );
+    return () => {
+      current = false;
+    };
+  }, [folder, version]);
+  const prefix = folder ? folder + "/" : "";
+  const found = new Map();
+  for (const file of list.files) {
+    const rest = file.path.startsWith(prefix) ? file.path.slice(prefix.length) : "";
+    if (rest.includes("/")) found.set(rest.split("/")[0], 0);
+  }
+  if (read.folder === folder) read.folders.forEach((dir) => found.set(dir.name, dir.modified));
+  const folders = [...found].filter(([name]) => !isHiddenName(name)).map(([name, modified]) => ({ type: "folder", name, path: joinPath(folder, name), modified }));
+  return sortConfigItems(folders, "name");
+}
+
+/**
+ * The files as the view says: those of the folder shown, or those of every folder that match the search (by name and
+ * folder), in the chosen order; files with no figure for it go last.
+ */
 function orderedFiles(list, view) {
   const needle = view.query.trim().toLowerCase();
-  const files = needle ? list.files.filter((file) => file.path.toLowerCase().includes(needle)) : list.files.slice();
+  const files = list.files.filter((file) => (needle ? file.path.toLowerCase().includes(needle) : parentPath(file.path) === view.folder));
   const meta = (file) => list.meta[file.path] || {};
   const name = (file) => file.path.split("/").pop();
   const byName = (a, b) => name(a).localeCompare(name(b), undefined, { numeric: true, sensitivity: "base" });
@@ -318,7 +358,7 @@ function FileCard({ file, meta, thumbnail, onPrint, onMenu, onQueue, printing, q
   );
 }
 
-function FilesCard({ list, onPrint, onMenu, onQueue, printing, selectedPath, onSelect }) {
+function FilesCard({ list, manager, onPrint, onMenu, onQueue, printing, selectedPath, onSelect }) {
   const view = useGcodeView();
   const queue = useJobQueue();
   const sort = GCODE_SORTS.find((one) => one.id === view.sort);
@@ -328,22 +368,26 @@ function FilesCard({ list, onPrint, onMenu, onQueue, printing, selectedPath, onS
   }, [needsMeta]);
   const files = orderedFiles(list, view);
   const [shown, setShown] = useState(FILES_SHOWN_STEP);
-  useEffect(() => setShown(FILES_SHOWN_STEP), [view.sort, view.query]);
+  useEffect(() => setShown(FILES_SHOWN_STEP), [view.sort, view.query, view.folder]);
+  const searching = Boolean(view.query.trim());
+  const found = useGcodeFolders(list, view.folder, manager.version);
+  const folders = searching || list.loading || list.error ? [] : found;
+  const inFolder = view.folder ? list.files.filter((file) => file.path.startsWith(view.folder + "/")).length : list.files.length;
   const fileRows = useRowExit(files.slice(0, shown), (file) => file.path, "file:");
   // 1.160.0: files from this device or dragged from the computer go to the print files, one row and one bar each
   const uploads = useUploads({
-    send: (file, onProgress) => configFilesApi.uploadTracked(file, "", onProgress, GCODES_ROOT),
+    send: (file, onProgress, folder) => configFilesApi.uploadTracked(file, folder, onProgress, GCODES_ROOT),
     onSettled: () => list.reload(),
   });
   useUploadClock(uploads);
-  const drop = useFileDrop((dropped) => uploads.add(dropped.filter((file) => file.name)));
+  const drop = useFileDrop((dropped) => uploads.add(dropped.filter((file) => file.name), view.folder));
   const picker = useRef(null);
   const notice = (className, text) => h("div", { className: cx("oui-caption", className) }, text);
   let body;
   if (list.loading) body = notice("files-notice", tx("Loading..."));
   else if (list.error) body = notice("files-notice", list.error);
-  else if (list.files.length === 0) body = notice("files-notice", tx("No files"));
-  else if (files.length === 0) body = notice("files-notice", tx("No file matches «{text}»", { text: view.query.trim() }));
+  else if (searching && files.length === 0) body = notice("files-notice", tx("No file matches «{text}»", { text: view.query.trim() }));
+  else if (files.length === 0 && folders.length === 0) body = notice("files-notice", view.folder ? tx("Empty folder") : tx("No files"));
   else
     body = fileRows.map((row) =>
       h(FileCard, {
@@ -364,15 +408,25 @@ function FilesCard({ list, onPrint, onMenu, onQueue, printing, selectedPath, onS
 
   return h(
     Card,
-    { className: "upl-host", ...drop.props },
+    { className: "files-card upl-host", ...drop.props },
     h(
       CardHeader,
       { title: tx("Print files") },
       h(
-        "button",
-        { type: "button", className: "oui-btn oui-btn--sm oui-btn--accent-soft", "data-files-upload": "", disabled: !APP_CAN_PICK_FILES, title: APP_CAN_PICK_FILES ? undefined : tx("Not available here: open the dashboard in the KlippEye app or use the browser"), onClick: () => picker.current && picker.current.click() },
-        h(Icons.Upload, { size: 16 }),
-        tx("Upload"),
+        "div",
+        { className: "cfg-head-actions" },
+        h(
+          "button",
+          { type: "button", className: cx("oui-btn oui-btn--sm", manager.busy && "is-busy"), "data-files-folder": "", disabled: manager.busy, onClick: manager.newFolder },
+          h(Icons.FolderPlus, { size: 16 }),
+          tx("New folder"),
+        ),
+        h(
+          "button",
+          { type: "button", className: "oui-btn oui-btn--sm oui-btn--accent-soft", "data-files-upload": "", disabled: !APP_CAN_PICK_FILES, title: APP_CAN_PICK_FILES ? undefined : tx("Not available here: open the dashboard in the KlippEye app or use the browser"), onClick: () => picker.current && picker.current.click() },
+          h(Icons.Upload, { size: 16 }),
+          tx("Upload"),
+        ),
       ),
       h("input", {
         ref: picker,
@@ -382,7 +436,7 @@ function FilesCard({ list, onPrint, onMenu, onQueue, printing, selectedPath, onS
         onChange: (event) => {
           const chosen = Array.from(event.target.files || []);
           event.target.value = ""; // choosing the same file again must trigger a change
-          uploads.add(chosen);
+          uploads.add(chosen, view.folder);
         },
       }),
     ),
@@ -404,12 +458,21 @@ function FilesCard({ list, onPrint, onMenu, onQueue, printing, selectedPath, onS
       "div",
       { className: "files-sort" },
       h(GcodeSortButton, { view }),
-      h("span", { className: "oui-badge" }, list.loading ? "..." : (view.query.trim() ? files.length + " / " : "") + filesText(list.files.length)),
+      h("span", { className: "oui-badge" }, list.loading ? "..." : searching ? files.length + " / " + filesText(list.files.length) : filesText(inFolder)),
     ),
     !list.loading && !list.error && list.files.length > 0 && h("div", { className: "oui-caption files-hint ui-hint" }, tx("Tap ⋯ or long-press a file for its details, the layers, the editor or to delete it")),
+    view.folder &&
+      !searching &&
+      h(
+        "div",
+        { className: "files-path" },
+        h("button", { type: "button", className: "oui-chip", onClick: () => gcodeViewStore.set({ folder: parentPath(view.folder) }) }, h(Icons.ArrowUp, { size: 16 }), tx("Parent folder")),
+        h("span", { className: "cfg-path oui-mono" }, showPath(view.folder)),
+      ),
+    folders.length > 0 && h("div", { className: "oui-list files-folders" }, folders.map((item) => h(ConfigFileRow, { key: item.path, item, manager }))),
     h("div", { className: "grid grid-cols-2 files-grid" }, body),
     h(ShowMore, { left: files.length - shown, onClick: () => setShown(shown + FILES_SHOWN_STEP) }),
-    h(UploadAnswer, { over: drop.over, where: tx("Into {folder}", { folder: "/gcodes" }) }),
+    h(UploadAnswer, { over: drop.over, where: tx("Into {folder}", { folder: showPath(joinPath(GCODES_ROOT, view.folder)) }) }),
   );
 }
 

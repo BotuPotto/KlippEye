@@ -242,6 +242,7 @@ with sync_playwright() as p:
     THUMB = "my%20parts%20%232/.thumbs/thumb-300x300.png"
     P = fresh(b, "files", 2400, extra_gcodes=[[SPECIAL, time.time() + 5000, 20000]], queue_on=True, queue=[{"filename": SPECIAL, "job_id": "0000000001", "time_added": time.time() - 60}])
     srcs = lambda sel: P.pg.evaluate("(s) => [...document.querySelectorAll(s)].map((i) => i.getAttribute('src') || '')", sel)
+    P.pg.locator(".files-folders .cfg-row__main", has_text="my parts #2").click()   # 1.210.0: the card shows one folder at a time
     ok("1.198.14: Files: the thumbnail of a file in a folder with # and a space loads", wait_until(lambda: any(THUMB in u for u in srcs(".file-card img"))), srcs(".file-card img"))
     ok("... the queue row too", wait_until(lambda: any(THUMB in u for u in srcs(".queue-row img"))), srcs(".queue-row img"))
     ok("... and the pictures arrive (not broken)", P.pg.evaluate("() => [...document.querySelectorAll('.file-card img, .queue-row img')].filter((i) => (i.getAttribute('src') || '').includes('%232')).every((i) => i.complete && i.naturalWidth > 0)"))

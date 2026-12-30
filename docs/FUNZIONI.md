@@ -374,20 +374,27 @@ lo schermo intero.
 
 ### File di stampa
 
-I file G-code sulla stampante, con ricerca (anche per cartella) e ordine (più recenti, più vecchi, nome, tempo di stampa,
-filamento, dimensione, ultima stampa). Una pressione lunga su un file apre il suo menu:
+I file G-code sulla stampante, una cartella alla volta: prima le sue cartelle, poi i suoi file. **Cartella superiore**
+torna su, e **Nuova cartella** sta accanto a **Carica**. La ricerca guarda in tutte le cartelle (anche per nome della
+cartella); l'ordine è più recenti, più vecchi, nome, tempo di stampa, filamento, dimensione o ultima stampa. Una pressione
+lunga su un file apre il suo menu:
 
 - **Dettagli**: cartella, dimensione, date, slicer, tempo stimato, altezze dei layer, altezza dell'oggetto, filamento (tipo,
   lunghezza, peso), ugello, temperature del primo layer, con *Avvia stampa*;
 - **Vedi i layer** (il [visualizzatore del G-code](#il-visualizzatore-del-g-code)), **Aggiungi alla coda**, **Programma la
-  stampa**, **Apri nell'editor**, **Elimina**.
+  stampa**, **Apri nell'editor**, **Rinomina**, **Sposta in…**, **Elimina**.
+
+Un tocco apre una cartella; il suo pulsante ⋯ ha **Rinomina**, **Sposta in…** ed **Elimina** (la cartella e tutto quello che
+contiene, con una conferma prima). Un file o una cartella che aspetta in coda o tra le stampe programmate non si rinomina né
+si sposta finché non lo togli da lì, e nemmeno il file in stampa. Un nome nuovo di file tiene la sua estensione (`.gcode`,
+`.g`, …).
 
 Sul computer il pannello accanto all'elenco ha gli stessi pulsanti. I file arrivano alla stampante dal tuo slicer, come
 sempre, oppure da qui: il pulsante **Carica**, o i file trascinati dal computer sulla pagina.
 
 #### Caricare
 
-Mentre trascini, la card mostra dove andranno i file (la cartella). Ogni file ha la sua riga con una barra, la percentuale,
+I file vanno nella cartella sullo schermo, e mentre trascini la card la nomina. Ogni file ha la sua riga con una barra, la percentuale,
 il tempo che manca e la velocità; se ne caricano due alla volta e gli altri aspettano nelle loro righe. Un file che fallisce
 resta con il motivo e un pulsante **Riprova** che rimanda solo quel file. Quando è arrivato la riga mostra il tipo e la
 dimensione, con una piccola anteprima per le immagini, e le righe spariscono qualche secondo dopo l'ultima. I file di

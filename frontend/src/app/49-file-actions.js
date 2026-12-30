@@ -3,7 +3,9 @@
    Long press (finger or mouse) or right click on a G-code file opens a menu:
      · open it in the text editor (51), to read and change it; only a huge file
        (over 32 MB) opens read-only, just its first lines;
+     · rename it or move it to another folder (1.210.0);
      · delete it, from the Raspberry's disk too (after a confirmation).
+   A folder's menu renames, moves and deletes it, with the dialogs of the configuration files (50a).
    ========================================================================== */
 
 const FILE_PRESS_MS = 500;
@@ -70,6 +72,162 @@ function useLongPress(onLongPress) {
 }
 
 /* ---------------------------------------------------------------------------
+   Rename, move and folders (1.210.0)
+   ------------------------------------------------------------------------- */
+
+/** What a refusal of Moonraker says about a G-code file, in the page's words. */
+const gcodeRefusal = (message) => (/currently in use|is loaded/i.test(message) ? tx("the file is in use, stop the print first") : message);
+
+/** The first file of the queue or of the scheduled prints that is one of `paths`, or inside one of them; null when none is. */
+function pathsWaiting(paths, queueJobs, scheduleEntries) {
+  const waiting = [...queueJobs, ...scheduleEntries.filter((entry) => entry.status === "waiting")].map((job) => job.filename);
+  return waiting.find((name) => paths.some((path) => name === path || name.startsWith(path + "/"))) || null;
+}
+
+/** `.gcode` of "part.GCODE": Moonraker lists a print file by its ending only. */
+const fileEnding = (name) => (name.match(/\.[^.]*$/) || [""])[0].toLowerCase();
+
+/**
+ * Renames or moves each of `items` to `dest(item)`; what cannot go stays, with its reason. The queue and the schedule would
+ * look for the old name, and Moonraker's move replaces a file that is there already: both are read first.
+ */
+async function moveGcodes(items, dest) {
+  const done = [];
+  const failed = [];
+  let waiting = null;
+  for (const item of items) {
+    try {
+      if (!waiting) waiting = await Promise.all([jobQueueApi.status(), scheduleApi.list()]);
+      const [queue, schedule] = waiting;
+      const held = pathsWaiting([item.path], (queue && queue.queued_jobs) || [], schedule.entries); // the file, also when `item` is its folder
+      if (held) throw new Error(tx("«{name}» is in the queue or among the scheduled prints: take it out of there first", { name: baseName(held) }));
+      await moveIfFree(item.path, dest(item), GCODES_ROOT);
+      done.push(item);
+    } catch (error) {
+      failed.push({ item, message: gcodeRefusal(error.message || tx("error")) });
+    }
+  }
+  return { done, failed };
+}
+
+/**
+ * The manager of the configuration files' dialogs (ConfigManagerDialogs), for the G-code files and folders. `list` is the
+ * file list; `version` goes up after every change, so that the folder on screen is read again.
+ */
+function useGcodeManager(list) {
+  const [menuItem, setMenuItem] = useState(null); // the folder whose menu is open
+  const [nameDialog, setNameDialog] = useState(null); // { mode: "folder" | "rename", item, value }
+  const [taken, setTaken] = useState(new Set()); // the names beside what is being named
+  const [moveItems, setMoveItems] = useState(null);
+  const [deleteItem, setDeleteItem] = useState(null);
+  const [busy, setBusy] = useState(false);
+  const [version, setVersion] = useState(0);
+  const working = useRef(false);
+  const currentPath = useSyncExternalStore(gcodeViewStore.subscribe, () => gcodeViewStore.snapshot().folder);
+
+  /** One change at a time; `task` says whether it worked, and the list and the folder are read again either way. */
+  const perform = async (task) => {
+    if (working.current) return false;
+    working.current = true;
+    setBusy(true);
+    const done = await task();
+    working.current = false;
+    setBusy(false);
+    list.reload();
+    setVersion((n) => n + 1);
+    return done;
+  };
+  const attempt = (change, doneMessage, failedMessage) =>
+    perform(async () => {
+      try {
+        await change();
+        toast.notice(doneMessage);
+        return true;
+      } catch (error) {
+        toast.action(failedMessage + ": " + gcodeRefusal(error.message || tx("error")));
+        return false;
+      }
+    });
+  const moveInto = async (items, folder) => {
+    let result = { done: [], failed: [] };
+    await perform(async () => (result = await moveGcodes(items, (item) => joinPath(folder, item.name))));
+    return result;
+  };
+
+  const askName = (mode, item = null) => {
+    setMenuItem(null);
+    setNameDialog({ mode, item, value: item ? item.name : "" });
+    setTaken(new Set());
+    configFilesApi.listDirectory(item ? parentPath(item.path) : currentPath, GCODES_ROOT).then((entries) => setTaken(takenNames(entries)), noop); // cannot tell: checked again at OK
+  };
+  const item = nameDialog && nameDialog.item;
+  const problemOf = (name, names) =>
+    nameProblem(name, names) || (item && item.type === "file" && fileEnding(name) !== fileEnding(item.name) ? tx("Keep the ending «{ending}», or the file would not be listed any more", { ending: fileEnding(item.name) }) : "");
+  const submitName = async () => {
+    const { name, canSubmit } = checkName(nameDialog, taken, problemOf);
+    if (!canSubmit) return;
+    let done;
+    if (nameDialog.mode === "folder") done = await attempt(() => configFilesApi.createFolder(joinPath(currentPath, name), GCODES_ROOT), tx("Folder created: ") + name, tx("Could not create it"));
+    else
+      done = await perform(async () => {
+        const { failed } = await moveGcodes([item], () => joinPath(parentPath(item.path), name));
+        if (failed.length) toast.action(tx("Could not rename it") + ": " + failed[0].message);
+        else toast.notice(tx("Renamed: ") + name);
+        return !failed.length;
+      });
+    if (done) setNameDialog(null);
+  };
+
+  return {
+    root: GCODES_ROOT,
+    version,
+    busy,
+    moveInto,
+    newFolder: () => askName("folder"),
+    // a folder's row and its menu (ConfigFileRow, ConfigActionSheet); nothing is dragged here
+    dnd: { rowDrag: () => null, dropTarget: () => null, isOver: () => false },
+    menuItem,
+    openMenu: setMenuItem,
+    closeMenu: () => setMenuItem(null),
+    openItem: (folder) => gcodeViewStore.set({ folder: folder.path }),
+    askRename: (target) => askName("rename", target),
+    askMove: (target) => {
+      setMenuItem(null);
+      setMoveItems([target]);
+    },
+    askDelete: (target) => {
+      setMenuItem(null);
+      setDeleteItem(target);
+    },
+    // dialogs
+    nameDialog,
+    setNameValue: (value) => setNameDialog((dialog) => ({ ...dialog, value })),
+    closeName: () => setNameDialog(null),
+    submitName,
+    names: taken,
+    nameProblem: problemOf,
+    currentPath,
+    moveItems,
+    closeMove: () => setMoveItems(null),
+    confirmMove: async (folder) => {
+      const { done, failed } = await moveInto(moveItems, folder);
+      if (failed.length) return toast.action(tx("Could not move it") + ": " + failed[0].message);
+      if (!done.length) return; // another change is still running
+      toast.notice(tx("Moved to ") + showPath(folder));
+      setMoveItems(null);
+    },
+    deleteItem,
+    cancelDelete: () => {
+      if (!working.current) setDeleteItem(null);
+    },
+    confirmDelete: async () => {
+      await attempt(() => configFilesApi.removeFolder(deleteItem.path, GCODES_ROOT), tx("Deleted: ") + deleteItem.name, tx("Could not delete it"));
+      setDeleteItem(null);
+    },
+  };
+}
+
+/* ---------------------------------------------------------------------------
    State: which file's menu is open, which one waits for the delete confirmation
    ------------------------------------------------------------------------- */
 
@@ -81,8 +239,11 @@ function useFileActions(list, openEditor) {
   const [queueItem, setQueueItem] = useState(null); // the item being added to the print queue (1.44)
   const [scheduleItem, setScheduleItem] = useState(null); // the item whose print is being scheduled (1.70)
   const deleting = useRef(false);
+  const manager = useGcodeManager(list);
 
   const closeMenu = () => setTarget(null);
+  /** The file of a menu or of the detail panel as the dialogs of rename and move take it. */
+  const asEntry = (item) => ({ type: "file", name: item.fileName, path: item.file.path });
 
   /** Opens `item` ({ file, fileName }) in the editor; the menu and the wide screen's detail panel both start here. */
   const openItemInEditor = async (item) => {
@@ -121,8 +282,7 @@ function useFileActions(list, openEditor) {
       list.forget(file.path);
       toast.notice(tx("Deleted: ") + fileName);
     } catch (error) {
-      const message = error.message || tx("error");
-      toast.action(tx("Delete failed: ") + (/currently in use|is loaded/i.test(message) ? tx("the file is in use, stop the print first") : message));
+      toast.action(tx("Delete failed: ") + gcodeRefusal(error.message || tx("error")));
     }
     deleting.current = false;
     setPendingDelete(null);
@@ -146,6 +306,15 @@ function useFileActions(list, openEditor) {
     }
   };
   return {
+    manager,
+    renameItem: (item) => {
+      setTarget(null);
+      manager.askRename(asEntry(item));
+    },
+    moveItem: (item) => {
+      setTarget(null);
+      manager.askMove(asEntry(item));
+    },
     rescan,
     target,
     pendingDelete,
@@ -226,6 +395,8 @@ function FileActionSheet({ item, controller }) {
         h(FileActionRow, { icon: h(Icons.Clock, { size: 20 }), title: tx("Schedule the print"), subtitle: tx("It starts by itself at the day and time you choose"), onClick: () => controller.openScheduleItem(item) }),
         h(FileActionRow, { icon: h(Icons.Layers), title: tx("See the layers"), subtitle: tx("The G-code drawn layer by layer"), onClick: () => (controller.closeMenu(), gcodeViewerStore.open(file.path)) }),
         h(FileActionRow, { icon: h(Icons.Code), title: tx("Open in the editor"), subtitle: tooLong ? tx("Huge file: read-only, first lines") : tx("Read and edit the G-code"), onClick: controller.openInEditor }),
+        h(FileActionRow, { icon: h(Icons.Pencil), title: tx("Rename"), subtitle: tx("Change the name of the file"), onClick: () => controller.renameItem(item) }),
+        h(FileActionRow, { icon: h(Icons.Move), title: tx("Move to…"), subtitle: tx("Choose another folder"), onClick: () => controller.moveItem(item) }),
         h(FileActionRow, { icon: h(Icons.Trash), title: tx("Delete from the Raspberry"), subtitle: tx("Deletes the file for good"), danger: true, onClick: controller.askDelete }),
       ),
       h("div", { className: "sheet-footer" }, h("button", { className: "oui-btn", onClick: controller.closeMenu }, tx("Cancel"))),
@@ -345,6 +516,7 @@ function FileActionDialogs({ controller, onPrint }) {
     h(Presence, null, details && h(FileDetailsSheet, { item: details, controller, onPrint })),
     h(Presence, null, controller.queueItem && h(QueueAddDialog, { item: controller.queueItem, onClose: controller.closeQueue })),
     h(Presence, null, controller.scheduleItem && h(ScheduleDialog, { item: controller.scheduleItem, onClose: controller.closeSchedule })),
+    h(ConfigManagerDialogs, { manager: controller.manager }),
     h(ConfirmDialog, {
       open: Boolean(pendingDelete),
       tone: "danger",

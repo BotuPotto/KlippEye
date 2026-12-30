@@ -221,8 +221,9 @@ are still there to use.
 
 ### Uploading files
 
-**Files** has an **Upload** button, and you can also drag print files from your computer onto the page. While you drag, the
-card says where the files will go. Each file gets its own row with a bar, the percent, the time left and the speed. Two files
+**Files** has an **Upload** button, and you can also drag print files from your computer onto the page. The files go into the
+folder on screen, and while you drag, the card says which. **New folder** makes one; a file's menu has **Rename** and
+**Move to…**. Each file gets its own row with a bar, the percent, the time left and the speed. Two files
 go up at a time. A file that fails stays in its row with the reason (no space left, for example) and a **Retry** button
 that sends only that file. The same works for the configuration files in **Config**.
 

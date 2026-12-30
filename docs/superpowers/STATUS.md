@@ -3,9 +3,9 @@
 What is open, what the owner decided, what was never tried. The history of every change is in `CHANGELOG.md` and in the
 plans. Update this at the end of each piece of work, and take out what is closed.
 
-Last update: 30 December 2026, release 1.209.0, app 1.10.5. The online AI can watch a print
+Last update: 30 December 2026, release 1.210.0, app 1.10.5. The online AI can watch a print
 (`specs/2026-12-28-online-method-design.md`; the measured numbers are in `.claude/rules/ai-monitor.md`). Running:
-`plans/2026-12-30-layer-pause-files-materials.md` (four tasks, the state is in its table; task 1, the pause at a layer, is done).
+`plans/2026-12-30-layer-pause-files-materials.md` (four tasks, the state is in its table; tasks 1 and 2, the pause at a layer and the G-code folders, are done).
 
 ## Waiting for the owner
 
@@ -116,6 +116,8 @@ Nothing here is decided: ask the owner before starting one.
 - An iPhone; a screen reader (TalkBack included); the disabled main button in the soft look.
 - The pause at a layer (1.209.0) on a real printer with a real slicer: it was tried on the simulated printer, with the real
   Klipper and a file written for the test.
+- G-code folders, rename and move (1.210.0) on a real printer and a phone: tried on the simulated printer, with the real
+  Klipper and Moonraker, and in a browser.
 - The online AI watching a real print (1.207.0). On the simulated printer, with the real Klipper and Moonraker, it was tried
   with a pretend service (the notice, the second look, the automatic pause and cancel, the Raspberry taking over when the
   service stops) and with Qwen3.5-4B on Ollama (the notice and the second look). Its question was tried with the real Gemini
