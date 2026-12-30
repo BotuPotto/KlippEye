@@ -370,20 +370,25 @@ view), the options (*Autoscroll*, *Newest on top*, *Show temperatures*, kept on 
 
 ### Print files
 
-The G-code files on the printer, with search (also by folder) and order (newest, oldest, name, print time, filament,
-size, last printed). A long press on a file opens its menu:
+The G-code files on the printer, one folder at a time: its folders first, then its files. **Parent folder** goes back up,
+and **New folder** sits next to **Upload**. Search looks in every folder (also by the folder's name); the order is newest,
+oldest, name, print time, filament, size or last printed. A long press on a file opens its menu:
 
 - **Details**: folder, size, dates, slicer, estimated time, layer heights, object height, filament (type, length, weight),
   nozzle, first-layer temperatures, with *Start print*;
 - **See the layers** (the [G-code viewer](#the-g-code-viewer)), **Add to the queue**, **Schedule the print**, **Open in
-  the editor**, **Delete**.
+  the editor**, **Rename**, **Move to…**, **Delete**.
+
+A tap opens a folder; its ⋯ button has **Rename**, **Move to…** and **Delete** (the folder and everything in it, asked
+first). A file or folder that waits in the print queue or in the scheduled prints is not renamed or moved until you take it
+out of there, and neither is the file being printed. A new file name keeps the file's ending (`.gcode`, `.g`, …).
 
 On a computer the panel next to the list has the same buttons. Files reach the printer from your slicer, as usual, or from
 here: the **Upload** button, or files dragged from your computer onto the page.
 
 #### Uploading
 
-While you drag, the card shows where the files will go (the folder). Each file has its own row with a bar, the percent,
+Files go into the folder on screen, and while you drag, the card names it. Each file has its own row with a bar, the percent,
 the time left and the speed; two go up at a time and the rest wait in their rows. A file that fails stays with the reason
 and a **Retry** button that sends only that file. When it has arrived the row shows its type and size, with a small preview
 for pictures, and the rows go away a few seconds after the last one. The configuration files use the same rows.

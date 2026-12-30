@@ -333,7 +333,14 @@ function FileDetail({ file, list, fileActions, onPrint }) {
     Card,
     { className: "desk-detail" },
     h(PrintThumb, { src: thumbnail, className: "desk-detail__preview" }),
-    h("div", { className: "desk-detail__name" }, fileName),
+    // beside the name, as icons: as two more buttons below they added two rows in German and pushed the panel out of a short window
+    h(
+      "div",
+      { className: "desk-detail__title" },
+      h("div", { className: "desk-detail__name" }, fileName),
+      h("button", { type: "button", className: "oui-btn oui-btn--sm oui-btn--icon", title: tx("Rename"), "aria-label": tx("Rename"), onClick: () => fileActions.renameItem(item) }, h(Icons.Pencil, { size: 16 })),
+      h("button", { type: "button", className: "oui-btn oui-btn--sm oui-btn--icon", title: tx("Move to…"), "aria-label": tx("Move to…"), onClick: () => fileActions.moveItem(item) }, h(Icons.Move, { size: 16 })),
+    ),
     chips.length > 0 && h("div", { className: "desk-detail__chips" }, chips.map((chip) => h("span", { key: chip, className: "oui-badge oui-badge--info" }, chip))),
     h(
       "div",
@@ -364,6 +371,16 @@ function DesktopFilesPage({ list, onPrint, fileActions, printing }) {
   const shown = orderedFiles(list, view);
   // the first file shown until the reader picks one (and again if the picked file is gone, deleted for instance)
   const current = shown.find((file) => file.path === selectedPath) || shown[0] || null;
+  // a rename from the panel keeps the panel on that file (the move's event: 50-config-files.js)
+  const currentPath = useRef(null);
+  currentPath.current = current && current.path;
+  useEffect(() => {
+    const follow = ({ detail: { from, to, root } }) => {
+      if (root === GCODES_ROOT && to && currentPath.current === from) setSelectedPath(to);
+    };
+    window.addEventListener(CONFIG_MOVED_EVENT, follow);
+    return () => window.removeEventListener(CONFIG_MOVED_EVENT, follow);
+  }, []);
   return h(
     "div",
     { className: "desk-split desk-split--files" },
@@ -372,7 +389,7 @@ function DesktopFilesPage({ list, onPrint, fileActions, printing }) {
       { className: "desk-col desk-col--files" },
       h(ScheduleCard), // 1.208.4: in the column that scrolls: above it, a long queue left the files no height
       h(QueueCard, { printing }),
-      h(FilesCard, { list, onPrint, onMenu: fileActions.openMenu, selectedPath: current && current.path, onSelect: setSelectedPath }),
+      h(FilesCard, { list, manager: fileActions.manager, onPrint, onMenu: fileActions.openMenu, selectedPath: current && current.path, onSelect: setSelectedPath }),
     ),
     h("div", { className: "desk-col" }, current ? h(FileDetail, { key: current.path, file: current, list, fileActions, onPrint }) : null),
   );

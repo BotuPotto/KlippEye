@@ -25,7 +25,7 @@ function ConfigFileRow({ item, manager }) {
       h(
         "span",
         { className: "cfg-row__text" },
-        h("span", { className: "cfg-row__name" }, item.name),
+        h("span", { className: "cfg-row__name" }, manager.root ? breakableName(item.name) : item.name), // G-code folders wrap like the file names
         h(
           "span",
           { className: "cfg-row__meta" },

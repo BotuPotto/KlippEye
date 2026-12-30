@@ -9,6 +9,7 @@
    It uses Moonraker's own calls: uploading an empty file
    creates a file, Moonraker's "move" renames and moves files and folders alike,
    and a folder is deleted with everything inside it.
+   The dialogs serve the G-code files too (49): their manager says its `root` and its own rule for names (`nameProblem`).
    ========================================================================== */
 
 const MAX_NAME_LENGTH = 100;
@@ -34,10 +35,10 @@ function nameProblem(name, taken) {
 }
 
 /** What the name dialog's text amounts to: the trimmed name, what is wrong with it, whether OK can be pressed. */
-function checkName(dialog, taken) {
+function checkName(dialog, taken, problemOf = nameProblem) {
   const name = dialog.value.trim();
   const unchanged = dialog.mode === "rename" && name === dialog.item.name;
-  const problem = name && !unchanged ? nameProblem(name, taken) : "";
+  const problem = name && !unchanged ? problemOf(name, taken) : "";
   return { name, problem, canSubmit: Boolean(name) && !unchanged && !problem };
 }
 
@@ -252,7 +253,7 @@ function useConfigFileManager(folder, openItem) {
     submitName,
     names: folder.names,
     currentPath: folder.currentPath,
-    moveItem,
+    moveItems: moveItem ? [moveItem] : null,
     closeMove: () => setMoveItem(null),
     confirmMove,
     deleteItem,
@@ -371,7 +372,7 @@ function ConfigNameDialog({ manager }) {
 
   if (!dialog) return null;
   const spec = NAME_DIALOGS[dialog.mode];
-  const { problem, canSubmit } = checkName(dialog, manager.names);
+  const { problem, canSubmit } = checkName(dialog, manager.names, manager.nameProblem);
   const where = dialog.mode === "rename" ? parentPath(dialog.item.path) : manager.currentPath;
   const title = dialog.mode === "rename" ? (dialog.item.type === "folder" ? tx("Rename folder") : tx("Rename file")) : spec.title;
   const submit = () => canSubmit && !manager.busy && manager.submitName();
@@ -401,7 +402,7 @@ function ConfigNameDialog({ manager }) {
         className: "oui-field modal-input",
       }),
       h("div", { className: "cfg-field-error", role: "alert" }, problem),
-      dialog.item && isCriticalConfigFile(dialog.item) && h("div", { className: "oui-tile oui-tile--warn cfg-warning" }, CRITICAL_WARNING),
+      dialog.item && !manager.root && isCriticalConfigFile(dialog.item) && h("div", { className: "oui-tile oui-tile--warn cfg-warning" }, CRITICAL_WARNING),
       h(
         "div",
         { className: "oui-btn-row" },
@@ -427,16 +428,18 @@ function PickRow({ icon, glyph, name, meta, onClick }) {
 }
 
 function ConfigMoveSheet({ manager }) {
-  const item = manager.moveItem;
-  const [browse, setBrowse] = useState(parentPath(item.path)); // the folder being looked into: the item goes there
+  const items = manager.moveItems;
+  const root = manager.root || CONFIG_ROOT;
+  const [browse, setBrowse] = useState(parentPath(items[0].path)); // the folder being looked into: the items go there
   const [listing, setListing] = useState({ entries: null, error: "" });
 
   useEffect(() => {
     let current = true;
-    setListing({ entries: directoryCache.get(browse) || null, error: "" });
-    configFilesApi.listDirectory(browse).then(
+    const key = configPath(browse, root);
+    setListing({ entries: directoryCache.get(key) || null, error: "" });
+    configFilesApi.listDirectory(browse, root).then(
       (entries) => {
-        directoryCache.set(browse, entries);
+        directoryCache.set(key, entries);
         if (current) setListing({ entries, error: "" });
       },
       (error) => current && setListing({ entries: null, error: error.message || tx("Cannot read the folder") }),
@@ -446,11 +449,14 @@ function ConfigMoveSheet({ manager }) {
     };
   }, [browse]);
 
-  const subfolders = listing.entries ? sortedVisible(listing.entries.folders).filter((entry) => entry.path !== item.path) : [];
-  const isHome = browse === parentPath(item.path);
-  const taken = Boolean(listing.entries) && !isHome && takenNames(listing.entries).has(item.name);
-  const canMove = Boolean(listing.entries) && canMoveInto(item, browse) && !taken && !manager.busy;
-  const hint = isHome ? tx("It is already in this folder") : taken ? tx("This folder already contains «{name}»", { name: item.name }) : "";
+  // backups are a matter of the configuration only: a G-code folder of that name is a folder like any other
+  const shownFolders = (list) => (root === CONFIG_ROOT ? sortedVisible(list) : sortConfigItems(list.filter((entry) => !isHiddenName(entry.name)), "name"));
+  const subfolders = listing.entries ? shownFolders(listing.entries.folders).filter((entry) => !items.some((item) => item.path === entry.path)) : [];
+  const isHome = items.every((item) => browse === parentPath(item.path));
+  const names = takenNames(listing.entries);
+  const taken = items.find((item) => browse !== parentPath(item.path) && names.has(item.name));
+  const canMove = Boolean(listing.entries) && !isHome && items.every((item) => browse === parentPath(item.path) || canMoveInto(item, browse)) && !taken && !manager.busy;
+  const hint = isHome ? tx("It is already in this folder") : taken ? tx("This folder already contains «{name}»", { name: taken.name }) : "";
 
   let body;
   if (listing.error) body = h("div", { className: "oui-notice" }, listing.error);
@@ -472,12 +478,12 @@ function ConfigMoveSheet({ manager }) {
       h(
         "div",
         { className: "sheet-header" },
-        h("div", { className: "dialog-head cfg-pick__head" }, h("div", { className: "dialog-head__icon" }, h(Icons.Move)), h("div", null, h("div", { className: "dialog-title" }, tx("Move to…")), h("div", { className: "dialog-sub cfg-pick__item" }, breakableName(item.name)))),
+        h("div", { className: "dialog-head cfg-pick__head" }, h("div", { className: "dialog-head__icon" }, h(Icons.Move)), h("div", null, h("div", { className: "dialog-title" }, tx("Move to…")), h("div", { className: "dialog-sub cfg-pick__item" }, items.length === 1 ? breakableName(items[0].name) : filesText(items.length)))),
         h("div", { className: "oui-label" }, tx("Destination")),
         h("div", { className: "cfg-pick__path oui-mono" }, showPath(browse)),
       ),
       // 1.208.6: the warning scrolls with the folders: above them it pushed the buttons out of a small phone
-      h("div", { className: "cfg-pick__body" }, isCriticalConfigFile(item) && h("div", { className: "oui-tile oui-tile--warn cfg-warning" }, CRITICAL_WARNING), body, listing.entries && !listing.error && subfolders.length === 0 && h("div", { className: "oui-notice" }, tx("No subfolders"))),
+      h("div", { className: "cfg-pick__body" }, root === CONFIG_ROOT && items.some(isCriticalConfigFile) && h("div", { className: "oui-tile oui-tile--warn cfg-warning" }, CRITICAL_WARNING), body, listing.entries && !listing.error && subfolders.length === 0 && h("div", { className: "oui-notice" }, tx("No subfolders"))),
       h("div", { className: "cfg-pick__hint" }, hint),
       h(
         "div",
@@ -504,7 +510,7 @@ function ConfigManagerDialogs({ manager }) {
     null,
     h(Presence, null, manager.menuItem && h(ConfigActionSheet, { manager })),
     h(Presence, null, manager.nameDialog && h(ConfigNameDialog, { manager })),
-    h(Presence, null, manager.moveItem && h(ConfigMoveSheet, { manager })),
+    h(Presence, null, manager.moveItems && h(ConfigMoveSheet, { manager })),
     h(ConfirmDialog, {
       open: Boolean(deleteItem),
       tone: "danger",
