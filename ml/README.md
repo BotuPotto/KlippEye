@@ -76,5 +76,9 @@ prepared (zipped and shared from Google Drive); it runs in the background, so a 
    monitor on the Raspberry adds, are not in them. `model.json` keeps a `provenance` entry (git commit, seed, SHA-256
    of the list of pictures, version of each downloaded dataset).
 
+`ml/try_decision.py` measures the online AI instead: it shows Gemini Decision 2 public pictures and the prints you judged,
+one look a minute, and counts the failures it catches and the good prints it disturbs. It runs on the Raspberry with the
+Gemini key saved in KlippEye: `python3 ~/klippeye/ml/try_decision.py`. The pictures go to Google; the printer is not touched.
+
 `ml/tests/test_tools.py` (no PyTorch, part of `tests/run_all.sh`) and `ml/tests/smoke_train.py` (the CI's «Local model»
 job) check the chain on synthetic pictures.

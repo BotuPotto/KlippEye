@@ -124,6 +124,19 @@ async function backendPost(url, body) {
   }
 }
 
+// 1.208.8: a page opened right after a change made on another one read the old value before the change was saved, and showed
+// it until its next read. Now every page that shows the thresholds reads again when a change is saved.
+const backendConfigReaders = new Set();
+let backendConfigSaves = 0;
+async function saveBackendConfig(url, body) {
+  const reply = await backendPost(url, body);
+  if (reply.ok) {
+    backendConfigSaves += 1;
+    backendConfigReaders.forEach((read) => read());
+  }
+  return reply;
+}
+
 /** "35" -> "35 %": a value with the unit of its setting. */
 const withUnit = (spec, value) => decimalText(value) + (spec.unit ? (/^[%°]/.test(spec.unit) ? "" : " ") + spec.unit : "");
 
@@ -161,8 +174,9 @@ function useBackendConfig(active) {
 
   const load = async () => {
     if (sending.current || Object.keys(waiting.current).length) return; // our own change is on its way: its answer is newer
+    const saves = backendConfigSaves;
     const answer = await readBackendConfig();
-    if (!alive.current) return;
+    if (!alive.current || saves !== backendConfigSaves) return; // saved in the meantime: a newer read is on its way
     if (answer.state === "ok") {
       setPhase("ok");
       setData(answer.data);
@@ -172,7 +186,12 @@ function useBackendConfig(active) {
 
   useEffect(() => {
     if (!active) return undefined;
-    return startPolling(load, BACKEND_POLL_MS);
+    const stop = startPolling(load, BACKEND_POLL_MS);
+    backendConfigReaders.add(load);
+    return () => {
+      stop();
+      backendConfigReaders.delete(load);
+    };
   }, [active]);
 
   const flush = async () => {
@@ -181,7 +200,7 @@ function useBackendConfig(active) {
     if (!Object.keys(changes).length) return;
     waiting.current = {};
     sending.current = true;
-    const reply = await backendPost("/api/backend/config", { values: changes });
+    const reply = await saveBackendConfig("/api/backend/config", { values: changes });
     sending.current = false;
     if (alive.current) {
       take(reply);
@@ -211,7 +230,7 @@ function useBackendConfig(active) {
     waiting.current = {};
     setEdits({});
     setErrors({});
-    const reply = await backendPost("/api/backend/config/reset", keys ? { keys } : {});
+    const reply = await saveBackendConfig("/api/backend/config/reset", keys ? { keys } : {});
     if (!alive.current) return;
     take(reply);
     setProblem(reply.ok ? "" : tx("The reset did not work: ") + (reply.message || tx("the KlippEye service does not answer")) + ".");

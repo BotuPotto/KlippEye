@@ -204,8 +204,9 @@ On a phone, Home shows what helps at that moment. You can hide and reorder the c
 - **The AI monitor suggests a pause or a cancel**: the camera moves to the top and the other cards dim, except the print card.
 
 Under the camera, a strip says what the AI monitor is doing: watching, paused, cannot see the print, off, or waiting for a
-print. While it watches, a small bar shows the local model's last score between its «in doubt» and «sure» marks, with the
-last verdict of the online AI next to it. A tap opens the AI monitor.
+print. While it watches, a small bar shows the last score of who is watching: the local model, between its «in doubt» and
+«sure» marks, or the online AI, with the time of its look. The last alarm of the online AI appears next to it. A tap opens
+the AI monitor.
 
 <p align="center">
   <img src="images/home-idle-en.jpg" alt="Home with nothing printing: the camera, the AI strip and the next prints" width="260">
@@ -425,8 +426,8 @@ the toolhead passing by is gone by then; a real failure is still there.
 While the online AI answers, a verdict of the local model alone never pauses or cancels: you get the notification and the
 print goes on. The local model judges alone in two cases: you chose *The Raspberry* and switched *Ask the online AI when in
 doubt* off, or no service in your chain can answer (no key, daily limit used up, no connection, a model that is gone, two
-failed questions in a row). Then three «sure» looks in a row count as a verdict, and the automatic pause and cancel treat
-it as they treat the online AI's: they act if you switched them on, and only notify you if not.
+failed questions in a row). Then three «sure» looks in a row count as a verdict. It pauses the print if you chose an
+automatic pause, with or without the cancel, and only notifies you if not. The local model alone never cancels a print.
 
 #### When the monitor cannot see
 

@@ -212,8 +212,9 @@ Aspetto → Card**.
   della stampa.
 
 Sotto la telecamera una striscia dice cosa fa il monitor IA: guarda, in pausa, non vede la stampa, spento, in attesa di una
-stampa. Mentre guarda, una piccola barra mostra l'ultimo punteggio del modello locale tra i suoi segni «dubbio» e «sicuro»,
-con accanto l'ultimo giudizio dell'IA online. Un tocco apre il monitor IA.
+stampa. Mentre guarda, una piccola barra mostra l'ultimo punteggio di chi sorveglia: il modello locale, tra i suoi segni
+«dubbio» e «sicuro», oppure l'IA online, con l'ora del suo sguardo. Accanto compare l'ultimo allarme dell'IA online. Un tocco
+apre il monitor IA.
 
 <p align="center">
   <img src="images/home-idle-it.jpg" alt="La Home senza stampa: la telecamera, la striscia dell'IA e le prossime stampe" width="260">
@@ -443,8 +444,8 @@ Finché l'IA online risponde, il giudizio del solo modello locale non mette mai 
 stampa continua. Il modello locale giudica da solo in due casi: hai scelto *Il Raspberry* e spento *Chiedi all'IA online in
 caso di dubbio*, oppure nessun servizio della tua catena può rispondere (niente chiave, limite del giorno finito, niente
 connessione, un modello che non esiste più, due domande fallite di fila). Allora tre sguardi «sicuro» di fila valgono come un
-giudizio, e la pausa e l'annullamento automatici lo trattano come quello dell'IA online: agiscono se li hai accesi,
-altrimenti ti avvisano e basta.
+giudizio: la stampa va in pausa se hai scelto la pausa automatica, con o senza annullamento, altrimenti ricevi solo la
+notifica. Il modello locale da solo non annulla mai una stampa.
 
 #### Quando il monitor non vede
 

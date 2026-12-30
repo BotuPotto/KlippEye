@@ -214,9 +214,18 @@ with sync_playwright() as p:
     ok("... with the local model alone: three sure looks, never more than a pause; 90 s between two checks", wait_until(lambda: look(P).get_attribute("data-second-look") == "local")
        and "mai oltre la pausa" in look(P).inner_text() and "guarda di nuovo" not in look(P).inner_text() and "almeno 90 s" in P.pg.locator(".drawer__body").inner_text(), look(P).inner_text())
     row.click()
-    P.settle(1000)
-    ok("... «The local model filters OpenCV's alarms» is not offered while nobody online is asked", P.pg.locator('.set-switch:has-text("Usa il modello locale")').count() == 1
-       and P.pg.locator('.set-switch:has-text("filtra gli allarmi")').count() == 0)
+    ok("... «The local model filters OpenCV's alarms» is not offered while nobody online is asked", wait_until(lambda: P.pg.locator('.set-switch:has-text("Usa il modello locale")').count() == 1
+       and P.pg.locator('.set-switch:has-text("filtra gli allarmi")').count() == 0))
+    P.close()
+    # the save held back, so that the page opened next always reads before it
+    P = open_page(b, "ai", local_model=model)
+    P.pg.evaluate("""() => { const send = window.fetch; window.fetch = (url, options) => options && options.method === "POST" && String(url).endsWith("/api/backend/config")
+        ? new Promise((done) => setTimeout(done, 1500)).then(() => send(url, options)) : send(url, options); }""")
+    P.pg.locator(ask_online).click()
+    P.pg.locator('.set-entry[data-page="localmodel"]').click()
+    old_first = wait_until(lambda: P.pg.locator('.set-switch:has-text("filtra gli allarmi")').count() == 1, 1.4)
+    ok("1.208.8: a page opened before the change made on another one is saved shows it as soon as it is, not 15 s later", old_first
+       and wait_until(lambda: P.pg.locator('.set-switch:has-text("filtra gli allarmi")').count() == 0), old_first)
     P.close()
     P = open_page(b, "localmodel", local_model=model)
     ok("... it is while the Raspberry may ask the online AI", P.pg.locator('.set-switch:has-text("Il modello locale filtra gli allarmi di OpenCV")').count() == 1)

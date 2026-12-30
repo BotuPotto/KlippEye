@@ -3,7 +3,7 @@
 What is open, what the owner decided, what was never tried. The history of every change is in `CHANGELOG.md` and in the
 plans. Update this at the end of each piece of work, and take out what is closed.
 
-Last update: 29 December 2026, release 1.208.7, app 1.10.5. The online AI can watch a print
+Last update: 29 December 2026, release 1.208.8, app 1.10.5. The online AI can watch a print
 (`specs/2026-12-28-online-method-design.md`; the measured numbers are in `.claude/rules/ai-monitor.md`). No plan is running.
 
 ## Waiting for the owner
@@ -79,6 +79,23 @@ The optional tasks of `plans/2026-12-01-missing-features.md`:
   questions an hour. The cameras disagree, so `BLEND` stays 0.25 until the full simulation with about 10 new prints.
 - Training again: the data is ready on the owner's Drive. The spaghetti pasted by `--paste` looked fake: the next try pastes
   only the strands' own pixels and looks at the contact sheet before training (`ml/TRAINING-NOTES.md`).
+
+## Measured for the AI monitor, not done
+
+From the analysis of 26 to 28 Dec (on 1.206.1; public recordings and pictures of other people's printers, none calibrated).
+On 29 Dec one 7.4 h recording and its 18 drawn tangles were run again on 1.208.6: the Raspberry's way gives the same results.
+Nothing here is decided: ask the owner before starting one.
+
+- Each zone of the local model's map against its own last 10 minutes, in place of the motion alarm and its rest: 25 of 36
+  drawn tangles and 5 useless questions in 16 h, where the monitor gives 12 and 15. On real failures it is not proven: 4 of 8
+  on one printer, with 3, 6 and 11 of 89 good sequences ringing in three counts. It would serve who lets the Raspberry watch.
+- Longer background, shorter rest and a rectangle drawn on the bed: 29 of 36, but 43 useless questions. Not worth it.
+- A camera frozen, dark or covered goes on as «scanning»: only a missing picture is told.
+- How much of a print was really watched is never said.
+- The nozzle that prints nothing (a clog) is seen by the camera late; Klipper's own values are not looked at. A filament
+  sensor's runout is told already.
+- Which object failed is not said, though the outlines are known and one object can be excluded by hand.
+- Ten small networks tried as the local model: none is clearly better with so few real failures to learn from.
 
 ## Never tried on real hardware
 

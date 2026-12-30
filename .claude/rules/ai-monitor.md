@@ -33,9 +33,9 @@ How the parts fit, what the owner decided and what is known not to work. The num
 - While an online service can answer, a verdict of the local model alone never pauses or cancels: it is only a notice.
 - When the online AI is switched off («off») or no service of the chain can answer («unavailable»: no key, quota used
   up, no connection), three «sure» looks in a row make a verdict (`_local_verdict`, which writes `local_only` and
-  `local_reason` in `last_analysis`). The notifier treats it like an online one (`AiVerdict.local`, `LOCAL_MAY_ACT`), so
-  the automatic pause or cancel act on it only if the person switched them on. There is no other switch for this. A
-  local-only verdict never counts towards the confirmations of an online one.
+  `local_reason` in `last_analysis`). It is always a PAUSE, never a CANCEL. The notifier treats it like an online one
+  (`AiVerdict.local`, `LOCAL_MAY_ACT`), so it pauses only if the person switched the automatic pause on. There is no other
+  switch for this. A local-only verdict never counts towards the confirmations of an online one.
 - When in doubt the print goes on: an answer that cannot be read is never a stop.
 
 ## When the online AI watches
@@ -135,8 +135,11 @@ Raspberry does when it watches.
 - Marks outside the parts in the first minutes count as purge and stay hidden for the whole print.
 - Never simulated: the purge comparison when the bed moves in Z between the heating and the start. The 12% limit should
   switch it off.
-- The replay has no rest after a motion trigger, and the loop's state is not a pure function. Changing either changes the
-  measured numbers in `docs/superpowers/STATUS.md`.
+- `scripts/replay.py` rests for `cooldown` after every motion trigger, as the live monitor does while an online service can
+  answer; live, with nobody to ask, there is no such rest. The loop's state is not a pure function. Changing either changes
+  the measured numbers in `docs/superpowers/STATUS.md`.
+- Without a calibration the rest takes most of the print when the Raspberry watches: the toolhead raises an alarm, the local
+  model drops it, the 90 s start all the same (93% of a public 7.4 h recording, the same with 1.206.1 and 1.208.6).
 - Tried on the old camera and rejected: covering the toolhead or the gantry for the local model, a view cut to the
   objects, a threshold per print, a heavier model.
 - The thresholds and weights come from measurements on recordings: measure again before changing one
