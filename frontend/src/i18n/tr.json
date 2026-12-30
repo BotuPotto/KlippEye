@@ -3443,7 +3443,7 @@
  "1 backup file": "1 yedek dosya",
  "1 model of {name}, read from the service now.": "{name} için 1 model, şimdi hizmetten okundu.",
  "1 example imported": "1 örnek içe aktarıldı",
- "Pause at the next layer": "Sonraki katmanda duraklat",
+ "Pause at the next layer": "Sonraki katmanda dur",
  "Pause at layer {layer}": "{layer}. katmanda duraklat",
  "Pause at a layer": "Bir katmanda duraklat",
  "The print stops when that layer begins, before it is printed.": "Baskı o katman başladığında, katman basılmadan önce durur.",

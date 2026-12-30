@@ -74,6 +74,8 @@ function DesktopPrintCard({ status, controls, monitor }) {
         { className: "desk-print__bar" },
         h("div", { className: cx("oui-progress", status.state === "printing" && "oui-progress--live"), ...progressAria(status.pct, tx("Progress")) }, h("div", { className: "oui-progress__bar", style: progressStyle(status.pct) })),
         h("span", { className: "oui-badge oui-badge--info print-pct" }, status.pct + "%"),
+        // here and not among the buttons: a row more there puts «Cancel print» under the console bar at 1280x720
+        h(LayerPauseButton, { status, className: "oui-btn oui-btn--quiet oui-btn--sm desk-print__layer" }),
       ),
       h(
         "div",
@@ -90,7 +92,6 @@ function DesktopPrintCard({ status, controls, monitor }) {
           "div",
           { className: "desk-print__actions" },
           h(ExcludeObjectButton, { status }),
-          h(LayerPauseButton, { status }),
           h("span", { className: "desk-print__gap" }),
           h(GcodeViewButton, { status }),
           h(MoreDetailsButton, { more, setMore }),

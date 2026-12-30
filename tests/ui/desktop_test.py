@@ -69,7 +69,7 @@ with sync_playwright() as p:
     P = fresh(printing=True)
     ok("printing: progress card with file name", "Benchy_0.2mm_PLA.gcode" in P.pg.locator(".desk-print").inner_text() and "42%" in P.pg.locator(".desk-print").inner_text(), P.pg.locator(".desk-print").inner_text()[:80])
     ok("printing: Z-offset in place of Movimento, no extruder", P.pg.locator(".desk-slot--motion .oui-card-title:text-is('Z-offset')").count() == 1 and P.pg.locator(".desk-slot--extruder").count() == 0)
-    P.pg.locator(".desk-print button:has-text('Pausa')").click(); P.idle()
+    P.pg.locator(".desk-print__pause").click(); P.idle()
     ok("Pausa sends PAUSE", any(g.startswith("PAUSE") for g in mock.gcode()), mock.gcode()[-3:])
     P.pg.locator(".desk-print button:has-text('Annulla stampa')").focus(); P.pg.keyboard.press("Enter"); P.idle()  # 1.189.0: a hold cancels, the keyboard asks
     ok("Annulla stampa asks first", P.pg.locator(".confirm-overlay").count() == 1)

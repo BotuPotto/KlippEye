@@ -3443,7 +3443,7 @@
  "1 backup file": "1 back-upbestand",
  "1 model of {name}, read from the service now.": "1 model van {name}, nu van de service gelezen.",
  "1 example imported": "1 voorbeeld geïmporteerd",
- "Pause at the next layer": "Pauze bij de volgende laag",
+ "Pause at the next layer": "Pauze: volgende laag",
  "Pause at layer {layer}": "Pauze bij laag {layer}",
  "Pause at a layer": "Pauze bij een laag",
  "The print stops when that layer begins, before it is printed.": "De print stopt wanneer die laag begint, voordat die wordt geprint.",

@@ -3443,7 +3443,7 @@
  "1 backup file": "1 plik kopii zapasowej",
  "1 model of {name}, read from the service now.": "1 model {name} odczytany teraz z usługi.",
  "1 example imported": "Zaimportowano 1 przykład",
- "Pause at the next layer": "Pauza na następnej warstwie",
+ "Pause at the next layer": "Pauza: następna warstwa",
  "Pause at layer {layer}": "Pauza na warstwie {layer}",
  "Pause at a layer": "Pauza na warstwie",
  "The print stops when that layer begins, before it is printed.": "Druk zatrzyma się, gdy ta warstwa się zacznie, zanim zostanie wydrukowana.",
