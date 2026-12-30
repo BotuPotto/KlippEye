@@ -3463,5 +3463,12 @@
  "The print card has a button that pauses the print when a layer you choose begins, to put in a nut or a magnet or to change the colour. Klipper needs two macros for it: the page says whether your printer has them and creates them if not.": "打印卡片上有一个按钮，可在所选层开始时暂停打印，以便放入螺母或磁铁，或更换颜色。Klipper 需要两个宏：此页面会显示打印机是否已有，没有则创建。",
  "The slicer has to tell Klipper the layers: SET_PRINT_STATS_INFO TOTAL_LAYER in its start G-code and SET_PRINT_STATS_INFO CURRENT_LAYER in its layer change G-code.": "切片软件必须把层信息告诉 Klipper：在起始 G-code 中加入 SET_PRINT_STATS_INFO TOTAL_LAYER，在换层 G-code 中加入 SET_PRINT_STATS_INFO CURRENT_LAYER。",
  "«{name}» is in the queue or among the scheduled prints: take it out of there first": "«{name}» 在队列或定时打印中：请先从中移除",
- "Keep the ending «{ending}», or the file would not be listed any more": "请保留扩展名 «{ending}»，否则文件将不再显示在列表中"
+ "Keep the ending «{ending}», or the file would not be listed any more": "请保留扩展名 «{ending}»，否则文件将不再显示在列表中",
+ "Select": "选择",
+ "All": "全选",
+ "{count} selected": "已选 {count} 个",
+ "Delete the files?": "删除这些文件？",
+ "They will be deleted from the Raspberry for good. This cannot be undone.": "它们将从 Raspberry 上永久删除，无法撤销。",
+ "Not deleted: {names} ({reason})": "未删除：{names}（{reason}）",
+ "Not moved: {names} ({reason})": "未移动：{names}（{reason}）"
 }

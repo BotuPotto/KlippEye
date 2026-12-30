@@ -3463,5 +3463,12 @@
  "The print card has a button that pauses the print when a layer you choose begins, to put in a nut or a magnet or to change the colour. Klipper needs two macros for it: the page says whether your printer has them and creates them if not.": "На карточке печати есть кнопка, которая ставит печать на паузу, когда начинается выбранный слой: чтобы вложить гайку или магнит или сменить цвет. Klipper нужны для этого два макроса: страница показывает, есть ли они на принтере, и создаёт их, если нет.",
  "The slicer has to tell Klipper the layers: SET_PRINT_STATS_INFO TOTAL_LAYER in its start G-code and SET_PRINT_STATS_INFO CURRENT_LAYER in its layer change G-code.": "Слайсер должен сообщать Klipper слои: SET_PRINT_STATS_INFO TOTAL_LAYER в стартовом G-code и SET_PRINT_STATS_INFO CURRENT_LAYER в G-code смены слоя.",
  "«{name}» is in the queue or among the scheduled prints: take it out of there first": "«{name}» есть в очереди или среди запланированных печатей: сначала уберите оттуда",
- "Keep the ending «{ending}», or the file would not be listed any more": "Оставьте расширение «{ending}», иначе файл пропадёт из списка"
+ "Keep the ending «{ending}», or the file would not be listed any more": "Оставьте расширение «{ending}», иначе файл пропадёт из списка",
+ "Select": "Выбрать",
+ "All": "Все",
+ "{count} selected": "Выбрано: {count}",
+ "Delete the files?": "Удалить файлы?",
+ "They will be deleted from the Raspberry for good. This cannot be undone.": "Они будут удалены с Raspberry без возможности восстановления.",
+ "Not deleted: {names} ({reason})": "Не удалены: {names} ({reason})",
+ "Not moved: {names} ({reason})": "Не перемещены: {names} ({reason})"
 }

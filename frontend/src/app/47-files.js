@@ -223,7 +223,8 @@ function useGcodeFolders(list, folder, version) {
         if (current) setRead({ folder, folders: entries.folders });
       },
       () => {
-        if (current && !said.current) toast.notice(tx("Cannot read the folder"));
+        if (!current) return; // another folder is on screen: its own read says what is wrong with it
+        if (!said.current) toast.notice(tx("Cannot read the folder"));
         said.current = true;
       },
     );
@@ -307,15 +308,34 @@ function GcodeSortButton({ view }) {
 /**
  * `onMenu({ file, fileName, meta, thumbnail })` runs on a long press (or right click) anywhere on the tile, and on its ⋯ button (1.56).
  * On a wide screen a tap also selects the tile (`onSelect`) and the detail panel shows it.
+ * With `onPick` (1.211.0) the tile is a check box: its buttons and the long press are off, so a tap never prints.
  */
-function FileCard({ file, meta, thumbnail, onPrint, onMenu, onQueue, printing, queueAvailable, selected, onSelect, leaving }) {
+function FileCard({ file, meta, thumbnail, onPrint, onMenu, onQueue, printing, queueAvailable, selected, onSelect, leaving, picked, onPick }) {
   const fileName = file.path.split("/").pop();
   const press = useLongPress(() => onMenu({ file, fileName, meta, thumbnail }));
   return h(
     "div",
-    { className: cx("file-card", selected && "is-selected", leaving && "is-leaving"), ref: leaving ? rowExitRef : undefined, title: fileName, onClick: onSelect, ...press },
+    {
+      className: cx("file-card", selected && !onPick && "is-selected", picked && "is-picked", onPick && "is-picking", leaving && "is-leaving"),
+      ref: leaving ? rowExitRef : undefined,
+      title: fileName,
+      ...(onPick
+        ? {
+            role: "checkbox",
+            "aria-checked": picked,
+            tabIndex: 0,
+            onClick: onPick,
+            onKeyDown: (event) => {
+              if (event.key !== " " && event.key !== "Enter") return;
+              event.preventDefault(); // Space must not scroll the page
+              if (!event.repeat) onPick();
+            },
+          }
+        : { onClick: onSelect, ...press }),
+    },
     h("div", { className: "file-card__preview" }, thumbnail ? h("img", { src: thumbnail, className: "file-thumb", alt: "", draggable: false }) : h(PrintPlaceholder)),
-    h(
+    onPick && h("span", { className: "file-card__check", "aria-hidden": true }, picked && h(Icons.Check, { size: 18 })),
+    !onPick && h(
       "button",
       {
         type: "button",
@@ -343,7 +363,7 @@ function FileCard({ file, meta, thumbnail, onPrint, onMenu, onQueue, printing, q
       ),
     ),
     // 1.198.17: while a print runs the button adds to the queue (when there is one), else it is off and says why
-    h(
+    !onPick && h(
       "button",
       {
         onClick: () => (printing ? onQueue({ file, fileName, meta, thumbnail }) : onPrint({ path: file.path, fileName, thumbnail })),
@@ -374,6 +394,27 @@ function FilesCard({ list, manager, onPrint, onMenu, onQueue, printing, selected
   const folders = searching || list.loading || list.error ? [] : found;
   const inFolder = view.folder ? list.files.filter((file) => file.path.startsWith(view.folder + "/")).length : list.files.length;
   const fileRows = useRowExit(files.slice(0, shown), (file) => file.path, "file:");
+  // 1.211.0: the paths selected, null while selection is off. Only what matches the view counts (`chosen`), never a hidden file
+  const [selection, setSelection] = useState(null);
+  const chosen = selection ? files.filter((file) => selection.has(file.path)) : [];
+  const entries = chosen.map((file) => ({ type: "file", name: baseName(file.path), path: file.path }));
+  useEffect(() => setSelection(null), [view.folder, view.query]);
+  useEffect(() => {
+    const listed = new Set(list.files.map((file) => file.path));
+    setSelection((now) => now && new Set([...now].filter((path) => listed.has(path)))); // a file that left does not come back selected
+  }, [list.files]);
+  useBackHandler(() => {
+    if (!manager.busy) setSelection(null);
+    return true;
+  }, Boolean(selection));
+  const pick = (path) => {
+    if (manager.busy) return;
+    setSelection((now) => {
+      const next = new Set(now);
+      if (!next.delete(path)) next.add(path);
+      return next;
+    });
+  };
   // 1.160.0: files from this device or dragged from the computer go to the print files, one row and one bar each
   const uploads = useUploads({
     send: (file, onProgress, folder) => configFilesApi.uploadTracked(file, folder, onProgress, GCODES_ROOT),
@@ -403,6 +444,8 @@ function FilesCard({ list, manager, onPrint, onMenu, onQueue, printing, selected
         queueAvailable: queue.available === true,
         selected: selectedPath === row.key,
         onSelect: onSelect ? () => onSelect(row.key) : undefined,
+        picked: Boolean(selection) && selection.has(row.key),
+        onPick: selection ? () => pick(row.key) : undefined,
       }),
     );
 
@@ -426,6 +469,12 @@ function FilesCard({ list, manager, onPrint, onMenu, onQueue, printing, selected
           { type: "button", className: "oui-btn oui-btn--sm oui-btn--accent-soft", "data-files-upload": "", disabled: !APP_CAN_PICK_FILES, title: APP_CAN_PICK_FILES ? undefined : tx("Not available here: open the dashboard in the KlippEye app or use the browser"), onClick: () => picker.current && picker.current.click() },
           h(Icons.Upload, { size: 16 }),
           tx("Upload"),
+        ),
+        h(
+          "button",
+          { type: "button", className: "oui-btn oui-btn--sm", "data-files-select": "", disabled: Boolean(selection) || files.length === 0, onClick: () => setSelection(new Set()) },
+          h(Icons.Check, { size: 16 }),
+          tx("Select"),
         ),
       ),
       h("input", {
@@ -468,6 +517,16 @@ function FilesCard({ list, manager, onPrint, onMenu, onQueue, printing, selected
         { className: "files-path" },
         h("button", { type: "button", className: "oui-chip", onClick: () => gcodeViewStore.set({ folder: parentPath(view.folder) }) }, h(Icons.ArrowUp, { size: 16 }), tx("Parent folder")),
         h("span", { className: "cfg-path oui-mono" }, showPath(view.folder)),
+      ),
+    selection &&
+      h(
+        "div",
+        { className: "files-select" },
+        h("span", { className: "files-select__count", role: "status" }, manager.busy ? tx("Working...") : tx("{count} selected", { count: chosen.length })),
+        h("button", { type: "button", className: "oui-btn oui-btn--sm", disabled: manager.busy, onClick: () => setSelection(new Set(files.map((file) => file.path))) }, tx("All")),
+        h("button", { type: "button", className: "oui-btn oui-btn--sm", disabled: manager.busy || !chosen.length, onClick: () => manager.askMoveFiles(entries) }, tx("Move to…")),
+        h("button", { type: "button", className: "oui-btn oui-btn--sm oui-btn--danger-soft", disabled: manager.busy || !chosen.length, onClick: () => manager.askDeleteFiles(entries) }, tx("Delete")),
+        h("button", { type: "button", className: "oui-btn oui-btn--sm", disabled: manager.busy, onClick: () => setSelection(null) }, tx("Done")),
       ),
     folders.length > 0 && h("div", { className: "oui-list files-folders" }, folders.map((item) => h(ConfigFileRow, { key: item.path, item, manager }))),
     h("div", { className: "grid grid-cols-2 files-grid" }, body),

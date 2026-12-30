@@ -1,5 +1,5 @@
 """Release 1.210.0: a print file, or a folder of them, renamed and moved from the Files page (phone and computer), refused while
-the queue or the scheduled prints still name it, and a folder deleted after a yes. Against the mock.
+the queue or the scheduled prints still name it, and a folder deleted after a yes. 1.211.0: several files selected at once, then deleted or moved. Against the mock.
 Usage: files_manage_test.py <html> <outdir> <port>"""
 import os
 import re
@@ -216,6 +216,23 @@ with sync_playwright() as p:
     ok("1.210.0: a folder that cannot be read is said", P.poll(lambda: "Impossibile leggere la cartella" in toast(P)), toast(P))
     P.close()
 
+    mock.reset()
+    P = Page(b, mock, 390, 900)
+    P.goto("files", 2400)
+    held = []
+    P.pg.route(re.compile(r"/server/files/directory\?path=gcodes%2FTest$"), lambda route: held.append(route))
+    P.pg.locator(".files-folders .cfg-row__main", has_text="Test").click()
+    P.poll(lambda: len(held) == 1)
+    P.pg.get_by_role("button", name="Cartella superiore").click()
+    P.idle()
+    held[0].fulfill(status=500, body="boom")
+    P.idle()
+    P.pg.locator(".files-folders .cfg-row__main", has_text="Test").click()
+    P.poll(lambda: len(held) == 2)
+    held[1].fulfill(status=500, body="boom")
+    ok("1.211.0: a read that failed after its folder was left does not silence the next one", P.poll(lambda: "Impossibile leggere la cartella" in toast(P)), toast(P))
+    P.close()
+
     # the editor follows a move of its own root only
     mock.reset()
     P = Page(b, mock, 1280, 900)
@@ -228,6 +245,188 @@ with sync_playwright() as p:
     title = P.pg.locator(".desk-editor").inner_text()
     ok("1.210.0: a G-code move leaves the config file open with the same path", "notes.txt" in title and "moved.txt" not in title, title[:200])
     P.close()
+
+    # 1.211.0: several files at once
+    N = "Nested_part.gcode"
+    C = "Calibration_cube_long_filename_for_wrapping_test.gcode"
+
+    def tile(P, name):
+        return P.pg.locator('.file-card[title="%s"]' % name)
+
+    def press(P, what):
+        what.tap() if getattr(P, "touch", False) else what.click()
+        P.idle()
+
+    def bar(P, label):
+        return P.pg.locator(".files-select").get_by_role("button", name=label, exact=True)
+
+    def count(P):
+        return P.pg.locator(".files-select__count").inner_text() if P.pg.locator(".files-select").count() else None
+
+    def picked(P):
+        return [t.get_attribute("title") for t in P.pg.locator('.file-card[aria-checked="true"]').all()]
+
+    def select(width, *chosen, **state):
+        mock.reset()
+        mock.set(**state)
+        P = Page(b, mock, width, 900, touch=width < 1100)
+        P.touch = width < 1100
+        P.goto("files", 2400)
+        press(P, P.pg.locator("[data-files-select]"))
+        for name in chosen:
+            press(P, tile(P, name))
+        return P
+
+    def delete(P):
+        press(P, bar(P, "Elimina"))
+        press(P, P.pg.locator(".confirm-overlay").get_by_role("button", name="Elimina"))
+
+    def deletes():
+        return [line[len("DELETE:"):] for line in log("DELETE:")]
+
+    for w in (390, 1280):
+        t = "[%d] " % w
+        P = select(w)
+        ok("1.211.0: %sSeleziona turns the tiles into check boxes, without their buttons" % t,
+           P.pg.locator('.file-card[role="checkbox"][aria-checked="false"]').count() == 4 and P.pg.locator(".file-card button").count() == 0 and count(P) == "0 selezionati",
+           (P.pg.locator(".file-card button").count(), count(P)))
+        ok("... " + t + "nothing selected: nothing to delete or move", bar(P, "Elimina").is_disabled() and bar(P, "Sposta in…").is_disabled())
+        press(P, tile(P, BR))
+        tile(P, V).focus()
+        P.pg.keyboard.press(" ")
+        P.idle()
+        ok("... " + t + "a tap and the space bar select", picked(P) == [V, BR] and count(P) == "2 selezionati", (picked(P), count(P)))
+        tile(P, BR).dispatch_event("contextmenu")
+        P.idle()
+        ok("... " + t + "a tap never starts a print, and no menu opens", P.pg.locator(".confirm-overlay, .sheet-overlay").count() == 0 and not log("SDCARD"), log(""))
+        press(P, bar(P, "Elimina"))
+        ask = P.pg.locator(".confirm-overlay")
+        ok("... " + t + "Elimina asks once, with the number", ask.count() == 1 and "2 file" in ask.inner_text() and not deletes(), ask.all_inner_texts())
+        ask.get_by_role("button", name="Elimina").dblclick()
+        P.idle()
+        ok("... " + t + "a double tap deletes the two once", deletes() == [V, BR] and P.poll(lambda: names(P) == [B, C]), (deletes(), names(P)))
+        ok("... " + t + "and the page says how many went", "2 file" in toast(P) and count(P) == "0 selezionati", (toast(P), count(P)))
+        press(P, bar(P, "Fatto"))
+        ok("... " + t + "Fatto ends the selection", count(P) is None and P.pg.locator('.file-card[role="checkbox"]').count() == 0)
+        P.close()
+
+        # one of three is being printed
+        P = select(w, B, V, BR, printing=True)
+        delete(P)
+        ok("... " + t + "the printing file stays selected, the other two go", P.poll(lambda: names(P) == [B, C]) and picked(P) == [B], (names(P), picked(P)))
+        ok("... " + t + "and the message names it and says why", B in toast(P) and "il file è in uso" in toast(P) and "2 file" in toast(P), toast(P))
+        P.close()
+
+        # the run is slow: the card says so and takes no second order
+        P = select(w, V, BR)
+        held = []
+        P.pg.route(re.compile(r"/server/files/gcodes/.*"), lambda route: held.append(route) if route.request.method == "DELETE" else route.fallback())
+        delete(P)
+        ok("... " + t + "while it runs the bar says so and its buttons are off",
+           count(P) == "Operazione in corso..." and all(bar(P, n).is_disabled() for n in ("Tutti", "Sposta in…", "Elimina", "Fatto")), count(P))
+        press(P, tile(P, B))
+        P.pg.evaluate("() => window.klippeyeBack()")
+        P.idle()
+        ok("... " + t + "a tap and back change nothing meanwhile", count(P) == "Operazione in corso..." and picked(P) == [V, BR], (count(P), picked(P)))
+        ok("... " + t + "one file after the other", len(held) == 1, len(held))
+        held[0].continue_()
+        P.poll(lambda: len(held) == 2)
+        held[1].continue_()
+        ok("... " + t + "then the bar is free again", P.poll(lambda: count(P) == "0 selezionati"), count(P))
+        P.close()
+
+        # move two
+        P = select(w, V, BR)
+        press(P, bar(P, "Sposta in…"))
+        move_into(P, "Test")
+        ok("... " + t + "two files move into a folder", sorted(log("MOVE:")) == ["MOVE:gcodes/%s>gcodes/Test/%s" % (n, n) for n in (BR, V)], log("MOVE:"))
+        ok("... " + t + "leave the list and the selection", P.poll(lambda: names(P) == [B, C] and count(P) == "0 selezionati"), (names(P), count(P)))
+        ok("... " + t + "and the page says where and how many", "/Test" in toast(P) and "2 file" in toast(P) and P.pg.locator(".sheet-overlay--folders").count() == 0, toast(P))
+        P.close()
+
+        P = select(w, V, BR, queue_on=True, queue=[{"filename": BR, "job_id": "0000000001", "time_added": time.time() - 60}])
+        press(P, bar(P, "Sposta in…"))
+        move_into(P, "Test")
+        sheet = P.pg.locator(".sheet-overlay--folders")
+        ok("... " + t + "a queued one stays with its reason, the other goes", log("MOVE:") == ["MOVE:gcodes/%s>gcodes/Test/%s" % (V, V)] and BR in toast(P) and WAITS in toast(P), (log("MOVE:"), toast(P)))
+        ok("... " + t + "it is still selected, and the sheet keeps only that one", P.poll(lambda: picked(P) == [BR]) and sheet.locator(".cfg-pick__item").inner_text() == BR, (picked(P), sheet.all_inner_texts()))
+        sheet.locator(".oui-btn--primary").click()
+        P.idle()
+        ok("... " + t + "a retry concerns that one only", len(log("MOVE:")) == 1 and V not in toast(P).split("Non spostati")[-1], (log("MOVE:"), toast(P)))
+        P.close()
+
+        # a search spans folders: what is already in the target is left alone, without a word
+        P = fresh(w)
+        P.pg.locator(".files-search__input").fill("gcode")
+        P.idle()
+        press(P, P.pg.locator("[data-files-select]"))
+        press(P, tile(P, BR))
+        press(P, tile(P, N))
+        press(P, bar(P, "Sposta in…"))
+        move_into(P, "Test")
+        ok("... " + t + "a file already in the folder is skipped silently", log("MOVE:") == ["MOVE:gcodes/Bracket.gcode>gcodes/Test/Bracket.gcode"] and "esiste" not in toast(P) and "Non spostati" not in toast(P) and P.pg.locator(".sheet-overlay--folders").count() == 0, (log("MOVE:"), toast(P)))
+        P.close()
+
+        # All, with a search
+        P = fresh(w)
+        P.pg.locator(".files-search__input").fill("br")
+        P.idle()
+        press(P, P.pg.locator("[data-files-select]"))
+        press(P, bar(P, "Tutti"))
+        ok("... " + t + "Tutti selects the matches only", count(P) == "2 selezionati" and picked(P) == [C, BR], (count(P), picked(P)))
+        delete(P)
+        ok("... " + t + "and only they are deleted", sorted(deletes()) == [BR, C], deletes())
+        P.close()
+
+        # All takes the files behind «Show more» too; changing the search or the folder, or going back, ends the selection
+        P = select(w, extra_gcodes=[["many_%03d.gcode" % i, 1000 + i, 5] for i in range(70)])
+        press(P, bar(P, "Tutti"))
+        ok("... " + t + "Tutti takes the files behind «Mostra altri» too", count(P) == "74 selezionati" and P.pg.locator(".file-card").count() == 60, count(P))
+        top = P.pg.evaluate("""() => { const bar = document.querySelector('.files-select'); let box = bar; while (box && !/auto|scroll/.test(getComputedStyle(box).overflowY)) box = box.parentElement;
+            const scroller = box && box !== document.body && box !== document.documentElement ? box : window; scroller.scrollBy(0, 900);
+            return new Promise((done) => setTimeout(() => done([bar.getBoundingClientRect().top, document.documentElement.scrollWidth - document.documentElement.clientWidth]), 300)); }""")
+        ok("... " + t + "the bar stays in view while the files scroll", 0 < top[0] < 400 and top[1] <= 0, top)
+        P.pg.locator(".files-search__input").fill("many_00")
+        P.idle()
+        ok("... " + t + "a search ends the selection", count(P) is None, count(P))
+        P.pg.locator(".files-search__input").fill("")
+        P.idle()
+        press(P, P.pg.locator("[data-files-select]"))
+        ok("... " + t + "and nothing comes back selected", count(P) == "0 selezionati", count(P))
+        press(P, tile(P, B))
+        press(P, P.pg.locator(".files-folders .cfg-row__main", has_text="Test"))
+        ok("... " + t + "another folder ends it", count(P) is None, count(P))
+        press(P, P.pg.locator("[data-files-select]"))
+        was = P.pg.evaluate("() => window.klippeyeBack()")
+        P.idle()
+        ok("... " + t + "the back button ends it", was and count(P) is None, (was, count(P)))
+        P.close()
+
+        # a file that leaves the list leaves the selection
+        P = select(w, V, BR)
+        mock.set(deleted=[BR])
+        ok("... " + t + "a file that is gone is not selected any more", P.poll(lambda: count(P) == "1 selezionati", 20000), count(P))
+        mock.set(deleted=[])
+        ok("... " + t + "nor when it comes back", P.poll(lambda: BR in names(P), 20000) and picked(P) == [V], picked(P))
+        P.close()
+
+    # the bar fits a 320 px phone in every language
+    langs = sorted(f[:-5] for f in os.listdir(os.path.join(os.path.dirname(os.path.abspath(__file__)), "../../frontend/src/i18n")) if f.endswith(".json"))
+    bad = {}
+    for lang in ["en"] + langs:
+        mock.reset()
+        P = Page(b, mock, 320, 700, locale=lang, wide_font=True, touch=True)
+        P.goto("files", 2000)
+        P.pg.locator("[data-files-select]").tap()
+        P.pg.locator(".file-card").first.tap()
+        P.idle()
+        found = P.pg.evaluate(STICKS, ".files-select") + P.pg.evaluate(STICKS, ".files-card .oui-card__head")
+        if found:
+            bad[lang] = found
+        if lang == "de":
+            P.pg.screenshot(path=os.path.join(out, "select_320_de.png"))
+        P.close()
+    ok("1.211.0: the bar and the card's tools fit 320 px in every language", len(langs) >= 12 and not bad, (len(langs), bad))
     b.close()
 
 print("\n%d failure(s)" % len(FAILS) + (": " + ", ".join(FAILS) if FAILS else ""))

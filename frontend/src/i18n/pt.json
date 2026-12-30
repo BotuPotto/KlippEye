@@ -3463,5 +3463,12 @@
  "The print card has a button that pauses the print when a layer you choose begins, to put in a nut or a magnet or to change the colour. Klipper needs two macros for it: the page says whether your printer has them and creates them if not.": "O cartão de impressão tem um botão que pausa a impressão quando começa a camada escolhida, para colocar uma porca ou um ímã ou mudar de cor. O Klipper precisa de duas macros para isso: a página diz se a impressora as tem e, se não, cria-as.",
  "The slicer has to tell Klipper the layers: SET_PRINT_STATS_INFO TOTAL_LAYER in its start G-code and SET_PRINT_STATS_INFO CURRENT_LAYER in its layer change G-code.": "O fatiador tem de informar as camadas ao Klipper: SET_PRINT_STATS_INFO TOTAL_LAYER no G-code inicial e SET_PRINT_STATS_INFO CURRENT_LAYER no G-code de mudança de camada.",
  "«{name}» is in the queue or among the scheduled prints: take it out of there first": "«{name}» está na fila ou entre as impressões agendadas: tire-o de lá primeiro",
- "Keep the ending «{ending}», or the file would not be listed any more": "Mantenha a extensão «{ending}», ou o arquivo deixaria de aparecer na lista"
+ "Keep the ending «{ending}», or the file would not be listed any more": "Mantenha a extensão «{ending}», ou o arquivo deixaria de aparecer na lista",
+ "Select": "Selecionar",
+ "All": "Todos",
+ "{count} selected": "Selecionados: {count}",
+ "Delete the files?": "Excluir os arquivos?",
+ "They will be deleted from the Raspberry for good. This cannot be undone.": "Eles serão excluídos do Raspberry de forma definitiva. Não é possível desfazer.",
+ "Not deleted: {names} ({reason})": "Não excluídos: {names} ({reason})",
+ "Not moved: {names} ({reason})": "Não movidos: {names} ({reason})"
 }

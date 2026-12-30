@@ -110,6 +110,13 @@ async function moveGcodes(items, dest) {
   return { done, failed };
 }
 
+/** 1.211.0: how a run over several files ended: how many went; of those that stayed, three names and the first reason. */
+function reportRun(done, failed, went, stayed) {
+  if (!failed.length) return toast.notice(went);
+  const names = failed.slice(0, 3).map(({ item }) => item.name).join(", ") + (failed.length > 3 ? " +" + (failed.length - 3) : "");
+  toast.action((done.length ? went + ". " : "") + stayed({ names, reason: failed[0].message }), 8000);
+}
+
 /**
  * The manager of the configuration files' dialogs (ConfigManagerDialogs), for the G-code files and folders. `list` is the
  * file list; `version` goes up after every change, so that the folder on screen is read again.
@@ -120,6 +127,7 @@ function useGcodeManager(list) {
   const [taken, setTaken] = useState(new Set()); // the names beside what is being named
   const [moveItems, setMoveItems] = useState(null);
   const [deleteItem, setDeleteItem] = useState(null);
+  const [deleteFiles, setDeleteFiles] = useState(null); // the files selected, while the delete is asked (1.211.0)
   const [busy, setBusy] = useState(false);
   const [version, setVersion] = useState(0);
   const working = useRef(false);
@@ -148,10 +156,34 @@ function useGcodeManager(list) {
         return false;
       }
     });
+  /** What is already in `folder` is left alone (a search selects across folders). Empty result while another change runs. */
   const moveInto = async (items, folder) => {
     let result = { done: [], failed: [] };
-    await perform(async () => (result = await moveGcodes(items, (item) => joinPath(folder, item.name))));
+    await perform(async () => {
+      result = await moveGcodes(items.filter((item) => parentPath(item.path) !== folder), (item) => joinPath(folder, item.name));
+      result.done.forEach((item) => list.forget(item.path));
+    });
     return result;
+  };
+  /** 1.211.0: one after the other; what Moonraker refuses stays, with its reason. */
+  const removeFiles = async () => {
+    const items = deleteFiles;
+    setDeleteFiles(null);
+    await perform(async () => {
+      const done = [];
+      const failed = [];
+      for (const item of items) {
+        try {
+          markRowExit("file:" + item.path);
+          await gcodeFilesApi.remove(item.path);
+          list.forget(item.path);
+          done.push(item);
+        } catch (error) {
+          failed.push({ item, message: gcodeRefusal(error.message || tx("error")) });
+        }
+      }
+      reportRun(done, failed, tx("Deleted: ") + filesText(done.length), (values) => tx("Not deleted: {names} ({reason})", values));
+    });
   };
 
   const askName = (mode, item = null) => {
@@ -183,6 +215,11 @@ function useGcodeManager(list) {
     version,
     busy,
     moveInto,
+    askMoveFiles: setMoveItems,
+    deleteFiles,
+    askDeleteFiles: setDeleteFiles,
+    cancelDeleteFiles: () => setDeleteFiles(null),
+    removeFiles,
     newFolder: () => askName("folder"),
     // a folder's row and its menu (ConfigFileRow, ConfigActionSheet); nothing is dragged here
     dnd: { rowDrag: () => null, dropTarget: () => null, isOver: () => false },
@@ -210,11 +247,15 @@ function useGcodeManager(list) {
     moveItems,
     closeMove: () => setMoveItems(null),
     confirmMove: async (folder) => {
+      const several = moveItems.length > 1;
       const { done, failed } = await moveInto(moveItems, folder);
-      if (failed.length) return toast.action(tx("Could not move it") + ": " + failed[0].message);
-      if (!done.length) return; // another change is still running
-      toast.notice(tx("Moved to ") + showPath(folder));
-      setMoveItems(null);
+      if (!done.length && !failed.length) return; // another change is still running
+      const went = tx("Moved to ") + showPath(folder);
+      if (several) reportRun(done, failed, went + " · " + filesText(done.length), (values) => tx("Not moved: {names} ({reason})", values));
+      else if (failed.length) toast.action(tx("Could not move it") + ": " + failed[0].message);
+      else toast.notice(went);
+      // the sheet keeps what stayed: a second try concerns only that
+      setMoveItems((now) => (now && failed.length ? failed.map(({ item }) => item) : null));
     },
     deleteItem,
     cancelDelete: () => {
@@ -506,6 +547,23 @@ function FileDetailsSheet({ item, controller, onPrint }) {
   );
 }
 
+/** 1.211.0: one question for all the files selected. */
+function DeleteFilesDialog({ manager }) {
+  const files = manager.deleteFiles || [];
+  const one = files.length === 1;
+  return h(ConfirmDialog, {
+    open: files.length > 0,
+    tone: "danger",
+    icon: h(Icons.Trash),
+    title: one ? tx("Delete the file?") : tx("Delete the files?"),
+    subtitle: filesText(files.length),
+    message: one ? tx("The file will be deleted from the Raspberry for good. This cannot be undone.") : tx("They will be deleted from the Raspberry for good. This cannot be undone."),
+    confirmLabel: tx("Delete"),
+    onConfirm: manager.removeFiles,
+    onCancel: manager.cancelDeleteFiles,
+  });
+}
+
 /** The menu and the delete confirmation, driven by useFileActions. */
 function FileActionDialogs({ controller, onPrint }) {
   const { target, pendingDelete, details } = controller;
@@ -517,6 +575,7 @@ function FileActionDialogs({ controller, onPrint }) {
     h(Presence, null, controller.queueItem && h(QueueAddDialog, { item: controller.queueItem, onClose: controller.closeQueue })),
     h(Presence, null, controller.scheduleItem && h(ScheduleDialog, { item: controller.scheduleItem, onClose: controller.closeSchedule })),
     h(ConfigManagerDialogs, { manager: controller.manager }),
+    h(DeleteFilesDialog, { manager: controller.manager }),
     h(ConfirmDialog, {
       open: Boolean(pendingDelete),
       tone: "danger",

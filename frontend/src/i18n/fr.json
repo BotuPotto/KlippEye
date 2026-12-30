@@ -3463,5 +3463,12 @@
  "The print card has a button that pauses the print when a layer you choose begins, to put in a nut or a magnet or to change the colour. Klipper needs two macros for it: the page says whether your printer has them and creates them if not.": "La carte d'impression a un bouton qui met l'impression en pause quand la couche choisie commence, pour insérer un écrou ou un aimant ou changer de couleur. Klipper a besoin de deux macros pour cela : la page dit si votre imprimante les a et les crée sinon.",
  "The slicer has to tell Klipper the layers: SET_PRINT_STATS_INFO TOTAL_LAYER in its start G-code and SET_PRINT_STATS_INFO CURRENT_LAYER in its layer change G-code.": "Le trancheur doit indiquer les couches à Klipper : SET_PRINT_STATS_INFO TOTAL_LAYER dans son G-code de début et SET_PRINT_STATS_INFO CURRENT_LAYER dans son G-code de changement de couche.",
  "«{name}» is in the queue or among the scheduled prints: take it out of there first": "«{name}» est dans la file ou parmi les impressions programmées : retirez-le d'abord de là",
- "Keep the ending «{ending}», or the file would not be listed any more": "Gardez l'extension «{ending}», sinon le fichier ne serait plus listé"
+ "Keep the ending «{ending}», or the file would not be listed any more": "Gardez l'extension «{ending}», sinon le fichier ne serait plus listé",
+ "Select": "Sélectionner",
+ "All": "Tout",
+ "{count} selected": "Sélection : {count}",
+ "Delete the files?": "Supprimer les fichiers ?",
+ "They will be deleted from the Raspberry for good. This cannot be undone.": "Ils seront définitivement supprimés du Raspberry. Cette action est irréversible.",
+ "Not deleted: {names} ({reason})": "Non supprimés : {names} ({reason})",
+ "Not moved: {names} ({reason})": "Non déplacés : {names} ({reason})"
 }

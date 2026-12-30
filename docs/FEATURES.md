@@ -386,6 +386,12 @@ out of there, and neither is the file being printed. A new file name keeps the f
 On a computer the panel next to the list has the same buttons. Files reach the printer from your slicer, as usual, or from
 here: the **Upload** button, or files dragged from your computer onto the page.
 
+**Select** works on several files at once. A tap on a file then selects it and never starts a print, and the bar says how
+many are selected: **All** (every file that matches, also those behind *Show more*), **Move to…**, **Delete** and
+**Done**. Delete asks once. The files go one after the other; those that cannot go, such as the one being printed, stay
+selected, with their names and the reason. The selection ends with **Done**, with the back button, or when you change
+folder or search. Folders are not selected.
+
 #### Uploading
 
 Files go into the folder on screen, and while you drag, the card names it. Each file has its own row with a bar, the percent,

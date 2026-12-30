@@ -3463,5 +3463,12 @@
  "The print card has a button that pauses the print when a layer you choose begins, to put in a nut or a magnet or to change the colour. Klipper needs two macros for it: the page says whether your printer has them and creates them if not.": "Op de printkaart staat een knop die de print pauzeert wanneer een gekozen laag begint, om een moer of magneet in te leggen of van kleur te wisselen. Klipper heeft daar twee macro's voor nodig: de pagina zegt of je printer ze heeft en maakt ze anders.",
  "The slicer has to tell Klipper the layers: SET_PRINT_STATS_INFO TOTAL_LAYER in its start G-code and SET_PRINT_STATS_INFO CURRENT_LAYER in its layer change G-code.": "De slicer moet Klipper de lagen melden: SET_PRINT_STATS_INFO TOTAL_LAYER in de start-G-code en SET_PRINT_STATS_INFO CURRENT_LAYER in de G-code bij laagwissel.",
  "«{name}» is in the queue or among the scheduled prints: take it out of there first": "«{name}» staat in de wachtrij of bij de geplande prints: haal het daar eerst weg",
- "Keep the ending «{ending}», or the file would not be listed any more": "Behoud de extensie «{ending}», anders staat het bestand niet meer in de lijst"
+ "Keep the ending «{ending}», or the file would not be listed any more": "Behoud de extensie «{ending}», anders staat het bestand niet meer in de lijst",
+ "Select": "Selecteren",
+ "All": "Alles",
+ "{count} selected": "{count} geselecteerd",
+ "Delete the files?": "Bestanden verwijderen?",
+ "They will be deleted from the Raspberry for good. This cannot be undone.": "Ze worden definitief van de Raspberry verwijderd. Dit kan niet ongedaan worden gemaakt.",
+ "Not deleted: {names} ({reason})": "Niet verwijderd: {names} ({reason})",
+ "Not moved: {names} ({reason})": "Niet verplaatst: {names} ({reason})"
 }
