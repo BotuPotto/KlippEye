@@ -137,7 +137,13 @@ class Klipper:
             self.variables[found[0]] = {k: ast.literal_eval(v) for k, v in re.findall(r"^variable_(\w+): *(.+)$", part, re.MULTILINE)}
         self.calls, self.base = [], []
         self.info = {"total_layer": None, "current_layer": None}
-        self.file_size = 1000
+        self.now, self.start = 100.0, 100.0
+
+    def new_print(self, after=120):
+        """The print on the bed is cancelled or over, and another begins (the same file or another one)."""
+        self.now += after
+        self.start = self.now
+        self.info = {"total_layer": None, "current_layer": None}
 
     def run(self, line):
         name, _, rest = line.partition(" ")
@@ -154,8 +160,9 @@ class Klipper:
             self.calls.append(name)
             return
         printer = {"gcode_macro " + n: dict(v) for n, v in self.variables.items()}
-        printer["print_stats"] = {"info": dict(self.info)}
-        printer["virtual_sdcard"] = {"file_size": self.file_size}
+        printer["print_stats"] = {"info": dict(self.info), "total_duration": self.now - self.start}
+        printer["toolhead"] = {"estimated_print_time": self.now + 7.0}
+        printer["virtual_sdcard"] = {"file_size": 1000}   # the same file every time
         out = jinja2.Environment("{%", "%}", "{", "}").from_string(self.body[name]).render(
             self.variables[name], printer=printer, params=params, rawparams=rest)
         for command in (c.strip() for c in out.splitlines()):
@@ -168,6 +175,7 @@ class Klipper:
                 self.run(command)
 
     def layer(self, n):
+        self.now += 60
         self.run("SET_PRINT_STATS_INFO CURRENT_LAYER=%d" % n)
 
     def print_to(self, first, last):
@@ -192,7 +200,7 @@ import shlex  # noqa: E402
 k = Klipper()
 check(VERSION_PAUSE + ": three macros, the first is SET_PAUSE_AT_LAYER", k.name == "SET_PAUSE_AT_LAYER" and sorted(k.body) == ["SET_PAUSE_AT_LAYER", "SET_PAUSE_NEXT_LAYER", "SET_PRINT_STATS_INFO"], sorted(k.body))
 check("... SET_PRINT_STATS_INFO takes the place of Klipper's", "\nrename_existing: SET_PRINT_STATS_INFO_BASE\n" in pm.template("layer_pause")[1])
-check("... its variables", k.variables["SET_PRINT_STATS_INFO"] == {"pause_next_layer": {"enable": False, "call": "PAUSE"}, "pause_at_layer": {"enable": False, "layer": 0, "call": "PAUSE"}, "layer": 0, "file_size": 0}, k.variables["SET_PRINT_STATS_INFO"])
+check("... its variables", k.variables["SET_PRINT_STATS_INFO"] == {"pause_next_layer": {"enable": False, "call": "PAUSE"}, "pause_at_layer": {"enable": False, "layer": 0, "call": "PAUSE"}, "started": 0}, k.variables["SET_PRINT_STATS_INFO"])
 k = printing()
 k.run("SET_PAUSE_AT_LAYER ENABLE=1 LAYER=12")
 check("... 12 asked at layer 5: PAUSE when 12 begins, once", k.print_to(6, 20) == [(12, "PAUSE")], k.calls)
@@ -216,25 +224,58 @@ k.run("SET_PAUSE_NEXT_LAYER ENABLE=0")
 check("... ENABLE=0 takes each away", k.print_to(6, 20) == [], k.calls)
 k = printing()
 k.run("SET_PAUSE_AT_LAYER ENABLE=1 LAYER=12")
-k.run("SET_PRINT_STATS_INFO TOTAL_LAYER=40")   # cancelled, printed again: the same file
+k.new_print()
+k.run("SET_PRINT_STATS_INFO TOTAL_LAYER=40")
 check("... set, cancelled, printed again: no pause in the new print", k.print_to(1, 40) == [], k.calls)
 k = printing()
 k.run("SET_PAUSE_AT_LAYER ENABLE=1 LAYER=12")
+k.new_print()
 check("... a new print without TOTAL_LAYER: no pause either", k.print_to(1, 40) == [], k.calls)
+for total_first in (True, False):
+    k = Klipper()
+    k.new_print()
+    k.now += 30   # heating
+    k.run("SET_PAUSE_AT_LAYER ENABLE=1 LAYER=12")
+    k.run("SET_PAUSE_NEXT_LAYER ENABLE=1")
+    k.new_print()   # cancelled before the first layer
+    if total_first:
+        k.run("SET_PRINT_STATS_INFO TOTAL_LAYER=40")
+    check("... asked while heating, cancelled, the same file again, %s TOTAL_LAYER: no pause" % ("with" if total_first else "without"), k.print_to(1, 40) == [], k.calls)
+k = Klipper()
+k.new_print()
+k.run("SET_PRINT_STATS_INFO TOTAL_LAYER=40")
+k.run("SET_PAUSE_AT_LAYER ENABLE=1 LAYER=12")
+k.new_print()
+k.run("SET_PRINT_STATS_INFO TOTAL_LAYER=40")
+check("... asked between TOTAL_LAYER and the first layer, then cancelled: not carried over", k.print_to(1, 40) == [], k.calls)
+k = Klipper()
+k.new_print()
+k.run("SET_PAUSE_AT_LAYER ENABLE=1 LAYER=3")
+k.new_print(after=7)   # cancelled and started again at once
+check("... the same file started again seconds later is another print", k.print_to(1, 8) == [], k.calls)
 k = printing(at=30)
-k.info = {"total_layer": None, "current_layer": None}   # the next print heats: the slicer has said no layer yet
-k.file_size = 2000
+k.new_print()   # the next print heats: the slicer has said no layer yet
+k.now += 300
 k.run("SET_PAUSE_AT_LAYER ENABLE=1 LAYER=12")
 k.run("SET_PRINT_STATS_INFO TOTAL_LAYER=40")
 check("... set before the new print's first layer line: kept, though the last print ended higher", k.print_to(1, 20) == [(12, "PAUSE")], k.calls)
-k = printing(at=30)
-k.info = {"total_layer": None, "current_layer": None}
-k.file_size = 2000   # a file whose slicer says no layer
+k = printing()
 k.run("SET_PAUSE_AT_LAYER ENABLE=1 LAYER=12")
-k.info = {"total_layer": None, "current_layer": None}
-k.file_size = 3000   # another file, printed afterwards
+k.print_to(6, 8)
+k.now += 3600   # paused for an hour, then resumed: the two clocks drifted a little
+k.start -= 0.5
+check("... paused for an hour and resumed: it still fires", k.print_to(9, 20) == [(12, "PAUSE")], k.calls)
+k = printing()
+k.run("SET_PAUSE_NEXT_LAYER ENABLE=1")
+k.new_print()   # cancelled with «next layer» on: the next file's start G-code asks for a layer
+k.run("SET_PAUSE_AT_LAYER LAYER=10")
 k.run("SET_PRINT_STATS_INFO TOTAL_LAYER=40")
-check("... set in a file that tells no layers: not carried into the next file", k.print_to(1, 40) == [], k.calls)
+check("... «next layer» left by a cancelled print goes when the new one asks for a layer", k.print_to(1, 20) == [(10, "PAUSE")], k.calls)
+k = printing()
+k.run("SET_PAUSE_AT_LAYER LAYER=12")
+k.new_print()
+k.run("SET_PAUSE_NEXT_LAYER")
+check("... and a layer left behind goes when the new one asks for the next", k.print_to(1, 20) == [(1, "PAUSE")], k.calls)
 k = printing()
 k.run("SET_PAUSE_AT_LAYER ENABLE=1 LAYER=12 MACRO=M600")
 check("... MACRO=M600 is called in place of PAUSE", k.print_to(6, 20) == [(12, "M600")], k.calls)

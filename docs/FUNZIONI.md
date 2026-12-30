@@ -534,6 +534,7 @@ Controllala una volta e premi **Va tutto bene**. Per ogni funzione:
 La riga **Pausa a un layer** dice se la stampante ha le due macro della [pausa a un layer](#pausa-a-un-layer). **Crea le
 macro** le propone nello stesso modo. Il testo prende anche il posto di `SET_PRINT_STATS_INFO`, il comando di Klipper per i
 layer. Se hai già una macro con quel nome, KlippEye non la sostituisce.
+Una volta che KlippEye ha creato le macro, **Apri nell'editor** nella stessa riga mostra il loro testo, per cambiarlo.
 
 <p align="center"><img src="images/functions-it.jpg" alt="Impostazioni, Funzioni della stampante" width="300"></p>
 

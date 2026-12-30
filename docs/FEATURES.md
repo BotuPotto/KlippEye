@@ -525,6 +525,7 @@ it once and press **All right**. For each function:
 The row **Pause at a layer** says whether your printer has the two macros of [Pausing at a layer](#pausing-at-a-layer).
 **Create the macros** proposes them in the same way. The text also takes the place of `SET_PRINT_STATS_INFO`, Klipper's
 command for the layers. If you already have a macro with that name, KlippEye does not replace it.
+Once KlippEye has created the macros, **Open in the editor** in the same row shows their text, to change it.
 
 <p align="center"><img src="images/functions-en.jpg" alt="Settings, Printer functions" width="300"></p>
 

@@ -174,7 +174,7 @@ def default_state():
         "notify_services": {}, "service_posts": [], "service_tests": [],   # 1.171.0: Telegram, Discord, e-mail, Pushover, Gotify (notifier.json)
         "extra_commands": [],       # commands Klipper knows besides the usual ones (a macro KlippEye made)
         "layer_macros": False,      # 1.209.0: SET_PAUSE_AT_LAYER / SET_PAUSE_NEXT_LAYER and the object of SET_PRINT_STATS_INFO
-        "layer_pause": {"pause_next_layer": {"enable": False, "call": "PAUSE"}, "pause_at_layer": {"enable": False, "layer": 0, "call": "PAUSE"}, "layer": 42},
+        "layer_pause": {"pause_next_layer": {"enable": False, "call": "PAUSE"}, "pause_at_layer": {"enable": False, "layer": 0, "call": "PAUSE"}, "started": 0},
         "print_info": None,         # 1.209.0: print_stats.info while printing (None: layer 42 of 100)
         "light_reads": 0,
         # --- Klipper / Moonraker / Raspberry outages and restarts

@@ -165,6 +165,13 @@ with sync_playwright() as p:
     ok("... the proposed SET_PAUSE_AT_LAYER opens in the editor", "SET_PAUSE_AT_LAYER" in P.pg.evaluate("() => CM.EditorView.findFromDOM(document.querySelector('.screen--editor .cm-editor')).state.doc.toString()"))
     P.pg.locator(".editor-save").first.click(); P.settle(1200)
     ok("... saved into klippeye_macros.cfg", wait_until(lambda: "SET_PAUSE_AT_LAYER" in state()["pm_macros"]), list(state()["pm_macros"]))
+    again = P.pg.locator('[data-fold="layerpause"] button', has_text="Apri nell'editor")
+    ok("1.209.0: KlippEye's own macros can be opened again in the editor", wait_until(lambda: again.count() == 1) and "Crea le macro" not in group(P, "layerpause").inner_text(), group(P, "layerpause").inner_text())
+    if again.count():
+        again.scroll_into_view_if_needed()
+        again.click(); P.settle(800)
+        ok("... with the saved text", "made by KlippEye" in P.pg.evaluate("() => CM.EditorView.findFromDOM(document.querySelector('.screen--editor .cm-editor')).state.doc.toString()"))
+        P.pg.locator(".editor-save").first.click(); P.settle(1200)
 
     # wipe -> off
     group(P, "wipe").locator(".oui-chip", has_text="Non usata").click(); P.settle(400)
@@ -251,7 +258,7 @@ with sync_playwright() as p:
 
     P = fresh(b, layer_macros=True)
     open_page(P); unfold(P, "layerpause")
-    ok("1.209.0: a printer with the macros: the row says so, nothing to create", "La stampante ha le macro" in group(P, "layerpause").inner_text() and P.pg.locator('[data-create="layer_pause"]').count() == 0, group(P, "layerpause").inner_text())
+    ok("1.209.0: a printer with the macros: the row says so, nothing to create or open", "La stampante ha le macro" in group(P, "layerpause").inner_text() and group(P, "layerpause").locator(".fn-fold__body button").count() == 0, group(P, "layerpause").inner_text())
     P.ctx.close()
     b.close()
 
