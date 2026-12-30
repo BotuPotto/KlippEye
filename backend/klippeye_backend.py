@@ -2123,7 +2123,8 @@ def api_printer_macros():
 
 @app.route("/api/printer-macros/template", methods=["GET"])
 def api_printer_macros_template():
-    """The macro KlippEye proposes for a function (park, wipe, load, unload, light_on, light_off), to edit before saving."""
+    """The macro KlippEye proposes for a function (park, wipe, load, unload, light_on, light_off,
+    layer_pause), to edit before saving."""
     def work():
         name, text = printer_macros.template(request.args.get("kind", ""))
         return {"name": name, "text": text}

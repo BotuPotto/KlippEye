@@ -430,6 +430,20 @@ function FilamentFunction({ settings, capabilities, update, wraps, onWraps, busy
   );
 }
 
+/** 1.209.0: «Pause at a layer» (the print card) needs two macros: KlippEye proposes them when the printer has none. */
+function LayerPauseFunction({ capabilities, own, createMacro }) {
+  const commands = capabilities.commands || {};
+  const there = "SET_PAUSE_AT_LAYER" in commands && "SET_PAUSE_NEXT_LAYER" in commands;
+  const said = there ? tx("Your printer has the macros") : tx("The macros are missing");
+  return h(
+    FnFold,
+    { id: "layerpause", icon: h(Icons.Layers, { size: 18 }), title: tx("Pause at a layer"), summary: said },
+    h("p", { className: "set-group__note" }, tx("The button on the print card pauses the print when a layer begins. The slicer has to tell Klipper the layers.")),
+    // KlippEye's own, once saved: createMacro opens the saved text
+    (own || !there) && h("button", { type: "button", className: "oui-btn oui-btn--quiet oui-btn--sm set-inline-btn", "data-create": "layer_pause", onClick: () => createMacro("layer_pause", () => {}) }, h(own ? Icons.Code : Icons.Plus, { size: 16 }), own ? tx("Open in the editor") : tx("Create the macros")),
+  );
+}
+
 function PrinterFunctionsPage({ printing }) {
   const { settings, update } = useSettings();
   const capabilities = usePrinterCapabilities();
@@ -513,7 +527,12 @@ function PrinterFunctionsPage({ printing }) {
     h("h2", { className: "fn-section", "data-section": "lights" }, h(Icons.Bulb, { size: 18 }), tx("Lights"), h(HelpButton, { page: "functions", section: "lights", className: "help-btn--small" })),
     h(LightsSettings, { settings, resolved, capabilities, update, editor, createMacro }),
     h("h2", { className: "fn-section", "data-section": "buttons" }, h(Icons.Play, { size: 18 }), tx("Buttons")),
-    h("div", { className: "fn-folds" }, ACTION_FUNCTIONS.map((id) => h(ActionFunction, { key: id, id, settings, resolved, macros: capabilities.macros || [], update, editor, createMacro }))),
+    h(
+      "div",
+      { className: "fn-folds" },
+      ACTION_FUNCTIONS.map((id) => h(ActionFunction, { key: id, id, settings, resolved, macros: capabilities.macros || [], update, editor, createMacro })),
+      h(LayerPauseFunction, { capabilities, own: Boolean((store.macros || {}).SET_PAUSE_AT_LAYER), createMacro }),
+    ),
     h("h2", { className: "fn-section", "data-section": "filament" }, h(Icons.Spool, { size: 18 }), tx("Filament")),
     h("div", { className: "fn-folds" }, h(FilamentFunction, { settings, capabilities, update, wraps: store.wraps || [], onWraps, busy })),
     editor.editor,

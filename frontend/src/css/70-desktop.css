@@ -148,6 +148,7 @@
 .desk-print__big .print-big__value { font-size: 24px; }
 .desk-print__bar { display: flex; align-items: center; gap: 12px; }
 .desk-print__bar .oui-progress { flex: 1; }
+.desk-print__layer { flex: none; min-height: 32px; margin: -3px 0; padding: 0 8px; white-space: nowrap; } /* the row stays as tall as the percent */
 /* the strip under the camera is one line on the computer: the camera keeps its room */
 .desk-device__main .home-ai { flex-direction: row; align-items: center; gap: 16px; padding: 8px 16px; }
 .desk-device__main .home-ai__top { flex: none; }

@@ -173,6 +173,9 @@ def default_state():
         "firebase_on": False, "ntfy_posts": [], "ntfy_tests": 0, "ntfy_test_fail": "",
         "notify_services": {}, "service_posts": [], "service_tests": [],   # 1.171.0: Telegram, Discord, e-mail, Pushover, Gotify (notifier.json)
         "extra_commands": [],       # commands Klipper knows besides the usual ones (a macro KlippEye made)
+        "layer_macros": False,      # 1.209.0: SET_PAUSE_AT_LAYER / SET_PAUSE_NEXT_LAYER and the object of SET_PRINT_STATS_INFO
+        "layer_pause": {"pause_next_layer": {"enable": False, "call": "PAUSE"}, "pause_at_layer": {"enable": False, "layer": 0, "call": "PAUSE"}, "started": 0},
+        "print_info": None,         # 1.209.0: print_stats.info while printing (None: layer 42 of 100)
         "light_reads": 0,
         # --- Klipper / Moonraker / Raspberry outages and restarts
         "disconnected": False,      # Moonraker has no Klipper: every /printer/* answers 503
@@ -348,6 +351,8 @@ def settings_now():
 def commands_now():
     names = ([] if S.get("no_pause_resume") else ["PAUSE", "RESUME", "CANCEL_PRINT"]) + ["G28", "M84", "SAVE_CONFIG", "SET_GCODE_OFFSET", "QUERY_PROBE", "PARK_TEST", "SHAPER_CALIBRATE",
              "CLEAN_NOZZLE", "VAR_LUCI", "LUCI_ON", "LUCI_OFF", "SET_LED", "SET_PIN", "SET_LED_EFFECT", "STOP_LED_EFFECTS"] + S.get("extra_commands", [])
+    if S["layer_macros"]:
+        names += ["SET_PAUSE_AT_LAYER", "SET_PAUSE_NEXT_LAYER"]
     if S["has_screws"]:
         names.append("SCREWS_TILT_CALCULATE")
     if S["twist_kind"] == "cartographer":
@@ -378,7 +383,7 @@ def status_for(keys, fields=None):
             state = S.get("print_state") or ("paused" if S["paused"] else ("printing" if p else "standby"))
             st[k] = {"state": state, "filename": "Benchy_0.2mm_PLA.gcode" if p else "", "print_duration": S.get("print_duration", 1260) if p else 0,
                      "total_duration": 1300 if p else 0, "filament_used": 3200 if p else 0,
-                     "info": {"current_layer": 42 if p else None, "total_layer": 100 if p else None}}
+                     "info": S["print_info"] or {"current_layer": 42 if p else None, "total_layer": 100 if p else None}}
         elif k == "virtual_sdcard":
             st[k] = {"progress": 0.42 if p else 0, "is_active": p, "file_position": S.get("file_position", 1000), "file_size": 123456, "file_path": "Benchy_0.2mm_PLA.gcode" if p else ""}
         elif k == "display_status":
@@ -432,6 +437,8 @@ def status_for(keys, fields=None):
             st[k] = {"speed": 0.2}
         elif k in SPACED_TEMPS and S["spaced_temps"]:
             st[k] = dict(SPACED_TEMPS[k])
+        elif k == "gcode_macro SET_PRINT_STATS_INFO":
+            st[k] = S["layer_pause"] if S["layer_macros"] else {}
         elif k == "gcode_macro VAR_LUCI":
             st[k] = {"stato_luci": S["light"]}
         elif k == "neopixel LUCI":   # the effects draw on the strip: its own colour stays 0 (only an effect says it is on)
@@ -527,7 +534,7 @@ def printer_macros_get():
 @app.route("/api/printer-macros/template", methods=["GET"])
 def printer_macros_template():
     kind = request.args.get("kind", "")
-    name = {"park": "KLIPPEYE_PARK", "wipe": "KLIPPEYE_WIPE", "load": "KLIPPEYE_LOAD_FILAMENT", "unload": "KLIPPEYE_UNLOAD_FILAMENT", "light_on": "KLIPPEYE_LIGHT_ON", "light_off": "KLIPPEYE_LIGHT_OFF"}.get(kind)
+    name = {"park": "KLIPPEYE_PARK", "wipe": "KLIPPEYE_WIPE", "load": "KLIPPEYE_LOAD_FILAMENT", "unload": "KLIPPEYE_UNLOAD_FILAMENT", "light_on": "KLIPPEYE_LIGHT_ON", "light_off": "KLIPPEYE_LIGHT_OFF", "layer_pause": "SET_PAUSE_AT_LAYER"}.get(kind)
     if not name:
         return jsonify(ok=False, error="unknown function"), 400
     return jsonify(ok=True, name=name, text="[gcode_macro %s]\ndescription: made by KlippEye\ngcode:\n  G28\n" % name)
@@ -749,6 +756,13 @@ def gcode_script():
     if cmd in S["gcode_502"]:
         return jsonify(error="Moonraker did not answer in time"), 502
     light_macro(script)
+    for line in script.upper().splitlines():   # 1.209.0: the pause at a layer
+        name, _, rest = line.strip().partition(" ")
+        args = dict(a.split("=", 1) for a in rest.split() if "=" in a)
+        if name == "SET_PAUSE_NEXT_LAYER":
+            S["layer_pause"]["pause_next_layer"] = {"enable": args.get("ENABLE", "1") != "0", "call": "PAUSE"}
+        elif name == "SET_PAUSE_AT_LAYER":
+            S["layer_pause"]["pause_at_layer"] = {"enable": args.get("ENABLE", "1") != "0", "layer": int(args.get("LAYER", 0)), "call": "PAUSE"}
     if cmd == "M84":
         S["homed"] = ""
     elif cmd in ("PHASE_CORRECTION_ENABLE", "PHASE_CORRECTION_DISABLE") and S["phase_correction"] is not None:   # 1.177.0

@@ -1,5 +1,13 @@
 # Changelog
 
+## 1.209.0
+
+- **Pause at a layer.** The print card has a new button, to put in a nut or a magnet or to change the colour. Pause at the
+  next layer, or at a layer you choose: the print stops when that layer begins. Klipper does the pausing, so it works with
+  every page closed.
+- It needs two Klipper macros, `SET_PAUSE_NEXT_LAYER` and `SET_PAUSE_AT_LAYER`. If your printer does not have them,
+  Settings, Printer functions creates them. Your slicer has to tell Klipper the layers with `SET_PRINT_STATS_INFO`.
+
 ## 1.208.8
 
 - In Settings, a page opened right after a change made on another one could show the old value for up to 15 seconds. For

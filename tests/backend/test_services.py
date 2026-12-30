@@ -142,6 +142,31 @@ except _mb.printer_macros.MacroError:
 check("1.198.12: ... but another macro cannot claim that helper (Klipper would not start with it twice)", _dup)
 check("1.143.0: printer.cfg kept as a link into a config repository stays a link and the repository's file gets the include",
       os.path.islink(os.path.join(_lk, "config", "printer.cfg")) and "klippeye_macros" in open(os.path.join(_lk, "repo", "printer.cfg")).read())
+# 1.209.0: pause at a layer: one of its macros takes the place of a command of Klipper (rename_existing)
+_lp = _mb.printer_macros.PrinterMacros(tmp(), lambda: os.path.join(_lk, "config"), lambda: _lpknown)
+_lpknown = ["G28", "SET_PRINT_STATS_INFO", "M117"]
+_lpname, _lptext = _mb.printer_macros.template("layer_pause")
+
+
+def _refused(work):
+    try:
+        work()
+        return ""
+    except _mb.printer_macros.MacroError as _e:
+        return str(_e)
+
+
+_got = _refused(lambda: _lp.set_macro(_lpname, _lptext))
+check("1.209.0: the layer pause is saved though Klipper has SET_PRINT_STATS_INFO", _got == "" and "SET_PRINT_STATS_INFO_BASE" in _lp.render(), _got)
+_lpknown += ["SET_PAUSE_AT_LAYER", "SET_PAUSE_NEXT_LAYER", "SET_PRINT_STATS_INFO_BASE"]
+_got = _refused(lambda: _lp.set_macro(_lpname, _lptext))
+check("... and saved again once Klipper knows all four", _got == "", _got)
+open(os.path.join(_lk, "config", "mine.cfg"), "w").write("[gcode_macro set_print_stats_info]\nrename_existing: _MINE\ngcode:\n  _MINE {rawparams}\n")
+_got = _refused(lambda: _lp.set_macro(_lpname, _lptext))
+check("... never over a [gcode_macro SET_PRINT_STATS_INFO] of the person's own", "already exists" in _got, _got)
+os.remove(os.path.join(_lk, "config", "mine.cfg"))
+_got = _refused(lambda: _lp.set_macro("M117", "[gcode_macro M117]\ngcode:\n  G28\n"))
+check("... a plain section named like a command of Klipper is still refused", "already exists" in _got, _got)
 _pp.forget()
 fake.state["roots"] = None
 fake.state["commands"] = None

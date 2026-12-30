@@ -104,7 +104,10 @@ class PrinterMacros:
             names, text = clean_macro(text)
             known = self._known()
             mine = {n.upper() for n in SECTION.findall(self.macros.get(key, ""))}  # 1.198.12: the helper sections this macro already has
-            taken = [n for n in names if n in known and n not in self.macros and n not in mine]
+            # 1.209.0: a section with rename_existing takes the place of a command of Klipper, never of a macro of the person's own
+            renaming = {n.upper() for part in re.split(r"(?m)^(?=\[)", text) if re.search(r"(?m)^rename_existing\s*[:=]", part) for n in SECTION.findall(part)}
+            own = self._own_macros() if renaming else set()
+            taken = [n for n in names if (n in own if n in renaming else n in known and n not in self.macros and n not in mine)]
             if taken:
                 raise MacroError("{name} already exists in your configuration: choose another name", name=taken[0])
             if key not in names:
@@ -326,6 +329,65 @@ gcode:
   # for example, a light on [output_pin caselight]:  SET_PIN PIN=caselight VALUE=0
   # a LED strip [neopixel lights]:                    SET_LED LED=lights RED=0 GREEN=0 BLUE=0
   {action_respond_info("KLIPPEYE_LIGHT_OFF: write the command of your light in this macro")}
+"""),
+    # 1.209.0: Klipper has no «pause at layer N». The names, parameters and variables are those many printers already use.
+    # A print is told by when it started (estimated_print_time - total_duration): what was asked for another one is dropped.
+    # The 2 % is for boards on their internal oscillator, about 1 % off.
+    # shortcut: a print started within 5 s (plus 2 % of the new one's age) of the one before counts as the same
+    "layer_pause": ("SET_PAUSE_AT_LAYER", """[gcode_macro SET_PAUSE_AT_LAYER]
+description: Pause when a layer begins: ENABLE=[0|1] LAYER=<n> MACRO=<name> (made by KlippEye: change it as you like)
+gcode:
+  {% set layer = params.LAYER|default(0)|int %}
+  {% set on = params.ENABLE|default(1)|int != 0 and layer > 0 %}
+  {% set started = printer.toolhead.estimated_print_time - printer.print_stats.total_duration %}
+  # what another print left asked goes
+  {% if (started - printer["gcode_macro SET_PRINT_STATS_INFO"].started)|abs > 5 + 0.02 * printer.print_stats.total_duration %}
+    SET_GCODE_VARIABLE MACRO=SET_PRINT_STATS_INFO VARIABLE=pause_next_layer VALUE="{ {'enable': False, 'call': 'PAUSE'} }"
+  {% endif %}
+  SET_GCODE_VARIABLE MACRO=SET_PRINT_STATS_INFO VARIABLE=started VALUE={started}
+  SET_GCODE_VARIABLE MACRO=SET_PRINT_STATS_INFO VARIABLE=pause_at_layer VALUE="{ {'enable': on, 'layer': layer, 'call': params.MACRO|default('PAUSE')} }"
+
+[gcode_macro SET_PAUSE_NEXT_LAYER]
+description: Pause when the next layer begins: ENABLE=[0|1] MACRO=<name> (made by KlippEye: change it as you like)
+gcode:
+  {% set on = params.ENABLE|default(1)|int != 0 %}
+  {% set started = printer.toolhead.estimated_print_time - printer.print_stats.total_duration %}
+  {% if (started - printer["gcode_macro SET_PRINT_STATS_INFO"].started)|abs > 5 + 0.02 * printer.print_stats.total_duration %}
+    SET_GCODE_VARIABLE MACRO=SET_PRINT_STATS_INFO VARIABLE=pause_at_layer VALUE="{ {'enable': False, 'layer': 0, 'call': 'PAUSE'} }"
+  {% endif %}
+  SET_GCODE_VARIABLE MACRO=SET_PRINT_STATS_INFO VARIABLE=started VALUE={started}
+  SET_GCODE_VARIABLE MACRO=SET_PRINT_STATS_INFO VARIABLE=pause_next_layer VALUE="{ {'enable': on, 'call': params.MACRO|default('PAUSE')} }"
+
+[gcode_macro SET_PRINT_STATS_INFO]
+rename_existing: SET_PRINT_STATS_INFO_BASE
+description: Takes the layer from the slicer and pauses at the one asked (made by KlippEye: change it as you like)
+variable_pause_next_layer: {'enable': False, 'call': 'PAUSE'}
+variable_pause_at_layer: {'enable': False, 'layer': 0, 'call': 'PAUSE'}
+# when the print started in which something was asked or a layer told
+variable_started: 0
+gcode:
+  SET_PRINT_STATS_INFO_BASE {rawparams}
+  {% if params.CURRENT_LAYER is defined or params.TOTAL_LAYER is defined %}
+    {% set given = params.CURRENT_LAYER|default(0)|int %}
+    {% set now = printer.toolhead.estimated_print_time - printer.print_stats.total_duration %}
+    {% set other = (now - started)|abs > 5 + 0.02 * printer.print_stats.total_duration %}
+    {% set next = pause_next_layer.enable and params.CURRENT_LAYER is defined %}
+    {% set at = pause_at_layer.enable and given >= pause_at_layer.layer %}
+    SET_GCODE_VARIABLE MACRO=SET_PRINT_STATS_INFO VARIABLE=started VALUE={now}
+    # what fired is switched off before the pause
+    {% if other or next %}
+      SET_GCODE_VARIABLE MACRO=SET_PRINT_STATS_INFO VARIABLE=pause_next_layer VALUE="{ {'enable': False, 'call': 'PAUSE'} }"
+    {% endif %}
+    {% if other or at %}
+      SET_GCODE_VARIABLE MACRO=SET_PRINT_STATS_INFO VARIABLE=pause_at_layer VALUE="{ {'enable': False, 'layer': 0, 'call': 'PAUSE'} }"
+    {% endif %}
+    {% if next and not other %}
+      {pause_next_layer.call}
+    {% endif %}
+    {% if at and not other %}
+      {pause_at_layer.call}
+    {% endif %}
+  {% endif %}
 """),
 }
 

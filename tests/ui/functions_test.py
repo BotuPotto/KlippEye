@@ -97,7 +97,7 @@ with sync_playwright() as p:
     entry.click(); P.settle(700)
     text = body(P)
     ok("the page asks to check; every function is a closed row with what it does in a few words", "controlla ogni funzione" in text and P.pg.locator('.fn-fold__head[aria-expanded="true"]').count() == 0
-       and P.pg.locator("[data-fold]").count() == 6 and "LUCI_ON / LUCI_OFF" in group(P, "light-m-luci-on").inner_text() and "CLEAN_NOZZLE" in P.pg.locator('[data-summary="wipe"]').inner_text()
+       and P.pg.locator("[data-fold]").count() == 7 and "LUCI_ON / LUCI_OFF" in group(P, "light-m-luci-on").inner_text() and "CLEAN_NOZZLE" in P.pg.locator('[data-summary="wipe"]').inner_text()
        and "non trovata" in P.pg.locator('[data-summary="park"]').inner_text(), text[:900])
     cut = P.pg.evaluate("() => [...document.querySelectorAll('.fn-fold__summary')].filter((e) => e.scrollWidth > e.clientWidth + 1).map((e) => e.textContent)")
     ok("1.208.1: ... and those words are never cut on a phone", not cut, cut)
@@ -155,6 +155,23 @@ with sync_playwright() as p:
     mock.set(restart_refuse=0)
     P.pg.locator('[data-restart="1"]').click(); P.settle(500)
     ok("... 'Riavvia Klipper adesso' restarts Klipper", wait_until(lambda: any("firmware_restart" in str(a) for a in state()["actions"])), state()["actions"][-3:])
+
+    # 1.209.0: pause at a layer: the two macros
+    unfold(P, "layerpause")
+    make = P.pg.locator('[data-create="layer_pause"]')
+    ok("1.209.0: «Pausa a un layer» is a row among the buttons; without the macros it offers to create them", "Le macro mancano" in group(P, "layerpause").inner_text() and make.count() == 1, group(P, "layerpause").inner_text())
+    make.scroll_into_view_if_needed()
+    make.click(); P.settle(800)
+    ok("... the proposed SET_PAUSE_AT_LAYER opens in the editor", "SET_PAUSE_AT_LAYER" in P.pg.evaluate("() => CM.EditorView.findFromDOM(document.querySelector('.screen--editor .cm-editor')).state.doc.toString()"))
+    P.pg.locator(".editor-save").first.click(); P.settle(1200)
+    ok("... saved into klippeye_macros.cfg", wait_until(lambda: "SET_PAUSE_AT_LAYER" in state()["pm_macros"]), list(state()["pm_macros"]))
+    again = P.pg.locator('[data-fold="layerpause"] button', has_text="Apri nell'editor")
+    ok("1.209.0: KlippEye's own macros can be opened again in the editor", wait_until(lambda: again.count() == 1) and "Crea le macro" not in group(P, "layerpause").inner_text(), group(P, "layerpause").inner_text())
+    if again.count():
+        again.scroll_into_view_if_needed()
+        again.click(); P.settle(800)
+        ok("... with the saved text", "made by KlippEye" in P.pg.evaluate("() => CM.EditorView.findFromDOM(document.querySelector('.screen--editor .cm-editor')).state.doc.toString()"))
+        P.pg.locator(".editor-save").first.click(); P.settle(1200)
 
     # wipe -> off
     group(P, "wipe").locator(".oui-chip", has_text="Non usata").click(); P.settle(400)
@@ -239,6 +256,10 @@ with sync_playwright() as p:
     ok("1.201.22: a console line typed, then Escape: saved", wait_until(lambda: (stored().get("functions", {}).get("filament") or {}).get("phrases") == ["Filamento finito sul serio"]), stored().get("functions", {}).get("filament"))
     P.close()
 
+    P = fresh(b, layer_macros=True)
+    open_page(P); unfold(P, "layerpause")
+    ok("1.209.0: a printer with the macros: the row says so, nothing to create or open", "La stampante ha le macro" in group(P, "layerpause").inner_text() and group(P, "layerpause").locator(".fn-fold__body button").count() == 0, group(P, "layerpause").inner_text())
+    P.ctx.close()
     b.close()
 
 print("\nFAILS:", FAILS if FAILS else "none")

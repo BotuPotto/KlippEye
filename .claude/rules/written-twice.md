@@ -8,6 +8,7 @@ paths:
   - "backend/monitor_core.py"
   - "backend/notify_channels.py"
   - "backend/print_review.py"
+  - "backend/printer_macros.py"
   - "backend/printer_lights.py"
   - "backend/printers_peek.py"
   - "notifier/klippeye_notifier.py"
@@ -37,6 +38,7 @@ commit. The last column is the test that compares them; where it is empty, nothi
 | One side | The other | What | Compared by |
 |---|---|---|---|
 | `backend/printer_lights.py` | `deriveParts` in `13-capabilities.js`; `detectLights`, `resolveLightItem`, `lightCommands`, `lightIsOn` in `16a-printer-functions.js` | which lights the printer has, their commands, whether they are on | |
+| the variables of `layer_pause` in `backend/printer_macros.py` | `layerPauseOf`, `LayerPauseDialog` in `45-print-progress.js`; `tests/ui/mock_server.py` | what is asked of the pause at a layer, the two commands | |
 | `gcode_name` in `backend/printer_lights.py` | `gcodeName` in `13-capabilities.js` | the word Klipper knows a section by | |
 | `backend/camera_snapshot.py` | `defaultSnapshot` in `16-settings.js` | the address of the single photo | `tests/backend/test_services.py` |
 | `print_fraction` in `backend/printers_peek.py` | `printFraction` in `45-print-progress.js` | how far the print is | |

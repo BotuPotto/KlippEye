@@ -55,8 +55,8 @@ below).
 | GET | `/api/status`, `/api/printer` | a summary of the printer's state (temperatures, print, position). `?with=a,b` adds objects to the one read: `phase_correction`, `idle_timeout`, `manual_probe`, `bed_screws`, and by name the heaters, temperature sensors and motor drivers such as `tmc2209 stepper_z` (at most 40) |
 | POST | `/api/gcode` | `{script: "G28"}` → Moonraker's `/printer/gcode/script`. A refused command answers with its status and `{error: "Klipper's words"}`. `502` `{error: "Moonraker did not answer in time"}` means the command was sent and may still be running: do not send it again, look at the printer's state |
 | GET | `/api/macros/list` | the macros with their parameters and defaults |
-| GET | `/api/printer-macros` | the macros KlippEye made (park, wipe, load, unload, lights) |
-| GET | `/api/printer-macros/template?kind=` | the macro proposed for a function (`park`, `wipe`, `load`, `unload`, `light_on`, `light_off`) |
+| GET | `/api/printer-macros` | the macros KlippEye made (park, wipe, load, unload, lights, pause at a layer) |
+| GET | `/api/printer-macros/template?kind=` | the macro proposed for a function (`park`, `wipe`, `load`, `unload`, `light_on`, `light_off`, `layer_pause`) |
 | POST | `/api/printer-macros/macro` | `{name, text}` creates, replaces (`text: null` removes) one |
 | POST | `/api/printer-macros/wraps` | `{names}` macros that announce a filament change |
 | GET | `/api/printers/self` | this printer as another KlippEye shows it: name, logo, state, progress, temperatures |

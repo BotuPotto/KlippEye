@@ -165,6 +165,74 @@ with sync_playwright() as p:
     ok("no JavaScript error (desktop)", P.errors == [], P.errors)
     P.ctx.close()
 
+    # --- 1.209.0: pause at a layer, on the phone and on a computer
+    def sent():
+        return [g for g in state()["gcode_log"] if "PAUSE" in g]
+
+    for w, h in ((390, 844), (1280, 800)):
+        P = fresh(b, w=w, h=h, layer_macros=True)
+        pg = P.pg
+        button = pg.locator("[data-layer-pause-open]:visible")
+        dlg = pg.locator("[data-layer-pause]")
+        at, number, off = pg.locator("[data-layer-at]"), pg.locator("[data-layer-number]"), pg.locator("[data-layer-off]")
+        ok("1.209.0: %d px: the print card has «Pausa a un layer»" % w, wait_until(lambda: button.count() == 1 and button.inner_text() == "Pausa a un layer"), button.all_inner_texts())
+        button.click()
+        P.settle(400)
+        ok("... the dialog says where the print is and that it stops before the layer", "Ora al layer 42 di 100" in dlg.inner_text() and "prima che venga stampato" in dlg.inner_text() and pg.locator("[data-layer-warn]").count() == 0, dlg.inner_text())
+        off_for = []
+        for typed in ("", "0", "12", "42", "43.5", "101"):
+            number.fill(typed)
+            off_for.append(at.is_disabled())
+        ok("... a layer already printed, 0, a decimal and one over the total keep the button off", off_for == [True] * 6 and sent() == [], [off_for, sent()])
+        number.fill("43")
+        first = not at.is_disabled()
+        number.fill("100")
+        ok("... from the next one to the last it is accepted", first and not at.is_disabled())
+        number.fill("50")
+        pg.screenshot(path=os.path.join(out, "05_layer_%d.png" % w))
+        at.click()
+        ok("... «Pausa a questo layer» sends exactly the two commands", wait_until(lambda: sent() == ["SET_PAUSE_NEXT_LAYER ENABLE=0\nSET_PAUSE_AT_LAYER ENABLE=1 LAYER=50"]) and wait_until(lambda: dlg.count() == 0), state()["gcode_log"][-3:])
+        ok("... and the card then says «Pausa al layer 50»", wait_until(lambda: button.inner_text() == "Pausa al layer 50"), button.inner_text())
+        button.click()
+        P.settle(400)
+        off.click()
+        ok("... «Togli la pausa» sends ENABLE=0 for what is set", wait_until(lambda: sent()[-1] == "SET_PAUSE_AT_LAYER ENABLE=0") and wait_until(lambda: button.inner_text() == "Pausa a un layer"), sent()[-2:])
+        button.click()
+        P.settle(400)
+        ok("... nothing set: nothing to take away", off.count() == 0)
+        pg.locator("[data-layer-next]").click()
+        ok("... «Al prossimo layer» sends the two commands and the card says it", wait_until(lambda: sent()[-1] == "SET_PAUSE_AT_LAYER ENABLE=0\nSET_PAUSE_NEXT_LAYER ENABLE=1") and wait_until(lambda: button.inner_text() == "Pausa al prossimo layer"), sent()[-2:])
+        ok("... no horizontal scrolling, no JavaScript error", pg.evaluate("() => document.documentElement.scrollWidth - document.documentElement.clientWidth") <= 0 and P.errors == [], P.errors)
+        P.ctx.close()
+
+    pause_set = {"pause_next_layer": {"enable": False}, "pause_at_layer": {"enable": True, "layer": 12}}
+    P = fresh(b, w=1280, h=720, layer_macros=True, layer_pause=pause_set)
+    button = P.pg.locator(".desk-print [data-layer-pause-open]")
+    wait_until(lambda: button.inner_text() == "Pausa al layer 12")
+    r = P.pg.evaluate("""() => { const q = (s) => document.querySelector(s).getBoundingClientRect();
+        return { cancel: q('.desk-print__cancel').bottom, dock: q('.desk-dock').top, rows: new Set([...document.querySelectorAll('.desk-print__actions button')].map((b) => Math.round(b.getBoundingClientRect().top))).size,
+                 bar: q('.desk-print__bar').height, progress: q('.desk-print__bar .oui-progress').width }; }""")
+    ok("... 1280x720 with a pause set: Cancel print above the console bar, the buttons on one line, the progress bar's row no taller", r["cancel"] <= r["dock"] and r["rows"] == 1 and r["bar"] <= 28 and r["progress"] >= 120, r)
+    P.ctx.close()
+
+    P = fresh(b, layer_macros=True, print_info={"current_layer": None, "total_layer": None})
+    P.pg.locator("[data-layer-pause-open]").click()
+    P.settle(400)
+    ok("1.209.0: a file that told no layers: the warning, and the pause can still be set", P.pg.locator("[data-layer-warn]").count() == 1 and P.pg.locator("[data-layer-now]").count() == 0 and not P.pg.locator("[data-layer-next]").is_disabled(), P.pg.locator("[data-layer-pause]").inner_text())
+    P.pg.locator("[data-layer-number]").fill("500")
+    ok("... with no total known there is no upper limit", not P.pg.locator("[data-layer-at]").is_disabled())
+    P.ctx.close()
+
+    P = fresh(b)
+    P.pg.locator("[data-layer-pause-open]").click()
+    P.settle(400)
+    dlg = P.pg.locator("[data-layer-pause]")
+    ok("1.209.0: a printer without the two commands: two macros are needed, nothing to set", "due macro" in dlg.inner_text() and P.pg.locator("[data-layer-next]").count() == 0 and P.pg.locator("[data-layer-number]").count() == 0, dlg.inner_text())
+    P.pg.locator("[data-layer-pause-settings]").click()
+    ok("... the button opens Settings, Printer functions", wait_until(lambda: P.pg.locator('.drawer [data-fold="layerpause"]').count() == 1) and wait_until(lambda: dlg.count() == 0))
+    ok("... and nothing was sent", sent() == [], sent())
+    P.ctx.close()
+
     # --- 1.30.1: on a computer the console bar must not cover the AI alarm's answers
     P = fresh(b, w=1366, h=720, print_objects=OBJECTS, detector_status="scanning", has_analysis=True, analysis_action="PAUSE")
     pg = P.pg
