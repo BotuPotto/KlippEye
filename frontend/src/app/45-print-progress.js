@@ -138,7 +138,8 @@ async function fetchFileMetadata(filename) {
 
 const PRINT_STATUS_QUERY =
   "print_stats=state,filename,print_duration,total_duration,filament_used,info&virtual_sdcard=progress,file_position,is_active&display_status=progress,message" +
-  "&gcode_move=speed_factor,extrude_factor,speed,gcode_position&motion_report=live_velocity,live_extruder_velocity&exclude_object=objects,excluded_objects,current_object";
+  "&gcode_move=speed_factor,extrude_factor,speed,gcode_position&motion_report=live_velocity,live_extruder_velocity&exclude_object=objects,excluded_objects,current_object" +
+  "&gcode_macro%20SET_PRINT_STATS_INFO"; // 1.209.0: what was asked of the pause at a layer (Klipper answers {} without it)
 
 /** Raw print_stats / virtual_sdcard / display_status / file metadata, or null. */
 async function fetchPrintObjects() {
@@ -162,6 +163,7 @@ async function fetchPrintObjects() {
       move: status.gcode_move || {},
       motion: status.motion_report || {},
       exclude: status.exclude_object || null,
+      layerMacro: status["gcode_macro SET_PRINT_STATS_INFO"],
       meta: stats.filename ? await fetchFileMetadata(stats.filename) : null,
     };
   } catch (e) {
@@ -189,6 +191,10 @@ const IDLE_PRINT_STATUS = {
   filament: null, // { used, total } m, { usedG, totalG } g
   height: null, // { now, total } mm
   objects: [], // exclude_object: [{ name, polygon, center, excluded, current }]
+  layerPause: null, // 1.209.0: { next, at } asked of the pause at a layer; null without its macro
+  layerNow: null, // the layer Klipper was told (print_stats.info), and of how many
+  layerTotal: null,
+  tellsLayers: false,
   axisLimits: DEFAULT_AXIS_LIMITS,
 };
 
@@ -219,6 +225,16 @@ function excludeObjects(exclude) {
     }));
 }
 
+/** 1.209.0: what the variables of the macro around SET_PRINT_STATS_INFO ask; another shape counts as nothing asked. */
+function layerPauseOf(macro) {
+  if (!macro || !Object.keys(macro).length) return null;
+  const at = macro.pause_at_layer;
+  return {
+    next: Boolean(macro.pause_next_layer) && macro.pause_next_layer.enable === true,
+    at: at && at.enable === true && Number.isInteger(at.layer) && at.layer > 0 ? at.layer : null,
+  };
+}
+
 function usePrintStatus(capabilities) {
   const [status, setStatus] = useState(IDLE_PRINT_STATUS);
   const caps = useRef(capabilities);
@@ -240,7 +256,8 @@ function usePrintStatus(capabilities) {
       }
     };
     const applyPrintObjects = (data) => {
-      const { stats, sdcard, display, meta, move = {}, motion = {}, exclude } = data;
+      const { stats, sdcard, display, meta, move = {}, motion = {}, exclude, layerMacro } = data;
+      const info = stats.info || {};
       const state = stats.state || "standby";
       const filename = stats.filename || sdcard.file_path || "";
       const progress = printFraction(sdcard, meta, display.progress);
@@ -283,6 +300,10 @@ function usePrintStatus(capabilities) {
           : null,
         height: position ? { now: position[2], total: meta && meta.object_height ? meta.object_height : null } : null,
         objects: excludeObjects(exclude),
+        layerPause: layerPauseOf(layerMacro),
+        layerNow: number(info.current_layer),
+        layerTotal: number(info.total_layer) || null,
+        tellsLayers: number(info.current_layer) !== null || number(info.total_layer) !== null,
         axisLimits: (caps.current && caps.current.axisLimits) || DEFAULT_AXIS_LIMITS,
       }));
     };
@@ -519,6 +540,79 @@ function ExcludeObjectDialog({ status, onClose }) {
   );
 }
 
+/** 1.209.0: «Pause at a layer»: the button, which says what is set, and its dialog. */
+function LayerPauseButton({ status }) {
+  const [open, setOpen] = useState(false);
+  const pause = status.layerPause || { next: false, at: null };
+  const label = pause.next ? tx("Pause at the next layer") : pause.at !== null ? tx("Pause at layer {layer}", { layer: pause.at }) : tx("Pause at a layer");
+  return h(
+    React.Fragment,
+    null,
+    h("button", { type: "button", className: "oui-btn oui-btn--sm print-exclude-btn", "data-layer-pause-open": "1", onClick: () => setOpen(true) }, label),
+    h(Presence, null, open && h(LayerPauseDialog, { status, onClose: () => setOpen(false) })),
+  );
+}
+
+/** The two commands are Klipper macros (backend/printer_macros.py, or the person's own of the same names). */
+function LayerPauseDialog({ status, onClose }) {
+  const { commands } = usePrinterCapabilities();
+  const [typed, setTyped] = useState("");
+  const [busy, setBusy] = useState(false);
+  const ready = "SET_PAUSE_AT_LAYER" in commands && "SET_PAUSE_NEXT_LAYER" in commands;
+  const pause = status.layerPause || { next: false, at: null };
+  const now = status.layerNow;
+  const total = status.layerTotal;
+  const layer = /^\d+$/.test(typed) ? Number(typed) : 0;
+  const good = layer > (now || 0) && (total === null || layer <= total);
+  const send = async (...lines) => {
+    setBusy(true);
+    if (await sendOrTell(() => sendGcode(lines.join("\n")))) onClose();
+    else setBusy(false);
+  };
+  const setNext = () => send("SET_PAUSE_AT_LAYER ENABLE=0", "SET_PAUSE_NEXT_LAYER ENABLE=1");
+  const setAt = (event) => {
+    event.preventDefault();
+    if (good && !busy) send("SET_PAUSE_NEXT_LAYER ENABLE=0", "SET_PAUSE_AT_LAYER ENABLE=1 LAYER=" + layer);
+  };
+  const takeAway = () => send(...[pause.next && "SET_PAUSE_NEXT_LAYER ENABLE=0", pause.at !== null && "SET_PAUSE_AT_LAYER ENABLE=0"].filter(Boolean));
+  return h(
+    Layer,
+    { className: "confirm-overlay", label: tx("Pause at a layer"), onClose },
+    h(
+      "div",
+      { className: "confirm-card", "data-layer-pause": "1", onClick: (event) => event.stopPropagation() },
+      h("div", { className: "dialog-head" }, h("div", null, h("div", { className: "dialog-title" }, tx("Pause at a layer")), h("div", { className: "dialog-sub" }, tx("The print stops when that layer begins, before it is printed.")))),
+      !ready
+        ? h(
+            "div",
+            { className: "layer-pause" },
+            h("p", { className: "dialog-text" }, tx("This needs two macros in Klipper, and your printer does not have them yet.")),
+            h("button", { type: "button", className: "oui-btn oui-btn--block", "data-layer-pause-settings": "1", onClick: () => (onClose(), lightSettingsLink.open("functions")) }, tx("Open Printer functions")),
+          )
+        : h(
+            "div",
+            { className: "layer-pause" },
+            now !== null && h("p", { className: "dialog-text", "data-layer-now": "1" }, total === null ? tx("Now at layer {layer}", { layer: now }) : tx("Now at layer {layer} of {total}", { layer: now, total })),
+            !status.tellsLayers && h("div", { className: "set-status set-status--warn", role: "alert", "data-layer-warn": "1" }, h("span", { className: "set-status__dot" }), tx("This file has not told Klipper any layer so far. Without it the pause does not come.")),
+            h("button", { type: "button", className: "oui-btn oui-btn--block", "data-layer-next": "1", disabled: busy || pause.next, onClick: setNext }, tx("At the next layer")),
+            h(
+              "form",
+              { className: "layer-pause", onSubmit: setAt },
+              h(
+                "label",
+                { className: "set-field" },
+                h("span", { className: "set-field__label" }, tx("Layer number")),
+                h("input", { className: "oui-field set-field__input", type: "number", inputMode: "numeric", min: (now || 0) + 1, max: total || undefined, step: 1, value: typed, "data-layer-number": "1", onChange: (event) => setTyped(event.target.value) }),
+              ),
+              h("button", { type: "submit", className: "oui-btn oui-btn--primary oui-btn--block", "data-layer-at": "1", disabled: busy || !good }, tx("Pause at this layer")),
+            ),
+            (pause.next || pause.at !== null) && h("button", { type: "button", className: "oui-btn oui-btn--danger-soft oui-btn--block", "data-layer-off": "1", disabled: busy, onClick: takeAway }, tx("Take the pause away")),
+          ),
+      h("div", { className: "oui-btn-row" }, h("button", { type: "button", className: "oui-btn", onClick: onClose }, tx("Close"))),
+    ),
+  );
+}
+
 function PrintProgressCard({ status, controls, monitor }) {
   const [thumbBroken, setThumbBroken] = useState(false);
   const [more, setMore] = useState(false);
@@ -560,6 +654,7 @@ function PrintProgressCard({ status, controls, monitor }) {
     h(PrintLiveStats, { status, className: "grid grid-cols-2 mb-4" }),
     h(AiAlarmQuestion, { monitor }),
     h(ExcludeObjectButton, { status }),
+    h(LayerPauseButton, { status }),
     h(
       "div",
       { className: "oui-btn-row" },

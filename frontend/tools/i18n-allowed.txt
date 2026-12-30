@@ -195,3 +195,4 @@
 "CARTOGRAPHER_SCAN_CALIBRATE METHOD=touch MODEL="
 "Cartographer"
 "Eddy"
+"gcode_macro SET_PRINT_STATS_INFO"

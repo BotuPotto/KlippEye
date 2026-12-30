@@ -132,6 +132,7 @@ const HELP = {
         ],
       },
       { id: "create", title: tx("Create a macro for this"), text: [tx("KlippEye proposes a macro, you check it in the editor and it is saved in klippeye_macros.cfg next to printer.cfg. Klipper reads it after a restart: the page offers to restart it (never during a print).")] },
+      { id: "layerpause", title: tx("Pause at a layer"), text: [tx("The print card has a button that pauses the print when a layer you choose begins, to put in a nut or a magnet or to change the colour. Klipper needs two macros for it: the page says whether your printer has them and creates them if not."), tx("The slicer has to tell Klipper the layers: SET_PRINT_STATS_INFO TOTAL_LAYER in its start G-code and SET_PRINT_STATS_INFO CURRENT_LAYER in its layer change G-code.")] },
       { id: "light", title: tx("The light"), text: [tx("The light button always shows the real state of the light, read from its Klipper output (and from the led_effect effects), whoever switched it: another program, a screen on the printer, a macro.")] },
       {
         id: "lights",

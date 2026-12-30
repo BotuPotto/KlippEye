@@ -90,6 +90,7 @@ function DesktopPrintCard({ status, controls, monitor }) {
           "div",
           { className: "desk-print__actions" },
           h(ExcludeObjectButton, { status }),
+          h(LayerPauseButton, { status }),
           h("span", { className: "desk-print__gap" }),
           h(GcodeViewButton, { status }),
           h(MoreDetailsButton, { more, setMore }),

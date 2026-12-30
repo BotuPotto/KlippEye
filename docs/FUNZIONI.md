@@ -15,7 +15,7 @@ Le card si possono spostare, nascondere e chiudere: vedi [Card](#card-e-ordine-d
 **Indice**
 
 - [La barra in alto](#la-barra-in-alto)
-- [Stampare](#stampare): la card della stampa, prima di stampare, escludere un oggetto, il visualizzatore del G-code, com'è andata
+- [Stampare](#stampare): la card della stampa, prima di stampare, escludere un oggetto, la pausa a un layer, il visualizzatore del G-code, com'è andata
 - [Telecamera](#telecamera)
 - [Temperature, ventole e dispositivi](#temperature-ventole-e-dispositivi)
 - [Muovere e calibrare](#muovere-e-calibrare): movimenti, Z-offset, livellamento, mesh del piatto, input shaper, finecorsa
@@ -73,6 +73,21 @@ Se lo slicer dà un nome agli oggetti (PrusaSlicer, OrcaSlicer, SuperSlicer: *La
 `printer.cfg` ha `[exclude_object]`, la card della stampa offre **Escludi un oggetto**. Una mappa del piatto mostra gli
 oggetti (quello in stampa in blu): scegline uno e **Escludilo**. Gli altri vanno avanti; quello escluso non si può rimettere
 in quella stampa.
+
+### Pausa a un layer
+
+Per inserire un dado o un magnete, o per cambiare colore, premi **Pausa a un layer** sulla card della stampa. Scegli **Al
+prossimo layer**, oppure scrivi il numero di un layer e premi **Pausa a questo layer**. La stampa si ferma quando quel layer
+comincia, prima che venga stampato. Il pulsante poi dice che cosa è impostato, e **Togli la pausa** la toglie. La pausa la
+fa Klipper, quindi funziona anche con tutte le pagine chiuse. Quello che hai chiesto in una stampa non ferma la successiva.
+
+Servono due cose:
+
+- due macro, `SET_PAUSE_NEXT_LAYER` e `SET_PAUSE_AT_LAYER`. Molte stampanti le hanno già. Se la tua non le ha, le crea
+  [Funzioni della stampante](#funzioni-della-stampante);
+- uno slicer che dice i layer a Klipper: `SET_PRINT_STATS_INFO TOTAL_LAYER=…` nel G-code di avvio e
+  `SET_PRINT_STATS_INFO CURRENT_LAYER=…` nel G-code di cambio layer. La finestra avvisa quando il file in stampa non ha
+  ancora detto nessun layer.
 
 ### Il visualizzatore del G-code
 
@@ -515,6 +530,10 @@ Controllala una volta e premi **Va tutto bene**. Per ogni funzione:
   KlippEye accanto a `printer.cfg`. La prima volta `printer.cfg` riceve `[include klippeye_macros.cfg]` in fondo, con una
   copia di sicurezza. Klipper legge la nuova macro dopo un riavvio: la pagina offre **Riavvia Klipper adesso** (non durante
   una stampa).
+
+La riga **Pausa a un layer** dice se la stampante ha le due macro della [pausa a un layer](#pausa-a-un-layer). **Crea le
+macro** le propone nello stesso modo. Il testo prende anche il posto di `SET_PRINT_STATS_INFO`, il comando di Klipper per i
+layer. Se hai già una macro con quel nome, KlippEye non la sostituisce.
 
 <p align="center"><img src="images/functions-it.jpg" alt="Impostazioni, Funzioni della stampante" width="300"></p>
 

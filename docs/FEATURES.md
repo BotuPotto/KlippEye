@@ -15,7 +15,7 @@ You can move, hide and fold the cards: see [Cards](#cards-and-the-order-of-the-p
 **Contents**
 
 - [The top bar](#the-top-bar)
-- [Printing](#printing): the print card, before a print, excluding an object, the G-code viewer, how did the print go
+- [Printing](#printing): the print card, before a print, excluding an object, pausing at a layer, the G-code viewer, how did the print go
 - [Camera](#camera)
 - [Temperatures, fans and devices](#temperatures-fans-and-devices)
 - [Moving and calibrating](#moving-and-calibrating): moves, Z-offset, leveling, bed mesh, input shaper, endstops
@@ -73,6 +73,21 @@ If the slicer labels the objects (PrusaSlicer, OrcaSlicer, SuperSlicer: *Label o
 `printer.cfg` has `[exclude_object]`, the print card offers **Exclude an object**. A map of the bed shows the objects (the
 one being printed in blue): choose one and **Exclude it**. The others go on; the excluded one can't be put back in that
 print.
+
+### Pausing at a layer
+
+To put in a nut or a magnet, or to change the colour, press **Pause at a layer** on the print card. Choose **At the next
+layer**, or type a layer number and press **Pause at this layer**. The print stops when that layer begins, before it is
+printed. The button then says what is set, and **Take the pause away** removes it. The pause is done by Klipper, so it
+works with every page closed. What was asked in one print does not stop the next one.
+
+Two things are needed:
+
+- two macros, `SET_PAUSE_NEXT_LAYER` and `SET_PAUSE_AT_LAYER`. Many printers already have them. If yours does not,
+  [Printer functions](#printer-functions) creates them;
+- a slicer that tells Klipper the layers: `SET_PRINT_STATS_INFO TOTAL_LAYER=…` in its start G-code and
+  `SET_PRINT_STATS_INFO CURRENT_LAYER=…` in its layer change G-code. The window warns you when the file printing has told no
+  layer so far.
 
 ### The G-code viewer
 
@@ -506,6 +521,10 @@ it once and press **All right**. For each function:
   whose position you set). It opens in the editor, and when you save it goes into `klippeye_macros.cfg`, KlippEye's own file
   next to `printer.cfg`. The first time, `printer.cfg` gets `[include klippeye_macros.cfg]` at the end, with a backup.
   Klipper reads the new macro after a restart: the page offers **Restart Klipper now** (not during a print).
+
+The row **Pause at a layer** says whether your printer has the two macros of [Pausing at a layer](#pausing-at-a-layer).
+**Create the macros** proposes them in the same way. The text also takes the place of `SET_PRINT_STATS_INFO`, Klipper's
+command for the layers. If you already have a macro with that name, KlippEye does not replace it.
 
 <p align="center"><img src="images/functions-en.jpg" alt="Settings, Printer functions" width="300"></p>
 

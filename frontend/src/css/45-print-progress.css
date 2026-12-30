@@ -38,6 +38,10 @@
 .print-details__label { color: var(--oui-text-3); }
 .print-details__value { font-variant-numeric: tabular-nums; text-align: right; }
 .print-exclude-btn { width: 100%; margin-bottom: 10px; }
+.layer-pause { display: flex; flex-direction: column; gap: 12px; }
+.confirm-card > .layer-pause { margin-bottom: 12px; }
+.layer-pause > .oui-btn { width: 100%; }
+.layer-pause .dialog-text, .layer-pause .set-status, .layer-pause .set-field { margin: 0; }
 .exclude-card { max-width: 440px; }
 .exclude-map { display: block; width: 100%; max-height: 46vh; margin: 8px 0 10px; }
 .exclude-map__bed { fill: var(--oui-surface-2); stroke: var(--oui-stroke); stroke-width: 1.5; vector-effect: non-scaling-stroke; }
