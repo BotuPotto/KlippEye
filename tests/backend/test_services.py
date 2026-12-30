@@ -602,6 +602,15 @@ check("1.185.0: an unknown name in with is ignored", _lc.get("/api/printer?with=
 check("1.185.0: without with the answer has no phase_correction", "phase_correction" not in _raw("") and "idle_timeout" not in _raw(""), _raw(""))
 check("1.92: the monitor's own questions too", _lb.moonraker_status("print_stats=state&extruder") == {"print_stats": {"state": "standby"}, "extruder": {"temperature": 210.0, "target": 210.0, "power": 0.0}})
 check("1.92: configfile is never kept live", _lb._LIVE["live"].query({"configfile": None}) is None and "configfile" not in _lb._LIVE["live"].wanted)
+# klipper-led_effect writes the strip's colours into the list Klipper already gave out: Klipper sees no change and tells nobody
+_fws.objects.update({"neopixel LUCI": {"color_data": [[1.0, 1.0, 1.0, 0.0]]}, "led_effect IDLE": {"enabled": True}})
+_strip = "/printer/objects/query?neopixel%20LUCI&led_effect%20IDLE"
+_lc.get(_strip)
+_ok = wait_for(lambda: _lb._LIVE["live"].query({"led_effect IDLE": None}) is not None, 3)
+_asked = fake.status_calls
+_lc.get(_strip)
+check("1.209.1: a LED strip is asked of Moonraker every time, never answered from the live copy", _ok and fake.status_calls == _asked + 1 and _lb._LIVE["live"].query({"neopixel LUCI": None}) is None
+      and not any("neopixel LUCI" in names for names in _fws.subscriptions), (_ok, fake.status_calls - _asked, _fws.subscriptions[-1]))
 _fws.broadcast({"jsonrpc": "2.0", "method": "notify_klippy_disconnected", "params": []})
 check("1.92: Klipper disconnected: the copy stops answering (Moonraker is asked again)", wait_for(lambda: _lb._LIVE["live"].query({"extruder": None}) is None, 2))
 _fws.broadcast({"jsonrpc": "2.0", "method": "notify_klippy_ready", "params": []})
