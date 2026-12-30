@@ -2,6 +2,7 @@
 the queue or the scheduled prints still name it, and a folder deleted after a yes. Against the mock.
 Usage: files_manage_test.py <html> <outdir> <port>"""
 import os
+import re
 import sys
 import time
 from playwright.sync_api import sync_playwright
@@ -153,7 +154,7 @@ with sync_playwright() as p:
         type_name(P, "Old")
         ok_button(P).click()
         P.idle()
-        ok("... " + t + "nor a folder that holds a queued file", WAITS in toast(P) and "Test" in toast(P) and not log("MOVE:"), (toast(P), log("MOVE:")))
+        ok("... " + t + "nor a folder that holds a queued file, and the file is named", WAITS in toast(P) and "«Nested_part.gcode»" in toast(P) and not log("MOVE:"), (toast(P), log("MOVE:")))
         cancel(P)
         folder_choose(P, "Test", "Sposta in…")
         move_into(P, "Boxes")
@@ -178,6 +179,25 @@ with sync_playwright() as p:
         ok("... " + t + "Elimina deletes it", log("RMDIR:") == ["RMDIR:gcodes/Old"] and P.poll(lambda: folders(P) == []), (log("RMDIR:"), folders(P)))
         P.close()
 
+        # the guards fail closed: what cannot be read stops the move
+        broken = lambda route: route.fulfill(status=500, body="boom")
+        P = fresh(w, gcode_dirs=["Boxes"], queue_on=True)
+        choose(P, BR, "Sposta in…")
+        P.pg.route(re.compile(r"/server/job_queue/status"), broken)
+        move_into(P, "Boxes")
+        ok("... " + t + "the queue cannot be read: nothing is moved", not log("MOVE:") and "Spostamento non riuscito" in toast(P), (toast(P), log("MOVE:")))
+        P.close()
+        P = fresh(w, gcode_dirs=["Boxes"])
+        choose(P, BR, "Sposta in…")
+        sheet = P.pg.locator(".sheet-overlay--folders")
+        sheet.locator(".cfg-pick", has_text="Boxes").click()
+        P.idle()
+        P.pg.route(re.compile(r"/server/files/directory\?path=gcodes%2FBoxes$"), broken)
+        sheet.locator(".oui-btn--primary").click()
+        P.idle()
+        ok("... " + t + "the target folder cannot be read: nothing is moved", not log("MOVE:") and "Spostamento non riuscito" in toast(P), (toast(P), log("MOVE:")))
+        P.close()
+
         P = fresh(w, printing=True, gcode_dirs=["Boxes"])
         choose(P, B, "Rinomina")
         type_name(P, "Boat.gcode")
@@ -185,6 +205,16 @@ with sync_playwright() as p:
         P.idle()
         ok("... " + t + "the file being printed stays, with the sentence of the delete", "il file è in uso" in toast(P) and not log("MOVE:"), toast(P))
         P.close()
+
+    mock.reset()
+    mock.set(gcode_dirs=["parts.old"])
+    P = Page(b, mock, 390, 900)
+    P.goto("files", 2400)
+    ok("1.210.0: a G-code folder named .old is not tagged as a backup", P.poll(lambda: "parts.old" in "".join(folders(P))) and P.pg.locator(".files-folders .cfg-row__tag").count() == 0, P.pg.locator(".files-folders").all_inner_texts())
+    P.pg.route(re.compile(r"/server/files/directory\?path=gcodes%2FTest$"), lambda route: route.fulfill(status=500, body="boom"))
+    P.pg.locator(".files-folders .cfg-row__main", has_text="Test").click()
+    ok("1.210.0: a folder that cannot be read is said", P.poll(lambda: "Impossibile leggere la cartella" in toast(P)), toast(P))
+    P.close()
 
     # the editor follows a move of its own root only
     mock.reset()

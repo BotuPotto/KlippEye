@@ -214,9 +214,19 @@ const shownGcodeFolder = () => (gcodeViewStore.snapshot().query.trim() ? null : 
  */
 function useGcodeFolders(list, folder, version) {
   const [read, setRead] = useState({ folder: null, folders: [] });
+  const said = useRef(false); // a folder that cannot be read is said once, until a read works again
   useEffect(() => {
     let current = true;
-    configFilesApi.listDirectory(folder, GCODES_ROOT).then((entries) => current && setRead({ folder, folders: entries.folders }), noop);
+    configFilesApi.listDirectory(folder, GCODES_ROOT).then(
+      (entries) => {
+        said.current = false;
+        if (current) setRead({ folder, folders: entries.folders });
+      },
+      () => {
+        if (current && !said.current) toast.notice(tx("Cannot read the folder"));
+        said.current = true;
+      },
+    );
     return () => {
       current = false;
     };

@@ -29,7 +29,7 @@ function ConfigFileRow({ item, manager }) {
         h(
           "span",
           { className: "cfg-row__meta" },
-          isBackupName(item.name) && h("span", { className: "cfg-row__tag", "data-tag": "backup" }, tx("backup")),
+          !manager.root && isBackupName(item.name) && h("span", { className: "cfg-row__tag", "data-tag": "backup" }, tx("backup")),
           isHiddenName(item.name) && h("span", { className: "cfg-row__tag", "data-tag": "hidden" }, tx("hidden")),
           !isFolder && formatBytes(item.size) && h("span", null, formatBytes(item.size)),
           formatFileDate(item.modified) && h("span", null, formatFileDate(item.modified)),

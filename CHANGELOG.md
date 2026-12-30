@@ -9,6 +9,8 @@
 - A file or folder that is in the print queue or among the scheduled prints cannot be renamed or moved until you take it
   out of there, and the file being printed cannot either. A new name has to keep the file's ending (`.gcode`), and a name
   that is already taken is refused.
+- The configuration files are checked the same way now: a rename or a move can no longer replace a file that is already
+  there, also when it appeared after the page listed the folder.
 
 ## 1.209.0
 

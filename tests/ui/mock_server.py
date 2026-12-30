@@ -1382,14 +1382,15 @@ def cfg_move():
     if not src or not dst: return cfg_error(400, "Invalid path")
     is_dir = src in tree["dirs"]
     if not is_dir and src not in tree["files"]: return cfg_error(404, "Source does not exist (config/%s)" % src)
-    if dst in tree["dirs"] or dst in tree["files"]: return cfg_error(409, "Destination already exists (config/%s)" % dst)
+    if dst in tree["dirs"]: dst = dst + "/" + src.rsplit("/", 1)[-1]   # shutil.move: into the folder
+    if is_dir and dst in tree["files"]: return cfg_error(400, "[Errno 17] File exists: '%s'" % dst)
     if not cfg_is_dir(cfg_parent(dst)): return cfg_error(404, "Destination directory does not exist")
     if is_dir and (dst == src or dst.startswith(src + "/")): return cfg_error(400, "Cannot move a directory into itself")
     if is_dir:
         tree["dirs"] = {(dst + d[len(src):] if d == src or d.startswith(src + "/") else d): m for d, m in tree["dirs"].items()}
         tree["files"] = {(dst + f[len(src):] if f.startswith(src + "/") else f): v for f, v in tree["files"].items()}
     else:
-        tree["files"] = {(dst if f == src else f): v for f, v in tree["files"].items()}
+        tree["files"] = {(dst if f == src else f): v for f, v in tree["files"].items() if f != dst}   # Moonraker overwrites
     S["gcode_log"].append("MOVE:%s>%s" % (src, dst))
     return jsonify(result={"item": {"path": dst, "root": "config"}, "source_item": {"path": src, "root": "config"}, "action": "move_dir" if is_dir else "move_file"})
 

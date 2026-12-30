@@ -48,6 +48,16 @@ function canMoveInto(item, target) {
   return !(item.type === "folder" && (target === item.path || target.startsWith(item.path + "/")));
 }
 
+/**
+ * Every rename and move, of either root. Moonraker's move replaces a file that is there already, so the folder is read
+ * fresh first. Throws when the name is taken or the folder cannot be read.
+ */
+async function moveIfFree(from, to, root) {
+  const folder = parentPath(to);
+  if (takenNames(await configFilesApi.listDirectory(folder, root)).has(baseName(to))) throw new Error(tx("«{name}» already exists in {folder}", { name: baseName(to), folder: showPath(folder) }));
+  await configFilesApi.move(from, to, root);
+}
+
 /* ---------------------------------------------------------------------------
    Drag and drop (computer only)
    ------------------------------------------------------------------------- */
@@ -149,7 +159,7 @@ function useConfigFileManager(folder, openItem) {
     let done;
     if (mode === "file") done = await perform(() => configFilesApi.createFile(folder.currentPath, name), tx("Created: ") + name, tx("Could not create it"));
     else if (mode === "folder") done = await perform(() => configFilesApi.createFolder(joinPath(folder.currentPath, name)), tx("Folder created: ") + name, tx("Could not create it"));
-    else done = await perform(() => configFilesApi.move(item.path, joinPath(parentPath(item.path), name)), tx("Renamed: ") + name, tx("Could not rename it"));
+    else done = await perform(() => moveIfFree(item.path, joinPath(parentPath(item.path), name)), tx("Renamed: ") + name, tx("Could not rename it"));
     if (!done) return;
     setNameDialog(null);
     if (mode === "file" && !isImagePath(name)) {
@@ -166,13 +176,7 @@ function useConfigFileManager(folder, openItem) {
   /** Moves `item` into the folder `target` ("" is the root). Returns whether it was moved. */
   const moveTo = async (item, target) => {
     if (!canMoveInto(item, target)) return false;
-    try {
-      if (takenNames(await configFilesApi.listDirectory(target)).has(item.name)) {
-        toast.action(tx("«{name}» already exists in {folder}", { name: item.name, folder: showPath(target) }));
-        return false;
-      }
-    } catch (error) {} // cannot tell: Moonraker will refuse if the name is taken
-    return perform(() => configFilesApi.move(item.path, joinPath(target, item.name)), tx("Moved to ") + showPath(target), tx("Could not move it"));
+    return perform(() => moveIfFree(item.path, joinPath(target, item.name)), tx("Moved to ") + showPath(target), tx("Could not move it"));
   };
   const confirmMove = async (target) => {
     if (await moveTo(moveItem, target)) setMoveItem(null);

@@ -99,11 +99,9 @@ async function moveGcodes(items, dest) {
     try {
       if (!waiting) waiting = await Promise.all([jobQueueApi.status(), scheduleApi.list()]);
       const [queue, schedule] = waiting;
-      if (pathsWaiting([item.path], (queue && queue.queued_jobs) || [], schedule.entries)) throw new Error(tx("«{name}» is in the queue or among the scheduled prints: take it out of there first", { name: item.name }));
-      const to = dest(item);
-      const folder = parentPath(to);
-      if (takenNames(await configFilesApi.listDirectory(folder, GCODES_ROOT)).has(baseName(to))) throw new Error(tx("«{name}» already exists in {folder}", { name: baseName(to), folder: showPath(folder) }));
-      await configFilesApi.move(item.path, to, GCODES_ROOT);
+      const held = pathsWaiting([item.path], (queue && queue.queued_jobs) || [], schedule.entries); // the file, also when `item` is its folder
+      if (held) throw new Error(tx("«{name}» is in the queue or among the scheduled prints: take it out of there first", { name: baseName(held) }));
+      await moveIfFree(item.path, dest(item), GCODES_ROOT);
       done.push(item);
     } catch (error) {
       failed.push({ item, message: gcodeRefusal(error.message || tx("error")) });
