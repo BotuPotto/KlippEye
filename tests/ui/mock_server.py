@@ -1160,6 +1160,7 @@ def gcode_file(p):
         S["gcode_log"].append("DELETE:" + p)
         if S.get("delete_error"):
             return jsonify(error={"code": 403, "message": S["delete_error"]}), 403
+        if gcode_in_use(p): return cfg_error(403, "File currently in use")
         S["deleted"].append(p)
         return jsonify(result={"item": {"path": p, "root": "gcodes"}, "action": "delete_file"})
     if ".thumbs" in p or p.lower().endswith(".png"):

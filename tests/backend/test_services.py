@@ -609,7 +609,7 @@ _lc.get(_strip)
 _ok = wait_for(lambda: _lb._LIVE["live"].query({"led_effect IDLE": None}) is not None, 3)
 _asked = fake.status_calls
 _lc.get(_strip)
-check("1.210.1: a LED strip is asked of Moonraker every time, never answered from the live copy", _ok and fake.status_calls == _asked + 1 and _lb._LIVE["live"].query({"neopixel LUCI": None}) is None
+check("1.211.1: a LED strip is asked of Moonraker every time, never answered from the live copy", _ok and fake.status_calls == _asked + 1 and _lb._LIVE["live"].query({"neopixel LUCI": None}) is None
       and not any("neopixel LUCI" in names for names in _fws.subscriptions), (_ok, fake.status_calls - _asked, _fws.subscriptions[-1]))
 _fws.broadcast({"jsonrpc": "2.0", "method": "notify_klippy_disconnected", "params": []})
 check("1.92: Klipper disconnected: the copy stops answering (Moonraker is asked again)", wait_for(lambda: _lb._LIVE["live"].query({"extruder": None}) is None, 2))
