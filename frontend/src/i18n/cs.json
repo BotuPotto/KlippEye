@@ -3476,5 +3476,7 @@
  "A tap on a material in the temperature window sets the nozzle and the bed together, the chamber if the printer has a chamber heater (0 switches it off), and runs the material's G-code. The temperatures are a starting point: the ones on your spool's label come first.": "Klepnutí na materiál v okně teploty nastaví najednou trysku a podložku, komoru, pokud má tiskárna vyhřívání komory (0 ho vypne), a spustí G-code materiálu. Teploty jsou výchozí bod: přednost mají ty na štítku tvé cívky.",
  "Chamber and G-code": "Komora a G-code",
  "With a chamber heater, each material has a chamber temperature too: 0 switches the heater off. A material can also have a few lines of G-code, such as a fan speed or pressure advance. They run after the temperatures, also during a print. The spool in use sets nozzle and bed only.": "S vyhříváním komory má každý materiál i teplotu komory: 0 vyhřívání vypne. Materiál může mít také několik řádků G-code, například otáčky ventilátoru nebo pressure advance. Spustí se po teplotách, i během tisku. Používaná cívka nastaví jen trysku a podložku.",
- "This material is no longer in the list.": "Tento materiál už v seznamu není."
+ "This material is no longer in the list.": "Tento materiál už v seznamu není.",
+ "In the print queue: {names}. After deleting, the queue stops when it gets there.": "Ve frontě tisků: {names}. Po smazání se fronta zastaví, až se tam dostane.",
+ "Among the scheduled prints: {names}. After deleting, the print will not start.": "Mezi naplánovanými tisky: {names}. Po smazání se tisk nespustí."
 }

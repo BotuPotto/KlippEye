@@ -10,6 +10,7 @@
 /* ---- name dialog ---- */
 .cfg-field-error { min-height: 20px; margin: 8px 4px 14px; font-size: 13px; line-height: 1.4; color: var(--oui-danger); }
 .cfg-warning { margin: 0 0 16px; padding: 12px 14px; font-size: 13px; line-height: 1.45; color: var(--oui-warn); }
+.dialog-text .cfg-warning { margin: 12px 0 0; overflow-wrap: anywhere; }
 
 /* ---- folder chooser ---- */
 .sheet-overlay--folders { --sheet-width: 440px; --sheet-max-height: 86vh; }

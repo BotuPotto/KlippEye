@@ -3476,5 +3476,7 @@
  "A tap on a material in the temperature window sets the nozzle and the bed together, the chamber if the printer has a chamber heater (0 switches it off), and runs the material's G-code. The temperatures are a starting point: the ones on your spool's label come first.": "Sıcaklık penceresinde bir malzemeye dokunmak nozulu ve tablayı birlikte ayarlar, yazıcıda kabin ısıtıcısı varsa kabini de ayarlar (0 kapatır) ve malzemenin G-code'unu çalıştırır. Sıcaklıklar bir başlangıç noktasıdır: makaranızın etiketindekiler önceliklidir.",
  "Chamber and G-code": "Kabin ve G-code",
  "With a chamber heater, each material has a chamber temperature too: 0 switches the heater off. A material can also have a few lines of G-code, such as a fan speed or pressure advance. They run after the temperatures, also during a print. The spool in use sets nozzle and bed only.": "Kabin ısıtıcısı varsa her malzemenin bir kabin sıcaklığı da olur: 0 ısıtıcıyı kapatır. Bir malzemenin fan hızı veya pressure advance gibi birkaç satır G-code'u da olabilir. Bunlar sıcaklıklardan sonra, baskı sırasında da çalışır. Kullanımdaki makara yalnızca nozulu ve tablayı ayarlar.",
- "This material is no longer in the list.": "Bu malzeme artık listede değil."
+ "This material is no longer in the list.": "Bu malzeme artık listede değil.",
+ "In the print queue: {names}. After deleting, the queue stops when it gets there.": "Baskı kuyruğunda: {names}. Silindikten sonra kuyruk oraya gelince durur.",
+ "Among the scheduled prints: {names}. After deleting, the print will not start.": "Zamanlanmış baskılar arasında: {names}. Silindikten sonra baskı başlamaz."
 }

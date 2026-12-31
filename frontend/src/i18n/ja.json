@@ -3476,5 +3476,7 @@
  "A tap on a material in the temperature window sets the nozzle and the bed together, the chamber if the printer has a chamber heater (0 switches it off), and runs the material's G-code. The temperatures are a starting point: the ones on your spool's label come first.": "温度ウィンドウで材料をタップすると、ノズルとベッドをまとめて設定し、チャンバーヒーターがあるプリンターではチャンバーも設定して（0 でオフ）、材料の G-code を実行します。温度は目安です。スプールのラベルの値を優先してください。",
  "Chamber and G-code": "チャンバーと G-code",
  "With a chamber heater, each material has a chamber temperature too: 0 switches the heater off. A material can also have a few lines of G-code, such as a fan speed or pressure advance. They run after the temperatures, also during a print. The spool in use sets nozzle and bed only.": "チャンバーヒーターがある場合は、材料ごとにチャンバー温度もあります。0 でヒーターを切ります。材料には、ファン速度やプレッシャーアドバンスなどの G-code を数行持たせることもできます。温度の設定の後に実行され、印刷中でも実行されます。使用中のスプールはノズルとベッドだけを設定します。",
- "This material is no longer in the list.": "この材料はもう一覧にありません。"
+ "This material is no longer in the list.": "この材料はもう一覧にありません。",
+ "In the print queue: {names}. After deleting, the queue stops when it gets there.": "印刷キューにあります：{names}。削除すると、キューはそこまで進んだところで止まります。",
+ "Among the scheduled prints: {names}. After deleting, the print will not start.": "予約した印刷にあります：{names}。削除すると、その印刷は始まりません。"
 }

@@ -509,6 +509,7 @@ function ConfigManagerDialogs({ manager }) {
   let deleteMessage = tx("The file will be deleted from the Raspberry for good. This cannot be undone.");
   if (deletingFolder) deleteMessage = tx("The folder and everything in it will be deleted from the Raspberry for good. This cannot be undone.");
   if (critical) deleteMessage = CRITICAL_DELETE_MESSAGE;
+  if (deleteItem && manager.root === GCODES_ROOT) deleteMessage = deleteQuestion(deleteMessage, [deleteItem.path]);
   return h(
     React.Fragment,
     null,

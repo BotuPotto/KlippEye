@@ -3476,5 +3476,7 @@
  "A tap on a material in the temperature window sets the nozzle and the bed together, the chamber if the printer has a chamber heater (0 switches it off), and runs the material's G-code. The temperatures are a starting point: the ones on your spool's label come first.": "在温度窗口点按一种材料，会同时设置喷嘴和热床；打印机有腔体加热器时还会设置腔体（0 为关闭），然后运行该材料的 G-code。这些温度只是起点：以料盘标签上的为准。",
  "Chamber and G-code": "腔体与 G-code",
  "With a chamber heater, each material has a chamber temperature too: 0 switches the heater off. A material can also have a few lines of G-code, such as a fan speed or pressure advance. They run after the temperatures, also during a print. The spool in use sets nozzle and bed only.": "有腔体加热器时，每种材料还有一个腔体温度：0 表示关闭加热器。材料还可以带几行 G-code，例如风扇速度或压力提前。它们在温度设置之后运行，打印过程中也一样。正在使用的料盘只设置喷嘴和热床。",
- "This material is no longer in the list.": "该材料已不在列表中。"
+ "This material is no longer in the list.": "该材料已不在列表中。",
+ "In the print queue: {names}. After deleting, the queue stops when it gets there.": "在打印队列中：{names}。删除后，队列执行到那里就会停止。",
+ "Among the scheduled prints: {names}. After deleting, the print will not start.": "在定时打印中：{names}。删除后，该打印不会开始。"
 }

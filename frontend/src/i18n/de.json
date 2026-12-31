@@ -3476,5 +3476,7 @@
  "A tap on a material in the temperature window sets the nozzle and the bed together, the chamber if the printer has a chamber heater (0 switches it off), and runs the material's G-code. The temperatures are a starting point: the ones on your spool's label come first.": "Ein Tipp auf ein Material im Temperaturfenster stellt Düse und Bett zusammen ein, den Bauraum, wenn der Drucker eine Bauraumheizung hat (0 schaltet sie aus), und führt den G-Code des Materials aus. Die Temperaturen sind ein Ausgangspunkt: Die Angaben auf dem Etikett deiner Spule gehen vor.",
  "Chamber and G-code": "Bauraum und G-Code",
  "With a chamber heater, each material has a chamber temperature too: 0 switches the heater off. A material can also have a few lines of G-code, such as a fan speed or pressure advance. They run after the temperatures, also during a print. The spool in use sets nozzle and bed only.": "Mit einer Bauraumheizung hat jedes Material auch eine Bauraumtemperatur: 0 schaltet die Heizung aus. Ein Material kann außerdem ein paar Zeilen G-Code haben, etwa eine Lüfterdrehzahl oder Pressure Advance. Sie laufen nach den Temperaturen, auch während eines Drucks. Die Spule in Benutzung stellt nur Düse und Bett ein.",
- "This material is no longer in the list.": "Dieses Material ist nicht mehr in der Liste."
+ "This material is no longer in the list.": "Dieses Material ist nicht mehr in der Liste.",
+ "In the print queue: {names}. After deleting, the queue stops when it gets there.": "In der Druckwarteschlange: {names}. Nach dem Löschen hält die Warteschlange an dieser Stelle an.",
+ "Among the scheduled prints: {names}. After deleting, the print will not start.": "Bei den geplanten Drucken: {names}. Nach dem Löschen startet der Druck nicht."
 }

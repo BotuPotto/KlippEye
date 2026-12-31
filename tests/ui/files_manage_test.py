@@ -1,5 +1,6 @@
 """Release 1.210.0: a print file, or a folder of them, renamed and moved from the Files page (phone and computer), refused while
-the queue or the scheduled prints still name it, and a folder deleted after a yes. 1.211.0: several files selected at once, then deleted or moved. Against the mock.
+the queue or the scheduled prints still name it, and a folder deleted after a yes. 1.211.0: several files selected at once, then deleted or moved.
+1.213.0: the question of a delete names what the queue or the scheduled prints wait for. Against the mock.
 Usage: files_manage_test.py <html> <outdir> <port>"""
 import os
 import re
@@ -15,6 +16,8 @@ import atexit
 atexit.register(mock.stop)
 FAILS = []
 B, BR, V = "Benchy_0.2mm_PLA.gcode", "Bracket.gcode", "Vase_mode.gcode"
+QUEUED = "Nella coda di stampa: %s. Dopo l'eliminazione la coda si ferma quando ci arriva."
+PLANNED = "Tra le stampe programmate: %s. Dopo l'eliminazione la stampa non parte."
 WAITS = "è in coda o tra le stampe programmate: prima toglilo da lì"
 
 
@@ -177,6 +180,30 @@ with sync_playwright() as p:
         P.pg.locator(".confirm-overlay").get_by_role("button", name="Elimina").click()
         P.idle()
         ok("... " + t + "Elimina deletes it", log("RMDIR:") == ["RMDIR:gcodes/Old"] and P.poll(lambda: folders(P) == []), (log("RMDIR:"), folders(P)))
+        P.close()
+
+        # 1.213.0: the question of a delete says what the queue and the scheduled prints still wait for
+        P = fresh(w, gcode_dirs=["Boxes"], queue_on=True, queue=queued + queued[:1], schedule=planned)
+        ask = P.pg.locator(".confirm-overlay")
+        said = lambda: [x.inner_text() for x in ask.locator("[role=alert]").all()]
+        tool = "Elimina" if w >= 1100 else "Elimina dal Raspberry"
+        choose(P, BR, tool)
+        ok("1.213.0: " + t + "deleting a queued file warns that the queue will stop there", P.poll(lambda: said() == [QUEUED % BR]), said())
+        ask.get_by_role("button", name="Annulla").click()
+        P.idle()
+        choose(P, V, tool)
+        ok("... " + t + "a scheduled one, that its print will not start", P.poll(lambda: said() == [PLANNED % V]), said())
+        ask.get_by_role("button", name="Elimina").click()
+        P.idle()
+        ok("... " + t + "and it is deleted all the same", P.poll(lambda: V not in names(P)), names(P))
+        choose(P, B, tool)
+        P.idle()
+        P.pg.wait_for_timeout(500)
+        ok("... " + t + "any other file: no warning", ask.count() == 1 and said() == [], said())
+        ask.get_by_role("button", name="Annulla").click()
+        P.idle()
+        folder_choose(P, "Test", "Elimina dal Raspberry")
+        ok("... " + t + "a folder with a queued file in it: the file is named", P.poll(lambda: said() == [QUEUED % "Nested_part.gcode"]), said())
         P.close()
 
         # the guards fail closed: what cannot be read stops the move
@@ -454,6 +481,18 @@ with sync_playwright() as p:
         ok("... " + t + "and closing its sheet leaves the focus on a control", P.pg.evaluate(focused) in ("Tutti", "Sposta in…"), P.pg.evaluate(focused))
         P.close()
 
+        # 1.213.0: the same warnings for several files at once; a queue that cannot be read does not hide the schedule
+        waiting = {"queue_on": True, "queue": [{"filename": BR, "job_id": "0000000001", "time_added": time.time() - 60}],
+                   "schedule": [{"id": "s1", "filename": V, "at": int(time.time()) + 3600, "created": int(time.time()), "status": "waiting"}]}
+        for broken_queue, expected in ((False, [QUEUED % BR, PLANNED % V]), (True, [PLANNED % V])):
+            P = select(w, V, BR, B, **waiting)
+            if broken_queue:
+                P.pg.route(re.compile(r"/server/job_queue/status"), lambda route: route.fulfill(status=500, body="boom"))
+            press(P, bar(P, "Elimina"))
+            alerts = P.pg.locator(".confirm-overlay [role=alert]")
+            ok("1.213.0: %sseveral files, %s: %d warning(s)" % (t, "the queue not readable" if broken_queue else "one queued and one scheduled", len(expected)), P.poll(lambda: alerts.all_inner_texts() == expected), alerts.all_inner_texts())
+            P.close()
+
         # a file that leaves the list leaves the selection
         P = select(w, V, BR)
         mock.set(deleted=[BR])
@@ -464,9 +503,11 @@ with sync_playwright() as p:
 
     # the bar fits a 320 px phone in every language
     langs = sorted(f[:-5] for f in os.listdir(os.path.join(os.path.dirname(os.path.abspath(__file__)), "../../frontend/src/i18n")) if f.endswith(".json"))
-    bad = {}
+    bad, tight = {}, {}
     for lang in ["en"] + langs:
         mock.reset()
+        mock.set(queue_on=True, queue=[{"filename": n, "job_id": "000000000%d" % i, "time_added": time.time() - 60} for i, n in enumerate((C, B, BR, V))],
+                 schedule=[{"id": "s1", "filename": C, "at": int(time.time()) + 3600, "created": int(time.time()), "status": "waiting"}])
         P = Page(b, mock, 320, 700, locale=lang, wide_font=True, touch=True)
         P.goto("files", 2000)
         P.pg.locator("[data-files-select]").tap()
@@ -477,8 +518,19 @@ with sync_playwright() as p:
             bad[lang] = found
         if lang == "de":
             P.pg.screenshot(path=os.path.join(out, "select_320_de.png"))
+        P.pg.locator(".files-select").get_by_role("button").nth(0).tap()   # All
+        P.pg.locator(".files-select .oui-btn--danger-soft").tap()
+        P.pg.wait_for_selector(".confirm-overlay [role=alert]")
+        P.idle()
+        card = P.pg.locator(".confirm-card").bounding_box()
+        found = P.pg.evaluate(STICKS, ".confirm-card")
+        if found or card["y"] < 0 or card["y"] + card["height"] > 700 or P.pg.locator(".confirm-overlay [role=alert]").count() != 2:
+            tight[lang] = (found, card)
+        if lang == "de":
+            P.pg.screenshot(path=os.path.join(out, "delete_320_de.png"))
         P.close()
     ok("1.211.0: the bar and the card's tools fit 320 px in every language", len(langs) >= 12 and not bad, (len(langs), bad))
+    ok("1.213.0: the question with both warnings fits 320 px in every language", not tight, tight)
     b.close()
 
 print("\n%d failure(s)" % len(FAILS) + (": " + ", ".join(FAILS) if FAILS else ""))

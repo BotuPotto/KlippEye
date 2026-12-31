@@ -386,8 +386,9 @@ lunga su un file apre il suo menu:
 
 Un tocco apre una cartella; il suo pulsante ⋯ ha **Rinomina**, **Sposta in…** ed **Elimina** (la cartella e tutto quello che
 contiene, con una conferma prima). Un file o una cartella che aspetta in coda o tra le stampe programmate non si rinomina né
-si sposta finché non lo togli da lì, e nemmeno il file in stampa. Un nome nuovo di file tiene la sua estensione (`.gcode`,
-`.g`, …).
+si sposta finché non lo togli da lì, e nemmeno il file in stampa. Si può invece eliminare: la domanda di conferma lo nomina,
+perché la coda si ferma quando arriva a un file che non c'è più e una stampa programmata non parte. Un nome nuovo di file
+tiene la sua estensione (`.gcode`, `.g`, …).
 
 Sul computer il pannello accanto all'elenco ha gli stessi pulsanti. I file arrivano alla stampante dal tuo slicer, come
 sempre, oppure da qui: il pulsante **Carica**, o i file trascinati dal computer sulla pagina.
