@@ -392,6 +392,12 @@ si sposta finché non lo togli da lì, e nemmeno il file in stampa. Un nome nuov
 Sul computer il pannello accanto all'elenco ha gli stessi pulsanti. I file arrivano alla stampante dal tuo slicer, come
 sempre, oppure da qui: il pulsante **Carica**, o i file trascinati dal computer sulla pagina.
 
+**Seleziona** lavora su più file insieme. Da lì un tocco su un file lo seleziona e non avvia mai una stampa, e la barra
+dice quanti sono selezionati: **Tutti** (tutti i file che corrispondono, anche quelli dietro *Mostra altri*),
+**Sposta in…**, **Elimina** e **Fatto**. Elimina chiede conferma una volta sola. I file vanno uno dopo l'altro; quelli che
+non possono, come quello in stampa, restano selezionati, con i loro nomi e il motivo. La selezione finisce con **Fatto**,
+con il tasto indietro, o quando cambi cartella o ricerca. Le cartelle non si selezionano.
+
 #### Caricare
 
 I file vanno nella cartella sullo schermo, e mentre trascini la card la nomina. Ogni file ha la sua riga con una barra, la percentuale,

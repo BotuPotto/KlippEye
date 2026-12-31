@@ -285,7 +285,7 @@ const Icons = {
    ------------------------------------------------------------------------- */
 const toastListeners = new Set();
 const toast = {
-  action: (message) => toastListeners.forEach((listener) => listener({ kind: "action", message })),
+  action: (message, ms) => toastListeners.forEach((listener) => listener({ kind: "action", message, ms })),
   notice: (message, ms = 2000) => toastListeners.forEach((listener) => listener({ kind: "notice", message, ms })),
 };
 
@@ -299,7 +299,7 @@ function ToastHost() {
   useEffect(() => {
     const listener = (event) => {
       if (event.kind === "action") {
-        setActionMessage(event.message);
+        setActionMessage({ text: event.message, ms: event.ms || ACTION_TOAST_MS });
         return;
       }
       clearTimeout(noticeTimer.current);
@@ -312,7 +312,7 @@ function ToastHost() {
 
   useEffect(() => {
     if (!actionMessage) return;
-    const timer = setTimeout(() => setActionMessage(null), ACTION_TOAST_MS);
+    const timer = setTimeout(() => setActionMessage(null), actionMessage.ms);
     return () => clearTimeout(timer);
   }, [actionMessage]);
 
@@ -320,7 +320,7 @@ function ToastHost() {
   return h(
     "div",
     { role: "status", "aria-atomic": "false" },
-    h(Presence, null, actionMessage && h("div", { className: "toast toast--action" }, actionMessage)),
+    h(Presence, null, actionMessage && h("div", { className: "toast toast--action" }, actionMessage.text)),
     notice.created && h("div", { className: cx("toast toast--notice", notice.visible && "is-visible") }, notice.message),
   );
 }

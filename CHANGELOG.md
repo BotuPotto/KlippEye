@@ -1,5 +1,14 @@
 # Changelog
 
+## 1.211.0
+
+- **Several print files at once.** **Files** has **Select**: tap the files, then **Move to…** or **Delete** them
+  together. **All** takes every file in the folder, or every file the search finds. While you select, a tap never starts
+  a print.
+- Delete asks once. A file that cannot be deleted or moved, such as the one being printed, stays selected, and the page
+  names it and says why. The others go.
+- If a folder's read failed after you had already left it, the next folder that could not be read said nothing. It does now.
+
 ## 1.210.0
 
 - **Folders for print files.** **Files** shows one folder at a time, with **Parent folder** to go back up and **New folder**
