@@ -184,7 +184,7 @@ def run(browser, lang):
     save(P.pg.screenshot(), "home-done", lang)
     P.close()
 
-    # 12. The Files page on a computer: upload button and print files
+    # 12. The Files page on a computer: the New menu and the print files
     P = page(browser, lang, w=1440, h=900, tab="files")
     P.settle(1200)
     save(P.pg.screenshot(), "files", lang)

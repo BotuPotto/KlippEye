@@ -1,5 +1,13 @@
 # Changelog
 
+## 1.213.1
+
+- **Files** has its buttons laid out as **Config** does: one **New** menu with **New folder** and **Upload files**, and
+  **Select** next to it. On a phone they now fit on the title's line; before, the three buttons took two lines more.
+- While you select files on a phone, **All** and **Done** sit next to the count, with **Move to…** and **Delete** under
+  them. On a computer they are all on one line.
+- On a phone, **Pause at a layer** is now under **Pause** and **Cancel print**, next to **See the layers**.
+
 ## 1.213.0
 
 - Deleting a print file that waits in the print queue or in the scheduled prints now says so in the question, with the

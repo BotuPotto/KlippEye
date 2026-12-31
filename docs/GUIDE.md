@@ -221,13 +221,13 @@ are still there to use.
 
 ### Uploading files
 
-**Files** has an **Upload** button, and you can also drag print files from your computer onto the page. The files go into the
-folder on screen, and while you drag, the card says which. **New folder** makes one; a file's menu has **Rename** and
+In **Files**, press **New** and then **Upload files**. You can also drag print files from your computer onto the page. The files go into the
+folder on screen, and while you drag, the card says which. **New folder**, in the same menu, makes one; a file's menu has **Rename** and
 **Move to…**. Each file gets its own row with a bar, the percent, the time left and the speed. Two files
 go up at a time. A file that fails stays in its row with the reason (no space left, for example) and a **Retry** button
 that sends only that file. The same works for the configuration files in **Config**.
 
-<p align="center"><img src="images/files-en.jpg" alt="The Files page on a computer, with the Upload button" width="640"></p>
+<p align="center"><img src="images/files-en.jpg" alt="The Files page on a computer, with the New menu" width="640"></p>
 
 ### Input shaper
 

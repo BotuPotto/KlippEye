@@ -76,7 +76,7 @@ print.
 
 ### Pausing at a layer
 
-To put in a nut or a magnet, or to change the colour, press **Pause at a layer** on the print card. Choose **At the next
+To put in a nut or a magnet, or to change the colour, press **Pause at a layer** on the print card (on a phone, under **Pause**). Choose **At the next
 layer**, or type a layer number and press **Pause at this layer**. The print stops when that layer begins, before it is
 printed. The button then says what is set, and **Take the pause away** removes it. The pause is done by Klipper, so it
 works with every page closed. What was asked in one print does not stop the next one.
@@ -371,7 +371,7 @@ view), the options (*Autoscroll*, *Newest on top*, *Show temperatures*, kept on 
 ### Print files
 
 The G-code files on the printer, one folder at a time: its folders first, then its files. **Parent folder** goes back up,
-and **New folder** sits next to **Upload**. Search looks in every folder (also by the folder's name); the order is newest,
+and the **New** menu has **New folder** and **Upload files**. Search looks in every folder (also by the folder's name); the order is newest,
 oldest, name, print time, filament, size or last printed. A long press on a file opens its menu:
 
 - **Details**: folder, size, dates, slicer, estimated time, layer heights, object height, filament (type, length, weight),
@@ -386,9 +386,9 @@ when it gets to a missing file and a scheduled print does not start. A new file 
 `.g`, …).
 
 On a computer the panel next to the list has the same buttons. Files reach the printer from your slicer, as usual, or from
-here: the **Upload** button, or files dragged from your computer onto the page.
+here: **New**, **Upload files**, or files dragged from your computer onto the page.
 
-**Select** works on several files at once. A tap on a file then selects it and never starts a print, and the bar says how
+**Select** (on a phone, the round button with a tick) works on several files at once. A tap on a file then selects it and never starts a print, and the bar says how
 many are selected: **All** (every file that matches, also those behind *Show more*), **Move to…**, **Delete** and
 **Done**. Delete asks once. The files go one after the other; those that cannot go, such as the one being printed, stay
 selected, with their names and the reason. The selection ends with **Done**, with the back button, or when you change

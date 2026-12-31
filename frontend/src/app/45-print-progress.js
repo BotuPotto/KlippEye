@@ -545,7 +545,7 @@ function ExcludeObjectDialog({ status, onClose }) {
 }
 
 /** 1.209.0: «Pause at a layer»: the button, which says what is set, and its dialog. */
-function LayerPauseButton({ status, className = "oui-btn oui-btn--sm print-exclude-btn" }) {
+function LayerPauseButton({ status, className }) {
   const [open, setOpen] = useState(false);
   const pause = status.layerPause || { next: false, at: null };
   const label = pause.next ? tx("Pause at the next layer") : pause.at !== null ? tx("Pause at layer {layer}", { layer: pause.at }) : tx("Pause at a layer");
@@ -658,14 +658,13 @@ function PrintProgressCard({ status, controls, monitor }) {
     h(PrintLiveStats, { status, className: "grid grid-cols-2 mb-4" }),
     h(AiAlarmQuestion, { monitor }),
     h(ExcludeObjectButton, { status }),
-    h(LayerPauseButton, { status }),
     h(
       "div",
       { className: "oui-btn-row" },
       h("button", { onClick: controls.togglePause, disabled: Boolean(controls.pausing), className: "oui-btn" }, controls.pausing || (status.state === "paused" ? tx("Resume") : tx("Pause"))),
       h(HoldButton, { holdMs: HOLD_CANCEL_MS, onHold: controls.cancelPrint, onPress: controls.askCancel, hint: tx("Hold to cancel the print"), disabled: Boolean(controls.cancelling), className: "oui-btn oui-btn--danger-soft" }, controls.cancelling || tx("Cancel print")),
     ),
-    h("div", { className: "print-links" }, h(GcodeViewButton, { status }), h(MoreDetailsButton, { more, setMore })),
+    h("div", { className: "print-links" }, h(GcodeViewButton, { status }), h(LayerPauseButton, { status, className: "oui-btn oui-btn--quiet oui-btn--sm" }), h(MoreDetailsButton, { more, setMore })),
     h(Collapse, { open: more }, h(PrintDetails, { status })),
   );
 }

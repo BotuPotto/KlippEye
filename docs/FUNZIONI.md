@@ -76,7 +76,7 @@ in quella stampa.
 
 ### Pausa a un layer
 
-Per inserire un dado o un magnete, o per cambiare colore, premi **Pausa a un layer** sulla card della stampa. Scegli **Al
+Per inserire un dado o un magnete, o per cambiare colore, premi **Pausa a un layer** sulla card della stampa (sul telefono, sotto **Pausa**). Scegli **Al
 prossimo layer**, oppure scrivi il numero di un layer e premi **Pausa a questo layer**. La stampa si ferma quando quel layer
 comincia, prima che venga stampato. Il pulsante poi dice che cosa è impostato, e **Togli la pausa** la toglie. La pausa la
 fa Klipper, quindi funziona anche con tutte le pagine chiuse. Quello che hai chiesto in una stampa non ferma la successiva.
@@ -375,7 +375,7 @@ lo schermo intero.
 ### File di stampa
 
 I file G-code sulla stampante, una cartella alla volta: prima le sue cartelle, poi i suoi file. **Cartella superiore**
-torna su, e **Nuova cartella** sta accanto a **Carica**. La ricerca guarda in tutte le cartelle (anche per nome della
+torna su, e il menu **Nuovo** ha **Nuova cartella** e **Carica file**. La ricerca guarda in tutte le cartelle (anche per nome della
 cartella); l'ordine è più recenti, più vecchi, nome, tempo di stampa, filamento, dimensione o ultima stampa. Una pressione
 lunga su un file apre il suo menu:
 
@@ -391,9 +391,9 @@ perché la coda si ferma quando arriva a un file che non c'è più e una stampa 
 tiene la sua estensione (`.gcode`, `.g`, …).
 
 Sul computer il pannello accanto all'elenco ha gli stessi pulsanti. I file arrivano alla stampante dal tuo slicer, come
-sempre, oppure da qui: il pulsante **Carica**, o i file trascinati dal computer sulla pagina.
+sempre, oppure da qui: **Nuovo**, **Carica file**, o i file trascinati dal computer sulla pagina.
 
-**Seleziona** lavora su più file insieme. Da lì un tocco su un file lo seleziona e non avvia mai una stampa, e la barra
+**Seleziona** (sul telefono, il pulsante tondo con la spunta) lavora su più file insieme. Da lì un tocco su un file lo seleziona e non avvia mai una stampa, e la barra
 dice quanti sono selezionati: **Tutti** (tutti i file che corrispondono, anche quelli dietro *Mostra altri*),
 **Sposta in…**, **Elimina** e **Fatto**. Elimina chiede conferma una volta sola. I file vanno uno dopo l'altro; quelli che
 non possono, come quello in stampa, restano selezionati, con i loro nomi e il motivo. La selezione finisce con **Fatto**,

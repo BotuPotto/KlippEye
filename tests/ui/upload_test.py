@@ -85,7 +85,7 @@ with sync_playwright() as p:
         tag = f"[{w}] "
         # ---- the print files card: the answer to a drag, then a slow upload
         P = fresh(b, "files", w)
-        card = ".upl-host:has([data-files-upload])"
+        card = ".upl-host:has([data-files-select])"
         drag(P, card, "dragover")
         P.pg.wait_for_timeout(500)
         answer = P.pg.locator(f"{card} [data-upload-answer]")
