@@ -52,9 +52,8 @@ with sync_playwright() as p:
         box = card.bounding_box()
         P.pg.mouse.move(box["x"] + 40, box["y"] + 40)
         P.pg.mouse.down()
-        P.pg.wait_for_timeout(700)
+        P.pg.wait_for_selector(".sheet-overlay--actions")   # held until the menu is there: a slow page can see a timed release before its own 500 ms timer
         P.pg.mouse.up()
-        P.pg.wait_for_selector(".sheet-overlay--actions")
         P.pg.wait_for_timeout(500)
 
     mock.reset()

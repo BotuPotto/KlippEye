@@ -49,7 +49,7 @@ def long_press(pg, text):
     box = pg.locator(".file-card", has_text=text).first.bounding_box()
     pg.mouse.move(box["x"] + 40, box["y"] + 40)
     pg.mouse.down()
-    pg.wait_for_timeout(700)
+    pg.wait_for_selector(".sheet-overlay--actions")   # held until the menu is there: a slow page can see a timed release before its own 500 ms timer
     pg.mouse.up()
 
 

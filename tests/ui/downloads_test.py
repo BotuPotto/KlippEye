@@ -75,7 +75,7 @@ with sync_playwright() as p:
         ok("browser: odd name '%s'" % name, dl.value.suggested_filename == name and dl.value.url.endswith(expect_url) and open(dl.value.path()).read() in EXTRA.values(), (dl.value.suggested_filename, dl.value.url))
     # long press opens the same menu
     box = row(P, "notes.txt").bounding_box()
-    P.pg.mouse.move(box["x"] + 60, box["y"] + box["height"] / 2); P.pg.mouse.down(); P.pg.wait_for_timeout(900); P.pg.mouse.up(); P.pg.wait_for_timeout(600)
+    P.pg.mouse.move(box["x"] + 60, box["y"] + box["height"] / 2); P.pg.mouse.down(); P.pg.wait_for_selector(".sheet-overlay--actions"); P.pg.mouse.up(); P.pg.wait_for_timeout(600)
     ok("long press menu also has 'Scarica'", any("Scarica" in t for t in sheet_titles(P)) if P.pg.locator(".sheet-overlay--actions").count() else False)
     P.pg.keyboard.press("Escape"); P.pg.wait_for_selector(".sheet-overlay--actions", state="detached")  # 1.156.1: Escape closes the sheet
     P.pg.wait_for_timeout(300)

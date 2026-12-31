@@ -290,10 +290,9 @@ with sync_playwright() as p:
     box = card.bounding_box()
     pg.mouse.move(box["x"] + 40, box["y"] + 40)
     pg.mouse.down()
-    pg.wait_for_timeout(700)
+    pg.wait_for_selector(".sheet-overlay--actions")   # held until the menu is there: a slow page can see a timed release before its own 500 ms timer
     pg.mouse.up()
-    pg.wait_for_selector(".sheet-overlay--actions")
-    pg.wait_for_timeout(400)
+    pg.wait_for_timeout(500)
     pg.locator(".file-action", has_text="Editor").click()
     ok("[gcode] the G-code opens in CodeMirror", wait_until(lambda: pg.locator(".screen--editor .cm-editor").count() == 1, 6))
     pg.wait_for_timeout(400)
