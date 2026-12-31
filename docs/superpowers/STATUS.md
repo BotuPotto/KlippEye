@@ -136,6 +136,9 @@ Nothing here is decided: ask the owner before starting one.
 - What a plan left out is written in it: the app's findings 20 and 21 and the repository's 2 and 9 (plans of 14 Dec), the
   small things at the end of the plan of 22 Dec. The 80 «Nice» findings of 24 Nov were never gone through one by one; two
   whole audits came after.
+- An effect that runs but draws black for long (a heater effect with the nozzle cold) shows the light on: a running effect
+  counts as on, or the button would blink with the effects that pulse. The owner's effects never do it. Found on 30 Dec with
+  the real klipper-led_effect; the way: off once the strip has been black for about 5 s, and «on» also stops the effects.
 - The calibration's `method` parameter stays: a test pins its 400 for «detail».
 - The 262 old branches were deleted from GitHub on 24 Dec. The 8 that were not wholly in `main` are in a git bundle the owner
   has, `secure-name` among them (a DuckDNS name with a Let's Encrypt certificate, the only work found nowhere else).
