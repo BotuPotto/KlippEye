@@ -28100,7 +28100,8 @@ function DeleteWarnings({ paths }) {
   const [held, setHeld] = useState({ queued: [], scheduled: [] });
   useEffect(() => {
     let open = true;
-    Promise.all([jobQueueApi.status().catch(noop), scheduleApi.list().catch(noop)]).then(
+    const queued = moonrakerComponents().then((components) => (components.has("job_queue") ? jobQueueApi.status() : null)); // no 404 without [job_queue]
+    Promise.all([queued.catch(noop), scheduleApi.list().catch(noop)]).then(
       ([queue, schedule]) => open && setHeld({ queued: namesUnder(paths, queuedNames(queue)), scheduled: namesUnder(paths, scheduledNames(schedule)) }),
     );
     return () => (open = false);
