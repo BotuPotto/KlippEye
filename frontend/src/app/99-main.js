@@ -147,7 +147,7 @@ function App() {
   const desktop = useIsDesktop();
   const filesSection = useFilesSection();
   const gcodeFolder = useSyncExternalStore(gcodeViewStore.subscribe, shownGcodeFolder);
-  const files = useFileList(tab === "files" && filesSection === "files", desktop ? FILES_METADATA_LIMIT_WIDE : FILES_METADATA_LIMIT, POLL_MS.files, gcodeFolder);
+  const files = useFileList(tab === "files" && filesSection === "files", Infinity, POLL_MS.files, gcodeFolder);
   const aiMonitor = useAiMonitor();
   const updates = useUpdateDialog();
   useUpdateWatch(printStatus.printing); // 1.67: new versions, looked for by itself

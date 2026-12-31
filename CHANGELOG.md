@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.213.2
+
+- **Files** shows the preview, the time and the filament of every file. Before, it read them for the 8 newest files of a
+  folder on a phone and the 24 newest on a computer, and the others had a generic icon and dashes. The page now asks
+  Moonraker for a whole folder at once, and downloads a picture only when it comes near the screen.
+
 ## 1.213.1
 
 - **Files** has its buttons laid out as **Config** does: one **New** menu with **New folder** and **Upload files**, and

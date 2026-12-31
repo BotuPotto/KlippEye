@@ -124,12 +124,24 @@ with sync_playwright() as p:
     # ---- 1.201.14: a printer with many files: 60 rows and «Show more», the metadata a folder at a time
     mock.reset()
     many = [["part_%03d.gcode" % i if i % 2 else "Folder %d/part_%03d.gcode" % (i % 4, i), time.time() - 600000 - i, 1000 + i] for i in range(400)]
-    mock.set(extra_gcodes=many, file_meta={many[351][0]: {"estimated_time": 5}}, unscanned=[many[41][0]])
+    own = {p: {"thumbnails": [{"width": 300, "height": 300, "size": 900, "relative_path": ".thumbs/%s.png" % p.split("/")[-1][:-6]}]} for p, _, _ in many}
+    own[many[351][0]]["estimated_time"] = 5
+    mock.set(extra_gcodes=many, file_meta=own, unscanned=[many[41][0]])
     P = Page(b, mock, 390, 844); socket_handler(P); P.goto("files", 3500)
     cards = P.pg.locator(".file-card")
     more = P.pg.locator(".history-more")
     # 1.210.0: the card draws the root's 204 files, the other 201 are in folders
     ok("1.201.14: [400 files] 60 are drawn, the badge counts them all", cards.count() == 60 and "405" in P.pg.locator(".files-sort .oui-badge").inner_text() and "144" in more.inner_text(), (cards.count(), more.all_inner_texts()))
+    # 1.213.2: the preview and the figures of every file of the folder shown, not of the newest eight; the pictures as they come near
+    opened = [r["u"] for r in P.take_reqs()]
+    figures = lambda: P.pg.evaluate("() => [...document.querySelectorAll('.file-card')].map((c) => [c.title, !!c.querySelector('img.file-thumb'), c.querySelector('.file-card__fact').innerText.trim()])")
+    bare = [f for f in figures() if (not f[1] or f[2] == "--") and f[0] != many[41][0]]
+    ok("1.213.2: [400 files] every file drawn has its preview and its time", cards.count() == 60 and not bare, bare[:5])
+    asked = [u for u in opened if "metadata" in u or "extended" in u]
+    ok("... read with one request for the folder, and one for the file Moonraker had not read", asked[0] == "/server/files/directory?path=gcodes&extended=true" and all(many[41][0] in u for u in asked[1:]), asked[:6])
+    last = "/.thumbs/" + cards.last.get_attribute("title")[:-6] + ".png"
+    cards.last.scroll_into_view_if_needed(); P.pg.wait_for_timeout(1500)
+    ok("... a picture far below is fetched when it comes near, not before", not [u for u in opened if last in u] and [r for r in P.take_reqs() if last in r["u"]], (last, len([u for u in opened if ".thumbs" in u])))
     more.click(); P.pg.wait_for_timeout(600)
     ok("... «Show more» draws 60 more", cards.count() == 120 and "84" in more.inner_text(), cards.count())
     P.pg.locator(".files-search__input").fill("part_398"); P.pg.wait_for_timeout(600)
@@ -139,17 +151,17 @@ with sync_playwright() as p:
     P.pg.locator(".files-sort__btn").click(); P.pg.locator('[data-sort="time"]').click()
     P.pg.wait_for_timeout(6000)
     asked = [r["u"] for r in P.take_reqs()]
-    folders = [u for u in asked if u.startswith("/server/files/directory?path=gcodes")]
-    ok("... sorting by print time: one request for each folder that has files, none for each file", 1 <= len(folders) <= 6 and len(folders) - len(set(folders)) <= 1 and not [u for u in asked if "metadata" in u], (folders, len([u for u in asked if "metadata" in u])))
-    root = "/server/files/directory?path=gcodes&extended=true"
+    reads = lambda urls: [u for u in urls if "extended" in u or "metadata" in u]
+    # the search above looked in every folder, so each was read then
+    ok("... sorting by print time reads nothing again but the file Moonraker has not read", all("metadata" in u and many[41][0] in u for u in reads(asked)), reads(asked))
     P.pg.wait_for_timeout(9000)
-    again = [r["u"] for r in P.take_reqs() if "/files/directory" in r["u"]]
-    ok("... a file Moonraker has not read yet: its folder alone is asked again", set(again) == {root}, again)
+    again = reads([r["u"] for r in P.take_reqs()])
+    ok("... that file alone is asked again, not its folder", again and all("metadata" in u and many[41][0] in u for u in again), again)
     mock.set(unscanned=[])
     P.pg.wait_for_timeout(9000); P.take_reqs(); P.pg.wait_for_timeout(9000)
-    ok("... and no more once it was read", not [r for r in P.take_reqs() if "/files/directory" in r["u"]])
+    ok("... and no more once it was read", not reads([r["u"] for r in P.take_reqs()]))
     ok("... and the shortest is first, 60 drawn again", cards.count() == 60 and cards.first.get_attribute("title") == many[351][0].split("/")[-1], (cards.count(), cards.first.get_attribute("title")))
-    ok("... no page errors", not [e for e in P.errors if "pageerror" in e or "console.error" in e], P.errors[:2])
+    ok("... no page errors but the 404 of the file not read yet", not [e for e in P.errors if "pageerror" in e or ("console.error" in e and "404" not in e)], P.errors[:2])
     P.close()
 
     # ---- 1.201.14: long lists at rest build no date or number formatter
