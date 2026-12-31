@@ -230,13 +230,13 @@ possono usare lo stesso.
 
 ### Caricare i file
 
-**File** ha un pulsante **Carica**, e puoi anche trascinare i file di stampa dal computer sulla pagina. I file vanno nella
-cartella sullo schermo, e mentre trascini la card dice quale. **Nuova cartella** ne crea una; il menu di un file ha
+In **File** premi **Nuovo** e poi **Carica file**. Puoi anche trascinare i file di stampa dal computer sulla pagina. I file vanno nella
+cartella sullo schermo, e mentre trascini la card dice quale. **Nuova cartella**, nello stesso menu, ne crea una; il menu di un file ha
 **Rinomina** e **Sposta in…**. Ogni file ha la sua riga con una barra, la percentuale, il tempo che resta e la velocità. Si
 caricano due file alla volta. Un file che fallisce resta nella sua riga con il motivo (per esempio, spazio esaurito) e un
 pulsante **Riprova** che rimanda solo quel file. Lo stesso vale per i file di configurazione in **Config**.
 
-<p align="center"><img src="images/files-it.jpg" alt="La pagina File sul computer, con il pulsante Carica" width="640"></p>
+<p align="center"><img src="images/files-it.jpg" alt="La pagina File sul computer, con il menu Nuovo" width="640"></p>
 
 ### Input shaper
 

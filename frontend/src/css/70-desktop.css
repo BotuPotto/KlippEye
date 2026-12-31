@@ -243,6 +243,8 @@
 /* ---- File ---- */
 .desk-col--files .files-hint { display: none; }
 .desk-col--files .files-select { top: 0; } /* the column scrolls, not the page */
+.desk-col--files .files-select__pair--act { flex: none; flex-wrap: nowrap; margin-left: 0; }
+.desk-col--files .files-select__pair--act .oui-btn { flex: none; padding: 0 14px; }
 .desk-col--files > .queue-card, .desk-col--files > .schedule-card { margin-bottom: 0; } /* the column has its own gap */
 .desk-col--files .file-card .oui-btn { display: none; } /* the detail panel prints; a tile only selects */
 .desk-col--files .file-card { cursor: pointer; }

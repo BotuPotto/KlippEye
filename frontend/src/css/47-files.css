@@ -27,8 +27,11 @@
 .files-select { position: sticky; top: calc(env(safe-area-inset-top, 0px) + var(--oui-header-h) + 8px); z-index: 2; display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-bottom: 12px; padding: 8px; border: 1px solid var(--oui-stroke-strong); border-radius: var(--oui-r-tile); background: var(--oui-glass-solid); }
 /* 10-base hides what sticks out sideways, which makes the body the box a sticky bar holds to: clipped, the page does */
 html:has(.files-select), html:has(.files-select) body { overflow-x: clip; }
-.files-select__count { flex: 1 1 100%; padding: 0 6px; font-size: 13px; font-weight: 600; font-variant-numeric: tabular-nums; }
-.files-select .oui-btn { flex: 1 1 auto; min-height: 44px; }
+.files-select__count { flex: 1 1 auto; padding: 0 6px; font-size: 13px; font-weight: 600; font-variant-numeric: tabular-nums; }
+.files-select .oui-btn { min-height: 44px; }
+.files-select__pair { display: flex; gap: 8px; margin-left: auto; }
+.files-select__pair--act { flex: 1 1 100%; flex-wrap: wrap; } /* a line of their own on a phone; on a computer all on one (70-desktop.css) */
+.files-select__pair--act .oui-btn { flex: 1 1 min-content; padding: 0 10px; }
 .file-card.is-picking { cursor: pointer; }
 .file-card.is-picked { background: var(--oui-accent-soft); box-shadow: inset 0 0 0 2px var(--oui-accent); }
 .file-card__check { position: absolute; top: 12px; right: 12px; display: grid; place-items: center; width: 28px; height: 28px; border: 2px solid var(--oui-white); border-radius: 50%; background: rgba(var(--oui-black-rgb), 0.62); color: var(--oui-on-accent); pointer-events: none; }

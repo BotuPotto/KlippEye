@@ -440,6 +440,7 @@ function FilesCard({ list, manager, onPrint, onMenu, onQueue, printing, selected
   useUploadClock(uploads);
   const drop = useFileDrop((dropped) => uploads.add(dropped.filter((file) => file.name), view.folder));
   const picker = useRef(null);
+  const wide = useIsDesktop(); // a phone keeps the title and the two buttons on one line
   const counted = !selection ? "" : manager.busy ? tx("Working...") : tx("{count} selected", { count: chosen.length });
   const notice = (className, text) => h("div", { className: cx("oui-caption", className) }, text);
   let body;
@@ -476,23 +477,12 @@ function FilesCard({ list, manager, onPrint, onMenu, onQueue, printing, selected
       h(
         "div",
         { className: "cfg-head-actions" },
+        h(ConfigNewMenuButton, { manager: { ...manager, chooseFiles: () => picker.current && picker.current.click() } }),
         h(
           "button",
-          { type: "button", className: cx("oui-btn oui-btn--sm", manager.busy && "is-busy"), "data-files-folder": "", disabled: manager.busy, onClick: manager.newFolder },
-          h(Icons.FolderPlus, { size: 16 }),
-          tx("New folder"),
-        ),
-        h(
-          "button",
-          { type: "button", className: "oui-btn oui-btn--sm oui-btn--accent-soft", "data-files-upload": "", disabled: !APP_CAN_PICK_FILES, title: APP_CAN_PICK_FILES ? undefined : tx("Not available here: open the dashboard in the KlippEye app or use the browser"), onClick: () => picker.current && picker.current.click() },
-          h(Icons.Upload, { size: 16 }),
-          tx("Upload"),
-        ),
-        h(
-          "button",
-          { type: "button", className: "oui-btn oui-btn--sm", "data-files-select": "", ref: selectButton, disabled: Boolean(selection) || files.length === 0, onClick: () => setSelection(new Set()) },
-          h(Icons.Check, { size: 16 }),
-          tx("Select"),
+          { type: "button", className: cx("oui-btn oui-btn--sm", !wide && "oui-btn--icon"), title: wide ? undefined : tx("Select"), "aria-label": tx("Select"), "data-files-select": "", ref: selectButton, disabled: Boolean(selection) || files.length === 0, onClick: () => setSelection(new Set()) },
+          h(Icons.Check, { size: wide ? 16 : 18 }),
+          wide && tx("Select"),
         ),
       ),
       h("input", {
@@ -543,10 +533,19 @@ function FilesCard({ list, manager, onPrint, onMenu, onQueue, printing, selected
         "div",
         { className: "files-select", ref: bar },
         h("span", { className: "files-select__count", "aria-hidden": true }, counted),
-        h("button", { type: "button", className: "oui-btn oui-btn--sm", disabled: manager.busy, onClick: () => setSelection(new Set(files.map((file) => file.path))) }, tx("All")),
-        h("button", { type: "button", className: "oui-btn oui-btn--sm", disabled: manager.busy || !chosen.length, onClick: () => manager.askMoveFiles(entries) }, tx("Move to…")),
-        h("button", { type: "button", className: "oui-btn oui-btn--sm oui-btn--danger-soft", disabled: manager.busy || !chosen.length, onClick: () => manager.askDeleteFiles(entries) }, tx("Delete")),
-        h("button", { type: "button", className: "oui-btn oui-btn--sm", disabled: manager.busy, onClick: () => setSelection(null) }, tx("Done")),
+        // in pairs, so that a line that does not fit never mixes them
+        h(
+          "span",
+          { className: "files-select__pair" },
+          h("button", { type: "button", className: "oui-btn oui-btn--sm", disabled: manager.busy, onClick: () => setSelection(new Set(files.map((file) => file.path))) }, tx("All")),
+          h("button", { type: "button", className: "oui-btn oui-btn--sm", disabled: manager.busy, onClick: () => setSelection(null) }, tx("Done")),
+        ),
+        h(
+          "span",
+          { className: "files-select__pair files-select__pair--act" },
+          h("button", { type: "button", className: "oui-btn oui-btn--sm", disabled: manager.busy || !chosen.length, onClick: () => manager.askMoveFiles(entries) }, tx("Move to…")),
+          h("button", { type: "button", className: "oui-btn oui-btn--sm oui-btn--danger-soft", disabled: manager.busy || !chosen.length, onClick: () => manager.askDeleteFiles(entries) }, tx("Delete")),
+        ),
       ),
     folders.length > 0 && h("div", { className: "oui-list files-folders" }, folders.map((item) => h(ConfigFileRow, { key: item.path, item, manager }))),
     h("div", { className: "grid grid-cols-2 files-grid" }, body),

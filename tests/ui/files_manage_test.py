@@ -394,6 +394,22 @@ with sync_playwright() as p:
         ok("... " + t + "a file already in the folder is skipped silently", log("MOVE:") == ["MOVE:gcodes/Bracket.gcode>gcodes/Test/Bracket.gcode"] and "esiste" not in toast(P) and "non riuscito" not in toast(P) and P.pg.locator(".sheet-overlay--folders").count() == 0, (log("MOVE:"), toast(P)))
         P.close()
 
+        # 1.213.1: the buttons as on the configuration files: one «New» menu, the two of the selection that act under the others
+        P = fresh(w)
+        line = lambda *found: len({round(one.bounding_box()["y"] + one.bounding_box()["height"] / 2) for one in found}) == 1
+        new = P.pg.locator(".files-card .cfg-head-actions button", has_text="Nuovo")
+        ok("1.213.1: " + t + "«Nuovo» and Select are the only buttons, on one line" + (", the title's" if w >= 1100 else ""), line(*([P.pg.locator(".files-card .oui-card-title")] if w >= 1100 else []), new, P.pg.locator("[data-files-select]")) and P.pg.locator(".files-card .cfg-head-actions button").count() == 2, P.pg.locator(".files-card .oui-card__head").inner_text())
+        ok("... " + t + "Select has its name, also as an icon", P.pg.locator(".files-card").get_by_role("button", name="Seleziona", exact=True).count() == 1)
+        press(P, new)
+        ok("... " + t + "the menu has the folder and the upload, no new file", P.pg.locator(".oui-menu__title").all_inner_texts() == ["Nuova cartella", "Carica file"], P.pg.locator(".oui-menu__title").all_inner_texts())
+        with P.pg.expect_file_chooser(timeout=5000) as chooser:
+            press(P, P.pg.locator(".oui-menu__item", has_text="Carica file"))
+        ok("... " + t + "«Carica file» opens the device's files, several at once", chooser.value.is_multiple())
+        press(P, P.pg.locator("[data-files-select]"))
+        first, act = [P.pg.locator(".files-select__count"), bar(P, "Tutti"), bar(P, "Fatto")], [bar(P, "Sposta in…"), bar(P, "Elimina")]
+        ok("... " + t + ("the bar is one line" if w >= 1100 else "the bar: the count, All and Done, then Move and Delete under them"), line(*first) and line(*act) and line(first[0], act[0]) == (w >= 1100), [one.bounding_box() for one in first + act])
+        P.close()
+
         # All, with a search
         P = fresh(w)
         P.pg.locator(".files-search__input").fill("br")
@@ -503,7 +519,7 @@ with sync_playwright() as p:
 
     # the bar fits a 320 px phone in every language
     langs = sorted(f[:-5] for f in os.listdir(os.path.join(os.path.dirname(os.path.abspath(__file__)), "../../frontend/src/i18n")) if f.endswith(".json"))
-    bad, tight = {}, {}
+    bad, split, tight = {}, {}, {}
     for lang in ["en"] + langs:
         mock.reset()
         mock.set(queue_on=True, queue=[{"filename": n, "job_id": "000000000%d" % i, "time_added": time.time() - 60} for i, n in enumerate((C, B, BR, V))],
@@ -516,6 +532,9 @@ with sync_playwright() as p:
         found = P.pg.evaluate(STICKS, ".files-select") + P.pg.evaluate(STICKS, ".files-card .oui-card__head")
         if found:
             bad[lang] = found
+        y = [round(one.bounding_box()["y"] + one.bounding_box()["height"] / 2) for one in P.pg.locator(".files-select button").all()]
+        if not y[0] == y[1] < y[2] <= y[3]:
+            split[lang] = y
         if lang == "de":
             P.pg.screenshot(path=os.path.join(out, "select_320_de.png"))
         P.pg.locator(".files-select").get_by_role("button").nth(0).tap()   # All
@@ -530,6 +549,7 @@ with sync_playwright() as p:
             P.pg.screenshot(path=os.path.join(out, "delete_320_de.png"))
         P.close()
     ok("1.211.0: the bar and the card's tools fit 320 px in every language", len(langs) >= 12 and not bad, (len(langs), bad))
+    ok("1.213.1: and the bar's buttons go in their order: All and Done together, then Move and Delete", not split, split)
     ok("1.213.0: the question with both warnings fits 320 px in every language", not tight, tight)
     b.close()
 

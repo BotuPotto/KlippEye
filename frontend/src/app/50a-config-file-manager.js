@@ -270,7 +270,7 @@ function useConfigFileManager(folder, openItem) {
 }
 
 /* ---------------------------------------------------------------------------
-   UI: the "New" menu
+   UI: the "New" menu (also of the print files, which have no «New file»)
    ------------------------------------------------------------------------- */
 function ConfigNewMenuButton({ manager }) {
   const menu = useDropdown();
@@ -291,7 +291,7 @@ function ConfigNewMenuButton({ manager }) {
     h(
       DropdownMenu,
       { menu },
-      h(MenuItem, { icon: h(Icons.FilePlus), title: tx("New file"), subtitle: tx("Create an empty file and open it in the editor"), onClick: choose(manager.newFile) }),
+      manager.newFile && h(MenuItem, { icon: h(Icons.FilePlus), title: tx("New file"), subtitle: tx("Create an empty file and open it in the editor"), onClick: choose(manager.newFile) }),
       h(MenuItem, { icon: h(Icons.FolderPlus), title: tx("New folder"), subtitle: tx("Create an empty folder"), onClick: choose(manager.newFolder) }),
       h(MenuItem, {
         icon: h(Icons.Upload),
