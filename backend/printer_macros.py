@@ -31,6 +31,7 @@ SAVE_CONFIG_MARK = "#*# <---------------------- SAVE_CONFIG --------------------
 NAME = re.compile(r"^[A-Za-z_][A-Za-z0-9_]{0,63}$")
 SECTION = re.compile(r"^\s*\[\s*gcode_macro\s+([^\]\s]+)\s*\]\s*$", re.MULTILINE)
 ANY_SECTION = re.compile(r"^\s*\[([^\]]+)\]", re.MULTILINE)
+G_OR_M = re.compile(r"^[GM]\d+$")
 MAX_TEXT = 20000
 MAX_MACROS = 20
 MAX_WRAPS = 10
@@ -70,6 +71,11 @@ def clean_macro(text):
     return [n.upper() for n in names], text
 
 
+def _renaming(text):
+    """The sections of `text` that take the place of a command (rename_existing), upper case."""
+    return {n.upper() for part in re.split(r"(?m)^(?=\[)", text) if re.search(r"(?m)^rename_existing\s*[:=]", part) for n in SECTION.findall(part)}
+
+
 class PrinterMacros:
     def __init__(self, data_dir, config_dir, commands=None):
         """config_dir() -> the folder of printer.cfg (asked each time: it comes from Moonraker); commands() -> the G-code
@@ -105,9 +111,17 @@ class PrinterMacros:
             known = self._known()
             mine = {n.upper() for n in SECTION.findall(self.macros.get(key, ""))}  # 1.198.12: the helper sections this macro already has
             # 1.209.0: a section with rename_existing takes the place of a command of Klipper, never of a macro of the person's own
-            renaming = {n.upper() for part in re.split(r"(?m)^(?=\[)", text) if re.search(r"(?m)^rename_existing\s*[:=]", part) for n in SECTION.findall(part)}
-            own = self._own_macros() if renaming else set()
-            taken = [n for n in names if (n in own if n in renaming else n in known and n not in self.macros and n not in mine)]
+            renaming = _renaming(text)
+            own = self._own_macros() if renaming else {}
+            twice = [n for n in names if n in renaming and n in own]
+            if twice:
+                raise MacroError("{name} is already in {file}: include that file in printer.cfg if it is not included yet, or remove the section", name=twice[0], file=own[twice[0]])
+            # 1.212.0: and the command must be there, or Klipper does not start (what is saved already was checked then)
+            # shortcut: Klipper lists no plain G or M code, so a wrapper of one is taken as it is
+            missing = [n for n in names if n in renaming - _renaming(self.macros.get(key, "")) and n not in known and not G_OR_M.match(n)]
+            if missing:
+                raise MacroError("{name} is not a command of your printer: Klipper would not start with it", name=missing[0])
+            taken = [n for n in names if n not in renaming and n in known and n not in self.macros and n not in mine]
             if taken:
                 raise MacroError("{name} already exists in your configuration: choose another name", name=taken[0])
             if key not in names:
@@ -147,13 +161,14 @@ class PrinterMacros:
         return self.write()
 
     def _own_macros(self):
-        """The [gcode_macro] names in the person's configuration files (KlippEye's own file left out), upper case."""
+        """The [gcode_macro] names in the person's configuration files (KlippEye's own file left out), upper case,
+        each with a file it is in."""
         folder = self.config_dir()
-        found = set()
+        found = {}
         for path in macro_catalog._walk(folder, macro_catalog.CONFIG_EXTENSIONS):
             name = os.path.basename(path)
             if name != FILE_NAME and not macro_catalog._dated_copy(name):
-                found.update(n.upper() for n in SECTION.findall(macro_catalog._read(path)))
+                found.update((n.upper(), os.path.relpath(path, folder)) for n in SECTION.findall(macro_catalog._read(path)))
         return found
 
     def _known(self):

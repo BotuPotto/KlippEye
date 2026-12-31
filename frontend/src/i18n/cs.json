@@ -2937,6 +2937,7 @@
  "{name} already exists in your configuration: choose another name": "{name} už ve tvé konfiguraci existuje: vyber jiný název",
  "{name} is a macro of yours: Klipper would not start with it. Add a line with {action_respond_info(\"Filament change\")} to it and use «A line in the console»": "{name} je tvé makro: Klipper by s ním nenastartoval. Přidej do něj řádek {action_respond_info(\"Filament change\")} a použij „Řádek v konzoli“",
  "{name} is announced as a filament change: it cannot also be created here": "{name} je ohlašováno jako výměna filamentu: nelze ho tady vytvořit i jako jiné",
+  "{name} is already in {file}: include that file in printer.cfg if it is not included yet, or remove the section": "{name} už je v souboru {file}: zahrň ten soubor do printer.cfg, pokud tam ještě není, nebo sekci odstraň",
  "{name} is not a command of your printer: Klipper would not start with it": "{name} není příkaz tvé tiskárny: Klipper by s ním nenastartoval",
  "{name} is not a valid macro name": "{name} není platný název makra",
  "{n} of {total}": "{n} z {total}",

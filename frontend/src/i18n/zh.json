@@ -2888,6 +2888,7 @@
  "{name} already exists in your configuration: choose another name": "{name} 已存在于你的配置中：请换一个名称",
  "{name} is a macro of yours: Klipper would not start with it. Add a line with {action_respond_info(\"Filament change\")} to it and use «A line in the console»": "{name} 是你自己的宏：Klipper 将无法启动。请在宏里加一行 {action_respond_info(\"Filament change\")}，并使用“控制台中的一行”",
  "{name} is announced as a filament change: it cannot also be created here": "{name} 已被设为换料宏：不能同时在这里创建",
+  "{name} is already in {file}: include that file in printer.cfg if it is not included yet, or remove the section": "{name} 已在 {file} 中：如果该文件尚未被引用，请在 printer.cfg 中引用它，或删除该段落",
  "{name} is not a command of your printer: Klipper would not start with it": "{name} 不是你打印机的命令：Klipper 将无法启动",
  "{name} is not a valid macro name": "{name} 不是有效的宏名称",
  "{n} of {total}": "第 {n} 张，共 {total} 张",

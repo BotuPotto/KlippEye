@@ -2888,6 +2888,7 @@
  "{name} already exists in your configuration: choose another name": "{name} esiste già nella tua configurazione: scegli un altro nome",
  "{name} is a macro of yours: Klipper would not start with it. Add a line with {action_respond_info(\"Filament change\")} to it and use «A line in the console»": "{name} è una macro tua: Klipper non partirebbe. Aggiungile una riga {action_respond_info(\"Filament change\")} e usa «Una riga nella console»",
  "{name} is announced as a filament change: it cannot also be created here": "{name} è già annunciata come cambio filamento: non si può anche creare qui",
+  "{name} is already in {file}: include that file in printer.cfg if it is not included yet, or remove the section": "{name} è già in {file}: includi quel file in printer.cfg, se non lo è ancora, oppure togli la sezione",
  "{name} is not a command of your printer: Klipper would not start with it": "{name} non è un comando della tua stampante: Klipper non partirebbe",
  "{name} is not a valid macro name": "{name} non è un nome di macro valido",
  "{n} of {total}": "{n} di {total}",

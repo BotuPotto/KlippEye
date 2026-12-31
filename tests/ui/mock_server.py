@@ -392,7 +392,7 @@ def status_for(keys, fields=None):
             st[k] = {"progress": 0.42 if p else 0, "message": None}
         elif k == "toolhead":
             t = S["tune"]
-            st[k] = {"axis_minimum": S["axis"][0], "axis_maximum": S["axis"][1], "position": [120.5, 80.2, S["toolhead_z"], 0], "homed_axes": S["homed"], "max_velocity": t["vel"], "max_accel": t["accel"], "square_corner_velocity": t["scv"]}
+            st[k] = {"axis_minimum": S["axis"][0], "axis_maximum": S["axis"][1], "position": [120.5, 80.2, S["toolhead_z"], 0], "estimated_print_time": 5000.0, "homed_axes": S["homed"], "max_velocity": t["vel"], "max_accel": t["accel"], "square_corner_velocity": t["scv"]}
             if S["old_limits"]:
                 st[k]["max_accel_to_decel"] = t.get("a2d", 1500.0)
             else:
@@ -761,6 +761,8 @@ def gcode_script():
     for line in script.upper().splitlines():   # 1.209.0: the pause at a layer
         name, _, rest = line.strip().partition(" ")
         args = dict(a.split("=", 1) for a in rest.split() if "=" in a)
+        if name.startswith("SET_PAUSE_"):
+            S["layer_pause"]["started"] = 3700.0   # estimated_print_time - total_duration, as the macro stores it
         if name == "SET_PAUSE_NEXT_LAYER":
             S["layer_pause"]["pause_next_layer"] = {"enable": args.get("ENABLE", "1") != "0", "call": "PAUSE"}
         elif name == "SET_PAUSE_AT_LAYER":

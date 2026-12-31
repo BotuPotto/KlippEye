@@ -153,7 +153,10 @@ def _refused(work):
         work()
         return ""
     except _mb.printer_macros.MacroError as _e:
-        return str(_e)
+        _text = str(_e)
+        for _k, _v in _e.values.items():
+            _text = _text.replace("{%s}" % _k, str(_v))
+        return _text
 
 
 _got = _refused(lambda: _lp.set_macro(_lpname, _lptext))
@@ -163,10 +166,16 @@ _got = _refused(lambda: _lp.set_macro(_lpname, _lptext))
 check("... and saved again once Klipper knows all four", _got == "", _got)
 open(os.path.join(_lk, "config", "mine.cfg"), "w").write("[gcode_macro set_print_stats_info]\nrename_existing: _MINE\ngcode:\n  _MINE {rawparams}\n")
 _got = _refused(lambda: _lp.set_macro(_lpname, _lptext))
-check("... never over a [gcode_macro SET_PRINT_STATS_INFO] of the person's own", "already exists" in _got, _got)
+check("... never over a [gcode_macro SET_PRINT_STATS_INFO] of the person's own", "SET_PRINT_STATS_INFO" in _got, _got)
+check("1.212.0: ... and the words say which file it is in and what to do, not to choose another name", "mine.cfg" in _got and "remove" in _got and "another name" not in _got, _got)
 os.remove(os.path.join(_lk, "config", "mine.cfg"))
 _got = _refused(lambda: _lp.set_macro("M117", "[gcode_macro M117]\ngcode:\n  G28\n"))
 check("... a plain section named like a command of Klipper is still refused", "already exists" in _got, _got)
+_old = _mb.printer_macros.PrinterMacros(tmp(), lambda: os.path.join(_lk, "config"), lambda: ["G28", "M117"])
+_got = _refused(lambda: _old.set_macro(_lpname, _lptext))
+check("... on a Klipper without SET_PRINT_STATS_INFO nothing is written: it would not start", "not a command of your printer" in _got and "SET_PRINT_STATS_INFO" in _got and _old.macros == {}, _got)
+_got = _refused(lambda: _old.set_macro("M600", "[gcode_macro M600]\nrename_existing: M600_BASE\ngcode:\n  M600_BASE\n"))
+check("... a G or M code, which Klipper does not list, can still be wrapped", _got == "", _got)
 _pp.forget()
 fake.state["roots"] = None
 fake.state["commands"] = None

@@ -139,7 +139,8 @@ async function fetchFileMetadata(filename) {
 const PRINT_STATUS_QUERY =
   "print_stats=state,filename,print_duration,total_duration,filament_used,info&virtual_sdcard=progress,file_position,is_active&display_status=progress,message" +
   "&gcode_move=speed_factor,extrude_factor,speed,gcode_position&motion_report=live_velocity,live_extruder_velocity&exclude_object=objects,excluded_objects,current_object" +
-  "&gcode_macro%20SET_PRINT_STATS_INFO"; // 1.209.0: what was asked of the pause at a layer (Klipper answers {} without it)
+  "&gcode_macro%20SET_PRINT_STATS_INFO" + // 1.209.0: what was asked of the pause at a layer (Klipper answers {} without it)
+  "&toolhead=estimated_print_time"; // 1.212.0: with total_duration, when this print started, as that macro counts it
 
 /** Raw print_stats / virtual_sdcard / display_status / file metadata, or null. */
 async function fetchPrintObjects() {
@@ -164,6 +165,7 @@ async function fetchPrintObjects() {
       motion: status.motion_report || {},
       exclude: status.exclude_object || null,
       layerMacro: status["gcode_macro SET_PRINT_STATS_INFO"],
+      clock: (status.toolhead || {}).estimated_print_time,
       meta: stats.filename ? await fetchFileMetadata(stats.filename) : null,
     };
   } catch (e) {
@@ -225,10 +227,12 @@ function excludeObjects(exclude) {
     }));
 }
 
-/** 1.209.0: what the variables of the macro around SET_PRINT_STATS_INFO ask; another shape counts as nothing asked. */
-function layerPauseOf(macro) {
+/** 1.209.0: what the variables of the macro around SET_PRINT_STATS_INFO ask; another shape counts as nothing asked.
+ * 1.212.0: nor does what another print left asked (the macro's own rule, on two times of one answer). */
+function layerPauseOf(macro, clock, duration = 0) {
   if (!macro || !Object.keys(macro).length) return null;
   const at = macro.pause_at_layer;
+  if (typeof macro.started === "number" && typeof clock === "number" && Math.abs(clock - duration - macro.started) > 5 + 0.02 * duration) return { next: false, at: null };
   return {
     next: Boolean(macro.pause_next_layer) && macro.pause_next_layer.enable === true,
     at: at && at.enable === true && Number.isInteger(at.layer) && at.layer > 0 ? at.layer : null,
@@ -256,7 +260,7 @@ function usePrintStatus(capabilities) {
       }
     };
     const applyPrintObjects = (data) => {
-      const { stats, sdcard, display, meta, move = {}, motion = {}, exclude, layerMacro } = data;
+      const { stats, sdcard, display, meta, move = {}, motion = {}, exclude, layerMacro, clock } = data;
       const info = stats.info || {};
       const state = stats.state || "standby";
       const filename = stats.filename || sdcard.file_path || "";
@@ -300,7 +304,7 @@ function usePrintStatus(capabilities) {
           : null,
         height: position ? { now: position[2], total: meta && meta.object_height ? meta.object_height : null } : null,
         objects: excludeObjects(exclude),
-        layerPause: layerPauseOf(layerMacro),
+        layerPause: layerPauseOf(layerMacro, clock, stats.total_duration),
         layerNow: number(info.current_layer),
         layerTotal: number(info.total_layer) || null,
         tellsLayers: number(info.current_layer) !== null || number(info.total_layer) !== null,

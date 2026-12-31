@@ -215,6 +215,22 @@ with sync_playwright() as p:
     ok("... 1280x720 with a pause set: Cancel print above the console bar, the buttons on one line, the progress bar's row no taller", r["cancel"] <= r["dock"] and r["rows"] == 1 and r["bar"] <= 28 and r["progress"] >= 120, r)
     P.ctx.close()
 
+    # 1.212.0: what another print left asked is not said (the mock's print started at 5000 - 1300 = 3700 s)
+    both = {"pause_next_layer": {"enable": True}, "pause_at_layer": {"enable": True, "layer": 12}}
+    for started, kept in ((100.0, False), (3660.0, False), (3720.0, True)):
+        P = fresh(b, layer_macros=True, layer_pause=dict(both, started=started))
+        button = P.pg.locator("[data-layer-pause-open]:visible")
+        P.pg.locator("[data-layer-pause-open]").click()
+        P.settle(400)
+        dlg = P.pg.locator("[data-layer-pause]")
+        wait_until(lambda: "Ora al layer 42 di 100" in dlg.inner_text())
+        off, nxt = P.pg.locator("[data-layer-off]").count(), P.pg.locator("[data-layer-next]").is_disabled()
+        if started == 100.0:
+            ok("1.212.0: a pause another print left asked is not on the card, and «Al prossimo layer» can be pressed", button.inner_text() == "Pausa a un layer" and off == 0 and not nxt, [button.inner_text(), off, nxt])
+        else:
+            ok("... the macro's own rule (5 s plus 2 %%): started %d is %s print" % (started, "this" if kept else "another"), (button.inner_text() == "Pausa al prossimo layer") == kept and (off == 1) == kept and nxt == kept, [button.inner_text(), off, nxt])
+        P.ctx.close()
+
     P = fresh(b, layer_macros=True, print_info={"current_layer": None, "total_layer": None})
     P.pg.locator("[data-layer-pause-open]").click()
     P.settle(400)

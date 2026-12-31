@@ -2937,6 +2937,7 @@
  "{name} already exists in your configuration: choose another name": "{name} はすでに設定にあります。別の名前を選んでください",
  "{name} is a macro of yours: Klipper would not start with it. Add a line with {action_respond_info(\"Filament change\")} to it and use «A line in the console»": "{name} はあなたのマクロです。これだと Klipper が起動しなくなります。{action_respond_info(\"Filament change\")} の行を追加して「コンソールに1行」を使ってください",
  "{name} is announced as a filament change: it cannot also be created here": "{name} はフィラメント交換として通知されます。ここで同時に作成することはできません",
+  "{name} is already in {file}: include that file in printer.cfg if it is not included yet, or remove the section": "{name} はすでに {file} にあります。まだ読み込まれていなければ printer.cfg でそのファイルを include するか、このセクションを削除してください",
  "{name} is not a command of your printer: Klipper would not start with it": "{name} はプリンターのコマンドではありません。これだと Klipper が起動しなくなります",
  "{name} is not a valid macro name": "{name} は有効なマクロ名ではありません",
  "{n} of {total}": "{total} 件中 {n} 件目",

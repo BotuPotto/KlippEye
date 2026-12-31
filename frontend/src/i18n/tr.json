@@ -2937,6 +2937,7 @@
  "{name} already exists in your configuration: choose another name": "{name} yapılandırmanda zaten var: başka bir ad seç",
  "{name} is a macro of yours: Klipper would not start with it. Add a line with {action_respond_info(\"Filament change\")} to it and use «A line in the console»": "{name} senin bir makron: Klipper onunla başlamazdı. Ona bir {action_respond_info(\"Filament change\")} satırı ekle ve «Konsolda bir satır»ı kullan",
  "{name} is announced as a filament change: it cannot also be created here": "{name} filament değişimi olarak duyuruluyor: burada ayrıca oluşturulamaz",
+  "{name} is already in {file}: include that file in printer.cfg if it is not included yet, or remove the section": "{name} zaten {file} dosyasında: dosya henüz dahil değilse printer.cfg'ye dahil et ya da bölümü kaldır",
  "{name} is not a command of your printer: Klipper would not start with it": "{name} yazıcının bir komutu değil: Klipper onunla başlamazdı",
  "{name} is not a valid macro name": "{name} geçerli bir makro adı değil",
  "{n} of {total}": "{total} içinden {n}",

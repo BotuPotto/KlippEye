@@ -2090,6 +2090,7 @@ MACRO_MESSAGES = (  # what printer_macros.py may answer, for the dictionaries (b
     btn("{name} is not a valid macro name"), btn("the macro must be called {name}"),
     btn("{name} is announced as a filament change: it cannot also be created here"), btn("too many macros"),
     btn("{name} already exists in your configuration: choose another name"),
+    btn("{name} is already in {file}: include that file in printer.cfg if it is not included yet, or remove the section"),
     btn("{name} is not a command of your printer: Klipper would not start with it"),
     btn("{name} is a macro of yours: Klipper would not start with it. Add a line with {action_respond_info(\"Filament change\")} to it and use «A line in the console»"),
     btn("Klipper does not answer: it must be running to check the macros"),
