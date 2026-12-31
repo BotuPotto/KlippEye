@@ -216,7 +216,7 @@ const SETTINGS_WORDS = () => ({
   functions: tx("lights, LED, filament sensor, fans, chamber, heaters, power, buzzer"),
   macros: tx("macros, buttons, G-code, groups, start, end"),
   motion: tx("jog, move, steps, speed, home, Z offset, baby step, probe"),
-  materials: tx("filament, PLA, PETG, temperature, nozzle, bed, spool, Spoolman"),
+  materials: tx("filament, PLA, PETG, temperature, nozzle, bed, spool, Spoolman, chamber, G-code"),
   camera: tx("webcam, stream, picture, timelapse, rotate, flip"),
   ai: tx("AI, spaghetti, failure, detection, key, Gemini, Groq, local model, pause by itself"),
   notifications: tx("notifications, ntfy, phone, alerts, end of print") + ", Telegram, Discord, e-mail, email, Pushover, Gotify",

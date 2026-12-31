@@ -575,8 +575,17 @@ printer and moves it for several minutes. It is off during a print and while ano
 
 ### Materials
 
-The materials offered in the temperature window: a tap sets nozzle and bed together. They are yours to change, add and
-remove. With Spoolman, the spool in use is offered first, with the temperatures of its filament.
+The materials offered in the temperature window. They are yours to change, add and remove. A tap on one sends, in this
+order, the nozzle's and the bed's temperature, the chamber's and the material's own G-code.
+
+- **Chamber**: a temperature up to 120°, shown when the printer has a chamber heater, which is a `heater_generic` with
+  *chamber* or *enclosure* in its name. 0 switches the heater off, so a PLA left at 0 turns a warm chamber off. A
+  `temperature_fan` does not count: put its command in the G-code.
+- **G-code**: the button on each material opens the editor, for a fan speed, pressure advance or anything else, up to
+  2000 characters. It runs after the temperatures, also during a print.
+
+In the window each material shows its chamber temperature, when over 0, and *G-code* if it has one. With Spoolman, the
+spool in use is offered first, with the temperatures of its filament; it sets nozzle and bed only.
 
 ### Camera
 

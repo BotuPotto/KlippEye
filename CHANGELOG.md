@@ -1,5 +1,20 @@
 # Changelog
 
+## 1.212.0
+
+- **Materials set the chamber too, and run your G-code.** In **Settings → Materials** each material has a chamber
+  temperature, shown when the printer has a chamber heater, and a **G-code** button for a few lines of your own, such as a
+  fan speed or pressure advance. One tap in the temperature window sends nozzle, bed, chamber and then the G-code. A
+  chamber at 0 switches the heater off, as a bed at 0 does. The spool in use still sets nozzle and bed only.
+- A page left open on one device no longer undoes what you just changed in a material on another one, as long as every
+  material has a name of its own and none was added, removed or renamed in between.
+- The print card no longer says «Pause at layer 12» for a pause asked in a print you cancelled. Klipper drops that pause
+  at the first layer, so layer 12 was printed without stopping. Now the card says nothing is set and you can set it again.
+- **Create the macros** for **Pause at a layer** now refuses, and says why, on a Klipper without `SET_PRINT_STATS_INFO`.
+  Before, it wrote a configuration Klipper would not start with. If a file in your configuration folder already has that
+  section, it names the file.
+- **Back to the defaults** no longer runs off the edge of a narrow phone in the longer languages.
+
 ## 1.211.1
 
 - The light button could stay on after the light had gone off, and a tap on it said «The light did not respond». It happened

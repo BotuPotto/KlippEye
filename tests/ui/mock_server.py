@@ -74,6 +74,7 @@ def default_state():
         "timelapse_files": {"timelapse_Benchy_20261103_2210.mp4": NOW - 3600, "timelapse_Benchy_20261103_2210.jpg": NOW - 3600, "timelapse_Vase_20261101_1010.mp4": NOW - 200000},
         "queue_on": False, "queue_fail": False, "queue": [], "queue_state": "ready", "queue_log": [], "queue_ids": 0, "queue_automatic": False,   # 1.44: Moonraker's [job_queue] (queue_on False: 404)
         "extra_temps": False, "extra_temp_values": default_extra_temps(),
+        "chamber": "",              # 1.212.0: the name of a [heater_generic] for the chamber ("": none)
         "history": history, "history_totals": default_history_totals(history), "history_log": [], "history_mode": "ok",  # ok | missing (no [history]: 404)
         "printing": False, "paused": False,
         "schedule": [], "schedule_log": [],   # 1.70: scheduled prints
@@ -391,7 +392,7 @@ def status_for(keys, fields=None):
             st[k] = {"progress": 0.42 if p else 0, "message": None}
         elif k == "toolhead":
             t = S["tune"]
-            st[k] = {"axis_minimum": S["axis"][0], "axis_maximum": S["axis"][1], "position": [120.5, 80.2, S["toolhead_z"], 0], "homed_axes": S["homed"], "max_velocity": t["vel"], "max_accel": t["accel"], "square_corner_velocity": t["scv"]}
+            st[k] = {"axis_minimum": S["axis"][0], "axis_maximum": S["axis"][1], "position": [120.5, 80.2, S["toolhead_z"], 0], "estimated_print_time": 5000.0, "homed_axes": S["homed"], "max_velocity": t["vel"], "max_accel": t["accel"], "square_corner_velocity": t["scv"]}
             if S["old_limits"]:
                 st[k]["max_accel_to_decel"] = t.get("a2d", 1500.0)
             else:
@@ -632,7 +633,7 @@ def notify_test():
     return jsonify(ok=True, results=results)
 @app.route("/printer/objects/list")
 def obj_list():
-    return jsonify(result={"objects": OBJECTS + [name for name in S["tmc"] if name.startswith("tmc")] + (["neopixel STRIP", "output_pin caselight", "output_pin beeper"] if S.get("extra_lights") else []) + (["output_pin chamber_heater_relay", "output_pin psu_enabled", "pca9632 status"] if S.get("odd_pins") else []) + (EXTRA_TEMPS if S.get("extra_temps") else []) + (MORE_FANS if S["more_fans"] else []) + (list(SPACED_TEMPS) if S["spaced_temps"] else [])
+    return jsonify(result={"objects": OBJECTS + [name for name in S["tmc"] if name.startswith("tmc")] + (["neopixel STRIP", "output_pin caselight", "output_pin beeper"] if S.get("extra_lights") else []) + (["output_pin chamber_heater_relay", "output_pin psu_enabled", "pca9632 status"] if S.get("odd_pins") else []) + (EXTRA_TEMPS if S.get("extra_temps") else []) + (["heater_generic " + S["chamber"]] if S["chamber"] else []) + (MORE_FANS if S["more_fans"] else []) + (list(SPACED_TEMPS) if S["spaced_temps"] else [])
                            + (["output_pin relay", "output_pin _secret", "filament_switch_sensor runout", "filament_motion_sensor encoder"] if S.get("extra_devices") else [])
                            + (["gcode_macro TIMELAPSE_TAKE_FRAME"] if S.get("timelapse_on") and S.get("timelapse_macro") else [])
                            + (["AFC", "AFC_BoxTurtle Turtle_1", "AFC_hub Turtle_1"] + [("AFC_lane " if n == "lane4" else "AFC_stepper ") + n for n in (S.get("afc_lanes") or {})] if S.get("afc") else [])
@@ -760,6 +761,8 @@ def gcode_script():
     for line in script.upper().splitlines():   # 1.209.0: the pause at a layer
         name, _, rest = line.strip().partition(" ")
         args = dict(a.split("=", 1) for a in rest.split() if "=" in a)
+        if name.startswith("SET_PAUSE_"):
+            S["layer_pause"]["started"] = 3700.0   # estimated_print_time - total_duration, as the macro stores it
         if name == "SET_PAUSE_NEXT_LAYER":
             S["layer_pause"]["pause_next_layer"] = {"enable": args.get("ENABLE", "1") != "0", "call": "PAUSE"}
         elif name == "SET_PAUSE_AT_LAYER":

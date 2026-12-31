@@ -32,6 +32,7 @@ const UNKNOWN_CAPABILITIES = {
   twistSamples: 3,
   probe: true,
   heaterBed: true,
+  chamberHeater: null, // 1.212.0: unknown is none: no command goes to a heater not seen
   bedMesh: true,
   zOffsetApply: "Z_OFFSET_APPLY_PROBE",
   axisLimits: DEFAULT_AXIS_LIMITS,
@@ -72,7 +73,8 @@ function gcodeName(kind, name) {
  *   lights:  [{ object: "neopixel LUCI", kind, name, effects: ["led_effect IDLE", ...], dim, color, white }]: the outputs that
  *            may drive a light, each with the klipper-led_effect effects drawn on it (an effect running = the light is on),
  *            whether its brightness can be set (a PWM pin, any LED) and its colour (LEDs; `white`: a white channel);
- *   sensors: the filament sensors ("filament_switch_sensor runout", "filament_motion_sensor ...").
+ *   sensors: the filament sensors ("filament_switch_sensor runout", "filament_motion_sensor ...");
+ *   chamberHeater: the first [heater_generic] named «chamber» or «enclosure», or null (1.212.0).
  */
 function deriveParts(configfile, commands, objects) {
   const settings = configfile.settings || {};
@@ -97,7 +99,8 @@ function deriveParts(configfile, commands, objects) {
       return { object, kind, name, effects, dim: isPin ? section.pwm === true || String(section.pwm).toLowerCase() === "true" : true, color: !isPin, white };
     });
   const sensors = objects.filter((object) => object.startsWith("filament_switch_sensor ") || object.startsWith("filament_motion_sensor "));
-  return { macros, commands, lights, sensors };
+  const chamberHeater = objects.find((object) => /^heater_generic .*(chamber|enclosure)/i.test(object)) || null;
+  return { macros, commands, lights, sensors, chamberHeater };
 }
 
 /** "bed" or "toolhead": which part Z moves, from Klipper's configuration. */

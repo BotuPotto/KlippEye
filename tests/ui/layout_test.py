@@ -204,6 +204,11 @@ with sync_playwright() as p:
     search.fill("tema scuro")
     P.settle(300)
     ok("... by words a person would use (theme, dark: Appearance)", [e.get_attribute("data-found") for e in P.pg.locator("[data-found]").all()] == ["appearance"])
+    for words in ("camera di stampa", "g-code"):
+        search.fill(words)
+        P.settle(300)
+        found = [e.get_attribute("data-found") for e in P.pg.locator("[data-found]").all()]
+        ok("1.212.0: the search finds Materials by «%s»" % words, "materials" in found, found)
     search.fill("velocita")
     P.settle(300)
     ok("... without accents too", "motion" in [e.get_attribute("data-found") for e in P.pg.locator("[data-found]").all()])

@@ -588,8 +588,17 @@ mentre un'altra misura è in corso.
 
 ### Materiali
 
-I materiali offerti nella finestra della temperatura: un tocco imposta ugello e piatto insieme. Li cambi, li aggiungi e li
-togli come vuoi. Con Spoolman la bobina in uso viene proposta per prima, con le temperature del suo filamento.
+I materiali offerti nella finestra della temperatura. Li cambi, li aggiungi e li togli come vuoi. Un tocco su uno manda,
+in quest'ordine, la temperatura di ugello e piatto, quella della camera di stampa e il G-code del materiale.
+
+- **Camera di stampa**: una temperatura fino a 120°, che compare quando la stampante ha un riscaldatore per la camera,
+  cioè un `heater_generic` con *chamber* o *enclosure* nel nome. 0 spegne il riscaldatore: un PLA lasciato a 0 spegne una
+  camera calda. Un `temperature_fan` non conta: il suo comando va nel G-code.
+- **G-code**: il pulsante di ogni materiale apre l'editor, per la velocità di una ventola, il pressure advance o altro,
+  fino a 2000 caratteri. Parte dopo le temperature, anche durante una stampa.
+
+Nella finestra ogni materiale mostra la temperatura della camera, se è sopra 0, e *G-code* se ne ha uno. Con Spoolman la
+bobina in uso viene proposta per prima, con le temperature del suo filamento; imposta solo ugello e piatto.
 
 ### Telecamera
 
