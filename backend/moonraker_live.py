@@ -24,12 +24,21 @@ import threading
 import time
 from urllib.parse import urlparse
 
+from printer_lights import LIGHT_KINDS
+
 # not kept live: configfile is large and changes only when Klipper restarts (it is read now and then anyway)
 NOT_LIVE = {"configfile"}
+# 1.211.1: nor the LED strips: klipper-led_effect changes their colours in the list Klipper already gave out, so Klipper sees
+# no change and sends none: the copy said «on» with the light off until the next subscription
+LED_OBJECTS = tuple(kind + " " for kind in LIGHT_KINDS if kind != "output_pin")
 MAX_OBJECTS = 300
 SILENCE_S = 12.0          # no message for this long: the connection is dead
 RETRY_S = (2, 5, 10, 30)  # waits before connecting again, growing while Moonraker is away
 RESUBSCRIBE_DELAY_S = 0.15
+
+
+def kept_live(name):
+    return name not in NOT_LIVE and not name.startswith(LED_OBJECTS)
 
 
 class WebSocketClosed(Exception):
@@ -163,7 +172,7 @@ class MoonrakerLive:
             self.ws.close()
 
     def want(self, names):
-        names = {name for name in names if name and name not in NOT_LIVE}
+        names = {name for name in names if name and kept_live(name)}
         with self.lock:
             new = names - self.wanted - self.subscribed  # 1.198.12: a name Klipper did not return is not asked again until the next subscription
             if not new or len(self.wanted) >= MAX_OBJECTS:
@@ -180,7 +189,7 @@ class MoonrakerLive:
         if not objects or not self.live():
             return None
         with self.lock:
-            if any(name in NOT_LIVE or name not in self.subscribed for name in objects):
+            if any(not kept_live(name) or name not in self.subscribed for name in objects):
                 return None
             out = {}
             for name, fields in objects.items():

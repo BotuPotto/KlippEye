@@ -1,5 +1,12 @@
 # Changelog
 
+## 1.211.1
+
+- The light button could stay on after the light had gone off, and a tap on it said «The light did not respond». It happened
+  with LED strips driven by `led_effect` effects, for example when Klipper switched the light off by itself after a while
+  without printing. KlippEye now asks Klipper for the colours of a LED strip every time. The state sent to Home Assistant had
+  the same fault and is right too.
+
 ## 1.211.0
 
 - **Several print files at once.** **Files** has **Select**: tap the files, then **Move to…** or **Delete** them

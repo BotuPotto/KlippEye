@@ -442,8 +442,8 @@ def status_for(keys, fields=None):
             st[k] = S["layer_pause"] if S["layer_macros"] else {}
         elif k == "gcode_macro VAR_LUCI":
             st[k] = {"stato_luci": S["light"]}
-        elif k == "neopixel LUCI":   # the effects draw on the strip: its own colour stays 0 (only an effect says it is on)
-            st[k] = {"color_data": [[0.0, 0.0, 0.0, 0.0]] * 3}
+        elif k == "neopixel LUCI":   # the effect writes its colours in the strip's own, as klipper-led_effect does
+            st[k] = {"color_data": [[1.0, 1.0, 1.0, 0.0] if S["light"] == 1 else [0.0] * 4] * 3}
         elif k == "led_effect IDLE":
             st[k] = {"enabled": S["light"] == 1, "frame_rate": 60.0}
         elif k == "mmu":   # 1.85: a multi-material unit (Happy Hare), when a test sets one
