@@ -4,6 +4,7 @@ Usage: temp_presets_test.py <html> <outdir> <port>"""
 import json
 import os
 import sys
+import time
 import urllib.request
 from playwright.sync_api import sync_playwright
 from lib import *
@@ -179,6 +180,29 @@ with sync_playwright() as p:
     P.goto("home", 1600)
     got = tap(P, "ABS")
     ok("... «heater_generic Heated Chamber»: Klipper's word, in its case", got and "SET_HEATER_TEMPERATURE HEATER=Chamber TARGET=55" in got[0], got)
+    P.close()
+
+    # the list changes on another device while the editor is open, and two rows share the edited one's name
+    mock.reset()
+    twins = [{"name": "PLA", "hotend": 210, "bed": 60}, {"name": "New", "hotend": 250, "bed": 100}, {"name": "New", "hotend": 260, "bed": 100}]
+    store(twins)
+    P = Page(b, mock, 390, 844)
+    P.goto("home", 1600)
+    materials_page(P)
+    P.pg.locator('[data-material-gcode="2"]').click()
+    P.pg.wait_for_selector(".screen--editor .cm-content")
+    P.settle(500)
+    P.pg.locator(".screen--editor .cm-content").fill("G4 P9")
+    body = json.dumps({"namespace": "klippeye", "key": "settings", "value": {"materials": twins[1:], "_t": int(time.time() * 1000) + 60000}}).encode()
+    urllib.request.urlopen(urllib.request.Request(mock.base + DB, data=body, headers={"content-type": "application/json"}, method="POST")).read()
+    P.pg.evaluate("() => window.dispatchEvent(new Event('online'))")   # as coming back to the page: the settings are asked again
+    P.settle(1500)
+    before = saved()
+    P.pg.locator(".editor-save").first.click()
+    P.settle(1500)
+    shown = " ".join(P.pg.locator(".screen--editor").all_inner_texts())   # empty: it saved and closed
+    ok("... the edited row moved and its name is not the only one: said, and nothing changes",
+       "non è più nella lista" in shown and saved() == before and not any(m.get("gcode") for m in saved()), (saved(), shown[:200]))
     P.close()
 
     # 320 px, every language, with the widest font: the page and the chips

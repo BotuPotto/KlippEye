@@ -82,20 +82,24 @@ function MaterialsPage() {
   const set = (fn) => update((draft) => fn(draft.materials));
   const { chamberHeater } = usePrinterCapabilities();
   const editor = useFunctionEditor();
-  const editGcode = (index, name) =>
+  const editGcode = (index, name) => {
+    const opened = JSON.stringify(materials[index]);
     editor.open(name + " · G-code", materials[index].gcode, async (text) => {
       // a G-code cut at the limit could end in half a command: it is refused instead
       if (text.trim().length > MATERIAL_GCODE_MAX) throw new Error(tx("At most {count} characters", { count: MATERIAL_GCODE_MAX }));
       let found = false;
-      // the name too: another device may have moved the rows while the editor was open
+      // another device may have moved the rows while the editor was open: the only row of that name, or, when several
+      // have it, the one still unchanged in its place
       set((list) => {
-        const row = list[index] && list[index].name === name ? list[index] : list.find((one) => one.name === name);
+        const named = list.filter((one) => one.name === name);
+        const row = named.length === 1 ? named[0] : JSON.stringify(list[index]) === opened ? list[index] : null;
         if (!row) return;
         row.gcode = text;
         found = true;
       });
       if (!found) throw new Error(tx("This material is no longer in the list."));
     });
+  };
   const isDefault = JSON.stringify(materials) === JSON.stringify(MATERIAL_PRESETS);
   return h(
     React.Fragment,

@@ -464,8 +464,9 @@ function sanitizeSettings(raw) {
 
 const cloneJson = (value) => JSON.parse(JSON.stringify(value));
 
-// the same names in the same places on both sides: else a row could take another material's fields
-const sameRows = (base, mine, theirs) => mine.length === base.length && theirs.length === base.length && base.every((row, i) => row.name === mine[i].name && row.name === theirs[i].name);
+// every name its own and in the same place on both sides: else a row could take another material's fields
+const sameRows = (base, mine, theirs) =>
+  mine.length === base.length && theirs.length === base.length && new Set(base.map((row) => row.name)).size === base.length && base.every((row, i) => row.name === mine[i].name && row.name === theirs[i].name);
 
 /**
  * 1.145.0: `theirs` (the Raspberry's copy) with what changed here since `base` (the copy this page last saw) put on top.

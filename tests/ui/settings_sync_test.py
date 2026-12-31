@@ -71,6 +71,13 @@ with sync_playwright() as p:
     change(B, "d.materials.splice(0, 1); d.materials.push({ name: 'PX', hotend: 200, bed: 60 });")
     mats = stored()["materials"]
     ok("... a material never gets another's G-code when this page moved the rows", [m["name"] for m in mats][:2] == ["PETG", "ABS"] and mats[0]["gcode"] == "" and mats[-1]["name"] == "PX", mats[:2])
+    # ... two rows with one name: removed and added, the names look unchanged and fields would land on the other row
+    change(B, "d.materials.push({ name: 'New', hotend: 201, bed: 60 }, { name: 'New', hotend: 202, bed: 60 });")
+    change(A, "d.ai.autoPause = false;")
+    change(A, "d.materials[d.materials.length - 1].gcode = 'G4 P3';")
+    change(B, "d.materials.splice(d.materials.length - 2, 1); d.materials.push({ name: 'New', hotend: 200, bed: 60 });")
+    new = [(m["hotend"], m["gcode"]) for m in stored()["materials"] if m["name"] == "New"]
+    ok("... rows of one name are not merged by position: the new one gets no other's G-code", [h for h, _ in new] == [202, 200] and new[1][1] == "", new)
     ok("1.145.0: no page errors", not A.errors and not B.errors, (A.errors, B.errors))
     b.close()
 
