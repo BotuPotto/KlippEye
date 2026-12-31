@@ -1237,6 +1237,16 @@ if scenario("blackout"):
     finally:
         busy.kill()
     ok("1.198.13: an hour-old lock while another git runs: removed, and the file repaired", not os.path.exists(lock) and open(dash, "rb").read() == good[dash], r.stdout + r.stderr)
+    # git drops its lock while the script looks at it (Moonraker checks the repository at its start): here a stat that finds nothing
+    open(lock, "w").close()
+    odd = os.path.join(w.tmp, "nostat")
+    os.makedirs(odd)
+    with open(os.path.join(odd, "stat"), "w") as fh:
+        fh.write("#!/bin/sh\nexit 1\n")
+    os.chmod(os.path.join(odd, "stat"), 0o755)
+    r = w.run(["bash", os.path.join(w.repo, "scripts", "repair.sh")], env_extra={"PATH": odd + os.pathsep + w.env["PATH"]})
+    ok("1.212.1: a lock git drops while it is looked at is not «left by a power loss»: nothing is removed", r.returncode == 0 and "intact" in r.stdout and "Removed" not in r.stdout and os.path.exists(lock), r.stdout + r.stderr)
+    os.remove(lock)
     # 1.142.0: git's own copy damaged (an empty tree object): it says so instead of «intact»
     mini = os.path.join(w.root, "tree_damaged")
     shutil.rmtree(mini, ignore_errors=True)

@@ -38,19 +38,20 @@ command -v git >/dev/null 2>&1 || exit 0
 # An update (git) is working right now (or Moonraker is checking the repository, which takes a moment): wait up to 10 seconds.
 # An old lock left by a power loss is removed instead.
 LOCK="$REPO/.git/index.lock"
-# 1.142.0: a negative age (the Raspberry's clock is behind after a power cut, until the network gives the time) is an old
-# lock, not a young one.
-lock_busy() {
-  AGE=$(( $(date +%s) - $(stat -c %Y "$LOCK" 2>/dev/null || echo 0) ))
-  [ "$AGE" -ge 0 ] && [ "$AGE" -lt 120 ]  # 1.198.13: by age only, a git running elsewhere must not keep the repair away. shortcut: a git operation holding the lock over 120 s (slow card) has it removed, raise the limit if seen
-}
+# One look per turn tells both if the lock is there and its age: git can drop it between two looks, and a lock that is gone must
+# not be read as one from 1970 and removed (it could be the next one, just taken by an update).
+AGE=""
 for _ in $(seq 20); do
-  [ -e "$LOCK" ] || break
-  lock_busy || break
+  MADE="$(stat -c %Y "$LOCK" 2>/dev/null)" || { AGE=""; break; }
+  AGE=$(( $(date +%s) - MADE ))
+  # 1.142.0: a negative age (the Raspberry's clock is behind after a power cut, until the network gives the time) is an old
+  # lock, not a young one. 1.198.13: by age only, a git running elsewhere must not keep the repair away.
+  # shortcut: a git operation holding the lock over 120 s (slow card) has it removed, raise the limit if seen
+  [ "$AGE" -ge 0 ] && [ "$AGE" -lt 120 ] || break
   sleep 0.5
 done
-if [ -e "$LOCK" ]; then
-  if lock_busy; then
+if [ -n "$AGE" ]; then
+  if [ "$AGE" -ge 0 ] && [ "$AGE" -lt 120 ]; then
     [ "$QUIET" = 1 ] || echo "Git is working (lock ${AGE}s old): try again in a moment."
     exit 0
   fi
