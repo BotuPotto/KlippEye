@@ -77,7 +77,6 @@
  "A single photo of the camera, taken by the Raspberry itself: the AI monitor and the camera calibration use it. Leave it empty: KlippEye works it out from the address above (/webcam/?action=snapshot for crowsnest).": "摄像头的单张照片，由 Raspberry 自己拍摄：AI 监控和摄像头校准会用到它。留空：KlippEye 会根据上面的地址推算（crowsnest 为 /webcam/?action=snapshot）。",
  "A slowly moving glow of your colour behind glass cards": "你的颜色在玻璃卡片后缓缓流动的光晕",
  "A small image model that runs on the Raspberry, without internet: it rates how likely each picture shows a failed print.": "一个在 Raspberry 上运行、无需联网的小型图像模型：它评估每张图片显示打印失败的可能性。",
- "A tap on a material in the temperature window sets the nozzle and the bed together. The temperatures are a starting point: the ones on your spool's label come first.": "在温度窗口中点按一种材料，会同时设置喷嘴和热床。这些温度只是起点：以你料盘标签上的为准。",
  "A tap on the name in the top bar lists the printers: a tap on another one opens it, and the overview shows them all together. The list is the same on every device of this printer.": "点击顶部栏中的名称会列出打印机：点击另一台即可打开它，概览会把它们全部一起显示。这台打印机的每个设备上列表都相同。",
  "A topic has only letters, digits and _ - / . (no spaces, no + or #).": "主题只能包含字母、数字以及 _ - / .（不含空格，不含 + 或 #）。",
  "AI": "AI",
@@ -3472,5 +3471,9 @@
  "Not deleted: {names} ({reason})": "未删除：{names}（{reason}）",
  "Not moved: {names} ({reason})": "未移动：{names}（{reason}）",
  "Files deleted: {count}": "已删除文件：{count}",
- "Files moved to {folder}: {count}": "已移至 {folder} 的文件：{count}"
+ "Files moved to {folder}: {count}": "已移至 {folder} 的文件：{count}",
+ "A tap on a material in the temperature window sets the nozzle and the bed together, the chamber if the printer has a chamber heater (0 switches it off), and runs the material's G-code. The temperatures are a starting point: the ones on your spool's label come first.": "在温度窗口点按一种材料，会同时设置喷嘴和热床；打印机有腔体加热器时还会设置腔体（0 为关闭），然后运行该材料的 G-code。这些温度只是起点：以料盘标签上的为准。",
+ "Chamber and G-code": "腔体与 G-code",
+ "With a chamber heater, each material has a chamber temperature too: 0 switches the heater off. A material can also have a few lines of G-code, such as a fan speed or pressure advance. They run after the temperatures, also during a print. The spool in use sets nozzle and bed only.": "有腔体加热器时，每种材料还有一个腔体温度：0 表示关闭加热器。材料还可以带几行 G-code，例如风扇速度或压力提前。它们在温度设置之后运行，打印过程中也一样。正在使用的料盘只设置喷嘴和热床。",
+ "This material is no longer in the list.": "该材料已不在列表中。"
 }

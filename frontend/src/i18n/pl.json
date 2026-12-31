@@ -77,7 +77,6 @@
  "A single photo of the camera, taken by the Raspberry itself: the AI monitor and the camera calibration use it. Leave it empty: KlippEye works it out from the address above (/webcam/?action=snapshot for crowsnest).": "Pojedyncze zdjęcie z kamery, zrobione przez samo Raspberry: używają go monitor AI i kalibracja kamery. Zostaw puste: KlippEye wyznaczy je z adresu powyżej (/webcam/?action=snapshot dla crowsnest).",
  "A slowly moving glow of your colour behind glass cards": "Powoli przesuwająca się poświata Twojego koloru za szklanymi kartami",
  "A small image model that runs on the Raspberry, without internet: it rates how likely each picture shows a failed print.": "Mały model obrazu, który działa na Raspberry bez internetu: ocenia, na ile prawdopodobne jest, że zdjęcie pokazuje nieudany wydruk.",
- "A tap on a material in the temperature window sets the nozzle and the bed together. The temperatures are a starting point: the ones on your spool's label come first.": "Dotknięcie materiału w oknie temperatury ustawia dyszę i stół jednocześnie. Temperatury to punkt wyjścia: pierwszeństwo mają te z etykiety Twojej szpuli.",
  "A tap on the name in the top bar lists the printers: a tap on another one opens it, and the overview shows them all together. The list is the same on every device of this printer.": "Dotknięcie nazwy na górnym pasku wyświetla listę drukarek: dotknięcie innej ją otwiera, a przegląd pokazuje wszystkie razem. Lista jest taka sama na każdym urządzeniu tej drukarki.",
  "A topic has only letters, digits and _ - / . (no spaces, no + or #).": "Temat zawiera tylko litery, cyfry oraz _ - / . (bez spacji, bez + i #).",
  "AI": "AI",
@@ -3472,5 +3471,9 @@
  "Not deleted: {names} ({reason})": "Nie usunięto: {names} ({reason})",
  "Not moved: {names} ({reason})": "Nie przeniesiono: {names} ({reason})",
  "Files deleted: {count}": "Usunięte pliki: {count}",
- "Files moved to {folder}: {count}": "Pliki przeniesione do {folder}: {count}"
+ "Files moved to {folder}: {count}": "Pliki przeniesione do {folder}: {count}",
+ "A tap on a material in the temperature window sets the nozzle and the bed together, the chamber if the printer has a chamber heater (0 switches it off), and runs the material's G-code. The temperatures are a starting point: the ones on your spool's label come first.": "Dotknięcie materiału w oknie temperatury ustawia razem dyszę i stół, komorę, jeśli drukarka ma grzałkę komory (0 ją wyłącza), i wykonuje G-code materiału. Temperatury to punkt wyjścia: pierwszeństwo mają te z etykiety Twojej szpuli.",
+ "Chamber and G-code": "Komora i G-code",
+ "With a chamber heater, each material has a chamber temperature too: 0 switches the heater off. A material can also have a few lines of G-code, such as a fan speed or pressure advance. They run after the temperatures, also during a print. The spool in use sets nozzle and bed only.": "Gdy jest grzałka komory, każdy materiał ma też temperaturę komory: 0 wyłącza grzałkę. Materiał może mieć również kilka linii G-code, na przykład prędkość wentylatora lub pressure advance. Są wykonywane po temperaturach, także podczas druku. Używana szpula ustawia tylko dyszę i stół.",
+ "This material is no longer in the list.": "Tego materiału nie ma już na liście."
 }

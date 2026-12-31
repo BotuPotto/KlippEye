@@ -107,7 +107,7 @@ const rememberTemp = (kind, value) => {
 function useTemperatureDialog() {
   const [dialog, setDialog] = useState({ open: false, kind: "hotend", value: "" });
   const { settings } = useSettings();
-  const { heaterBed } = usePrinterCapabilities();
+  const { heaterBed, chamberHeater } = usePrinterCapabilities();
 
   /** Opens the dialog for "hotend" or "bed", pre-filled with the current target; when the heater is off, with the last value set here, else the first material's. */
   const edit = (kind, currentTarget) => {
@@ -123,11 +123,15 @@ function useTemperatureDialog() {
     runGcode(HEATERS[dialog.kind].gcode + target);
     close();
   };
-  /** 1.112: a material: the nozzle and the bed at once. */
+  /** 1.112: a material: the nozzle and the bed at once; 1.212.0: the chamber and its G-code too (a spool has neither). */
   const material = (preset) => {
     rememberTemp("hotend", preset.hotend);
     if (heaterBed) rememberTemp("bed", preset.bed);
-    runGcode(HEATERS.hotend.gcode + preset.hotend + (heaterBed ? "\n" + HEATERS.bed.gcode + preset.bed : ""));
+    const lines = [HEATERS.hotend.gcode + preset.hotend];
+    if (heaterBed) lines.push(HEATERS.bed.gcode + preset.bed);
+    if (chamberHeater && preset.chamber !== undefined) lines.push(tempTargetGcode(chamberHeater, preset.chamber));
+    if (preset.gcode) lines.push(preset.gcode);
+    runGcode(lines.join("\n"));
     close();
   };
   /** 1.112: this heater off. */
@@ -140,8 +144,10 @@ function useTemperatureDialog() {
 
 function TemperatureDialog({ dialog, onChange, onClose, onConfirm, onMaterial, onOff, onEditMaterials, maxTemp, onPid, pidLock }) {
   const { settings } = useSettings();
-  const { heaterBed } = usePrinterCapabilities();
+  const { heaterBed, chamberHeater } = usePrinterCapabilities();
   const pair = (hotend, bed) => formatNumber(hotend) + "°" + (heaterBed ? " / " + formatNumber(bed) + "°" : "");
+  const also = (preset) =>
+    (chamberHeater && preset.chamber > 0 ? " · " + tx("Chamber") + " " + formatNumber(preset.chamber) + "°" : "") + (preset.gcode ? " · G-code" : "");
   const pidSupported = usePidSupported(dialog.kind, dialog.open && Boolean(onPid)); // 1.169.0
   const materials = settings.materials || [];
   const spool = useActiveSpoolTemps(); // 1.113: the spool in use (Spoolman), when its filament has temperatures
@@ -217,7 +223,7 @@ function TemperatureDialog({ dialog, onChange, onClose, onConfirm, onMaterial, o
                 "button",
                 { key: preset.name + preset.hotend + preset.bed, type: "button", className: "oui-chip temp-preset", "data-temp-preset": preset.name, onClick: () => onMaterial(preset) },
                 h("span", { className: "temp-preset__name" }, preset.name),
-                h("span", { className: "temp-preset__values" }, pair(preset.hotend, preset.bed)),
+                h("span", { className: "temp-preset__values" }, pair(preset.hotend, preset.bed) + also(preset)),
               ),
             ),
             onOff && h("button", { type: "button", className: "oui-chip temp-preset temp-preset--off", "data-temp-preset": "off", onClick: onOff }, h(Icons.Power, { size: 14 }), txc("heater", "Off")),

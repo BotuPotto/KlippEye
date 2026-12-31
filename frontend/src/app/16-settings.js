@@ -111,18 +111,20 @@ const MACRO_GROUP_NAME_MAX = 40;
  * the printer's own list, changed in Settings → Materials (the common starting points; a spool's may differ a little).
  */
 const MATERIAL_PRESETS = [
-  { name: "PLA", hotend: 210, bed: 60 },
-  { name: "PETG", hotend: 240, bed: 80 },
-  { name: "ABS", hotend: 250, bed: 100 },
-  { name: "ASA", hotend: 255, bed: 100 },
-  { name: "TPU", hotend: 225, bed: 50 },
+  { name: "PLA", hotend: 210, bed: 60, chamber: 0, gcode: "" },
+  { name: "PETG", hotend: 240, bed: 80, chamber: 0, gcode: "" },
+  { name: "ABS", hotend: 250, bed: 100, chamber: 0, gcode: "" },
+  { name: "ASA", hotend: 255, bed: 100, chamber: 0, gcode: "" },
+  { name: "TPU", hotend: 225, bed: 50, chamber: 0, gcode: "" },
 ];
 const MATERIALS_MAX = 12;
 const MATERIAL_NAME_MAX = 16;
 const MATERIAL_HOTEND_MAX = 350;
 const MATERIAL_BED_MAX = 150;
+const MATERIAL_CHAMBER_MAX = 120;
+const MATERIAL_GCODE_MAX = 2000;
 
-/** The materials as saved: up to MATERIALS_MAX, each with a name and two temperatures (not an array: the usual ones). */
+/** The materials as saved: up to MATERIALS_MAX, each with a name, its temperatures and a G-code (not an array: the usual ones). */
 function cleanMaterials(given) {
   if (!Array.isArray(given)) return MATERIAL_PRESETS.map((one) => ({ ...one }));
   return given
@@ -132,6 +134,8 @@ function cleanMaterials(given) {
       name: one.name.trim().slice(0, MATERIAL_NAME_MAX),
       hotend: asNumber(one.hotend, 0, MATERIAL_HOTEND_MAX, 0),
       bed: asNumber(one.bed, 0, MATERIAL_BED_MAX, 0),
+      chamber: asNumber(one.chamber, 0, MATERIAL_CHAMBER_MAX, 0),
+      gcode: typeof one.gcode === "string" ? one.gcode.trim().slice(0, MATERIAL_GCODE_MAX) : "",
     }));
 }
 
@@ -460,16 +464,21 @@ function sanitizeSettings(raw) {
 
 const cloneJson = (value) => JSON.parse(JSON.stringify(value));
 
+// the same names in the same places on both sides: else a row could take another material's fields
+const sameRows = (base, mine, theirs) => mine.length === base.length && theirs.length === base.length && base.every((row, i) => row.name === mine[i].name && row.name === theirs[i].name);
+
 /**
  * 1.145.0: `theirs` (the Raspberry's copy) with what changed here since `base` (the copy this page last saw) put on top.
- * Objects are merged key by key; a list (the materials) or a value changed here wins as a whole.
+ * Objects are merged key by key; a list or a value changed here wins as a whole. 1.212.0: the materials are merged row by
+ * row while neither side added, removed or renamed one: a page that stayed open keeps a G-code written on another one.
  */
 function mergeSettings(base, mine, theirs) {
   if (!isPlainObject(mine) || !isPlainObject(theirs) || !isPlainObject(base)) return mine;
   const out = {};
   for (const key of new Set([...Object.keys(theirs), ...Object.keys(mine)])) {
     const changedHere = JSON.stringify(mine[key]) !== JSON.stringify(base[key]);
-    const value = changedHere ? (isPlainObject(mine[key]) && isPlainObject(theirs[key]) ? mergeSettings(base[key], mine[key], theirs[key]) : mine[key]) : theirs[key];
+    let value = changedHere ? (isPlainObject(mine[key]) && isPlainObject(theirs[key]) ? mergeSettings(base[key], mine[key], theirs[key]) : mine[key]) : theirs[key];
+    if (changedHere && key === "materials" && sameRows(base[key], mine[key], theirs[key])) value = mine[key].map((row, i) => mergeSettings(base[key][i], row, theirs[key][i]));
     if (value !== undefined) out[key] = value;
   }
   return out;

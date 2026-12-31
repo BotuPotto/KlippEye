@@ -374,6 +374,7 @@ const HELP = {
     title: tx("Materials"),
     sections: [
       { id: "what", title: tx("What they are for"), text: [tx("The materials offered in the temperature window: a tap sets the nozzle and the bed together. They are a starting point: the temperatures on the label of the spool come first.")] },
+      { id: "more", title: tx("Chamber and G-code"), text: [tx("With a chamber heater, each material has a chamber temperature too: 0 switches the heater off. A material can also have a few lines of G-code, such as a fan speed or pressure advance. They run after the temperatures, also during a print. The spool in use sets nozzle and bed only.")] },
       { id: "spoolman", title: "Spoolman", text: [tx("With Spoolman, the spool in use is offered first, with the temperatures of its filament.")] },
     ],
   },

@@ -61,6 +61,16 @@ with sync_playwright() as p:
     change(B, "d.ai.autoPause = true;")
     s = stored()
     ok("1.145.0: the next save of that page still keeps the phone's changes", s["printer"]["name"] == "FROM-PHONE" and s["ai"]["autoCancel"] is False and s["ai"]["autoPause"] is True, s["ai"])
+    # 1.212.0: the list is merged row by row: a page that stayed open keeps a G-code written on the other one
+    change(A, "d.materials[2].gcode = 'G4 P1'; d.materials[2].chamber = 55;")
+    change(B, "d.materials[2].bed = 95;")
+    row = stored()["materials"][2]
+    ok("1.212.0: an edit on a page that stayed open keeps the other one's G-code and chamber", (row["bed"], row.get("gcode"), row.get("chamber")) == (95, "G4 P1", 55), row)
+    # ... a row removed and another added there move the positions: nothing of one material may land on another
+    change(A, "d.materials[0].gcode = 'G4 P2';")
+    change(B, "d.materials.splice(0, 1); d.materials.push({ name: 'PX', hotend: 200, bed: 60 });")
+    mats = stored()["materials"]
+    ok("... a material never gets another's G-code when this page moved the rows", [m["name"] for m in mats][:2] == ["PETG", "ABS"] and mats[0]["gcode"] == "" and mats[-1]["name"] == "PX", mats[:2])
     ok("1.145.0: no page errors", not A.errors and not B.errors, (A.errors, B.errors))
     b.close()
 

@@ -77,7 +77,6 @@
  "A single photo of the camera, taken by the Raspberry itself: the AI monitor and the camera calibration use it. Leave it empty: KlippEye works it out from the address above (/webcam/?action=snapshot for crowsnest).": "Een enkele foto van de camera, gemaakt door de Raspberry zelf: de AI-monitor en de cameracalibratie gebruiken die. Laat leeg: KlippEye leidt het af uit het adres hierboven (/webcam/?action=snapshot voor crowsnest).",
  "A slowly moving glow of your colour behind glass cards": "Een langzaam bewegende gloed in jouw kleur achter glazen kaarten",
  "A small image model that runs on the Raspberry, without internet: it rates how likely each picture shows a failed print.": "Een klein beeldmodel dat zonder internet op de Raspberry draait: het schat hoe waarschijnlijk elk beeld een mislukte print toont.",
- "A tap on a material in the temperature window sets the nozzle and the bed together. The temperatures are a starting point: the ones on your spool's label come first.": "Een tik op een materiaal in het temperatuurvenster stelt nozzle en bed samen in. De temperaturen zijn een beginpunt: die op het label van je spoel gaan voor.",
  "A tap on the name in the top bar lists the printers: a tap on another one opens it, and the overview shows them all together. The list is the same on every device of this printer.": "Een tik op de naam in de bovenbalk toont de printers: een tik op een andere opent die, en het overzicht toont ze allemaal samen. De lijst is hetzelfde op elk apparaat van deze printer.",
  "A topic has only letters, digits and _ - / . (no spaces, no + or #).": "Een topic bevat alleen letters, cijfers en _ - / . (geen spaties, geen + of #).",
  "AI": "AI",
@@ -3472,5 +3471,9 @@
  "Not deleted: {names} ({reason})": "Niet verwijderd: {names} ({reason})",
  "Not moved: {names} ({reason})": "Niet verplaatst: {names} ({reason})",
  "Files deleted: {count}": "Verwijderde bestanden: {count}",
- "Files moved to {folder}: {count}": "Bestanden verplaatst naar {folder}: {count}"
+ "Files moved to {folder}: {count}": "Bestanden verplaatst naar {folder}: {count}",
+ "A tap on a material in the temperature window sets the nozzle and the bed together, the chamber if the printer has a chamber heater (0 switches it off), and runs the material's G-code. The temperatures are a starting point: the ones on your spool's label come first.": "Een tik op een materiaal in het temperatuurvenster stelt nozzle en bed samen in, de kamer als de printer een kamerverwarming heeft (0 zet die uit), en voert de G-code van het materiaal uit. De temperaturen zijn een beginpunt: die op het etiket van je spoel gaan voor.",
+ "Chamber and G-code": "Kamer en G-code",
+ "With a chamber heater, each material has a chamber temperature too: 0 switches the heater off. A material can also have a few lines of G-code, such as a fan speed or pressure advance. They run after the temperatures, also during a print. The spool in use sets nozzle and bed only.": "Met een kamerverwarming heeft elk materiaal ook een kamertemperatuur: 0 zet de verwarming uit. Een materiaal kan ook een paar regels G-code hebben, zoals een ventilatorsnelheid of pressure advance. Ze draaien na de temperaturen, ook tijdens een print. De spoel in gebruik stelt alleen nozzle en bed in.",
+ "This material is no longer in the list.": "Dit materiaal staat niet meer in de lijst."
 }

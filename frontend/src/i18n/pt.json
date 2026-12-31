@@ -77,7 +77,6 @@
  "A single photo of the camera, taken by the Raspberry itself: the AI monitor and the camera calibration use it. Leave it empty: KlippEye works it out from the address above (/webcam/?action=snapshot for crowsnest).": "Uma única foto da câmera, tirada pelo próprio Raspberry: o monitor de IA e a calibração da câmera a usam. Deixe vazio: o KlippEye a deduz do endereço acima (/webcam/?action=snapshot para o crowsnest).",
  "A slowly moving glow of your colour behind glass cards": "Um brilho da sua cor que se move devagar atrás de cards de vidro",
  "A small image model that runs on the Raspberry, without internet: it rates how likely each picture shows a failed print.": "Um pequeno modelo de imagens que roda no Raspberry, sem internet: ele avalia a probabilidade de cada foto mostrar uma impressão com falha.",
- "A tap on a material in the temperature window sets the nozzle and the bed together. The temperatures are a starting point: the ones on your spool's label come first.": "Um toque em um material na janela de temperatura define o bico e a mesa juntos. As temperaturas são um ponto de partida: valem antes as da etiqueta do seu carretel.",
  "A tap on the name in the top bar lists the printers: a tap on another one opens it, and the overview shows them all together. The list is the same on every device of this printer.": "Um toque no nome na barra superior lista as impressoras: um toque em outra a abre, e a visão geral mostra todas juntas. A lista é a mesma em todos os dispositivos desta impressora.",
  "A topic has only letters, digits and _ - / . (no spaces, no + or #).": "Um tópico tem só letras, números e _ - / . (sem espaços, sem + nem #).",
  "AI": "IA",
@@ -3472,5 +3471,9 @@
  "Not deleted: {names} ({reason})": "Falha ao excluir: {names} ({reason})",
  "Not moved: {names} ({reason})": "Falha ao mover: {names} ({reason})",
  "Files deleted: {count}": "Arquivos excluídos: {count}",
- "Files moved to {folder}: {count}": "Arquivos movidos para {folder}: {count}"
+ "Files moved to {folder}: {count}": "Arquivos movidos para {folder}: {count}",
+ "A tap on a material in the temperature window sets the nozzle and the bed together, the chamber if the printer has a chamber heater (0 switches it off), and runs the material's G-code. The temperatures are a starting point: the ones on your spool's label come first.": "Um toque num material na janela de temperatura define o bico e a mesa em conjunto, a câmara se a impressora tiver um aquecedor de câmara (0 desliga-o), e executa o G-code do material. As temperaturas são um ponto de partida: as do rótulo do seu carretel têm prioridade.",
+ "Chamber and G-code": "Câmara e G-code",
+ "With a chamber heater, each material has a chamber temperature too: 0 switches the heater off. A material can also have a few lines of G-code, such as a fan speed or pressure advance. They run after the temperatures, also during a print. The spool in use sets nozzle and bed only.": "Com um aquecedor da câmara, cada material tem também uma temperatura de câmara: 0 desliga o aquecedor. Um material pode ainda ter algumas linhas de G-code, como a velocidade de um ventilador ou o pressure advance. São executadas depois das temperaturas, também durante uma impressão. O carretel em uso define apenas o bico e a mesa.",
+ "This material is no longer in the list.": "Este material já não está na lista."
 }

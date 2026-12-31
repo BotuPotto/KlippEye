@@ -1,5 +1,15 @@
 # Changelog
 
+## 1.212.0
+
+- **Materials set the chamber too, and run your G-code.** In **Settings → Materials** each material has a chamber
+  temperature, shown when the printer has a chamber heater, and a **G-code** button for a few lines of your own, such as a
+  fan speed or pressure advance. One tap in the temperature window sends nozzle, bed, chamber and then the G-code. A
+  chamber at 0 switches the heater off, as a bed at 0 does. The spool in use still sets nozzle and bed only.
+- A page left open on one device no longer undoes what you just changed in a material on another one, as long as no
+  material was added, removed or renamed in between.
+- **Back to the defaults** no longer runs off the edge of a narrow phone in the longer languages.
+
 ## 1.211.0
 
 - **Several print files at once.** **Files** has **Select**: tap the files, then **Move to…** or **Delete** them

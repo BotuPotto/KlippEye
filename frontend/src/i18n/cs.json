@@ -77,7 +77,6 @@
  "A single photo of the camera, taken by the Raspberry itself: the AI monitor and the camera calibration use it. Leave it empty: KlippEye works it out from the address above (/webcam/?action=snapshot for crowsnest).": "Jedna fotka z kamery, kterou pořizuje samo Raspberry: používá ji AI monitor a kalibrace kamery. Nech prázdné: KlippEye ji odvodí z adresy výše (/webcam/?action=snapshot pro crowsnest).",
  "A slowly moving glow of your colour behind glass cards": "Pomalu se pohybující záře tvé barvy za skleněnými kartami",
  "A small image model that runs on the Raspberry, without internet: it rates how likely each picture shows a failed print.": "Malý obrazový model, který běží na Raspberry bez internetu: hodnotí, jak pravděpodobně každý obrázek ukazuje nepovedený tisk.",
- "A tap on a material in the temperature window sets the nozzle and the bed together. The temperatures are a starting point: the ones on your spool's label come first.": "Klepnutí na materiál v okně teploty nastaví trysku i stůl najednou. Teploty jsou jen výchozí bod: ty z etikety tvé cívky mají přednost.",
  "A tap on the name in the top bar lists the printers: a tap on another one opens it, and the overview shows them all together. The list is the same on every device of this printer.": "Klepnutí na název v horní liště zobrazí tiskárny: klepnutím na jinou ji otevřeš a přehled je ukáže všechny dohromady. Seznam je stejný na každém zařízení této tiskárny.",
  "A topic has only letters, digits and _ - / . (no spaces, no + or #).": "Téma má jen písmena, číslice a _ - / . (žádné mezery, + ani #).",
  "AI": "AI",
@@ -3472,5 +3471,9 @@
  "Not deleted: {names} ({reason})": "Nesmazáno: {names} ({reason})",
  "Not moved: {names} ({reason})": "Nepřesunuto: {names} ({reason})",
  "Files deleted: {count}": "Smazané soubory: {count}",
- "Files moved to {folder}: {count}": "Soubory přesunuté do {folder}: {count}"
+ "Files moved to {folder}: {count}": "Soubory přesunuté do {folder}: {count}",
+ "A tap on a material in the temperature window sets the nozzle and the bed together, the chamber if the printer has a chamber heater (0 switches it off), and runs the material's G-code. The temperatures are a starting point: the ones on your spool's label come first.": "Klepnutí na materiál v okně teploty nastaví najednou trysku a podložku, komoru, pokud má tiskárna vyhřívání komory (0 ho vypne), a spustí G-code materiálu. Teploty jsou výchozí bod: přednost mají ty na štítku tvé cívky.",
+ "Chamber and G-code": "Komora a G-code",
+ "With a chamber heater, each material has a chamber temperature too: 0 switches the heater off. A material can also have a few lines of G-code, such as a fan speed or pressure advance. They run after the temperatures, also during a print. The spool in use sets nozzle and bed only.": "S vyhříváním komory má každý materiál i teplotu komory: 0 vyhřívání vypne. Materiál může mít také několik řádků G-code, například otáčky ventilátoru nebo pressure advance. Spustí se po teplotách, i během tisku. Používaná cívka nastaví jen trysku a podložku.",
+ "This material is no longer in the list.": "Tento materiál už v seznamu není."
 }

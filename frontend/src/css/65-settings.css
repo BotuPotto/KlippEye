@@ -518,15 +518,19 @@ html:not([data-mode="light"]) .look-choice__preview--paper > span:first-child { 
 .set-search__input::-webkit-search-cancel-button { filter: grayscale(1); }
 
 /* 1.113: Settings → Materials */
-.material-list { display: flex; flex-direction: column; gap: 8px; }
+.material-list { display: flex; flex-direction: column; gap: 16px; }
 .material-row { display: grid; grid-template-columns: minmax(0, 1fr) 76px 76px 40px; align-items: center; gap: 8px; }
 .material-row--head { font-size: 12px; color: var(--oui-text-3); }
 .material-row .oui-field { width: 100%; min-width: 0; box-sizing: border-box; }
 .material-row__temp { position: relative; display: block; }
 .material-row__temp > span { position: absolute; right: 10px; top: 50%; transform: translateY(-50%); color: var(--oui-text-3); pointer-events: none; }
 .material-row__temp .oui-field { padding-right: 22px; text-align: right; font-variant-numeric: tabular-nums; }
+.material-row__more { grid-column: 1 / -1; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; }
+.material-row__chamber { display: flex; flex: 1 1 130px; min-width: 0; align-items: center; gap: 8px; font-size: 13px; color: var(--oui-text-3); }
+.material-row__chamber .material-row__temp { flex: 0 0 76px; }
+.material-row__more > .oui-btn { margin-left: auto; }
 .material-actions { flex-wrap: wrap; gap: 8px; margin-top: 12px; }
-.material-actions .oui-btn { white-space: nowrap; flex: 0 0 auto; }
+.material-actions .oui-btn { white-space: normal; flex: 0 1 auto; max-width: 100%; }
 
 /* 1.113: the ZeroTier guide (Settings → Addresses) */
 .zt-guide { margin-top: 4px; border: 1px solid var(--oui-stroke); border-radius: var(--oui-r-tile); background: var(--oui-surface-2); }

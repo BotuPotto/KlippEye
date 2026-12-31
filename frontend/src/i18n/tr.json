@@ -77,7 +77,6 @@
  "A single photo of the camera, taken by the Raspberry itself: the AI monitor and the camera calibration use it. Leave it empty: KlippEye works it out from the address above (/webcam/?action=snapshot for crowsnest).": "Kameranın Raspberry'nin kendisinin çektiği tek bir fotoğrafı: AI monitörü ve kamera kalibrasyonu onu kullanır. Boş bırak: KlippEye yukarıdaki adresten kendisi bulur (crowsnest için /webcam/?action=snapshot).",
  "A slowly moving glow of your colour behind glass cards": "Cam kartların arkasında rengine göre yavaşça hareket eden bir parıltı",
  "A small image model that runs on the Raspberry, without internet: it rates how likely each picture shows a failed print.": "Raspberry üzerinde internetsiz çalışan küçük bir görüntü modeli: her görüntünün başarısız bir baskı gösterme olasılığını puanlar.",
- "A tap on a material in the temperature window sets the nozzle and the bed together. The temperatures are a starting point: the ones on your spool's label come first.": "Sıcaklık penceresinde bir malzemeye dokunmak nozulu ve tablayı birlikte ayarlar. Sıcaklıklar bir başlangıç noktasıdır: makaranın etiketindekiler önce gelir.",
  "A tap on the name in the top bar lists the printers: a tap on another one opens it, and the overview shows them all together. The list is the same on every device of this printer.": "Üst çubukta ada dokunmak yazıcıları listeler: başka birine dokunmak onu açar, genel bakış hepsini birlikte gösterir. Liste bu yazıcının her cihazında aynıdır.",
  "A topic has only letters, digits and _ - / . (no spaces, no + or #).": "Bir konu yalnızca harf, rakam ve _ - / . içerir (boşluk, + ya da # yok).",
  "AI": "AI",
@@ -3472,5 +3471,9 @@
  "Not deleted: {names} ({reason})": "Silinemedi: {names} ({reason})",
  "Not moved: {names} ({reason})": "Taşınamadı: {names} ({reason})",
  "Files deleted: {count}": "Silinen dosyalar: {count}",
- "Files moved to {folder}: {count}": "{folder} klasörüne taşınan dosyalar: {count}"
+ "Files moved to {folder}: {count}": "{folder} klasörüne taşınan dosyalar: {count}",
+ "A tap on a material in the temperature window sets the nozzle and the bed together, the chamber if the printer has a chamber heater (0 switches it off), and runs the material's G-code. The temperatures are a starting point: the ones on your spool's label come first.": "Sıcaklık penceresinde bir malzemeye dokunmak nozulu ve tablayı birlikte ayarlar, yazıcıda kabin ısıtıcısı varsa kabini de ayarlar (0 kapatır) ve malzemenin G-code'unu çalıştırır. Sıcaklıklar bir başlangıç noktasıdır: makaranızın etiketindekiler önceliklidir.",
+ "Chamber and G-code": "Kabin ve G-code",
+ "With a chamber heater, each material has a chamber temperature too: 0 switches the heater off. A material can also have a few lines of G-code, such as a fan speed or pressure advance. They run after the temperatures, also during a print. The spool in use sets nozzle and bed only.": "Kabin ısıtıcısı varsa her malzemenin bir kabin sıcaklığı da olur: 0 ısıtıcıyı kapatır. Bir malzemenin fan hızı veya pressure advance gibi birkaç satır G-code'u da olabilir. Bunlar sıcaklıklardan sonra, baskı sırasında da çalışır. Kullanımdaki makara yalnızca nozulu ve tablayı ayarlar.",
+ "This material is no longer in the list.": "Bu malzeme artık listede değil."
 }

@@ -77,7 +77,6 @@
  "A single photo of the camera, taken by the Raspberry itself: the AI monitor and the camera calibration use it. Leave it empty: KlippEye works it out from the address above (/webcam/?action=snapshot for crowsnest).": "Одиночне фото з камери, зроблене самим Raspberry: його використовують ШІ-монітор і калібрування камери. Залиште порожнім: KlippEye виведе його з адреси вище (/webcam/?action=snapshot для crowsnest).",
  "A slowly moving glow of your colour behind glass cards": "Повільне сяйво вашого кольору за скляними картками",
  "A small image model that runs on the Raspberry, without internet: it rates how likely each picture shows a failed print.": "Невелика модель для зображень, що працює на Raspberry без інтернету: вона оцінює, наскільки ймовірно, що на знімку невдалий друк.",
- "A tap on a material in the temperature window sets the nozzle and the bed together. The temperatures are a starting point: the ones on your spool's label come first.": "Дотик до матеріалу у вікні температури задає сопло й стіл разом. Температури — відправна точка: важливіші ті, що на етикетці вашої котушки.",
  "A tap on the name in the top bar lists the printers: a tap on another one opens it, and the overview shows them all together. The list is the same on every device of this printer.": "Натискання на назву у верхній панелі показує список принтерів: натискання на інший відкриває його, а огляд показує всі разом. Список однаковий на кожному пристрої цього принтера.",
  "A topic has only letters, digits and _ - / . (no spaces, no + or #).": "У темі лише літери, цифри та _ - / . (без пробілів, без + і #).",
  "AI": "ШІ",
@@ -3472,5 +3471,9 @@
  "Not deleted: {names} ({reason})": "Не видалено: {names} ({reason})",
  "Not moved: {names} ({reason})": "Не переміщено: {names} ({reason})",
  "Files deleted: {count}": "Видалено файлів: {count}",
- "Files moved to {folder}: {count}": "Переміщено файлів до {folder}: {count}"
+ "Files moved to {folder}: {count}": "Переміщено файлів до {folder}: {count}",
+ "A tap on a material in the temperature window sets the nozzle and the bed together, the chamber if the printer has a chamber heater (0 switches it off), and runs the material's G-code. The temperatures are a starting point: the ones on your spool's label come first.": "Дотик до матеріалу у вікні температури задає разом сопло та стіл, термокамеру, якщо принтер має її нагрівач (0 вимикає його), і виконує G-code матеріалу. Температури — це відправна точка: важливіші ті, що на етикетці вашої котушки.",
+ "Chamber and G-code": "Термокамера та G-code",
+ "With a chamber heater, each material has a chamber temperature too: 0 switches the heater off. A material can also have a few lines of G-code, such as a fan speed or pressure advance. They run after the temperatures, also during a print. The spool in use sets nozzle and bed only.": "Якщо є нагрівач термокамери, кожен матеріал має й температуру термокамери: 0 вимикає нагрівач. Матеріал також може мати кілька рядків G-code, наприклад швидкість вентилятора чи pressure advance. Вони виконуються після температур, також під час друку. Котушка, що використовується, задає лише сопло та стіл.",
+ "This material is no longer in the list.": "Цього матеріалу вже немає в списку."
 }

@@ -77,7 +77,6 @@
  "A single photo of the camera, taken by the Raspberry itself: the AI monitor and the camera calibration use it. Leave it empty: KlippEye works it out from the address above (/webcam/?action=snapshot for crowsnest).": "Одиночное фото с камеры, сделанное самим Raspberry: его используют ИИ-монитор и калибровка камеры. Оставьте пустым: KlippEye выведет его из адреса выше (/webcam/?action=snapshot для crowsnest).",
  "A slowly moving glow of your colour behind glass cards": "Медленно движущееся свечение вашего цвета за стеклянными карточками",
  "A small image model that runs on the Raspberry, without internet: it rates how likely each picture shows a failed print.": "Небольшая модель для изображений, которая работает на Raspberry без интернета: она оценивает, насколько вероятно, что на снимке неудачная печать.",
- "A tap on a material in the temperature window sets the nozzle and the bed together. The temperatures are a starting point: the ones on your spool's label come first.": "Нажатие на материал в окне температуры задаёт сопло и стол вместе. Температуры — отправная точка: важнее те, что на этикетке вашей катушки.",
  "A tap on the name in the top bar lists the printers: a tap on another one opens it, and the overview shows them all together. The list is the same on every device of this printer.": "Нажатие на имя в верхней панели показывает список принтеров: нажатие на другой открывает его, а обзор показывает все вместе. Список одинаков на каждом устройстве этого принтера.",
  "A topic has only letters, digits and _ - / . (no spaces, no + or #).": "В теме только буквы, цифры и _ - / . (без пробелов, без + и #).",
  "AI": "ИИ",
@@ -3472,5 +3471,9 @@
  "Not deleted: {names} ({reason})": "Не удалось удалить: {names} ({reason})",
  "Not moved: {names} ({reason})": "Не удалось переместить: {names} ({reason})",
  "Files deleted: {count}": "Удалено файлов: {count}",
- "Files moved to {folder}: {count}": "Перемещено файлов в {folder}: {count}"
+ "Files moved to {folder}: {count}": "Перемещено файлов в {folder}: {count}",
+ "A tap on a material in the temperature window sets the nozzle and the bed together, the chamber if the printer has a chamber heater (0 switches it off), and runs the material's G-code. The temperatures are a starting point: the ones on your spool's label come first.": "Касание материала в окне температуры задаёт сразу сопло и стол, термокамеру, если у принтера есть её нагреватель (0 выключает его), и выполняет G-code материала. Температуры — отправная точка: важнее те, что на этикетке вашей катушки.",
+ "Chamber and G-code": "Термокамера и G-code",
+ "With a chamber heater, each material has a chamber temperature too: 0 switches the heater off. A material can also have a few lines of G-code, such as a fan speed or pressure advance. They run after the temperatures, also during a print. The spool in use sets nozzle and bed only.": "Если есть нагреватель термокамеры, у каждого материала есть и температура термокамеры: 0 выключает нагреватель. У материала может быть и несколько строк G-code, например скорость вентилятора или pressure advance. Они выполняются после температур, в том числе во время печати. Используемая катушка задаёт только сопло и стол.",
+ "This material is no longer in the list.": "Этого материала больше нет в списке."
 }
