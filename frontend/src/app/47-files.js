@@ -7,8 +7,7 @@
    ========================================================================== */
 
 const GCODES_ROOT = "gcodes";
-const FILES_METADATA_LIMIT = 8; // metadata (and thumbnails) are fetched for the newest N files...
-const FILES_METADATA_LIMIT_WIDE = 24; // ...a wide screen shows far more tiles at once
+const FILES_READ_SINGLY = 8; // up to this many unread files of a folder are asked one by one, more with one request for the folder
 const FILES_SHOWN_STEP = 60; // 1.201.14: files (and videos) drawn at first, and added by "Show more": a thousand froze a phone
 
 /* ---------------------------------------------------------------------------
@@ -83,14 +82,11 @@ function formatFilamentWeight(meta) {
 }
 
 /**
- * G-code file list, refreshed every 8 s (or `pollMs`) while `active`. Metadata is fetched for
- * the newest `metadataLimit` files only (of `folder`, when one is given: "" is the root), and only once per file version.
+ * G-code file list, refreshed every `pollMs` while `active`. The metadata (figures and thumbnail) is read for the newest
+ * `limit` files (of `folder`, when one is given: "" is the root), and only once per file version.
  */
-function useFileList(active, metadataLimit = FILES_METADATA_LIMIT, pollMs = POLL_MS.files, folder = null) {
+function useFileList(active, limit, pollMs, folder = null) {
   const [state, setState] = useState({ files: [], loading: true, error: null });
-  // 1.40: sorting by print time, filament or last print needs every file's metadata (read a few at a time, once each)
-  const [allMeta, setAllMeta] = useState(false);
-  const limit = allMeta ? Infinity : metadataLimit;
   const [meta, setMeta] = useState({}); // path -> metadata
   const [thumbs, setThumbs] = useState({}); // path -> thumbnail URL
   const fetchedVersion = useRef({}); // path -> modified time already fetched
@@ -109,20 +105,39 @@ function useFileList(active, metadataLimit = FILES_METADATA_LIMIT, pollMs = POLL
       const pictured = found.filter(([, , thumbnail]) => thumbnail);
       if (pictured.length) setThumbs((previous) => ({ ...previous, ...Object.fromEntries(pictured.map(([path, , thumbnail]) => [path, thumbnail])) }));
     };
-    /** 1.201.14: every file's metadata: one request for each folder that holds an unread file (hundreds of files took a minute one by one). */
-    const readFolders = async (files) => {
-      const unread = new Map(files.filter((file) => fetchedVersion.current[file.path] !== file.modified).map((file) => [file.path, file.modified]));
-      const folders = new Set([...unread.keys()].map((path) => path.slice(0, path.lastIndexOf("/") + 1)));
-      for (const folder of folders) {
-        if (cancelled) break;
-        try {
-          const path = [GCODES_ROOT, folder.slice(0, -1)].filter(Boolean).join("/");
-          const result = (await fetchJson("/server/files/directory?path=" + encodeURIComponent(path) + "&extended=true")).result || {};
-          if (cancelled) break;
-          // a file Moonraker has not read yet has only these four: asked again at the next look
-          const read = (result.files || []).filter((entry) => Object.keys(entry).some((key) => !["filename", "modified", "size", "permissions"].includes(key)));
-          show(read.filter((entry) => unread.has(folder + entry.filename)).map((entry) => keep(folder + entry.filename, unread.get(folder + entry.filename), entry)));
-        } catch (e) {}
+    /** 1.201.14: the metadata of `files` not read yet: a few files are asked one by one, more with one request for their folder
+     * (hundreds of files took a minute one by one). A file Moonraker has not read yet is asked again at the next look. */
+    const readMetadata = async (files) => {
+      const unread = new Map(); // folder -> its unread files
+      for (const file of files) {
+        if (fetchedVersion.current[file.path] === file.modified) continue;
+        const dir = parentPath(file.path);
+        if (!unread.has(dir)) unread.set(dir, []);
+        unread.get(dir).push(file);
+      }
+      for (const [dir, waiting] of unread) {
+        if (waiting.length > FILES_READ_SINGLY) {
+          if (cancelled) return;
+          try {
+            const result = (await fetchJson("/server/files/directory?path=" + encodeURIComponent([GCODES_ROOT, dir].filter(Boolean).join("/")) + "&extended=true")).result || {};
+            if (cancelled) return;
+            // a file Moonraker has not read yet has only these four
+            const read = (result.files || []).filter((entry) => Object.keys(entry).some((key) => !["filename", "modified", "size", "permissions"].includes(key)));
+            const entries = new Map(read.map((entry) => [entry.filename, entry]));
+            show(waiting.filter((file) => entries.has(baseName(file.path))).map((file) => keep(file.path, file.modified, entries.get(baseName(file.path)))));
+          } catch (e) {}
+          continue;
+        }
+        for (const file of waiting) {
+          if (cancelled) return;
+          try {
+            const response = await fetchFresh("/server/files/metadata?filename=" + encodeURIComponent(file.path));
+            if (!response.ok) continue; // 404: not read yet
+            const result = (await response.json()).result || {};
+            if (cancelled) return;
+            show([keep(file.path, file.modified, result)]);
+          } catch (e) {}
+        }
       }
     };
 
@@ -133,19 +148,7 @@ function useFileList(active, metadataLimit = FILES_METADATA_LIMIT, pollMs = POLL
         files.sort((a, b) => (b.modified || 0) - (a.modified || 0));
         if (cancelled) return;
         setState({ files, loading: false, error: null });
-        if (limit === Infinity) await readFolders(files);
-        else
-          for (const file of (folder === null ? files : files.filter((one) => parentPath(one.path) === folder)).slice(0, limit)) {
-            if (cancelled) break;
-            if (fetchedVersion.current[file.path] === file.modified) continue;
-            try {
-              const response = await fetchFresh("/server/files/metadata?filename=" + encodeURIComponent(file.path));
-              if (!response.ok) continue; // Moonraker has not read the file yet (404): asked again at the next look
-              const result = (await response.json()).result || {};
-              if (cancelled) break;
-              show([keep(file.path, file.modified, result)]);
-            } catch (e) {}
-          }
+        await readMetadata((folder === null ? files : files.filter((file) => parentPath(file.path) === folder)).slice(0, limit));
       } catch (e) {
         if (!cancelled) setState((previous) => ({ ...previous, loading: false, error: e.message || tx("Error") }));
       }
@@ -161,8 +164,6 @@ function useFileList(active, metadataLimit = FILES_METADATA_LIMIT, pollMs = POLL
 
   return {
     ...state,
-    /** true: read the metadata of every file, not only of the newest ones. */
-    needAllMeta: setAllMeta,
     meta,
     thumbs,
     /** Reads the list again now. */
@@ -181,11 +182,11 @@ const GCODE_SORTS = [
   { id: "oldest", label: tx("Oldest first") },
   { id: "name", label: tx("Name A→Z") },
   { id: "name-desc", label: tx("Name Z→A") },
-  { id: "time", label: tx("Shortest print first"), meta: true },
-  { id: "time-desc", label: tx("Longest print first"), meta: true },
-  { id: "filament", label: tx("Most filament first"), meta: true },
+  { id: "time", label: tx("Shortest print first") },
+  { id: "time-desc", label: tx("Longest print first") },
+  { id: "filament", label: tx("Most filament first") },
   { id: "size", label: tx("Largest first") },
-  { id: "printed", label: tx("Last printed first"), meta: true },
+  { id: "printed", label: tx("Last printed first") },
 ];
 const gcodeViewStore = (() => {
   const saved = storage.getJson(GCODE_VIEW_KEY) || {};
@@ -333,7 +334,7 @@ function FileCard({ file, meta, thumbnail, onPrint, onMenu, onQueue, printing, q
           }
         : { onClick: onSelect, ...press }),
     },
-    h("div", { className: "file-card__preview" }, thumbnail ? h("img", { src: thumbnail, className: "file-thumb", alt: "", draggable: false }) : h(PrintPlaceholder)),
+    h("div", { className: "file-card__preview" }, thumbnail ? h("img", { loading: "lazy", src: thumbnail, className: "file-thumb", alt: "", draggable: false }) : h(PrintPlaceholder)),
     onPick && h("span", { className: "file-card__check", "aria-hidden": true }, picked && h(Icons.Check, { size: 18 })),
     !onPick && h(
       "button",
@@ -381,11 +382,6 @@ function FileCard({ file, meta, thumbnail, onPrint, onMenu, onQueue, printing, q
 function FilesCard({ list, manager, onPrint, onMenu, onQueue, printing, selectedPath, onSelect }) {
   const view = useGcodeView();
   const queue = useJobQueue();
-  const sort = GCODE_SORTS.find((one) => one.id === view.sort);
-  const needsMeta = Boolean(sort && sort.meta);
-  useEffect(() => {
-    if (list.needAllMeta) list.needAllMeta(needsMeta);
-  }, [needsMeta]);
   const files = orderedFiles(list, view);
   const [shown, setShown] = useState(FILES_SHOWN_STEP);
   useEffect(() => setShown(FILES_SHOWN_STEP), [view.sort, view.query, view.folder]);

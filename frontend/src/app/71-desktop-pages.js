@@ -312,7 +312,7 @@ function FileDetail({ file, list, fileActions, onPrint }) {
   const fileName = file.path.split("/").pop();
   const known = list.meta[file.path];
   const haveMeta = !!known && Object.keys(known).length > 0;
-  const [fetched, setFetched] = useState(null); // files beyond the newest ones have no metadata in the list yet
+  const [fetched, setFetched] = useState(null); // until the list has read this file's metadata
 
   useEffect(() => {
     setFetched(null);
