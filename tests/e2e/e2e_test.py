@@ -342,6 +342,7 @@ if scenario("install") or scenario("update") or scenario("undo"):
     asvc = open(os.path.join(w.pd, "moonraker.asvc")).read().split("\n")
     ok("[install] moonraker.asvc: klippeye and klippeye-notifier added on lines of their own", "klippeye" in asvc and "klippeye-notifier" in asvc and "crowsnest" in asvc and "crowsnestklippeye" not in asvc, asvc)
     ok("[install] Moonraker restarted by the installer", any(c.startswith("restart moonraker") for c in w.calls()), w.calls())
+    wait(lambda: (mr_program() or {}).get("is_valid"), 60)   # just restarted: it answers before it has read the repository
     entry = mr_program()
     ok("[install] Moonraker sees KlippEye: valid, clean, version known", bool(entry) and entry.get("is_valid") and not entry.get("is_dirty") and entry.get("version"), entry)
     # the real Moonraker refuses a command from a page that is not at its own address: KlippEye must not pass the browser's on
