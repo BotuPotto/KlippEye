@@ -342,6 +342,7 @@ if scenario("install") or scenario("update") or scenario("undo"):
     asvc = open(os.path.join(w.pd, "moonraker.asvc")).read().split("\n")
     ok("[install] moonraker.asvc: klippeye and klippeye-notifier added on lines of their own", "klippeye" in asvc and "klippeye-notifier" in asvc and "crowsnest" in asvc and "crowsnestklippeye" not in asvc, asvc)
     ok("[install] Moonraker restarted by the installer", any(c.startswith("restart moonraker") for c in w.calls()), w.calls())
+    wait(lambda: (mr_program() or {}).get("is_valid"), 60)   # just restarted: it answers before it has read the repository
     entry = mr_program()
     ok("[install] Moonraker sees KlippEye: valid, clean, version known", bool(entry) and entry.get("is_valid") and not entry.get("is_dirty") and entry.get("version"), entry)
     # the real Moonraker refuses a command from a page that is not at its own address: KlippEye must not pass the browser's on
@@ -430,6 +431,8 @@ if scenario("install") or scenario("update") or scenario("undo"):
            and w.git("log", "-1", "--format=%s", cwd=w.repo) == "KlippEye 1.0.0", (st, body, backend_release()))
 
         # a file changed by hand: the update is refused, "recover" puts it right
+        no_repair = os.path.join(w.data, "no-repair")   # or the check 2 s after the backend's start puts the file back first
+        open(no_repair, "w").close()
         w.publish("1.0.2", "KlippEye 1.0.2")
         http("POST", BACKEND + "/machine/update/refresh?name=klippeye", timeout=120)
         open(os.path.join(w.repo, "VERSION"), "w").write("changed by hand\n")
@@ -450,6 +453,7 @@ if scenario("install") or scenario("update") or scenario("undo"):
         st, body = http("POST", BACKEND + "/machine/update/recover?name=klippeye&hard=true", timeout=240)
         ok("[update] recover (hard): clean again, backend at 1.0.0", wait(lambda: backend_release() == "1.0.0", 60) and tree_clean(w) == ""
            and open(os.path.join(w.repo, "VERSION")).read().strip() == "1.0.0", (st, body))
+        os.remove(no_repair)
         http("POST", MOON + "/machine/update/refresh?name=klippeye", timeout=120)
         st, body = http("POST", BACKEND + "/machine/update/upgrade?name=klippeye", timeout=240)
         ok("[update] after recovering the update works (1.0.2)", wait(lambda: backend_release() == "1.0.2", 90), (st, body, backend_release()))
@@ -931,6 +935,8 @@ if scenario("ui") and PLAYWRIGHT:
         open_software()
         ok("[ui] after the reload the page is 1.0.1 and up to date, no page/backend mismatch", wait(lambda: "KlippEye è aggiornato" in body(), 30) and "1.0.1" in body() and "ricaricala" not in body(), body())
         ok("[ui] the 'Go back to the previous version' button is there", wait(lambda: pg.locator("button", has_text="Torna alla versione precedente").count() == 1, 20), body())
+        no_repair = os.path.join(w.data, "no-repair")   # as above: the check at the backend's start must not put the file back first
+        open(no_repair, "w").close()
         pg.locator("button", has_text="Torna alla versione precedente").click()
         pg.wait_for_timeout(700)
         pg.locator(".sheet-footer button", has_text="Torna indietro").click()
@@ -944,6 +950,7 @@ if scenario("ui") and PLAYWRIGHT:
         pg.wait_for_timeout(700)
         pg.locator(".sheet-footer button", has_text="Ripristina").click()
         ok("[ui] RECOVER: the page reloads, the repository is clean", reloaded(170) and wait(lambda: tree_clean(w) == "", 30), (tree_clean(w), sheet()))
+        os.remove(no_repair)
         open_software()
         pid_before = w.pid("klippeye")
         pg.locator("text=Riavvia il servizio KlippEye").first.click()
@@ -1237,6 +1244,16 @@ if scenario("blackout"):
     finally:
         busy.kill()
     ok("1.198.13: an hour-old lock while another git runs: removed, and the file repaired", not os.path.exists(lock) and open(dash, "rb").read() == good[dash], r.stdout + r.stderr)
+    # git drops its lock while the script looks at it (Moonraker checks the repository at its start): here a stat that finds nothing
+    open(lock, "w").close()
+    odd = os.path.join(w.tmp, "nostat")
+    os.makedirs(odd)
+    with open(os.path.join(odd, "stat"), "w") as fh:
+        fh.write("#!/bin/sh\nexit 1\n")
+    os.chmod(os.path.join(odd, "stat"), 0o755)
+    r = w.run(["bash", os.path.join(w.repo, "scripts", "repair.sh")], env_extra={"PATH": odd + os.pathsep + w.env["PATH"]})
+    ok("1.212.1: a lock git drops while it is looked at is not «left by a power loss»: nothing is removed", r.returncode == 0 and "intact" in r.stdout and "Removed" not in r.stdout and os.path.exists(lock), r.stdout + r.stderr)
+    os.remove(lock)
     # 1.142.0: git's own copy damaged (an empty tree object): it says so instead of «intact»
     mini = os.path.join(w.root, "tree_damaged")
     shutil.rmtree(mini, ignore_errors=True)

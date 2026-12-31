@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.212.1
+
+- The self-repair of the program files could remove a lock git had just taken, for example at the start of an update, and
+  write «Removed the git lock left by a sudden power loss» when no power had been lost. It happened when git let go of a
+  lock at the very moment the script looked at it. A lock that is gone is now left alone.
+
 ## 1.212.0
 
 - **Materials set the chamber too, and run your G-code.** In **Settings → Materials** each material has a chamber

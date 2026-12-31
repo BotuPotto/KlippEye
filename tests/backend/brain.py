@@ -234,7 +234,8 @@ def finish():
     stop_all()
     fake.close()
     print("\n%d PASS, %d FAIL" % (passed, failed))
-    sys.exit(1 if failed else 0)
+    sys.stdout.flush()   # os._exit skips the flush
+    os._exit(1 if failed else 0)   # a thread still inside OpenCV when Python closes aborts the process («terminate called», Python 3.9)
 
 
 # `from brain import *` also hands over the underscore names and the modules (but not the counters)
