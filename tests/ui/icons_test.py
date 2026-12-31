@@ -95,7 +95,7 @@ with sync_playwright() as p:
         # the file menu (long press)
         P.pg.locator(".file-card", has_text="Vase_mode").first.scroll_into_view_if_needed()   # 1.198.17: two columns, the card can be below the fold
         box = P.pg.locator(".file-card", has_text="Vase_mode").first.bounding_box()
-        P.pg.mouse.move(box["x"] + box["width"] / 2, box["y"] + box["height"] / 2); P.pg.mouse.down(); P.pg.wait_for_timeout(900); P.pg.mouse.up(); P.pg.wait_for_timeout(700)
+        P.pg.mouse.move(box["x"] + box["width"] / 2, box["y"] + box["height"] / 2); P.pg.mouse.down(); P.pg.wait_for_selector(".sheet-overlay--actions"); P.pg.mouse.up(); P.pg.wait_for_timeout(700)
         c = centred(P, ".file-sheet__thumb", ".file-sheet__thumb .fi--placeholder")
         ok(f"[{label}] file menu: placeholder centred in its frame", c and c["dx"] < 1.5 and c["dy"] < 1.5 and 28 <= c["w"] <= 50, c)
         P.pg.screenshot(path=f"{out}/filemenu_{label}.png", animations="disabled")
