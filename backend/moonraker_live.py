@@ -28,7 +28,7 @@ from printer_lights import LIGHT_KINDS
 
 # not kept live: configfile is large and changes only when Klipper restarts (it is read now and then anyway)
 NOT_LIVE = {"configfile"}
-# 1.209.1: nor the LED strips: klipper-led_effect changes their colours in the list Klipper already gave out, so Klipper sees
+# 1.210.1: nor the LED strips: klipper-led_effect changes their colours in the list Klipper already gave out, so Klipper sees
 # no change and sends none: the copy said «on» with the light off until the next subscription
 LED_OBJECTS = tuple(kind + " " for kind in LIGHT_KINDS if kind != "output_pin")
 MAX_OBJECTS = 300

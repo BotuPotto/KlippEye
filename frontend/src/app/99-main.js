@@ -146,7 +146,8 @@ function App() {
   const bedTools = useBedTools({ capabilities, homedAxes: status.homedAxes, lockReason, onSaveConfig: saveConfig.confirm });
   const desktop = useIsDesktop();
   const filesSection = useFilesSection();
-  const files = useFileList(tab === "files" && filesSection === "files", desktop ? FILES_METADATA_LIMIT_WIDE : FILES_METADATA_LIMIT);
+  const gcodeFolder = useSyncExternalStore(gcodeViewStore.subscribe, shownGcodeFolder);
+  const files = useFileList(tab === "files" && filesSection === "files", desktop ? FILES_METADATA_LIMIT_WIDE : FILES_METADATA_LIMIT, POLL_MS.files, gcodeFolder);
   const aiMonitor = useAiMonitor();
   const updates = useUpdateDialog();
   useUpdateWatch(printStatus.printing); // 1.67: new versions, looked for by itself
@@ -181,9 +182,9 @@ function App() {
     power.service("restart", name);
   };
   useEffect(() => {
-    const follow = ({ detail: { from, to } }) =>
+    const follow = ({ detail: { from, to, root } }) =>
       setEditorSession((session) => {
-        if (!session || session.onSave || (session.root || CONFIG_ROOT) !== CONFIG_ROOT) return session;
+        if (!session || session.onSave || (session.root || CONFIG_ROOT) !== root) return session;
         if (session.path !== from && !session.path.startsWith(from + "/")) return session;
         return to === null ? { ...session, gone: true } : { ...session, path: to + session.path.slice(from.length) };
       });
@@ -204,7 +205,7 @@ function App() {
     files: h(FilesPage, {
       desktop,
       belts: { lockReason, homedAxes: status.homedAxes, busy: status.busy },
-      files: { onPrint: setPrintJob, printing: printStatus.printing || !printStatus.loaded, content: desktop ? h(DesktopFilesPage, { list: files, onPrint: setPrintJob, fileActions, printing: printStatus.printing || !printStatus.loaded }) : h(FilesCard, { list: files, onPrint: setPrintJob, onMenu: fileActions.openMenu, onQueue: fileActions.openQueueItem, printing: printStatus.printing }) },
+      files: { onPrint: setPrintJob, printing: printStatus.printing || !printStatus.loaded, content: desktop ? h(DesktopFilesPage, { list: files, onPrint: setPrintJob, fileActions, printing: printStatus.printing || !printStatus.loaded }) : h(FilesCard, { list: files, manager: fileActions.manager, onPrint: setPrintJob, onMenu: fileActions.openMenu, onQueue: fileActions.openQueueItem, printing: printStatus.printing }) },
     }),
     config: desktop
       ? h(DesktopConfigPage, {

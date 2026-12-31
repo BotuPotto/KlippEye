@@ -128,9 +128,10 @@ with sync_playwright() as p:
     P = Page(b, mock, 390, 844); socket_handler(P); P.goto("files", 3500)
     cards = P.pg.locator(".file-card")
     more = P.pg.locator(".history-more")
-    ok("1.201.14: [400 files] 60 are drawn, the badge counts them all", cards.count() == 60 and "405" in P.pg.locator(".files-sort .oui-badge").inner_text() and "345" in more.inner_text(), (cards.count(), more.all_inner_texts()))
+    # 1.210.0: the card draws the root's 204 files, the other 201 are in folders
+    ok("1.201.14: [400 files] 60 are drawn, the badge counts them all", cards.count() == 60 and "405" in P.pg.locator(".files-sort .oui-badge").inner_text() and "144" in more.inner_text(), (cards.count(), more.all_inner_texts()))
     more.click(); P.pg.wait_for_timeout(600)
-    ok("... «Show more» draws 60 more", cards.count() == 120 and "285" in more.inner_text(), cards.count())
+    ok("... «Show more» draws 60 more", cards.count() == 120 and "84" in more.inner_text(), cards.count())
     P.pg.locator(".files-search__input").fill("part_398"); P.pg.wait_for_timeout(600)
     ok("... the search finds a file that was not drawn", cards.count() == 1, cards.count())
     P.pg.locator(".files-search__input").fill("")

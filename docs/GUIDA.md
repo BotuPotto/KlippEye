@@ -230,8 +230,9 @@ possono usare lo stesso.
 
 ### Caricare i file
 
-**File** ha un pulsante **Carica**, e puoi anche trascinare i file di stampa dal computer sulla pagina. Mentre trascini, la
-card dice dove andranno i file. Ogni file ha la sua riga con una barra, la percentuale, il tempo che resta e la velocità. Si
+**File** ha un pulsante **Carica**, e puoi anche trascinare i file di stampa dal computer sulla pagina. I file vanno nella
+cartella sullo schermo, e mentre trascini la card dice quale. **Nuova cartella** ne crea una; il menu di un file ha
+**Rinomina** e **Sposta in…**. Ogni file ha la sua riga con una barra, la percentuale, il tempo che resta e la velocità. Si
 caricano due file alla volta. Un file che fallisce resta nella sua riga con il motivo (per esempio, spazio esaurito) e un
 pulsante **Riprova** che rimanda solo quel file. Lo stesso vale per i file di configurazione in **Config**.
 

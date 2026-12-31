@@ -25,11 +25,11 @@ function ConfigFileRow({ item, manager }) {
       h(
         "span",
         { className: "cfg-row__text" },
-        h("span", { className: "cfg-row__name" }, item.name),
+        h("span", { className: "cfg-row__name" }, manager.root ? breakableName(item.name) : item.name), // G-code folders wrap like the file names
         h(
           "span",
           { className: "cfg-row__meta" },
-          isBackupName(item.name) && h("span", { className: "cfg-row__tag", "data-tag": "backup" }, tx("backup")),
+          !manager.root && isBackupName(item.name) && h("span", { className: "cfg-row__tag", "data-tag": "backup" }, tx("backup")),
           isHiddenName(item.name) && h("span", { className: "cfg-row__tag", "data-tag": "hidden" }, tx("hidden")),
           !isFolder && formatBytes(item.size) && h("span", null, formatBytes(item.size)),
           formatFileDate(item.modified) && h("span", null, formatFileDate(item.modified)),

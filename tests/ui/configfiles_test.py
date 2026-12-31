@@ -1,4 +1,4 @@
-import sys, os, re, json
+import sys, os, re, json, urllib.request
 from playwright.sync_api import sync_playwright
 from lib import *
 html, out = sys.argv[1], sys.argv[2]; os.makedirs(out, exist_ok=True)
@@ -165,6 +165,28 @@ with sync_playwright() as p:
     sh = P.pg.locator(".sheet-overlay--folders"); sh.locator(".cfg-pick", has_text="macros").click(); P.idle()
     ok("destination already has the name -> hint + disabled", "esiste già" in sh.locator(".cfg-pick__hint").inner_text() and sh.locator("button.oui-btn--primary").is_disabled(), sh.locator(".cfg-pick__hint").inner_text())
     P.pg.screenshot(path=f"{out}/move_clash.png", animations="disabled")
+    P.close()
+
+    # 1.210.0: Moonraker's move replaces a file that is there: the folder is read before every rename and move
+    P = fresh()
+    cfg = json.loads(urllib.request.urlopen(mock.base + "/__mock/state").read())["cfg"]
+    cfg["files"]["appunti.txt"] = dict(cfg["files"]["notes.txt"])   # made elsewhere after the page listed the folder
+    mock.set(cfg=cfg)
+    open_menu(P, "notes.txt"); pick(P, "Rinomina"); type_name(P, "appunti.txt"); submit(P)
+    ok("1.210.0: a rename onto a file the page has not seen is refused", log("MOVE") == [] and "esiste già «appunti.txt»" in toast(P) and name_dialog(P).count() == 1, (log("MOVE"), toast(P)))
+    broken = re.compile(r"/server/files/directory\?path=config%2F$")
+    P.pg.route(broken, lambda route: route.fulfill(status=500, body="boom"))
+    type_name(P, "other.txt"); submit(P)
+    ok("... and so is a rename when the folder cannot be read", log("MOVE") == [] and "Impossibile rinominare" in toast(P), (log("MOVE"), toast(P)))
+    P.pg.unroute(broken)
+    name_dialog(P).locator("button:has-text('Annulla')").click(); P.idle()
+    card(P).locator("button[aria-label='Aggiorna']").click(); P.idle()   # the failed read left its error on the card
+    open_menu(P, "notes.txt"); pick(P, "Sposta in")
+    sh = P.pg.locator(".sheet-overlay--folders")
+    sh.locator(".cfg-pick", has_text="macros").click(); P.idle()
+    P.pg.route(re.compile(r"/server/files/directory\?path=config%2Fmacros$"), lambda route: route.fulfill(status=500, body="boom"))
+    sh.locator("button.oui-btn--primary").click(); P.idle()
+    ok("... and a move when the target folder cannot be read", log("MOVE") == [] and "Spostamento non riuscito" in toast(P), (log("MOVE"), toast(P)))
     P.close()
 
     # ---------------------------------------------------------------- delete

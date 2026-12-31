@@ -23,8 +23,8 @@ const isImagePath = (path) => IMAGE_EXTENSIONS.includes(baseName(path).split("."
 /** "macros" + "led.cfg" → "macros/led.cfg" (a path relative to the config root; "" is the root itself). */
 const joinPath = (folder, name) => (folder ? folder + "/" + name : name);
 const parentPath = (path) => path.split("/").slice(0, -1).join("/");
-/** The path as Moonraker's directory and move endpoints want it: "config/macros". */
-const configPath = (path) => joinPath(CONFIG_ROOT, path);
+/** The path as Moonraker's directory and move endpoints want it: "config/macros" (or in another root: "gcodes/boxes"). */
+const configPath = (path, root = CONFIG_ROOT) => joinPath(root, path);
 /** Where the server hands out the file itself (to read, to show as an image, to download). */
 const configFileUrl = (path) => "/server/files/" + CONFIG_ROOT + "/" + encodeRemotePath(path);
 
@@ -51,7 +51,7 @@ function formatFileDate(unixSeconds) {
 }
 
 /* ---------------------------------------------------------------------------
-   Moonraker file API (the "config" root)
+   Moonraker file API (the "config" root; folders and moves serve "gcodes" too, 47 and 49)
    ------------------------------------------------------------------------- */
 
 /** Last known server content of every config file opened so far (path → text). */
@@ -65,14 +65,14 @@ async function ensureOk(response) {
 
 const postJson = async (url, body) => ensureOk(await fetch(url, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) }));
 
-/** 1.201.13: a file or folder was renamed, moved (`to`) or deleted (null): an open editor must not write the old name again. */
+/** 1.201.13: a file or folder of `root` was renamed, moved (`to`) or deleted (null): an open editor must not write the old name again. */
 const CONFIG_MOVED_EVENT = "klippeye:config-moved";
-const tellMoved = (from, to) => window.dispatchEvent(new CustomEvent(CONFIG_MOVED_EVENT, { detail: { from, to } }));
+const tellMoved = (from, to, root = CONFIG_ROOT) => window.dispatchEvent(new CustomEvent(CONFIG_MOVED_EVENT, { detail: { from, to, root } }));
 
 const configFilesApi = {
   /** What is directly inside `folder`, hidden backups included: { folders, files } of { type, name, path, size, modified }. */
-  async listDirectory(folder) {
-    const response = await ensureOk(await fetchFresh("/server/files/directory?path=" + encodeURIComponent(configPath(folder))));
+  async listDirectory(folder, root = CONFIG_ROOT) {
+    const response = await ensureOk(await fetchFresh("/server/files/directory?path=" + encodeURIComponent(configPath(folder, root))));
     const { result } = await response.json();
     return {
       folders: (result.dirs || []).map((dir) => ({ type: "folder", name: dir.dirname, path: joinPath(folder, dir.dirname), size: 0, modified: dir.modified })),
@@ -122,12 +122,12 @@ const configFilesApi = {
   /** An empty file: Moonraker has no "create": nothing is uploaded under the new name. */
   createFile: (folder, name) => configFilesApi.upload(new Blob([""], { type: "text/plain" }), folder, name),
 
-  createFolder: async (path) => void (await postJson("/server/files/directory", { path: configPath(path) })),
+  createFolder: async (path, root) => void (await postJson("/server/files/directory", { path: configPath(path, root) })),
 
   /** Renames and moves are the same call: the new path says both the folder and the name. Works for folders too. */
-  async move(from, to) {
-    await postJson("/server/files/move", { source: configPath(from), dest: configPath(to) });
-    tellMoved(from, to);
+  async move(from, to, root) {
+    await postJson("/server/files/move", { source: configPath(from, root), dest: configPath(to, root) });
+    tellMoved(from, to, root);
   },
 
   async removeFile(path) {
@@ -136,9 +136,9 @@ const configFilesApi = {
   },
 
   /** The folder with everything inside it (without `force` Moonraker refuses a folder that is not empty). */
-  async removeFolder(path) {
-    await ensureOk(await fetch("/server/files/directory?path=" + encodeURIComponent(configPath(path)) + "&force=true", { method: "DELETE" }));
-    tellMoved(path, null);
+  async removeFolder(path, root) {
+    await ensureOk(await fetch("/server/files/directory?path=" + encodeURIComponent(configPath(path, root)) + "&force=true", { method: "DELETE" }));
+    tellMoved(path, null, root);
   },
 };
 
@@ -218,7 +218,7 @@ const takenNames = (entries) => new Set(entries ? [...entries.folders, ...entrie
 /** What a listed folder or file looks like (app/20a-file-icons.js). */
 const configFileKind = (item) => fileKind(item.name, { folder: item.type === "folder", image: item.type !== "folder" && isImagePath(item.name) });
 
-/** Last listing of every folder visited: going back to one shows it at once, the fresh one replaces it a moment later. */
+/** Last listing of every folder visited, by its path with the root (configPath): going back to one shows it at once, the fresh one replaces it a moment later. */
 const directoryCache = new Map();
 
 function useConfigFolder() {
@@ -231,11 +231,11 @@ function useConfigFolder() {
   /** Shows `folder`. `quiet` keeps the list on screen while the new one arrives (after a change the user made). */
   const load = async (folder, { quiet = false } = {}) => {
     const request = ++latestRequest.current;
-    const cached = directoryCache.get(folder);
+    const cached = directoryCache.get(configPath(folder));
     if (!quiet) setState({ entries: cached || null, loading: !cached, error: null });
     try {
       const entries = await configFilesApi.listDirectory(folder);
-      directoryCache.set(folder, entries);
+      directoryCache.set(configPath(folder), entries);
       if (request === latestRequest.current) setState({ entries, loading: false, error: null });
     } catch (error) {
       if (request === latestRequest.current) setState((previous) => ({ ...previous, loading: false, error: error.message || tx("Error loading the configuration") }));

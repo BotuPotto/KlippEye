@@ -82,6 +82,7 @@ def default_state():
         "light": 0,
         "ext_t": 215.3, "ext_target": 220, "bed_t": 60.1, "bed_target": 60,
         "gcode_log": [],           # received scripts
+        "gcode_moves": [], "gcode_dirs": [],   # 1.210.0: renames and moves in gcodes, in order; folders made by hand
         "long_macro": False,        # adds a macro with a very long name and parameters (the parameter form must fit its buttons)
         "ai_key_ok": True,
         # 1.32: the Tune card and the leveling tools
@@ -1073,7 +1074,7 @@ def files_list():
     if root == "timelapse":
         return jsonify(result=[{"path": p, "modified": m, "size": 2400000 if p.endswith(".mp4") else 50000, "permissions": "rw"} for p, m in S["timelapse_files"].items()])
     if root == "gcodes":
-        return jsonify(result=[{"path": p, "modified": m, "size": s, "permissions": "rw"} for p, m, s in GCODES + [tuple(g) for g in S.get("extra_gcodes", [])] if p not in S.get("deleted", [])])
+        return jsonify(result=[{"path": p, "modified": m, "size": s, "permissions": "rw"} for p, m, s, _ in gcode_rows()])
     files = S["cfg"]["files"]
     return jsonify(result=[{"path": p, "modified": f["modified"], "size": f["size"], "permissions": "rw"} for p, f in files.items()])
 @app.route("/server/files/metadata")
@@ -1081,15 +1082,34 @@ def files_meta():
     if request.args.get("filename", "") in S.get("unscanned", []): return jsonify(error={"code": 404, "message": "Metadata not available"}), 404
     return jsonify(result=file_metadata(request.args.get("filename", "")))
 
+def gcode_path(p):
+    """Where the file or folder that was at `p` is now."""
+    for src, dst in S["gcode_moves"]:
+        if p == src or p.startswith(src + "/"): p = dst + p[len(src):]
+    return p
+def gcode_rows():
+    """(path now, modified, size, path it started with) of every print file."""
+    rows = [(gcode_path(p), m, s, p) for p, m, s in GCODES + [tuple(g) for g in S.get("extra_gcodes", [])]]
+    return [row for row in rows if row[0] not in S.get("deleted", [])]
+def gcode_dirs():
+    """Every folder of gcodes: the ones that hold files and the ones made by hand."""
+    out = set(S["gcode_dirs"])
+    for p in [row[0] for row in gcode_rows()] + S["gcode_dirs"]:
+        while "/" in p:
+            p = p.rsplit("/", 1)[0]
+            out.add(p)
+    return out
+
 def file_metadata(fn):
     # 1.40: every file its own figures (the sort by print time / filament / last print, the details); the Benchy as before
-    size = next((g[2] for g in GCODES if g[0] == fn), 50000)
+    was = next((row[3] for row in gcode_rows() if row[0] == fn), fn)   # Moonraker keeps a moved file's figures
+    size = next((g[2] for g in GCODES if g[0] == was), 50000)
     extra = {"slicer": "OrcaSlicer", "slicer_version": "2.1.1", "layer_height": 0.2, "first_layer_height": 0.25, "nozzle_diameter": 0.4,
              "filament_type": "PLA", "filament_name": "Generic PLA", "first_layer_extr_temp": 215.0, "first_layer_bed_temp": 60.0}
-    if "Benchy" in fn:
+    if "Benchy" in was:
         extra["print_start_time"] = NOW - 7200
-    result = dict(extra, **{"filename": fn, "estimated_time": 7260 if "Benchy" in fn else 600 + size // 1000, "filament_weight_total": 12.4 if "Benchy" in fn else 0,
-                           "filament_total": 4200 if "Benchy" in fn else size // 10, "layer_count": 100, "object_height": 48.0, "thumbnails": [] if any(k in fn for k in S.get("no_thumbs", [])) else [
+    result = dict(extra, **{"filename": fn, "estimated_time": 7260 if "Benchy" in was else 600 + size // 1000, "filament_weight_total": 12.4 if "Benchy" in was else 0,
+                           "filament_total": 4200 if "Benchy" in was else size // 10, "layer_count": 100, "object_height": 48.0, "thumbnails": [] if any(k in fn for k in S.get("no_thumbs", [])) else [
                                {"width": 32, "height": 32, "size": 100, "relative_path": ".thumbs/thumb-32x32.png"},
                                {"width": 300, "height": 300, "size": 900, "relative_path": ".thumbs/thumb-300x300.png"}]})
     result.update(S.get("meta_extra") or {})   # 1.83: a file sliced differently (the checks before a print)
@@ -1221,18 +1241,56 @@ gcode:
 def gcodes_directory(path, extended):
     """Moonraker's _list_directory of a folder of gcodes: with extended, each file read carries its metadata."""
     folder = path[len("gcodes"):].strip("/")
+    if folder and folder not in gcode_dirs(): return cfg_error(400, "Directory does not exist (%s)" % path)
     prefix = folder + "/" if folder else ""
-    files, dirs = [], set()
-    for p, m, s in GCODES + [tuple(g) for g in S.get("extra_gcodes", [])]:
-        if p in S.get("deleted", []) or not p.startswith(prefix): continue
+    files, dirs = [], {d[len(prefix):] for d in gcode_dirs() if d.startswith(prefix) and "/" not in d[len(prefix):]}
+    for p, m, s, _ in gcode_rows():
+        if not p.startswith(prefix): continue
         rest = p[len(prefix):]
-        if "/" in rest: dirs.add(rest.split("/")[0]); continue
+        if "/" in rest: continue
         entry = dict(file_metadata(p), filename=rest) if extended and p not in S.get("unscanned", []) else {"filename": rest}
         files.append(dict(entry, modified=m, size=s, permissions="rw"))
     return jsonify(result={"dirs": [{"dirname": d, "modified": NOW, "size": 4096, "permissions": "rw"} for d in sorted(dirs)], "files": files, "root_info": {"name": "gcodes", "permissions": "rw"}})
 
 def cfg_error(code, message):
     return jsonify(error={"code": code, "message": message}), code
+# 1.210.0: gcodes as Moonraker's file_manager changes it (the words are what KlippEye's proxy passes on)
+def gcode_rel(path):
+    path = (path or "").strip("/")
+    return path[len("gcodes/"):] if path.startswith("gcodes/") else None
+def gcode_in_use(path):
+    """The file being printed, or a folder that holds it."""
+    loaded = "Benchy_0.2mm_PLA.gcode"
+    loaded = gcode_path(loaded)
+    return (S["printing"] or S["paused"]) and (loaded == path or loaded.startswith(path + "/"))
+def gcode_mkdir(rel):
+    if rel in gcode_dirs() or rel in [row[0] for row in gcode_rows()]: return cfg_error(400, "[Errno 17] File exists: '%s'" % rel)
+    if "/" in rel and rel.rsplit("/", 1)[0] not in gcode_dirs(): return cfg_error(400, "[Errno 2] No such file or directory: '%s'" % rel)
+    S["gcode_dirs"].append(rel)
+    S["gcode_log"].append("MKDIR:gcodes/" + rel)
+    return jsonify(result={"item": {"path": rel, "root": "gcodes"}, "action": "create_dir"})
+def gcode_rmdir(rel, force):
+    if rel not in gcode_dirs(): return cfg_error(400, "Directory does not exist (gcodes/%s)" % rel)
+    inside = [row[0] for row in gcode_rows() if row[0].startswith(rel + "/")]
+    if not force and (inside or any(d.startswith(rel + "/") for d in gcode_dirs())): return cfg_error(400, "[Errno 39] Directory not empty: '%s'" % rel)
+    if gcode_in_use(rel): return cfg_error(403, "File currently in use")
+    S["deleted"].extend(inside)
+    S["gcode_dirs"] = [d for d in S["gcode_dirs"] if d != rel and not d.startswith(rel + "/")]
+    S["gcode_log"].append("RMDIR:gcodes/" + rel)
+    return jsonify(result={"item": {"path": rel, "root": "gcodes"}, "action": "delete_dir"})
+def gcode_move(src, dst):
+    files, dirs = [row[0] for row in gcode_rows()], gcode_dirs()
+    if src not in files and src not in dirs: return cfg_error(400, "File %s does not exist" % src)
+    if gcode_in_use(src) or (dst in files and gcode_in_use(dst)): return cfg_error(403, "File currently in use")
+    if dst in dirs: dst = dst + "/" + src.rsplit("/", 1)[-1]   # shutil.move: into the folder
+    if "/" in dst and dst.rsplit("/", 1)[0] not in dirs: return cfg_error(400, "[Errno 2] No such file or directory: '%s'" % dst)
+    if dst == src or dst.startswith(src + "/"): return cfg_error(400, "Cannot move a directory into itself")
+    if dst in files: S["deleted"].append(dst + " (replaced)"); S["gcode_moves"].append([dst, dst + " (replaced)"])   # Moonraker overwrites
+    S["gcode_moves"].append([src, dst])
+    S["gcode_dirs"] = [dst + d[len(src):] if d == src or d.startswith(src + "/") else d for d in S["gcode_dirs"]]
+    S["gcode_log"].append("MOVE:gcodes/%s>gcodes/%s" % (src, dst))
+    return jsonify(result={"item": {"path": dst, "root": "gcodes"}, "source_item": {"path": src, "root": "gcodes"}, "action": "move_dir" if src in dirs else "move_file"})
+
 def cfg_rel(path):
     """'config/macros/a.cfg' -> 'macros/a.cfg'; '' for the root; None when not under config."""
     path = (path or "").strip("/")
@@ -1288,6 +1346,12 @@ def cfg_directory():
         dirs = [{"dirname": d.split("/")[-1], "modified": m, "size": 4096, "permissions": "rw"} for d, m in tree["dirs"].items() if cfg_parent(d) == rel]
         files = [{"filename": f.split("/")[-1], "modified": v["modified"], "size": v["size"], "permissions": "rw"} for f, v in tree["files"].items() if cfg_parent(f) == rel]
         return jsonify(result={"dirs": dirs, "files": files, "disk_usage": {"total": 10**10, "used": 10**9, "free": 9 * 10**9}, "root_info": {"name": "config", "permissions": "rw"}})
+    if request.method == "POST":
+        rel = gcode_rel((request.get_json(force=True) or {}).get("path"))
+        if rel: return gcode_mkdir(rel)
+    else:
+        rel = gcode_rel(request.args.get("path"))
+        if rel: return gcode_rmdir(rel, request.args.get("force", "false") == "true")
     bad = cfg_guard()
     if bad: return bad
     if request.method == "POST":
@@ -1309,22 +1373,24 @@ def cfg_directory():
 
 @app.route("/server/files/move", methods=["POST"])
 def cfg_move():
+    body = request.get_json(force=True) or {}
+    if gcode_rel(body.get("source")): return gcode_move(gcode_rel(body.get("source")), gcode_rel(body.get("dest")) or "")
     bad = cfg_guard()
     if bad: return bad
     tree = S["cfg"]
-    body = request.get_json(force=True) or {}
     src, dst = cfg_rel(body.get("source")), cfg_rel(body.get("dest"))
     if not src or not dst: return cfg_error(400, "Invalid path")
     is_dir = src in tree["dirs"]
     if not is_dir and src not in tree["files"]: return cfg_error(404, "Source does not exist (config/%s)" % src)
-    if dst in tree["dirs"] or dst in tree["files"]: return cfg_error(409, "Destination already exists (config/%s)" % dst)
+    if dst in tree["dirs"]: dst = dst + "/" + src.rsplit("/", 1)[-1]   # shutil.move: into the folder
+    if is_dir and dst in tree["files"]: return cfg_error(400, "[Errno 17] File exists: '%s'" % dst)
     if not cfg_is_dir(cfg_parent(dst)): return cfg_error(404, "Destination directory does not exist")
     if is_dir and (dst == src or dst.startswith(src + "/")): return cfg_error(400, "Cannot move a directory into itself")
     if is_dir:
         tree["dirs"] = {(dst + d[len(src):] if d == src or d.startswith(src + "/") else d): m for d, m in tree["dirs"].items()}
         tree["files"] = {(dst + f[len(src):] if f.startswith(src + "/") else f): v for f, v in tree["files"].items()}
     else:
-        tree["files"] = {(dst if f == src else f): v for f, v in tree["files"].items()}
+        tree["files"] = {(dst if f == src else f): v for f, v in tree["files"].items() if f != dst}   # Moonraker overwrites
     S["gcode_log"].append("MOVE:%s>%s" % (src, dst))
     return jsonify(result={"item": {"path": dst, "root": "config"}, "source_item": {"path": src, "root": "config"}, "action": "move_dir" if is_dir else "move_file"})
 
