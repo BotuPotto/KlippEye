@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.213.0
+
+- Deleting a print file that waits in the print queue or in the scheduled prints now says so in the question, with the
+  names. Before, it was deleted without a word: a scheduled print then did not start, and the queue stopped when it got to
+  the missing file. It works for one file, for several selected and for a folder that holds one. You can still delete it.
+
 ## 1.212.1
 
 - The self-repair of the program files could remove a lock git had just taken, for example at the start of an update, and

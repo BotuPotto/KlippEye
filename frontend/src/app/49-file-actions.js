@@ -78,11 +78,12 @@ function useLongPress(onLongPress) {
 /** What a refusal of Moonraker says about a G-code file, in the page's words. */
 const gcodeRefusal = (message) => (/currently in use|is loaded/i.test(message) ? tx("the file is in use, stop the print first") : message);
 
-/** The first file of the queue or of the scheduled prints that is one of `paths`, or inside one of them; null when none is. */
-function pathsWaiting(paths, queueJobs, scheduleEntries) {
-  const waiting = [...queueJobs, ...scheduleEntries.filter((entry) => entry.status === "waiting")].map((job) => job.filename);
-  return waiting.find((name) => paths.some((path) => name === path || name.startsWith(path + "/"))) || null;
-}
+const queuedNames = (queue) => ((queue && queue.queued_jobs) || []).map((job) => job.filename);
+const scheduledNames = (schedule) => ((schedule && schedule.entries) || []).filter((entry) => entry.status === "waiting").map((entry) => entry.filename);
+/** Those of `names` that are one of `paths`, or inside one of them; each once. */
+const namesUnder = (paths, names) => [...new Set(names)].filter((name) => paths.some((path) => name === path || name.startsWith(path + "/")));
+/** "a.gcode, b.gcode, c.gcode +2" */
+const fewNames = (names) => names.slice(0, 3).join(", ") + (names.length > 3 ? " +" + (names.length - 3) : "");
 
 /** `.gcode` of "part.GCODE": Moonraker lists a print file by its ending only. */
 const fileEnding = (name) => (name.match(/\.[^.]*$/) || [""])[0].toLowerCase();
@@ -99,7 +100,7 @@ async function moveGcodes(items, dest) {
     try {
       if (!waiting) waiting = await Promise.all([jobQueueApi.status(), scheduleApi.list()]);
       const [queue, schedule] = waiting;
-      const held = pathsWaiting([item.path], (queue && queue.queued_jobs) || [], schedule.entries); // the file, also when `item` is its folder
+      const [held] = namesUnder([item.path], [...queuedNames(queue), ...scheduledNames(schedule)]); // the file, also when `item` is its folder
       if (held) throw new Error(tx("«{name}» is in the queue or among the scheduled prints: take it out of there first", { name: baseName(held) }));
       await moveIfFree(item.path, dest(item), GCODES_ROOT);
       done.push(item);
@@ -113,7 +114,7 @@ async function moveGcodes(items, dest) {
 /** 1.211.0: how a run over several files ended: how many went; of those that stayed, three names and the first reason. */
 function reportRun(done, failed, went, stayed) {
   if (!failed.length) return toast.notice(went);
-  const names = failed.slice(0, 3).map(({ item }) => item.name).join(", ") + (failed.length > 3 ? " +" + (failed.length - 3) : "");
+  const names = fewNames(failed.map(({ item }) => item.name));
   toast.action((done.length ? went + ". " : "") + stayed({ names, reason: failed[0].message }), 8000);
 }
 
@@ -550,6 +551,31 @@ function FileDetailsSheet({ item, controller, onPrint }) {
   );
 }
 
+/**
+ * 1.213.0: under the question of a delete, what of `paths` the queue or the scheduled prints wait for. Moonraker deletes it all
+ * the same, and its queue then stops at the missing file (job_queue.py, _pop_job). Read once, as the question opens; what
+ * cannot be read is left out, the delete stays possible.
+ */
+function DeleteWarnings({ paths }) {
+  const [held, setHeld] = useState({ queued: [], scheduled: [] });
+  useEffect(() => {
+    let open = true;
+    Promise.all([jobQueueApi.status().catch(noop), scheduleApi.list().catch(noop)]).then(
+      ([queue, schedule]) => open && setHeld({ queued: namesUnder(paths, queuedNames(queue)), scheduled: namesUnder(paths, scheduledNames(schedule)) }),
+    );
+    return () => (open = false);
+  }, []);
+  const warning = (text) => h("div", { className: "oui-tile oui-tile--warn cfg-warning", role: "alert" }, text);
+  const names = (list) => ({ names: fewNames(list.map(baseName)) });
+  return h(
+    React.Fragment,
+    null,
+    held.queued.length > 0 && warning(tx("In the print queue: {names}. After deleting, the queue stops when it gets there.", names(held.queued))),
+    held.scheduled.length > 0 && warning(tx("Among the scheduled prints: {names}. After deleting, the print will not start.", names(held.scheduled))),
+  );
+}
+const deleteQuestion = (text, paths) => h(React.Fragment, null, text, h(DeleteWarnings, { paths }));
+
 /** 1.211.0: one question for all the files selected. */
 function DeleteFilesDialog({ manager }) {
   const files = manager.deleteFiles || [];
@@ -560,7 +586,10 @@ function DeleteFilesDialog({ manager }) {
     icon: h(Icons.Trash),
     title: one ? tx("Delete the file?") : tx("Delete the files?"),
     subtitle: filesText(files.length),
-    message: one ? tx("The file will be deleted from the Raspberry for good. This cannot be undone.") : tx("They will be deleted from the Raspberry for good. This cannot be undone."),
+    message: deleteQuestion(
+      one ? tx("The file will be deleted from the Raspberry for good. This cannot be undone.") : tx("They will be deleted from the Raspberry for good. This cannot be undone."),
+      files.map((file) => file.path),
+    ),
     confirmLabel: tx("Delete"),
     onConfirm: manager.removeFiles,
     onCancel: manager.cancelDeleteFiles,
@@ -585,7 +614,7 @@ function FileActionDialogs({ controller, onPrint }) {
       icon: h(Icons.Trash),
       title: tx("Delete the file?"),
       subtitle: pendingDelete ? breakableName(pendingDelete.fileName) : "",
-      message: tx("The file will be deleted from the Raspberry for good. This cannot be undone."),
+      message: pendingDelete && deleteQuestion(tx("The file will be deleted from the Raspberry for good. This cannot be undone."), [pendingDelete.file.path]),
       confirmLabel: tx("Delete"),
       onConfirm: controller.confirmDelete,
       onCancel: controller.cancelDelete,

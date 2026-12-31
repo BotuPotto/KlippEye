@@ -381,7 +381,9 @@ oldest, name, print time, filament, size or last printed. A long press on a file
 
 A tap opens a folder; its ⋯ button has **Rename**, **Move to…** and **Delete** (the folder and everything in it, asked
 first). A file or folder that waits in the print queue or in the scheduled prints is not renamed or moved until you take it
-out of there, and neither is the file being printed. A new file name keeps the file's ending (`.gcode`, `.g`, …).
+out of there, and neither is the file being printed. It can be deleted: the question then names it, because the queue stops
+when it gets to a missing file and a scheduled print does not start. A new file name keeps the file's ending (`.gcode`,
+`.g`, …).
 
 On a computer the panel next to the list has the same buttons. Files reach the printer from your slicer, as usual, or from
 here: the **Upload** button, or files dragged from your computer onto the page.

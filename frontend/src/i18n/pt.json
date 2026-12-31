@@ -3476,5 +3476,7 @@
  "A tap on a material in the temperature window sets the nozzle and the bed together, the chamber if the printer has a chamber heater (0 switches it off), and runs the material's G-code. The temperatures are a starting point: the ones on your spool's label come first.": "Um toque num material na janela de temperatura define o bico e a mesa em conjunto, a câmara se a impressora tiver um aquecedor de câmara (0 desliga-o), e executa o G-code do material. As temperaturas são um ponto de partida: as do rótulo do seu carretel têm prioridade.",
  "Chamber and G-code": "Câmara e G-code",
  "With a chamber heater, each material has a chamber temperature too: 0 switches the heater off. A material can also have a few lines of G-code, such as a fan speed or pressure advance. They run after the temperatures, also during a print. The spool in use sets nozzle and bed only.": "Com um aquecedor da câmara, cada material tem também uma temperatura de câmara: 0 desliga o aquecedor. Um material pode ainda ter algumas linhas de G-code, como a velocidade de um ventilador ou o pressure advance. São executadas depois das temperaturas, também durante uma impressão. O carretel em uso define apenas o bico e a mesa.",
- "This material is no longer in the list.": "Este material já não está na lista."
+ "This material is no longer in the list.": "Este material já não está na lista.",
+ "In the print queue: {names}. After deleting, the queue stops when it gets there.": "Na fila de impressão: {names}. Depois de apagar, a fila para quando lá chegar.",
+ "Among the scheduled prints: {names}. After deleting, the print will not start.": "Entre as impressões agendadas: {names}. Depois de apagar, a impressão não começa."
 }

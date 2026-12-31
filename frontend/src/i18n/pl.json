@@ -3476,5 +3476,7 @@
  "A tap on a material in the temperature window sets the nozzle and the bed together, the chamber if the printer has a chamber heater (0 switches it off), and runs the material's G-code. The temperatures are a starting point: the ones on your spool's label come first.": "Dotknięcie materiału w oknie temperatury ustawia razem dyszę i stół, komorę, jeśli drukarka ma grzałkę komory (0 ją wyłącza), i wykonuje G-code materiału. Temperatury to punkt wyjścia: pierwszeństwo mają te z etykiety Twojej szpuli.",
  "Chamber and G-code": "Komora i G-code",
  "With a chamber heater, each material has a chamber temperature too: 0 switches the heater off. A material can also have a few lines of G-code, such as a fan speed or pressure advance. They run after the temperatures, also during a print. The spool in use sets nozzle and bed only.": "Gdy jest grzałka komory, każdy materiał ma też temperaturę komory: 0 wyłącza grzałkę. Materiał może mieć również kilka linii G-code, na przykład prędkość wentylatora lub pressure advance. Są wykonywane po temperaturach, także podczas druku. Używana szpula ustawia tylko dyszę i stół.",
- "This material is no longer in the list.": "Tego materiału nie ma już na liście."
+ "This material is no longer in the list.": "Tego materiału nie ma już na liście.",
+ "In the print queue: {names}. After deleting, the queue stops when it gets there.": "W kolejce wydruków: {names}. Po usunięciu kolejka zatrzyma się, gdy do tego dojdzie.",
+ "Among the scheduled prints: {names}. After deleting, the print will not start.": "Wśród zaplanowanych wydruków: {names}. Po usunięciu wydruk się nie rozpocznie."
 }

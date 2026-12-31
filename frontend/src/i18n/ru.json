@@ -3476,5 +3476,7 @@
  "A tap on a material in the temperature window sets the nozzle and the bed together, the chamber if the printer has a chamber heater (0 switches it off), and runs the material's G-code. The temperatures are a starting point: the ones on your spool's label come first.": "Касание материала в окне температуры задаёт сразу сопло и стол, термокамеру, если у принтера есть её нагреватель (0 выключает его), и выполняет G-code материала. Температуры — отправная точка: важнее те, что на этикетке вашей катушки.",
  "Chamber and G-code": "Термокамера и G-code",
  "With a chamber heater, each material has a chamber temperature too: 0 switches the heater off. A material can also have a few lines of G-code, such as a fan speed or pressure advance. They run after the temperatures, also during a print. The spool in use sets nozzle and bed only.": "Если есть нагреватель термокамеры, у каждого материала есть и температура термокамеры: 0 выключает нагреватель. У материала может быть и несколько строк G-code, например скорость вентилятора или pressure advance. Они выполняются после температур, в том числе во время печати. Используемая катушка задаёт только сопло и стол.",
- "This material is no longer in the list.": "Этого материала больше нет в списке."
+ "This material is no longer in the list.": "Этого материала больше нет в списке.",
+ "In the print queue: {names}. After deleting, the queue stops when it gets there.": "В очереди печати: {names}. После удаления очередь остановится, когда дойдёт до этого места.",
+ "Among the scheduled prints: {names}. After deleting, the print will not start.": "Среди запланированных печатей: {names}. После удаления печать не начнётся."
 }
