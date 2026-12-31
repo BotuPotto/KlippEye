@@ -126,6 +126,7 @@ function useGcodeManager(list) {
   const [nameDialog, setNameDialog] = useState(null); // { mode: "folder" | "rename", item, value }
   const [taken, setTaken] = useState(new Set()); // the names beside what is being named
   const [moveItems, setMoveItems] = useState(null);
+  const fromSelection = useRef(false); // what the sheet moves was selected: its messages count and name the files
   const [deleteItem, setDeleteItem] = useState(null);
   const [deleteFiles, setDeleteFiles] = useState(null); // the files selected, while the delete is asked (1.211.0)
   const [busy, setBusy] = useState(false);
@@ -182,7 +183,7 @@ function useGcodeManager(list) {
           failed.push({ item, message: gcodeRefusal(error.message || tx("error")) });
         }
       }
-      reportRun(done, failed, tx("Deleted: ") + filesText(done.length), (values) => tx("Not deleted: {names} ({reason})", values));
+      reportRun(done, failed, tx("Files deleted: {count}", { count: done.length }), (values) => tx("Not deleted: {names} ({reason})", values));
     });
   };
 
@@ -215,7 +216,10 @@ function useGcodeManager(list) {
     version,
     busy,
     moveInto,
-    askMoveFiles: setMoveItems,
+    askMoveFiles: (items) => {
+      fromSelection.current = true;
+      setMoveItems(items);
+    },
     deleteFiles,
     askDeleteFiles: setDeleteFiles,
     cancelDeleteFiles: () => setDeleteFiles(null),
@@ -230,6 +234,7 @@ function useGcodeManager(list) {
     askRename: (target) => askName("rename", target),
     askMove: (target) => {
       setMenuItem(null);
+      fromSelection.current = false;
       setMoveItems([target]);
     },
     askDelete: (target) => {
@@ -247,13 +252,11 @@ function useGcodeManager(list) {
     moveItems,
     closeMove: () => setMoveItems(null),
     confirmMove: async (folder) => {
-      const several = moveItems.length > 1;
       const { done, failed } = await moveInto(moveItems, folder);
       if (!done.length && !failed.length) return; // another change is still running
-      const went = tx("Moved to ") + showPath(folder);
-      if (several) reportRun(done, failed, went + " · " + filesText(done.length), (values) => tx("Not moved: {names} ({reason})", values));
+      if (fromSelection.current) reportRun(done, failed, tx("Files moved to {folder}: {count}", { folder: showPath(folder), count: done.length }), (values) => tx("Not moved: {names} ({reason})", values));
       else if (failed.length) toast.action(tx("Could not move it") + ": " + failed[0].message);
-      else toast.notice(went);
+      else toast.notice(tx("Moved to ") + showPath(folder));
       // the sheet keeps what stayed: a second try concerns only that
       setMoveItems((now) => (now && failed.length ? failed.map(({ item }) => item) : null));
     },

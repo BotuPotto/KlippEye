@@ -407,6 +407,23 @@ function FilesCard({ list, manager, onPrint, onMenu, onQueue, printing, selected
     if (!manager.busy) setSelection(null);
     return true;
   }, Boolean(selection));
+  // the keyboard is never left on a button that went or is off: to the bar on entry and after a run, back to Select at the end
+  const bar = useRef(null);
+  const selectButton = useRef(null);
+  const was = useRef({ on: false, ran: false });
+  useEffect(() => {
+    const on = Boolean(selection);
+    const state = was.current;
+    if (on && manager.busy) state.ran = true;
+    if (manager.busy || manager.moveItems || manager.deleteFiles) return; // a run, or a question that holds the focus
+    const at = document.activeElement;
+    const lost = !at || at === document.body || at.disabled || Boolean(at.closest('[data-presence="leaving"]'));
+    let target = null;
+    if (on && (!state.on || (state.ran && lost))) target = bar.current && bar.current.querySelector("button");
+    else if (!on && state.on && lost) target = selectButton.current.disabled ? selectButton.current.parentElement.querySelector("button:not([disabled])") : selectButton.current;
+    was.current = { on, ran: false };
+    if (target) target.focus({ preventScroll: true });
+  }, [Boolean(selection), manager.busy, Boolean(manager.moveItems), Boolean(manager.deleteFiles)]);
   const pick = (path) => {
     if (manager.busy) return;
     setSelection((now) => {
@@ -423,6 +440,7 @@ function FilesCard({ list, manager, onPrint, onMenu, onQueue, printing, selected
   useUploadClock(uploads);
   const drop = useFileDrop((dropped) => uploads.add(dropped.filter((file) => file.name), view.folder));
   const picker = useRef(null);
+  const counted = !selection ? "" : manager.busy ? tx("Working...") : tx("{count} selected", { count: chosen.length });
   const notice = (className, text) => h("div", { className: cx("oui-caption", className) }, text);
   let body;
   if (list.loading) body = notice("files-notice", tx("Loading..."));
@@ -472,7 +490,7 @@ function FilesCard({ list, manager, onPrint, onMenu, onQueue, printing, selected
         ),
         h(
           "button",
-          { type: "button", className: "oui-btn oui-btn--sm", "data-files-select": "", disabled: Boolean(selection) || files.length === 0, onClick: () => setSelection(new Set()) },
+          { type: "button", className: "oui-btn oui-btn--sm", "data-files-select": "", ref: selectButton, disabled: Boolean(selection) || files.length === 0, onClick: () => setSelection(new Set()) },
           h(Icons.Check, { size: 16 }),
           tx("Select"),
         ),
@@ -489,6 +507,8 @@ function FilesCard({ list, manager, onPrint, onMenu, onQueue, printing, selected
         },
       }),
     ),
+    // there before the selection: a live region that appears with its text is not read out
+    h("span", { className: "sr-only", role: "status", "data-files-status": "" }, counted),
     h(UploadRows, { uploads }),
     h(
       "label",
@@ -521,8 +541,8 @@ function FilesCard({ list, manager, onPrint, onMenu, onQueue, printing, selected
     selection &&
       h(
         "div",
-        { className: "files-select" },
-        h("span", { className: "files-select__count", role: "status" }, manager.busy ? tx("Working...") : tx("{count} selected", { count: chosen.length })),
+        { className: "files-select", ref: bar },
+        h("span", { className: "files-select__count", "aria-hidden": true }, counted),
         h("button", { type: "button", className: "oui-btn oui-btn--sm", disabled: manager.busy, onClick: () => setSelection(new Set(files.map((file) => file.path))) }, tx("All")),
         h("button", { type: "button", className: "oui-btn oui-btn--sm", disabled: manager.busy || !chosen.length, onClick: () => manager.askMoveFiles(entries) }, tx("Move to…")),
         h("button", { type: "button", className: "oui-btn oui-btn--sm oui-btn--danger-soft", disabled: manager.busy || !chosen.length, onClick: () => manager.askDeleteFiles(entries) }, tx("Delete")),

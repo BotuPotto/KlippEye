@@ -3470,5 +3470,7 @@
  "Delete the files?": "Bestanden verwijderen?",
  "They will be deleted from the Raspberry for good. This cannot be undone.": "Ze worden definitief van de Raspberry verwijderd. Dit kan niet ongedaan worden gemaakt.",
  "Not deleted: {names} ({reason})": "Niet verwijderd: {names} ({reason})",
- "Not moved: {names} ({reason})": "Niet verplaatst: {names} ({reason})"
+ "Not moved: {names} ({reason})": "Niet verplaatst: {names} ({reason})",
+ "Files deleted: {count}": "Verwijderde bestanden: {count}",
+ "Files moved to {folder}: {count}": "Bestanden verplaatst naar {folder}: {count}"
 }

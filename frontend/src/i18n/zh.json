@@ -3470,5 +3470,7 @@
  "Delete the files?": "删除这些文件？",
  "They will be deleted from the Raspberry for good. This cannot be undone.": "它们将从 Raspberry 上永久删除，无法撤销。",
  "Not deleted: {names} ({reason})": "未删除：{names}（{reason}）",
- "Not moved: {names} ({reason})": "未移动：{names}（{reason}）"
+ "Not moved: {names} ({reason})": "未移动：{names}（{reason}）",
+ "Files deleted: {count}": "已删除文件：{count}",
+ "Files moved to {folder}: {count}": "已移至 {folder} 的文件：{count}"
 }

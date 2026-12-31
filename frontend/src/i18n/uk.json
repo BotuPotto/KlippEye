@@ -3470,5 +3470,7 @@
  "Delete the files?": "Видалити файли?",
  "They will be deleted from the Raspberry for good. This cannot be undone.": "Їх буде назавжди видалено з Raspberry. Цю дію не можна скасувати.",
  "Not deleted: {names} ({reason})": "Не видалено: {names} ({reason})",
- "Not moved: {names} ({reason})": "Не переміщено: {names} ({reason})"
+ "Not moved: {names} ({reason})": "Не переміщено: {names} ({reason})",
+ "Files deleted: {count}": "Видалено файлів: {count}",
+ "Files moved to {folder}: {count}": "Переміщено файлів до {folder}: {count}"
 }

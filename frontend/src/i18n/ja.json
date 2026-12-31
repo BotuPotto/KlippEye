@@ -3470,5 +3470,7 @@
  "Delete the files?": "ファイルを削除しますか？",
  "They will be deleted from the Raspberry for good. This cannot be undone.": "Raspberry から完全に削除されます。元に戻すことはできません。",
  "Not deleted: {names} ({reason})": "削除できませんでした: {names}（{reason}）",
- "Not moved: {names} ({reason})": "移動できませんでした: {names}（{reason}）"
+ "Not moved: {names} ({reason})": "移動できませんでした: {names}（{reason}）",
+ "Files deleted: {count}": "削除したファイル: {count}",
+ "Files moved to {folder}: {count}": "{folder} に移動したファイル: {count}"
 }

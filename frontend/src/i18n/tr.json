@@ -3469,6 +3469,8 @@
  "{count} selected": "{count} seçili",
  "Delete the files?": "Dosyalar silinsin mi?",
  "They will be deleted from the Raspberry for good. This cannot be undone.": "Raspberry'den kalıcı olarak silinecekler. Bu işlem geri alınamaz.",
- "Not deleted: {names} ({reason})": "Silinmeyenler: {names} ({reason})",
- "Not moved: {names} ({reason})": "Taşınmayanlar: {names} ({reason})"
+ "Not deleted: {names} ({reason})": "Silinemedi: {names} ({reason})",
+ "Not moved: {names} ({reason})": "Taşınamadı: {names} ({reason})",
+ "Files deleted: {count}": "Silinen dosyalar: {count}",
+ "Files moved to {folder}: {count}": "{folder} klasörüne taşınan dosyalar: {count}"
 }

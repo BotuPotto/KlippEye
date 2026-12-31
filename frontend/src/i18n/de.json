@@ -3470,5 +3470,7 @@
  "Delete the files?": "Dateien löschen?",
  "They will be deleted from the Raspberry for good. This cannot be undone.": "Sie werden endgültig vom Raspberry gelöscht. Das lässt sich nicht rückgängig machen.",
  "Not deleted: {names} ({reason})": "Nicht gelöscht: {names} ({reason})",
- "Not moved: {names} ({reason})": "Nicht verschoben: {names} ({reason})"
+ "Not moved: {names} ({reason})": "Nicht verschoben: {names} ({reason})",
+ "Files deleted: {count}": "Gelöschte Dateien: {count}",
+ "Files moved to {folder}: {count}": "Nach {folder} verschobene Dateien: {count}"
 }

@@ -3466,9 +3466,11 @@
  "Keep the ending «{ending}», or the file would not be listed any more": "Lascia l'estensione «{ending}», altrimenti il file non comparirebbe più nell'elenco",
  "Select": "Seleziona",
  "All": "Tutti",
- "{count} selected": "{count} selezionati",
+ "{count} selected": "Selezionati: {count}",
  "Delete the files?": "Eliminare i file?",
  "They will be deleted from the Raspberry for good. This cannot be undone.": "Verranno eliminati per sempre dal Raspberry. L'operazione non si può annullare.",
- "Not deleted: {names} ({reason})": "Non eliminati: {names} ({reason})",
- "Not moved: {names} ({reason})": "Non spostati: {names} ({reason})"
+ "Not deleted: {names} ({reason})": "Eliminazione non riuscita: {names} ({reason})",
+ "Not moved: {names} ({reason})": "Spostamento non riuscito: {names} ({reason})",
+ "Files deleted: {count}": "File eliminati: {count}",
+ "Files moved to {folder}: {count}": "File spostati in {folder}: {count}"
 }

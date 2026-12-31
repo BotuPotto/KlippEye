@@ -3470,5 +3470,7 @@
  "Delete the files?": "Smazat soubory?",
  "They will be deleted from the Raspberry for good. This cannot be undone.": "Budou natrvalo smazány z Raspberry. Tuto akci nelze vrátit zpět.",
  "Not deleted: {names} ({reason})": "Nesmazáno: {names} ({reason})",
- "Not moved: {names} ({reason})": "Nepřesunuto: {names} ({reason})"
+ "Not moved: {names} ({reason})": "Nepřesunuto: {names} ({reason})",
+ "Files deleted: {count}": "Smazané soubory: {count}",
+ "Files moved to {folder}: {count}": "Soubory přesunuté do {folder}: {count}"
 }

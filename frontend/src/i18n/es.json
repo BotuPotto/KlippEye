@@ -3470,5 +3470,7 @@
  "Delete the files?": "¿Eliminar los archivos?",
  "They will be deleted from the Raspberry for good. This cannot be undone.": "Se eliminarán definitivamente del Raspberry. Esta acción no se puede deshacer.",
  "Not deleted: {names} ({reason})": "Sin eliminar: {names} ({reason})",
- "Not moved: {names} ({reason})": "Sin mover: {names} ({reason})"
+ "Not moved: {names} ({reason})": "Sin mover: {names} ({reason})",
+ "Files deleted: {count}": "Archivos eliminados: {count}",
+ "Files moved to {folder}: {count}": "Archivos movidos a {folder}: {count}"
 }

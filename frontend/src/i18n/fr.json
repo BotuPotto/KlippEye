@@ -3469,6 +3469,8 @@
  "{count} selected": "Sélection : {count}",
  "Delete the files?": "Supprimer les fichiers ?",
  "They will be deleted from the Raspberry for good. This cannot be undone.": "Ils seront définitivement supprimés du Raspberry. Cette action est irréversible.",
- "Not deleted: {names} ({reason})": "Non supprimés : {names} ({reason})",
- "Not moved: {names} ({reason})": "Non déplacés : {names} ({reason})"
+ "Not deleted: {names} ({reason})": "Échec de la suppression : {names} ({reason})",
+ "Not moved: {names} ({reason})": "Échec du déplacement : {names} ({reason})",
+ "Files deleted: {count}": "Fichiers supprimés : {count}",
+ "Files moved to {folder}: {count}": "Fichiers déplacés vers {folder} : {count}"
 }

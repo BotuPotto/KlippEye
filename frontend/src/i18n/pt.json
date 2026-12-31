@@ -3469,6 +3469,8 @@
  "{count} selected": "Selecionados: {count}",
  "Delete the files?": "Excluir os arquivos?",
  "They will be deleted from the Raspberry for good. This cannot be undone.": "Eles serão excluídos do Raspberry de forma definitiva. Não é possível desfazer.",
- "Not deleted: {names} ({reason})": "Não excluídos: {names} ({reason})",
- "Not moved: {names} ({reason})": "Não movidos: {names} ({reason})"
+ "Not deleted: {names} ({reason})": "Falha ao excluir: {names} ({reason})",
+ "Not moved: {names} ({reason})": "Falha ao mover: {names} ({reason})",
+ "Files deleted: {count}": "Arquivos excluídos: {count}",
+ "Files moved to {folder}: {count}": "Arquivos movidos para {folder}: {count}"
 }

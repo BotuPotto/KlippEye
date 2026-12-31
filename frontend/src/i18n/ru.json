@@ -3469,6 +3469,8 @@
  "{count} selected": "Выбрано: {count}",
  "Delete the files?": "Удалить файлы?",
  "They will be deleted from the Raspberry for good. This cannot be undone.": "Они будут удалены с Raspberry без возможности восстановления.",
- "Not deleted: {names} ({reason})": "Не удалены: {names} ({reason})",
- "Not moved: {names} ({reason})": "Не перемещены: {names} ({reason})"
+ "Not deleted: {names} ({reason})": "Не удалось удалить: {names} ({reason})",
+ "Not moved: {names} ({reason})": "Не удалось переместить: {names} ({reason})",
+ "Files deleted: {count}": "Удалено файлов: {count}",
+ "Files moved to {folder}: {count}": "Перемещено файлов в {folder}: {count}"
 }

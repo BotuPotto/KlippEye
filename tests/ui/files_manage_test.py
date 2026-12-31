@@ -288,14 +288,14 @@ with sync_playwright() as p:
         t = "[%d] " % w
         P = select(w)
         ok("1.211.0: %sSeleziona turns the tiles into check boxes, without their buttons" % t,
-           P.pg.locator('.file-card[role="checkbox"][aria-checked="false"]').count() == 4 and P.pg.locator(".file-card button").count() == 0 and count(P) == "0 selezionati",
+           P.pg.locator('.file-card[role="checkbox"][aria-checked="false"]').count() == 4 and P.pg.locator(".file-card button").count() == 0 and count(P) == "Selezionati: 0",
            (P.pg.locator(".file-card button").count(), count(P)))
         ok("... " + t + "nothing selected: nothing to delete or move", bar(P, "Elimina").is_disabled() and bar(P, "Sposta in…").is_disabled())
         press(P, tile(P, BR))
         tile(P, V).focus()
         P.pg.keyboard.press(" ")
         P.idle()
-        ok("... " + t + "a tap and the space bar select", picked(P) == [V, BR] and count(P) == "2 selezionati", (picked(P), count(P)))
+        ok("... " + t + "a tap and the space bar select", picked(P) == [V, BR] and count(P) == "Selezionati: 2", (picked(P), count(P)))
         tile(P, BR).dispatch_event("contextmenu")
         P.idle()
         ok("... " + t + "a tap never starts a print, and no menu opens", P.pg.locator(".confirm-overlay, .sheet-overlay").count() == 0 and not log("SDCARD"), log(""))
@@ -305,7 +305,7 @@ with sync_playwright() as p:
         ask.get_by_role("button", name="Elimina").dblclick()
         P.idle()
         ok("... " + t + "a double tap deletes the two once", deletes() == [V, BR] and P.poll(lambda: names(P) == [B, C]), (deletes(), names(P)))
-        ok("... " + t + "and the page says how many went", "2 file" in toast(P) and count(P) == "0 selezionati", (toast(P), count(P)))
+        ok("... " + t + "and the page says how many went", "File eliminati: 2" in toast(P) and count(P) == "Selezionati: 0", (toast(P), count(P)))
         press(P, bar(P, "Fatto"))
         ok("... " + t + "Fatto ends the selection", count(P) is None and P.pg.locator('.file-card[role="checkbox"]').count() == 0)
         P.close()
@@ -314,7 +314,7 @@ with sync_playwright() as p:
         P = select(w, B, V, BR, printing=True)
         delete(P)
         ok("... " + t + "the printing file stays selected, the other two go", P.poll(lambda: names(P) == [B, C]) and picked(P) == [B], (names(P), picked(P)))
-        ok("... " + t + "and the message names it and says why", B in toast(P) and "il file è in uso" in toast(P) and "2 file" in toast(P), toast(P))
+        ok("... " + t + "and the message names it and says why", B in toast(P) and "il file è in uso" in toast(P) and "File eliminati: 2" in toast(P) and "Eliminazione non riuscita" in toast(P), toast(P))
         P.close()
 
         # the run is slow: the card says so and takes no second order
@@ -332,7 +332,7 @@ with sync_playwright() as p:
         held[0].continue_()
         P.poll(lambda: len(held) == 2)
         held[1].continue_()
-        ok("... " + t + "then the bar is free again", P.poll(lambda: count(P) == "0 selezionati"), count(P))
+        ok("... " + t + "then the bar is free again", P.poll(lambda: count(P) == "Selezionati: 0"), count(P))
         P.close()
 
         # move two
@@ -340,8 +340,8 @@ with sync_playwright() as p:
         press(P, bar(P, "Sposta in…"))
         move_into(P, "Test")
         ok("... " + t + "two files move into a folder", sorted(log("MOVE:")) == ["MOVE:gcodes/%s>gcodes/Test/%s" % (n, n) for n in (BR, V)], log("MOVE:"))
-        ok("... " + t + "leave the list and the selection", P.poll(lambda: names(P) == [B, C] and count(P) == "0 selezionati"), (names(P), count(P)))
-        ok("... " + t + "and the page says where and how many", "/Test" in toast(P) and "2 file" in toast(P) and P.pg.locator(".sheet-overlay--folders").count() == 0, toast(P))
+        ok("... " + t + "leave the list and the selection", P.poll(lambda: names(P) == [B, C] and count(P) == "Selezionati: 0"), (names(P), count(P)))
+        ok("... " + t + "and the page says where and how many", "File spostati in /Test: 2" in toast(P) and P.pg.locator(".sheet-overlay--folders").count() == 0, toast(P))
         P.close()
 
         P = select(w, V, BR, queue_on=True, queue=[{"filename": BR, "job_id": "0000000001", "time_added": time.time() - 60}])
@@ -352,7 +352,7 @@ with sync_playwright() as p:
         ok("... " + t + "it is still selected, and the sheet keeps only that one", P.poll(lambda: picked(P) == [BR]) and sheet.locator(".cfg-pick__item").inner_text() == BR, (picked(P), sheet.all_inner_texts()))
         sheet.locator(".oui-btn--primary").click()
         P.idle()
-        ok("... " + t + "a retry concerns that one only", len(log("MOVE:")) == 1 and V not in toast(P).split("Non spostati")[-1], (log("MOVE:"), toast(P)))
+        ok("... " + t + "a retry concerns that one only", len(log("MOVE:")) == 1 and V not in toast(P).split("Spostamento non riuscito")[-1], (log("MOVE:"), toast(P)))
         P.close()
 
         # a search spans folders: what is already in the target is left alone, without a word
@@ -364,7 +364,7 @@ with sync_playwright() as p:
         press(P, tile(P, N))
         press(P, bar(P, "Sposta in…"))
         move_into(P, "Test")
-        ok("... " + t + "a file already in the folder is skipped silently", log("MOVE:") == ["MOVE:gcodes/Bracket.gcode>gcodes/Test/Bracket.gcode"] and "esiste" not in toast(P) and "Non spostati" not in toast(P) and P.pg.locator(".sheet-overlay--folders").count() == 0, (log("MOVE:"), toast(P)))
+        ok("... " + t + "a file already in the folder is skipped silently", log("MOVE:") == ["MOVE:gcodes/Bracket.gcode>gcodes/Test/Bracket.gcode"] and "esiste" not in toast(P) and "non riuscito" not in toast(P) and P.pg.locator(".sheet-overlay--folders").count() == 0, (log("MOVE:"), toast(P)))
         P.close()
 
         # All, with a search
@@ -373,7 +373,7 @@ with sync_playwright() as p:
         P.idle()
         press(P, P.pg.locator("[data-files-select]"))
         press(P, bar(P, "Tutti"))
-        ok("... " + t + "Tutti selects the matches only", count(P) == "2 selezionati" and picked(P) == [C, BR], (count(P), picked(P)))
+        ok("... " + t + "Tutti selects the matches only", count(P) == "Selezionati: 2" and picked(P) == [C, BR], (count(P), picked(P)))
         delete(P)
         ok("... " + t + "and only they are deleted", sorted(deletes()) == [BR, C], deletes())
         P.close()
@@ -381,7 +381,7 @@ with sync_playwright() as p:
         # All takes the files behind «Show more» too; changing the search or the folder, or going back, ends the selection
         P = select(w, extra_gcodes=[["many_%03d.gcode" % i, 1000 + i, 5] for i in range(70)])
         press(P, bar(P, "Tutti"))
-        ok("... " + t + "Tutti takes the files behind «Mostra altri» too", count(P) == "74 selezionati" and P.pg.locator(".file-card").count() == 60, count(P))
+        ok("... " + t + "Tutti takes the files behind «Mostra altri» too", count(P) == "Selezionati: 74" and P.pg.locator(".file-card").count() == 60, count(P))
         top = P.pg.evaluate("""() => { const bar = document.querySelector('.files-select'); let box = bar; while (box && !/auto|scroll/.test(getComputedStyle(box).overflowY)) box = box.parentElement;
             const scroller = box && box !== document.body && box !== document.documentElement ? box : window; scroller.scrollBy(0, 900);
             return new Promise((done) => setTimeout(() => done([bar.getBoundingClientRect().top, document.documentElement.scrollWidth - document.documentElement.clientWidth]), 300)); }""")
@@ -392,7 +392,7 @@ with sync_playwright() as p:
         P.pg.locator(".files-search__input").fill("")
         P.idle()
         press(P, P.pg.locator("[data-files-select]"))
-        ok("... " + t + "and nothing comes back selected", count(P) == "0 selezionati", count(P))
+        ok("... " + t + "and nothing comes back selected", count(P) == "Selezionati: 0", count(P))
         press(P, tile(P, B))
         press(P, P.pg.locator(".files-folders .cfg-row__main", has_text="Test"))
         ok("... " + t + "another folder ends it", count(P) is None, count(P))
@@ -402,10 +402,62 @@ with sync_playwright() as p:
         ok("... " + t + "the back button ends it", was and count(P) is None, (was, count(P)))
         P.close()
 
+        focused = "() => { const a = document.activeElement; return a.hasAttribute('data-files-select') ? 'select' : a.closest('.files-select') ? a.textContent : a.tagName + ' ' + a.className; }"
+        # the keyboard stays on a control that is there; the count's live region is there before its first text
+        P = fresh(w, extra_gcodes=[["many_%03d.gcode" % i, 1000 + i, 5] for i in range(20)])
+        live = P.pg.locator(".files-card [data-files-status][role=status]")
+        ok("... " + t + "the count's live region is on the page before the selection", live.count() == 1 and live.inner_text() == "" and P.pg.locator(".files-card [role=status]").count() == 1, live.count())
+        live.first.evaluate("e => (e.__was = true)") if live.count() else None
+        P.pg.locator("[data-files-select]").focus()
+        y = P.pg.evaluate("() => scrollY")
+        P.pg.keyboard.press("Enter")
+        P.idle()
+        ok("... " + t + "and is the node that says the first count", live.count() == 1 and live.evaluate("e => e.__was === true && e.textContent") == "Selezionati: 0", live.count())
+        ok("... " + t + "Seleziona moves the focus to the bar, without a jump", P.pg.evaluate(focused) == "Tutti" and P.pg.evaluate("() => scrollY") == y, (P.pg.evaluate(focused), y))
+        bar(P, "Fatto").focus()
+        P.pg.keyboard.press("Enter")
+        P.idle()
+        ok("... " + t + "Fatto gives it back to Seleziona", P.pg.evaluate(focused) == "select", P.pg.evaluate(focused))
+        press(P, P.pg.locator("[data-files-select]"))
+        press(P, tile(P, BR))
+        delete(P)
+        ok("... " + t + "after a delete the focus is on a control of the bar", P.poll(lambda: P.pg.evaluate(focused) == "Tutti"), P.pg.evaluate(focused))
+        press(P, tile(P, V))
+        press(P, bar(P, "Sposta in…"))
+        move_into(P, "Test")
+        ok("... " + t + "and after a move", P.poll(lambda: P.pg.evaluate(focused) == "Tutti"), P.pg.evaluate(focused))
+        P.close()
+
+        # back (and Escape) with the question open closes the question only
+        P = select(w, V, BR)
+        for how, do in (("back", lambda: P.pg.evaluate("() => window.klippeyeBack()")), ("Escape", lambda: P.pg.keyboard.press("Escape"))):
+            press(P, bar(P, "Elimina"))
+            do()
+            P.idle()
+            ok("... %s%s closes the question and keeps the selection" % (t, how), P.pg.locator(".confirm-overlay").count() == 0 and count(P) == "Selezionati: 2" and not deletes(), (count(P), deletes()))
+        P.close()
+
+        # more than three stay: three names and how many more
+        P = select(w, extra_gcodes=[["many_1.gcode", 5, 5]], delete_error="nope")
+        press(P, bar(P, "Tutti"))
+        delete(P)
+        ok("... " + t + "five failures: three names and +2", P.poll(lambda: "%s, %s, %s +2 (nope)" % (B, C, V) in toast(P)), toast(P))
+        P.close()
+
+        # one file of the selection that fails is named too
+        P = select(w, BR, queue_on=True)
+        press(P, bar(P, "Sposta in…"))
+        P.pg.route(re.compile(r"/server/job_queue/status"), lambda route: route.fulfill(status=500, body="boom"))
+        move_into(P, "Test")
+        ok("... " + t + "one selected file that fails to move is named", BR in toast(P) and "Spostamento non riuscito" in toast(P), toast(P))
+        cancel(P)
+        ok("... " + t + "and closing its sheet leaves the focus on a control", P.pg.evaluate(focused) in ("Tutti", "Sposta in…"), P.pg.evaluate(focused))
+        P.close()
+
         # a file that leaves the list leaves the selection
         P = select(w, V, BR)
         mock.set(deleted=[BR])
-        ok("... " + t + "a file that is gone is not selected any more", P.poll(lambda: count(P) == "1 selezionati", 20000), count(P))
+        ok("... " + t + "a file that is gone is not selected any more", P.poll(lambda: count(P) == "Selezionati: 1", 20000), count(P))
         mock.set(deleted=[])
         ok("... " + t + "nor when it comes back", P.poll(lambda: BR in names(P), 20000) and picked(P) == [V], picked(P))
         P.close()
